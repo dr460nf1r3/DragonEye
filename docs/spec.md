@@ -143,7 +143,7 @@ The app supports more than one profile. A feature is hidden when its data source
 - Login: `androidx.browser` for the browser step and OkHttp for the token calls. AppAuth-Android has had no release since December 2021.
 - Navigation 3. DataStore for settings. Room only if a cache is necessary.
 - Dependency injection: Hilt.
-- Minimum SDK 36 (Android 16). Material 3 Expressive is the platform design language from this version. **Open**: confirm the number.
+- Minimum SDK 36 (Android 16). Material 3 Expressive is the platform design language from this version.
 - Chart library: **Open**. Candidates are Vico and custom Canvas drawing. The first milestone decides this with a prototype. The charts must use the theme colour roles and the motion scheme.
 
 - Relay language: **Open**. Proposal: Kotlin with Ktor, so the repository has one toolchain and the relay shares the Alertmanager model.
@@ -600,15 +600,13 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 
 ## 12. Open items
 
-1. Minimum SDK: 36 is proposed.
-2. Chart library: Vico or custom Canvas.
-3. Design direction: calm and precise is proposed.
-4. Relay language: Kotlin with Ktor is proposed.
-5. Gradle dependencies in the Nix sandbox.
-6. Push payload: full content or wake-up only.
-7. Application ID: `org.dr460nf1r3.dragoneye` is proposed.
-8. License.
-9. Minimum line coverage: 70 % is proposed.
+1. Chart library: Vico or custom Canvas.
+2. Design direction: calm and precise is proposed.
+3. Relay language: Kotlin with Ktor is proposed.
+4. Gradle dependencies in the Nix sandbox.
+5. Push payload: full content or wake-up only.
+6. License.
+7. Minimum line coverage: 70 % is proposed.
 
 ## 13. Later
 
