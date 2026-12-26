@@ -106,6 +106,7 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 ### 4.4 Technology
 
 - Kotlin, Jetpack Compose, Compose Material 3 1.5 or later (Material 3 Expressive).
+- Latest stable versions of Kotlin, the Android Gradle Plugin and the Jetpack libraries. `compileSdk` and `targetSdk` 37.
 - Kotlin coroutines and Flow. Ktor client or OkHttp with kotlinx.serialization.
 - Navigation 3. DataStore for settings. Room only if a cache is necessary.
 - Dependency injection: Hilt.
@@ -153,9 +154,37 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButtonLayout` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
 - **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. Expanded has two or more dashboard columns. No fixed orientation.
-- **System**: edge-to-edge with correct insets. Predictive back on all transitions.
+- **System**: see section 5.3.
 
-### 5.3 Accessibility
+### 5.3 Platform features
+
+Policy: DragonEye uses the latest Android features available. `compileSdk` and `targetSdk` follow the latest stable API level (37, Android 17, at the time of writing). A new platform or Jetpack feature that fits the app is adopted in the next milestone. Compatibility code exists only down to the minimum SDK.
+
+| Feature                    | Use in DragonEye                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon.                                  |
+| Splash screen API          | Animated start, no custom splash activity                                          |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes                          |
+| Notifications              | Channels by severity, grouped alerts, direct actions. Live Updates for a firing critical alert. |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                |
+| Quick Settings tile        | Firing alert count, opens the alert list                                           |
+| App shortcuts              | Starred dashboards, alerts, new silence                                            |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover   |
+| Per-app language           | Language selection in the system settings                                          |
+| Baseline profile           | Fast start and smooth scroll in release builds                                     |
+
+Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
+
+**Verify**
+
+- The platform rules permit Live Updates for alert notifications.
+- The effect of the Android 17 target behaviour (certificate transparency by default, Encrypted Client Hello) on servers with a private certificate authority.
+- The full Android 17 feature list, read from the official pages when milestone 0 starts.
+
+### 5.4 Accessibility
 
 - Contrast is 4.5:1 for normal text and 3:1 for large text and chart lines.
 - When the system has animations removed, the app uses the standard motion scheme with no spatial movement.
