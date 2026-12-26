@@ -445,6 +445,42 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 **Open**: how Gradle dependencies are made available in the Nix sandbox (gradle2nix, the nixpkgs `gradle.fetchDeps` mechanism, or checks outside the sandbox in CI only).
 
+### 7.6 Pipeline
+
+The pipeline is the last milestone. It runs on GitHub Actions and needs the public runners, so it starts when the repository is public. Until then, the commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine are the gate.
+
+One workflow runs for each pull request, for each push to `main` and for each tag. A later job does not start if an earlier job fails.
+
+| Job        | Content                                                                                                   | Runs on         |
+| ---------- | --------------------------------------------------------------------------------------------------------- | --------------- |
+| Checks     | `nix flake check`                                                                                         | All events      |
+| Test       | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum         | All events      |
+| Coverage   | The Kover report as an artifact and as a summary of the run. A pull request shows the change in coverage. | All events      |
+| Stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                        | All events      |
+| End to end | Both flavors on an emulator against the test stack: login, a dashboard, an alert, a silence, a query      | `main` and tags |
+| Build      | Release builds of both flavors, not signed                                                                | All events      |
+| Release    | Signed APKs of both flavors, checksums, a build provenance attestation and a GitHub release               | Tags only       |
+
+Rules for the end-to-end job:
+
+- The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
+- The test stack runs on the runner. The emulator reaches it through the host address, and the app trusts the CA of the test stack only in the test build.
+- A failed run uploads the screen recording, the logcat output and the logs of the test stack.
+
+Rules for the release job:
+
+- A release starts from a tag that `scripts/release.sh` creates. The job refuses a tag that does not match `versionName` or that is not on `main`.
+- The signing keystore and its passwords are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
+- The keystore is written to a temporary file for the build and deleted after it. No step prints a secret.
+- The job checks each APK with `apksigner verify` and compares the certificate fingerprint with a fingerprint that is in the repository. A wrong key fails the release.
+- The release notes come from git-cliff. The release has the two APKs and a file with their SHA-256 checksums.
+- Each action is pinned to a commit digest. Each job has the minimum permissions. Only the release job can write.
+- `versionCode` increases with each release. **Open**: the source of the number.
+
+The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. **Open**: where the copy is kept.
+
+The automerge of Renovate depends on this pipeline. Before the pipeline exists, a Renovate pull request has no checks that prove it.
+
 ## 8. Code quality
 
 ### 8.1 Method
@@ -590,13 +626,14 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 
 ## 11. Milestones
 
-| No. | Result                                                                                                           |
-| --- | ---------------------------------------------------------------------------------------------------------------- |
-| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors |
-| 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots                      |
-| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                  |
-| 3   | Query console, targets, rules, stack health, links between the three services                                    |
-| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                          |
+| No. | Result                                                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------------- |
+| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors  |
+| 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots                       |
+| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                   |
+| 3   | Query console, targets, rules, stack health, links between the three services                                     |
+| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                           |
+| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Needs a public repository |
 
 ## 12. Open items
 
