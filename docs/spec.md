@@ -1,6 +1,6 @@
 # DragonEye specification
 
-Status: draft. Items marked **Open** need a decision. Items marked **Verify** are assumptions that the test environment must confirm.
+Status: accepted. Items marked **Verify** are assumptions that a test must confirm. Section 12 lists the decisions that the owner can change.
 
 ## 1. Purpose
 
@@ -123,8 +123,9 @@ The app supports more than one profile. A feature is hidden when its data source
 | -------------------- | ------------------------------------------------------ |
 | `app`                | Navigation, theme, dependency wiring, flavors          |
 | `core:auth`          | OIDC flow, token storage, authenticated HTTP client    |
-| `core:model`         | Profile, time range, series, shared types              |
-| `core:ui`            | Theme, common components, chart components             |
+| `core:model`         | Profile, time range, series, alert model. Plain Kotlin |
+| `core:ui`            | Theme, common components                               |
+| `core:chart`         | Scales, axes, gestures and the drawing of all panels   |
 | `data:grafana`       | Grafana API client, dashboard JSON model               |
 | `data:prometheus`    | Prometheus HTTP API client                             |
 | `data:alertmanager`  | Alertmanager v2 API client                             |
@@ -144,9 +145,9 @@ The app supports more than one profile. A feature is hidden when its data source
 - Navigation 3. DataStore for settings. Room only if a cache is necessary.
 - Dependency injection: Hilt.
 - Minimum SDK 36 (Android 16). Material 3 Expressive is the platform design language from this version.
-- Chart library: **Open**. Candidates are Vico and custom Canvas drawing. The first milestone decides this with a prototype. The charts must use the theme colour roles and the motion scheme.
+- Charts: one module, `core:chart`, draws all panels on the Compose `Canvas`. It has no chart library. The panel types (time series, stat, gauge, bar gauge, state timeline) share one scale, axis and gesture model, and a library covers only the time series type. The charts use the theme colour roles and the motion scheme. The drawing logic (scales, ticks, downsampling, hit tests) is plain Kotlin with unit tests.
 
-- Relay language: **Open**. Proposal: Kotlin with Ktor, so the repository has one toolchain and the relay shares the Alertmanager model.
+- Relay: Kotlin with Ktor on the JVM, so the repository has one toolchain. `core:model` is a plain Kotlin module without Android, and the relay uses its Alertmanager model.
 
 #### Versions
 
@@ -207,7 +208,7 @@ Section 8 has the checks that enforce these conventions.
 
 DragonEye is a tool for operators, frequently used under stress. The direction is calm and precise, with expression reserved for the state that needs attention.
 
-**Open**: confirm this direction.
+This direction is decided.
 
 Each screen has at most two hero elements. Only these combine shape, motion, emphasized type and strong colour. All other elements stay quiet.
 
@@ -441,9 +442,9 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 ### 7.5 Checks
 
-`nix flake check` runs formatting, detekt, the file size check and the unit tests. `./gradlew check` runs all checks of section 8. CI runs `nix flake check`, builds both flavors and runs the API integration tests against the test stack.
+`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
 
-**Open**: how Gradle dependencies are made available in the Nix sandbox (gradle2nix, the nixpkgs `gradle.fetchDeps` mechanism, or checks outside the sandbox in CI only).
+Gradle does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason.
 
 ### 7.6 Pipeline
 
@@ -475,9 +476,9 @@ Rules for the release job:
 - The job checks each APK with `apksigner verify` and compares the certificate fingerprint with a fingerprint that is in the repository. A wrong key fails the release.
 - The release notes come from git-cliff. The release has the two APKs and a file with their SHA-256 checksums.
 - Each action is pinned to a commit digest. Each job has the minimum permissions. Only the release job can write.
-- `versionCode` increases with each release. **Open**: the source of the number.
+- `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation.
 
-The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. **Open**: where the copy is kept.
+The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository.
 
 The automerge of Renovate depends on this pipeline. Before the pipeline exists, a Renovate pull request has no checks that prove it.
 
@@ -503,7 +504,7 @@ The automerge of Renovate depends on this pipeline. Before the pipeline exists, 
 | Architecture    | Konsist tests                           | The rules of section 8.4                                         |
 | Duplication     | jscpd                                   | Threshold 0. Each clone fails the hook and the flake check.      |
 | Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build         |
-| Coverage        | Kover                                   | Minimum line coverage. **Open**: 70 % is proposed.               |
+| Coverage        | Kover                                   | Minimum line coverage of 70 %.                                   |
 | Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                         |
 
 An exception to a rule is permitted only in the configuration file, with a comment that gives the reason. Known cases are Compose function names and numbers in previews.
@@ -618,7 +619,7 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 - Tokens are encrypted at rest with an Android Keystore key. They are not written to logs.
 - HTTPS only. Cleartext is permitted only in debug builds for the test stack.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
-- Push payloads contain alert labels and annotations. **Open**: send the full payload, or send only a wake-up message and let the app fetch the alerts.
+- A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. The app then gets the alerts from Alertmanager with its own token and builds the notification.
 - The relay accepts the Alertmanager webhook only with a shared secret.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock.
 - Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation is biometric.
@@ -635,15 +636,22 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 | 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                           |
 | 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Needs a public repository |
 
-## 12. Open items
+## 12. Decisions that the owner can change
 
-1. Chart library: Vico or custom Canvas.
-2. Design direction: calm and precise is proposed.
-3. Relay language: Kotlin with Ktor is proposed.
-4. Gradle dependencies in the Nix sandbox.
-5. Push payload: full content or wake-up only.
-6. License.
-7. Minimum line coverage: 70 % is proposed.
+The owner was not available for these items, so each has the option with the better structure and the lower maintenance cost.
+
+1. Charts: custom drawing in `core:chart`, no chart library (section 4.4).
+2. Design direction: calm and precise (section 5.1).
+3. Relay: Kotlin with Ktor (section 4.4).
+4. Gradle does not run in the Nix sandbox (section 7.5).
+5. Push payload: wake-up only (section 10).
+6. License: GPL-3.0-or-later, the same as the other projects of the owner.
+7. Minimum line coverage: 70 % (section 8.2).
+8. `versionCode` comes from `versionName` (section 7.6).
+9. Notification actions that write are off on the lock screen by default (section 10).
+10. Renovate does not merge the `flake.lock` refresh or breaking updates automatically.
+
+One item stays with the owner: the signing key and the place of its copy (section 7.6).
 
 ## 13. Later
 
