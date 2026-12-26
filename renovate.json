@@ -1,0 +1,66 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "The top-level automerge is the one switch for all groups. Rules below only turn it off for updates that need a review. Renovate merges itself, and only when every check is green, so this holds without required checks on GitHub.",
+  "extends": [
+    "config:recommended",
+    "schedule:weekly",
+    "helpers:pinGitHubActionDigestsToSemver",
+    ":semanticCommits",
+    ":semanticCommitTypeAll(chore)"
+  ],
+  "automerge": true,
+  "platformAutomerge": false,
+  "prConcurrentLimit": 4,
+  "prHourlyLimit": 4,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "extends": ["schedule:weekly"]
+  },
+  "nix": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "non-major dependencies",
+      "groupSlug": "non-major"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "groupName": "dependencies with breaking changes",
+      "groupSlug": "breaking",
+      "automerge": false
+    },
+    {
+      "description": "A minor update of a 0.x library is breaking. Renovate puts major- before the slug of a major update, so this slug spells it out to land in the same pull request.",
+      "matchManagers": ["gradle"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "/^0\\./",
+      "groupName": "dependencies with breaking changes",
+      "groupSlug": "major-breaking",
+      "automerge": false
+    },
+    {
+      "description": "Renovate cannot group lock file maintenance with single inputs, so the whole flake.lock is refreshed at once.",
+      "matchManagers": ["nix"],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "A new nixpkgs can change Gradle, the Android SDK and each service of the test stack at once.",
+      "matchManagers": ["nix"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "commitMessageAction": "refresh flake.lock",
+      "groupName": "flake lock",
+      "groupSlug": "flake-lock",
+      "automerge": false
+    }
+  ]
+}

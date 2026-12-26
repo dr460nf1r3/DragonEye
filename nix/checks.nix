@@ -26,6 +26,12 @@
     touch $out
   '';
 
+  renovate = pkgs.runCommand "check-renovate" { nativeBuildInputs = [ pkgs.renovate ]; } ''
+    cd ${src}
+    renovate-config-validator --strict
+    touch $out
+  '';
+
   docs = pkgs.runCommand "check-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
     mdbook build --dest-dir $out ${src}/docs
   '';
