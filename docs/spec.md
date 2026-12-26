@@ -1,10 +1,10 @@
-# Dragoneye specification
+# DragonEye specification
 
 Status: draft. Items marked **Open** need a decision. Items marked **Verify** are assumptions that the test environment must confirm.
 
 ## 1. Purpose
 
-Dragoneye is an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack. No Android app found in the survey covers all three services.
+DragonEye is an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack. No Android app found in the survey covers all three services.
 
 ## 2. Scope
 
@@ -24,7 +24,7 @@ Dragoneye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Dashboard editing.
 - Grafana-managed alert rules. Alerts come from Alertmanager only.
 - Loki, Tempo and other data sources. The data model must not prevent them later.
-- iOS, Wear OS, tablets as a separate layout target.
+- iOS and Wear OS.
 
 ## 3. Decisions
 
@@ -106,17 +106,66 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 ### 4.4 Technology
 
 - Kotlin, Jetpack Compose, Compose Material 3 1.5 or later (Material 3 Expressive).
-- Dynamic colour, edge-to-edge, predictive back.
 - Kotlin coroutines and Flow. Ktor client or OkHttp with kotlinx.serialization.
 - Navigation 3. DataStore for settings. Room only if a cache is necessary.
-- Minimum SDK 33 (Android 13). **Open**: confirm the number.
-- Chart library: **Open**. Candidates are Vico and custom Canvas drawing. The first milestone decides this with a prototype.
-- Dependency injection: **Open**. Proposal: Hilt.
+- Dependency injection: Hilt.
+- Minimum SDK 36 (Android 16). Material 3 Expressive is the platform design language from this version. **Open**: confirm the number.
+- Chart library: **Open**. Candidates are Vico and custom Canvas drawing. The first milestone decides this with a prototype. The charts must use the theme colour roles and the motion scheme.
+
+**Verify**: Compose Material 3 1.5.0 has all Expressive components in section 5 as stable API. If one is missing, that component uses the alpha track behind an opt-in annotation.
+
+### 4.5 Code conventions
+
+- A ViewModel owns the screen state and exposes it as `StateFlow`. Screen composables are stateless and receive state and callbacks.
+- Screen state is a sealed interface (loading, content, error). `when` over it is exhaustive.
+- Composables collect state with `collectAsStateWithLifecycle`.
+- Coroutines start in `viewModelScope`. `GlobalScope` is not permitted.
+- Data layer functions return `Result` or a sealed error type. They do not throw across module borders.
+- Models are immutable data classes.
+- `!!` is not permitted outside tests. detekt enforces this.
 - Relay language: **Open**. Proposal: Kotlin with Ktor, so the repository has one toolchain and the relay shares the Alertmanager model.
 
-## 5. Features
+## 5. User interface
 
-### 5.1 Dashboards (milestone 1)
+### 5.1 Design direction
+
+DragonEye is a tool for operators, frequently used under stress. The direction is calm and precise, with expression reserved for the state that needs attention.
+
+**Open**: confirm this direction.
+
+Each screen has at most two hero elements. Only these combine shape, motion, emphasized type and strong colour. All other elements stay quiet.
+
+| Screen         | Hero element                                              |
+| -------------- | --------------------------------------------------------- |
+| Dashboard list | Starred dashboards                                        |
+| Dashboard      | Stat and gauge panels. A threshold change morphs shape.   |
+| Alert list     | Summary of firing alerts by severity                      |
+| Alert detail   | Alert state and the silence action                        |
+| Query console  | The result graph                                          |
+
+### 5.2 Rules
+
+- **Motion**: springs from `MaterialTheme.motionScheme` only. No hardcoded `tween` and no inline spring values. Spatial specs for position, size and shape. Effects specs for colour and opacity. Fast specs for small components, default for sheets, slow for full-screen transitions.
+- **Shape**: more than one shape family. Pills for chips and filters, rounded squares for the FAB, `MaterialShapes` for status marks. State changes use shape morphing, not a cross-fade.
+- **Colour**: dynamic colour from the wallpaper, with a static DragonEye scheme as the alternative. Use secondary, tertiary and the surface container levels, not primary only.
+- **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
+- **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
+- **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButtonLayout` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar.
+- **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. Expanded has two or more dashboard columns. No fixed orientation.
+- **System**: edge-to-edge with correct insets. Predictive back on all transitions.
+
+### 5.3 Accessibility
+
+- Contrast is 4.5:1 for normal text and 3:1 for large text and chart lines.
+- When the system has animations removed, the app uses the standard motion scheme with no spatial movement.
+- The app follows the system contrast setting.
+- Touch targets are 48 x 48 dp minimum.
+- Each chart has a text alternative: the series names with the last, minimum and maximum values.
+
+## 6. Features
+
+### 6.1 Dashboards (milestone 1)
 
 - List and search dashboards and folders (`/api/search`).
 - Show starred dashboards first.
@@ -130,7 +179,7 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 
 **Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
 
-### 5.2 Alerts (milestone 2)
+### 6.2 Alerts (milestone 2)
 
 - List active alerts (`/api/v2/alerts`) with grouping by label.
 - Filter by state (active, silenced, inhibited), severity, receiver and label matcher.
@@ -139,14 +188,14 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 - Create a silence from an alert with the matchers filled in.
 - Alertmanager status and cluster peers (`/api/v2/status`).
 
-### 5.3 Query console (milestone 3)
+### 6.3 Query console (milestone 3)
 
 - PromQL editor with metric and label completion (`/api/v1/label/*`, `/api/v1/metadata`).
 - Instant query as a table, range query as a graph.
 - Query history and saved queries, stored on the device.
 - Targets (`/api/v1/targets`) and rules (`/api/v1/rules`) with health and last error.
 
-### 5.4 Push (milestone 4)
+### 6.4 Push (milestone 4)
 
 - The app registers its push endpoint with the relay: FCM token or UnifiedPush endpoint URL.
 - Alertmanager sends its webhook to the relay. The relay sends a data message to each registered device.
@@ -155,11 +204,11 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 - Without a relay URL, the app polls Alertmanager with WorkManager. The minimum period is 15 minutes.
 - The relay stores registrations in SQLite. It holds the FCM service account key. The app holds no secret.
 
-## 6. Development environment
+## 7. Development environment
 
 Reference: the `drakeflake` repository. The same structure applies, adjusted for Android.
 
-### 6.1 Files
+### 7.1 Files
 
 ```
 flake.nix
@@ -177,16 +226,17 @@ cliff.toml
 .github/workflows/ci.yml
 ```
 
-### 6.2 Development shell
+### 7.2 Development shell
 
 `nix develop` or direnv gives:
 
 - JDK, Gradle, Android SDK, platform tools, emulator and one system image.
 - `ANDROID_HOME`, `ANDROID_SDK_ROOT` and the `aapt2` override for Gradle.
 - ktlint, detekt, nixfmt, statix, deadnix, git-cliff.
+- kotlin-language-server, for the KotlinSense plugin. Generated code (Hilt, serialization) shows false errors until Gradle has built the project one time.
 - The git hooks, installed by the shell hook.
 
-### 6.3 Test stack
+### 7.3 Test stack
 
 One command starts the complete stack:
 
@@ -220,7 +270,7 @@ nix run .#emulator
 - The emulator reaches the stack with correct host names and a trusted certificate. Authelia needs HTTPS and a real domain name for its cookies.
 - The emulator needs KVM. The CI runner and the cloud development container possibly do not have it. The API clients must have integration tests that run against the stack without the emulator.
 
-### 6.4 Git hooks
+### 7.4 Git hooks
 
 As in drakeflake, through git-hooks.nix with prek:
 
@@ -230,24 +280,24 @@ As in drakeflake, through git-hooks.nix with prek:
 - `detekt`: static analysis for Kotlin.
 - `file-size`: source files stay at or under 400 lines.
 
-### 6.5 Checks
+### 7.5 Checks
 
 `nix flake check` runs formatting, detekt, the file size check and the unit tests. CI runs `nix flake check`, builds both flavors and runs the API integration tests against the test stack.
 
 **Open**: how Gradle dependencies are made available in the Nix sandbox (gradle2nix, the nixpkgs `gradle.fetchDeps` mechanism, or checks outside the sandbox in CI only).
 
-## 7. Test strategy
+## 8. Test strategy
 
 | Level       | Tool                                  | Target                                        |
 | ----------- | ------------------------------------- | --------------------------------------------- |
 | Unit        | JUnit, Turbine                        | Parsers, variable interpolation, view models  |
 | Integration | JUnit against the test stack          | API clients, OIDC flow with a scripted login  |
-| Screenshot  | Compose preview screenshot tests      | Panels, light and dark, dynamic colour        |
+| Screenshot  | Compose preview screenshot tests      | Panels, light and dark, compact and expanded  |
 | End to end  | Emulator against the test stack       | Login, open dashboard, create silence         |
 
 A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
 
-## 8. Security
+## 9. Security
 
 - Tokens are encrypted at rest with an Android Keystore key. They are not written to logs.
 - HTTPS only. Cleartext is permitted only in debug builds for the test stack.
@@ -255,7 +305,7 @@ A user-visible feature is done only when it has tests at the unit level and one 
 - Push payloads contain alert labels and annotations. **Open**: send the full payload, or send only a wake-up message and let the app fetch the alerts.
 - The relay accepts the Alertmanager webhook only with a shared secret.
 
-## 9. Milestones
+## 10. Milestones
 
 | No. | Result                                                                                   |
 | --- | ---------------------------------------------------------------------------------------- |
@@ -265,11 +315,11 @@ A user-visible feature is done only when it has tests at the unit level and one 
 | 3   | Query console, targets, rules                                                            |
 | 4   | Relay, FCM, UnifiedPush, background polling                                              |
 
-## 10. Open items
+## 11. Open items
 
-1. Minimum SDK: 33 is proposed.
+1. Minimum SDK: 36 is proposed.
 2. Chart library: Vico or custom Canvas.
-3. Dependency injection: Hilt is proposed.
+3. Design direction: calm and precise is proposed.
 4. Relay language: Kotlin with Ktor is proposed.
 5. Gradle dependencies in the Nix sandbox.
 6. Push payload: full content or wake-up only.
