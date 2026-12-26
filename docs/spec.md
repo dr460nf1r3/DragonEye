@@ -23,7 +23,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana Cloud.
 - Dashboard editing.
 - Grafana-managed alert rules. Alerts come from Alertmanager only.
-- Tempo and other data sources. Loki and Wear OS are in section 12.
+- Tempo and other data sources. Loki and Wear OS are in section 13.
 - iOS.
 
 ## 3. Decisions
@@ -123,7 +123,9 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 - Coroutines start in `viewModelScope`. `GlobalScope` is not permitted.
 - Data layer functions return `Result` or a sealed error type. They do not throw across module borders.
 - Models are immutable data classes.
-- `!!` is not permitted outside tests. detekt enforces this.
+- `!!` is not permitted outside tests.
+
+Section 8 has the checks that enforce these conventions.
 - Relay language: **Open**. Proposal: Kotlin with Ktor, so the repository has one toolchain and the relay shares the Alertmanager model.
 
 ## 5. User interface
@@ -234,7 +236,7 @@ The operator must be able to act on an alert from the phone with minimum effort.
   - the alert detail screen
   - the group header, for all alerts of the group
 - Each action shows its result and has an undo that expires the new silence.
-- A silence that matches more than a set number of alerts needs a second confirmation (see section 9).
+- A silence that matches more than a set number of alerts needs a second confirmation (see section 10).
 - An action without a network connection fails with a clear message. The app does not queue write actions.
 
 **Verify**: Alertmanager has no acknowledge function of its own. The acknowledgement is a silence by convention. Check that the comment convention does not conflict with other tools that the user has.
@@ -350,16 +352,96 @@ As in drakeflake, through git-hooks.nix with prek:
 - `convco`: conventional commit messages.
 - `trufflehog`: secret scan.
 - `treefmt`: nixfmt, deadnix, statix, ktlint, prettier, shellcheck, shfmt, actionlint.
-- `detekt`: static analysis for Kotlin.
+- `detekt`: static analysis for Kotlin, with the rules of section 8.
 - `file-size`: source files stay at or under 400 lines.
 
 ### 7.5 Checks
 
-`nix flake check` runs formatting, detekt, the file size check and the unit tests. CI runs `nix flake check`, builds both flavors and runs the API integration tests against the test stack.
+`nix flake check` runs formatting, detekt, the file size check and the unit tests. `./gradlew check` runs all checks of section 8. CI runs `nix flake check`, builds both flavors and runs the API integration tests against the test stack.
 
 **Open**: how Gradle dependencies are made available in the Nix sandbox (gradle2nix, the nixpkgs `gradle.fetchDeps` mechanism, or checks outside the sandbox in CI only).
 
-## 8. Test strategy
+## 8. Code quality
+
+### 8.1 Method
+
+- A rule that is only written in `AGENTS.md` does not hold. When the same mistake occurs two times, a check makes it impossible: first by design, then by types, then by a lint rule or an architecture test.
+- The message of each check names the correction.
+- One command runs all checks: `./gradlew check`. The git hooks and CI run the same command.
+- There is no baseline file. The project starts empty, so each check starts with zero findings.
+- `AGENTS.md` stays under 150 lines. It is a map, not a manual.
+
+### 8.2 Tools
+
+| Layer           | Tool                                    | Setting                                                             |
+| --------------- | --------------------------------------- | ------------------------------------------------------------------- |
+| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`.    |
+| Format          | ktlint                                  | No disabled rules. The hook formats automatically.                  |
+| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                          |
+| Compose         | compose-rules and Slack compose-lints   | All rules on                                                        |
+| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                              |
+| Architecture    | Konsist tests                           | The rules of section 8.4                                            |
+| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build            |
+| Coverage        | Kover                                   | Minimum line coverage. **Open**: 70 % is proposed.                  |
+| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                            |
+
+An exception to a rule is permitted only in the configuration file, with a comment that gives the reason. Known cases are Compose function names and numbers in previews.
+
+### 8.3 Custom rules
+
+General rules, adapted from the `kotlin-agent-guardrails` project. The rules are copied into the local rule module. The project does not depend on that plugin.
+
+| Rule                         | Forbids                                               | Correction in the message                        |
+| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------ |
+| `CommentInFunctionBody`      | A comment in a function body                          | Extract a named function                         |
+| `SuppressionWithoutReason`   | `@Suppress` without a reason and an expiry date       | Correct the finding, or give reason and date     |
+| `VagueClassName`             | `*Util`, `*Helper`, `*Manager`                        | Name the responsibility                          |
+| `WallClockAccess`            | `Instant.now()`, `System.currentTimeMillis()`         | Inject a `Clock`                                 |
+| `ConsoleOutput`              | `println`, `System.out`, direct `android.util.Log`    | Use the project logger                           |
+
+Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenComment`:
+
+- `Thread.sleep`, `Handler.postDelayed`, `GlobalScope`, `runBlocking` outside tests.
+- `TODO`, `HACK`, `FIXME` and `workaround` comments.
+
+Rules for DragonEye:
+
+| Rule                 | Forbids                                                             | Correction in the message               |
+| -------------------- | ------------------------------------------------------------------- | --------------------------------------- |
+| `HardcodedMotion`    | `tween(` and inline spring values                                   | Use `MaterialTheme.motionScheme`        |
+| `HardcodedColor`     | `Color(0x...)` outside the theme module                             | Use a colour role                       |
+| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                | Use `MaterialTheme.typography`          |
+| `NotNullAssertion`   | `!!` outside tests                                                  | Use a safe call or a typed error        |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                   | Use the Expressive replacement          |
+| `TokenInLog`         | A token or `Authorization` value passed to the logger               | Log the token state, not its value      |
+
+Limits:
+
+- A source file has 400 lines maximum.
+- A function has 60 lines maximum. Composables have the same limit.
+- Cyclomatic complexity is 12 maximum.
+- A function has six parameters maximum. Composables are exempt, because hoisted state needs parameters.
+- Exceptions are not swallowed. `catch (e: Exception)` is not permitted outside the module border functions.
+- A swallowed `CancellationException` is an error.
+
+### 8.4 Architecture tests
+
+- A `feature` module does not depend on another `feature` module.
+- A `data` module does not depend on Compose or on a `feature` module.
+- `core:model` depends on no Android class.
+- A ViewModel does not hold a `Context`, a `View` or a composable type.
+- Only `core:auth` reads or writes tokens.
+- Only `data` modules use the HTTP client.
+- Each ViewModel and each parser has a test file.
+- Each screen composable has a preview and a screenshot test.
+
+### 8.5 Risks
+
+- detekt 2 is an alpha version. Its rule names and configuration keys can change. The version is pinned and an update is a separate commit.
+- No source gives measurements that these settings decrease bad code. The method is an agreed practice, not a proven one.
+- The settings are not tested with Compose. More exceptions are possible.
+
+## 9. Test strategy
 
 | Level       | Tool                                  | Target                                        |
 | ----------- | ------------------------------------- | --------------------------------------------- |
@@ -370,7 +452,7 @@ As in drakeflake, through git-hooks.nix with prek:
 
 A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
 
-## 9. Security
+## 10. Security
 
 - Tokens are encrypted at rest with an Android Keystore key. They are not written to logs.
 - HTTPS only. Cleartext is permitted only in debug builds for the test stack.
@@ -381,17 +463,17 @@ A user-visible feature is done only when it has tests at the unit level and one 
 - Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation is biometric.
 - Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this.
 
-## 10. Milestones
+## 11. Milestones
 
 | No. | Result                                                                                   |
 | --- | ---------------------------------------------------------------------------------------- |
-| 0   | Flake, development shell, git hooks, CI, test stack, empty app that builds both flavors  |
+| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors |
 | 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots |
 | 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history          |
 | 3   | Query console, targets, rules, stack health, links between the three services            |
 | 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                  |
 
-## 11. Open items
+## 12. Open items
 
 1. Minimum SDK: 36 is proposed.
 2. Chart library: Vico or custom Canvas.
@@ -401,8 +483,9 @@ A user-visible feature is done only when it has tests at the unit level and one 
 6. Push payload: full content or wake-up only.
 7. Application ID: `org.dr460nf1r3.dragoneye` is proposed.
 8. License.
+9. Minimum line coverage: 70 % is proposed.
 
-## 12. Later
+## 13. Later
 
 These items are not planned. The design must not prevent them.
 
