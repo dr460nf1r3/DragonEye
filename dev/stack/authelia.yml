@@ -1,0 +1,106 @@
+# Test stack only. Authelia reads this file with the template filter.
+theme: 'auto'
+
+server:
+  address: 'tcp://127.0.0.1:9091/'
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: 'ForwardAuth'
+        authn_strategies:
+          - name: 'HeaderAuthorization'
+            schemes:
+              - 'Bearer'
+          - name: 'CookieSession'
+
+log:
+  level: 'info'
+
+authentication_backend:
+  file:
+    path: '{{ env "DRAGONEYE_STATE" }}/authelia/users.yml'
+
+access_control:
+  default_policy: 'one_factor'
+
+session:
+  cookies:
+    - domain: '{{ env "DRAGONEYE_DOMAIN" }}'
+      authelia_url: 'https://auth.{{ env "DRAGONEYE_DOMAIN" }}:8443'
+
+storage:
+  local:
+    path: '{{ env "DRAGONEYE_STATE" }}/authelia/db.sqlite3'
+
+notifier:
+  filesystem:
+    filename: '{{ env "DRAGONEYE_STATE" }}/authelia/notifications.txt'
+
+identity_providers:
+  oidc:
+    jwks:
+      - key_id: 'dragoneye-test'
+        algorithm: 'RS256'
+        use: 'sig'
+        key: {{ secret (printf "%s/authelia/oidc.key" (env "DRAGONEYE_STATE")) | mindent 10 "|" | msquote }}
+    claims_policies:
+      grafana:
+        access_token:
+          - 'preferred_username'
+          - 'email'
+          - 'name'
+          - 'groups'
+    clients:
+      # Identity and Grafana API. The access token is a JWT that Grafana validates.
+      - client_id: 'dragoneye'
+        client_name: 'DragonEye'
+        public: true
+        authorization_policy: 'one_factor'
+        consent_mode: 'explicit'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        claims_policy: 'grafana'
+        redirect_uris:
+          - 'org.dr460nf1r3.dragoneye:/oauth2redirect'
+          - 'http://127.0.0.1:8765/callback'
+        scopes:
+          - 'openid'
+          - 'offline_access'
+          - 'profile'
+          - 'email'
+          - 'groups'
+        audience:
+          - 'https://grafana.{{ env "DRAGONEYE_DOMAIN" }}:8443'
+        requested_audience_mode: 'implicit'
+        response_types:
+          - 'code'
+        grant_types:
+          - 'authorization_code'
+          - 'refresh_token'
+        access_token_signed_response_alg: 'RS256'
+        token_endpoint_auth_method: 'none'
+      # Prometheus and Alertmanager behind forward-auth. Authelia permits only these settings with this scope.
+      - client_id: 'dragoneye-api'
+        client_name: 'DragonEye API'
+        public: true
+        authorization_policy: 'one_factor'
+        consent_mode: 'explicit'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        require_pushed_authorization_requests: true
+        redirect_uris:
+          - 'http://127.0.0.1:8765/callback'
+        scopes:
+          - 'offline_access'
+          - 'authelia.bearer.authz'
+        audience:
+          - 'https://prometheus.{{ env "DRAGONEYE_DOMAIN" }}:8443'
+          - 'https://alertmanager.{{ env "DRAGONEYE_DOMAIN" }}:8443'
+        response_types:
+          - 'code'
+        response_modes:
+          - 'form_post'
+        grant_types:
+          - 'authorization_code'
+          - 'refresh_token'
+        token_endpoint_auth_method: 'none'

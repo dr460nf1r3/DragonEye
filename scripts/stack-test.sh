@@ -1,0 +1,99 @@
+# shellcheck shell=bash
+# Embedded into the `stack-test` command by nix/stack.nix. Checks the login flows and APIs that the app uses.
+# The fixture users have the Grafana roles Admin (dragon), Editor (editor) and Viewer (viewer).
+GRAFANA_URL=https://grafana.$DRAGONEYE_DOMAIN:8443
+APP_URI=org.dr460nf1r3.dragoneye:/oauth2redirect
+
+start_stack
+check "stack: all processes are ready" stack_ready
+
+check "tls: Authelia answers with a valid certificate" health "$AUTH_URL/api/health"
+check "tls: Grafana answers with a valid certificate" health "$GRAFANA_URL/api/health"
+check "tls: the Prometheus host has a valid certificate" http "$PROMETHEUS_URL"
+check "tls: the Alertmanager host has a valid certificate" http "$ALERTMANAGER_URL"
+check "anonymous: Prometheus refuses a request without a token" anonymous_refused "$PROMETHEUS_URL/api/v1/query?query=up"
+check "anonymous: Alertmanager refuses a request without a token" anonymous_refused "$ALERTMANAGER_URL/api/v2/alerts"
+
+for user in dragon editor viewer; do
+	check "login: Authelia accepts the password of $user" login "$user"
+	check "login: $user gets tokens with the code flow and PKCE" identity_flow "$user" "$user" "$LOOPBACK_URL"
+done
+check "login: the custom scheme redirect gives tokens" identity_flow scheme dragon "$APP_URI"
+admin=$(token dragon access_token)
+editor=$(token editor access_token)
+viewer=$(token viewer access_token)
+check "login: the answer has an id_token" has_token dragon id_token
+check "login: the answer has a refresh_token" has_token dragon refresh_token
+check "login: the access token is a JWT with RS256" json '.alg == "RS256"' jwt_part 0 "$admin"
+check "login: the access token has the claims for Grafana" \
+	json '.preferred_username == "dragon" and .email == "dragon@dragoneye.test" and .groups == ["admins"]' jwt_part 1 "$admin"
+
+check "grafana: the token belongs to the user dragon" json '.login == "dragon"' api "$admin" "$GRAFANA_URL/api/user"
+check "grafana: dragon has the role Admin" json '.[0].role == "Admin"' api "$admin" "$GRAFANA_URL/api/user/orgs"
+check "grafana: editor has the role Editor" json '.[0].role == "Editor"' api "$editor" "$GRAFANA_URL/api/user/orgs"
+check "grafana: viewer has the role Viewer" json '.[0].role == "Viewer"' api "$viewer" "$GRAFANA_URL/api/user/orgs"
+query='{"from":"now-5m","to":"now","queries":[{"refId":"A","datasource":{"uid":"prometheus"},"expr":"up","instant":true}]}'
+check "grafana: the query up returns frames" \
+	retry json '.results.A.frames | length > 0' api "$admin" --json "$query" "$GRAFANA_URL/api/ds/query"
+endpoint GET "$GRAFANA_URL" /api/health 200 '.version | length > 0'
+endpoint GET "$GRAFANA_URL" /api/frontend/settings 200 \
+	'(.buildInfo.version | length > 0) and .datasources.Prometheus.uid == "prometheus"'
+endpoint GET "$GRAFANA_URL" /api/datasources 200 \
+	'map({(.uid): .type}) | add == {prometheus: "prometheus", alertmanager: "alertmanager"}'
+endpoint GET "$GRAFANA_URL" /api/datasources/uid/prometheus 200 '.type == "prometheus"'
+endpoint GET "$GRAFANA_URL" '/api/search?type=dash-db' 200 'any(.[]; .uid == "dragoneye-node")'
+endpoint GET "$GRAFANA_URL" /api/dashboards/uid/dragoneye-node 200 '.dashboard.panels | length > 0'
+star=/api/user/stars/dashboard/uid/dragoneye-node
+endpoint POST "$GRAFANA_URL" "$star" 200 true
+endpoint GET "$GRAFANA_URL" /api/user/stars 200 'index("dragoneye-node") != null'
+endpoint DELETE "$GRAFANA_URL" "$star" 200 true
+endpoint GET "$GRAFANA_URL" /api/annotations 200 'type == "array"'
+
+check "bearer: dragon gets a token for the hosts as resource" api_flow api dragon resource
+opaque=$(token api access_token)
+check "bearer: Prometheus answers the query up" retry has_samples "$opaque" "$PROMETHEUS_URL"
+check "bearer: Alertmanager has the alert AlwaysFiring" retry has_alert "$opaque" "$ALERTMANAGER_URL"
+check "bearer: Alertmanager creates and expires a silence" silence_cycle "$opaque" "$ALERTMANAGER_URL"
+# Authelia compares an audience with the complete request URL. Only a resource also covers the paths below it.
+check "bearer: dragon gets a token for the hosts as audience" api_flow audience dragon audience
+check "bearer: Prometheus refuses the token with the audience" \
+	token_refused "$(token audience access_token)" "$PROMETHEUS_URL/api/v1/query?query=up"
+
+check "isolation: Prometheus refuses the JWT" token_refused "$admin" "$PROMETHEUS_URL/api/v1/query?query=up"
+check "isolation: Alertmanager refuses the JWT" token_refused "$admin" "$ALERTMANAGER_URL/api/v2/alerts"
+check "isolation: Grafana refuses the opaque token" token_refused "$opaque" "$GRAFANA_URL/api/user"
+# Grafana gives the message ID jwt.invalid if the audience is wrong, and a different one if only the user name is missing.
+check "isolation: Grafana refuses the id_token because of its audience" \
+	answers 401 '.messageId == "jwt.invalid"' "$(token dragon id_token)" "$GRAFANA_URL/api/user"
+
+# The app reaches Prometheus and Alertmanager only through the data source proxy of Grafana.
+proxy=$GRAFANA_URL/api/datasources/proxy/uid
+now=$(date +%s)
+range="query=up&start=$((now - 60))&end=$now&step=15"
+success='.status == "success" and (.data | length > 0)'
+endpoint GET "$proxy/prometheus" '/api/v1/query?query=up' 200 "$success"
+endpoint POST "$proxy/prometheus" /api/v1/query 200 "$success" --data query=up
+endpoint GET "$proxy/prometheus" "/api/v1/query_range?$range" 200 "$success"
+endpoint POST "$proxy/prometheus" /api/v1/query_range 200 "$success" --data "$range"
+for path in labels label/__name__/values 'series?match[]=up' metadata targets rules alerts \
+	status/buildinfo status/runtimeinfo status/tsdb status/config status/flags; do
+	endpoint GET "$proxy/prometheus" "/api/v1/$path" 200 "$success"
+done
+endpoint POST "$proxy/prometheus" /-/reload 403 '.message | test("not allowed")'
+
+endpoint GET "$proxy/alertmanager" /api/v2/alerts 200 'any(.[]; .labels.alertname == "AlwaysFiring")'
+endpoint GET "$proxy/alertmanager" /api/v2/alerts/groups 200 'any(.[].alerts[]; .labels.alertname == "AlwaysFiring")'
+endpoint GET "$proxy/alertmanager" /api/v2/silences 200 'type == "array"'
+endpoint GET "$proxy/alertmanager" /api/v2/status 200 '.versionInfo.version | length > 0'
+endpoint GET "$proxy/alertmanager" /api/v2/receivers 200 'any(.[]; .name == "default")'
+check "proxy: alertmanager: editor creates and expires a silence" silence_cycle "$editor" "$proxy/alertmanager"
+check "proxy: alertmanager: dragon creates and expires a silence, viewer only reads it" \
+	silence_cycle "$admin" "$proxy/alertmanager" "$viewer"
+
+check "refresh: dragoneye gets a new access token" refresh dragon2 dragon dragoneye
+check "refresh: Grafana accepts the new token" \
+	json '.login == "dragon"' api "$(token dragon2 access_token)" "$GRAFANA_URL/api/user"
+check "refresh: dragoneye-api gets a new access token" refresh api2 api dragoneye-api
+check "refresh: Prometheus accepts the new token" has_samples "$(token api2 access_token)" "$PROMETHEUS_URL"
+
+summary

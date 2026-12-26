@@ -1,0 +1,130 @@
+# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager and node_exporter.
+{ pkgs, src }:
+let
+  inherit (pkgs) lib;
+
+  probeTiming = {
+    initial_delay_seconds = 1;
+    period_seconds = 1;
+    failure_threshold = 60;
+  };
+  ready =
+    port: path:
+    probeTiming
+    // {
+      http_get = {
+        host = "127.0.0.1";
+        inherit port path;
+      };
+    };
+  # process-compose reads a backslash before a newline as the letter n, so each command must be one line.
+  oneLine = lib.concatStringsSep " ";
+
+  # Grafana downloads its data source plugins at startup, which needs a network and has no fixed version.
+  grafanaPlugins = pkgs.linkFarm "grafana-plugins" { inherit (pkgs.grafanaPlugins) prometheus; };
+
+  processCompose = (pkgs.formats.yaml { }).generate "process-compose.yaml" {
+    version = "0.5";
+    processes = {
+      authelia = {
+        command = "authelia --config ${src}/authelia.yml --config.experimental.filters template";
+        readiness_probe = ready 9091 "/api/health";
+      };
+      prometheus = {
+        command = oneLine [
+          ''prometheus --config.file=${src}/prometheus.yml --storage.tsdb.path="$DRAGONEYE_STATE/prometheus"''
+          "--web.listen-address=127.0.0.1:9090 --web.enable-lifecycle"
+          ''--web.external-url="https://prometheus.$DRAGONEYE_DOMAIN:8443"''
+        ];
+        readiness_probe = ready 9090 "/-/ready";
+      };
+      alertmanager = {
+        command = oneLine [
+          ''alertmanager --config.file=${src}/alertmanager.yml --storage.path="$DRAGONEYE_STATE/alertmanager"''
+          "--web.listen-address=127.0.0.1:9093 --cluster.listen-address="
+          ''--web.external-url="https://alertmanager.$DRAGONEYE_DOMAIN:8443"''
+        ];
+        readiness_probe = ready 9093 "/-/ready";
+      };
+      node-exporter = {
+        command = "node_exporter --web.listen-address=127.0.0.1:9100";
+        readiness_probe = ready 9100 "/metrics";
+      };
+      grafana = {
+        command = oneLine [
+          "grafana server --homepath ${pkgs.grafana}/share/grafana --config ${src}/grafana.ini"
+          ''cfg:paths.data="$DRAGONEYE_STATE/grafana" cfg:paths.logs="$DRAGONEYE_STATE/grafana/log"''
+          "cfg:paths.plugins=${grafanaPlugins}"
+          "cfg:paths.provisioning=${src}/grafana/provisioning"
+          ''cfg:auth.jwt.key_file="$DRAGONEYE_STATE/authelia/oidc.pub"''
+          ''cfg:server.root_url="https://grafana.$DRAGONEYE_DOMAIN:8443/"''
+        ];
+        readiness_probe = ready 3000 "/api/health";
+      };
+      caddy = {
+        command = "caddy run --config ${src}/Caddyfile --adapter caddyfile";
+        readiness_probe = probeTiming // {
+          exec.command = oneLine [
+            "curl --silent --fail --noproxy '*' --output /dev/null --connect-to ::127.0.0.1:8443"
+            ''--cacert "$DRAGONEYE_STATE/caddy/pki/authorities/local/root.crt"''
+            ''"https://auth.$DRAGONEYE_DOMAIN:8443/api/health"''
+          ];
+        };
+      };
+    };
+  };
+
+  runtimeInputs = [
+    pkgs.authelia
+    pkgs.caddy
+    pkgs.coreutils
+    pkgs.curl
+    pkgs.git
+    pkgs.grafana
+    pkgs.jq
+    pkgs.openssl
+    pkgs.process-compose
+    pkgs.prometheus
+    pkgs.prometheus-alertmanager
+    pkgs.prometheus-node-exporter
+  ];
+
+  env = ''
+    root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+    export DRAGONEYE_STATE=''${DRAGONEYE_STATE:-$root/.dev/stack}
+    export DRAGONEYE_DOMAIN=''${DRAGONEYE_DOMAIN:-127.0.0.1.sslip.io}
+    export DRAGONEYE_STACK_SRC=${src}
+    export PC_SOCKET_PATH=$DRAGONEYE_STATE/process-compose.sock
+  '';
+
+  stack = pkgs.writeShellApplication {
+    name = "stack";
+    inherit runtimeInputs;
+    text = ''
+      ${env}
+      ${builtins.readFile ../scripts/stack-setup.sh}
+      case "''${1:-up}" in
+      up) exec process-compose --use-uds -f ${processCompose} up --keep-project "''${@:2}" ;;
+      down) exec process-compose --use-uds down ;;
+      info) stack_info ;;
+      *)
+        echo "usage: stack [up [process-compose options] | down | info]" >&2
+        exit 2
+        ;;
+      esac
+    '';
+  };
+
+  stack-test = pkgs.writeShellApplication {
+    name = "stack-test";
+    runtimeInputs = runtimeInputs ++ [ stack ];
+    text = ''
+      ${env}
+      ${builtins.readFile ../scripts/stack-test-lib.sh}
+      ${builtins.readFile ../scripts/stack-test.sh}
+    '';
+  };
+in
+{
+  inherit stack stack-test;
+}

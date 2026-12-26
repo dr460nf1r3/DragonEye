@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: dragoneye
+    folder: DragonEye
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: $DRAGONEYE_STACK_SRC/grafana/dashboards

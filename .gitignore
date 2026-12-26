@@ -1,0 +1,17 @@
+.direnv/
+.dev/
+result
+result-*
+.idea/
+.vscode/
+.pre-commit-config.yaml
+.env
+.env.*
+.DS_Store
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

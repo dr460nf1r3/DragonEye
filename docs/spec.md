@@ -28,49 +28,81 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 
 ## 3. Decisions
 
-| Topic               | Decision                                                                    |
-| ------------------- | --------------------------------------------------------------------------- |
-| Target              | Self-hosted Grafana OSS                                                     |
-| Dashboard rendering | Native Compose panels. No WebView.                                          |
-| Login               | Authelia OIDC, authorization code flow with PKCE, public client             |
-| Grafana API access  | JWT bearer token, accepted by Grafana `[auth.jwt]`                          |
-| Prometheus access   | Direct URL, behind the reverse proxy                                        |
-| Alertmanager access | Direct URL, behind the reverse proxy                                        |
-| Push                | Relay service in this repository. FCM and UnifiedPush.                      |
-| Distribution        | APK files on GitHub releases                                                |
-| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code)  |
-| Order of work       | Development shell, dashboards, alerts, query console, push                  |
+| Topic               | Decision                                                                   |
+| ------------------- | -------------------------------------------------------------------------- |
+| Target              | Self-hosted Grafana OSS                                                    |
+| Dashboard rendering | Native Compose panels. No WebView.                                         |
+| Login               | Authelia OIDC, authorization code flow with PKCE, public client            |
+| Grafana API access  | JWT bearer token, accepted by Grafana `[auth.jwt]`                         |
+| Prometheus access   | Through the Grafana data source proxy. Direct access is a later option.    |
+| Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.    |
+| Push                | Relay service in this repository. FCM and UnifiedPush.                     |
+| Distribution        | APK files on GitHub releases                                               |
+| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code) |
+| Order of work       | Development shell, dashboards, alerts, query console, push                 |
 
 ## 4. Architecture
 
 ```
 Android app ──OIDC──▶ Authelia
      │
-     ├──Bearer JWT──▶ reverse proxy ──▶ Grafana       (/api)
-     ├──Bearer JWT──▶ reverse proxy ──▶ Prometheus    (/api/v1)
-     ├──Bearer JWT──▶ reverse proxy ──▶ Alertmanager  (/api/v2)
-     └──Bearer JWT──▶ reverse proxy ──▶ Relay         (device registration)
+     ├──Bearer JWT──▶ Grafana ──▶ dashboards, queries      (/api)
+     │                   ├─────▶ Prometheus    (/api/datasources/proxy/uid/<uid>/api/v1)
+     │                   └─────▶ Alertmanager  (/api/datasources/proxy/uid/<uid>/api/v2)
+     └──Bearer JWT──▶ Relay     (device registration, alert history)
 
 Alertmanager ──webhook──▶ Relay ──▶ FCM ──────────▶ app (full)
                                └──▶ UnifiedPush ──▶ app (full, foss)
 ```
 
+The app talks to Grafana and to the relay only. Grafana forwards the Prometheus and Alertmanager calls through its data source proxy.
+
 ### 4.1 Authentication
 
 1. The user enters the Authelia issuer URL. The app reads `/.well-known/openid-configuration`.
-2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is an app link or a custom scheme.
-3. The app stores the refresh token encrypted with a key from the Android Keystore.
-4. The app sends the access token as `Authorization: Bearer` to all services.
-5. Grafana validates the token against the Authelia JWKS (`[auth.jwt]`) and maps a claim to the Grafana user and role.
-6. For Prometheus, Alertmanager and the relay, the reverse proxy asks Authelia to validate the token (forward-auth).
+2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is the custom scheme `org.dr460nf1r3.dragoneye:/oauth2redirect`.
+3. Authelia shows its consent page at each new login. A token refresh needs no consent.
+4. The app stores the refresh token encrypted with a key from the Android Keystore. Authelia rotates the refresh token at each use, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
+5. The app sends the access token as `Authorization: Bearer` to Grafana and to the relay.
+6. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
+7. The relay validates the same token against the Authelia JWKS. It does not use forward-auth.
 
-**Verify**
+The app does not follow redirects on API calls. A reverse proxy with forward-auth answers a request that it does not accept with a redirect to the login page, and the app must read this as "not authenticated".
 
-- Authelia can issue JWT access tokens for a public client.
-- Authelia forward-auth accepts an OIDC bearer token for the Prometheus and Alertmanager hosts.
-- One token with more than one audience is sufficient for all four services.
+#### Server requirements
 
-If a check fails, the fallback for that service is a per-service static token that the user enters in the profile.
+The test stack in `dev/stack/` is the reference configuration. `nix run .#stack-test` proves each point below.
+
+- Authelia: a public client with PKCE, the scopes `openid offline_access profile email groups`, and `access_token_signed_response_alg: RS256`. A claims policy puts `preferred_username`, `email`, `name` and `groups` into the access token. The Grafana URL is in `audience`.
+- Grafana: `[auth.jwt]` enabled, with the Authelia key set, `username_claim = preferred_username`, a `role_attribute_path` over `groups`, and `expect_claims` for `iss` and `aud`. Without the `aud` check, Grafana also accepts tokens that Authelia issued for other clients.
+- Grafana: a Prometheus data source and an Alertmanager data source. The profile holds their UIDs.
+- The Grafana host must not be behind forward-auth, or the bearer token never reaches Grafana.
+
+#### Roles
+
+Grafana roles apply to all calls. A user with the Viewer role reads alerts and runs queries, but cannot create or expire a silence (HTTP 403). The app hides the write actions for a Viewer and shows the reason when the server refuses a write.
+
+The smoke test of the test stack proves these facts for the roles Admin, Editor and Viewer on Grafana 13.4:
+
+- All read endpoints of Prometheus and Alertmanager that the app uses answer through the data source proxy for each role.
+- An Editor can create and expire a silence.
+- The proxy refuses `POST /-/reload` for each role, so the app cannot reload the Prometheus configuration.
+- Each role can read the full configuration (`/api/v1/status/config`, `/api/v2/status`). The server must not have secrets in these answers.
+- Grafana does not set `createdBy` of a silence. The app sends the user name, but the field is not an audit trail.
+- A Viewer can list the data sources, so the app can find the data source UIDs for each role.
+
+#### Direct access
+
+Direct access to Prometheus and Alertmanager behind forward-auth is not in the first version. The test stack shows what it needs:
+
+- A second Authelia client, because Authelia forbids `openid` on a client with the `authelia.bearer.authz` scope. This means a second login and a second token.
+- A pushed authorization request and the `form_post` response mode. Authelia cannot post to a custom scheme, so the app needs an HTTP listener on `127.0.0.1` for the redirect.
+- The `resource` parameter in the request. A token with `audience` only is refused on API paths.
+- Authelia access rules for roles. Without them, each user who can log in can create and delete silences and reload Prometheus.
+
+The test stack keeps this client (`dragoneye-api`) and its checks, so the option stays proven.
+
+**Verify**: the Custom Tab flow with the custom scheme on a real device or emulator. The test stack proves the flow with curl only.
 
 ### 4.2 Instance profiles
 
@@ -79,41 +111,83 @@ A profile holds one stack:
 - name
 - OIDC issuer URL and client ID
 - Grafana URL
-- Prometheus URL (optional)
-- Alertmanager URL (optional)
+- UID of the Prometheus data source. The app proposes the default Prometheus data source.
+- UID of the Alertmanager data source (optional)
 - Relay URL (optional)
 
-The app supports more than one profile. A feature is hidden when its URL is empty.
+The app supports more than one profile. A feature is hidden when its data source or URL is empty.
 
 ### 4.3 Android modules
 
-| Module                 | Content                                                |
-| ---------------------- | ------------------------------------------------------ |
-| `app`                  | Navigation, theme, dependency wiring, flavors          |
-| `core:auth`            | OIDC flow, token storage, authenticated HTTP client    |
-| `core:model`           | Profile, time range, series, shared types              |
-| `core:ui`              | Theme, common components, chart components             |
-| `data:grafana`         | Grafana API client, dashboard JSON model               |
-| `data:prometheus`      | Prometheus HTTP API client                             |
-| `data:alertmanager`    | Alertmanager v2 API client                             |
-| `feature:dashboards`   | Dashboard list, dashboard screen, panels               |
-| `feature:alerts`       | Alert list, alert detail, silences                     |
-| `feature:query`        | Query console, targets, rules                          |
-| `feature:settings`     | Profiles, login, notification settings                 |
-| `push`                 | Push interface, FCM source set, UnifiedPush source set |
-| `relay`                | Relay service (not an Android module)                  |
+| Module               | Content                                                |
+| -------------------- | ------------------------------------------------------ |
+| `app`                | Navigation, theme, dependency wiring, flavors          |
+| `core:auth`          | OIDC flow, token storage, authenticated HTTP client    |
+| `core:model`         | Profile, time range, series, shared types              |
+| `core:ui`            | Theme, common components, chart components             |
+| `data:grafana`       | Grafana API client, dashboard JSON model               |
+| `data:prometheus`    | Prometheus HTTP API client                             |
+| `data:alertmanager`  | Alertmanager v2 API client                             |
+| `feature:dashboards` | Dashboard list, dashboard screen, panels               |
+| `feature:alerts`     | Alert list, alert detail, silences                     |
+| `feature:query`      | Query console, targets, rules                          |
+| `feature:settings`   | Profiles, login, notification settings                 |
+| `push`               | Push interface, FCM source set, UnifiedPush source set |
+| `relay`              | Relay service (not an Android module)                  |
 
 ### 4.4 Technology
 
 - Kotlin, Jetpack Compose, Compose Material 3 1.5 or later (Material 3 Expressive).
-- Latest stable versions of Kotlin, the Android Gradle Plugin and the Jetpack libraries. `compileSdk` and `targetSdk` 37.
-- Kotlin coroutines and Flow. Ktor client or OkHttp with kotlinx.serialization.
+- Latest stable versions of Kotlin, the Android Gradle Plugin and the Jetpack libraries. `targetSdk` 37 and `compileSdk` 37.2. Compose UI 1.13.1 needs `compileSdk` 37.1 or later.
+- Kotlin coroutines and Flow. OkHttp with kotlinx.serialization. The app has no multiplatform target, so Ktor gives no benefit in the app.
+- Login: `androidx.browser` for the browser step and OkHttp for the token calls. AppAuth-Android has had no release since December 2021.
 - Navigation 3. DataStore for settings. Room only if a cache is necessary.
 - Dependency injection: Hilt.
 - Minimum SDK 36 (Android 16). Material 3 Expressive is the platform design language from this version. **Open**: confirm the number.
 - Chart library: **Open**. Candidates are Vico and custom Canvas drawing. The first milestone decides this with a prototype. The charts must use the theme colour roles and the motion scheme.
 
-**Verify**: Compose Material 3 1.5.0 has all Expressive components in section 5 as stable API. If one is missing, that component uses the alpha track behind an opt-in annotation.
+- Relay language: **Open**. Proposal: Kotlin with Ktor, so the repository has one toolchain and the relay shares the Alertmanager model.
+
+#### Versions
+
+Versions as of 2026-12-26, from the Maven metadata of each project. Milestone 0 proves the combination with a small build before the version catalog is fixed.
+
+| Item                   | Version                       |
+| ---------------------- | ----------------------------- |
+| Android Gradle Plugin  | 9.5.3                         |
+| Kotlin, Compose plugin | 2.5.0                         |
+| KSP                    | 2.3.16                        |
+| Compose BOM            | 2026.12.00 (Material 3 1.5.0) |
+| Navigation 3           | 1.2.2                         |
+| Lifecycle              | 2.11.1                        |
+| Hilt                   | 2.61                          |
+| OkHttp                 | 5.5.1                         |
+| kotlinx.serialization  | 1.13.0                        |
+| detekt                 | 2.0.0-alpha.8                 |
+| ktlint                 | 2.0.0                         |
+| compose-rules          | 0.7.0                         |
+| Konsist                | 0.18.1                        |
+| Kover                  | 0.9.11                        |
+| Roborazzi              | 1.84.0                        |
+| Robolectric            | 4.18.1                        |
+
+Known conflicts:
+
+- Hilt 2.61 fails with Kotlin 2.5.0: "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0". The workaround is a constraint on `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0` for the `ksp` configuration. It is not tested in a Hilt build.
+- Kotlin 2.5.0 lists Gradle 9.8.1 and AGP 9.4.1 as the newest fully supported versions. The development shell has Gradle 9.9.4. Deprecation warnings are possible, and section 8 makes warnings errors.
+- Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler. New Kotlin 2.5 syntax possibly does not parse.
+- Kover with AGP 9.5 and Robolectric with API 37.2 are not confirmed.
+
+#### Material 3 Expressive in version 1.5.0
+
+- Stable: `ButtonGroup`, the floating toolbar, the FAB menu, the wavy progress indicators, the expressive theme, `SplitButton` (`SplitButtonLayout` is deprecated).
+- Experimental, behind `@ExperimentalMaterial3ExpressiveApi`: `LoadingIndicator` and `MaterialShapes`.
+
+Experimental and alpha Expressive APIs are permitted. A component is not avoided because it is not stable.
+
+- The opt-in for `@ExperimentalMaterial3ExpressiveApi` and `@ExperimentalMaterial3Api` is a compiler argument for all UI modules. No `@OptIn` annotation is necessary at each use.
+- If a component exists only in an alpha version of Compose Material 3, the project can use that alpha version. The version is pinned, and an update is a separate commit with its screenshot tests.
+- An experimental API can change. The screenshot tests of section 9 show a change in behaviour after an update.
 
 ### 4.5 Code conventions
 
@@ -126,7 +200,6 @@ The app supports more than one profile. A feature is hidden when its URL is empt
 - `!!` is not permitted outside tests.
 
 Section 8 has the checks that enforce these conventions.
-- Relay language: **Open**. Proposal: Kotlin with Ktor, so the repository has one toolchain and the relay shares the Alertmanager model.
 
 ## 5. User interface
 
@@ -138,13 +211,13 @@ DragonEye is a tool for operators, frequently used under stress. The direction i
 
 Each screen has at most two hero elements. Only these combine shape, motion, emphasized type and strong colour. All other elements stay quiet.
 
-| Screen         | Hero element                                              |
-| -------------- | --------------------------------------------------------- |
-| Dashboard list | Starred dashboards                                        |
-| Dashboard      | Stat and gauge panels. A threshold change morphs shape.   |
-| Alert list     | Summary of firing alerts by severity                      |
-| Alert detail   | Alert state and the silence action                        |
-| Query console  | The result graph                                          |
+| Screen         | Hero element                                            |
+| -------------- | ------------------------------------------------------- |
+| Dashboard list | Starred dashboards                                      |
+| Dashboard      | Stat and gauge panels. A threshold change morphs shape. |
+| Alert list     | Summary of firing alerts by severity                    |
+| Alert detail   | Alert state and the silence action                      |
+| Query console  | The result graph                                        |
 
 ### 5.2 Rules
 
@@ -153,7 +226,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Colour**: dynamic colour from the wallpaper, with a static DragonEye scheme as the alternative. Use secondary, tertiary and the surface container levels, not primary only.
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
-- **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButtonLayout` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
+- **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
 - **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
@@ -162,29 +235,37 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 
 Policy: DragonEye uses the latest Android features available. `compileSdk` and `targetSdk` follow the latest stable API level (37, Android 17, at the time of writing). A new platform or Jetpack feature that fits the app is adopted in the next milestone. Compatibility code exists only down to the minimum SDK.
 
-| Feature                    | Use in DragonEye                                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------- |
-| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes |
-| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel |
-| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                |
-| Dynamic colour             | Default theme. Themed (monochrome) launcher icon.                                  |
-| Splash screen API          | Animated start, no custom splash activity                                          |
-| Haptics                    | Feedback on refresh, silence, threshold and state changes                          |
-| Notifications              | Channels by severity, grouped alerts, direct actions. Live Updates for a firing critical alert. |
-| App widgets (Glance)       | Firing alert count. One stat panel.                                                |
-| Quick Settings tile        | Firing alert count, opens the alert list                                           |
-| App shortcuts              | Starred dashboards, alerts, new silence                                            |
-| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover   |
-| Per-app language           | Language selection in the system settings                                          |
-| Baseline profile           | Fast start and smooth scroll in release builds                                     |
+| Feature                    | Use in DragonEye                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                               |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon.                                                                 |
+| Splash screen API          | Animated start, no custom splash activity                                                                         |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes                                                         |
+| Notifications              | Channels by severity, one group for each alert group, direct actions, semantic colours and `MetricStyle` (API 37) |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                                               |
+| Quick Settings tile        | Firing alert count, opens the alert list                                                                          |
+| App shortcuts              | Starred dashboards, alerts, new silence                                                                           |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                  |
+| Per-app language           | Language selection in the system settings                                                                         |
+| Baseline profile           | Fast start and smooth scroll in release builds                                                                    |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
 
-**Verify**
+#### Platform rules that affect the app
 
-- The platform rules permit Live Updates for alert notifications.
-- The effect of the Android 17 target behaviour (certificate transparency by default, Encrypted Client Hello) on servers with a private certificate authority.
-- The full Android 17 feature list, read from the official pages when milestone 0 starts.
+- **Local network permission.** With `targetSdk` 37, access to a private address (RFC 1918, link-local, `.local` names) is blocked until the user grants `ACCESS_LOCAL_NETWORK`. The app requests it when the user adds a profile with a private address. A blocked connection ends in a timeout, so the app checks the permission before it reports that the server is not reachable.
+- **Certificate transparency.** It is on by default with `targetSdk` 37, but not for a domain whose trust anchors include the user store. A profile for a server with a private certificate authority needs the user store, and this turns certificate transparency off for that connection.
+- **Live Updates.** The platform guidance names alerts as an inappropriate use, so an alert notification is not a Live Update. A running acknowledgement or silence with a countdown is started by the user and can be one. This is an option for milestone 4.
+- **Notification cooldown.** The system lowers the sound of repeated notifications for up to two minutes. The app updates the notification of an alert group and does not post a new one for each alert.
+- **Background work.** WorkManager quotas apply also to an app in the active bucket. A permanent foreground service for polling is not possible. Push is the path for alerts that are urgent.
+- **Background audio.** Playback from the background fails without a foreground service. The alert sound comes from the notification channel, not from a player in the app.
+- **Predictive back.** With `targetSdk` 36 or later, `onBackPressed` is not called. The app uses only Navigation 3, `BackHandler` and `PredictiveBackHandler`, and it does not intercept back at the root.
+- **Large screens.** With `targetSdk` 37, the system ignores orientation and resize restrictions and gives no opt-out.
+- **Widgets.** A `RemoteViews` bitmap that is too large throws an exception with `targetSdk` 37. Widget graphs stay small.
+
+Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26.
 
 ### 5.4 Accessibility
 
@@ -321,16 +402,16 @@ nix run .#stack
 
 It starts these processes with process-compose, with all state in `.dev/`:
 
-| Service       | Purpose                                                    |
-| ------------- | ---------------------------------------------------------- |
-| Authelia      | OIDC provider with a file user database and fixed users    |
-| Caddy         | Reverse proxy, TLS with a local certificate, forward-auth  |
-| Grafana       | Provisioned data sources and sample dashboards             |
-| Prometheus    | Scrapes itself and node_exporter, has sample alert rules   |
-| Alertmanager  | Webhook receiver that points to the relay                  |
-| node_exporter | Sample metrics                                             |
-| Relay         | Added in milestone 2 for the alert history, push in 4      |
-| ntfy          | UnifiedPush distributor server, added in milestone 4       |
+| Service       | Purpose                                                   |
+| ------------- | --------------------------------------------------------- |
+| Authelia      | OIDC provider with a file user database and fixed users   |
+| Caddy         | Reverse proxy, TLS with a local certificate, forward-auth |
+| Grafana       | Provisioned data sources and sample dashboards            |
+| Prometheus    | Scrapes itself and node_exporter, has sample alert rules  |
+| Alertmanager  | Webhook receiver that points to the relay                 |
+| node_exporter | Sample metrics                                            |
+| Relay         | Added in milestone 2 for the alert history, push in 4     |
+| ntfy          | UnifiedPush distributor server, added in milestone 4      |
 
 The sample rules include one alert that always fires, so the alert screens always have data.
 
@@ -354,6 +435,9 @@ As in drakeflake, through git-hooks.nix with prek:
 - `treefmt`: nixfmt, deadnix, statix, ktlint, prettier, shellcheck, shfmt, actionlint.
 - `detekt`: static analysis for Kotlin, with the rules of section 8.
 - `file-size`: source files stay at or under 400 lines.
+- `jscpd`: duplicated code. The hook scans the complete tree and fails on each clone.
+
+The shell hook of the development shell installs the hooks. direnv loads the shell through `.envrc`, so a contributor with direnv has the hooks after the first `cd` into the repository. A commit made without the hooks is not accepted in review.
 
 ### 7.5 Checks
 
@@ -373,17 +457,18 @@ As in drakeflake, through git-hooks.nix with prek:
 
 ### 8.2 Tools
 
-| Layer           | Tool                                    | Setting                                                             |
-| --------------- | --------------------------------------- | ------------------------------------------------------------------- |
-| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`.    |
-| Format          | ktlint                                  | No disabled rules. The hook formats automatically.                  |
-| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                          |
-| Compose         | compose-rules and Slack compose-lints   | All rules on                                                        |
-| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                              |
-| Architecture    | Konsist tests                           | The rules of section 8.4                                            |
-| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build            |
-| Coverage        | Kover                                   | Minimum line coverage. **Open**: 70 % is proposed.                  |
-| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                            |
+| Layer           | Tool                                    | Setting                                                          |
+| --------------- | --------------------------------------- | ---------------------------------------------------------------- |
+| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`. |
+| Format          | ktlint                                  | No disabled rules. The hook formats automatically.               |
+| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                       |
+| Compose         | compose-rules and Slack compose-lints   | All rules on                                                     |
+| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                           |
+| Architecture    | Konsist tests                           | The rules of section 8.4                                         |
+| Duplication     | jscpd                                   | Threshold 0. Each clone fails the hook and the flake check.      |
+| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build         |
+| Coverage        | Kover                                   | Minimum line coverage. **Open**: 70 % is proposed.               |
+| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                         |
 
 An exception to a rule is permitted only in the configuration file, with a comment that gives the reason. Known cases are Compose function names and numbers in previews.
 
@@ -391,13 +476,13 @@ An exception to a rule is permitted only in the configuration file, with a comme
 
 General rules, adapted from the `kotlin-agent-guardrails` project. The rules are copied into the local rule module. The project does not depend on that plugin.
 
-| Rule                         | Forbids                                               | Correction in the message                        |
-| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------ |
-| `CommentInFunctionBody`      | A comment in a function body                          | Extract a named function                         |
-| `SuppressionWithoutReason`   | `@Suppress` without a reason and an expiry date       | Correct the finding, or give reason and date     |
-| `VagueClassName`             | `*Util`, `*Helper`, `*Manager`                        | Name the responsibility                          |
-| `WallClockAccess`            | `Instant.now()`, `System.currentTimeMillis()`         | Inject a `Clock`                                 |
-| `ConsoleOutput`              | `println`, `System.out`, direct `android.util.Log`    | Use the project logger                           |
+| Rule                       | Forbids                                            | Correction in the message                    |
+| -------------------------- | -------------------------------------------------- | -------------------------------------------- |
+| `CommentInFunctionBody`    | A comment in a function body                       | Extract a named function                     |
+| `SuppressionWithoutReason` | `@Suppress` without a reason and an expiry date    | Correct the finding, or give reason and date |
+| `VagueClassName`           | `*Util`, `*Helper`, `*Manager`                     | Name the responsibility                      |
+| `WallClockAccess`          | `Instant.now()`, `System.currentTimeMillis()`      | Inject a `Clock`                             |
+| `ConsoleOutput`            | `println`, `System.out`, direct `android.util.Log` | Use the project logger                       |
 
 Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenComment`:
 
@@ -406,14 +491,14 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 Rules for DragonEye:
 
-| Rule                 | Forbids                                                             | Correction in the message               |
-| -------------------- | ------------------------------------------------------------------- | --------------------------------------- |
-| `HardcodedMotion`    | `tween(` and inline spring values                                   | Use `MaterialTheme.motionScheme`        |
-| `HardcodedColor`     | `Color(0x...)` outside the theme module                             | Use a colour role                       |
-| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                | Use `MaterialTheme.typography`          |
-| `NotNullAssertion`   | `!!` outside tests                                                  | Use a safe call or a typed error        |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                   | Use the Expressive replacement          |
-| `TokenInLog`         | A token or `Authorization` value passed to the logger               | Log the token state, not its value      |
+| Rule                 | Forbids                                               | Correction in the message          |
+| -------------------- | ----------------------------------------------------- | ---------------------------------- |
+| `HardcodedMotion`    | `tween(` and inline spring values                     | Use `MaterialTheme.motionScheme`   |
+| `HardcodedColor`     | `Color(0x...)` outside the theme module               | Use a colour role                  |
+| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module  | Use `MaterialTheme.typography`     |
+| `NotNullAssertion`   | `!!` outside tests                                    | Use a safe call or a typed error   |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                     | Use the Expressive replacement     |
+| `TokenInLog`         | A token or `Authorization` value passed to the logger | Log the token state, not its value |
 
 Limits:
 
@@ -443,14 +528,54 @@ Limits:
 
 ## 9. Test strategy
 
-| Level       | Tool                                  | Target                                        |
-| ----------- | ------------------------------------- | --------------------------------------------- |
-| Unit        | JUnit, Turbine                        | Parsers, variable interpolation, view models  |
-| Integration | JUnit against the test stack          | API clients, OIDC flow with a scripted login  |
-| Screenshot  | Compose preview screenshot tests      | Panels, light and dark, compact and expanded  |
-| End to end  | Emulator against the test stack       | Login, open dashboard, create silence         |
+| Level       | Tool                            | Target                                       |
+| ----------- | ------------------------------- | -------------------------------------------- |
+| Unit        | JUnit, Turbine, MockWebServer   | Parsers, variable interpolation, view models |
+| Integration | JUnit against the test stack    | API clients, OIDC flow with a scripted login |
+| Screenshot  | Roborazzi with Robolectric      | Panels, light and dark, compact and expanded |
+| End to end  | Emulator against the test stack | Login, open dashboard, create silence        |
 
-A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
+### 9.1 Rules
+
+- Work is test-driven. The test exists before the code and fails first for the correct reason.
+- Code is never accepted as proof that something works. Proof is a test that ran, with its output. This applies also to configuration, Nix files and the test stack.
+- Coverage stays high, but a test must have value. A test has value when it can fail for a defect that a user or an operator can meet.
+- No tests that only repeat the code: getters, data class fields, constants, mocks that return what the test gave them.
+- A defect gets a test that reproduces it before the correction.
+- A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
+- A test is not skipped, disabled or weakened to make a check pass.
+
+### 9.2 Reviews
+
+Work from a subagent or a contributor is accepted only when all of these are true. If one is false, the work goes back.
+
+- The reviewer ran the tests and read each changed file.
+- The work obeys sections 4.5 and 8, without new exceptions.
+- Each module has one responsibility, and no code is duplicated across modules.
+- The change contains only what the task needs.
+
+### 9.3 Documentation
+
+- User documentation is an mdBook project in `docs/`. The pages are in `docs/src/` and `SUMMARY.md` lists each page.
+- A user-visible feature is not done without a user docs page. The page describes what the feature does, how to use it, its limits and what to do when it fails.
+- The docs describe only what exists. A planned feature has no page.
+- Before an agent writes or edits documentation prose, it must invoke the `technical-voice:technical-voice` skill. This applies to `README.md`, `AGENTS.md` and all files in `docs/`.
+- A flake check builds the book. A broken link in `SUMMARY.md` fails the check.
+
+### 9.4 Skills
+
+An agent must invoke the matching skill with the Skill tool before it starts the work. A skill that was loaded earlier in the same session counts.
+
+| Work                                                                | Skill                                        |
+| ------------------------------------------------------------------- | -------------------------------------------- |
+| A screen, a composable, a theme, motion, or any other Android UI    | `mobile-design-skills:mobile-design-android` |
+| Kotlin code for the app or the relay                                | `kotlinsense:kotlin-android-patterns`        |
+| An error or warning from the Kotlin language server or the compiler | `kotlinsense:kotlin-diagnostics`             |
+| Documentation prose (see section 9.3)                               | `technical-voice:technical-voice`            |
+
+- Where a skill and this specification disagree, the specification wins. The agent reports the conflict.
+- A subagent does not inherit the skills of the agent that started it. The brief of each subagent names the skills that it must invoke.
+- The report of a subagent names the skills that it invoked. A report without this is not accepted.
 
 ## 10. Security
 
@@ -465,13 +590,13 @@ A user-visible feature is done only when it has tests at the unit level and one 
 
 ## 11. Milestones
 
-| No. | Result                                                                                   |
-| --- | ---------------------------------------------------------------------------------------- |
+| No. | Result                                                                                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------- |
 | 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors |
-| 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots |
-| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history          |
-| 3   | Query console, targets, rules, stack health, links between the three services            |
-| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                  |
+| 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots                      |
+| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                  |
+| 3   | Query console, targets, rules, stack health, links between the three services                                    |
+| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                          |
 
 ## 12. Open items
 

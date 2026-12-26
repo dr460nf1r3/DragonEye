@@ -1,0 +1,16 @@
+{
+  "threshold": 0,
+  "minLines": 5,
+  "minTokens": 40,
+  "format": ["bash", "kotlin", "nix"],
+  "gitignore": true,
+  "ignore": [
+    ".dev/**",
+    "**/build/**",
+    "**/generated/**",
+    "**/*.lock",
+    "dev/stack/grafana/dashboards/**"
+  ],
+  "ignorePattern": ["(?m)^import [\\w.*]+"],
+  "reporters": ["console"]
+}
