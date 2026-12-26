@@ -23,8 +23,8 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana Cloud.
 - Dashboard editing.
 - Grafana-managed alert rules. Alerts come from Alertmanager only.
-- Loki, Tempo and other data sources. The data model must not prevent them later.
-- iOS and Wear OS.
+- Tempo and other data sources. Loki and Wear OS are in section 12.
+- iOS.
 
 ## 3. Decisions
 
@@ -204,6 +204,9 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 - Template variables: query, custom, constant, interval and data source types. Multi-value and "All".
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits).
 - A panel type that is not supported shows a placeholder with the type name.
+- Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
+- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age.
+- From a panel, open its query in the query console.
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
 **Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
@@ -216,6 +219,34 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 - List, create, edit and expire silences (`/api/v2/silences`).
 - Create a silence from an alert with the matchers filled in.
 - Alertmanager status and cluster peers (`/api/v2/status`).
+- From an alert, open its rule expression in the query console and its generator link.
+
+#### Remote control
+
+The operator must be able to act on an alert from the phone with minimum effort. This is the most important function of milestone 2.
+
+- **Acknowledge**: a short silence (default 30 minutes) for one alert or one alert group. The silence has the user name from the OIDC token as creator and a comment that marks it as an acknowledgement. Other operators see who acknowledged.
+- **Silence**: fixed durations (1 hour, 4 hours, 1 day, until a time) and a comment. One step from the alert, no matcher editing necessary.
+- **Extend and expire**: from the alert, the silence list and the notification of a silence that ends soon.
+- Acknowledge and silence are available from each of these places:
+  - the notification, without opening the app
+  - a swipe on the alert row
+  - the alert detail screen
+  - the group header, for all alerts of the group
+- Each action shows its result and has an undo that expires the new silence.
+- A silence that matches more than a set number of alerts needs a second confirmation (see section 9).
+- An action without a network connection fails with a clear message. The app does not queue write actions.
+
+**Verify**: Alertmanager has no acknowledge function of its own. The acknowledgement is a silence by convention. Check that the comment convention does not conflict with other tools that the user has.
+
+#### Alert history
+
+Alertmanager keeps no history. The relay stores each alert that it receives from the webhook, with the fired and resolved times.
+
+- The app shows a timeline of fired and resolved alerts, with filters by label and time.
+- The alert detail shows the earlier occurrences of the same alert.
+- The relay keeps the history for a set number of days (default 30).
+- Without a relay, the history screen is hidden.
 
 ### 6.3 Query console (milestone 3)
 
@@ -223,15 +254,28 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 - Instant query as a table, range query as a graph.
 - Query history and saved queries, stored on the device.
 - Targets (`/api/v1/targets`) and rules (`/api/v1/rules`) with health and last error.
+- From a rule, open its expression in the console. From a firing rule, open its alerts.
+
+#### Stack health
+
+One screen shows the state of the stack of the active profile:
+
+- Grafana: version and health (`/api/health`).
+- Prometheus: version, uptime, targets that are down, rules with evaluation errors, storage and configuration reload state.
+- Alertmanager: version, uptime, cluster state, failed notifications by integration.
+- Relay: version, last webhook received, registered devices.
+
+The values come from the status endpoints and from the metrics that each service exports about itself.
 
 ### 6.4 Push (milestone 4)
 
 - The app registers its push endpoint with the relay: FCM token or UnifiedPush endpoint URL.
 - Alertmanager sends its webhook to the relay. The relay sends a data message to each registered device.
 - The app shows a notification for each alert group. Notification channels follow severity.
-- Notification actions: open the alert, silence for one hour.
+- Notification actions: acknowledge, silence for one hour, open the alert.
+- Quiet hours and severity rules on the device. Example: at night, only alerts with severity critical make a sound. The rules apply on the device, so the relay sends all alerts.
 - Without a relay URL, the app polls Alertmanager with WorkManager. The minimum period is 15 minutes.
-- The relay stores registrations in SQLite. It holds the FCM service account key. The app holds no secret.
+- The relay stores registrations and the alert history in SQLite. It holds the FCM service account key. The app holds no secret.
 
 ## 7. Development environment
 
@@ -283,7 +327,7 @@ It starts these processes with process-compose, with all state in `.dev/`:
 | Prometheus    | Scrapes itself and node_exporter, has sample alert rules   |
 | Alertmanager  | Webhook receiver that points to the relay                  |
 | node_exporter | Sample metrics                                             |
-| Relay         | Added in milestone 4                                       |
+| Relay         | Added in milestone 2 for the alert history, push in 4      |
 | ntfy          | UnifiedPush distributor server, added in milestone 4       |
 
 The sample rules include one alert that always fires, so the alert screens always have data.
@@ -333,16 +377,19 @@ A user-visible feature is done only when it has tests at the unit level and one 
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - Push payloads contain alert labels and annotations. **Open**: send the full payload, or send only a wake-up message and let the app fetch the alerts.
 - The relay accepts the Alertmanager webhook only with a shared secret.
+- App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock.
+- Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation is biometric.
+- Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this.
 
 ## 10. Milestones
 
 | No. | Result                                                                                   |
 | --- | ---------------------------------------------------------------------------------------- |
 | 0   | Flake, development shell, git hooks, CI, test stack, empty app that builds both flavors  |
-| 1   | Profiles, OIDC login, dashboard list, dashboard screen with native panels                |
-| 2   | Alerts and silences                                                                      |
-| 3   | Query console, targets, rules                                                            |
-| 4   | Relay, FCM, UnifiedPush, background polling                                              |
+| 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots |
+| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history          |
+| 3   | Query console, targets, rules, stack health, links between the three services            |
+| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                  |
 
 ## 11. Open items
 
@@ -354,3 +401,11 @@ A user-visible feature is done only when it has tests at the unit level and one 
 6. Push payload: full content or wake-up only.
 7. Application ID: `org.dr460nf1r3.dragoneye` is proposed.
 8. License.
+
+## 12. Later
+
+These items are not planned. The design must not prevent them.
+
+- Loki logs, Grafana Explore links, Wear OS tile.
+- Grafana annotations and alert state changes on time series panels.
+- Critical alerts that bypass Do Not Disturb, with the system permission for this.
