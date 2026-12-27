@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.io.File
 
@@ -31,6 +32,14 @@ internal class SettingsFiles(
             format = serializer<StoredAppLock>(),
             initial = StoredAppLock(isEnabled = false),
             unreadable = StoredAppLock(isEnabled = true),
+        )
+
+    fun appearance(): DataStore<Appearance> =
+        open(
+            name = "appearance.json",
+            format = serializer<Appearance>(),
+            initial = Appearance(),
+            unreadable = Appearance(),
         )
 
     fun queries(): DataStore<StoredQueries> =

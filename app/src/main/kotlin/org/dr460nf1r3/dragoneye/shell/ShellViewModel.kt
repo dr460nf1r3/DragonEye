@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileFormKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -27,6 +29,7 @@ class ShellViewModel
     @Inject
     constructor(
         private val profiles: ProfileStore,
+        appearance: AppearanceSettings,
     ) : ViewModel() {
         /** Only the first value counts, because the user then moves on alone. */
         val state: StateFlow<ShellState> =
@@ -34,6 +37,12 @@ class ShellViewModel
                 .take(1)
                 .map { ShellState.Ready(start = if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey)) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
+
+        /** Null until the file is read, because the first screen must not change its colours. */
+        val colors: StateFlow<ThemeColors?> =
+            appearance.appearance
+                .map { it.colors }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         private val active = profiles.active.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

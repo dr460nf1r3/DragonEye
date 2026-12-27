@@ -319,6 +319,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/settings/src/main/res/drawable/settings_edit.xml`
 - `feature/settings/src/main/res/drawable/settings_expand.xml`
 - `feature/settings/src/main/res/drawable/settings_hide.xml`
+- `feature/settings/src/main/res/drawable/settings_language.xml`
 - `feature/settings/src/main/res/drawable/settings_lock.xml`
 - `feature/settings/src/main/res/drawable/settings_notifications.xml`
 - `feature/settings/src/main/res/drawable/settings_show.xml`

@@ -1,25 +1,49 @@
 package org.dr460nf1r3.dragoneye.testing.screens
 
+import android.app.UiModeManager
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 const val PHONE = "w400dp-h860dp-notnight-xhdpi"
 const val PHONE_DARK = "w400dp-h860dp-night-xhdpi"
 const val WIDE = "w900dp-h800dp-land-notnight-xhdpi"
 
-/** Compares the [content] with the reference image of that name in the module of the test. */
+/** Compares the [content] with the reference image of that name in the module of the test, and checks its touch targets. */
 fun picture(
+    name: String,
+    colors: ThemeColors = ThemeColors.WALLPAPER,
+    content: @Composable () -> Unit,
+) {
+    var problems = emptyList<String>()
+    captureRoboImage(filePath = pathOf(name)) {
+        DragonEyeTheme(isMotionRemoved = true, colors = colors) {
+            Surface(Modifier.onTouchProblems { problems = it }, content = content)
+        }
+    }
+    assertNone(problems)
+}
+
+/** The colours of DragonEye with the highest contrast of the system settings. Robolectric has no such wallpaper. */
+fun highContrastPicture(
     name: String,
     content: @Composable () -> Unit,
 ) {
-    captureRoboImage(filePath = pathOf(name)) { Themed(content = content) }
+    val settings = RuntimeEnvironment.getApplication().getSystemService(UiModeManager::class.java)
+    shadowOf(settings).setContrast(1f)
+    picture(name, ThemeColors.BRAND, content)
 }
 
 /** Waits for the [text], for example of a snackbar, because a [picture] can miss what comes after the first frame. */
@@ -33,16 +57,20 @@ fun pictureWithText(
         setContent { Themed(content = content) }
         waitUntil { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         onRoot().captureRoboImage(pathOf(name))
+        assertTouchTargets()
     }
 }
 
-/** The theme without movement, so two images of the same content are equal. */
+/** The theme without movement, so two images of the same content are equal. The [haptics] can be [FeltHaptics]. */
 @Composable
 fun Themed(
     modifier: Modifier = Modifier,
+    haptics: HapticFeedback = LocalHapticFeedback.current,
     content: @Composable () -> Unit,
 ) {
-    DragonEyeTheme(isMotionRemoved = true) { Surface(modifier, content = content) }
+    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+        DragonEyeTheme(isMotionRemoved = true) { Surface(modifier, content = content) }
+    }
 }
 
 fun pathOf(name: String): String = "src/test/screenshots/$name.png"

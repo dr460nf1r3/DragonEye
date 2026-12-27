@@ -18,6 +18,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:model"))
     api(project(":core:ui"))
+    api(libs.androidx.compose.animation)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.runtime)

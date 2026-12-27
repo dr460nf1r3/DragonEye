@@ -10,11 +10,16 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
 
-    implementation(project(":core:ui"))
+    api(project(":core:model"))
+    api(project(":core:ui"))
+
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
 
-    // Lint refuses its classes for the JVM in a library, so each module with images has it at runtime.
+    // Lint refuses its classes for the JVM in a library, so each module with images has them at runtime.
+    compileOnly(libs.robolectric)
     compileOnly(libs.roborazzi.compose)
     compileOnly(libs.roborazzi.core)
     compileOnly(libs.roborazzi.espresso)

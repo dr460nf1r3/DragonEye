@@ -25,11 +25,11 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 
 private val CARD_WIDTH = 160.dp
 private val EMPTY_HEIGHT = 360.dp

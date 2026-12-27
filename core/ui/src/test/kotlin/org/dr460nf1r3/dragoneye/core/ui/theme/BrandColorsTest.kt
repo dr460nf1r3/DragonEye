@@ -2,83 +2,89 @@ package org.dr460nf1r3.dragoneye.core.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
-import org.dr460nf1r3.dragoneye.core.ui.status.colorOf
-import org.dr460nf1r3.dragoneye.core.ui.status.iconColorOn
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrandColorsTest {
     @Test
-    fun `text has enough contrast on each surface`() {
+    fun `each text and icon has enough contrast on its container`() {
         forEachScheme { name, scheme ->
-            val surfaces =
-                listOf(
-                    scheme.surface,
-                    scheme.surfaceContainerLowest,
-                    scheme.surfaceContainer,
-                    scheme.surfaceContainerHighest,
-                )
-            surfaces.forEach { surface ->
-                assertContrast(what = "$name onSurface", first = scheme.onSurface, second = surface, minimum = TEXT)
-                assertContrast(
-                    what = "$name onSurfaceVariant",
-                    first = scheme.onSurfaceVariant,
-                    second = surface,
-                    minimum = TEXT,
-                )
-            }
-            assertContrast(
-                what = "$name error text",
-                first = scheme.onErrorContainer,
-                second = scheme.errorContainer,
-                minimum = TEXT,
-            )
-            assertContrast(
-                what = "$name warning text",
-                first = scheme.onTertiaryContainer,
-                second = scheme.tertiaryContainer,
-                minimum = TEXT,
-            )
+            scheme.pairs().forEach { (role, colors) -> assertContrast("$name $role", colors, TEXT) }
         }
     }
 
     @Test
-    fun `each severity is visible on the surface and its icon on the mark`() {
+    fun `text and coloured text have enough contrast on each surface`() {
         forEachScheme { name, scheme ->
-            Severity.entries.forEach { severity ->
-                val mark = scheme.colorOf(severity)
-                assertContrast(what = "$name $severity mark", first = mark, second = scheme.surface, minimum = GRAPHIC)
-                assertContrast(
-                    what = "$name $severity icon",
-                    first = scheme.iconColorOn(severity),
-                    second = mark,
-                    minimum = GRAPHIC,
-                )
+            scheme.surfaces().forEachIndexed { index, surface ->
+                scheme.textColors().forEach { (role, color) ->
+                    assertContrast("$name $role on surface $index", color to surface, TEXT)
+                }
+                assertContrast("$name outline on surface $index", scheme.outline to surface, GRAPHIC)
             }
         }
     }
 
-    private fun forEachScheme(check: (String, ColorScheme) -> Unit) {
-        check("light", BrandLight)
-        check("dark", BrandDark)
+    @Test
+    fun `more contrast makes quiet text stronger`() {
+        listOf(false, true).forEach { isDark ->
+            val ratios =
+                ThemeContrast.entries.map { contrast ->
+                    brandScheme(isDark, contrast).run { contrastRatio(onSurfaceVariant, surface) }
+                }
+            assertTrue("$ratios", ratios.zipWithNext().all { (less, more) -> more > less + 1 })
+        }
     }
 
-    private fun assertContrast(
-        what: String,
-        first: Color,
-        second: Color,
-        minimum: Double,
-    ) {
-        val (dark, light) = listOf(first.luminance(), second.luminance()).sorted()
-        val contrast = (light + FLARE) / (dark + FLARE)
-        assertTrue("$what has a contrast of $contrast", contrast >= minimum)
+    @Test
+    fun `a scheme tells the contrast that it was made for`() {
+        ThemeContrast.entries.forEach { contrast ->
+            assertEquals(contrast, brandScheme(isDark = false, contrast).contrast)
+            assertEquals(contrast, brandScheme(isDark = true, contrast).contrast)
+        }
     }
 
-    private companion object {
-        const val TEXT = 4.5
-        const val GRAPHIC = 3.0
-        const val FLARE = 0.05
-    }
+    private fun forEachScheme(check: (String, ColorScheme) -> Unit) = BRAND_SCHEMES.forEach(check)
+
+    private fun ColorScheme.surfaces(): List<Color> =
+        listOf(
+            surface,
+            surfaceContainerLowest,
+            surfaceContainerLow,
+            surfaceContainer,
+            surfaceContainerHigh,
+            surfaceContainerHighest,
+        )
+
+    private fun ColorScheme.textColors(): Map<String, Color> =
+        mapOf(
+            "onSurface" to onSurface,
+            "onSurfaceVariant" to onSurfaceVariant,
+            "primary" to primary,
+            "secondary" to secondary,
+            "tertiary" to tertiary,
+            "error" to error,
+        )
+
+    private fun ColorScheme.pairs(): Map<String, Pair<Color, Color>> =
+        mapOf(
+            "onPrimary" to (onPrimary to primary),
+            "onPrimaryContainer" to (onPrimaryContainer to primaryContainer),
+            "onSecondary" to (onSecondary to secondary),
+            "onSecondaryContainer" to (onSecondaryContainer to secondaryContainer),
+            "onTertiary" to (onTertiary to tertiary),
+            "onTertiaryContainer" to (onTertiaryContainer to tertiaryContainer),
+            "onError" to (onError to error),
+            "onErrorContainer" to (onErrorContainer to errorContainer),
+            "onBackground" to (onBackground to background),
+            "inverseOnSurface" to (inverseOnSurface to inverseSurface),
+            "inversePrimary" to (inversePrimary to inverseSurface),
+            "onPrimaryFixed" to (onPrimaryFixed to primaryFixed),
+            "onPrimaryFixedVariant" to (onPrimaryFixedVariant to primaryFixedDim),
+            "onSecondaryFixed" to (onSecondaryFixed to secondaryFixed),
+            "onSecondaryFixedVariant" to (onSecondaryFixedVariant to secondaryFixedDim),
+            "onTertiaryFixed" to (onTertiaryFixed to tertiaryFixed),
+            "onTertiaryFixedVariant" to (onTertiaryFixedVariant to tertiaryFixedDim),
+        )
 }

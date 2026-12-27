@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
-import org.dr460nf1r3.dragoneye.feature.settings.PHONE
-import org.dr460nf1r3.dragoneye.feature.settings.PHONE_AT_NIGHT
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,7 +25,7 @@ class ProfileFormScreenScreenshotTest {
         captureForm("ProfileForm_filled_light", ProfileFormState.Editing(HOME.toForm(), isNew = true))
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = PHONE_DARK)
     fun `known profile with trusted user certificates`() {
         val form = HOME.toForm().copy(areUserCertificatesTrusted = true)
         captureForm("ProfileForm_dark", ProfileFormState.Editing(form, isNew = false))
@@ -39,4 +39,9 @@ class ProfileFormScreenScreenshotTest {
         val form = HOME.toForm().copy(oidc = oidc)
         captureForm("ProfileForm_advanced_light", ProfileFormState.Editing(form, isNew = false, form.problems()))
     }
+
+    @Test
+    @Config(qualifiers = "w900dp-h1290dp-notnight-xhdpi")
+    fun `new profile in a wide window`() =
+        captureForm("ProfileForm_wide", ProfileFormState.Editing(HOME.toForm(), isNew = true))
 }

@@ -30,14 +30,14 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.sharedWith
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey

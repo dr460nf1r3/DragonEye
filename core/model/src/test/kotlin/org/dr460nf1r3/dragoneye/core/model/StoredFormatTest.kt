@@ -58,6 +58,21 @@ class StoredFormatTest {
     }
 
     @Test
+    fun `keeps the appearance`() {
+        val stored =
+            mapOf(
+                """{"colors":"brand","mode":"dark"}""" to Appearance(ThemeColors.BRAND, ThemeMode.DARK),
+                """{"mode":"light"}""" to Appearance(mode = ThemeMode.LIGHT),
+                "{}" to Appearance(ThemeColors.WALLPAPER, ThemeMode.SYSTEM),
+            )
+
+        stored.forEach { (text, appearance) ->
+            assertEquals(appearance, Json.decodeFromString<Appearance>(text))
+            assertEquals(text, Json.encodeToString(appearance))
+        }
+    }
+
+    @Test
     fun `keeps the milliseconds of a time range`() {
         val start = Instant.parse("2026-12-26T12:00:00.125Z")
         val range = TimeRange(start = start, end = start.plusMillis(1))

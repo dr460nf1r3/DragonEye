@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -49,6 +50,7 @@ internal fun AlertListRoute(
     onBack: () -> Unit,
     links: AlertLinks,
     modifier: Modifier = Modifier,
+    sharedElements: SharedElements? = null,
     viewModel: AlertListViewModel =
         hiltViewModel<AlertListViewModel, AlertListViewModel.Factory> { it.create(key.matchers) },
 ) {
@@ -69,6 +71,7 @@ internal fun AlertListRoute(
                 onEvent = viewModel::handle,
             ),
         modifier = modifier,
+        sharedElements = sharedElements,
     )
 }
 
@@ -89,6 +92,7 @@ internal fun AlertListScreen(
     actions: AlertListActions,
     modifier: Modifier = Modifier,
     hasHistory: Boolean = false,
+    sharedElements: SharedElements? = null,
     zone: ZoneId = deviceZone(),
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -109,7 +113,14 @@ internal fun AlertListScreen(
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
-        AlertListBody(state = state, running = running, time = time, actions = actions, insets = insets)
+        AlertListBody(
+            state = state,
+            running = running,
+            time = time,
+            actions = actions,
+            insets = insets,
+            sharedElements = sharedElements,
+        )
     }
     ActionFeedback(
         state = running,
@@ -128,6 +139,7 @@ private fun AlertListBody(
     time: ShownTime,
     actions: AlertListActions,
     insets: PaddingValues,
+    sharedElements: SharedElements?,
 ) {
     val inset = Modifier.padding(insets)
     when (state) {
@@ -163,7 +175,14 @@ private fun AlertListBody(
         }
 
         is AlertListState.Content -> {
-            AlertList(state = state, running = running, time = time, actions = actions, insets = insets)
+            AlertList(
+                state = state,
+                running = running,
+                time = time,
+                actions = actions,
+                insets = insets,
+                sharedElements = sharedElements,
+            )
         }
     }
 }

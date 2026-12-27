@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
+import org.dr460nf1r3.dragoneye.testing.screens.assertTouchTargets
 import org.dr460nf1r3.dragoneye.testing.screens.pathOf
 import org.junit.Rule
 import org.junit.Test
@@ -50,5 +51,6 @@ class RuleSheetScreenshotTest {
         }
         compose.waitForIdle()
         captureScreenRoboImage(pathOf(name))
+        compose.assertTouchTargets()
     }
 }

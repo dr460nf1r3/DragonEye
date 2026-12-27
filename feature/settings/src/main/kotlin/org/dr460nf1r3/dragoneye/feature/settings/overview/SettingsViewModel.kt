@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
+import org.dr460nf1r3.dragoneye.core.model.Appearance
+import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.DeviceUnlock
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -30,6 +32,7 @@ class SettingsViewModel
         private val appLock: AppLockSettings,
         private val screenLock: ScreenLock,
         private val unlock: DeviceUnlock,
+        private val appearance: AppearanceSettings,
     ) : ViewModel() {
         private val hasScreenLock = MutableStateFlow(screenLock.isSet())
         private val refusal = MutableStateFlow<UnlockResult.Refused?>(null)
@@ -40,8 +43,9 @@ class SettingsViewModel
                 flow2 = appLock.enabled,
                 flow3 = hasScreenLock,
                 flow4 = refusal,
-            ) { summaries, isLockEnabled, hasScreenLock, refusal ->
-                SettingsState.Content(summaries, appLockOption(isLockEnabled, hasScreenLock), refusal)
+                flow5 = appearance.appearance,
+            ) { summaries, isLockEnabled, hasScreenLock, refusal, appearance ->
+                SettingsState.Content(summaries, appLockOption(isLockEnabled, hasScreenLock), appearance, refusal)
             }.stateIn(viewModelScope, KEEP_FOR_ROTATION, SettingsState.Loading)
 
         /** Turning the lock off needs an unlock, because somebody else could hold the phone while the app is open. */
@@ -51,6 +55,10 @@ class SettingsViewModel
                 if (answer is UnlockResult.Unlocked) appLock.setEnabled(isEnabled)
                 refusal.value = answer as? UnlockResult.Refused
             }
+        }
+
+        fun setAppearance(chosen: Appearance) {
+            viewModelScope.launch { appearance.update { chosen } }
         }
 
         /** The user can add or remove the screen lock in the system settings while this screen is open. */

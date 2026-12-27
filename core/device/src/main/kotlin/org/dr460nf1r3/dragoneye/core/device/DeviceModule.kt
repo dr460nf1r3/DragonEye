@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
+import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
@@ -57,6 +58,9 @@ internal object DeviceModule {
 
     @Provides
     fun appLock(files: DeviceFiles): AppLockSettings = files.appLock
+
+    @Provides
+    fun appearance(files: DeviceFiles): AppearanceSettings = files.appearance
 
     @Provides
     fun queryLogs(files: DeviceFiles): QueryLogStore = files.queryLogs

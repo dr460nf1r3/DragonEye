@@ -77,6 +77,25 @@ class AlertDetailScreenTest {
     }
 
     @Test
+    fun `a Viewer reads why nothing is silenced, extended or ended`() {
+        bench.source.alerts[0] = alert.silencedBy(silence())
+        bench.silences.silences += silence()
+        show()
+        bench.silences.error = StackError.Forbidden(reason = "Viewer")
+
+        val refusal = compose.onNodeWithText("Nothing changed. Not permitted", substring = true)
+        listOf("Extend by 1 hour", "End now").forEach { action ->
+            compose.onNodeWithText(action).performClick()
+            compose.settle()
+
+            refusal.assertIsDisplayed()
+            compose.onNodeWithContentDescription("Dismiss").performClick()
+            compose.settle()
+        }
+        assertEquals(emptyList<Any>(), bench.silences.saved)
+    }
+
+    @Test
     fun `the menu silences in one step`() {
         show()
         compose.onNodeWithContentDescription("Choose how long").performClick()

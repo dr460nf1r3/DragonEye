@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileFormKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.push.NotificationTarget
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -23,7 +24,7 @@ class ShellViewModelTest {
     fun `the first run opens the form for a profile`() =
         runTest {
             val profiles = FakeProfileStore()
-            val model = ShellViewModel(profiles)
+            val model = model(profiles)
             val firstRun = ShellState.Ready(listOf(DashboardListKey, SettingsKey, ProfileFormKey(id = null)))
             assertEquals(firstRun, model.state.value)
 
@@ -34,7 +35,7 @@ class ShellViewModelTest {
 
     @Test
     fun `a later start opens the dashboards`() {
-        val model = ShellViewModel(FakeProfileStore(SAMPLE_PROFILE))
+        val model = model(FakeProfileStore(SAMPLE_PROFILE))
 
         assertEquals(ShellState.Ready(listOf(DashboardListKey)), model.state.value)
     }
@@ -44,7 +45,7 @@ class ShellViewModelTest {
         runTest {
             val other = SAMPLE_PROFILE.copy(id = ProfileId("other"))
             val profiles = FakeProfileStore(SAMPLE_PROFILE, other)
-            val model = ShellViewModel(profiles)
+            val model = model(profiles)
             assertEquals(ProfileKey(SAMPLE_PROFILE.id.value), model.loginScreen)
 
             profiles.activate(other.id)
@@ -57,7 +58,7 @@ class ShellViewModelTest {
         runTest {
             val other = SAMPLE_PROFILE.copy(id = ProfileId("other"))
             val profiles = FakeProfileStore(SAMPLE_PROFILE, other)
-            val model = ShellViewModel(profiles)
+            val model = model(profiles)
 
             model.open(NotificationTarget(ProfileId("deleted"), emptyMap()))
             model.open(NotificationTarget(other.id, mapOf("job" to "node")))
@@ -68,6 +69,8 @@ class ShellViewModelTest {
 
     @Test
     fun `opens the settings for a login without a profile`() {
-        assertEquals(SettingsKey, ShellViewModel(FakeProfileStore()).loginScreen)
+        assertEquals(SettingsKey, model(FakeProfileStore()).loginScreen)
     }
+
+    private fun model(profiles: FakeProfileStore) = ShellViewModel(profiles, FakeAppearanceSettings())
 }

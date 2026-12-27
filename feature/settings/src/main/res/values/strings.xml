@@ -10,6 +10,15 @@
     <string name="settings_notifications">Notifications</string>
     <string name="settings_alerts">Alerts on this phone</string>
     <string name="settings_alerts_hint">How new alerts reach you, which ones make a sound, and the quiet hours</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">Like Android</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_colors_wallpaper">Wallpaper colours</string>
+    <string name="settings_colors_brand">DragonEye colours</string>
+    <string name="settings_language">Language</string>
+    <!-- The name of the language that this file has. -->
+    <string name="settings_this_language">English</string>
     <string name="settings_security">Security</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_hint">Ask for your fingerprint, your face or the screen lock when the app opens</string>

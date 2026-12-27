@@ -8,7 +8,9 @@ import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.assertTouchTargets
 import org.dr460nf1r3.dragoneye.testing.screens.pathOf
 import org.junit.Assert.assertEquals
 import org.robolectric.shadows.ShadowLooper
@@ -23,8 +25,11 @@ internal fun ComposeContentTestRule.settle() {
     waitForIdle()
 }
 
-internal fun ComposeContentTestRule.show(content: @Composable () -> Unit) {
-    setContent { Themed(content = content) }
+internal fun ComposeContentTestRule.show(
+    haptics: FeltHaptics = FeltHaptics(),
+    content: @Composable () -> Unit,
+) {
+    setContent { Themed(haptics = haptics, content = content) }
     settle()
 }
 
@@ -33,7 +38,7 @@ internal fun ComposeContentTestRule.screenPicture(
     name: String,
     content: @Composable () -> Unit,
 ) {
-    show(content)
+    show(content = content)
     screenPicture(name)
 }
 
@@ -41,6 +46,7 @@ internal fun ComposeContentTestRule.screenPicture(
 internal fun ComposeContentTestRule.screenPicture(name: String) {
     waitForIdle()
     captureScreenRoboImage(pathOf(name))
+    assertTouchTargets()
 }
 
 /** Taps the undo of the message, which expires the only silence. */
