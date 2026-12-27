@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.time.Duration
@@ -23,13 +24,22 @@ internal class FcmThreads(
 
     /**
      * Blocks the thread of the SDK, because Android can stop the process when a callback of the service returns. After
-     * the [limit] it returns false, and the [work] goes on for as long as the process lives.
+     * the [limit] the [work] goes on for as long as the process lives. An exception must not reach the SDK, because it
+     * ends the process.
      */
-    fun finish(work: suspend () -> Unit): Boolean =
+    fun finish(work: suspend () -> Unit): End =
         try {
             scope.future { work() }.get(limit.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            true
+            End.DONE
         } catch (_: TimeoutException) {
-            false
+            End.SLOW
+        } catch (_: ExecutionException) {
+            End.FAILED
         }
+
+    enum class End {
+        DONE,
+        SLOW,
+        FAILED,
+    }
 }

@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import javax.inject.Inject
 
 /** Follows the stored state of a profile and asks the phone and Alertmanager for the rest. */
-class ProfileSettingsReader
+internal class ProfileSettingsReader
     @Inject
     constructor(
         private val store: NotificationStore,
@@ -21,7 +21,7 @@ class ProfileSettingsReader
         private val push: PushServices,
     ) {
         /** Asks again at each value of [refreshes], and not before the first one. */
-        internal fun settings(
+        fun settings(
             profile: Profile,
             refreshes: Flow<Int>,
         ): Flow<ProfileSettings> =

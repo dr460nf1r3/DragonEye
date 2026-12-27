@@ -7,6 +7,6 @@ public interface RefreshQueue {
     /** Returns before the work is done. The work waits for a network and tries again after a failure. */
     public suspend fun refresh(
         profile: ProfileId,
-        message: PushMessage?,
+        scope: RefreshScope,
     )
 }

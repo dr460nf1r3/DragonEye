@@ -90,6 +90,18 @@ class NotificationsScreenTest {
     }
 
     @Test
+    fun `a full disk keeps the old choice and says why`() {
+        show()
+        environment.store.error = StackError.StorageFailed
+
+        text("UnifiedPush").performClick()
+        compose.waitForIdle()
+
+        text("Automatic").assertIsSelected()
+        compose.onNodeWithText("Not saved.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `one distributor needs no choice`() {
         environment = SettingsEnvironment(installed = listOf(NTFY))
         show()

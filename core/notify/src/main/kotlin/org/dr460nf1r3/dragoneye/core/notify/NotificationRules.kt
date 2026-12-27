@@ -28,10 +28,8 @@ public fun NotificationRules.deliveryOf(
 ): Delivery = ruleOf(severity).run { if (quietHours != null && moment in quietHours) quiet else usual }
 
 /**
- * Whether Android must ask for the unlock before the [action]. Check it again when the action runs, because the user
- * can change the rule while the notification is there.
+ * Whether Android must ask for the unlock before a [NotificationAction]. Check it again when the action runs, because
+ * the user can change the rule while the notification is there.
  */
-public fun NotificationRules.needsUnlock(
-    action: NotificationAction,
-    isAppLockEnabled: Boolean,
-): Boolean = !action.isWrite || isAppLockEnabled || !areLockScreenActionsEnabled
+public fun NotificationRules.needsUnlock(isAppLockEnabled: Boolean): Boolean =
+    isAppLockEnabled || !areLockScreenActionsEnabled

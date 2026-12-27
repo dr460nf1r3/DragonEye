@@ -40,10 +40,10 @@ internal class AlertCards
                     .setSilent(content.delivery == Delivery.SILENT)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setPublicVersion(publicCardOf(profile, content))
-            listOf(NotificationAction.ACKNOWLEDGE, NotificationAction.SILENCE_ONE_HOUR).forEach { action ->
+            NotificationAction.entries.forEach { action ->
                 val alerts = content.alerts.mapTo(mutableSetOf(), Alert::fingerprint)
                 val touch = ActionTouch(NotificationTag.forGroup(profile.id, content.key), action, alerts)
-                card.addAction(intents.button(touch, permission.needsUnlock(action)))
+                card.addAction(intents.button(touch, permission.needsUnlock()))
             }
             return card.addAction(0, context.getString(R.string.notifications_open), link).build()
         }

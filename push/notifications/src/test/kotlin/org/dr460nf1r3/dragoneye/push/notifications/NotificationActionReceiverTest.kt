@@ -14,7 +14,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
-import org.dr460nf1r3.dragoneye.core.notify.PushMessage
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -94,10 +94,8 @@ class NotificationActionReceiverTest {
         phone.touch("Acknowledge")
         phone.touch("Undo")
 
-        val (profiles, messages) = phone.queue.refreshes.unzip()
-        assertEquals(List(2) { SAMPLE_PROFILE.id }, profiles)
-        assertEquals(listOf(emptyList(), listOf(disk.fingerprint)), messages.map { it?.firing })
-        assertTrue(messages.filterNotNull().all(PushMessage::isComplete))
+        val scopes = listOf(RefreshScope.naming(emptySet()), RefreshScope.naming(setOf(disk.fingerprint)))
+        assertEquals(scopes.map { SAMPLE_PROFILE.id to it }, phone.queue.refreshes)
     }
 
     @Test
@@ -240,7 +238,12 @@ class NotificationActionReceiverTest {
 
         phone.pass(Duration.ofSeconds(9))
 
-        assertEquals("Not acknowledged: Server not reachable", phone.single.text)
+        assertEquals(
+            "No answer yet, so the result is not known. Open the app to check the silences.",
+            phone.single.text,
+        )
+        assertEquals(listOf("Open"), phone.single.actionTitles)
+        assertEquals("It removes the notification of a silenced alert", 1, phone.queue.refreshes.size)
         assertTrue(isFinished)
     }
 

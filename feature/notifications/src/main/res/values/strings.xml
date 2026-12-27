@@ -3,6 +3,7 @@
     <string name="notifications_title">Notifications</string>
     <string name="notifications_no_profile">There is no profile yet. Add one to get notifications.</string>
     <string name="notifications_open_profile">Open profile</string>
+    <string name="notifications_not_saved">Not saved. %1$s</string>
     <string name="notifications_try_again">Try again</string>
 
     <string name="notifications_blocked">Notifications are blocked</string>

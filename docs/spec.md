@@ -400,6 +400,8 @@ The relay sends the alerts of each accepted webhook to all devices. It answers A
 | 429, 5xx, no complete answer     | Tries again after 10, 20, 40, 80, 160 and 320 seconds, or later if `Retry-After` says so |
 | 429, 5xx with more than one hour | Drops the message                                                                        |
 | Other                            | Drops the message and keeps the device, because the error can be in the relay            |
+| None, the phone has a broken key | Deletes the device, because nobody can encrypt for it                                    |
+| None, the relay cannot sign      | Drops the message and keeps the device                                                   |
 
 A message that is on its way or waits for another attempt is lost when the relay stops, because a stop does not wait for the push services. The next notification of Alertmanager or the next start of the app brings the alert. Each failure writes one line to the log, without the endpoint, the device or the alert.
 
@@ -696,6 +698,8 @@ It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. W
 - One notification for each alert group, that is for the labels in `group_by`. Two receivers with the same group give one notification. The user can choose the receivers of a profile.
 - An alert is new if the app did not show its fingerprint with this start time. A silenced or ended alert leaves the notification, and the last one removes it. An alert is new again after its silence.
 - A push shows only the alerts that Alertmanager sent to the relay, so a pending route or an inhibition works also on the phone. A repeated alert shows its notification again without a sound.
+- `RefreshScope` says which alerts a refresh can show as new: everything, or the named ones. Polling, lost messages and an incomplete message use everything. An action uses no alert, and its undo the alerts of the notification.
+- An alert of the scope that the refresh could not show waits in the state of the profile, and the next refresh adds it to its own scope. This happens after a failure, without the permission of Android, for a severity with the rule none, and while the alert is silenced or inhibited. It waits until the user saw it or it ended. More than 100 alerts after failures are everything.
 - If the app cannot read the alerts after a push, for example because the login ended, it says that there is a new alert, with the rule of a critical one.
 - The state on the phone has only hashes, fingerprints and times.
 - A silence that ends does not get its own notification, because Alertmanager sends the alert again. A running silence is not a Live Update.
@@ -708,7 +712,7 @@ There is one notification channel for each severity, so the user can change the 
 | Warning, other | Sound  | Silent             |
 | Info           | Silent | Silent             |
 
-- The user can set each field to sound, silent or none. An alert with none stays new, so it is in the next refresh after the quiet hours.
+- The user can set each field to sound, silent or none. An alert with none waits, so it is in the next refresh after the quiet hours. The end of the quiet hours does not start a refresh.
 - The quiet hours have a start, an end and the days on which they start. They use the clock of the place where the phone is. A period over midnight belongs to the day of its start.
 - The rules apply on the phone and to all profiles. The relay sends all alerts and does not know the rules.
 
@@ -716,6 +720,7 @@ There is one notification channel for each severity, so the user can change the 
 
 - Acknowledge and silence for one hour use `RemoteControl` and `SilenceDrafts` of `core:alerts`, so the rules are the same as on the alert screen. The action first reads the alerts again and changes only those of the notification that still fire. If the silence needs a confirmation, the app opens.
 - After a write the notification has an action that takes the silence back. The app does not repeat a write that failed.
+- The app waits 8 seconds for the end of an action, because Android stops a receiver after 10. The silence can exist then, so the notification says that the result is not known and only offers to open the app. The refresh removes the notification if the alerts are silenced.
 - On the lock screen, a write needs the unlock of the phone by default. The user can turn this off, but not while the app lock is on. The receiver checks the rule again when the action runs.
 - The lock screen shows how many alerts fire for each severity, and no label or annotation. Android shows the whole notification there if the user permits sensitive content in the system settings.
 
@@ -1001,6 +1006,7 @@ Limits:
 - Coverage stays high, but a test must have value. A test has value when it can fail for a defect that a user or an operator can meet.
 - No tests that only repeat the code: getters, data class fields, constants, mocks that return what the test gave them.
 - A defect gets a test that reproduces it before the correction.
+- A fake can differ from the real implementation. If a contract has rules that its types do not show, its tests are an abstract class in `testing:fakes`, and the fake and the real implementation both run them.
 - A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
 - A test is not skipped, disabled or weakened to make a check pass.
 

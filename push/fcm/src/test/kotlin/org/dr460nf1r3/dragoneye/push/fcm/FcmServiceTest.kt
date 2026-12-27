@@ -21,6 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -104,6 +105,19 @@ class FcmServiceTest {
         answer.complete(Unit)
         runBlocking { withTimeout(10.seconds) { end.await() } }
         assertEquals(listOf("the text"), events.messages)
+    }
+
+    /** An exception on the thread of the SDK ends the process, and its text can have the endpoint. */
+    @Test
+    fun `work that fails does not end the process and its reason is not in the log`() {
+        val broken =
+            object : PushEvents by events {
+                override suspend fun onMessage(text: String): Unit = throw IOException("private")
+            }
+
+        receive(Intent(RECEIVE).putExtra("message", "the text"), broken)
+
+        assertEquals(listOf("The work for a message of FCM failed"), logger.lines)
     }
 
     private fun receive(

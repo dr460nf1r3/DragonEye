@@ -4,7 +4,9 @@ The settings have two parts. The push service, the polling and the receivers bel
 to the active profile. The rules for the severities, the quiet hours and the lock
 screen apply to all profiles. On a wide screen the two parts are next to each other.
 
-Each change is saved at once.
+Each change is saved at once. If the phone cannot save it, for example because its
+storage is full, a message at the bottom of the screen starts with _Not saved_, and the
+setting keeps its old value. Free some storage and change the setting again.
 
 ## Permission
 
@@ -77,8 +79,10 @@ the quiet hours and outside of them:
 
 - _Sound_ shows the alert with a sound.
 - _Silent_ shows it without a sound.
-- _Not shown_ shows nothing. The alert is still new for the app, so it can appear
-  after the quiet hours if it still fires then.
+- _Not shown_ shows nothing. If you use it only in the quiet hours, an alert that still
+  fires appears later. With a relay this happens at the first push message after the
+  quiet hours, and without a relay at the first check. The end of the quiet hours alone
+  does not show it.
 
 ![The sheet for the severity Warning, with a choice outside the quiet hours and one in the quiet hours](images/notification-settings/rule.png)
 

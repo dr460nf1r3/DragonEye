@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushWay
 
 /** The notifications of the active profile. */
 @Immutable
-data class ProfileSettings(
+internal data class ProfileSettings(
     val name: String,
     val hasRelay: Boolean,
     val status: PushStatus,

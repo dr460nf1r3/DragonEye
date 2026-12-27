@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -73,7 +74,7 @@ class AlertNotifierTest {
             )
         }
 
-    /** The app keeps no state here, so the alerts come when the user permits the notifications. */
+    /** The alerts come when the user permits the notifications. */
     @Test
     fun `without the permission an alert stays new`() =
         runTest {
@@ -134,7 +135,7 @@ class AlertNotifierTest {
             notifier.refresh(SAMPLE_PROFILE, message(resolved = "Disk"))
             assertNull(display.unreadable)
 
-            notifier.refresh(SAMPLE_PROFILE, message().copy(isComplete = false))
+            notifier.refresh(SAMPLE_PROFILE, message(isComplete = false))
             assertEquals(StackError.Unreachable to Delivery.SOUND, display.unreadable)
         }
 
@@ -144,7 +145,7 @@ class AlertNotifierTest {
             source.groups += group(disk, alert("Web"))
 
             notifier.refresh(SAMPLE_PROFILE, message(firing = "Web"))
-            notifier.refresh(SAMPLE_PROFILE, message(firing = "Web").copy(isComplete = false))
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Web", isComplete = false))
 
             val notifications = display.plans.map { it.show.single() }
             assertEquals(listOf(1, 2), notifications.map { it.alerts.size })
@@ -152,12 +153,149 @@ class AlertNotifierTest {
             assertEquals(1, state.shown.size)
         }
 
+    /** A profile with a relay never polls, so only the next push can bring the alert. */
+    @Test
+    fun `an alert whose push failed comes with the push of another group`() =
+        runTest {
+            source.groups += listOf(group(disk), group(alert("Web"), name = "web"))
+            source.error = StackError.Unreachable
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk"))
+
+            source.error = null
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Web"))
+
+            assertEquals(listOf("Disk", "Web"), display.shownNames())
+        }
+
+    @Test
+    fun `an alert that is not shown at night comes with the first push of the morning`() =
+        runTest {
+            val rule = SeverityRule(usual = Delivery.SOUND, quiet = Delivery.NONE)
+            val night = QuietHours(start = LocalTime.of(22, 0), end = LocalTime.of(6, 30))
+            store.updateRules { NotificationRules(mapOf(AlertSeverity.CRITICAL to rule), night) }
+            source.groups += listOf(group(disk), group(alert("Web"), name = "web"))
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk"))
+            assertEquals(emptyList<String>(), display.shownNames())
+
+            zone = BERLIN
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Web"))
+
+            assertEquals(listOf("Disk", "Web"), display.shownNames())
+        }
+
+    /** The refresh removes the notification about the error, so it must show what that one was about. */
+    @Test
+    fun `the refresh after an action shows the alert that the app could not read`() =
+        runTest {
+            source.groups += group(disk)
+            source.error = StackError.Unreachable
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk"))
+
+            source.error = null
+            notifier.refresh(SAMPLE_PROFILE, message())
+
+            assertNull(display.unreadable)
+            assertEquals(listOf("Disk"), display.shownNames())
+        }
+
+    @Test
+    fun `an alert that ended while it waited is forgotten`() =
+        runTest {
+            source.error = StackError.Unreachable
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk"))
+            source.error = null
+            notifier.refresh(SAMPLE_PROFILE, message(resolved = "Disk"))
+            source.groups += group(disk)
+
+            notifier.refresh(SAMPLE_PROFILE, message())
+
+            assertEquals(emptyList<String>(), display.shownNames())
+        }
+
+    /** The silence of another person can end before the alert does, and the user never saw it. */
+    @Test
+    fun `an alert that is silenced while it waits comes after the silence`() =
+        runTest {
+            source.groups += group(disk.copy(state = AlertState.SILENCED))
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk"))
+            source.groups[0] = group(disk)
+
+            notifier.refresh(SAMPLE_PROFILE, message())
+            assertEquals(listOf("Disk"), display.shownNames())
+
+            notifier.refresh(SAMPLE_PROFILE, message())
+            assertEquals("It waits no longer", emptyList<String>(), display.shownNames())
+        }
+
+    @Test
+    fun `a failure after lost messages makes the next refresh complete`() =
+        runTest {
+            source.groups += group(disk)
+            source.error = StackError.Unreachable
+            notifier.refresh(SAMPLE_PROFILE, RefreshScope.Everything())
+            assertNull(display.unreadable)
+
+            source.error = null
+            notifier.refresh(SAMPLE_PROFILE, message())
+
+            assertEquals(listOf("Disk"), display.shownNames())
+        }
+
+    @Test
+    fun `an alert that arrives without the permission comes with a later push`() =
+        runTest {
+            source.groups += group(disk)
+            display.isPermitted = false
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk"))
+
+            display.isPermitted = true
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "Web"))
+
+            assertEquals(listOf("Disk"), display.shownNames())
+        }
+
+    /** The state would grow without an end if the user never gives the permission. */
+    @Test
+    fun `too many waiting alerts are all alerts`() =
+        runTest {
+            display.isPermitted = false
+            repeat(PushMessage.MAX_ALERTS) { notifier.refresh(SAMPLE_PROFILE, message(firing = "A$it")) }
+            assertEquals(RefreshScope.naming(List(PushMessage.MAX_ALERTS) { Fingerprint("A$it") }.toSet()), waiting())
+
+            notifier.refresh(SAMPLE_PROFILE, message(firing = "One more"))
+
+            assertEquals(RefreshScope.Everything(), waiting())
+        }
+
+    /** Another attempt would only repeat the sound, and it cannot make the disk bigger. */
+    @Test
+    fun `a full disk does not stop the notification or repeat it`() =
+        runTest {
+            store.error = StackError.StorageFailed
+            source.groups += group(disk)
+
+            assertEquals(Outcome.Success(Unit), notifier.refresh(SAMPLE_PROFILE, message(firing = "Disk")))
+
+            assertEquals(listOf("Disk"), display.shownNames())
+        }
+
+    private suspend fun waiting() = store.state(SAMPLE_PROFILE.id).first().waiting
+
+    private fun FakeNotificationDisplay.shownNames() =
+        plans
+            .last()
+            .show
+            .flatMap { it.alerts }
+            .map { it.fingerprint.value }
+
     private fun message(
         firing: String? = null,
         resolved: String? = null,
+        isComplete: Boolean = true,
     ) = PushMessage(
         device = DeviceId("device"),
         firing = listOfNotNull(firing?.let(::Fingerprint)),
         resolved = listOfNotNull(resolved?.let(::Fingerprint)),
-    )
+        isComplete = isComplete,
+    ).scope
 }

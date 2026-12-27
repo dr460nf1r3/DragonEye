@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -33,9 +34,9 @@ class WorkRefreshQueueTest {
     }
 
     @Test
-    fun `waits for a network and shows only the alerts of the message`() =
+    fun `waits for a network and shows only the alerts of the refresh`() =
         runTest {
-            queue.refresh(home, messageOf("Disk"))
+            queue.refresh(home, scopeOf("Disk"))
             assertEquals(emptyList<Any>(), graph.shown)
 
             connectAll()
@@ -44,9 +45,9 @@ class WorkRefreshQueueTest {
         }
 
     @Test
-    fun `without a message each alert is new`() =
+    fun `a complete refresh shows each alert`() =
         runTest {
-            queue.refresh(home, message = null)
+            queue.refresh(home, RefreshScope.Everything())
 
             connectAll()
 
@@ -54,10 +55,10 @@ class WorkRefreshQueueTest {
         }
 
     @Test
-    fun `a second message does not replace the first one`() =
+    fun `a second refresh does not replace the first one`() =
         runTest {
-            queue.refresh(home, messageOf("Disk"))
-            queue.refresh(home, messageOf("Cpu"))
+            queue.refresh(home, scopeOf("Disk"))
+            queue.refresh(home, scopeOf("Cpu"))
 
             connectAll()
 
@@ -69,8 +70,8 @@ class WorkRefreshQueueTest {
         runTest {
             val office = WITH_RELAY.copy(id = ProfileId("office"))
             graph.profiles.save(office)
-            queue.refresh(home, messageOf("Disk"))
-            queue.refresh(office.id, messageOf("Cpu"))
+            queue.refresh(home, scopeOf("Disk"))
+            queue.refresh(office.id, scopeOf("Cpu"))
 
             work.connect(refreshes(office.id).single())
 
@@ -81,7 +82,7 @@ class WorkRefreshQueueTest {
     fun `waits longer after each failure and gives up after the fifth`() =
         runTest {
             graph.alerts.error = StackError.Unreachable
-            queue.refresh(home, messageOf("Disk"))
+            queue.refresh(home, scopeOf("Disk"))
 
             val waits =
                 List(4) {
@@ -97,23 +98,23 @@ class WorkRefreshQueueTest {
 
     /** WorkManager also ends the work that waits for a work that failed. */
     @Test
-    fun `a message that gives up does not take the next one with it`() =
+    fun `a refresh that gives up leaves its alerts to the next one`() =
         runTest {
             graph.alerts.error = StackError.Unreachable
-            queue.refresh(home, messageOf("Disk"))
-            queue.refresh(home, messageOf("Cpu"))
+            queue.refresh(home, scopeOf("Disk"))
+            queue.refresh(home, scopeOf("Cpu"))
             repeat(times = 5) { connectNext() }
             graph.alerts.error = null
 
             connectAll()
 
-            assertEquals(listOf(listOf("Cpu")), graph.shown)
+            assertEquals(listOf(listOf("Disk", "Cpu")), graph.shown)
         }
 
     @Test
     fun `a profile that is gone has nothing to refresh`() =
         runTest {
-            queue.refresh(home, messageOf("Disk"))
+            queue.refresh(home, scopeOf("Disk"))
             graph.profiles.delete(home)
 
             connectAll()
@@ -125,7 +126,7 @@ class WorkRefreshQueueTest {
     @Test
     fun `shows nothing if the user turned the notifications off before the network came`() =
         runTest {
-            queue.refresh(home, messageOf("Disk"))
+            queue.refresh(home, scopeOf("Disk"))
             graph.store.updateState(home) { it.copy(choice = PushChoice.OFF) }
 
             connectAll()
@@ -137,7 +138,7 @@ class WorkRefreshQueueTest {
     /** A phone that sleeps defers other work, and a phone without a quota must not drop the alert. */
     @Test
     fun `is expedited while the quota permits it`() {
-        val spec = WorkRefreshQueue.requestOf(home, messageOf("Disk")).workSpec
+        val spec = WorkRefreshQueue.requestOf(home, scopeOf("Disk")).workSpec
 
         assertTrue(spec.expedited)
         assertEquals(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST, spec.outOfQuotaPolicy)

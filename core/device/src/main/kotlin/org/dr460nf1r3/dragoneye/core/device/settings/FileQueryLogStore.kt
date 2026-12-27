@@ -7,10 +7,8 @@ import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
-import java.io.IOException
 
 internal class FileQueryLogStore(
     private val file: DataStore<StoredQueries>,
@@ -23,14 +21,8 @@ internal class FileQueryLogStore(
         profile: ProfileId,
         change: (QueryLog) -> QueryLog,
     ): Outcome<Unit> =
-        try {
-            file.updateData { stored ->
-                StoredQueries(stored.logs + (profile to change(stored.logs[profile] ?: QueryLog())))
-            }
-            Outcome.Success(Unit)
-        } catch (exception: IOException) {
-            logger.warn("The queries were not saved", exception)
-            Outcome.Failure(StackError.StorageFailed)
+        file.save(logger, "queries") { stored ->
+            StoredQueries(stored.logs + (profile to change(stored.logs[profile] ?: QueryLog())))
         }
 
     suspend fun delete(profile: ProfileId) {
