@@ -11,8 +11,9 @@ public data class NotificationRules(
     val severities: Map<AlertSeverity, SeverityRule> = emptyMap(),
     /** Null if the user has no quiet hours. */
     val quietHours: QuietHours? = null,
-    /** Whether a person who cannot unlock the phone can acknowledge and silence alerts. */
+    /** Whether a person who cannot unlock the phone can silence alerts, and extend or end silences. */
     val areLockScreenActionsEnabled: Boolean = false,
+    val silences: SilenceRule = SilenceRule(),
 )
 
 public fun NotificationRules.ruleOf(severity: AlertSeverity): SeverityRule =
@@ -27,9 +28,13 @@ public fun NotificationRules.deliveryOf(
     moment: ZonedDateTime,
 ): Delivery = ruleOf(severity).run { if (quietHours != null && moment in quietHours) quiet else usual }
 
+/** A silence has no severity, so it is never as loud in the quiet hours as an alert can be. */
+internal fun NotificationRules.silenceDeliveryAt(moment: ZonedDateTime): Delivery =
+    if (quietHours != null && moment in quietHours) Delivery.SILENT else Delivery.SOUND
+
 /**
- * Whether Android must ask for the unlock before a [NotificationAction]. Check it again when the action runs, because
- * the user can change the rule while the notification is there.
+ * Whether Android must ask for the unlock before a [NotificationAction] or a [SilenceAction]. Check it again when the
+ * action runs, because the user can change the rule while the notification is there.
  */
 public fun NotificationRules.needsUnlock(isAppLockEnabled: Boolean): Boolean =
     isAppLockEnabled || !areLockScreenActionsEnabled

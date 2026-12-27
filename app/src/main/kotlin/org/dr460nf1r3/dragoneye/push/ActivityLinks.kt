@@ -15,8 +15,11 @@ internal class ActivityLinks
         override fun open(
             profile: ProfileId,
             labels: Map<String, String>?,
-        ): PendingIntent {
-            val intent = NotificationTarget(profile, labels).toIntent(context)
-            return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-        }
+        ): PendingIntent = pending(NotificationTarget(profile, labels))
+
+        override fun openSilences(profile: ProfileId): PendingIntent =
+            pending(NotificationTarget(profile, labels = null, areSilences = true))
+
+        private fun pending(target: NotificationTarget): PendingIntent =
+            PendingIntent.getActivity(context, 0, target.toIntent(context), PendingIntent.FLAG_IMMUTABLE)
     }

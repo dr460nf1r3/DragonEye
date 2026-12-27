@@ -24,7 +24,7 @@ class WorkRefreshQueueTest {
     @get:Rule
     val work = WorkRule()
     private val graph get() = work.graph
-    private val queue by lazy { WorkRefreshQueue(work.manager) }
+    private val queue by lazy { WorkRefreshQueue(work.manager, graph.clock) }
     private val home = WITH_RELAY.id
 
     @Before

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -24,13 +25,14 @@ class NotificationTargetTest {
     private val node = mapOf("job" to "node", "zone" to "eu")
 
     @Test
-    fun `a notification opens the alerts of its group, and an error the profile`() {
+    fun `a notification opens the alerts of its group, an error the profile, and a silence the silences`() {
         val group =
             AlertListKey(listOf(LabelMatcher(name = "job", value = "node"), LabelMatcher(name = "zone", value = "eu")))
 
         assertEquals(group, screenOf(links.open(home, node)))
         assertEquals("a group without labels", AlertListKey(), screenOf(links.open(home, emptyMap())))
         assertEquals(ProfileKey("home"), screenOf(links.open(home, labels = null)))
+        assertEquals(SilenceListKey, screenOf(links.openSilences(home)))
     }
 
     @Test
@@ -42,6 +44,8 @@ class NotificationTargetTest {
                 links.open(home, labels = null),
                 links.open(home, emptyMap()),
                 links.open(ProfileId("office"), node),
+                links.openSilences(home),
+                links.openSilences(ProfileId("office")),
             )
 
         assertEquals(all.size, all.toSet().size)

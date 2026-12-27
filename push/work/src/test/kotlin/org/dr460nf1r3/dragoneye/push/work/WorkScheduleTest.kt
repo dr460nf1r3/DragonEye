@@ -182,7 +182,7 @@ class WorkScheduleTest {
         profiles.forEach { graph.profiles.save(it) }
         process = Job()
         val scope = CoroutineScope(process + UnconfinedTestDispatcher())
-        WorkSchedule(work.manager, graph.profiles, graph.store).start(scope)
+        graph.schedule().start(scope)
     }
 
     private suspend fun polling(profile: ProfileId = home): List<WorkInfo> =

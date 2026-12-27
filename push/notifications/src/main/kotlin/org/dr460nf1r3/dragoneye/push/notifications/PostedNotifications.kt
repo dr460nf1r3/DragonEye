@@ -26,6 +26,9 @@ internal class PostedNotifications
 
         fun canPost(): Boolean = manager.areNotificationsEnabled()
 
+        /** False if the user turned the Live Updates of the app off, or if the phone has none. */
+        fun canPromote(): Boolean = manager.canPostPromotedNotifications()
+
         /** Without the permission this has no effect, because the user can take it away at any time. */
         fun post(
             tag: NotificationTag,
