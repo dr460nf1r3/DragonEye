@@ -112,6 +112,18 @@ class ConsoleScreenTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w900dp-h800dp")
+    fun `the list does not cover the result in a wide window`() {
+        show()
+        editor.performTextInput("node_l")
+
+        val entry = compose.onNodeWithText("node_load1").getUnclippedBoundsInRoot()
+        val result = compose.onNodeWithText("Write a query", substring = true).getUnclippedBoundsInRoot()
+        assertTrue("$entry covers $result", entry.right < result.left)
+    }
+
+    @Test
     fun `a hardware keyboard chooses an entry and runs the query`() {
         show()
         editor.performTextInput("node_l")

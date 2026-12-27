@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -95,14 +97,16 @@ private fun MatcherCard(
             LiteralField(
                 text = matcher.value,
                 label = R.string.silences_value,
-                problem = R.string.silences_wrong_regex.takeIf { hasProblem && hasName },
+                isWrong = hasProblem && hasName,
                 onChange = { onChange(matcher.copy(value = it)) },
                 modifier = Modifier.fillMaxWidth(),
+                problem = R.string.silences_wrong_regex.takeIf { hasProblem && hasName },
             )
         }
     }
 }
 
+// In the field, the problem would move the button away from the field, so it is below the row.
 @Composable
 private fun NameRow(
     name: String,
@@ -111,24 +115,28 @@ private fun NameRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
-    ) {
-        LiteralField(
-            text = name,
-            label = R.string.silences_label,
-            problem = problem,
-            onChange = onChange,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onRemove, Modifier.iconAtEnd()) {
-            Icon(
-                painter = painterResource(R.drawable.silences_remove),
-                contentDescription = stringResource(R.string.silences_remove_matcher, name).trim(),
+    val spacing = MaterialTheme.spacing
+    val message = problem?.let { stringResource(it) }
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.lineGap), modifier = modifier) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.itemGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LiteralField(
+                text = name,
+                label = R.string.silences_label,
+                isWrong = problem != null,
+                onChange = onChange,
+                modifier = Modifier.weight(1f).semantics { message?.let(::error) },
             )
+            IconButton(onRemove, Modifier.iconAtEnd()) {
+                Icon(
+                    painter = painterResource(R.drawable.silences_remove),
+                    contentDescription = stringResource(R.string.silences_remove_matcher, name).trim(),
+                )
+            }
         }
+        problem?.let { ProblemText(it, Modifier.padding(start = spacing.cardPadding)) }
     }
 }
 
@@ -136,16 +144,17 @@ private fun NameRow(
 private fun LiteralField(
     text: String,
     @StringRes label: Int,
-    @StringRes problem: Int?,
+    isWrong: Boolean,
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes problem: Int? = null,
 ) {
     OutlinedTextField(
         value = text,
         onValueChange = onChange,
         modifier = modifier,
         singleLine = true,
-        isError = problem != null,
+        isError = isWrong,
         keyboardOptions = LITERAL,
         label = { Text(stringResource(label)) },
         supportingText = problem?.let { { Text(stringResource(it)) } },

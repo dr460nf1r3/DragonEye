@@ -1,8 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -80,9 +84,24 @@ class SilenceFormScreenTest {
 
         find("Silence").performClick()
 
-        text("Label").assertTextContains("Enter the name of a label")
+        val problem = "Enter the name of a label"
+        text("Label").assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, problem))
+        find(problem).assertIsDisplayed()
         find("Comment").assertTextContains("Enter a reason")
         assertEquals(0, screens.silences.saved.size)
+    }
+
+    @Test
+    fun `the button that removes a matcher stays next to its field when the field has a mistake`() {
+        show()
+        val remove = compose.onNodeWithContentDescription("Remove matcher")
+        val distance = { remove.getUnclippedBoundsInRoot().top - text("Label").getUnclippedBoundsInRoot().top }
+        val before = distance()
+
+        find("Silence").performClick()
+        text("Label").performScrollTo()
+
+        assertEquals(before, distance())
     }
 
     @Test
