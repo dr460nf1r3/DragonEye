@@ -32,6 +32,15 @@ dragoneye:
     excludes: ["**/core/device/**/AndroidLogger.kt"] # The project logger itself writes to the Android log.
   HardcodedColor:
     excludes: ["**/core/ui/**"] # The theme module defines the colours.
+  HardcodedSpacing:
+    excludes:
+      - "**/test/**" # The space around the picture of a component is not a part of the app.
+      # The ported calculations of the text size and the column width depend on the values of these files.
+      - "**/core/chart/panel/CellTable.kt"
+      - "**/core/chart/panel/StatPanel.kt"
+      - "**/core/chart/panel/TableCells.kt"
+      - "**/core/chart/panel/ValueGrid.kt"
+      - "**/core/chart/panel/ValueText.kt"
   HardcodedTextStyle:
     excludes: ["**/core/ui/**"] # The theme module defines the type scale.
   NotNullAssertion:

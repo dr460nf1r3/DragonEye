@@ -2,10 +2,8 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,8 +30,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
@@ -68,7 +69,7 @@ internal fun AlertHero(
         shape = MaterialTheme.shapes.extraLargeIncreased,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(20.dp)) {
+        CardColumn {
             Header(alert = alert, quiet = quiet, time = time)
             Text(alert.summary ?: alert.name, style = MaterialTheme.typography.headlineSmallEmphasized)
             Actions(alert = alert, isRunning = isRunning, onEvent = onEvent)
@@ -83,7 +84,7 @@ private fun Header(
     time: ShownTime,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusMark(alert.severity.look, stringResource(alert.severity.title), size = HERO_MARK)
@@ -111,10 +112,7 @@ private fun Actions(
     isRunning: Boolean,
     onEvent: (ActionEvent) -> Unit,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
+    ChipRow {
         if (alert.state != AlertState.SILENCED) {
             Button(
                 onClick = { onEvent(ActionEvent.Start(AlertAction.Acknowledge(listOf(alert)))) },

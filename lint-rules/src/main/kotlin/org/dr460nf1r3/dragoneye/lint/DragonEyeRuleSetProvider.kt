@@ -17,6 +17,7 @@ class DragonEyeRuleSetProvider : RuleSetProvider {
                 ::DeprecatedM3,
                 ::HardcodedColor,
                 ::HardcodedMotion,
+                ::HardcodedSpacing,
                 ::HardcodedTextStyle,
                 ::NotNullAssertion,
                 { config -> SuppressionWithoutReason(config, Clock.systemDefaultZone()) },

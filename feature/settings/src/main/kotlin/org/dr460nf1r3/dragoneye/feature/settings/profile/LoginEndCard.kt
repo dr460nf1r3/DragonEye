@@ -1,29 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.settings.profile
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
-import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
-import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
-import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 
@@ -40,7 +25,7 @@ internal fun LoginEndCard(
     if (failure != null) {
         ErrorCard(error = failure.error, onRetry = onSignIn, onSignIn = onSignIn, modifier = modifier)
     } else if (notice != null) {
-        NoticeCard(severity = notice.severity, title = notice.title, text = notice.text, modifier = modifier)
+        NoticeCard(severity = notice.severity, title = notice.title, explanation = notice.text, modifier = modifier)
     }
 }
 
@@ -121,40 +106,3 @@ private fun LoginMethod.wrongCredentials(): Notice =
             text = stringResource(R.string.settings_wrong_password_hint),
         )
     }
-
-@Composable
-internal fun ErrorCard(
-    error: StackError,
-    onRetry: () -> Unit,
-    onSignIn: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val message = error.message()
-    NoticeCard(severity = error.severity, title = message.title, text = message.explanation, modifier = modifier) {
-        ErrorAction(error = error, onRetry = onRetry, onSignIn = onSignIn)
-    }
-}
-
-@Composable
-internal fun NoticeCard(
-    severity: Severity,
-    title: String,
-    text: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit = {},
-) {
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(16.dp)) {
-            StatusMark(severity, contentDescription = null)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
-                Text(text = text, style = MaterialTheme.typography.bodyMedium)
-                content()
-            }
-        }
-    }
-}

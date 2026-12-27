@@ -1,8 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -14,8 +11,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.component.label
 import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
@@ -35,18 +33,14 @@ internal fun EndFields(
 ) {
     var isChoosing by rememberSaveable { mutableStateOf(false) }
     val format = rememberMomentFormat(zone)
-    Column(modifier, Arrangement.spacedBy(4.dp)) {
-        SectionHeading(R.string.silences_end)
+    Section(stringResource(R.string.silences_end), modifier) {
         start?.let { Text(stringResource(R.string.silences_starts, format.format(it))) }
         Text(
             text = stringResource(R.string.silences_until, format.format(end)),
             style = MaterialTheme.typography.titleLarge,
         )
         if (isTooEarly) ProblemText(R.string.silences_too_early)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        ChipRow {
             SilencePeriod.entries.forEach { period ->
                 FilledTonalButton(onClick = { onEndAfter(period) }) { Text(stringResource(period.label)) }
             }

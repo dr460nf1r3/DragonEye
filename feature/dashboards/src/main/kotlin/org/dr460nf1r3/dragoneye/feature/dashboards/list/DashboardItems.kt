@@ -17,11 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
@@ -34,19 +33,6 @@ private val CARD_HEIGHT = 156.dp
 
 // With a larger font each card has a row of its own, so the heights do not need to be equal.
 private const val LARGEST_SIDE_BY_SIDE = 1.3f
-
-@Composable
-internal fun SectionHeading(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        color = MaterialTheme.colorScheme.secondary,
-        modifier = modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
-    )
-}
 
 @Composable
 internal fun StarredCard(
@@ -82,7 +68,7 @@ internal fun KeptCard(
         Icon(
             painter = painterResource(R.drawable.dashboards_snapshot),
             contentDescription = null,
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(MaterialTheme.spacing.chipPadding),
         )
     }
 }
@@ -95,22 +81,23 @@ private fun HeroCard(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val spacing = MaterialTheme.spacing
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier.padding(bottom = 6.dp).fillMaxWidth(),
+        modifier = modifier.padding(top = MaterialTheme.spacing.cardGap).fillMaxWidth(),
     ) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,
             modifier =
                 Modifier
                     .heightIn(min = CARD_HEIGHT * LocalDensity.current.fontScale.coerceAtMost(LARGEST_SIDE_BY_SIDE))
-                    .padding(start = 20.dp, top = 4.dp, end = 4.dp, bottom = 16.dp),
+                    .padding(start = spacing.cardPadding, bottom = spacing.cardPadding),
         ) {
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth(), content = content)
-            Column(Modifier.padding(end = 12.dp)) {
+            Column(Modifier.padding(end = spacing.cardPadding)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLargeEmphasized,

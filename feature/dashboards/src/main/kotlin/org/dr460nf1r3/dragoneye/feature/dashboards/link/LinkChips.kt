@@ -10,10 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipLabel
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipRow
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.MAX_CHIP_WIDTH
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 
 /** The icon at the start tells if a link leaves the app. A variable has a filled chip, so the two rows differ. */
@@ -24,7 +24,7 @@ internal fun LinkChips(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    ChipRow(contentPadding, modifier) {
+    ScrollingChipRow(modifier, contentPadding) {
         items(state.links) { link ->
             AssistChip(
                 onClick = { onOpen(link) },
@@ -45,7 +45,7 @@ internal fun LinkChips(
                     } else {
                         null
                     },
-                modifier = Modifier.widthIn(max = MAX_CHIP_WIDTH),
+                modifier = Modifier.widthIn(max = MaxChipWidth),
             )
         }
     }

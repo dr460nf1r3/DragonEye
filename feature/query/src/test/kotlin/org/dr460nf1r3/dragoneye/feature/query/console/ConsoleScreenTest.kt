@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
@@ -13,7 +14,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +48,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w400dp-h860dp")
 class ConsoleScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val environment = ConsoleEnvironment()
     private val opened = mutableListOf<String>()
@@ -133,6 +135,19 @@ class ConsoleScreenTest {
         compose.onNodeWithContentDescription("Show suggestions").performClick()
         editor.performKeyInput { pressKey(Key.Tab) }
         editor.assertTextEquals("node_load1")
+    }
+
+    @Test
+    fun `back closes the list and not the screen`() {
+        show()
+        editor.performTextInput("node_l")
+        compose.onNodeWithText("node_load1").assertIsDisplayed()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+        compose.onAllNodesWithText("node_load1").assertCountEquals(0)
+        editor.assertTextEquals("node_l")
+        assertFalse(compose.activity.isFinishing)
     }
 
     @Test

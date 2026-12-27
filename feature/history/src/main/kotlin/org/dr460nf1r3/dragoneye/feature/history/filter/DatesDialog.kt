@@ -3,13 +3,14 @@ package org.dr460nf1r3.dragoneye.feature.history.filter
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
 import java.time.Instant
 import java.time.LocalDate
@@ -55,7 +56,11 @@ internal fun DatesDialog(
             headline = {
                 Text(
                     text = stringResource(R.string.history_choose_dates),
-                    modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 16.dp),
+                    modifier =
+                        Modifier.padding(
+                            horizontal = MaterialTheme.spacing.sheetMargin,
+                            vertical = MaterialTheme.spacing.partGap,
+                        ),
                 )
             },
             modifier = Modifier.weight(1f),

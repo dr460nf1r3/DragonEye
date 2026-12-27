@@ -11,8 +11,6 @@ kotlin.compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 
 dependencies {
     api(project(":core:alerts"))
-    api(project(":core:chart"))
-    api(project(":core:dashboard"))
     api(project(":core:model"))
     api(project(":core:query"))
     api(project(":core:ui"))
@@ -21,6 +19,9 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
 
+    implementation(project(":core:chart"))
+    implementation(project(":core:dashboard"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.saveable)
@@ -31,15 +32,18 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.savedstate)
+    testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi.compose)
-    testImplementation(libs.roborazzi.core)
+
+    testRuntimeOnly(libs.roborazzi.compose)
 }

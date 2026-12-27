@@ -38,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.NamePlacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.ValueMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val VALUE_WIDTH_SHARE = 0.35f
 private const val NAME_WIDTH_SHARE = 0.4f
@@ -141,7 +142,7 @@ private fun VerticalBar(
             value = value,
             content = content,
             isVertical = true,
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = MaterialTheme.spacing.lineGap),
         )
         if (hasName) ValueName(value.name, colors.quietText)
     }
@@ -161,7 +162,7 @@ private fun HorizontalBar(
     Column(modifier = modifier) {
         if (names == NamePlacement.TOP) ValueName(value.name, colors.quietText)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {

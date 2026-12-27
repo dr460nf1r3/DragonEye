@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.query.target.listing
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -16,6 +15,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,10 +26,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 
 private const val EMPTY_SHARE = 0.6f
@@ -45,7 +46,7 @@ internal fun FilterBar(
 ) {
     val search by rememberUpdatedState(onSearch)
     LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { search(it) } }
-    Column(modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
         OutlinedTextField(
             state = text,
             shape = CircleShape,
@@ -55,7 +56,7 @@ internal fun FilterBar(
             trailingIcon = { if (text.text.isNotEmpty()) ClearSearch(text) },
             modifier = Modifier.fillMaxWidth(),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        ChipRow { content() }
     }
 }
 

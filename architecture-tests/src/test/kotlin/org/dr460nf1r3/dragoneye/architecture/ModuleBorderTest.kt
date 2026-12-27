@@ -23,6 +23,13 @@ class ModuleBorderTest {
     }
 
     @Test
+    fun `a feature does not build a row that wraps`() {
+        filesIn(":feature:").assertNone("Use ChipRow of core:ui, which has the same visible gap in both directions") {
+            it.importsAnyOf("androidx.compose.foundation.layout.FlowRow")
+        }
+    }
+
+    @Test
     fun `a data module depends on neither Compose nor a feature module`() {
         filesIn(":data:").assertNone("Return a model and draw it in the feature module") {
             it.importsAnyOf("androidx.compose.", FEATURES)

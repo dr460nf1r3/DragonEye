@@ -9,6 +9,8 @@ dragoneye:
     active: true
   HardcodedMotion:
     active: true
+  HardcodedSpacing:
+    active: true
   HardcodedTextStyle:
     active: true
   NotNullAssertion:

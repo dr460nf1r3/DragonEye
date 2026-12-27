@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private val READABLE_WIDTH = 420.dp
 private val HERO_MARK = 72.dp
@@ -47,8 +48,12 @@ public fun EmptyState(
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.widthIn(max = READABLE_WIDTH).verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
+            modifier =
+                Modifier
+                    .widthIn(max = READABLE_WIDTH)
+                    .verticalScroll(rememberScrollState())
+                    .padding(MaterialTheme.spacing.sheetMargin),
         ) {
             StatusMark(severity, contentDescription = null, size = HERO_MARK)
             Text(text = title, style = MaterialTheme.typography.headlineSmallEmphasized, textAlign = TextAlign.Center)

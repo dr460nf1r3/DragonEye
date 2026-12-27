@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,10 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimelineRow
@@ -41,19 +38,15 @@ internal fun StateTimelinePanel(
     region: Region,
     modifier: Modifier = Modifier,
 ) {
-    if (rows.isEmpty()) {
-        PanelMessage(stringResource(R.string.chart_no_data), modifier)
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-            Timeline(
-                rows = rows,
-                content = content,
-                window = window,
-                region = region,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
-            if (content.legend.isVisible) CompactLegend(remember(rows) { legendItems(rows) }, LEGEND_ITEMS)
-        }
+    ChartWithLegend(isEmpty = rows.isEmpty(), modifier = modifier) {
+        Timeline(
+            rows = rows,
+            content = content,
+            window = window,
+            region = region,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+        )
+        if (content.legend.isVisible) CompactLegend(remember(rows) { legendItems(rows) }, LEGEND_ITEMS)
     }
 }
 

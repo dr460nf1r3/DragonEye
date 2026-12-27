@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 
 private const val MAX_LINES = 6
@@ -95,7 +96,8 @@ private fun EditorText(
     place: CursorPlace,
     content: @Composable () -> Unit,
 ) {
-    Box(Modifier.padding(start = 16.dp, top = 14.dp, bottom = 14.dp)) {
+    val spacing = MaterialTheme.spacing
+    Box(Modifier.padding(start = spacing.cardPadding, top = spacing.chipPadding, bottom = spacing.chipPadding)) {
         if (isEmpty) {
             Text(
                 text = stringResource(R.string.console_editor_sample),

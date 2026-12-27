@@ -1,16 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.query.rule
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -30,12 +28,19 @@ import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.Fact
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.Heading
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListTime
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.ago
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.date
@@ -50,33 +55,43 @@ internal fun RuleDetail(
     modifier: Modifier = Modifier,
 ) {
     val rule = item.rule
+    val spacing = MaterialTheme.spacing
+    val part = Modifier.padding(top = spacing.partGap)
+    val section = Modifier.padding(top = spacing.sectionGap)
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 24.dp),
+        contentPadding =
+            PaddingValues(
+                start = spacing.sheetMargin,
+                end = spacing.sheetMargin,
+                bottom = spacing.sheetMargin,
+            ),
         modifier = modifier.fillMaxWidth(),
     ) {
         item { Title(rule) }
-        item { Links(rule, actions) }
-        rule.evaluation.lastError?.let { error -> item { EvaluationError(error) } }
-        item { Expression(rule.expression) }
-        item { EvaluationFacts(item, time) }
+        item { Links(rule, actions, part) }
+        rule.evaluation.lastError?.let { error -> item { EvaluationError(error, part) } }
+        item { Expression(rule.expression, section) }
+        item { EvaluationFacts(item, time, section) }
         if (rule is Rule.Alerting && rule.annotations.isNotEmpty()) {
             item {
-                Section(R.string.rules_annotations) {
+                Section(stringResource(R.string.rules_annotations), section) {
                     rule.annotations.forEach { (name, text) -> Fact(name = name, value = text) }
                 }
             }
         }
         if (rule.labels.isNotEmpty()) {
-            item { Section(R.string.rules_labels) { LabelChips(Labels(rule.labels)) } }
+            item { Section(stringResource(R.string.rules_labels), section) { LabelChips(Labels(rule.labels)) } }
         }
-        if (rule is Rule.Alerting) alerts(rule.alerts, time)
+        if (rule is Rule.Alerting) alerts(rule.alerts, time, spacing)
     }
 }
 
 @Composable
 private fun Title(rule: Rule) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
+    ) {
         StatusMark(rule.mark, contentDescription = null, size = 56.dp)
         Column(Modifier.weight(1f)) {
             Text(
@@ -93,11 +108,9 @@ private fun Title(rule: Rule) {
 private fun Links(
     rule: Rule,
     actions: RuleActions,
+    modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ChipRow(modifier) {
         Button(onClick = { actions.onOpenConsole(rule.consoleQuery()) }) {
             Text(stringResource(R.string.rules_open_console))
         }
@@ -110,21 +123,27 @@ private fun Links(
 }
 
 @Composable
-private fun EvaluationError(error: String) {
+private fun EvaluationError(
+    error: String,
+    modifier: Modifier = Modifier,
+) {
     val (color, onColor) = MaterialTheme.colorScheme.containerOf(Severity.CRITICAL)
     Surface(
         color = color,
         contentColor = onColor,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        SelectionContainer { Text(error, Modifier.padding(16.dp)) }
+        SelectionContainer { Text(error, Modifier.padding(MaterialTheme.spacing.cardPadding)) }
     }
 }
 
 @Composable
-private fun Expression(text: String) {
-    Section(R.string.rules_expression) {
+private fun Expression(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Section(stringResource(R.string.rules_expression), modifier) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -134,7 +153,7 @@ private fun Expression(text: String) {
             SelectionContainer {
                 Text(
                     text = text,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(MaterialTheme.spacing.cardPadding),
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -147,15 +166,16 @@ private fun Expression(text: String) {
 private fun EvaluationFacts(
     item: RuleOverview.Item,
     time: ListTime,
+    modifier: Modifier = Modifier,
 ) {
     val evaluation = item.rule.evaluation
-    Section(R.string.rules_evaluation) {
+    Section(stringResource(R.string.rules_evaluation), modifier) {
         Fact(
             name = stringResource(R.string.rules_last_evaluation),
             value = evaluation.lastAt?.let { time.ago(it) } ?: stringResource(R.string.rules_not_evaluated),
         )
         if (evaluation.lastAt != null) {
-            Fact(name = stringResource(R.string.rules_duration), value = evaluation.duration.text())
+            Fact(name = stringResource(R.string.query_duration), value = evaluation.duration.text())
         }
         (item.rule as? Rule.Alerting)?.let { rule ->
             Fact(name = stringResource(R.string.rules_pending_period), value = rule.pendingPeriod.text())
@@ -169,10 +189,11 @@ private fun EvaluationFacts(
 private fun LazyListScope.alerts(
     alerts: List<Rule.ActiveAlert>,
     time: ListTime,
+    spacing: Spacing,
 ) {
     if (alerts.isNotEmpty()) {
-        item { Heading(R.string.rules_alerts) }
-        items(alerts) { alert -> AlertCard(alert, time) }
+        item { SectionHeading(stringResource(R.string.rules_alerts), Modifier.headingItem(isFirst = false)) }
+        itemsIndexed(alerts) { index, alert -> AlertCard(alert, time, Modifier.gapAbove(index, spacing.cardGap)) }
     }
 }
 
@@ -181,16 +202,17 @@ private fun LazyListScope.alerts(
 private fun AlertCard(
     alert: Rule.ActiveAlert,
     time: ListTime,
+    modifier: Modifier = Modifier,
 ) {
     val state = stringResource(alert.state.label)
     val title = alert.since?.let { stringResource(R.string.rules_since, state, time.date(it)) } ?: state
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        CardColumn(gap = MaterialTheme.spacing.itemGap) {
+            Row(Modifier, Arrangement.spacedBy(MaterialTheme.spacing.markGap), Alignment.CenterVertically) {
                 StatusMark(alert.state.mark, contentDescription = null, size = 24.dp)
                 Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
             }
@@ -198,16 +220,5 @@ private fun AlertCard(
             alert.annotations["summary"]?.let { Text(it) }
             LabelChips(Labels(alert.labels - "alertname"))
         }
-    }
-}
-
-@Composable
-private fun Section(
-    @StringRes title: Int,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading(title)
-        content()
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.time.momentText
@@ -72,9 +72,9 @@ internal fun StaleMark(
         val locale = LocalConfiguration.current.locales[0]
         val time = answer.range.end.momentText(zone, locale)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier.padding(vertical = 2.dp),
+            modifier = modifier,
         ) {
             StatusMark(error.severity, contentDescription = null, size = 16.dp)
             Text(
@@ -100,7 +100,7 @@ private fun PanelMessage(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap, Alignment.CenterVertically),
         modifier = Modifier.fillMaxSize(),
     ) {
         StatusMark(severity, contentDescription = null, size = 28.dp)

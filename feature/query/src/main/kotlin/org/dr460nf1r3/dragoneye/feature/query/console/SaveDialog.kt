@@ -47,7 +47,7 @@ internal fun SaveDialog(
         confirmButton = {
             TextButton(onClick = confirm, enabled = name.isNotEmpty()) { Text(stringResource(confirmation)) }
         },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.console_cancel)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.query_cancel)) } },
         modifier = modifier,
     )
 }

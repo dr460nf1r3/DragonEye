@@ -19,11 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleCounts
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.CountChip
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.FilterBar
@@ -91,7 +92,7 @@ private fun RuleFilterBar(
 ) {
     val counts = overview.counts
     val filter = overview.filter
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
         FilterBar(text = text, hint = R.string.rules_search, onSearch = actions.list.onSearch) {
             Rule.State.entries.forEach { state ->
                 CountChip(
@@ -160,7 +161,7 @@ private fun LazyListScope.group(
             shapes = ListItemDefaults.segmentedShapes(index = index, count = group.items.size),
             isChosen = item.id == chosen,
             onChoose = { onChoose(item.id) },
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }

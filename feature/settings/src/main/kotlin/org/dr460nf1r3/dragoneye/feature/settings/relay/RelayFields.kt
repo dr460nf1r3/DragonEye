@@ -1,11 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.settings.relay
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,18 +12,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.form.ADDRESS
 import org.dr460nf1r3.dragoneye.feature.settings.form.FormField
 import org.dr460nf1r3.dragoneye.feature.settings.form.FormTextField
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.login.SecretField
-import org.dr460nf1r3.dragoneye.feature.settings.overview.SectionTitle
-import org.dr460nf1r3.dragoneye.feature.settings.profile.NoticeCard
 
 /** The field for the [token] only appears with an address, because a token without a relay has no use. */
 @Composable
@@ -36,8 +36,7 @@ internal fun RelayFields(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-        SectionTitle(stringResource(R.string.settings_relay))
+    Section(stringResource(R.string.settings_relay), modifier, itemGap = MaterialTheme.spacing.partGap) {
         FormTextField(
             value = state.form.relayUrl,
             onValueChange = onChangeUrl,
@@ -88,12 +87,14 @@ private fun RelayCard(
     NoticeCard(
         severity = Severity.WARNING,
         title = message?.title ?: stringResource(R.string.settings_relay_not_ready),
-        text =
+        explanation =
             message?.let { stringResource(R.string.settings_relay_failed_hint, it.explanation) }
                 ?: stringResource(R.string.settings_relay_not_ready_hint),
         modifier = modifier.bringIntoViewRequester(position),
     ) {
-        error?.let { ErrorAction(error = it, onRetry = onRetry, onSignIn = onRetry) }
-        OutlinedButton(onClick = onSkip) { Text(stringResource(R.string.settings_relay_skip)) }
+        ChipRow {
+            error?.let { ErrorAction(error = it, onRetry = onRetry, onSignIn = onRetry) }
+            OutlinedButton(onClick = onSkip) { Text(stringResource(R.string.settings_relay_skip)) }
+        }
     }
 }

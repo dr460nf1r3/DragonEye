@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -13,15 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.overview.Choice
 import org.dr460nf1r3.dragoneye.feature.settings.overview.Choices
 import org.dr460nf1r3.dragoneye.feature.settings.overview.Options
-import org.dr460nf1r3.dragoneye.feature.settings.overview.SectionTitle
 import org.dr460nf1r3.dragoneye.feature.settings.overview.rowColors
-import org.dr460nf1r3.dragoneye.feature.settings.profile.NoticeCard
 
 private val NAME = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
 
@@ -32,7 +33,7 @@ internal fun AddressFields(
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap), modifier = modifier) {
         FormTextField(
             value = form.name,
             onValueChange = { onChange(form.copy(name = it)) },
@@ -41,9 +42,11 @@ internal fun AddressFields(
             problem = state.problems[FormField.NAME],
             keyboard = NAME,
         )
-        MethodChoice(chosen = form.method, onChoose = { onChange(form.copy(method = it)) })
-        if (form.method == FormMethod.OIDC) {
-            OidcFields(state, onChange = { onChange(form.copy(oidc = it)) })
+        Section(stringResource(R.string.settings_method), itemGap = MaterialTheme.spacing.partGap) {
+            MethodChoice(chosen = form.method, onChoose = { onChange(form.copy(method = it)) })
+            if (form.method == FormMethod.OIDC) {
+                OidcFields(state, onChange = { onChange(form.copy(oidc = it)) })
+            }
         }
         FormTextField(
             value = form.grafanaUrl,
@@ -61,7 +64,6 @@ private fun MethodChoice(
     chosen: FormMethod,
     onChoose: (FormMethod) -> Unit,
 ) {
-    SectionTitle(stringResource(R.string.settings_method))
     Choices(
         options =
             Options(
@@ -104,7 +106,7 @@ internal fun CertificateSwitch(
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.cardGap), modifier = modifier) {
         SegmentedListItem(
             checked = isTrusted,
             onCheckedChange = onChange,
@@ -119,7 +121,7 @@ internal fun CertificateSwitch(
             NoticeCard(
                 severity = Severity.WARNING,
                 title = stringResource(R.string.settings_certificates_warning),
-                text = stringResource(R.string.settings_certificates_warning_text),
+                explanation = stringResource(R.string.settings_certificates_warning_text),
             )
         }
     }

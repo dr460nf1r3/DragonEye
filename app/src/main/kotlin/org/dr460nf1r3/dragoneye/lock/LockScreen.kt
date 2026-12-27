@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.R
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private val MARK = 128.dp
 private val ICON = 56.dp
@@ -47,8 +48,12 @@ internal fun LockScreen(
     Surface(modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap, Alignment.CenterVertically),
+            modifier =
+                Modifier
+                    .safeDrawingPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(MaterialTheme.spacing.sheetMargin),
         ) {
             LockMark()
             Text(

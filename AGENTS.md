@@ -19,7 +19,7 @@ Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
 - `testing/fakes/`: a fake for each contract of a JVM module. `testing/stack/`:
   the login and the HTTP client for the `stackTest` suites. `testing/screens/`: the
   reference images of the screens. Only tests use these modules.
-- `lint-rules/`: the custom detekt rules of section 8.3 of the specification.
+- `lint-rules/`: the custom detekt rules of section 8.3 of the specification. A gap is a role of `MaterialTheme.spacing` (section 5.2).
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source
   of all modules and `NOTICE.md`.
 - `NOTICE.md`: the files that are ported from Grafana and uPlot. Section 9.5 of the

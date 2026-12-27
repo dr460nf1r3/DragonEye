@@ -1,17 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.query.target
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -151,10 +147,6 @@ private fun TargetColumn(
         time = time,
         actions = actions.list,
         insets = insets,
-        modifier =
-            Modifier
-                .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal))
-                .padding(top = insets.calculateTopPadding()),
         rows = rows,
         content = content,
     )
@@ -179,7 +171,7 @@ private fun LazyListScope.pool(
             shapes = ListItemDefaults.segmentedShapes(index = index, count = pool.items.size),
             isExpanded = isExpanded,
             onToggle = { isExpanded = !isExpanded },
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }

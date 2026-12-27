@@ -65,7 +65,7 @@ internal fun Completion.Kind.look(): KindLook {
         Completion.Kind.LABEL_NAME -> labels(R.string.console_kind_label, "L")
         Completion.Kind.LABEL_VALUE -> labels(R.string.console_kind_value, "V")
         Completion.Kind.FUNCTION -> language(R.string.console_kind_function, "F")
-        Completion.Kind.DURATION -> language(R.string.console_kind_duration, "D")
+        Completion.Kind.DURATION -> language(R.string.query_duration, "D")
         Completion.Kind.KEYWORD -> language(R.string.console_kind_keyword, "K")
     }
 }

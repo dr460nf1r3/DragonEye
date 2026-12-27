@@ -1,17 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,15 +26,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
+import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sharedWith
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutBottom
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
@@ -48,7 +45,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableSheet
 import java.time.Instant
 import java.time.ZoneOffset
 
-private val TOOLBAR_SPACE = 96.dp
+private val TOOLBAR_HEIGHT = 64.dp
 
 @Composable
 internal fun DashboardRoute(
@@ -123,15 +120,15 @@ internal fun DashboardScreen(
     val isNextToList = LocalListDetailSceneScope.current != null
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { if (state is DashboardState.Content) Title(state.title) },
-                navigationIcon = { if (!isNextToList) BackButton(onBack) },
+            SmallTopBar(
+                onBack = onBack.takeUnless { isNextToList },
+                scrollBehavior = scroll,
                 actions = {
                     if (state is DashboardState.Content) {
                         StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
                     }
                 },
-                scrollBehavior = scroll,
+                title = { if (state is DashboardState.Content) Title(state.title) },
             )
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -178,26 +175,18 @@ private fun Dashboard(
 ) {
     var isTimeOpen by rememberSaveable { mutableStateOf(false) }
     var openVariable by rememberSaveable { mutableStateOf<String?>(null) }
-    val pull = rememberPullToRefreshState()
-    PullToRefreshBox(
+    RefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = { onAction(DashboardAction.Refresh) },
-        state = pull,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pull,
-                isRefreshing = state.isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-        modifier = Modifier.padding(insets.withoutBottom()).fillMaxSize(),
+        insets = insets,
     ) {
+        val margin = MaterialTheme.spacing.screenMargin
         val bottom = insets.calculateBottomPadding()
         DashboardPanels(
             state = state,
             onAction = onAction,
             onOpenVariable = { openVariable = it },
-            insets = PaddingValues(top = 8.dp, bottom = bottom + TOOLBAR_SPACE),
+            margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),
             sharedPanel = sharedPanel,
         )
         DashboardToolbar(
@@ -207,7 +196,7 @@ private fun Dashboard(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, bottom = bottom + FloatingToolbarDefaults.ScreenOffset),
+                    .padding(start = margin, end = margin, bottom = bottom + margin),
         )
     }
     if (isTimeOpen) {

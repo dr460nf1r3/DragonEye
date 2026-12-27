@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,18 +14,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.ZoneId
 
 private val TWO_PANES = 720.dp
 private val EDITOR_WIDTH = 360.dp
 private val MIN_RESULT = 320.dp
-private val EDGE = 16.dp
 
 /** The result is below the editor, and next to it on a wide window, which also has little height on a phone. */
 @Composable
@@ -35,11 +37,17 @@ internal fun ConsolePanes(
     actions: ConsoleActions,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = MaterialTheme.spacing
+    val margin = spacing.screenMargin
     val place = remember { CursorPlace() }
     val list = state.suggestions?.takeIf { it.isVisible }?.list
     val choice = remember(list) { SuggestionChoice(list?.entries.orEmpty(), isOpen = list != null) }
+    BackHandler(enabled = list != null, onBack = actions.onCloseSuggestions)
     val editor: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = EDGE)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(spacing.partGap),
+            modifier = Modifier.padding(bottom = spacing.partGap),
+        ) {
             QueryEditor(
                 text = text,
                 place = place,
@@ -53,19 +61,23 @@ internal fun ConsolePanes(
     val result: @Composable (Modifier) -> Unit = { inner ->
         ResultPane(result = state.result, query = state.query, zone = zone, actions = actions, modifier = inner)
     }
-    Box(modifier.fillMaxSize().padding(horizontal = EDGE)) {
+    Box(modifier.fillMaxSize().padding(start = margin, top = spacing.contentTop, end = margin)) {
         BoxWithConstraints(with(place) { Modifier.cursorArea() }) {
             if (maxWidth >= TWO_PANES) {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
                     Column(Modifier.width(EDITOR_WIDTH).verticalScroll(rememberScrollState())) { editor() }
-                    result(Modifier.weight(1f).fillMaxHeight().padding(bottom = EDGE))
+                    result(Modifier.weight(1f).fillMaxHeight().padding(bottom = margin))
                 }
             } else {
-                EditorAboveResult(height = maxHeight - EDGE, editor = editor, result = { result(Modifier) })
+                EditorAboveResult(
+                    height = maxHeight,
+                    editor = editor,
+                    result = { result(Modifier) },
+                )
             }
         }
         if (list != null) {
-            Box(Modifier.belowCursor { place.below(text.selection.end) }) {
+            Box(Modifier.belowCursor(gap = spacing.chipPadding + spacing.itemGap) { place.below(text.selection.end) }) {
                 SuggestionList(list = list, chosen = choice.index, onTake = actions.onTake)
             }
         }
@@ -79,13 +91,14 @@ private fun EditorAboveResult(
     editor: @Composable () -> Unit,
     result: @Composable () -> Unit,
 ) {
+    val margin = MaterialTheme.spacing.screenMargin
     Layout(
         contents = listOf(editor, result),
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = EDGE),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = margin),
     ) { (editors, results), constraints ->
         val above = editors.map { it.measure(constraints.copy(minHeight = 0)) }
         val top = above.sumOf { it.height }
-        val rest = (height.roundToPx() - top).coerceAtLeast(MIN_RESULT.roundToPx())
+        val rest = ((height - margin).roundToPx() - top).coerceAtLeast(MIN_RESULT.roundToPx())
         val below = results.map { it.measure(constraints.copy(minHeight = rest, maxHeight = rest)) }
         layout(width = constraints.maxWidth, height = top + rest) {
             above.forEach { it.place(x = 0, y = 0) }

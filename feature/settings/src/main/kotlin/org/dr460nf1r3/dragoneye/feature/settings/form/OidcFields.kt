@@ -20,13 +20,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.overview.Choice
 import org.dr460nf1r3.dragoneye.feature.settings.overview.Choices
 import org.dr460nf1r3.dragoneye.feature.settings.overview.Options
-import org.dr460nf1r3.dragoneye.feature.settings.overview.SectionTitle
 
 @Composable
 internal fun OidcFields(
@@ -36,7 +36,7 @@ internal fun OidcFields(
 ) {
     val form = state.form.oidc
     val problems = state.problems
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
         FormTextField(
             value = form.issuer,
             onValueChange = { onChange(form.copy(issuer = it)) },
@@ -92,7 +92,7 @@ private fun AdvancedSection(
         )
     }
     AnimatedVisibility(visible = isOpen) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) { content() }
     }
 }
 
@@ -101,27 +101,28 @@ private fun BearerChoice(
     chosen: BearerToken,
     onChoose: (BearerToken) -> Unit,
 ) {
-    SectionTitle(stringResource(R.string.settings_bearer))
-    Choices(
-        options =
-            Options(
-                choices =
-                    listOf(
-                        Choice(
-                            value = BearerToken.ACCESS,
-                            name = stringResource(R.string.settings_bearer_access),
-                            explanation = stringResource(R.string.settings_bearer_access_hint),
+    Section(stringResource(R.string.settings_bearer)) {
+        Choices(
+            options =
+                Options(
+                    choices =
+                        listOf(
+                            Choice(
+                                value = BearerToken.ACCESS,
+                                name = stringResource(R.string.settings_bearer_access),
+                                explanation = stringResource(R.string.settings_bearer_access_hint),
+                            ),
+                            Choice(
+                                value = BearerToken.ID,
+                                name = stringResource(R.string.settings_bearer_id),
+                                explanation = stringResource(R.string.settings_bearer_id_hint),
+                            ),
                         ),
-                        Choice(
-                            value = BearerToken.ID,
-                            name = stringResource(R.string.settings_bearer_id),
-                            explanation = stringResource(R.string.settings_bearer_id_hint),
-                        ),
-                    ),
-                chosen = chosen,
-            ),
-        onChoose = onChoose,
-    )
+                    chosen = chosen,
+                ),
+            onChoose = onChoose,
+        )
+    }
 }
 
 @Composable
@@ -131,8 +132,7 @@ private fun ParameterFields(
     onChange: (List<FormParameter>) -> Unit,
 ) {
     val parameters = form.parameters
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.settings_parameters))
+    Section(stringResource(R.string.settings_parameters), itemGap = MaterialTheme.spacing.partGap) {
         Text(
             text = stringResource(problem?.message ?: R.string.settings_parameters_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -159,7 +159,10 @@ private fun ParameterRow(
     onChange: (FormParameter) -> Unit,
     onRemove: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
+    ) {
         FormTextField(
             value = parameter.name,
             onValueChange = { onChange(parameter.copy(name = it)) },

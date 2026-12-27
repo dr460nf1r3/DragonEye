@@ -2,37 +2,27 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.ProblemCard
 import java.time.ZoneId
-
-private val READABLE_WIDTH = 640.dp
 
 @Composable
 internal fun SilenceFields(
@@ -43,24 +33,21 @@ internal fun SilenceFields(
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
-    Box(
-        contentAlignment = Alignment.TopCenter,
-        modifier = modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.widthIn(max = READABLE_WIDTH).padding(16.dp),
-        ) {
+    val partGap = MaterialTheme.spacing.partGap
+    ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
+        Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
             MatcherFields(state, onChange = { actions.onChange(form.copy(matchers = it)) })
             MatchedAlertsCard(state.matched, actions)
-            EndFields(
-                end = form.end,
-                start = state.start,
-                zone = zone,
-                isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
-                onChange = { actions.onChange(form.copy(end = it)) },
-                onEndAfter = actions.onEndAfter,
-            )
+        }
+        EndFields(
+            end = form.end,
+            start = state.start,
+            zone = zone,
+            isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
+            onChange = { actions.onChange(form.copy(end = it)) },
+            onEndAfter = actions.onEndAfter,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
             TextInput(
                 text = form.comment,
                 label = R.string.silences_comment,
@@ -75,23 +62,10 @@ internal fun SilenceFields(
                 problem = R.string.silences_no_creator.takeIf { SilenceProblem.NO_CREATOR in state.problems },
                 onChange = { actions.onChange(form.copy(creator = it)) },
             )
-            state.error?.let { ProblemCard(it, actions.onSignIn) }
+            state.error?.let { ErrorCard(error = it, onRetry = null, onSignIn = actions.onSignIn) }
             SaveButton(state, actions.onSave)
         }
     }
-}
-
-@Composable
-internal fun SectionHeading(
-    @StringRes text: Int,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = stringResource(text),
-        modifier = modifier.semantics { heading() },
-        color = MaterialTheme.colorScheme.secondary,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-    )
 }
 
 @Composable

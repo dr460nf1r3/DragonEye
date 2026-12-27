@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -11,19 +12,22 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
+import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
+import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ProblemBanner
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 
 private val CARD_WIDTH = 160.dp
@@ -45,12 +49,14 @@ internal fun DashboardGrid(
     ) {
         state.problem?.let { problem ->
             wideItem(key = "problem") {
-                ProblemBanner(error = problem, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
+                ErrorCard(error = problem, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
             }
         }
         if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state.isFiltered) }
         starred(state, actions, sharedElements)
-        state.folders.forEach { folder -> folder(folder, actions) }
+        state.folders.forEachIndexed { index, folder ->
+            folder(folder, actions, isFirst = index == 0 && state.starred.isEmpty() && state.problem == null)
+        }
     }
 }
 
@@ -60,7 +66,9 @@ private fun LazyGridScope.starred(
     sharedElements: SharedElements?,
 ) {
     if (state.starred.isNotEmpty()) {
-        wideItem(key = "starred") { SectionHeading(stringResource(R.string.dashboards_starred)) }
+        wideItem(key = "starred") {
+            CardsHeading(stringResource(R.string.dashboards_starred), isFirst = state.problem == null)
+        }
         items(state.starred, key = { "starred/${it.uid}" }, contentType = { "card" }) { dashboard ->
             StarredCard(
                 dashboard = dashboard,
@@ -76,9 +84,12 @@ private fun LazyGridScope.starred(
 private fun LazyGridScope.folder(
     folder: DashboardFolder,
     actions: DashboardListActions,
+    isFirst: Boolean,
 ) {
     val key = "folder/${folder.name.orEmpty()}"
-    wideItem(key = key) { SectionHeading(folder.name ?: stringResource(R.string.dashboards_no_folder)) }
+    wideItem(key = key) {
+        SectionHeading(folder.name ?: stringResource(R.string.dashboards_no_folder), Modifier.headingItem(isFirst))
+    }
     itemsIndexed(
         items = folder.dashboards,
         key = { _, dashboard -> "$key/${dashboard.uid}" },
@@ -91,7 +102,7 @@ private fun LazyGridScope.folder(
             count = folder.dashboards.size,
             onOpen = { actions.onOpen(dashboard.uid) },
             onStar = { actions.onStar(dashboard.uid, it) },
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }
@@ -112,18 +123,26 @@ internal fun OfflineDashboards(
         modifier = modifier,
     ) {
         wideItem(key = "problem") {
-            ProblemBanner(
+            ErrorCard(
                 error = state.error,
                 onRetry = actions.onRefresh,
                 onSignIn = actions.onSignIn,
-                title = state.error.message().title,
             )
         }
-        wideItem(key = "offline") { SectionHeading(stringResource(R.string.dashboards_offline)) }
+        wideItem(key = "offline") { CardsHeading(stringResource(R.string.dashboards_offline), isFirst = false) }
         items(state.dashboards, key = { it.uid }) { dashboard ->
             KeptCard(dashboard, onOpen = { actions.onOpen(dashboard.uid) }, sharedElements = sharedElements)
         }
     }
+}
+
+// A card brings the gap above it, because the grid decides how many of them are in a row.
+@Composable
+private fun CardsHeading(
+    text: String,
+    isFirst: Boolean,
+) {
+    SectionHeading(text, Modifier.padding(top = if (isFirst) 0.dp else MaterialTheme.spacing.sectionGap))
 }
 
 @Composable
@@ -134,31 +153,12 @@ private fun RefreshableGrid(
     modifier: Modifier = Modifier,
     content: LazyGridScope.() -> Unit,
 ) {
-    val pull = rememberPullToRefreshState()
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        state = pull,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pull,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-        modifier = modifier.fillMaxSize(),
-    ) {
+    val spacing = MaterialTheme.spacing
+    RefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, insets = insets, modifier = modifier) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)),
-            contentPadding =
-                PaddingValues(
-                    start = 16.dp,
-                    top = insets.calculateTopPadding() + 8.dp,
-                    end = 16.dp,
-                    bottom = insets.calculateBottomPadding() + 16.dp,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            contentPadding = screenPadding(insets),
+            horizontalArrangement = Arrangement.spacedBy(spacing.cardGap),
             modifier = Modifier.fillMaxSize(),
             content = content,
         )

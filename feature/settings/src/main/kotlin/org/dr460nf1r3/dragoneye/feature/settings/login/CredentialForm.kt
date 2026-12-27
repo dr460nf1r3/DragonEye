@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
 private val USER_NAME =
@@ -91,7 +91,10 @@ private fun SecretForm(
         autofill?.commit()
         onSubmit(secret.takeSecret())
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         content()
         SecretField(
             state = secret,

@@ -12,10 +12,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
-
-// The padding of the editor and a gap, so the list does not cover the edge of a query with one line.
-private val GAP = 18.dp
+import androidx.compose.ui.unit.Dp
 
 /** Knows where the cursor of the editor is, so the list can be below it. */
 @Stable
@@ -39,11 +36,14 @@ internal class CursorPlace {
     }
 }
 
-/** Fills the area, and the content is below the [cursor] as far as the area has space. */
-internal fun Modifier.belowCursor(cursor: () -> Offset): Modifier =
+/** Fills the area, and the content is the [gap] below the [cursor] as far as the area has space. */
+internal fun Modifier.belowCursor(
+    gap: Dp,
+    cursor: () -> Offset,
+): Modifier =
     layout { measurable, constraints ->
         val place = cursor()
-        val top = (place.y.toInt() + GAP.roundToPx()).coerceIn(0..constraints.maxHeight)
+        val top = (place.y.toInt() + gap.roundToPx()).coerceIn(0..constraints.maxHeight)
         val content =
             measurable.measure(
                 Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight - top),

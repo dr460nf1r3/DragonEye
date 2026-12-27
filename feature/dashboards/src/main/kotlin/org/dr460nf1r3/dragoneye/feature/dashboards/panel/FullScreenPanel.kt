@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.ZoomableTimeSeries
@@ -35,9 +33,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ProblemBanner
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
@@ -52,9 +52,12 @@ internal fun FullScreenPanel(
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val margin = MaterialTheme.spacing.screenMargin
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
+        modifier =
+            modifier
+                .padding(start = margin, top = MaterialTheme.spacing.contentTop, end = margin, bottom = margin),
     ) {
         PanelStatus(state, onAction)
         PanelResultView(
@@ -69,11 +72,7 @@ internal fun FullScreenPanel(
                 },
         )
         if (hasActionsBelow && state.isZoomed) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            ChipRow(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
                 ZoomActions(state, onAction)
             }
         }
@@ -89,7 +88,7 @@ private fun PanelStatus(
     if (state.snapshot != null) {
         SnapshotNotice(state.snapshot)
     } else if (problem != null && problem.isStackWide) {
-        ProblemBanner(
+        ErrorCard(
             error = problem,
             onRetry = { onAction(FullScreenPanelAction.Refresh) },
             onSignIn = { onAction(FullScreenPanelAction.SignIn) },
@@ -140,7 +139,10 @@ private fun RowScope.ZoomActions(
     if (state.isZoomed) {
         OutlinedButton(onClick = { onAction(FullScreenPanelAction.ResetZoom) }) {
             Icon(painterResource(R.drawable.dashboards_reset_zoom), contentDescription = null)
-            Text(stringResource(R.string.dashboards_reset_zoom), Modifier.padding(start = 8.dp))
+            Text(
+                stringResource(R.string.dashboards_reset_zoom),
+                Modifier.padding(start = MaterialTheme.spacing.iconGap),
+            )
         }
     }
     if (state.isRangeApplicable) {
@@ -157,7 +159,9 @@ internal fun RowScope.PanelBarActions(
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     if (hasZoomActions) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ZoomActions(state, onAction) }
+        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
+            ZoomActions(state, onAction)
+        }
     }
     state.panel.description
         ?.takeIf { it.isNotBlank() }

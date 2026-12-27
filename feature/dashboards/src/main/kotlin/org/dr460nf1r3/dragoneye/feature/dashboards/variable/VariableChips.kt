@@ -12,10 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipLabel
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipRow
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.MAX_CHIP_WIDTH
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 
 @Composable
@@ -25,7 +25,7 @@ internal fun VariableChips(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    ChipRow(contentPadding, modifier) {
+    ScrollingChipRow(modifier, contentPadding) {
         items(state.variables, key = { it.variable.name }) { variable ->
             AssistChip(
                 onClick = { onOpen(variable.variable.name) },
@@ -40,7 +40,7 @@ internal fun VariableChips(
                         trailingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
                 border = null,
-                modifier = Modifier.widthIn(max = MAX_CHIP_WIDTH),
+                modifier = Modifier.widthIn(max = MaxChipWidth),
             )
         }
     }

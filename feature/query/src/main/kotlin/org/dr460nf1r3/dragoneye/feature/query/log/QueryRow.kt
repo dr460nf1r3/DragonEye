@@ -30,8 +30,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.Instant
 import java.time.ZoneId
@@ -133,7 +133,11 @@ private fun DeleteBackground(shape: Shape) {
     val colors = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.CenterEnd,
-        modifier = Modifier.fillMaxSize().background(colors.errorContainer, shape).padding(end = 24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(colors.errorContainer, shape)
+                .padding(end = MaterialTheme.spacing.cardPadding),
     ) {
         Icon(
             painter = painterResource(R.drawable.query_log_delete),
@@ -154,8 +158,8 @@ private val ConsoleQuery.Mode.icon: Int
 @ReadOnlyComposable
 private fun ConsoleQuery.Mode.label(): String =
     when (this) {
-        ConsoleQuery.Mode.TABLE -> stringResource(R.string.query_log_table)
-        ConsoleQuery.Mode.GRAPH -> stringResource(R.string.query_log_graph)
+        ConsoleQuery.Mode.TABLE -> stringResource(R.string.query_table)
+        ConsoleQuery.Mode.GRAPH -> stringResource(R.string.query_graph)
     }
 
 @Composable

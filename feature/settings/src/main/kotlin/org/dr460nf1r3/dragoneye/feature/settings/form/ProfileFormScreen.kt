@@ -9,9 +9,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -21,16 +21,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
-import org.dr460nf1r3.dragoneye.feature.settings.overview.ScreenColumn
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayFields
 
 @Composable
@@ -74,11 +74,10 @@ internal fun ProfileFormScreen(
     val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
     Scaffold(
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit))
-                },
-                navigationIcon = { onBack?.let { BackButton(it) } },
+            ScreenTopBar(
+                title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
+                scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
+                onBack = onBack,
             )
         },
         modifier = modifier.imePadding(),
@@ -114,7 +113,7 @@ private fun FormContent(
 ) {
     val relayToken = remember { TextFieldState() }
     val save = { onSave(if (state.form.problems().isEmpty()) relayToken.takeSecret() else "") }
-    ScreenColumn(insets, spacing = 8.dp, modifier = modifier) {
+    ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
         AddressFields(state, onChange)
         RelayFields(
             state = state,

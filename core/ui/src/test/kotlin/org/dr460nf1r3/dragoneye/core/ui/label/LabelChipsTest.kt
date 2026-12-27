@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.ui.label
 
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,7 +26,7 @@ class LabelChipsTest {
 
         compose
             .onNodeWithText("instance: web-1:9100")
-            .assertHeightIsAtLeast(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
             .performClick()
 
         assertEquals(listOf("instance" to "web-1:9100"), selected)

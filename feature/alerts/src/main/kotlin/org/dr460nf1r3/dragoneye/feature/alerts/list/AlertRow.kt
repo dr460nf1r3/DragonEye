@@ -39,6 +39,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.NAME_LABEL
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
@@ -143,14 +144,15 @@ private fun RowScope.SwipeBackground(direction: SwipeToDismissBoxValue) {
         val color = if (isAcknowledge) colors.primaryContainer else colors.tertiaryContainer
         Row(
             horizontalArrangement =
-                Arrangement.spacedBy(12.dp, if (isAcknowledge) Alignment.Start else Alignment.End),
+                Arrangement
+                    .spacedBy(MaterialTheme.spacing.iconGap, if (isAcknowledge) Alignment.Start else Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
                     .weight(1f)
                     .fillMaxSize()
                     .background(color)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = MaterialTheme.spacing.cardPadding),
         ) {
             Icon(
                 painter = painterResource(if (isAcknowledge) R.drawable.alerts_check else R.drawable.alerts_silence),

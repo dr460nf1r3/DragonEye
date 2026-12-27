@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val ICON_SHARE = 0.5f
 
@@ -56,7 +57,8 @@ public fun StatusMark(
 /** All marks next to each other, for the preview and the screenshots. */
 @Composable
 internal fun SeverityMarks(modifier: Modifier = Modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.padding(12.dp)) {
+    val spacing = MaterialTheme.spacing
+    Row(modifier.padding(spacing.screenMargin), Arrangement.spacedBy(spacing.markGap)) {
         Severity.entries.forEach { StatusMark(it, contentDescription = it.name) }
     }
 }

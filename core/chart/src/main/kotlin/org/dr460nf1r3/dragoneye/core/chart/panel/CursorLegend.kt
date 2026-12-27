@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
@@ -23,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.dateTimeText
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val SMALLEST_SHARE = 0.05
 
@@ -43,7 +43,7 @@ internal fun CursorLegend(
             style = MaterialTheme.typography.titleSmallEmphasized,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
             items(model.cursorSeries()) { series ->
                 LegendRow {
                     LegendMark(LegendItem(series.field.name, series.color))

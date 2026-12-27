@@ -373,6 +373,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 ### 5.2 Rules
 
 - **Motion**: springs from `MaterialTheme.motionScheme` only. No hardcoded `tween` and no inline spring values. Spatial specs for position, size and shape. Effects specs for colour and opacity. Fast specs for small components, default for sheets, slow for full-screen transitions.
+- **Spacing**: only the roles of `MaterialTheme.spacing`, described below. The same role has the same value on every screen.
 - **Shape**: more than one shape family. Pills for chips and filters, rounded squares for the FAB, `MaterialShapes` for status marks. State changes use shape morphing, not a cross-fade.
 - **Colour**: dynamic colour from the wallpaper, with a static DragonEye scheme as the alternative. Use secondary, tertiary and the surface container levels, not primary only.
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
@@ -381,6 +382,39 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
+
+#### Spacing
+
+All values are on a grid of 4 dp. `core:ui` defines them next to the shapes and the motion.
+
+| Role           | Value                   | Use                                                                                                 |
+| -------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `screenMargin` | 16 dp, or 24 dp if wide | From the edge of the window to the content, and from the last content to the navigation bar         |
+| `sheetMargin`  | 24 dp                   | From the edge of a sheet, a pane or a full-screen state to its content                              |
+| `contentTop`   | 8 dp                    | From the top bar to the first content                                                               |
+| `sectionGap`   | 24 dp                   | Between two sections. A section is a heading with its content.                                      |
+| `partGap`      | 16 dp                   | Between two parts of a card, a form or a sheet that are not alike, for example a field and a button |
+| `headingGap`   | 8 dp                    | Between a heading and its content                                                                   |
+| `cardGap`      | 8 dp                    | Between two cards or two panels, in both directions                                                 |
+| `cardPadding`  | 16 dp                   | From the edge of a card to its content, on all sides                                                |
+| `itemGap`      | 8 dp                    | Between two elements of a section or a card that are below each other                               |
+| `chipGap`      | 8 dp                    | Between two chips or two buttons, in both directions                                                |
+| `chipPadding`  | 12 dp                   | From the start and the end of a chip to its text                                                    |
+| `markGap`      | 12 dp                   | Between a status mark and its text. The rows of Material have the same gap.                         |
+| `iconGap`      | 8 dp                    | Between an icon and its text                                                                        |
+| `lineGap`      | 4 dp                    | Between two lines of text that belong together                                                      |
+
+A window is wide from 600 dp, which is the medium window size class. Sections are three times as far from each other as the elements in them, so the groups are visible without lines.
+
+- The visible gap decides, not the gap between the touch targets. Material reserves 48 dp of space for a chip of 32 dp, and this makes the gap between two rows three times as large as the gap in a row. `ChipRow` removes this space, and Compose still extends the touch area of a small element to 48 dp. Two rows are 40 dp apart, so the areas of two rows meet between the chips. A touch on a chip always reaches this chip.
+- Connected buttons are at least 48 dp high and 48 dp wide, because Material adds space around a narrower one. The gap between them is the 2 dp of Material, in both directions. The segments of a list have the same gap, and both values come from Material and not from a role.
+- `screenPadding` is the only margin of a screen. It adds the insets of the system bars, so a list scrolls behind the navigation bar and its last row stops one margin above it. If a button floats there, the list ends one margin above the button. The button itself is one margin from the edges, also in a wide window, where Material leaves only 16 dp.
+- The title of the top bar, the headings, the text and the cards start at the same line. The content of a list or a form is at most 720 dp wide and stays at this line, because a centred column does not start below its title. A grid of cards uses the full width.
+- A detail next to a list starts at the height of the first content of the list.
+- An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
+- A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
+
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `SpreadRow`, `ConnectedChoice`, `CardColumn`, `AddButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 
@@ -745,14 +779,17 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 Rules for DragonEye:
 
-| Rule                 | Forbids                                               | Correction in the message          |
-| -------------------- | ----------------------------------------------------- | ---------------------------------- |
-| `HardcodedMotion`    | `tween(` and inline spring values                     | Use `MaterialTheme.motionScheme`   |
-| `HardcodedColor`     | `Color(0x...)` outside the theme module               | Use a colour role                  |
-| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module  | Use `MaterialTheme.typography`     |
-| `NotNullAssertion`   | `!!` outside tests                                    | Use a safe call or a typed error   |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                     | Use the Expressive replacement     |
-| `TokenInLog`         | A token or `Authorization` value passed to the logger | Log the token state, not its value |
+| Rule                 | Forbids                                                                                           | Correction in the message                     |
+| -------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `HardcodedMotion`    | `tween(` and inline spring values                                                                 | Use `MaterialTheme.motionScheme`              |
+| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                           | Use a colour role                             |
+| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                              | Use `MaterialTheme.typography`                |
+| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding` | Use the named role of `MaterialTheme.spacing` |
+| `NotNullAssertion`   | `!!` outside tests                                                                                | Use a safe call or a typed error              |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                 | Use the Expressive replacement                |
+| `TokenInLog`         | A token or `Authorization` value passed to the logger                                             | Log the token state, not its value            |
+
+`HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
 
 Limits:
 
@@ -766,6 +803,7 @@ Limits:
 ### 8.4 Architecture tests
 
 - A `feature` module does not depend on another `feature` module.
+- A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
 - A ViewModel does not hold a `Context`, a `View` or a composable type.

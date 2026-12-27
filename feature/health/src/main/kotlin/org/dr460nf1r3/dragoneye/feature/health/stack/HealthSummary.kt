@@ -3,10 +3,8 @@ package org.dr460nf1r3.dragoneye.feature.health.stack
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -23,9 +21,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.health.R
 import org.dr460nf1r3.dragoneye.feature.health.report.StackReport
 
@@ -47,7 +48,7 @@ internal fun HealthSummary(
         contentColor = container.onColor,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(20.dp)) {
+        CardColumn {
             Headline(report, readAt)
             SummaryButtons(report, isRefreshing, actions)
         }
@@ -60,7 +61,7 @@ private fun Headline(
     readAt: String,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
@@ -80,7 +81,7 @@ private fun SummaryButtons(
     actions: StackHealthActions,
 ) {
     val color = LocalContentColor.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ChipRow {
         report.solvable.forEach { error ->
             ErrorAction(error = error, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
         }

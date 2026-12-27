@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 
 private val MAX_WIDTH = 480.dp
@@ -63,9 +64,12 @@ internal fun SuggestionList(
         Column {
             list.error?.let { MissingNames(it) }
             if (list.entries.isEmpty() && list.error == null) {
-                Text(stringResource(R.string.console_no_suggestions), Modifier.padding(16.dp))
+                Text(
+                    stringResource(R.string.console_no_suggestions),
+                    Modifier.padding(MaterialTheme.spacing.cardPadding),
+                )
             }
-            LazyColumn(state = scroll, contentPadding = PaddingValues(vertical = 4.dp)) {
+            LazyColumn(state = scroll, contentPadding = PaddingValues(vertical = MaterialTheme.spacing.lineGap)) {
                 itemsIndexed(list.entries) { index, entry ->
                     SuggestionRow(entry = entry, isChosen = index == chosen, onTake = { onTake(entry) })
                 }
@@ -77,9 +81,13 @@ internal fun SuggestionList(
 @Composable
 private fun MissingNames(error: StackError) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            Modifier.padding(
+                horizontal = MaterialTheme.spacing.cardPadding,
+                vertical = MaterialTheme.spacing.itemGap,
+            ),
     ) {
         StatusMark(error.severity, contentDescription = null, size = 16.dp)
         Text(
@@ -99,14 +107,17 @@ private fun SuggestionRow(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier
                 .fillMaxWidth()
                 .selectable(selected = isChosen, onClick = onTake)
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(
+                    horizontal = MaterialTheme.spacing.cardPadding,
+                    vertical = MaterialTheme.spacing.lineGap,
+                ),
     ) {
         KindMark(entry.kind)
         Column(Modifier.weight(1f)) {

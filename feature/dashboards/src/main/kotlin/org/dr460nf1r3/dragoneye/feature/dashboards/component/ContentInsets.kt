@@ -6,17 +6,27 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.dp
 
-/** For a list that scrolls below the navigation bar. It adds the bottom to its own padding. */
+/** For a list below an element that already has the top inset. */
 @Composable
 @ReadOnlyComposable
-internal fun PaddingValues.withoutBottom(): PaddingValues {
+internal fun PaddingValues.withoutTop(): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = calculateStartPadding(direction),
-        top = calculateTopPadding(),
         end = calculateEndPadding(direction),
-        bottom = 0.dp,
+        bottom = calculateBottomPadding(),
     )
 }
+
+/** For the items of a list with rows that scroll behind the margin. */
+@Composable
+@ReadOnlyComposable
+internal fun PaddingValues.sides(): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(start = calculateStartPadding(direction), end = calculateEndPadding(direction))
+}
+
+/** The other part of [sides]. */
+internal fun PaddingValues.ends(): PaddingValues =
+    PaddingValues(top = calculateTopPadding(), bottom = calculateBottomPadding())

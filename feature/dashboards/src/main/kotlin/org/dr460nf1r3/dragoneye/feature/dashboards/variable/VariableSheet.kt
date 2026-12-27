@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
@@ -25,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.Choice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChoiceSheet
@@ -78,7 +79,7 @@ private fun TypedValue(
         val typed = text.text.toString()
         onChoose(VariableValue.Chosen(listOf(VariableOption(text = typed, value = typed))))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
         OutlinedTextField(
             state = text,
             label = { Text(stringResource(R.string.dashboards_value)) },
@@ -157,7 +158,7 @@ private fun OptionList(
         } else {
             matching
         }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
         if (options.size > LONG_LIST) SearchField(search, stringResource(R.string.dashboards_search_values))
         if (rows.isEmpty()) Text(stringResource(R.string.dashboards_no_values))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {

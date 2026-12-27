@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -12,26 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.profile.description
 import org.dr460nf1r3.dragoneye.feature.settings.profile.severity
-
-@Composable
-internal fun SectionTitle(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.secondary,
-        modifier = modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
-    )
-}
 
 /** The rows of a list stand out from the screen, so their segments are visible. */
 @Composable

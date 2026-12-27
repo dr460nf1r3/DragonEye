@@ -9,7 +9,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun <T> Choices(
@@ -17,7 +16,10 @@ internal fun <T> Choices(
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier.selectableGroup()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        modifier = modifier.selectableGroup(),
+    ) {
         options.choices.forEachIndexed { index, choice ->
             SegmentedListItem(
                 selected = choice.value == options.chosen,

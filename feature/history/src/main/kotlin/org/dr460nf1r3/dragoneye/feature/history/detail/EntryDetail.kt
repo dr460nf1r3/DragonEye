@@ -1,14 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.history.detail
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -24,13 +18,17 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertOccurrence
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
 import org.dr460nf1r3.dragoneye.feature.history.timeline.Ending
 import org.dr460nf1r3.dragoneye.feature.history.timeline.EntryText
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryActions
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryEntry
-import org.dr460nf1r3.dragoneye.feature.history.timeline.SectionHeading
 import org.dr460nf1r3.dragoneye.feature.history.timeline.look
 import org.dr460nf1r3.dragoneye.feature.history.timeline.shownName
 
@@ -43,17 +41,12 @@ internal fun EntryDetail(
     actions: HistoryActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 24.dp),
-    ) {
-        Header(entry, text)
-        EndingHint(entry.ending)
-        DetailActions(entry, isOneAlert, actions)
+    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
+            Header(entry, text)
+            EndingHint(entry.ending)
+            DetailActions(entry, isOneAlert, actions)
+        }
         Times(entry, text)
         Annotations(entry.occurrence)
         LabelSection(
@@ -69,7 +62,10 @@ private fun Header(
     text: EntryText,
 ) {
     val look = entry.occurrence.look
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         StatusMark(look.mark, contentDescription = stringResource(look.label), size = 56.dp)
         Column(Modifier.weight(1f)) {
             Text(
@@ -101,7 +97,7 @@ private fun DetailActions(
     actions: HistoryActions,
 ) {
     val fingerprint = entry.occurrence.fingerprint
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ChipRow {
         if (entry.ending == Ending.Firing) {
             Button(onClick = { actions.onOpenAlert(fingerprint) }) { Text(stringResource(R.string.history_open_alert)) }
         }
@@ -118,7 +114,7 @@ private fun Times(
     entry: HistoryEntry,
     text: EntryText,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
         Fact(name = stringResource(R.string.history_fired_at), value = text.moment(entry.occurrence.startedAt))
         entry.occurrence.resolvedAt?.let { end ->
             Fact(name = stringResource(R.string.history_resolved_at), value = text.moment(end))
@@ -130,7 +126,7 @@ private fun Times(
 @Composable
 private fun Annotations(occurrence: AlertOccurrence) {
     if (occurrence.annotations.isNotEmpty()) {
-        Section(R.string.history_annotations) {
+        Section(stringResource(R.string.history_annotations)) {
             occurrence.annotations.forEach { (name, value) -> Fact(name = name, value = value) }
         }
     }
@@ -141,7 +137,7 @@ private fun LabelSection(
     occurrence: AlertOccurrence,
     onSelect: ((LabelMatcher) -> Unit)?,
 ) {
-    Section(R.string.history_labels) {
+    Section(stringResource(R.string.history_labels)) {
         if (onSelect != null) {
             Text(
                 text = stringResource(R.string.history_labels_hint),
@@ -153,31 +149,5 @@ private fun LabelSection(
             labels = Labels(occurrence.labels),
             onSelect = onSelect?.let { select -> { name, value -> select(LabelMatcher(name = name, value = value)) } },
         )
-    }
-}
-
-@Composable
-private fun Section(
-    @StringRes title: Int,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeading(stringResource(title))
-        content()
-    }
-}
-
-@Composable
-private fun Fact(
-    name: String,
-    value: String,
-) {
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }

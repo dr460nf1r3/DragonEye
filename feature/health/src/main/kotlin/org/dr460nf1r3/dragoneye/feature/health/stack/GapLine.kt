@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.health.stack
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +10,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.health.Reading
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
@@ -65,7 +63,7 @@ private fun QuietLine(
     explanation: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.padding(horizontal = 16.dp).fillMaxWidth().semantics(mergeDescendants = true) {}) {
+    Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         Text(
             text = explanation,

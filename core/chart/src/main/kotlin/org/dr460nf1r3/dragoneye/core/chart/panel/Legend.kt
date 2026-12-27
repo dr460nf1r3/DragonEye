@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawSeverityMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.hasDashes
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private val LINE_LENGTH = 16.dp
 private val LINE_WIDTH = 3.dp
@@ -47,13 +48,13 @@ internal fun CompactLegend(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
         modifier = modifier.fillMaxWidth(),
     ) {
         items.take(limit).forEach { item ->
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LegendMark(item)
@@ -74,7 +75,10 @@ internal fun LegendTable(
     limit: Int,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier.fillMaxWidth()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         LegendRow {
             LegendText(stringResource(R.string.chart_name), Modifier.weight(1f))
             items.firstOrNull()?.run { values.keys }.orEmpty().forEach { calculation ->
@@ -98,7 +102,7 @@ internal fun LegendRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
         content = content,

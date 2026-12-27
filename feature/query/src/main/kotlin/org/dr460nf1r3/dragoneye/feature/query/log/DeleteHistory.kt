@@ -52,6 +52,6 @@ internal fun DeleteHistoryDialog(
         title = { Text(stringResource(R.string.query_log_delete_past_question)) },
         text = { Text(stringResource(R.string.query_log_delete_past_hint)) },
         confirmButton = { Button(onConfirm) { Text(stringResource(R.string.query_log_delete)) } },
-        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.query_log_cancel)) } },
+        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.query_cancel)) } },
     )
 }

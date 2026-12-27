@@ -4,19 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
@@ -24,18 +21,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
 import org.dr460nf1r3.dragoneye.feature.history.filter.LabelFilter
 import org.dr460nf1r3.dragoneye.feature.history.filter.PeriodButtons
 import java.time.ZoneId
 
 private const val STATE_SHARE = 0.7f
-private val READABLE_WIDTH = 720.dp
 
 /** The entry that the user chose, in the history of all alerts or of one. */
 internal data class Selection(
@@ -54,38 +55,22 @@ internal fun HistoryList(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val pull = rememberPullToRefreshState()
     val isRefreshing = (state.timeline as? Timeline.Content)?.isRefreshing == true
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = actions.onRefresh,
-        state = pull,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pull,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-        contentAlignment = Alignment.TopCenter,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        val content = state.timeline as? Timeline.Content
-        val days = remember(content?.entries, zone) { content?.entries.orEmpty().byDay(zone) }
-        val text = content?.let { entryText(zone, it.loadedAt) }
-        LazyColumn(
-            contentPadding =
-                PaddingValues(start = 16.dp, end = 16.dp, bottom = insets.calculateBottomPadding() + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.widthIn(max = READABLE_WIDTH).fillMaxSize(),
-        ) {
-            item(key = "filter") {
-                Filters(state = state, zone = zone, isOneAlert = selection.isOneAlert, actions = actions)
-            }
-            stateItem(state.timeline, actions)
-            if (text != null) days.forEach { day -> day(day, text, selection) }
-            if (content != null) footer(content, actions)
+    val content = state.timeline as? Timeline.Content
+    val days = remember(content?.entries, zone) { content?.entries.orEmpty().byDay(zone) }
+    val text = content?.let { entryText(zone, it.loadedAt) }
+    val spacing = MaterialTheme.spacing
+    RefreshList(isRefreshing = isRefreshing, onRefresh = actions.onRefresh, insets = insets, modifier = modifier) {
+        item(key = "filter") {
+            Filters(state = state, zone = zone, isOneAlert = selection.isOneAlert, actions = actions)
         }
+        stateItem(state.timeline, actions, spacing)
+        if (text !=
+            null
+        ) {
+            days.forEach { day -> day(day = day, text = text, selection = selection, spacing = spacing) }
+        }
+        if (content != null) footer(content, actions, spacing)
     }
 }
 
@@ -96,7 +81,7 @@ private fun Filters(
     isOneAlert: Boolean,
     actions: HistoryActions,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
         PeriodButtons(period = state.filter.period, zone = zone, onShow = actions.onShow)
         if (!isOneAlert) {
             LabelFilter(filter = state.filter, onAdd = actions.onAdd, onRemove = actions.onRemove)
@@ -108,6 +93,7 @@ private fun Filters(
 private fun LazyListScope.stateItem(
     timeline: Timeline,
     actions: HistoryActions,
+    spacing: Spacing,
 ) {
     when (timeline) {
         Timeline.Loading -> {
@@ -128,7 +114,12 @@ private fun LazyListScope.stateItem(
         is Timeline.Content -> {
             timeline.problem?.let { problem ->
                 item(key = "problem") {
-                    HistoryProblem(problem.fromRelay(), onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
+                    ErrorCard(
+                        error = problem.fromRelay(),
+                        onRetry = actions.onRefresh,
+                        onSignIn = actions.onSignIn,
+                        modifier = Modifier.padding(top = spacing.itemGap),
+                    )
                 }
             }
             if (timeline.entries.isEmpty()) {
@@ -158,7 +149,11 @@ private fun LazyListScope.day(
     day: HistoryDay,
     text: EntryText,
     selection: Selection,
+    spacing: Spacing,
 ) {
+    item(key = "gap/${day.date}", contentType = "gap") {
+        Spacer(Modifier.height(spacing.sectionGap - spacing.headingGap))
+    }
     stickyHeader(key = day.date.toString(), contentType = "day") { DayHeading(text.day(day.date)) }
     itemsIndexed(
         items = day.entries,
@@ -172,7 +167,7 @@ private fun LazyListScope.day(
             isSelected = entry.occurrence.id == selection.id,
             isOneAlert = selection.isOneAlert,
             onSelect = { selection.onSelect(entry.occurrence.id) },
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }
@@ -180,7 +175,7 @@ private fun LazyListScope.day(
 @Composable
 private fun DayHeading(text: String) {
     Surface(Modifier.fillMaxWidth()) {
-        SectionHeading(text, Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp))
+        SectionHeading(text, Modifier.padding(vertical = MaterialTheme.spacing.headingGap))
     }
 }
 
@@ -188,21 +183,25 @@ private fun DayHeading(text: String) {
 private fun LazyListScope.footer(
     content: Timeline.Content,
     actions: HistoryActions,
+    spacing: Spacing,
 ) {
     val next = content.next ?: return
     item(key = "more") {
         SideEffect(next, content.isReadyForMore) { if (content.isReadyForMore) actions.onLoadMore(next) }
         val problem = content.moreProblem
         if (problem == null) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.itemGap),
+            ) {
                 LoadingIndicator()
             }
         } else {
-            HistoryProblem(
+            ErrorCard(
                 error = problem.fromRelay(),
                 onRetry = { actions.onLoadMore(next) },
                 onSignIn = actions.onSignIn,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = spacing.itemGap),
             )
         }
     }

@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.silences.list
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.component.PeriodMenu
 import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
@@ -51,10 +53,7 @@ internal fun SilenceCard(
             ),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-        ) {
+        CardColumn {
             Description(silence, zone)
             Actions(isOver, onExtend = onExtend, onExpire = onExpire)
         }
@@ -67,7 +66,7 @@ private fun Description(
     zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, Arrangement.spacedBy(8.dp)) {
+    Column(modifier, Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
         if (silence.isAcknowledgement) AcknowledgementMark()
         if (silence.comment.isNotBlank()) {
             Text(silence.comment, style = MaterialTheme.typography.titleMediumEmphasized)
@@ -89,7 +88,7 @@ private fun Actions(
     onExpire: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ChipRow(modifier) {
         PeriodMenu(
             text = stringResource(if (isOver) R.string.silences_repeat else R.string.silences_extend),
             onChoose = onExtend,
@@ -111,6 +110,7 @@ private fun Silence.period(zone: ZoneId): String {
 
 @Composable
 private fun AcknowledgementMark(modifier: Modifier = Modifier) {
+    val spacing = MaterialTheme.spacing
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -118,9 +118,9 @@ private fun AcknowledgementMark(modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, top = 4.dp, end = 12.dp, bottom = 4.dp),
+            modifier = Modifier.padding(horizontal = spacing.chipPadding, vertical = spacing.lineGap),
         ) {
             Icon(painterResource(R.drawable.silences_check), contentDescription = null, Modifier.size(16.dp))
             Text(stringResource(R.string.silences_acknowledgement), style = MaterialTheme.typography.labelMedium)
@@ -133,17 +133,14 @@ private fun Matchers(
     silence: Silence,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier,
-    ) {
+    val spacing = MaterialTheme.spacing
+    ChipRow(modifier) {
         silence.matchers.forEach { matcher ->
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 Text(
                     text = matcher.toString(),
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = spacing.chipPadding, vertical = spacing.lineGap),
                 )
             }
         }

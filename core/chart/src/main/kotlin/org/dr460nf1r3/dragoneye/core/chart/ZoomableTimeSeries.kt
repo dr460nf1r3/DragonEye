@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +19,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.nearestTime
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
@@ -35,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.ZoneId
 
 private const val ZOOM_STEP = 2.0
@@ -76,7 +77,10 @@ public fun ZoomableTimeSeries(
         if (next != null && next != cursor) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
         cursor = next
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxSize()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
+        modifier = modifier.fillMaxSize(),
+    ) {
         PanelNotices(panel, data)
         if (model.series.isEmpty()) {
             PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))

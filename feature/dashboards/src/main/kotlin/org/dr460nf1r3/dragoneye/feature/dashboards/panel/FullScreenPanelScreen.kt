@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -15,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -82,9 +81,8 @@ internal fun FullScreenPanelScreen(
         val isLow = maxHeight < LOW_WINDOW
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { if (state is FullScreenPanelState.Content) PanelTitle(state) },
-                    navigationIcon = { BackButton(onClick = { onAction(FullScreenPanelAction.Back) }) },
+                SmallTopBar(
+                    onBack = { onAction(FullScreenPanelAction.Back) },
                     actions = {
                         if (state is FullScreenPanelState.Content) {
                             PanelBarActions(
@@ -94,6 +92,7 @@ internal fun FullScreenPanelScreen(
                             )
                         }
                     },
+                    title = { if (state is FullScreenPanelState.Content) PanelTitle(state) },
                 )
             },
         ) { insets ->

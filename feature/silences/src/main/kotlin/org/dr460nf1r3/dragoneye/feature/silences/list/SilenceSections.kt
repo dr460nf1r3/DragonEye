@@ -1,31 +1,25 @@
 package org.dr460nf1r3.dragoneye.feature.silences.list
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
+import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.ProblemCard
 import java.time.ZoneId
 
 // The last buttons stay above the button for a new silence.
-private val SPACE_FOR_BUTTON = 96.dp
 
 @Composable
 internal fun SilenceSections(
@@ -35,46 +29,42 @@ internal fun SilenceSections(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val direction = LocalLayoutDirection.current
-    PullToRefreshBox(
+    val spacing = MaterialTheme.spacing
+    RefreshList(
         isRefreshing = state.isRefreshing,
         onRefresh = actions.onRefresh,
-        modifier = modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
+        insets = insets,
+        modifier = modifier,
+        buttonHeight = AddButtonHeight,
     ) {
-        LazyColumn(
-            contentPadding =
-                PaddingValues(
-                    start = insets.calculateStartPadding(direction) + 16.dp,
-                    end = insets.calculateEndPadding(direction) + 16.dp,
-                    bottom = insets.calculateBottomPadding() + SPACE_FOR_BUTTON,
-                ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            state.problem?.let {
-                item(key = "problem") { ProblemCard(it, actions.onSignIn, onRetry = actions.onRefresh) }
+        state.problem?.let { problem ->
+            item(key = "problem") {
+                ErrorCard(error = problem, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
             }
-            if (state.sections.isEmpty()) {
-                item(key = "empty") {
-                    EmptyState(
-                        title = stringResource(R.string.silences_empty),
-                        explanation = stringResource(R.string.silences_empty_hint),
-                        modifier = Modifier.fillParentMaxHeight(EMPTY_SHARE),
-                    )
-                }
+        }
+        if (state.sections.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.silences_empty),
+                    explanation = stringResource(R.string.silences_empty_hint),
+                    modifier = Modifier.fillParentMaxHeight(EMPTY_SHARE),
+                )
             }
-            state.sections.forEach { section ->
-                item(key = section.state) { SectionTitle(section.state) }
-                items(section.silences, key = { it.id.value }) { silence ->
-                    SilenceCard(
-                        silence = silence,
-                        zone = zone,
-                        onOpen = { actions.onOpen(silence) },
-                        onExtend = { actions.onExtend(silence, it) },
-                        onExpire = { actions.onExpire(silence) },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
+        }
+        state.sections.forEachIndexed { position, section ->
+            item(key = section.state) {
+                val isFirst = position == 0 && state.problem == null
+                SectionHeading(stringResource(section.state.title), Modifier.headingItem(isFirst))
+            }
+            itemsIndexed(section.silences, key = { _, silence -> silence.id.value }) { index, silence ->
+                SilenceCard(
+                    silence = silence,
+                    zone = zone,
+                    onOpen = { actions.onOpen(silence) },
+                    onExtend = { actions.onExtend(silence, it) },
+                    onExpire = { actions.onExpire(silence) },
+                    modifier = Modifier.animateItem().gapAbove(index, spacing.cardGap),
+                )
             }
         }
     }
@@ -82,21 +72,11 @@ internal fun SilenceSections(
 
 private const val EMPTY_SHARE = 0.8f
 
-@Composable
-private fun SectionTitle(
-    state: SilenceState,
-    modifier: Modifier = Modifier,
-) {
-    val title =
-        when (state) {
+@get:StringRes
+private val SilenceState.title: Int
+    get() =
+        when (this) {
             SilenceState.ACTIVE -> R.string.silences_active
             SilenceState.PENDING -> R.string.silences_pending
             SilenceState.EXPIRED -> R.string.silences_expired
         }
-    Text(
-        text = stringResource(title),
-        color = MaterialTheme.colorScheme.secondary,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        modifier = modifier.semantics { heading() }.padding(top = 16.dp),
-    )
-}

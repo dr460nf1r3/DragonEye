@@ -7,12 +7,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
 @Composable
@@ -23,9 +22,9 @@ internal fun ProfileTopBar(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    TopAppBar(
-        title = {},
-        navigationIcon = { onBack?.let { BackButton(it) } },
+    SmallTopBar(
+        modifier = modifier,
+        onBack = onBack,
         actions = {
             if (hasActions) {
                 TopBarAction(icon = R.drawable.settings_edit, description = R.string.settings_edit, onClick = onEdit)
@@ -36,7 +35,6 @@ internal fun ProfileTopBar(
                 )
             }
         },
-        modifier = modifier,
     )
 }
 

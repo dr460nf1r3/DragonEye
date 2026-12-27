@@ -1,14 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.history.filter
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,12 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
 import java.time.Instant
 import java.time.ZoneId
@@ -39,30 +32,13 @@ internal fun PeriodButtons(
     modifier: Modifier = Modifier,
 ) {
     var isChoosingDates by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            LastPeriod.entries.forEachIndexed { index, last ->
-                PeriodButton(
-                    label = last.label,
-                    isChosen = period == HistoryPeriod.Last(last),
-                    onChoose = { onShow(HistoryPeriod.Last(last)) },
-                    shapes =
-                        if (index == 0) {
-                            ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        } else {
-                            ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                )
-            }
-            PeriodButton(
-                label = R.string.history_dates,
-                isChosen = period is HistoryPeriod.Dates,
-                onChoose = { isChoosingDates = true },
-                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+        ConnectedChoice(
+            options = LastPeriod.entries + null,
+            chosen = (period as? HistoryPeriod.Last)?.period,
+            onChoose = { last -> if (last == null) isChoosingDates = true else onShow(HistoryPeriod.Last(last)) },
+        ) { last ->
+            stringResource(last?.label ?: R.string.history_dates)
         }
         if (period is HistoryPeriod.Dates) {
             Text(
@@ -79,23 +55,6 @@ internal fun PeriodButtons(
             onChoose = onShow,
             onDismiss = { isChoosingDates = false },
         )
-    }
-}
-
-@Composable
-private fun PeriodButton(
-    @StringRes label: Int,
-    isChosen: Boolean,
-    onChoose: () -> Unit,
-    shapes: ToggleButtonShapes,
-) {
-    ToggleButton(
-        checked = isChosen,
-        onCheckedChange = { onChoose() },
-        shapes = shapes,
-        modifier = Modifier.semantics { role = Role.RadioButton },
-    ) {
-        Text(stringResource(label))
     }
 }
 

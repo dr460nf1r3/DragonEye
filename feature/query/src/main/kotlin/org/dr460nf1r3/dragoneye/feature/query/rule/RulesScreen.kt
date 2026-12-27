@@ -2,17 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.query.rule
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -32,7 +23,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 private val EXPANDED = 840.dp
-private val PANE = 420.dp
 
 @Composable
 internal fun RulesScreen(
@@ -71,35 +61,23 @@ internal fun RulePanes(
     modifier: Modifier = Modifier,
 ) {
     val item = loaded.content.rules[chosen]
-    BoxWithConstraints(
-        modifier
-            .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal))
-            .padding(top = insets.calculateTopPadding()),
-    ) {
+    BoxWithConstraints(modifier) {
         val isExpanded = maxWidth >= EXPANDED
-        Row {
+        val pane: @Composable () -> Unit = {
+            if (item == null) ChooseRule() else RuleDetail(item, time, actions)
+        }
+        ListWithDetail(
+            insets = insets,
+            detail = pane.takeIf { isExpanded && loaded.content.rules.isNotEmpty() },
+        ) { listInsets ->
             RuleList(
                 loaded = loaded,
                 time = time,
                 chosen = chosen,
                 onChoose = onChoose,
                 actions = actions,
-                insets = insets,
-                modifier = Modifier.weight(1f),
+                insets = listInsets,
             )
-            if (isExpanded && loaded.content.rules.isNotEmpty()) {
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier =
-                        Modifier
-                            .width(PANE)
-                            .fillMaxHeight()
-                            .padding(end = 16.dp, bottom = 16.dp + insets.calculateBottomPadding()),
-                ) {
-                    if (item == null) ChooseRule() else RuleDetail(item, time, actions)
-                }
-            }
         }
         if (!isExpanded && item != null) {
             ModalBottomSheet(onDismissRequest = { onChoose(null) }) {

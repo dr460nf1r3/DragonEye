@@ -1,26 +1,22 @@
 package org.dr460nf1r3.dragoneye.feature.silences.list
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -82,14 +78,16 @@ internal fun SilenceListScreen(
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.silences_title)) },
-                navigationIcon = { BackButton(actions.onBack) },
+            ScreenTopBar(
+                title = stringResource(R.string.silences_title),
                 scrollBehavior = scroll,
+                onBack = actions.onBack,
             )
         },
         snackbarHost = { SnackbarHost(snackbars) },
-        floatingActionButton = { if (content != null) CreateButton(actions.onCreate) },
+        floatingActionButton = {
+            if (content != null) AddButton(stringResource(R.string.silences_new), actions.onCreate)
+        },
     ) { insets ->
         val inside = Modifier.padding(insets)
         when (state) {
@@ -115,17 +113,6 @@ internal fun SilenceListScreen(
             }
         }
     }
-}
-
-// TalkBack only reads the icon, because Material hides the text of this button from it.
-@Composable
-private fun CreateButton(onClick: () -> Unit) {
-    val text = stringResource(R.string.silences_new)
-    ExtendedFloatingActionButton(
-        text = { Text(text) },
-        icon = { Icon(painterResource(R.drawable.silences_add), contentDescription = text) },
-        onClick = onClick,
-    )
 }
 
 @Composable

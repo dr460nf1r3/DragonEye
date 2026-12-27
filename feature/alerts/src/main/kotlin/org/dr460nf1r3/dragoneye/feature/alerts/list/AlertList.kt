@@ -1,16 +1,17 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -18,14 +19,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.RefreshableList
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
 import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
@@ -44,32 +49,25 @@ internal fun AlertList(
 ) {
     val loaded = state.loaded
     val hasAlerts = loaded.alerts.isNotEmpty()
-    RefreshableList(
+    val itemGap = MaterialTheme.spacing.itemGap
+    RefreshList(
         isRefreshing = loaded.isRefreshing,
         onRefresh = actions.onRefresh,
         insets = insets,
         modifier = modifier,
     ) {
-        if (loaded.problem != null) {
-            item(key = "problem") {
-                StaleMessage(
-                    loaded = loaded,
-                    time = time,
-                    onRefresh = actions.onRefresh,
-                    onSignIn = actions.links.onSignIn,
-                )
+        if (loaded.problem != null || hasAlerts) {
+            item(key = "header") {
+                Column(verticalArrangement = Arrangement.spacedBy(itemGap)) {
+                    StaleMessage(
+                        loaded = loaded,
+                        time = time,
+                        onRefresh = actions.onRefresh,
+                        onSignIn = actions.links.onSignIn,
+                    )
+                    if (hasAlerts) Filters(state, actions.onChoose)
+                }
             }
-        }
-        if (hasAlerts) {
-            item(key = "summary") {
-                SeveritySummary(
-                    state = state,
-                    onToggle = { actions.onChoose(state.choice.withSeverity(it)) },
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-            item(key = "states") { StateFilter(state.choice, actions.onChoose) }
-            item(key = "filters") { MatcherChips(state.choice, actions.onChoose) }
         }
         if (state.groups.isEmpty()) {
             item(key = "empty") {
@@ -80,6 +78,16 @@ internal fun AlertList(
             group(group = group, state = state, running = running, time = time, actions = actions)
         }
     }
+}
+
+@Composable
+private fun Filters(
+    state: AlertListState.Content,
+    onChoose: (ListChoice) -> Unit,
+) {
+    SeveritySummary(state = state, onToggle = { onChoose(state.choice.withSeverity(it)) })
+    StateFilter(state.choice, onChoose)
+    MatcherChips(state.choice, onChoose)
 }
 
 private fun LazyListScope.group(
@@ -117,7 +125,7 @@ private fun LazyListScope.group(
             onOpen = { actions.onOpen(alert.fingerprint) },
             onAcknowledge = { actions.onEvent(ActionEvent.Start(AlertAction.Acknowledge(listOf(alert)))) },
             onSilence = { actions.onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }
@@ -130,10 +138,7 @@ private fun StateFilter(
 ) {
     val titles = StateChoice.entries.map { it to stringResource(it.title) }
     if (isFontLarge) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        ChipRow {
             titles.forEach { (state, title) ->
                 ToggleButton(choice.hasState(state), onCheckedChange = { onChoose(choice.withState(state)) }) {
                     Text(title)
@@ -141,17 +146,20 @@ private fun StateFilter(
             }
         }
     } else {
-        ButtonGroup(
-            overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            titles.forEach { (state, title) ->
-                toggleableItem(
-                    checked = choice.hasState(state),
-                    label = title,
-                    onCheckedChange = { onChoose(choice.withState(state)) },
-                    weight = 1f,
-                )
+        VisibleSizes {
+            ButtonGroup(
+                overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap),
+            ) {
+                titles.forEach { (state, title) ->
+                    toggleableItem(
+                        checked = choice.hasState(state),
+                        label = title,
+                        onCheckedChange = { onChoose(choice.withState(state)) },
+                        weight = 1f,
+                    )
+                }
             }
         }
     }

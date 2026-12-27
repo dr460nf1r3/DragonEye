@@ -14,7 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** Opens at its full height, because a choice that is only half visible is easy to miss. */
 @Composable
@@ -41,15 +42,18 @@ internal fun Choice(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
-        content()
+    val margin = MaterialTheme.spacing.sheetMargin
+    VisibleSizes {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
+            modifier = modifier.fillMaxWidth().padding(start = margin, end = margin, bottom = margin),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                modifier = Modifier.semantics { heading() },
+            )
+            content()
+        }
     }
 }

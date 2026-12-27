@@ -1,19 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,12 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 
 @Composable
@@ -58,15 +53,7 @@ internal fun FilterForm(
     modifier: Modifier = Modifier,
 ) {
     val choice = state.choice
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-    ) {
+    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
         Chips(
             title = R.string.alerts_group_by,
             options = Options(all = (state.labelNames + choice.groupBy).distinct(), chosen = choice.groupBy),
@@ -81,24 +68,14 @@ internal fun FilterForm(
                 ),
             onToggle = { onChoose(choice.withReceiver(it)) },
         )
-        Title(R.string.alerts_label)
-        MatcherField(onAdd = { onChoose(choice.withMatcher(it)) })
-        MatcherChips(choice, onChoose)
+        Section(stringResource(R.string.alerts_label)) {
+            MatcherField(onAdd = { onChoose(choice.withMatcher(it)) })
+            MatcherChips(choice, onChoose)
+        }
         TextButton(onClick = { onChoose(choice.withoutFilters()) }) {
             Text(stringResource(R.string.alerts_clear_filters))
         }
     }
-}
-
-@Composable
-private fun Title(
-    @StringRes text: Int,
-) {
-    Text(
-        text = stringResource(text),
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        modifier = Modifier.semantics { heading() },
-    )
 }
 
 @Composable
@@ -107,9 +84,8 @@ private fun Chips(
     options: Options,
     onToggle: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Title(title)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Section(stringResource(title)) {
+        ChipRow {
             options.all.forEach { option ->
                 FilterChip(
                     selected = option in options.chosen,
@@ -173,7 +149,7 @@ internal fun MatcherChips(
         choice.filter.receivers.map { "$receiver: $it" to choice.withReceiver(it) } +
             choice.filter.matchers.map { it.toString() to choice.withoutMatcher(it) }
     if (filters.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        ChipRow(modifier) {
             filters.forEach { (text, without) ->
                 val description = stringResource(R.string.alerts_remove_filter, text)
                 InputChip(

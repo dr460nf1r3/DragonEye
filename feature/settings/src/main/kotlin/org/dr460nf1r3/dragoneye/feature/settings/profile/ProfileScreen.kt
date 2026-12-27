@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -13,18 +14,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
-import org.dr460nf1r3.dragoneye.feature.settings.overview.ScreenColumn
 
 /** The [onBack] is null when the list of the profiles is next to this screen. */
 @Composable
@@ -78,7 +80,7 @@ private fun ProfileContent(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    ScreenColumn(insets, spacing = 16.dp, modifier = modifier) {
+    ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
         SessionHeader(
             state = state,
             login = login,
@@ -94,14 +96,16 @@ private fun ProfileContent(
             onReload = { onAction(ProfileAction.ReloadSources) },
             onSignIn = { onAction(ProfileAction.SignIn) },
         )
-        if (!state.isActive) {
-            OutlinedButton(onClick = { onAction(ProfileAction.Activate) }) {
-                Text(stringResource(R.string.settings_activate))
+        ChipRow {
+            if (!state.isActive) {
+                OutlinedButton(onClick = { onAction(ProfileAction.Activate) }) {
+                    Text(stringResource(R.string.settings_activate))
+                }
             }
-        }
-        if (state.session is SessionState.SignedIn) {
-            OutlinedButton(onClick = { onAction(ProfileAction.SignOut) }) {
-                Text(stringResource(R.string.settings_sign_out))
+            if (state.session is SessionState.SignedIn) {
+                OutlinedButton(onClick = { onAction(ProfileAction.SignOut) }) {
+                    Text(stringResource(R.string.settings_sign_out))
+                }
             }
         }
     }

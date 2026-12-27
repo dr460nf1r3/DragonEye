@@ -12,7 +12,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -46,10 +45,10 @@ internal fun ConsoleScreen(
     val snackbars = remember { SnackbarHostState() }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.console_title)) },
-                navigationIcon = { actions.onBack?.let { BackButton(it) } },
+            SmallTopBar(
+                onBack = actions.onBack,
                 actions = { BarActions(state, snackbars, actions) },
+                title = { Text(stringResource(R.string.console_title)) },
             )
         },
         snackbarHost = { SnackbarHost(snackbars) },
@@ -141,7 +140,7 @@ private fun NoProfile(
     modifier: Modifier = Modifier,
 ) {
     EmptyState(
-        title = stringResource(R.string.console_no_profile),
+        title = stringResource(R.string.query_no_profile),
         explanation = stringResource(R.string.console_no_profile_hint),
         modifier = modifier,
     ) {

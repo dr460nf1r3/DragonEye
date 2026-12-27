@@ -1,14 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -16,22 +11,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenList
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.R
-
-private val SPACE_FOR_BUTTON = 96.dp
 
 @Composable
 internal fun SettingsRoute(
@@ -68,18 +65,10 @@ internal fun SettingsScreen(
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = { BackButton(onBack) },
-                scrollBehavior = scroll,
-            )
+            ScreenTopBar(title = stringResource(R.string.settings_title), scrollBehavior = scroll, onBack = onBack)
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAddProfile,
-                icon = { Icon(painterResource(R.drawable.settings_add), contentDescription = null) },
-                text = { Text(stringResource(R.string.settings_add_profile)) },
-            )
+            AddButton(stringResource(R.string.settings_add_profile), onAddProfile)
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
@@ -108,18 +97,8 @@ private fun SettingsList(
     onAppLockChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        contentPadding =
-            PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = insets.calculateTopPadding(),
-                bottom = insets.calculateBottomPadding() + SPACE_FOR_BUTTON,
-            ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item { SectionTitle(stringResource(R.string.settings_profiles)) }
+    ScreenList(insets, modifier, buttonHeight = AddButtonHeight) {
+        item { SectionHeading(stringResource(R.string.settings_profiles), Modifier.headingItem(isFirst = true)) }
         if (state.profiles.isEmpty()) {
             item { Text(stringResource(R.string.settings_no_profile)) }
         }
@@ -129,9 +108,10 @@ private fun SettingsList(
                 index = index,
                 count = state.profiles.size,
                 onClick = { onOpenProfile(profile.id) },
+                modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
             )
         }
-        item { SectionTitle(stringResource(R.string.settings_security)) }
+        item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, onChange = onAppLockChange) }
     }
 }

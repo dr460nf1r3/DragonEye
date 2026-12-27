@@ -20,13 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.Fact
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListTime
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.ago
 import org.dr460nf1r3.dragoneye.feature.query.target.listing.rowColors
@@ -79,7 +79,7 @@ private fun TargetDetails(
     isExpanded: Boolean,
 ) {
     val lines = if (isExpanded) Int.MAX_VALUE else SHORT_LINES
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
         target.lastError?.let { error ->
             Text(
                 text = error,
@@ -96,7 +96,7 @@ private fun TargetDetails(
                 value = target.interval,
                 nameColor = LocalContentColor.current,
             )
-            LabelChips(Labels(target.labels), Modifier.padding(vertical = 4.dp))
+            LabelChips(Labels(target.labels), Modifier.padding(top = MaterialTheme.spacing.lineGap))
         }
     }
 }

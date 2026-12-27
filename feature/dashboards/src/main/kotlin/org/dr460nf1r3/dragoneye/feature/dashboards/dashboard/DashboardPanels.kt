@@ -38,11 +38,13 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ProblemBanner
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
-import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PANEL_GAP
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
@@ -68,23 +70,24 @@ internal fun DashboardPanels(
     state: DashboardState.Content,
     onAction: (DashboardAction) -> Unit,
     onOpenVariable: (String) -> Unit,
-    insets: PaddingValues,
+    margins: PaddingValues,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
+    val sides = margins.sides()
     BoxWithConstraints(modifier) {
         val arrangement = arrangementFor(maxWidth)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
         LazyColumn(
-            contentPadding = insets,
-            verticalArrangement = Arrangement.spacedBy(PANEL_GAP),
+            contentPadding = margins.ends(),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.cardGap),
             modifier = Modifier.fillMaxSize(),
         ) {
-            notices(state, onAction)
+            notices(state, onAction, Modifier.padding(sides))
             if (state.variables.isNotEmpty()) {
                 item(key = "variables", contentType = "variables") {
-                    VariableChips(state, onOpenVariable, PaddingValues(horizontal = 16.dp))
+                    VariableChips(state, onOpenVariable, sides)
                 }
             }
             if (state.links.isNotEmpty()) {
@@ -92,7 +95,7 @@ internal fun DashboardPanels(
                     LinkChips(
                         state = state,
                         onOpen = { onAction(DashboardAction.OpenLink(it)) },
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        contentPadding = sides,
                     )
                 }
             }
@@ -104,12 +107,23 @@ internal fun DashboardPanels(
             state.rows.forEach { row ->
                 row.title?.let { title ->
                     item(key = "row/${row.key}", contentType = "row") {
-                        RowHeader(title, row, onToggle = { onAction(DashboardAction.ToggleRow(row.key)) })
+                        RowHeader(
+                            title = title,
+                            row = row,
+                            sides = sides,
+                            onToggle = { onAction(DashboardAction.ToggleRow(row.key)) },
+                        )
                     }
                 }
                 if (!row.isCollapsed) {
                     items(bands.getValue(row.key), key = { it.key }, contentType = { "band" }) { band ->
-                        Band(band = band, state = state, onAction = onAction, sharedPanel = sharedPanel)
+                        Band(
+                            band = band,
+                            state = state,
+                            onAction = onAction,
+                            modifier = Modifier.padding(sides),
+                            sharedPanel = sharedPanel,
+                        )
                     }
                 }
             }
@@ -122,19 +136,20 @@ private val PanelBand.key: String get() = "band/${panels.first().panel.key.value
 private fun LazyListScope.notices(
     state: DashboardState.Content,
     onAction: (DashboardAction) -> Unit,
+    modifier: Modifier,
 ) {
     if (state.snapshot != null) {
         item(key = "snapshot", contentType = "notice") {
-            SnapshotNotice(state.snapshot, Modifier.padding(horizontal = 16.dp))
+            SnapshotNotice(state.snapshot, modifier)
         }
     }
     if (state.problem != null && state.snapshot == null) {
         item(key = "problem", contentType = "notice") {
-            ProblemBanner(
+            ErrorCard(
                 error = state.problem,
                 onRetry = { onAction(DashboardAction.Refresh) },
                 onSignIn = { onAction(DashboardAction.SignIn) },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = modifier,
             )
         }
     }
@@ -154,9 +169,10 @@ private fun Band(
     band: PanelBand,
     state: DashboardState.Content,
     onAction: (DashboardAction) -> Unit,
+    modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
 ) {
-    PanelBandLayout(band, Modifier.padding(horizontal = 16.dp)) { panel ->
+    PanelBandLayout(band, modifier) { panel ->
         PanelCard(
             panel = panel,
             result = state.results[panel.key],
@@ -191,6 +207,7 @@ private fun panelCount(count: Int): String =
 private fun RowHeader(
     title: String,
     row: PanelRow,
+    sides: PaddingValues,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -213,9 +230,9 @@ private fun RowHeader(
             },
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(sides),
         ) {
             Icon(painterResource(R.drawable.dashboards_expand), contentDescription = null, Modifier.rotate(turn))
             Text(

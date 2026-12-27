@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,8 +22,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.ProblemCard
 
 private const val SHOWN_ALERTS = 3
 private const val NAME = "alertname"
@@ -37,7 +38,7 @@ internal fun MatchedAlertsCard(
     modifier: Modifier = Modifier,
 ) {
     if (matched is MatchedAlerts.Failed) {
-        ProblemCard(
+        ErrorCard(
             error = matched.error,
             onSignIn = actions.onSignIn,
             modifier = modifier,
@@ -50,7 +51,8 @@ internal fun MatchedAlertsCard(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+        val spacing = MaterialTheme.spacing
+        CardColumn(gap = spacing.itemGap) {
             Text(
                 text = matched.summary(),
                 style = MaterialTheme.typography.titleLargeEmphasized,
@@ -89,7 +91,7 @@ private fun Alerts(
     modifier: Modifier = Modifier,
 ) {
     val alerts = matched.alerts
-    Column(modifier) {
+    Column(modifier, Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
         if (alerts.isEmpty()) Text(stringResource(R.string.silences_matches_none_hint))
         alerts.take(SHOWN_ALERTS).forEach { alert -> AlertRow(alert, onOpen = { onOpen(alert.fingerprint) }) }
         val more = alerts.size - SHOWN_ALERTS
@@ -104,13 +106,12 @@ private fun AlertRow(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap, Alignment.CenterVertically),
         modifier =
             modifier
                 .fillMaxWidth()
                 .clickable(onClick = onOpen)
-                .heightIn(min = 48.dp)
-                .padding(vertical = 4.dp),
+                .heightIn(min = 48.dp),
     ) {
         Text(
             text = alert.labels[NAME] ?: stringResource(R.string.silences_unnamed),

@@ -2,13 +2,15 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -25,14 +28,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SearchField
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutBottom
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
 
 @Composable
 internal fun DashboardListRoute(
@@ -81,11 +87,9 @@ internal fun DashboardListScreen(
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.dashboards_title)) },
-                actions = { SettingsButton(actions.onOpenSettings) },
-                scrollBehavior = scroll,
-            )
+            ScreenTopBar(title = stringResource(R.string.dashboards_title), scrollBehavior = scroll) {
+                SettingsButton(actions.onOpenSettings)
+            }
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
@@ -112,21 +116,42 @@ internal fun DashboardListScreen(
             }
 
             is DashboardListState.Content -> {
-                Column(Modifier.padding(insets.withoutBottom())) {
-                    SearchField(
-                        text = search,
-                        placeholder = stringResource(R.string.dashboards_search),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    DashboardGrid(
-                        state = state,
-                        actions = actions,
-                        insets = PaddingValues(bottom = insets.calculateBottomPadding()),
-                        sharedElements = sharedElements,
-                    )
-                }
+                SearchableGrid(
+                    state = state,
+                    search = search,
+                    actions = actions,
+                    insets = insets,
+                    sharedElements = sharedElements,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SearchableGrid(
+    state: DashboardListState.Content,
+    search: TextFieldState,
+    actions: DashboardListActions,
+    insets: PaddingValues,
+    sharedElements: SharedElements?,
+) {
+    val spacing = MaterialTheme.spacing
+    val direction = LocalLayoutDirection.current
+    val margins = screenPadding(insets)
+    Column {
+        SearchField(
+            text = search,
+            placeholder = stringResource(R.string.dashboards_search),
+            modifier =
+                Modifier.padding(
+                    start = margins.calculateStartPadding(direction),
+                    top = insets.calculateTopPadding() + spacing.contentTop,
+                    end = margins.calculateEndPadding(direction),
+                    bottom = if (state.problem == null) spacing.sectionGap - spacing.contentTop else 0.dp,
+                ),
+        )
+        DashboardGrid(state = state, actions = actions, insets = insets.withoutTop(), sharedElements = sharedElements)
     }
 }
 

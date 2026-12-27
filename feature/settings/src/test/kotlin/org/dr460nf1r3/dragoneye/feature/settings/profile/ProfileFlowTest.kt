@@ -87,7 +87,7 @@ class ProfileFlowTest {
 
             compose.onNodeWithText("User name").performTextInput("dragon")
             compose.onNodeWithText("Password").performTextInput("example")
-            compose.onNodeWithText("Sign in").performClick()
+            compose.onNodeWithText("Sign in").performScrollTo().performClick()
             assertEquals(
                 listOf<Credentials>(Credentials.UserPassword(userName = "dragon", password = "example")),
                 submits,

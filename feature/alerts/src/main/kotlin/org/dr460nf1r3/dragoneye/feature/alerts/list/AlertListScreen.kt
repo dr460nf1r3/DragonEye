@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -25,6 +24,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -87,14 +87,10 @@ internal fun AlertListScreen(
     val time = ShownTime(now = content?.run { loaded.now } ?: Instant.EPOCH, zone = zone)
     Scaffold(
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.alerts_title)) },
-                actions = {
-                    if (content != null) FilterButton(content, actions.onChoose)
-                    LinkButtons(hasSilences = state.hasSilences, hasHistory = hasHistory, links = actions.links)
-                },
-                scrollBehavior = scroll,
-            )
+            ScreenTopBar(title = stringResource(R.string.alerts_title), scrollBehavior = scroll) {
+                if (content != null) FilterButton(content, actions.onChoose)
+                LinkButtons(hasSilences = state.hasSilences, hasHistory = hasHistory, links = actions.links)
+            }
         },
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),

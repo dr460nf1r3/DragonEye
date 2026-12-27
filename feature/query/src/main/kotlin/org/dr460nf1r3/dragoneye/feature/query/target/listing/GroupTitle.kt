@@ -2,15 +2,14 @@ package org.dr460nf1r3.dragoneye.feature.query.target.listing
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 
 /** The name of the rows below it. The end of the [detail] says the most if it is the path of a file. */
 @Composable
@@ -22,10 +21,10 @@ internal fun GroupTitle(
     Column(
         modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) { heading() }
-            .padding(start = 4.dp, top = 16.dp, bottom = 6.dp),
+            .semantics(mergeDescendants = true) {}
+            .headingItem(isFirst = false),
     ) {
-        Text(name, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.titleMediumEmphasized)
+        SectionHeading(name)
         Text(
             text = detail,
             maxLines = 1,

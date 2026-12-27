@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,9 +30,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
 
 private val LITERAL =
@@ -51,8 +52,7 @@ internal fun MatcherFields(
 ) {
     val matchers = state.form.matchers
     val hasInvalid = SilenceProblem.INVALID_MATCHER in state.problems
-    Column(modifier, Arrangement.spacedBy(8.dp)) {
-        SectionHeading(R.string.silences_matchers)
+    Section(stringResource(R.string.silences_matchers), modifier) {
         matchers.forEachIndexed { index, matcher ->
             MatcherCard(
                 matcher = matcher,
@@ -64,7 +64,7 @@ internal fun MatcherFields(
         if (SilenceProblem.MATCHES_EVERYTHING in state.problems) ProblemText(R.string.silences_matches_everything)
         TextButton(onClick = { onChange(matchers + LabelMatcher(name = "", value = "")) }) {
             Icon(painterResource(R.drawable.silences_add), contentDescription = null)
-            Text(stringResource(R.string.silences_add_matcher), Modifier.padding(start = 8.dp))
+            Text(stringResource(R.string.silences_add_matcher), Modifier.padding(start = MaterialTheme.spacing.iconGap))
         }
     }
 }
@@ -83,7 +83,7 @@ private fun MatcherCard(
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 12.dp), Arrangement.spacedBy(4.dp)) {
+        CardColumn {
             NameRow(
                 name = matcher.name,
                 problem = R.string.silences_no_label.takeIf { hasProblem && !hasName },
@@ -96,7 +96,7 @@ private fun MatcherCard(
                 label = R.string.silences_value,
                 problem = R.string.silences_wrong_regex.takeIf { hasProblem && hasName },
                 onChange = { onChange(matcher.copy(value = it)) },
-                modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -110,7 +110,11 @@ private fun NameRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
         LiteralField(
             text = name,
             label = R.string.silences_label,

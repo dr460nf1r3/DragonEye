@@ -2,16 +2,9 @@ package org.dr460nf1r3.dragoneye.feature.history.timeline
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +16,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -47,11 +41,11 @@ internal fun HistoryScreen(
     val alertName = if (isOneAlert) state.alertName else null
     Scaffold(
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.history_title)) },
-                subtitle = alertName?.let { name -> { Text(name) } },
-                navigationIcon = { BackButton(actions.onBack) },
+            ScreenTopBar(
+                title = stringResource(R.string.history_title),
                 scrollBehavior = scroll,
+                subtitle = alertName,
+                onBack = actions.onBack,
             )
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -111,26 +105,24 @@ private fun HistoryPanes(
                 isOneAlert = isOneAlert,
                 actions = actions.closing(close),
             )
+        } else {
+            EmptyState(
+                title = stringResource(R.string.history_choose),
+                explanation = stringResource(R.string.history_choose_hint),
+            )
         }
     }
-    BoxWithConstraints(
-        Modifier
-            .padding(top = insets.calculateTopPadding())
-            .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal)),
-    ) {
+    BoxWithConstraints {
         val isWide = maxWidth >= TWO_PANES
-        Row {
+        val pane = detail.takeIf { isWide && state.entries.isNotEmpty() }
+        ListWithDetail(insets = insets, detail = pane) { listInsets ->
             HistoryList(
                 state = state,
                 zone = zone,
                 selection = Selection(chosen, isOneAlert, onSelect = { chosen = it }),
                 actions = actions,
-                insets = insets,
-                modifier = Modifier.weight(1f),
+                insets = listInsets,
             )
-            if (isWide && state.entries.isNotEmpty()) {
-                DetailPane(isEmpty = entry == null, bottom = insets.calculateBottomPadding(), content = detail)
-            }
         }
         if (!isWide && entry != null) {
             ModalBottomSheet(onDismissRequest = close) { detail() }

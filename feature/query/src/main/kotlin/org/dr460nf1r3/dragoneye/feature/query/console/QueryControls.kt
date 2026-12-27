@@ -2,9 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.query.console
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -16,8 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
+import org.dr460nf1r3.dragoneye.core.ui.layout.SpreadRow
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 
 /** Table or graph, the button that runs the query, and the period of a graph. */
@@ -28,18 +28,15 @@ internal fun QueryControls(
     actions: ConsoleActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-        FlowRow(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+        SpreadRow {
             ConnectedChoice(
                 options = ConsoleQuery.Mode.entries,
                 chosen = query.mode,
-                label = { if (it == ConsoleQuery.Mode.TABLE) R.string.console_table else R.string.console_graph },
                 onChoose = actions.onShowMode,
-            )
+            ) { mode ->
+                stringResource(if (mode == ConsoleQuery.Mode.TABLE) R.string.query_table else R.string.query_graph)
+            }
             RunButton(canRun = query.expression.isNotBlank(), isRunning = isRunning, actions = actions)
         }
         if (query.mode == ConsoleQuery.Mode.GRAPH) {
@@ -47,9 +44,8 @@ internal fun QueryControls(
             ConnectedChoice(
                 options = ConsolePeriod.entries,
                 chosen = period,
-                label = { it.label },
                 onChoose = { actions.onShowWindow(it.window) },
-            )
+            ) { stringResource(it.label) }
             if (period == null) {
                 Text(
                     text = stringResource(R.string.console_linked_period, query.window.from, query.window.to),
@@ -87,6 +83,6 @@ private fun RowScope.ButtonContent(
     Text(
         text = stringResource(label),
         style = MaterialTheme.typography.labelLargeEmphasized,
-        modifier = Modifier.align(Alignment.CenterVertically).padding(start = 8.dp),
+        modifier = Modifier.align(Alignment.CenterVertically).padding(start = MaterialTheme.spacing.iconGap),
     )
 }

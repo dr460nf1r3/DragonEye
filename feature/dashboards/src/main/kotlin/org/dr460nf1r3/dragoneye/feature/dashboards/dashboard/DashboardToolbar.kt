@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.time.REFRESH_INTERVALS
 import org.dr460nf1r3.dragoneye.feature.dashboards.time.text
@@ -55,7 +56,7 @@ internal fun DashboardToolbar(
                 },
         ) {
             Icon(painterResource(R.drawable.dashboards_time), contentDescription = null)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(MaterialTheme.spacing.iconGap))
             Text(
                 text = time,
                 style = MaterialTheme.typography.labelLargeEmphasized,
@@ -63,7 +64,7 @@ internal fun DashboardToolbar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(MaterialTheme.spacing.itemGap))
         RefreshButton(
             interval = state.refresh,
             onRefresh = { onAction(DashboardAction.Refresh) },
@@ -109,7 +110,7 @@ private fun RefreshButton(
                         isOpen = false
                         onChoose(choice)
                     },
-                    leadingIcon = { if (choice == interval) ChosenMark() else Spacer(Modifier.size(24.dp)) },
+                    leadingIcon = { if (choice == interval) ChosenMark() else Box(Modifier.size(24.dp)) },
                     modifier = Modifier.semantics { selected = choice == interval },
                 )
             }

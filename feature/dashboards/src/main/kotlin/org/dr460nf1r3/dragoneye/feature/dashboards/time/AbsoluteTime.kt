@@ -4,7 +4,6 @@ import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -27,9 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.Instant
 import java.time.LocalDate
@@ -50,7 +50,7 @@ internal fun AbsoluteTime(
     var start by rememberSaveable { mutableLongStateOf(period.start.toEpochMilli()) }
     var end by rememberSaveable { mutableLongStateOf(period.end.toEpochMilli()) }
     val window = CustomPeriod(start = start.atZone(zone), end = end.atZone(zone)).toWindow()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
         Moment(R.string.dashboards_from, start.atZone(zone), onChange = { start = it.toInstant().toEpochMilli() })
         Moment(R.string.dashboards_to, end.atZone(zone), onChange = { end = it.toInstant().toEpochMilli() })
         Text(
@@ -88,9 +88,9 @@ private fun Moment(
 ) {
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     val locale = LocalConfiguration.current.locales[0]
-    Column(modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.headingGap), modifier = modifier) {
         Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChipRow {
             FilledTonalButton(onClick = { picker = Picker.DATE }) {
                 Text(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(moment))
             }

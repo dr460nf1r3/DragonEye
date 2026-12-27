@@ -2,15 +2,8 @@ package org.dr460nf1r3.dragoneye.feature.alerts.action
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -36,11 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.moment
@@ -79,14 +73,7 @@ internal fun SilenceForm(
     val shown = ShownTime(now = choice.openedAt, zone = zone).moment(end.from(choice.openedAt))
     val comment = rememberTextFieldState()
     val defaultComment = stringResource(R.string.alerts_default_comment)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier =
-            modifier
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-    ) {
+    SheetColumn(modifier) {
         Text(
             text = pluralStringResource(id = R.plurals.alerts_sheet_title, count = choice.matched, choice.matched),
             style = MaterialTheme.typography.headlineSmallEmphasized,
@@ -148,11 +135,7 @@ private fun Ends(
     modifier: Modifier = Modifier,
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier,
-    ) {
+    ChipRow(modifier) {
         SilencePeriod.entries.forEach { option ->
             End(text = stringResource(option.title), isChosen = option == period, onChoose = { onPeriod(option) })
         }

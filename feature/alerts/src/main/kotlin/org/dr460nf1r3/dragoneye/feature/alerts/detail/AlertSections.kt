@@ -1,10 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,13 +17,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
@@ -35,26 +34,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.component.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.component.summary
 import org.dr460nf1r3.dragoneye.feature.alerts.component.text
 import java.time.Duration
-
-@Composable
-internal fun Section(
-    @StringRes title: Int,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth().padding(top = 20.dp),
-    ) {
-        Text(
-            text = stringResource(title),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.semantics { heading() },
-        )
-        content()
-    }
-}
 
 @Composable
 internal fun SilenceCard(
@@ -66,9 +45,11 @@ internal fun SilenceCard(
     modifier: Modifier = Modifier,
 ) {
     Card(onClick = onOpen, modifier = modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(16.dp)) {
-            Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
-            Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
+        CardColumn(gap = MaterialTheme.spacing.itemGap) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
+                Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
+                Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
+            }
             SilenceActions(silence = silence, isRunning = isRunning, onEvent = onEvent)
         }
     }
@@ -80,7 +61,7 @@ private fun SilenceActions(
     isRunning: Boolean,
     onEvent: (ActionEvent) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ChipRow {
         FilledTonalButton(
             onClick = {
                 onEvent(ActionEvent.Start(AlertAction.Extend(silence, SilencePeriod.ONE_HOUR)))
@@ -113,27 +94,18 @@ internal fun Annotations(
     val generator = alert.generatorUrl?.takeIf { it.isLink }?.let { stringResource(R.string.alerts_generator) to it }
     val buttons = links + listOfNotNull(generator)
     if (texts.isNotEmpty() || buttons.isNotEmpty()) {
-        Section(R.string.alerts_annotations, modifier) {
-            texts.forEach { (name, value) -> Annotation(name, value) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                buttons.forEach { (name, url) -> LinkButton(name, onClick = { onOpenLink(url) }) }
+        Section(stringResource(R.string.alerts_annotations), modifier) {
+            SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
+                    texts.forEach { (name, value) -> Fact(name, value) }
+                }
+            }
+            if (buttons.isNotEmpty()) {
+                ChipRow {
+                    buttons.forEach { (name, url) -> LinkButton(name, onClick = { onOpenLink(url) }) }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun Annotation(
-    name: String,
-    value: String,
-) {
-    Column {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        SelectionContainer { Text(value, style = MaterialTheme.typography.bodyLarge) }
     }
 }
 
@@ -164,7 +136,7 @@ internal fun EarlierSection(
     modifier: Modifier = Modifier,
 ) {
     if (occurrences != Occurrences.Unavailable) {
-        Section(R.string.alerts_earlier, modifier) {
+        Section(stringResource(R.string.alerts_earlier), modifier) {
             when (occurrences) {
                 Occurrences.Unavailable, Occurrences.Loading -> Unit
                 is Occurrences.Failed -> Text(occurrences.error.message().let { "${it.title}. ${it.explanation}" })

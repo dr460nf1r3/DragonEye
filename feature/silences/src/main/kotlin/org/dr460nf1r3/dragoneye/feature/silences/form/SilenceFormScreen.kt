@@ -1,29 +1,27 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.ProblemCard
 import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -41,9 +39,10 @@ internal fun SilenceFormScreen(
     Scaffold(
         modifier = modifier.imePadding(),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(if (state.isChange) R.string.silences_edit else R.string.silences_new)) },
-                navigationIcon = { if (hasBackButton) BackButton(actions.onDone) },
+            ScreenTopBar(
+                title = stringResource(if (state.isChange) R.string.silences_edit else R.string.silences_new),
+                scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
+                onBack = actions.onDone.takeIf { hasBackButton },
             )
         },
     ) { insets ->
@@ -109,8 +108,8 @@ private fun SavedSilence(
         modifier = modifier,
         severity = Severity.OK,
     ) {
-        state.error?.let { ProblemCard(it, actions.onSignIn) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.error?.let { ErrorCard(error = it, onRetry = null, onSignIn = actions.onSignIn) }
+        ChipRow {
             OutlinedButton(actions.onUndo, enabled = !state.isUndoing) { Text(stringResource(R.string.silences_undo)) }
             Button(actions.onDone) { Text(stringResource(R.string.silences_done)) }
         }

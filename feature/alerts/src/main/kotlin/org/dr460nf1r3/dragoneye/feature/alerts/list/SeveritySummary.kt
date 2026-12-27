@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,11 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
-import org.dr460nf1r3.dragoneye.feature.alerts.component.MessageRow
 import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
 import org.dr460nf1r3.dragoneye.feature.alerts.component.look
 import org.dr460nf1r3.dragoneye.feature.alerts.component.title
@@ -39,28 +39,29 @@ internal fun SeveritySummary(
     val chosen = state.choice.filter.severities
     val shown = AlertSeverity.entries.filter { it in counts || it in chosen }
     if (shown.isEmpty()) {
-        MessageRow(
+        NoticeCard(
             severity = Severity.OK,
             title = stringResource(R.string.alerts_none_active),
             explanation = stringResource(R.string.alerts_none_active_hint),
             modifier = modifier,
         )
     } else {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            maxItemsInEachRow = if (isFontLarge) 1 else shown.size,
-            modifier = modifier.fillMaxWidth(),
-        ) {
-            shown.forEach { severity ->
-                Tile(
-                    severity = severity,
-                    count = counts[severity] ?: 0,
-                    isChosen = severity in chosen,
-                    onToggle = { onToggle(severity) },
-                    modifier = Modifier.weight(1f),
-                )
+        val gap = Arrangement.spacedBy(MaterialTheme.spacing.cardGap)
+        val tile: @Composable (AlertSeverity, Modifier) -> Unit = { severity, inTile ->
+            Tile(
+                severity = severity,
+                count = counts[severity] ?: 0,
+                isChosen = severity in chosen,
+                onToggle = { onToggle(severity) },
+                modifier = inTile,
+            )
+        }
+        if (isFontLarge) {
+            Column(verticalArrangement = gap, modifier = modifier) {
+                shown.forEach { tile(it, Modifier.fillMaxWidth()) }
             }
+        } else {
+            Row(horizontalArrangement = gap, modifier = modifier) { shown.forEach { tile(it, Modifier.weight(1f)) } }
         }
     }
 }
@@ -88,9 +89,9 @@ private fun Tile(
         border = if (isChosen) BorderStroke(3.dp, container.onColor) else null,
         modifier = modifier,
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(MaterialTheme.spacing.cardPadding)) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusMark(severity.look, contentDescription = null, size = 28.dp)

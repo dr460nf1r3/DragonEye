@@ -3,11 +3,11 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
@@ -20,25 +20,26 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionFeedback
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.MessageRow
-import org.dr460nf1r3.dragoneye.feature.alerts.component.RefreshableList
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
@@ -87,17 +88,13 @@ internal fun AlertDetailScreen(
     val isNextToList = LocalListDetailSceneScope.current != null
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = content?.alert?.name ?: stringResource(R.string.alerts_detail),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = { if (!isNextToList) BackButton(onBack) },
-                scrollBehavior = scroll,
-            )
+            SmallTopBar(onBack = onBack.takeUnless { isNextToList }, scrollBehavior = scroll) {
+                Text(
+                    text = content?.alert?.name ?: stringResource(R.string.alerts_detail),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -166,7 +163,9 @@ private fun Detail(
     onOpenLink: (String) -> Unit,
     insets: PaddingValues,
 ) {
-    RefreshableList(isRefreshing = state.loaded.isRefreshing, onRefresh = onRefresh, insets = insets) {
+    val spacing = MaterialTheme.spacing
+    val section = Modifier.padding(top = spacing.sectionGap)
+    RefreshList(isRefreshing = state.loaded.isRefreshing, onRefresh = onRefresh, insets = insets) {
         if (state.loaded.problem != null) {
             item(key = "problem") {
                 StaleMessage(
@@ -174,13 +173,13 @@ private fun Detail(
                     time = time,
                     onRefresh = onRefresh,
                     onSignIn = links.onSignIn,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier.padding(bottom = spacing.cardGap),
                 )
             }
         }
         if (state.alert == null) {
             item(key = "gone") {
-                MessageRow(
+                NoticeCard(
                     severity = Severity.OK,
                     title = stringResource(R.string.alerts_gone),
                     explanation = stringResource(R.string.alerts_gone_hint),
@@ -196,14 +195,22 @@ private fun Detail(
                     onEvent = onEvent,
                 )
             }
-            silences(state = state, running = running, time = time, links = links, onEvent = onEvent)
-            facts(state.alert, onOpenLink)
+            silences(
+                state = state,
+                running = running,
+                time = time,
+                links = links,
+                onEvent = onEvent,
+                modifier = section,
+            )
+            facts(state.alert, onOpenLink, section)
         }
         item(key = "earlier") {
             EarlierSection(
                 occurrences = state.occurrences,
                 time = time,
                 onOpenHistory = { links.onOpenHistory(state.fingerprint) },
+                modifier = section,
             )
         }
     }
@@ -215,10 +222,11 @@ private fun LazyListScope.silences(
     time: ShownTime,
     links: AlertLinks,
     onEvent: (ActionEvent) -> Unit,
+    modifier: Modifier,
 ) {
     if (state.silences.isNotEmpty()) {
         item(key = "silences") {
-            Section(R.string.alerts_silences) {
+            Section(stringResource(R.string.alerts_silences), modifier) {
                 state.silences.forEach { silence ->
                     SilenceCard(
                         silence = silence,
@@ -236,11 +244,14 @@ private fun LazyListScope.silences(
 private fun LazyListScope.facts(
     alert: Alert,
     onOpenLink: (String) -> Unit,
+    modifier: Modifier,
 ) {
-    item(key = "annotations") { Annotations(alert, onOpenLink) }
-    item(key = "labels") { Section(R.string.alerts_labels) { LabelChips(Labels(alert.labels)) } }
+    item(key = "annotations") { Annotations(alert, onOpenLink, modifier) }
+    item(key = "labels") {
+        Section(stringResource(R.string.alerts_labels), modifier) { LabelChips(Labels(alert.labels)) }
+    }
     item(key = "receivers") {
-        Section(R.string.alerts_receiver) { Text(alert.receivers.joinToString()) }
+        Section(stringResource(R.string.alerts_receiver), modifier) { Text(alert.receivers.joinToString()) }
     }
 }
 

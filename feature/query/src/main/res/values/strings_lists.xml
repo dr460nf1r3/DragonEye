@@ -21,7 +21,6 @@
     <string name="targets_clear_filter">Clear the filters</string>
     <string name="targets_clear_search">Clear the search text</string>
     <string name="targets_old">The list is from %1$s.</string>
-    <string name="targets_no_profile">No profile</string>
     <string name="targets_no_profile_hint">Add a profile in the settings to see the state of its Prometheus.</string>
     <string name="rules_title">Rules</string>
     <string name="rules_search">Name, expression or label</string>
@@ -45,7 +44,6 @@
     <string name="rules_expression">Expression</string>
     <string name="rules_evaluation">Evaluation</string>
     <string name="rules_last_evaluation">Last evaluation</string>
-    <string name="rules_duration">Duration</string>
     <string name="rules_interval">Interval of the group</string>
     <string name="rules_pending_period">Pending period</string>
     <string name="rules_group">Group</string>

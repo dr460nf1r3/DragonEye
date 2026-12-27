@@ -1,18 +1,15 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.layout
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-
-/** The space between two panels, in both directions. */
-internal val PANEL_GAP: Dp = 8.dp
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 // Grafana has the same height for a unit of its grid, and the panels of a dashboard are made for it.
 private val UNIT = 38.dp
@@ -25,13 +22,20 @@ internal fun PanelBandLayout(
     modifier: Modifier = Modifier,
     content: @Composable (Panel) -> Unit,
 ) {
+    val gap = MaterialTheme.spacing.cardGap
     val unit = UNIT * LocalDensity.current.fontScale.coerceIn(minimumValue = 1f, maximumValue = LARGEST_SCALE)
     val isAsHighAsText = band.columns == 1 && band.panels.all { (panel) -> panel.content is PanelContent.Text }
     Layout(
         content = { band.panels.forEach { placed -> content(placed.panel) } },
         modifier = modifier,
     ) { measurables, constraints ->
-        val cells = Cells(columns = band.columns, unit = unit, width = constraints.maxWidth, density = this)
+        val cells =
+            Cells(
+                columns = band.columns,
+                gap = gap.roundToPx(),
+                unit = unit.roundToPx(),
+                width = constraints.maxWidth,
+            )
         val placeables =
             measurables.zip(band.panels) { measurable, placed ->
                 val width = cells.widthOf(placed)
@@ -49,12 +53,10 @@ internal fun PanelBandLayout(
 
 private class Cells(
     private val columns: Int,
-    unit: Dp,
+    private val gap: Int,
+    private val unit: Int,
     width: Int,
-    density: Density,
 ) {
-    private val gap = with(density) { PANEL_GAP.roundToPx() }
-    private val unit = with(density) { unit.roundToPx() }
     private val widthWithGap = width + gap
 
     fun leftOf(column: Int): Int = widthWithGap * column / columns
