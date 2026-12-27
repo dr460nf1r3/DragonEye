@@ -139,7 +139,8 @@ Grafana URL, so that they are never sent to another server.
   usually means that the provider does not permit your account to use the client.
   `invalid_scope` means that it does not know one of the scopes.
 - _Login not accepted_ means that the answer in the browser belongs to an older
-  login. Start the login again.
+  login. Start the login again. While a login runs, the app ignores such an answer. If
+  the profile still waits for the browser afterwards, tap _Open the browser again_.
 - _Wrong user name or password_ and _Token not accepted_ come from Grafana. The
   text fields are empty afterwards, because the app does not keep a password that
   it cannot use.
@@ -194,6 +195,10 @@ The app locks each time you leave it, also when you open a password manager or
 the browser for a login. There is no grace period. While the app is locked, its
 content is not shown in the recent apps. A text that you typed is kept, but a
 password or a token is not.
+
+While the app lock is on, a silence or an acknowledgement of more than 10 alerts needs
+another unlock, because somebody else could hold the phone while the app is open. See
+[Silences](silences.md#save).
 
 If you remove the screen lock of the phone, the app cannot be unlocked until you
 set up a new one.
