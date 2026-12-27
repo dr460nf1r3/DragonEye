@@ -1,0 +1,13 @@
+package org.dr460nf1r3.dragoneye.push.notifications
+
+import android.app.PendingIntent
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+
+/** What the app gives to this module. A touch on a notification opens the app behind its lock. */
+fun interface NotificationLinks {
+    /** Opens the alerts of the group with these [labels]. Without a label it opens the profile after an error. */
+    fun open(
+        profile: ProfileId,
+        labels: Map<String, String>,
+    ): PendingIntent
+}

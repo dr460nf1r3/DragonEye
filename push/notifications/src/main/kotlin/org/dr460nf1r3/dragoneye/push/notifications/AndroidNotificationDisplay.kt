@@ -1,0 +1,45 @@
+package org.dr460nf1r3.dragoneye.push.notifications
+
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.notify.Delivery
+import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
+import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
+import javax.inject.Inject
+
+internal class AndroidNotificationDisplay
+    @Inject
+    constructor(
+        private val cards: AlertCards,
+        private val errors: ErrorCards,
+        private val channels: NotificationChannels,
+        private val posted: PostedNotifications,
+    ) : NotificationDisplay {
+        override fun canShow(): Boolean = posted.canPost()
+
+        override suspend fun show(
+            profile: Profile,
+            plan: NotificationPlan,
+        ) {
+            posted.cancel(NotificationTag.forError(profile.id))
+            val shown = posted.all
+            plan.cancel
+                .map { NotificationTag.forGroup(profile.id, it) }
+                .filterNot { shown[it]?.isTemporary == true }
+                .forEach(posted::cancel)
+            channels.add(profile)
+            plan.show.forEach { content ->
+                val tag = NotificationTag.forGroup(profile.id, content.key)
+                if (!content.isUpdateOnly || tag in shown) posted.post(tag, cards.cardOf(profile, content))
+            }
+        }
+
+        override suspend fun showUnreadable(
+            profile: Profile,
+            error: StackError,
+            delivery: Delivery,
+        ) {
+            channels.add(profile)
+            posted.post(NotificationTag.forError(profile.id), errors.cardOf(profile, error, delivery))
+        }
+    }
