@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.POLLED
 import org.dr460nf1r3.dragoneye.feature.notifications.PUSHED
 import org.dr460nf1r3.dragoneye.feature.notifications.SUNUP
 import org.dr460nf1r3.dragoneye.feature.notifications.SettingsEnvironment
+import org.dr460nf1r3.dragoneye.feature.notifications.profile.Distributors
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -105,7 +106,7 @@ class NotificationSettingsViewModelTest {
             environment.distributors.installed += NTFY
             viewModel.refresh()
 
-            assertEquals(NTFY, profile.distributors.current)
+            assertEquals(Distributors(installed = listOf(NTFY), current = null), profile.distributors)
             assertEquals(0, environment.changes)
         }
 

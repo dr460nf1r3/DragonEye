@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Why a profile with a relay gets no messages. */
 @Serializable
 public enum class PushProblem {
-    /** The phone has no distributor and the relay offers no FCM, or the choice of the user is not possible. */
+    /** There is no distributor that the user chose and the relay offers no FCM, or the [PushChoice] is not possible. */
     NOT_AVAILABLE,
     RELAY_UNREACHABLE,
 

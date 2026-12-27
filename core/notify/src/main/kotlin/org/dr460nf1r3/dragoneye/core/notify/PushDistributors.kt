@@ -5,7 +5,10 @@ public interface PushDistributors {
     /** Empty if the user needs to install one. */
     public suspend fun installed(): List<PushDistributor>
 
-    /** Null if there are several and the user did not choose. */
+    /**
+     * Null until the user chooses one, also if there is only one. Each app can say that it is a distributor, and it
+     * could then drop the messages and give the relay any address.
+     */
     public suspend fun current(): PushDistributor?
 
     /** The next [PushRegistrar.sync] registers with it. */

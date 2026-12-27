@@ -163,7 +163,7 @@ runtimeOnly(libs.tink.android)
 - `PushTransport` for `PushWay.UNIFIED_PUSH`. The instance of the connector is the ID of the profile, and `vapid` is
   `PushOffer.vapidKey`. `isAvailable` is true if `PushDistributors.current()` is not null.
 - `PushDistributors`: `UnifiedPush.getDistributors`, `getSavedDistributor` and `saveDistributor`. The name comes from the
-  package manager. If there is only one distributor, save it without a question.
+  package manager. The user also chooses the only one.
 - A subclass of `PushService` gives each event to `PushEvents`: `onNewEndpoint` with `url`, `pubKey` and `auth`, `onMessage`
   only if the message is `decrypted`, `onRegistrationFailed` and `onUnregistered` as a `PushProblem`. A missing key set in
   `PushEndpoint` is `SERVICE_FAILED`, because the relay only sends encrypted messages.
@@ -213,7 +213,7 @@ fun EntryProviderScope<NavKey>.notificationEntries(navigator: Navigator, onEditP
 ```
 
 - Fakes: `FakeNotificationStore`, `FakePushDistributors`, `FakeProfileStore`, `FakeAlertSource` for the receivers.
-- For the active profile: choice of the push service, distributor if there are two or more, receivers, polling period of
+- For the active profile: choice of the push service, distributor if there is one, receivers, polling period of
   15, 30 or 60 minutes without a relay, and the state: the way, the time of the last registration, the `PushProblem` in
   words with what the user can do.
 - For all profiles: a rule for each severity with its usual and its quiet delivery, quiet hours with start, end and days,
