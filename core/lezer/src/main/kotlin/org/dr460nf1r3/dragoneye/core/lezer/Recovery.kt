@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 private const val MAX_FORCED = 10
 private const val MAX_INSERTED = 4

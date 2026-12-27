@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 /**
  * The state after a reduction. The first number is the number of terms, then each term has a place in the table. There

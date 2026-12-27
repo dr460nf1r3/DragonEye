@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 /** The list of entries ends here, or the next number says where it goes on. */
 internal const val END = 0xFFFF

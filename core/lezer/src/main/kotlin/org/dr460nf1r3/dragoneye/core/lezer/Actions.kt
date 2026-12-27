@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 private const val VALUE_MASK = 0xFFFF
 private const val REDUCE = 1 shl 16

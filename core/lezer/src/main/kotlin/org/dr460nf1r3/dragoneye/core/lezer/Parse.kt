@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 private const val RECOVERY_DISTANCE = 5
 private const val STACKS_PER_STEP = 3

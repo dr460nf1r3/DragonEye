@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 /** Each record of a buffer has four numbers. */
 internal const val RECORD = 4

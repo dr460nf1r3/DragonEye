@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 // These functions look at the next steps of a stack and do not change it. Ported from `src/stack.ts` of `@lezer/lr`
 // 1.4.10 (MIT).

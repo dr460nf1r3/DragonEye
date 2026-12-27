@@ -198,21 +198,21 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-| File                                                                                     | Upstream file                  | Test                                                                           |
-| ---------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------ |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/Actions.kt`        | `src/constants.ts`             | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/ActionTable.kt`    | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/DecodeTable.kt`    | `src/decode.ts`                | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/GotoTable.kt`      | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/Grammar.kt`        | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/NodeBuffer.kt`     | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/Parse.kt`          | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/ParseStack.kt`     | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/Recovery.kt`       | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/StackChoice.kt`    | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/StackLookahead.kt` | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/StackRecovery.kt`  | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
-| `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/lezer/Tokenizer.kt`      | `src/parse.ts`, `src/token.ts` | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| File                                                                               | Upstream file                  | Test                                                                           |
+| ---------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------ |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/Actions.kt`        | `src/constants.ts`             | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/ActionTable.kt`    | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/DecodeTable.kt`    | `src/decode.ts`                | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/GotoTable.kt`      | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/Grammar.kt`        | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/NodeBuffer.kt`     | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/Parse.kt`          | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/ParseStack.kt`     | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/Recovery.kt`       | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/StackChoice.kt`    | `src/parse.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/StackLookahead.kt` | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/StackRecovery.kt`  | `src/stack.ts`                 | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
+| `core/lezer/src/main/kotlin/org/dr460nf1r3/dragoneye/core/lezer/Tokenizer.kt`      | `src/parse.ts`, `src/token.ts` | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
 
 ## uPlot, MIT
 

@@ -38,7 +38,11 @@ class QueryLogTest {
 
     @Test
     fun `one name is one saved query in both languages`() {
-        val log = QueryLog().withSaved("a", up).withSavedLogs("b", LOGS).withSavedLogs(" a ", LOGS)
+        val log =
+            QueryLog()
+                .withSaved("a", up)
+                .withSavedLogs(name = "b", expression = LOGS)
+                .withSavedLogs(name = " a ", expression = LOGS)
 
         assertEquals(
             listOf("a" to QueryLanguage.LOGQL, "b" to QueryLanguage.LOGQL),
@@ -125,15 +129,15 @@ class QueryLogTest {
             """{"past":[{"expression":"{app=\"a\"}","mode":null,"ranAt":"1970-01-01T00:00:01Z",""" +
                 """"language":"LOGQL"}],""" +
                 """"saved":[{"name":"a","expression":"{app=\"a\"}","mode":null,"language":"LOGQL"}]}"""
-        val log = QueryLog().withLogRun(LOGS, second(1)).withSavedLogs("a", LOGS)
+        val log = QueryLog().withLogRun(LOGS, second(1)).withSavedLogs(name = "a", expression = LOGS)
 
         assertEquals(text, Json.encodeToString(log))
         assertEquals(log, Json.decodeFromString<QueryLog>(text))
     }
 
+    private fun second(number: Int): Instant = Instant.ofEpochSecond(number.toLong())
+
     private companion object {
         const val LOGS = """{app="a"}"""
     }
-
-    private fun second(number: Int): Instant = Instant.ofEpochSecond(number.toLong())
 }

@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 private const val ACCEPTED_AT = 3
 private const val RANGE = 3
@@ -72,7 +72,9 @@ internal class Tokenizer(
         val token = scan(stack.position, group) ?: return null
         val word = text.substring(startIndex = stack.position, endIndex = token.end)
         val special =
-            grammar.specializers.takeIf { token.term == grammar.word }?.firstNotNullOfOrNull { it.find(word, stack) }
+            grammar.specializers.takeIf { token.term == grammar.word }?.firstNotNullOfOrNull {
+                it.find(word, stack::canShift)
+            }
         return when {
             special == null -> Found(token, alternative = null)
             special.isAlternative -> Found(token, special.term)

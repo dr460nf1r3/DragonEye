@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 // Which stacks the parser follows. Ported from `src/parse.ts` of `@lezer/lr` 1.4.10 (MIT).
 

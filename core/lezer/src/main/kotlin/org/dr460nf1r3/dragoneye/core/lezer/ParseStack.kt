@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.query.lezer
+package org.dr460nf1r3.dragoneye.core.lezer
 
 /**
  * One way to read the text up to [position]. The parser follows more than one if the text allows it.

@@ -15,7 +15,8 @@ public fun QueryLog.withRun(
 public fun QueryLog.withLogRun(
     expression: String,
     at: Instant,
-): QueryLog = withNewest(QueryLog.Past(expression.trim(), mode = null, ranAt = at, language = QueryLanguage.LOGQL))
+): QueryLog =
+    withNewest(QueryLog.Past(expression = expression.trim(), mode = null, ranAt = at, language = QueryLanguage.LOGQL))
 
 /** Puts an entry back that was deleted. A newer run of the same query stays. */
 public fun QueryLog.withPast(entry: QueryLog.Past): QueryLog =
