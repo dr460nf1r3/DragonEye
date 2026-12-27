@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.target.listing
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
 /** An id for each item, which stays the same when another item comes or goes. A number tells equal names apart. */
 internal fun <T> List<T>.uniqueIds(name: (T) -> String): List<String> {

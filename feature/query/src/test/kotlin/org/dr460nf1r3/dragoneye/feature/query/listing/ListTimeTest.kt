@@ -1,7 +1,5 @@
-package org.dr460nf1r3.dragoneye.feature.query.target.listing
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
-import org.dr460nf1r3.dragoneye.feature.query.target.LISTED_AT
-import org.dr460nf1r3.dragoneye.feature.query.target.listedBefore
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

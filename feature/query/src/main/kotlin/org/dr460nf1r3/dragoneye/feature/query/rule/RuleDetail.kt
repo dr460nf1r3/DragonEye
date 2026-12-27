@@ -41,10 +41,10 @@ import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ago
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.date
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.text
+import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
+import org.dr460nf1r3.dragoneye.feature.query.listing.ago
+import org.dr460nf1r3.dragoneye.feature.query.listing.date
+import org.dr460nf1r3.dragoneye.feature.query.listing.text
 
 /** Everything that Prometheus knows about a rule. A rule can have thousands of alerts, so the list is lazy. */
 @Composable

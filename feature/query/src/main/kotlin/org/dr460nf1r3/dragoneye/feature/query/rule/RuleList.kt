@@ -26,14 +26,14 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.CountChip
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.FilterBar
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.GroupTitle
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.Listing
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListingColumn
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.NoMatch
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.rowColors
+import org.dr460nf1r3.dragoneye.feature.query.listing.CountChip
+import org.dr460nf1r3.dragoneye.feature.query.listing.FilterBar
+import org.dr460nf1r3.dragoneye.feature.query.listing.GroupTitle
+import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
+import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
+import org.dr460nf1r3.dragoneye.feature.query.listing.ListingColumn
+import org.dr460nf1r3.dragoneye.feature.query.listing.NoMatch
+import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
 
 private const val ERROR_LINES = 3
 

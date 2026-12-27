@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.query.target.TargetPool
 import org.dr460nf1r3.dragoneye.core.query.target.accepts
 import org.dr460nf1r3.dragoneye.core.query.target.byPool
 import org.dr460nf1r3.dragoneye.core.query.target.count
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.uniqueIds
+import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
 
 /** The targets that pass the [filter]. The numbers and the names of the pools are those of all targets. */
 @Immutable

@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.query.rule.accepts
 import org.dr460nf1r3.dragoneye.core.query.rule.counts
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.uniqueIds
+import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
 
 /** The rules that pass the [filter]. The [counts] are those of all rules. */
 @Immutable

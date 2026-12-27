@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.target
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule

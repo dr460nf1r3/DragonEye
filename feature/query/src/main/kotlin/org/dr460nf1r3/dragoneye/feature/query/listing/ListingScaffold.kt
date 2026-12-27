@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.target.listing
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -57,7 +57,7 @@ private fun NoContent(
         Listing.NoProfile -> {
             EmptyState(
                 title = stringResource(R.string.query_no_profile),
-                explanation = stringResource(R.string.targets_no_profile_hint),
+                explanation = stringResource(R.string.listing_no_profile_hint),
             )
         }
     }

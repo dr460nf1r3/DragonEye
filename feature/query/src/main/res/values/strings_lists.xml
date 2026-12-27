@@ -5,7 +5,7 @@
     <string name="targets_down">Down</string>
     <string name="targets_up">Up</string>
     <string name="targets_unknown">Unknown</string>
-    <string name="targets_chip">%1$s %2$d</string>
+    <string name="listing_chip">%1$s %2$d</string>
     <string name="targets_pools_all">All pools</string>
     <string name="targets_pools_chosen">Pools: %1$d</string>
     <string name="targets_pool_up">%1$d of %2$d up</string>
@@ -18,10 +18,10 @@
     <string name="targets_empty_hint">Prometheus reads no metrics. Add a scrape configuration to Prometheus.</string>
     <string name="targets_no_match">No target matches</string>
     <string name="targets_no_match_hint">Remove a part of the filter to see more targets.</string>
-    <string name="targets_clear_filter">Clear the filters</string>
-    <string name="targets_clear_search">Clear the search text</string>
-    <string name="targets_old">The list is from %1$s.</string>
-    <string name="targets_no_profile_hint">Add a profile in the settings to see the state of its Prometheus.</string>
+    <string name="listing_clear_filter">Clear the filters</string>
+    <string name="listing_clear_search">Clear the search text</string>
+    <string name="listing_old">The list is from %1$s.</string>
+    <string name="listing_no_profile_hint">Add a profile in the settings to see the state of its Prometheus.</string>
     <string name="rules_title">Rules</string>
     <string name="rules_search">Name, expression or label</string>
     <string name="rules_summary">Alerting rules: %1$d · Recording rules: %2$d</string>

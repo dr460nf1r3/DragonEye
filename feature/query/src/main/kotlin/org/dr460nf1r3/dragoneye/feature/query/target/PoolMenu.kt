@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ChosenIcon
+import org.dr460nf1r3.dragoneye.feature.query.listing.ChosenIcon
 
 /** The menu stays open after a tap, because the user can choose several pools. A cluster has too many for chips. */
 @Composable

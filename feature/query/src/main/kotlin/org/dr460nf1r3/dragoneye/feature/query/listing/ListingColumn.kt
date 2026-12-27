@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.target.listing
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +56,6 @@ private fun ProblemLine(
         error = problem,
         onRetry = actions.onRefresh,
         onSignIn = actions.onSignIn,
-        explanation = "$explanation ${stringResource(R.string.targets_old, time.date(time.loadedAt))}",
+        explanation = "$explanation ${stringResource(R.string.listing_old, time.date(time.loadedAt))}",
     )
 }

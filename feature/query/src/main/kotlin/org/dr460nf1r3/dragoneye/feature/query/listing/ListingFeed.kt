@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.target.listing
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel

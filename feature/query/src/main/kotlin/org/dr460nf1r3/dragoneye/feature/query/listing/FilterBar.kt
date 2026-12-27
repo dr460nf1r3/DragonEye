@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.target.listing
+package org.dr460nf1r3.dragoneye.feature.query.listing
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +52,7 @@ internal fun FilterBar(
             shape = CircleShape,
             lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(stringResource(hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.targets_search), contentDescription = null) },
+            leadingIcon = { Icon(painterResource(R.drawable.listing_search), contentDescription = null) },
             trailingIcon = { if (text.text.isNotEmpty()) ClearSearch(text) },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -63,7 +63,7 @@ internal fun FilterBar(
 @Composable
 private fun ClearSearch(text: TextFieldState) {
     IconButton(onClick = text::clearText) {
-        Icon(painterResource(R.drawable.targets_clear), stringResource(R.string.targets_clear_search))
+        Icon(painterResource(R.drawable.listing_clear), stringResource(R.string.listing_clear_search))
     }
 }
 
@@ -81,7 +81,7 @@ internal fun CountChip(
         selected = isChosen,
         onClick = onToggle,
         shape = CircleShape,
-        label = { Text(stringResource(R.string.targets_chip, stringResource(state), count)) },
+        label = { Text(stringResource(R.string.listing_chip, stringResource(state), count)) },
         leadingIcon = {
             if (isChosen) {
                 ChosenIcon()
@@ -96,7 +96,7 @@ internal fun CountChip(
 @Composable
 internal fun ChosenIcon(modifier: Modifier = Modifier) {
     Icon(
-        painter = painterResource(R.drawable.targets_check),
+        painter = painterResource(R.drawable.listing_check),
         contentDescription = null,
         modifier = modifier.size(FilterChipDefaults.IconSize),
     )
@@ -114,6 +114,6 @@ internal fun LazyItemScope.NoMatch(
         explanation = stringResource(explanation),
         modifier = Modifier.fillParentMaxHeight(EMPTY_SHARE),
     ) {
-        Button(onClick = onClear) { Text(stringResource(R.string.targets_clear_filter)) }
+        Button(onClick = onClear) { Text(stringResource(R.string.listing_clear_filter)) }
     }
 }
