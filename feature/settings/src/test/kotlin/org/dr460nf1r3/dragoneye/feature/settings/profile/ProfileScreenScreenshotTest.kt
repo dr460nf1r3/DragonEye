@@ -7,7 +7,9 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.ALERTS
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.feature.settings.LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.MAIN_PROMETHEUS
+import org.dr460nf1r3.dragoneye.feature.settings.OLD_LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.PHONE
 import org.dr460nf1r3.dragoneye.feature.settings.PHONE_AT_NIGHT
@@ -32,6 +34,7 @@ class ProfileScreenScreenshotTest {
                 SourcesState.Loaded(
                     prometheus = listOf(MAIN_PROMETHEUS, OLD_PROMETHEUS),
                     alertmanager = listOf(ALERTS),
+                    loki = listOf(LOGS, OLD_LOGS),
                 ),
         )
     private val signedOut =

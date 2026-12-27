@@ -77,6 +77,8 @@ internal fun ProfileForm.toProfile(
         alertmanagerUid = known?.alertmanagerUid,
         relayUrl = relayUrl.ifBlank { null }?.let(::address),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
+        lokiUid = known?.lokiUid,
+        isLokiDeclined = known?.isLokiDeclined ?: false,
     )
 }
 

@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,7 +20,9 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.feature.settings.LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.MAIN_PROMETHEUS
+import org.dr460nf1r3.dragoneye.feature.settings.OLD_LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.feature.settings.login.Credentials
@@ -40,7 +44,8 @@ class ProfileFlowTest {
 
     private val profiles = FakeProfileStore(HOME, WORK)
     private val sessions = FakeSessions()
-    private val catalog = FakeDashboardCatalog().apply { sources += listOf(MAIN_PROMETHEUS, OLD_PROMETHEUS) }
+    private val catalog =
+        FakeDashboardCatalog().apply { sources += listOf(MAIN_PROMETHEUS, OLD_PROMETHEUS, LOGS, OLD_LOGS) }
     private var login by mutableStateOf<LoginState>(LoginState.Idle)
     private val signIns = mutableListOf<Profile>()
     private val submits = mutableListOf<Credentials>()
@@ -140,6 +145,24 @@ class ProfileFlowTest {
                     .first()
                     .prometheusUid,
             )
+        }
+
+    @Test
+    fun `the user chooses another Loki data source, and then none`() =
+        runTest {
+            sessions.setState(HOME.id, DRAGON)
+
+            compose.onNodeWithText("Old Loki").performScrollTo().performClick()
+            compose.waitForIdle()
+            assertEquals(HOME.copy(lokiUid = OLD_LOGS.uid), profiles.profiles.first().first())
+
+            compose
+                .onAllNodesWithText("None")
+                .onLast()
+                .performScrollTo()
+                .performClick()
+            compose.waitForIdle()
+            assertEquals(HOME.copy(lokiUid = null, isLokiDeclined = true), profiles.profiles.first().first())
         }
 
     @Test

@@ -28,4 +28,9 @@ internal sealed interface ProfileAction {
     data class ChooseAlertmanager(
         val uid: String?,
     ) : ProfileAction
+
+    /** Null hides the logs of the profile. */
+    data class ChooseLoki(
+        val uid: String?,
+    ) : ProfileAction
 }
