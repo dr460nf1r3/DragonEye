@@ -26,6 +26,7 @@ As of December 2026 the app can do the following:
   from the notification. See [Notifications](notifications.md).
 - Keep the last data of starred dashboards for a time without a connection.
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
+- Show its texts in English or German. See [Appearance and language](appearance.md).
 
 A new alert reaches the phone within seconds if you run the relay and use a push
 service. Without the relay, the app asks Alertmanager every 15 minutes or less often.

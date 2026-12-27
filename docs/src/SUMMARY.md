@@ -17,6 +17,7 @@
 - [Notification settings](notification-settings.md)
 - [Background updates](background-updates.md)
 - [UnifiedPush](unifiedpush.md)
+- [Appearance and language](appearance.md)
 
 # Run the relay
 

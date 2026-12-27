@@ -38,7 +38,8 @@ channel off, Android hides all of its notifications.
 
 ## Actions
 
-- _Acknowledge_ silences the alerts of the notification for 30 minutes, with a
+- _Acknowledge_ silences the alerts of the notification for 30 minutes, or for the
+  time in the [profile](profiles.md#rules-for-silences), with a
   comment that starts with `ACK!`. See
   [Acknowledge an alert](alerts.md#acknowledge-an-alert).
 - _Silence for 1 hour_ does the same for one hour, with the comment
