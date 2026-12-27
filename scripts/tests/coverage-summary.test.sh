@@ -28,3 +28,7 @@ report feature/b 0 10
 prints "coverage-summary: shows a loss" "| \`core/a\` | 75.0 % | -5.0 |" summary
 prints "coverage-summary: shows a module without a change" "| \`app\` | 96.7 % | +0.0 |" summary
 prints "coverage-summary: a new module has no change" "| \`feature/b\` | 100.0 % |  |" summary
+report only/tests 0 0
+summary >"$work/table"
+has_no_tests() { ! grep "only/tests" "$work/table"; }
+passes "coverage-summary: leaves out a module without code" has_no_tests

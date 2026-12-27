@@ -29,10 +29,12 @@ echo
 echo "| Module | Coverage | Change |"
 echo "| --- | --- | --- |"
 awk -F '\t' '
-	function percent(covered, missed) { return covered + missed ? 100 * covered / (covered + missed) : 100 }
+	function percent(covered, missed) { return 100 * covered / (covered + missed) }
 	function row(name, now, before) {
 		printf "| %s | %.1f %% | %s |\n", name, now, before == "" ? "" : sprintf("%+.1f", now - before)
 	}
+	# A module that only has tests has no line to cover.
+	$2 + $3 == 0 { next }
 	FILENAME != new { before[$1] = percent($2, $3); old_covered += $2; old_missed += $3; next }
 	{ covered += $2; missed += $3; row("`" $1 "`", percent($2, $3), before[$1]) }
 	END { row("**All**", percent(covered, missed), old_covered ? percent(old_covered, old_missed) : "") }
