@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Tests the release APKs of both flavors on an emulator, against the running test stack:
+# with-stack scripts/e2e.sh <directory with the unsigned APKs> <directory for the evidence of a failure>
+# The APKs are the ones that a release signs, so this also finds what R8 removed by mistake.
+set -euo pipefail
+scripts=$(cd "$(dirname "$0")" && pwd)
+
+fail() {
+	echo "e2e: $*" >&2
+	exit 1
+}
+
+[ $# = 2 ] || fail "usage: with-stack scripts/e2e.sh <directory with the unsigned APKs> <directory for the evidence>"
+unsigned=$1 evidence=$2
+ui_timeout=${DRAGONEYE_E2E_TIMEOUT:-60}
+# shellcheck source=scripts/e2e-ui-lib.sh
+source "$scripts/e2e-ui-lib.sh"
+app=org.dr460nf1r3.dragoneye
+grafana_url=https://grafana.${DRAGONEYE_DOMAIN:?run it with with-stack}:8443
+ca=${DRAGONEYE_STATE:?run it with with-stack}/caddy/pki/authorities/local/root.crt
+
+if [ "${DRAGONEYE_E2E_ACCELERATION:-on}" = on ]; then
+	[ -r /dev/kvm ] && [ -w /dev/kvm ] || fail "the emulator needs KVM, and /dev/kvm is missing or not permitted"
+fi
+[ -f "$ca" ] || fail "the test stack has no CA in $ca"
+mkdir -p "$evidence"
+
+work=$(mktemp -d)
+emulator_pid='' logcat_pid=''
+cleanup() {
+	[ -z "$logcat_pid" ] || kill "$logcat_pid" 2>/dev/null || true
+	if [ -n "$emulator_pid" ]; then
+		kill "$emulator_pid" 2>/dev/null || true
+		wait "$emulator_pid" 2>/dev/null || true
+	fi
+	rm -rf -- "${work:?}"
+}
+trap cleanup EXIT
+
+export ANDROID_SERIAL=emulator-5580 ANDROID_AVD_HOME=$work/avd
+mkdir "$ANDROID_AVD_HOME"
+
+sign_with_test_key() {
+	local password=e2e-test
+	"$scripts/make-test-key.sh" "$work/key.p12" "$password" >"$work/fingerprint" 2>/dev/null
+	DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/key.p12") DRAGONEYE_KEYSTORE_PASSWORD=$password \
+		DRAGONEYE_SIGNING_CERTIFICATE=$work/fingerprint "$scripts/sign-release.sh" e2e "$unsigned" "$work/apks"
+}
+
+start_emulator() {
+	local image deadline=$((SECONDS + ${DRAGONEYE_E2E_BOOT_TIMEOUT:-600}))
+	image=$(cd "${ANDROID_HOME:?}" && echo system-images/*/*/*)
+	[ -d "$ANDROID_HOME/$image" ] || fail "the Android SDK must have exactly one system image. Use the default shell"
+	avdmanager create avd --name e2e --package "${image//\//;}" --device pixel_7 <<<no >/dev/null
+	emulator -avd e2e -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect \
+		-memory 4096 -accel "${DRAGONEYE_E2E_ACCELERATION:-on}" >"$evidence/emulator.log" 2>&1 &
+	emulator_pid=$!
+	until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+		kill -0 "$emulator_pid" 2>/dev/null || fail "the emulator stopped: $(tail -n 5 "$evidence/emulator.log")"
+		((SECONDS < deadline)) || fail "Android did not start in time"
+		sleep 2
+	done
+}
+
+# The app reads the store of the user only if the profile permits it, so the test also covers this switch.
+trust_test_stack() {
+	local directory=/data/misc/user/0/cacerts-added name
+	name=$(openssl x509 -subject_hash_old -noout -in "$ca").0
+	adb root >/dev/null
+	adb wait-for-device
+	adb shell mkdir -p "$directory"
+	adb push "$ca" "$directory/$name" >/dev/null
+	adb shell "chown -R system:system $directory && chmod 755 $directory && chmod 644 $directory/$name"
+}
+
+prepare_android() {
+	trust_test_stack
+	# The host names of the stack are 127.0.0.1, which is the phone itself without this.
+	adb reverse tcp:8443 tcp:8443 >/dev/null
+	local scale
+	for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+		adb shell settings put global "$scale" 0
+	done
+	# The keyboard would cover the fields.
+	adb shell settings put secure show_ime_with_hard_keyboard 0
+}
+
+open_app() {
+	adb shell am force-stop "$app"
+	adb shell am start -W -n "$app/.MainActivity" >/dev/null
+}
+
+sign_in() {
+	tap "Open settings" && tap "Add profile" &&
+		write "Name" "Stack" &&
+		tap "User and password" swipe &&
+		write "Grafana URL" "$grafana_url" swipe &&
+		tap "Trust user certificates" swipe &&
+		tap "Save and sign in" swipe &&
+		write "User name" "local" &&
+		write "Password" "dragon:eye" &&
+		tap "Sign in" &&
+		see "Signed in as Local Editor"
+}
+
+# The second start shows that the stored profile and login can be read again.
+open_dashboard() {
+	open_app
+	tap "Node overview" swipe &&
+		see "Uptime" &&
+		find_on_screen '//node[contains(@text, "%")]' swipe >/dev/null
+}
+
+save_evidence() {
+	local service
+	adb exec-out screencap -p >"$evidence/$1.png" || true
+	for service in authelia caddy grafana prometheus alertmanager; do
+		process-compose --use-uds process logs "$service" --tail 500 >"$evidence/$service.log" 2>&1 || true
+	done
+}
+
+# record <flavor> <command> keeps a video of the command. Android stops a recording after three minutes.
+record() {
+	local status=0
+	adb shell screenrecord --bit-rate 2000000 /sdcard/run.mp4 &
+	"$2" || status=$?
+	adb shell pkill -INT screenrecord || true
+	wait $! || true
+	adb pull /sdcard/run.mp4 "$evidence/$1-$2.mp4" >/dev/null || true
+	return "$status"
+}
+
+test_flavor() {
+	local flavor=$1 step
+	adb install --no-streaming "$work/apks/dragoneye-e2e-$flavor.apk" >/dev/null || fail "$flavor was not installed"
+	open_app
+	for step in sign_in open_dashboard; do
+		record "$flavor" "$step" || {
+			save_evidence "$flavor"
+			fail "$flavor: $step failed. The evidence is in $evidence"
+		}
+		echo "ok    $flavor: $step"
+	done
+	adb uninstall "$app" >/dev/null
+}
+
+sign_with_test_key
+start_emulator
+prepare_android
+adb logcat -v threadtime >"$evidence/logcat.txt" &
+logcat_pid=$!
+for flavor in full foss; do test_flavor "$flavor"; done
+echo "Both flavors passed"
