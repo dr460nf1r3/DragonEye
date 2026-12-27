@@ -1,0 +1,328 @@
+# Dashboard variables
+
+Follow-up 5. The variables of a dashboard work in the app as they do in Grafana 13.4.
+
+## 1. Decisions
+
+- Scope: Full parity with Grafana 13.4 for the viewer of a dashboard. The app does not edit a variable.
+- Reference: `@grafana/scenes` 9.3.0, because the web interface of Grafana 13.4 runs its dashboards with it.
+  The ported code from the older engine of Grafana stays where both have the same result.
+- Types: query, custom, constant, interval, text box, data source, switch, ad hoc filters and group-by.
+- Schema: The app reads both forms. The v2 form is read only for a dashboard that was saved in it.
+- Data sources: Prometheus and Loki. A variable of another data source keeps its saved value and says so.
+- Ad hoc filters: The app puts them into the query itself, as the web interface does.
+- Group-by: The Prometheus plugin on the server puts the labels into the query.
+- Choices: The app keeps the last values for each profile and dashboard on the device.
+- Widgets: A stat widget has its own values, which the user selects when the widget is set up.
+
+## 2. Reference sources
+
+| Repository                    | Version | Licence    | What the app takes from it                                 |
+| ----------------------------- | ------- | ---------- | ---------------------------------------------------------- |
+| `grafana/scenes`              | 9.3.0   | Apache-2.0 | Formats, field paths, options, URL form, filters, tests.   |
+| `grafana/grafana`             | 13.4.0  | AGPL-3.0   | Repeats, group-by migration, conditions, global variables. |
+| `grafana-prometheus` (plugin) | 13.2.5  | AGPL-3.0   | Variable functions, filters in PromQL, tests.              |
+| `grafana-loki-datasource`     | 13.2.5  | AGPL-3.0   | Variable functions, filters in LogQL, tests.               |
+
+- Section 9.5 of the base specification applies to each ported file. `NOTICE.md` gets a table for `grafana/scenes`.
+- A file has code of one origin only, because the two licences are different.
+
+## 3. Dashboard schema
+
+- `/api/dashboards/uid/<uid>` always returns the classic form. Grafana converts a v2 dashboard for it.
+- The conversion loses the variables of a row and of a tab. It changes tabs into rows, and it drops the conditions
+  that show or hide a panel.
+- The app thus reads `/apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards/<uid>` first. The field
+  `status.conversion.storedVersion` names the form in which the dashboard was saved.
+- If the saved form starts with `v2`, the app reads the same dashboard again with `v2` in the path.
+- If the newer API does not exist or refuses the request, the app uses the classic API as before. A v2 dashboard then
+  shows a notice that its sections are simplified.
+- Both parsers fill the same model. Only `data:grafana` knows that two forms exist.
+- The v2 parser reads the grid, the automatic grid, rows, tabs and rows in rows. The panel options use the parser of
+  the classic form, because the options of a panel are the same in both.
+- A tab has its own state in the dashboard screen. A dashboard with tabs shows a `PrimaryScrollableTabRow`
+  below the variables. A panel in a closed tab does not load.
+
+### Section variables
+
+- A row or a tab can have own variables. They count only for the panels of this section.
+- A name is searched from the panel outwards: the value of a repeat, the section, the outer section, the dashboard.
+- The variables of a section are in a chip row at the top of the section.
+
+### Conditions
+
+- A row, a tab or a panel of an automatic grid can have conditions on a variable, on the time range and on its data.
+- The conditions of a group are joined with "and" or "or". The group then shows or hides the element.
+- A condition that the app cannot evaluate does not hide the element.
+- A panel that is hidden by a variable or by the time range runs no query.
+
+## 4. Types and options
+
+- Each type of the classic form with a `type` that the app does not know keeps its saved value. Its chip is disabled.
+- **Switch**: Two values, "enabled" and "disabled". The chip is a `FilterChip` that changes the value with one tap.
+- **Constant**: Hidden. Its value can use other variables.
+- **Custom**: As text or as JSON. The text and the JSON can use other variables, which gives a chain.
+- **Interval**: A value from a link that is not in the list is added to the list.
+- **Data source**: The entry "default" exists only if the saved value is `default`.
+
+A query variable also has these fields:
+
+- `regexApplyTo` applies the regular expression to the value or to the text.
+- `staticOptions` adds fixed options before, after or in the order of the found ones.
+- `allowCustomValue` permits a value that is not in the list. The default is true.
+- The answer of a query can have more fields for an option. `${var.field}` reads them.
+- If the data source is itself a variable with several values, the app asks each one and joins the options.
+- If the query contains `$__searchFilter`, the search field of the sheet runs the query again. It waits
+  400 milliseconds after the last key.
+
+### Value after the options are loaded
+
+- One value is searched by value and then by text. A list keeps only the values that exist.
+- A value from a link stays at the first load, also when it is not in the list.
+- If the value does not exist, the new value is "All" if the variable has "All", otherwise the first option.
+- Without options, the value is "All", an empty list or an empty text, in this order of preference.
+- The value `$__all`, the text `All` and the custom value of "All" in a link all mean "All".
+
+### Functions of the data sources
+
+- Prometheus: `label_names()`, `label_names(metric)`, `label_values(label)`, `label_values(selector, label)`,
+  `metrics(pattern)` and `query_result(query)`.
+- A Prometheus query without a function reads `/api/v1/series` for the time range and gives one option for each series.
+- `label_names(metric)` searches the text in the metric name and never returns `__name__`.
+- Loki: `label_names()`, `label_values(label)` and `label_values(selector, label)`, as text and as the JSON of the
+  plugin. The JSON form also has the values of a detected field.
+
+## 5. Order and refresh
+
+- The variables load in groups. A group has all variables whose dependencies have a value.
+- Two variables that use each other do not block the dashboard. The first one gets the open reference as text.
+- A change of a value loads only the variables that depend on it, directly or through another one.
+- A change of the time range loads only the variables with `refresh` "On time range change", and then the ones that
+  depend on a changed value.
+- `refresh` "Never" loads at the start of the dashboard, as in Grafana 13.4.
+- A panel waits only for the variables that it uses. The other panels start at once.
+- A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Retry".
+- An error of the whole server, for example an ended session, is shown for the dashboard as before.
+
+## 6. Interpolation
+
+- `$name`, `${name}`, `${name:format}`, `[[name]]` and `[[name:format]]` are read, and also `${name.field}`,
+  `${name["field"]}` and `${name.0}`.
+- The formats are `csv`, `regex`, `pipe`, `glob`, `json`, `queryparam`, `customqueryparam`, `percentencode`,
+  `uriencode`, `sqlstring`, `singlequote`, `doublequote`, `text`, `raw`, `lucene`, `html`, `distributed`, `join` and
+  `date`. An unknown format is `glob`.
+- `date` works for each variable with a number and has the arguments `iso`, `seconds`, `ms` and a pattern.
+- `html` escapes `&`, `<`, `>`, `'` and `"`. `lucene` gives `__empty__` for an empty list.
+- The custom value of "All" is used without a format, except for `text`, `percentencode` and `queryparam`. It can use
+  other variables.
+- A label value in PromQL is always escaped, also its quotation marks. Grafana does this only with an
+  experimental switch. Without it, a value with `"` breaks the query.
+
+The built-in variables are:
+
+- Time: `__from`, `__to`, `__range`, `__range_s`, `__range_ms`, `__interval`, `__interval_ms`, `__rate_interval`,
+  `__rate_interval_ms`, `__timezone`, `__url_time_range`.
+- Place: `__dashboard` with `uid` and `title`, `__user` with `id`, `login` and `email`, `__org` with `id` and
+  `name`, `__namespace`, `__url` with `path` and `params`, `__all_variables`, `__theme` with the colour paths that
+  the app theme has.
+- Data, in a link of a panel or a field: `__value`, `__data`, `__series`, `__field`.
+
+- The interval variables of a panel query stay in the query, because the plugin on the server knows the scrape interval.
+- The login and the e-mail address come from the session. The IDs and the name of the organisation need one request to
+  `/api/user` and `/api/org`, which the app makes only when a dashboard uses them.
+- `${__url}` is the address of the same dashboard in Grafana, because the app has no address of its own.
+
+## 7. Ad hoc filters and group-by
+
+- A filter has a label, an operator and one or more values. The operators are `=`, `!=`, `=~`, `!~`, `<`, `<=`, `>`,
+  `>=`, "one of" and "not one of".
+- The filters apply to each query whose data source is the data source of the variable, after its own variables
+  are resolved. A filter without a label or a value does not count.
+- The app parses the query and adds each filter to each selector as a matcher. A matcher with the same label and the
+  same value is replaced. "One of" becomes `=~` with the values joined by `|`.
+- The names of metrics with special characters, for example `{"metric.name"}`, keep their form.
+- A query that cannot be parsed runs without a change, and the panel shows a notice that the filter is missing in it.
+- `$filters` in a query gives the filters as text, and the app then does not add them again.
+- The labels in the editor come from the queries of the dashboard, so the list has only labels that exist there. If the
+  dashboard has `defaultKeys`, these are the list.
+- Grafana 13.4 has no own type for group-by. It moves the variable into the ad hoc variable with the same data source.
+  The app does the same, and a group-by variable without such an ad hoc variable is dropped.
+- The app sends the labels as `groupByKeys` in `/api/ds/query`. The Prometheus plugin adds them to each aggregation.
+  The query that the panel shows and opens in the console does not have them, and the app says so.
+- Loki has no group-by. The variable then has no function in the queries of Loki.
+- The query console and "Show logs" get the query with the filters, so they show the data of the panel.
+
+## 8. Repeats
+
+- A panel or a row repeats for each value of a variable with several values. Another type gives no copy.
+- Without a value there is one copy with the text "All" or "None".
+- A panel can repeat in the horizontal direction with `maxPerRow` or in the vertical direction. A row and a tab
+  repeat in their own order.
+- A panel in a repeated row uses the value of the row. A panel that also repeats does so inside each row.
+- A copy has a stable key from the value, not from the position. A change of the values keeps the scroll position, the
+  loaded data and the opened rows of the copies that remain.
+- The number of copies has no limit, as in Grafana. A copy that is not on the screen draws no chart.
+
+## 9. Variables that Grafana adds
+
+- A folder or an organisation can have shared variables. A dashboard names the ones that it uses in the annotation
+  `grafana.app/useCrossDashboardVariables`. Without the annotation, the app makes no request for them.
+- The app reads them from `/apis/dashboard.grafana.app/v2beta1/namespaces/<ns>/variables`, one request for the
+  global ones and one for the folder of the dashboard.
+- A variable of the dashboard wins over one of the folder, and the folder wins over the global one. The chips show the
+  global ones first, then the ones of the folder, then the ones of the dashboard.
+- If the request fails, the dashboard opens without them and shows a notice that names the missing part.
+
+## 10. Links
+
+- A dashboard link, a panel link and a data link can use the variables of the dashboard. Panel links and data links are
+  new. A tap on a value, a point or a table cell shows the links of its field.
+- `var-<name>=<value>` in a link sets a variable, several times for several values. An ad hoc filter has the form
+  `var-<name>=<label>|<operator>|<value>`, with the escapes `__gfp__`, `__gfc__` and `__gfh__`.
+- A variable with `skipUrlSync` and a constant are left out when the app writes a link.
+- An address that is not HTTP or HTTPS is not shown. This check runs after the variables are resolved.
+
+## 11. Dashboard screen
+
+- The variables are one row of chips that scrolls, in the order of the dashboard. A chip has the label and the
+  value, for example `Job: node, grafana +3`.
+- `hide` 1 shows only the value. `hide` 2 shows no chip. `hide` 3 puts the variable into the menu of the last chip.
+- The first chip opens the sheet "All variables" when the dashboard has more than four visible ones. The sheet lists
+  each variable with its value, and a tap opens the variable. It also has "Reset", which
+  removes the kept choices.
+- A chip opens a sheet with the options. A search field is at the top from 9 options on. It searches the text with the
+  rules of the web interface, where the words can be in any order.
+- With several values, each option has a checkbox. "All" is the first entry, and a line above the list shows the
+  number of selected values. "Apply" loads the panels once.
+- A text that is not in the list can be used as a value when the variable permits it. The sheet offers it as `Use
+"..."`.
+- The sheet shows the description of the variable below its title.
+- An ad hoc filter has one chip for each filter and one chip "Add filter". The sheet asks for the label, the operator
+  and the values, one after the other, with a search field.
+- The filter chips have a remove action with a target of 48 dp. The sheet has the same action.
+- On a wide window, the sheets are a dialog of the same content, as the other sheets of the app.
+
+## 12. Kept choices
+
+- The app keeps the values of the variables for each profile and dashboard. The values are in an encrypted file, as the
+  snapshots are. The time range and the refresh interval are not kept.
+- The order of preference is: a link, the kept choice, the saved value of the dashboard.
+- A link does not overwrite the kept choice until the user changes a value.
+- A kept value that does not exist any more follows the rules of section 4.
+- A deleted profile takes its choices with it. The file keeps the last 100 dashboards.
+
+### Effects on other parts
+
+- **Snapshot**: A snapshot has the values with which it was made, also the filters and the state of tabs. It shows
+  them, and a change is not possible without a connection. Follow-up 6 reads the same file.
+- **Shortcut**: A shortcut opens the dashboard with the kept choices. Its ID does not change, because Android keeps it.
+- **Stat widget**: The setup shows the variables that the panel uses, with the kept choices as the start values. The
+  widget stores them. A widget from an older version has none and uses the values of the dashboard as before.
+- The file of the widgets is not encrypted. The setup says so when the user selects a value of a variable.
+  With the app lock on, the widget shows no value and no variable.
+
+## 13. Modules
+
+No new module exists. These modules change:
+
+- `core:dashboard`: the model of the types, sections, tabs and filters, the interpolation, the order, the repeats, and
+  the contracts `SourceVariables` and `ChoiceStore`.
+- `data:grafana`: the v2 parser, the shared variables, the links of panels and fields.
+- `data:prometheus`: `SourceVariables` with the filter for PromQL. It uses the parser of `core:query`.
+- `data:loki`: `SourceVariables` with the filter for LogQL.
+- `core:device`: `ChoiceStore` in the encrypted storage.
+- `core:surface`, `surface`: the values of a stat widget and their setup step.
+- `feature:dashboards`: the chips, the sheets, the tabs and the menu of links.
+
+`SourceVariables` replaces `LabelQueries`. It gives the options of a query, the labels and values of a filter, and a
+query with its filters. Each data source type has one implementation, which Hilt collects in a map. A new data source
+thus needs no change in `core:dashboard`. The filter code is there and not in `core:dashboard`, because `core:query`
+already depends on `core:dashboard`.
+
+The graph of section 4.3 gets one new edge: `data:loki ──▶ core:dashboard`.
+
+## 14. Not in this follow-up
+
+- Scopes (`__scopes`). They are experimental and off in Grafana 13.4.
+- The type `snapshot`, which exists only in a snapshot of Grafana itself.
+- To edit, add or delete a variable of the dashboard.
+- Variables of data sources other than Prometheus and Loki. The contract `SourceVariables` does not prevent them.
+- The links of Grafana that open an editor or a plugin page.
+
+## 15. Tests and test stack
+
+The provisioned dashboards of `dev/stack/grafana/dashboards` get these files. Each variable has one panel with a text
+that shows its value, so a test reads the resolved text and not the code.
+
+- `variables.json`: each type, each `hide` value, static options, JSON options with fields, a custom value of "All"
+  with a reference, a chain of three variables, a cycle, `regexApplyTo`, `refresh` on the time range, each function of
+  Prometheus and a variable that fails.
+- `filters.json`: an ad hoc filter with a group-by variable, a panel with a query that cannot be parsed and a panel with
+  `$filters`.
+- `repeats.json`: a repeated row with a repeated panel in it, both directions, `maxPerRow`, a variable without a value.
+- `sections-v2.json`: the v2 form with tabs, a repeated tab, section variables, a section variable that hides a
+  dashboard variable, and each condition.
+- `loki-variables.json`: both functions of Loki and an ad hoc filter for Loki. It needs follow-up 1.
+
+The stack also needs:
+
+- A second Prometheus data source `prometheus-b` with the same server, for a data source variable with several values.
+- A shared variable for the organisation and one for a folder. The setup script creates them through the API.
+- The smoke test reads each of these dashboards through both APIs, and it checks that the v2 answer has the section
+  variables and the classic answer does not. This proves the facts of section 3 on the server.
+
+Tests:
+
+- The tests of `grafana/scenes` for the formats, the options, the order, the macros and the filters are ported. The
+  tests for filters in PromQL and LogQL come from the two plugins, and the conditions from Grafana.
+- `stackTest`: each variable of the dashboards above, a changed time range that loads only the marked variables, a
+  filter that changes the series of a panel, a group-by that changes the labels of the answer, and a Viewer login.
+- `stackTest` compares the options with the answer of Prometheus, not with a fixed list.
+- Storage: a snapshot, a widget and a link from a version before this follow-up are read without an error.
+- Screen images: the chip row with each type, the sheets with one and with several values, a filter in each step,
+  tabs, a failed variable, a wide window, and a font scale of 200 percent.
+- Speed: a dashboard with 30 variables and 100 copies. The time goes into `EngineBench`.
+- User documentation: the section "Variables" of `docs/src/dashboards.md` becomes a page `variables.md` with images.
+  The pages `home-screen.md` and `profiles.md` name the values of a widget and the kept choices.
+
+## 16. Security
+
+- A value of a variable is data of the user. The app does not write it to the Android log. A log line has only the name.
+- A value goes into a query only through a format or an escape. A test tries `"`, `\`, `}`, a line end and `$` in a
+  value.
+- A link is checked after its variables are resolved, so a value cannot change the address into `javascript:` or
+  `intent:`.
+- The regular expression of a variable comes from the server and can be slow by mistake or on purpose. It runs on the
+  calculation thread and gets a time limit, which the app does not have today. At the limit, the variable fails.
+- `__user.email` goes only into a query or link that names it. The app shows the full address before it opens a link
+  outside Grafana.
+
+## 17. Done
+
+The rules "Done means" of `AGENTS.md` apply. Also:
+
+- Each type, function, format and built-in variable of this file has a test against the test stack or a ported test.
+- `docs/specs/README.md` and section 6.1 of the base specification name the new state.
+- The defects of today are gone: `label_names(metric)`, a query without a function, the load of all variables at each
+  change of the time range, the escape of `html`, and a value of a link that is not in the list.
+
+## 18. Open
+
+- The Prometheus plugin 13.2.5 of the test stack ignores group-by in the web interface, because it reads two switches
+  that Grafana 13.4 does not have any more. Its server part accepts `groupByKeys`. The first work package proves this
+  with one request. Without it, group-by is written into the query by the app.
+- The setup script can fail to create a shared variable for a Viewer. The first work package finds the needed
+  permission.
+- Tabs with many panels need a test on a device for memory and scroll.
+
+## 19. Decisions that the owner can change
+
+- The v2 form is read only when the dashboard was saved in it. To read it for all dashboards would remove one parser
+  later, but it puts each existing dashboard at risk now.
+- Tabs and conditions are in this follow-up, because the variables of a section have no place without them.
+- Panel links and data links are in this follow-up, because `__value`, `__data`, `__series` and `__field` need them.
+- Kept choices are on for all dashboards. Grafana keeps them only in the address of the page.
+- The time range is not kept, so that a dashboard never opens in the past by surprise.
+- A shortcut uses the kept choices, and a widget has its own values.
+- A label value is always escaped in PromQL, which differs from the default of Grafana.
+- Group-by is done by the server. The console thus gets the query without it.

@@ -34,7 +34,7 @@ The other commands do not need the development shell:
 
 The test stack runs on Linux only. To run the integration tests against it, use `with-stack gradle stackTest` in the development shell. See [Development environment and test stack](docs/src/development.md) for the service URLs and the test users.
 
-Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes updates for the versions in the catalog. The GitHub workflows start only manually until the repository is public.
+Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes updates for the versions in the catalog. The pipeline starts for each pull request, for each push to `main` and for each version tag.
 
 ## Documentation
 
