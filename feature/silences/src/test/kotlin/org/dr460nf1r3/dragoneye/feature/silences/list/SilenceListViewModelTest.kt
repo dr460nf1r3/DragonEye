@@ -126,14 +126,7 @@ class SilenceListViewModelTest {
 
             viewModel.extend(first, SilencePeriod.ONE_HOUR)
             runCurrent()
-            assertEquals(
-                11,
-                viewModel
-                    .content()
-                    .question
-                    ?.submission
-                    ?.alerts,
-            )
+            assertEquals(11, viewModel.submission()?.alerts)
             viewModel.cancel()
             runCurrent()
             assertNull(viewModel.content().question)
@@ -160,14 +153,7 @@ class SilenceListViewModelTest {
 
             viewModel.confirm()
             runCurrent()
-            assertEquals(
-                UnlockResult.Dismissed,
-                viewModel
-                    .content()
-                    .question
-                    ?.submission
-                    ?.refusal,
-            )
+            assertEquals(UnlockResult.Dismissed, viewModel.submission()?.refusal)
             assertEquals(listOf(first), viewModel.shown())
 
             screens.unlock.result = UnlockResult.Unlocked
@@ -251,6 +237,8 @@ class SilenceListViewModelTest {
     }
 
     private fun SilenceListViewModel.content() = state.value as SilenceListState.Content
+
+    private fun SilenceListViewModel.submission() = content().question?.submission
 
     private fun SilenceListViewModel.shown() = content().sections.flatMap { it.silences }
 }

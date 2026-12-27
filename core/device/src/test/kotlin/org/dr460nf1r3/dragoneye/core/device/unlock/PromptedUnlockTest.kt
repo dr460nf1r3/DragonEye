@@ -29,8 +29,9 @@ class PromptedUnlockTest {
     fun `gives the answer of the prompt`() =
         runTest {
             unlock.attach { prompts++ }
-            listOf(UnlockResult.Unlocked, UnlockResult.Dismissed, UnlockResult.Failed("Too many attempts")).forEach {
-                answer ->
+            val answers =
+                listOf(UnlockResult.Unlocked, UnlockResult.Dismissed, UnlockResult.Failed("Too many attempts"))
+            answers.forEach { answer ->
                 val request = async { unlock.request() }
                 runCurrent()
                 assertFalse("$answer", request.isCompleted)
