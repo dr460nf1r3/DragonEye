@@ -75,6 +75,10 @@ trust_test_stack() {
 
 prepare_android() {
 	trust_test_stack
+	# Nobody touches the screen during the installation, and nothing can be tapped on a dark or locked one.
+	adb shell svc power stayon true
+	adb shell input keyevent KEYCODE_WAKEUP
+	adb shell wm dismiss-keyguard
 	# The host names of the stack are 127.0.0.1, which is the phone itself without this.
 	adb reverse tcp:8443 tcp:8443 >/dev/null
 	local scale

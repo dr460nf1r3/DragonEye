@@ -526,6 +526,7 @@ Rules for the end-to-end job:
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
 - The test does the login with a password, a new start of the app and a dashboard. A milestone that adds the alerts, the silences or the query console adds its step to the script. The login with OIDC is tested by the integration tests, because the script does not control the browser.
 - A failed run uploads the screen recording, the logcat output and the logs of the test stack.
+- As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
 Rules for release builds:
 
