@@ -1,6 +1,6 @@
 # Milestone 4: parallel packages
 
-Each package runs in its own cloud session, on its own branch, from the commit that has the contracts. Give a session
+Each package runs in its own cloud session, on its own branch, from the newest `feat/base-spec` with the contracts. Give a session
 the part "For every package" and its own package. It needs nothing else that is not in the repository.
 
 | Package                              | Branch                       | Starts       |
@@ -38,6 +38,8 @@ screen or a notification, `kotlinsense:kotlin-diagnostics` at the first compiler
   report.
 - A decision belongs to `core:notify`. An Android module translates between Android and the contract, so an `if` about
   alerts, quiet hours or the lock screen in it is a mistake.
+- A screen uses the spacing tokens of `core:ui` and no `dp` value of its own for a space. The lint rule `HardcodedSpacing`
+  checks it. If the tokens are not in `core:ui`, the branch does not start from the newest `feat/base-spec`.
 - Never log or show an endpoint, a fingerprint, a token or the text of a push message. A label of an alert is only in the
   notification itself.
 - Only G creates objects in the Hilt graph that need more than one push module. A class of A to D has `@Inject`, and a
