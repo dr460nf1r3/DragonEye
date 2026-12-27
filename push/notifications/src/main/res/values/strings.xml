@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_channel_critical">Critical alerts</string>
+    <string name="notifications_channel_warning">Warnings</string>
+    <string name="notifications_channel_info">Information</string>
+    <string name="notifications_channel_other">Other alerts</string>
+    <string name="notifications_channel_unreadable">Alerts that cannot be read</string>
+
+    <string name="notifications_critical">Critical: %1$s</string>
+    <string name="notifications_warning">Warning: %1$s</string>
+    <string name="notifications_info">Info: %1$s</string>
+    <string name="notifications_other">Other: %1$s</string>
+    <string name="notifications_unnamed">Alert without a name</string>
+    <plurals name="notifications_more">
+        <item quantity="one">And %1$d more alert</item>
+        <item quantity="other">And %1$d more alerts</item>
+    </plurals>
+
+    <string name="notifications_public">Alerts fire</string>
+    <plurals name="notifications_critical_count">
+        <item quantity="one">%1$d critical alert</item>
+        <item quantity="other">%1$d critical alerts</item>
+    </plurals>
+    <plurals name="notifications_warning_count">
+        <item quantity="one">%1$d warning</item>
+        <item quantity="other">%1$d warnings</item>
+    </plurals>
+    <plurals name="notifications_info_count">
+        <item quantity="one">%1$d info alert</item>
+        <item quantity="other">%1$d info alerts</item>
+    </plurals>
+    <plurals name="notifications_other_count">
+        <item quantity="one">%1$d other alert</item>
+        <item quantity="other">%1$d other alerts</item>
+    </plurals>
+
+    <string name="notifications_unreadable">New alert that the app cannot read</string>
+
+    <string name="notifications_acknowledge">Acknowledge</string>
+    <string name="notifications_acknowledging">Acknowledging</string>
+    <string name="notifications_acknowledged">Acknowledged</string>
+    <string name="notifications_not_acknowledged">Not acknowledged: %1$s</string>
+    <string name="notifications_silence">Silence for 1 hour</string>
+    <string name="notifications_silencing">Silencing</string>
+    <string name="notifications_silenced">Silenced</string>
+    <string name="notifications_not_silenced">Not silenced: %1$s</string>
+    <string name="notifications_undo">Undo</string>
+    <string name="notifications_undoing">Ending the silence</string>
+    <string name="notifications_not_undone">Not taken back: %1$s</string>
+    <string name="notifications_open">Open</string>
+    <string name="notifications_confirm">Nothing is changed. Open the app to confirm it.</string>
+    <string name="notifications_unlock">Unlock the phone and try again</string>
+</resources>
