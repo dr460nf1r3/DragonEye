@@ -31,7 +31,9 @@ class FakeProfileStore(
     }
 
     override suspend fun activate(id: ProfileId) {
-        state.update { it.copy(active = id) }
+        state.update { stored ->
+            stored.copy(active = stored.profiles.map { it.id }.find { it == id } ?: stored.active)
+        }
     }
 
     override suspend fun delete(id: ProfileId) {

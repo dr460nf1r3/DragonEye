@@ -48,6 +48,11 @@ internal class DeviceFiles(
     private val states = FileNotificationStore(settings.notifications())
     val notifications: NotificationStore = states
     val profiles: ProfileStore =
-        CascadingProfileStore(FileProfileStore(settings.profiles(), snapshots), queries::delete, states::delete)
+        CascadingProfileStore(
+            FileProfileStore(settings.profiles()),
+            snapshots::deleteAll,
+            queries::delete,
+            states::delete,
+        )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
 }
