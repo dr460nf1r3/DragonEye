@@ -79,7 +79,7 @@ internal fun HistoryScreen(
 }
 
 private val HistoryState.alertName: String?
-    get() = entries.firstOrNull()?.run { occurrence.alertName }
+    get() = entries.firstOrNull()?.run { occurrence.name }
 
 private val HistoryState.entries: List<HistoryEntry>
     get() = ((this as? HistoryState.Open)?.timeline as? Timeline.Content)?.entries.orEmpty()

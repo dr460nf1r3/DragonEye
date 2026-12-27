@@ -65,6 +65,6 @@ internal class AlertCards
             return NotificationCompat
                 .Builder(context, style.channel.idFor(profile.id))
                 .setSmallIcon(R.drawable.notifications_eye)
-                .setColor(style.colorIn(context))
+                .setColor(content.severity.colorIn(context))
         }
     }

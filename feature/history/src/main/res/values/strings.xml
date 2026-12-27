@@ -16,11 +16,6 @@
     <string name="history_label_wrong">Write a label, one of = != =~ !~ and a value, for example severity=critical. A value after =~ or !~ must be a regular expression.</string>
     <string name="history_today">Today</string>
     <string name="history_yesterday">Yesterday</string>
-    <string name="history_unnamed">Alert without a name</string>
-    <string name="history_critical">Critical</string>
-    <string name="history_warning">Warning</string>
-    <string name="history_info">Info</string>
-    <string name="history_other">No known severity</string>
     <string name="history_resolved">Resolved after %1$s</string>
     <string name="history_firing">Fires for %1$s</string>
     <string name="history_missed">End not known</string>

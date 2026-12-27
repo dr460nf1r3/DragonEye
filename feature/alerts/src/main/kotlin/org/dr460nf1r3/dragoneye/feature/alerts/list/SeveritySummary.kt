@@ -22,11 +22,11 @@ import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.status.look
+import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
-import org.dr460nf1r3.dragoneye.feature.alerts.component.look
-import org.dr460nf1r3.dragoneye.feature.alerts.component.title
 
 /** How many alerts of each severity are active. A tap shows only this severity. */
 @Composable

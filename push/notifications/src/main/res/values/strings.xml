@@ -6,11 +6,7 @@
     <string name="notifications_channel_other">Other alerts</string>
     <string name="notifications_channel_unreadable">Alerts that cannot be read</string>
 
-    <string name="notifications_critical">Critical: %1$s</string>
-    <string name="notifications_warning">Warning: %1$s</string>
-    <string name="notifications_info">Info: %1$s</string>
-    <string name="notifications_other">Other: %1$s</string>
-    <string name="notifications_unnamed">Alert without a name</string>
+    <string name="notifications_title">%1$s: %2$s</string>
     <plurals name="notifications_more">
         <item quantity="one">And %1$d more alert</item>
         <item quantity="other">And %1$d more alerts</item>

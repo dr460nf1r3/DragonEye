@@ -31,7 +31,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.moment
-import org.dr460nf1r3.dragoneye.feature.alerts.component.summary
 import org.dr460nf1r3.dragoneye.feature.alerts.component.text
 import java.time.Duration
 

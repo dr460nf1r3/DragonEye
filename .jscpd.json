@@ -14,7 +14,7 @@
   ],
   "ignorePattern": [
     "(?m)^import [\\w.*]+",
-    "(?m)^    \\w*([aA]pi|[iI]mplementation|[rR]untimeOnly)\\(.*\\)$"
+    "(?m)^    \"?\\w*([aA]pi|[iI]mplementation|[rR]untimeOnly)\"?\\(.*\\)$"
   ],
   "reporters": ["console"]
 }

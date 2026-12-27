@@ -7,6 +7,7 @@ import androidx.core.app.NotificationCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.title
 import javax.inject.Inject
 
 private const val ORIGINAL = "org.dr460nf1r3.dragoneye.original"

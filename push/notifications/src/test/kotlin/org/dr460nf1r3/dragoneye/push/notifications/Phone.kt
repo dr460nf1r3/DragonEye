@@ -43,7 +43,7 @@ internal class Phone :
     var actionSource: AlertSource = source
     private val links =
         NotificationLinks { profile, labels ->
-            val intent = Intent(application, Activity::class.java).setAction("$profile $labels")
+            val intent = Intent(application, Activity::class.java).setAction("$profile ${labels ?: "error"}")
             PendingIntent.getActivity(application, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
     private val permission = ActionPermission(application, store, appLock)

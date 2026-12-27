@@ -66,10 +66,6 @@
     <string name="notifications_receiver_gone">Not in Alertmanager any longer</string>
 
     <string name="notifications_severities">Severities, for all profiles</string>
-    <string name="notifications_critical">Critical</string>
-    <string name="notifications_warning">Warning</string>
-    <string name="notifications_info">Info</string>
-    <string name="notifications_other">Other</string>
     <string name="notifications_rule">%1$s, in the quiet hours: %2$s</string>
     <string name="notifications_usual">Outside the quiet hours</string>
     <string name="notifications_quiet">In the quiet hours</string>

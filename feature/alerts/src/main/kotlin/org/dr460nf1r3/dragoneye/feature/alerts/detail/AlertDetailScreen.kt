@@ -43,7 +43,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
-import org.dr460nf1r3.dragoneye.feature.alerts.component.name
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import java.time.Instant
 import java.time.ZoneId

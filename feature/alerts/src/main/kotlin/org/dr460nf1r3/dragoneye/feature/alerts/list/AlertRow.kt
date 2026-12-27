@@ -37,19 +37,18 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.status.look
+import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
+import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
-import org.dr460nf1r3.dragoneye.feature.alerts.component.NAME_LABEL
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.age
-import org.dr460nf1r3.dragoneye.feature.alerts.component.look
-import org.dr460nf1r3.dragoneye.feature.alerts.component.name
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ownLabels
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
-import org.dr460nf1r3.dragoneye.feature.alerts.component.summary
-import org.dr460nf1r3.dragoneye.feature.alerts.component.title
 
 private val MARK_SIZE = 40.dp
 private const val LINES = 2
@@ -96,7 +95,7 @@ internal fun SwipeableAlertRow(
             colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             leadingContent = { Mark(row) },
             trailingContent = if (isOpen) null else { -> SilencedIcon() },
-            overlineContent = if (NAME_LABEL in row.shared) null else { -> Text(row.alert.name) },
+            overlineContent = if (NAME_LABEL in row.shared) null else { -> Text(shownAlertName(row.alert.name)) },
             supportingContent = { Details(row, time) },
             modifier =
                 Modifier.semantics {
@@ -108,7 +107,7 @@ internal fun SwipeableAlertRow(
                 },
         ) {
             Text(
-                text = row.alert.summary ?: row.alert.name,
+                text = row.alert.summary ?: shownAlertName(row.alert.name),
                 maxLines = LINES,
                 overflow = TextOverflow.Ellipsis,
             )

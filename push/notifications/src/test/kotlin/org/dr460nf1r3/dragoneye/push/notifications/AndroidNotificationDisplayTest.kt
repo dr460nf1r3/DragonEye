@@ -166,7 +166,7 @@ class AndroidNotificationDisplayTest {
 
             assertEquals("New alert that the app cannot read", phone.single.title)
             assertEquals("Login page instead of data", phone.single.text)
-            assertEquals("${SAMPLE_PROFILE.id} {}", phone.single.contentIntent.target)
+            assertEquals("${SAMPLE_PROFILE.id} error", phone.single.contentIntent.target)
             assertFalse(phone.single.isSilent)
             assertTrue(phone.single.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
             assertEquals("Login page instead of data", phone.single.publicVersion.text)
