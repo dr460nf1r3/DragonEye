@@ -138,59 +138,59 @@ The app supports more than one profile. A feature is hidden when its data source
 
 ### 4.3 Android modules
 
-| Module                  | Type    | Content                                                                                                                   |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `app`                   | Android | Navigation, theme, dependency wiring, flavors                                                                             |
-| `core:model`            | JVM     | Profile, time range, errors, the ports for settings and the log                                                           |
-| `core:auth`             | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements |
-| `core:device`           | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, Android log      |
-| `core:dashboard`        | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                |
-| `core:alerts`           | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                      |
-| `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
-| `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                    |
-| `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                       |
-| `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                               |
-| `core:ui`               | Android | Theme, common components, navigation interface                                                                            |
-| `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                  |
-| `data:prometheus`       | JVM     | Prometheus HTTP API client                                                                                                |
-| `data:alertmanager`     | JVM     | Alertmanager v2 API client                                                                                                |
-| `data:relay`            | JVM     | Client of the relay                                                                                                       |
-| `data:health`           | JVM     | Status of Grafana and of the relay, and the state of all services                                                         |
-| `feature:dashboards`    | Android | Dashboard list, dashboard screen, panels                                                                                  |
-| `feature:alerts`        | Android | Alert list, alert detail, the actions on an alert                                                                         |
-| `feature:silences`      | Android | Silence list, silence form                                                                                                |
-| `feature:history`       | Android | Timeline of fired and resolved alerts                                                                                     |
-| `feature:query`         | Android | Query console, history and saved queries, targets, rules                                                                  |
-| `feature:health`        | Android | Stack health                                                                                                              |
-| `feature:settings`      | Android | Profiles, login, app lock                                                                                                 |
-| `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                           |
-| `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                |
-| `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                  |
-| `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                             |
-| `push:fcm`              | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                      |
-| `testing:fakes`         | JVM     | A fake for each contract of a JVM module                                                                                  |
-| `testing:screens`       | Android | Window sizes and the comparison with a reference image for the tests of the screens                                       |
-| `testing:stack`         | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                          |
-| `lint-rules`            | JVM     | The custom detekt rules of section 8.3                                                                                    |
-| `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                          |
-| `relay`                 | JVM     | Relay service (section 4.6)                                                                                               |
+| Module                    | Type    | Content                                                                                                                   |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                             |
+| `core:model`              | JVM     | Profile, time range, errors, the ports for settings and the log                                                           |
+| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements |
+| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, Android log      |
+| `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                |
+| `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                      |
+| `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
+| `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                    |
+| `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                       |
+| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                               |
+| `core:ui`                 | Android | Theme, common components, navigation interface                                                                            |
+| `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                  |
+| `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                |
+| `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                |
+| `data:relay`              | JVM     | Client of the relay                                                                                                       |
+| `data:health`             | JVM     | Status of Grafana and of the relay, and the state of all services                                                         |
+| `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                  |
+| `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                         |
+| `feature:silences`        | Android | Silence list, silence form                                                                                                |
+| `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                     |
+| `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                  |
+| `feature:health`          | Android | Stack health                                                                                                              |
+| `feature:settings`        | Android | Profiles, login, app lock                                                                                                 |
+| `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                           |
+| `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                |
+| `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                  |
+| `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                             |
+| `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                      |
+| `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                         |
+| `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                  |
+| `testing:screens`         | Android | Window sizes and the comparison with a reference image for the tests of the screens                                       |
+| `testing:stack`           | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                          |
+| `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                    |
+| `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                          |
+| `relay`                   | JVM     | Relay service (section 4.6)                                                                                               |
 
-As of December 2026 `app` does not contain `feature:notifications` and the four `push` modules, so the user cannot reach the notification settings and gets no notification.
+As of December 2026 `app` does not contain `feature:notifications` and the four `push` modules, so the user cannot reach the notification settings and gets no notification. The graph thus has no edge from `app` to them. The change that connects them adds the edges to these modules and to `core:notify`.
 
-The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first:
+The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too:
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
-                       feature:query, feature:health, feature:notifications,
-                       push:notifications, push:work, push:unifiedpush, push:fcm,
+                       feature:query, feature:health,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
-                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
+                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:query,
                        core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
-feature:history    ──▶ core:alerts, core:auth, core:ui, core:model
+feature:history    ──▶ core:alerts, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
@@ -224,7 +224,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
-- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. The suites `stackTest` of `core:dashboard` and `core:alerts` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
+- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard` and `core:alerts` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
 ### 4.4 Technology
 
@@ -296,11 +296,16 @@ Experimental and alpha Expressive APIs are permitted. A component is not avoided
 - Screen state is a sealed interface (loading, content, error). `when` over it is exhaustive.
 - Composables collect state with `collectAsStateWithLifecycle`.
 - Coroutines start in `viewModelScope`. `GlobalScope` is not permitted.
-- Data layer functions return `Result` or a sealed error type. They do not throw across module borders.
+- Data layer functions return a sealed type with a typed error, for example `Outcome` of `core:model`. They do not return `kotlin.Result`, whose error has no type, and they do not throw across module borders.
 - Models are immutable data classes.
 - `!!` is not permitted outside tests.
 
-Section 8 has the checks that enforce these conventions.
+Checks of section 8 enforce a part of these conventions:
+
+- A ViewModel has no public `MutableStateFlow` or `MutableSharedFlow` (section 8.4). Nothing checks that a screen composable is stateless.
+- `collectAsState`, `GlobalScope` and `runBlocking` are forbidden calls (section 8.3), and `!!` is a finding.
+- A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result` (section 8.4). A test cannot see an exception that a function throws and does not declare.
+- The compiler demands an exhaustive `when` over a sealed type. The three states of a screen and the immutable models are a matter of the review.
 
 ### 4.6 Relay
 
@@ -399,7 +404,15 @@ The operator of an own relay also needs an own Firebase project for FCM, because
 
 #### Installation
 
-`gradle :relay:installDist` builds a directory with a start script and all libraries. It needs a JRE 21 and no other service. The test stack runs this directory. A nix package cannot build it, because Gradle does not run in the Nix sandbox (section 7.5). A package and a NixOS module that use the archive of a release belong to milestone 5.
+The relay needs a JRE 21 and no other service. There are three ways to get it:
+
+- `gradle :relay:distTar` makes an archive with a start script and all libraries. A release has this archive as `dragoneye-relay-<version>.tar.gz`, next to the APKs. `docs/src/relay.md` has a systemd unit for it.
+- `packages.relay` of the flake is the relay with its own JRE 21. Nix builds it from the source, with the lock of section 7.5.
+- `nixosModules.relay` runs the package as a systemd service. It has an option for each `DRAGONEYE_RELAY_*` variable, a user and a state directory of its own, and the options of systemd that take away the rights that the relay does not need. A secret is only the path of a file on the server. systemd gives the file to the service with `LoadCredential`, and an evaluation fails for a path in the Nix store.
+
+The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It then runs the unit, the Caddy example, the commands for the secrets and the restore commands of `docs/src/relay.md`, which it reads from the page. An error in the page thus fails the check.
+
+The test stack runs the relay that Gradle builds from the checkout, because Gradle builds only what changed. The variable `DRAGONEYE_RELAY` can name another installation, for example the package.
 
 ## 5. User interface
 
@@ -471,21 +484,21 @@ The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshLi
 
 Policy: DragonEye uses the latest Android features available. `compileSdk` and `targetSdk` follow the latest stable API level (37, Android 17, at the time of writing). A new platform or Jetpack feature that fits the app is adopted in the next milestone. Compatibility code exists only down to the minimum SDK.
 
-| Feature                    | Use in DragonEye                                                                                                  |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                |
-| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                |
-| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                               |
-| Dynamic colour             | Default theme. Themed (monochrome) launcher icon.                                                                 |
-| Splash screen API          | Animated start, no custom splash activity                                                                         |
-| Haptics                    | Feedback on refresh, silence, threshold and state changes                                                         |
-| Notifications              | Channels by severity, one group for each alert group, direct actions, semantic colours and `MetricStyle` (API 37) |
-| App widgets (Glance)       | Firing alert count. One stat panel.                                                                               |
-| Quick Settings tile        | Firing alert count, opens the alert list                                                                          |
-| App shortcuts              | Starred dashboards, alerts, new silence                                                                           |
-| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                  |
-| Per-app language           | Language selection in the system settings                                                                         |
-| Baseline profile           | Fast start and smooth scroll in release builds                                                                    |
+| Feature                    | Use in DragonEye                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                                   |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                                   |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                                  |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon.                                                                                                    |
+| Splash screen API          | Animated start, no custom splash activity                                                                                                            |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes                                                                                            |
+| Notifications              | Channels by severity, one group for each alert group, direct actions, semantic colours and `MetricStyle` (API 37)                                    |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                                  |
+| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                             |
+| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                              |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                     |
+| Per-app language           | Language selection in the system settings                                                                                                            |
+| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the one of the app is not recorded yet (section 7.6). |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
 
@@ -722,19 +735,28 @@ Reference: the `drakeflake` repository. The same structure applies, adjusted for
 ### 7.1 Files
 
 ```
-flake.nix
+flake.nix               inputs and outputs: packages, apps, checks, shells, the NixOS module
 .envrc                  use flake
-nix/devshell.nix        Android SDK, JDK, Gradle, tools
 nix/android-sdk.nix     SDK composition (platform, build tools, emulator, system image)
+nix/checks.nix          flake checks
+nix/devshell.nix        Android SDK, JDK, Gradle, tools
+nix/duplication.nix     the jscpd scan of the hook and the check
+nix/emulator.nix        the command that starts the emulator
 nix/formatter.nix       treefmt
 nix/git-hooks.nix       git-hooks.nix with prek
-nix/checks.nix          flake checks
+nix/java.nix            JDK, JRE and Gradle
+nix/relay.nix           package of the relay, built with the lock nix/relay-deps.json
+nix/relay-module.nix    NixOS module of the relay
+nix/relay-test.nix      test of the module in a virtual machine
+nix/secrets.nix         the trufflehog scan of the hook and the check
 nix/stack.nix           test stack
 dev/stack/              configuration and fixtures for the test stack
-scripts/                check-docs-images.sh, check-file-size.sh, dev.sh, release.sh
+scripts/                checks, release, test stack, end-to-end test, emulator, baseline profile, relay lock
+scripts/tests/          tests of the scripts
 AGENTS.md
 cliff.toml
-.github/workflows/ci.yml
+renovate.json
+.github/workflows/      ci.yml and docs.yml
 ```
 
 ### 7.2 Development shell
@@ -774,13 +796,15 @@ A test that needs an alert with a known start and end sends it to the API of Ale
 
 The relay sends its messages to ntfy through Caddy, so it trusts the certificate authority of the stack and finds the host name in a file. A `stackTest` registers an endpoint, fires an alert and reads the message at ntfy. FCM needs a Google project, so no test of the stack covers it. The unit tests of its sender compare the request with the documentation of FCM HTTP v1.
 
-The stack builds the relay from the checkout with Gradle before it starts. It generates the secret of the webhook and the access token of the relay in `.dev/`.
+The stack builds the relay from the checkout with Gradle before it starts, unless `DRAGONEYE_RELAY` names another installation (section 4.6). It generates the secret of the webhook and the access token of the relay in `.dev/`.
 
-A second command starts the emulator, installs the debug build and points it at the stack:
+A second command starts the emulator with the system image of the SDK:
 
 ```sh
 nix run .#emulator
 ```
+
+It creates the device in `.dev/avd` at the first start. It fails with a message if `/dev/kvm` is missing or not permitted. It does not install the app and does not connect the device to the stack, because `scripts/e2e.sh` and `scripts/baseline-profile.sh` do this for their own device. The user documentation has the steps for a manual test.
 
 **Verify**
 
@@ -801,9 +825,15 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 ### 7.5 Checks
 
-`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the release scripts and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
+`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the scripts, the relay in a virtual machine (section 4.6) and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
 
-Gradle does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason. The rules for Renovate below reduce the risk of this.
+`gradle check` does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason. The rules for Renovate below reduce the risk of this.
+
+Only the package of the relay has such a lock, because an operator installs it without the project. `nix/relay-deps.json` has the address and the SHA-256 checksum of each file that `:relay:installDist` downloads, which includes the Gradle plugins of `build-logic`. `scripts/update-relay-lock.sh` writes it. The price: an update of a library of the relay or of a plugin fails the flake check `relay` until a person runs the script and commits the lock. Renovate thus cannot merge such an update by itself. An update of a library that only the app uses does not change the lock.
+
+- The updater of nixpkgs for Gradle gives the same package, but it records the downloads with a proxy of its own and does not work behind another one, for example in a cloud container.
+- A derivation with one fixed output hash for all dependencies does not show which file changed, and its hash can change when Gradle changes its cache.
+- A package that only unpacks the archive of a release cannot exist in the commit of this release, because the checksum of the archive is not known before the build.
 
 Renovate runs weekly and groups its updates. It merges a group without a review when all checks are green, but only the group `libraries`:
 
@@ -835,10 +865,10 @@ One workflow runs for all events. A later job does not start if an earlier job f
 | Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only       |
 | Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events      |
 | Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events      |
-| Release build   | Release builds of both flavors, not signed                                                                                                   | All events      |
+| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events      |
 | End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
 | Pipeline result | One result for all jobs above                                                                                                                | All events      |
-| Release         | Signed APKs of both flavors, checksums, a build provenance attestation and a GitHub release                                                  | Tags only       |
+| Release         | Signed APKs of both flavors, the relay archive, checksums, a build provenance attestation and a GitHub release                               | Tags only       |
 
 Rules for all jobs:
 
@@ -859,13 +889,14 @@ Rules for the end-to-end job:
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
 - The test does the login with a password, a new start of the app and a dashboard. A milestone that adds the alerts, the silences or the query console adds its step to the script. The login with OIDC is tested by the integration tests, because the script does not control the browser.
-- A failed run uploads the screen recording, the logcat output and the logs of the test stack.
+- A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
 - As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
 Rules for release builds:
 
-- R8 and resource shrinking are on. The APKs contain the baseline profiles of the libraries. A profile of the app needs a recording on a device and does not exist.
-- Two builds of one commit give equal APKs. The encrypted dependency list that AGP adds for Google Play is off, because nobody else can read it.
+- R8 and resource shrinking are on. The APKs contain the baseline profiles of the libraries.
+- `testing:baselineprofile` records the profile of the app, from the start to the first dashboard. `with-stack scripts/baseline-profile.sh` runs it on a connected device or on the emulator and writes the profile to `app/src/main/generated/baselineProfiles`. A person commits it, so a release build needs no device and stays equal. As of December 2026 no machine with KVM has run the recording, so the profile does not exist. An architecture test permits this until 30 June 2027. As soon as the profile is in the repository, the test fails if it is missing or if it has no code of the app.
+- Two builds of one commit give equal files. The job `Release build` proves it with `scripts/check-reproducible.sh`, which builds the APKs and the relay archive a second time from a clone in another directory, without the build cache. The encrypted dependency list that AGP adds for Google Play is off, because nobody else can read it.
 
 Rules for the release job:
 
@@ -873,11 +904,11 @@ Rules for the release job:
 - The signing keystore and its password are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
 - `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs have the content that the emulator tested.
 - The release job trusts only `cache.nixos.org`. It does not use the action `setup-nix`, because the jobs that run Gradle plugins can write the Nix store cache of this action, and because the action trusts the binary cache of Chaotic-Nyx, which is only for jscpd. The job uses the shell `release`, which has only the tools that sign and publish, and it is not a trusted user of Nix.
-- The job `Release build` gives the SHA-256 checksums of its APKs to the release job as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses APKs with other checksums.
+- The job `Release build` gives the SHA-256 checksums of its APKs and of the relay archive to the release job as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses files with other checksums.
 - GitHub gives the permissions to a job and not to a step. The release job thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of this job, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes come from git-cliff. The release has the two APKs and a file with their SHA-256 checksums. The attestation covers these three files, and `scripts/publish-release.sh` refuses to publish others.
+- The release notes come from git-cliff. The release has the two APKs, the relay archive and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these four files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 
 The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
@@ -896,18 +927,18 @@ The automerge of Renovate depends on this pipeline. Until the triggers are on, a
 
 ### 8.2 Tools
 
-| Layer           | Tool                                    | Setting                                                                                                   |
-| --------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`.                                          |
-| Format          | ktlint                                  | No disabled rules. The hook formats automatically.                                                        |
-| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                                                                |
-| Compose         | compose-rules and Slack compose-lints   | All rules on                                                                                              |
-| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                                                                    |
-| Architecture    | Konsist tests                           | The rules of section 8.4                                                                                  |
-| Duplication     | jscpd                                   | Threshold 0. Each clone fails the hook and the flake check. Import lines and dependency lines are exempt. |
-| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build                                                  |
-| Coverage        | Kover                                   | Minimum line coverage of 70 %, except in the `testing` modules.                                           |
-| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                                                                  |
+| Layer           | Tool                                    | Setting                                                                                                                                                                          |
+| --------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`.                                                                                                                 |
+| Format          | ktlint                                  | No disabled rules. The hook formats automatically.                                                                                                                               |
+| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                                                                                                                                       |
+| Compose         | compose-rules and Slack compose-lints   | All rules on                                                                                                                                                                     |
+| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                                                                                                                                           |
+| Architecture    | Konsist tests                           | The rules of section 8.4                                                                                                                                                         |
+| Duplication     | jscpd                                   | Threshold 0. Kotlin, Bash, Nix, YAML, TOML, Markdown and the XML of Android. Each clone fails the hook and the flake check. `.jscpd.json` has the exceptions with their reasons. |
+| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build                                                                                                                         |
+| Coverage        | Kover                                   | Minimum line coverage of 70 %, except in the `testing` modules.                                                                                                                  |
+| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                                                                                                                                         |
 
 An exception to a rule is permitted only in the configuration file, with a comment that gives the reason. Known cases are Compose function names and numbers in previews.
 
@@ -926,6 +957,7 @@ General rules, adapted from the `kotlin-agent-guardrails` project. The rules are
 Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenComment`:
 
 - `Thread.sleep`, `Handler.postDelayed`, `GlobalScope`, `runBlocking` outside tests.
+- `collectAsState`, because it also collects while nobody sees the screen. The correction is `collectAsStateWithLifecycle`.
 - `TODO`, `HACK`, `FIXME` and `workaround` comments.
 
 Rules for DragonEye:
@@ -961,13 +993,17 @@ Limits:
 - Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
-- A module uses only the modules that the graph in section 4.3 permits, and the graph has each module.
+- A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
 - Only `push:fcm` uses a library of Firebase or Google Play services, and only `fullImplementation` in `app` names this module. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
 - The app does not depend on a `testing` module.
 - The packages `math` and `format` of `core:chart` use neither Compose nor Android.
 - Each ViewModel and each parser has a test file.
+- Each destination of the navigation shows a composable with the suffix `Screen`.
 - Each screen composable has a preview and a screenshot test.
+- Each sheet and each dialog that is not private has a screenshot test of itself or of its content. It is found by the suffix `Sheet` or `Dialog` or by the window that it opens. It needs no preview, because the preview of Android Studio does not draw a window. A private composable belongs to the one that calls it, and `core:ui` and `core:chart` show their shared parts in images of their own. `architecture-tests/screens-without-image` has the exceptions, each with a reason and a date after which it fails.
+- A ViewModel has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
+- The app has a baseline profile of its own (section 7.6).
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
 
 ### 8.5 Risks
@@ -1045,7 +1081,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
-- HTTPS only. Cleartext is permitted only in debug builds for the test stack.
+- HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
 - The credential of Grafana goes only to the Grafana URL of the profile, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
@@ -1057,14 +1093,14 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 
 ## 11. Milestones
 
-| No. | Result                                                                                                                                                  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors                                        |
-| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                                                                  |
-| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                                                         |
-| 3   | Query console, targets, rules, stack health, links between the three services                                                                           |
-| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                                                                 |
-| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. The final triggers and the signing key need a public repository |
+| No. | Result                                                                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors                                                                                                    |
+| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                                                                                                                              |
+| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                                                                                                                     |
+| 3   | Query console, targets, rules, stack health, links between the three services                                                                                                                                       |
+| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                                                                                                                             |
+| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Relay archive, Nix package and NixOS module of section 4.6. The final triggers and the signing key need a public repository |
 
 ## 12. Decisions that the owner can change
 

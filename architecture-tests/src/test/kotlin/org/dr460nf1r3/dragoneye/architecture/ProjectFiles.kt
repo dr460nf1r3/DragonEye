@@ -4,6 +4,7 @@ import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.provider.KoNameProvider
 import org.junit.Assert.assertEquals
+import java.io.File
 
 private const val BASE_PACKAGE = "org.dr460nf1r3.dragoneye"
 
@@ -18,6 +19,19 @@ private val BUILD_TOOLS = setOf(":build-logic", ":lint-rules")
 /** The source of the app. The rules of the specification are not about the build tools. */
 internal val productionFiles: List<KoFileDeclaration> =
     Konsist.scopeFromProduction().files.filterNot { it.gradlePath in BUILD_TOOLS }
+
+/** The lines of the build script of each module. */
+internal val buildScripts: Map<String, List<String>> by lazy {
+    val root = File(Konsist.projectRootPath)
+    root
+        .walk()
+        .onEnter { it.name !in setOf("build", "src", "build-logic") && !it.name.startsWith(".") }
+        .filter { it.name == "build.gradle.kts" }
+        .associate { file ->
+            ":${file.parentFile.relativeTo(root).invariantSeparatorsPath.replace(oldChar = '/', newChar = ':')}" to
+                file.readLines()
+        }
+}
 
 /** The module path in the form of Gradle, for example `:core:ui`. */
 internal val KoFileDeclaration.gradlePath: String

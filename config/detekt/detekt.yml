@@ -80,6 +80,8 @@ style:
         value: "android.os.Handler.postDelayed"
       - reason: "Make the function suspend."
         value: "kotlinx.coroutines.runBlocking"
+      - reason: "Use collectAsStateWithLifecycle, which stops while nobody sees the screen."
+        value: "androidx.compose.runtime.collectAsState"
   MagicNumber:
     ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
   UnusedPrivateFunction:
