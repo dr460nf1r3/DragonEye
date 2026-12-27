@@ -33,24 +33,25 @@ public class NotificationActions(
         profile: Profile,
         action: NotificationAction,
         alerts: Set<Fingerprint>,
-    ): ActionResult =
-        if (action.isWrite) {
-            val firing =
-                source.alerts(profile).then { all ->
-                    Outcome.Success(all.filter { it.fingerprint in alerts && it.state == AlertState.ACTIVE })
-                }
-            when (firing) {
-                is Outcome.Success -> write(profile, action, firing.value)
-                is Outcome.Failure -> ActionResult.Failed(firing.error)
+    ): ActionResult {
+        val firing =
+            source.alerts(profile).then { all ->
+                Outcome.Success(all.filter { it.fingerprint in alerts && it.state == AlertState.ACTIVE })
             }
-        } else {
-            ActionResult.OpenApp
+        return when (firing) {
+            is Outcome.Success -> write(profile, action, firing.value)
+            is Outcome.Failure -> ActionResult.Failed(firing.error)
         }
+    }
 
     public suspend fun undo(
         profile: Profile,
         silence: SilenceId,
-    ): Outcome<Unit> = silences.expire(profile, silence)
+    ): ActionResult =
+        when (val end = silences.expire(profile, silence)) {
+            is Outcome.Success -> ActionResult.TakenBack
+            is Outcome.Failure -> ActionResult.Failed(end.error)
+        }
 
     private suspend fun write(
         profile: Profile,
@@ -75,11 +76,15 @@ public class NotificationActions(
         alerts: List<Alert>,
         user: String,
     ): SilenceDraft? =
-        if (action == NotificationAction.ACKNOWLEDGE) {
-            drafts.acknowledge(alerts, user)
-        } else {
-            val end = clock.instant() + SilencePeriod.ONE_HOUR.duration
-            drafts.silence(alerts = alerts, end = end, creator = user, comment = "Silenced with DragonEye")
+        when (action) {
+            NotificationAction.ACKNOWLEDGE -> {
+                drafts.acknowledge(alerts, user)
+            }
+
+            NotificationAction.SILENCE_ONE_HOUR -> {
+                val end = clock.instant() + SilencePeriod.ONE_HOUR.duration
+                drafts.silence(alerts = alerts, end = end, creator = user, comment = "Silenced with DragonEye")
+            }
         }
 
     private suspend fun submit(

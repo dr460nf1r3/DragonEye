@@ -73,7 +73,7 @@ All of them are in `core:notify`, in the package `org.dr460nf1r3.dragoneye.core.
 | `PushTransport`                               | C and D, one for each | Registers a profile at a push service                                  |
 | `PushDistributors`                            | C                     | The distributors on the phone and the choice of the user               |
 | `PushEvents`                                  | `PushInbox`, exists   | C and D give it endpoints, problems and messages                       |
-| `AlertNotifier.refresh(profile, message)`     | exists                | B calls it. Reads the alerts and makes the notifications equal to them |
+| `AlertNotifier.refresh(profile, scope)`       | exists                | B calls it. Reads the alerts and makes the notifications equal to them |
 | `NotificationActions.run` and `undo`          | exists                | A calls it when the user touches an action                             |
 | `PushRegistrar.sync` and `leave`              | exists                | B calls `sync` each day. G calls both for the changes of the user      |
 | `Profile.pollingPeriod(state)`                | exists                | B asks it whether and how often a profile polls                        |
@@ -136,13 +136,13 @@ class WorkSchedule @Inject constructor(/* ... */) { fun start(scope: CoroutineSc
 ```
 
 - `RefreshQueue` with unique expedited work for each profile, `RUN_AS_NON_EXPEDITED_WORK_REQUEST`, a connected network and
-  exponential backoff. The message goes into the input data with `PushMessage.toJson()`. Use
-  `ExistingWorkPolicy.APPEND_OR_REPLACE`, so that a second message does not replace the first one. The work gives up after
-  5 attempts, because the next message brings the alert again.
+  exponential backoff. The scope goes into the input data with `RefreshScope.toJson()`. Use
+  `ExistingWorkPolicy.APPEND_OR_REPLACE`, so that a second refresh does not replace the first one. The work gives up after
+  5 attempts, because the next refresh also shows the alerts of a failed one.
 - `minSdk` is 36, so expedited work needs no foreground service.
 - Polling with unique periodic work for each profile with the period from `pollingPeriod`. `WorkSchedule` follows
   `ProfileStore` and `NotificationStore.state`, replaces the work with `UPDATE` when the period changes, and cancels it for
-  a profile that is gone. A polling refresh has no message.
+  a profile that is gone. A polling refresh has the scope `Everything`.
 - One daily work calls `PushRegistrar.sync`.
 - `hilt-work` is not necessary, because an entry point does the same without a second code generator.
 - Tests with Robolectric and `WorkManagerTestInitHelper` of `libs.androidx.work.testing`: the unique names, the period, a

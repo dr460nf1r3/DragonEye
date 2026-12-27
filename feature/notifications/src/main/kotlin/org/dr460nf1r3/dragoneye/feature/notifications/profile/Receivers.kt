@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.notifications.profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** The names in the configuration of Alertmanager. */
-sealed interface Receivers {
+internal sealed interface Receivers {
     data object Loading : Receivers
 
     data class Loaded(

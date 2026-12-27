@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.notify
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
-import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,15 +80,15 @@ class NotificationPlanTest {
 
         val silenced = plan(group(disk.copy(state = AlertState.SILENCED)), shown = shown)
 
-        assertEquals(NotificationPlan(emptyList(), cancel = shown.keys, shown = emptyMap()), silenced)
-        assertEquals(silenced, plan(shown = shown))
+        assertEquals(NotificationPlan(emptyList(), cancel = shown.keys, shown = emptyMap()), plan(shown = shown))
+        assertEquals(plan(shown = shown), silenced.copy(waiting = emptySet()))
         assertEquals("It is new after the silence", 1, plan(group(disk), shown = silenced.shown).show.size)
     }
 
     /** The relay only gets the alerts that the routes of Alertmanager send to it. */
     @Test
     fun `a push does not show an alert that the relay did not name`() {
-        val plan = plan(group(disk, load), listed = setOf(load.fingerprint))
+        val plan = plan(group(disk, load), scope = RefreshScope.naming(setOf(load.fingerprint)))
 
         assertEquals(listOf(load), plan.show.single().alerts)
         assertEquals(
@@ -103,7 +102,7 @@ class NotificationPlanTest {
     fun `a push that repeats an alert shows it again without a sound`() {
         val shown = plan(group(disk)).shown
 
-        val plan = plan(group(disk), shown = shown, listed = setOf(disk.fingerprint))
+        val plan = plan(group(disk), shown = shown, scope = RefreshScope.naming(setOf(disk.fingerprint)))
 
         assertEquals(Delivery.SILENT, plan.show.single().delivery)
         assertFalse(plan.show.single().isUpdateOnly)
@@ -136,7 +135,7 @@ class NotificationPlanTest {
     private fun plan(
         vararg groups: AlertGroup,
         shown: ShownAlerts = emptyMap(),
-        listed: Set<Fingerprint>? = null,
+        scope: RefreshScope = RefreshScope.Everything(),
         deliveryOf: (AlertSeverity) -> Delivery = { NotificationRules().deliveryOf(it, NOW.atZone(BERLIN)) },
-    ) = planNotifications(groups = groups.toList(), shown = shown, listed = listed, deliveryOf = deliveryOf)
+    ) = planNotifications(groups = groups.toList(), shown = shown, scope = scope, deliveryOf = deliveryOf)
 }

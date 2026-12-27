@@ -16,6 +16,11 @@ public data class PushMessage(
     /** False if there are more alerts than the message can name. */
     val isComplete: Boolean = true,
 ) {
+    /** An alert that ended is not a part of it, because it can only leave a notification. */
+    internal val scope: RefreshScope
+        get() =
+            if (isComplete) RefreshScope.Alerts(firing.toSet()) else RefreshScope.Everything(isAnnounced = true)
+
     public fun toJson(): String = JSON.encodeToString(this)
 
     public companion object {

@@ -22,6 +22,8 @@ public data class ProfileNotifications(
     val registeredAt: Instant? = null,
     val problem: PushProblem? = null,
     val shown: ShownAlerts = emptyMap(),
+    /** What a refresh could not show yet, because it failed or the user wants to see it later. */
+    val waiting: RefreshScope = RefreshScope.Alerts(emptySet()),
 )
 
 internal fun ProfileNotifications.withoutDevice(): ProfileNotifications =

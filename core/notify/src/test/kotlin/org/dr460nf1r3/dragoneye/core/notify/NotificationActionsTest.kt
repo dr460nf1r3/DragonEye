@@ -35,7 +35,7 @@ class NotificationActionsTest {
             assertTrue(draft.comment.startsWith("ACK!"))
             assertEquals(NOW + Duration.ofMinutes(30), draft.end)
 
-            assertEquals(Outcome.Success(Unit), actions.undo(SAMPLE_PROFILE, result.silence))
+            assertEquals(ActionResult.TakenBack, actions.undo(SAMPLE_PROFILE, result.silence))
             assertEquals(SilenceState.EXPIRED, silences.silences.single().state)
         }
 
@@ -74,7 +74,6 @@ class NotificationActionsTest {
             source.alerts.clear()
             source.alerts += listOf(disk, alert("Web", severity = "warning"))
             assertEquals(ActionResult.OpenApp, run(NotificationAction.ACKNOWLEDGE, "Disk", "Web"))
-            assertEquals(ActionResult.OpenApp, run(NotificationAction.OPEN, "Disk"))
 
             assertEquals(emptyList<SilenceDraft>(), silences.saved)
         }
