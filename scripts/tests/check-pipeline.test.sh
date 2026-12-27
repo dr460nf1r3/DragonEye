@@ -58,6 +58,9 @@ refuses "check-pipeline: refuses a patch that changes more than the triggers" "m
 refuses "check-pipeline: refuses an unknown workflow" "is not a known file" added .github/workflows/new.yml
 refuses "check-pipeline: refuses an unknown workflow with the other extension" "is not a known file" \
 	added .github/workflows/new.yaml
+refuses "check-pipeline: refuses another address in the Gradle init script" "may only name the mirror" \
+	broken .github/actions/gradle-cache/maven-central-mirror.init.gradle.kts \
+	's#maven-central.storage-download.googleapis.com#mirror.example.org#'
 refuses "check-pipeline: refuses an unknown composite action" "is not a known file" added .github/actions/new/action.yml
 refuses "check-pipeline: refuses a local action in another place" "pin each action" \
 	broken "$docs" 's|\./.github/actions/setup-nix|./dev/setup-nix|'

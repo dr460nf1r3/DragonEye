@@ -894,11 +894,13 @@ Renovate runs weekly and groups its updates. It merges a group without a review 
 
 ### 7.6 Pipeline
 
-The pipeline runs on GitHub Actions in the workflow `ci.yml`. The repository is private and has no budget for runners, so the workflow starts only manually until the repository is public. Until then, the commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine are the gate.
+The pipeline runs on GitHub Actions in the workflow `ci.yml`. The repository is public, and the triggers are on. The commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine stay the first gate.
 
-The final triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, and the owner applies this patch with one command. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated. The patch can only change the triggers, so the rules also hold before the owner applies it.
+The triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, which is applied. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated. The patch can only change the triggers, so the rules also hold before the owner applies it.
 
 One workflow runs for all events. A later job does not start if an earlier job fails.
+
+The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
 | Job             | Content                                                                                                                                      | Runs on         |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |

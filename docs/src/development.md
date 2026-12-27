@@ -214,6 +214,13 @@ come from the flake, as on a development machine. Most jobs use the shell
 `nix develop .#ci`, which is the development shell without the emulator, its system
 image and the git hooks.
 
+### Downloads of Gradle
+
+Maven Central answers the address ranges of the GitHub runners with status 429. The action `gradle-cache` thus
+copies an init script to the runner, which replaces `repo.maven.apache.org` with the mirror of Maven Central that
+Google hosts. The repositories of the project do not change. On a cloud machine with the same error, copy
+`.github/actions/gradle-cache/maven-central-mirror.init.gradle.kts` to `~/.gradle/init.d/`.
+
 ### Jobs
 
 | Job               | Content                                                                                        | Runs for        |
