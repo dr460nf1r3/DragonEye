@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye
 
+import android.app.Instrumentation
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.key
@@ -12,8 +13,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.push.NotificationTarget
+import org.dr460nf1r3.dragoneye.push.toIntent
+import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
@@ -49,6 +56,14 @@ internal class RealScreens(
     }
 
     fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+    /** Opens the alerts of the only profile, as a notification of a group with one label does. */
+    fun touchNotification() {
+        val work = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application)
+        val profile = runBlocking { work.profiles().profiles.first() }.single()
+        val link = NotificationTarget(profile.id, mapOf("job" to "node")).toIntent(compose.activity)
+        compose.runOnUiThread { Instrumentation().callActivityOnNewIntent(compose.activity, link) }
+    }
 
     fun show(vararg screens: NavKey) {
         val login: LoginViewModel by compose.activity.viewModels()

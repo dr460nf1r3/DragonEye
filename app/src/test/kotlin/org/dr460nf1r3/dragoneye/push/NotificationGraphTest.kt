@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.push
 
-import android.app.Instrumentation
 import android.app.NotificationManager
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -57,17 +56,8 @@ class NotificationGraphTest {
     @Test
     fun `a touch on a notification opens the alerts of its profile`() {
         app.addProfile()
-        val profile =
-            runBlocking {
-                work
-                    .profiles()
-                    .profiles
-                    .first()
-                    .single()
-            }
-        val link = NotificationTarget(profile.id, mapOf("job" to "node")).toIntent(compose.activity)
 
-        compose.runOnUiThread { Instrumentation().callActivityOnNewIntent(compose.activity, link) }
+        app.touchNotification()
 
         app.waitFor(hasText("No Alertmanager"), "the alerts do not open")
     }
