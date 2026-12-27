@@ -198,7 +198,7 @@ private fun ConsoleButton(
             menu =
                 Menu(
                     state.queries.map { query ->
-                        val label = stringResource(R.string.dashboards_console_query, query.refId, query.expression)
+                        val label = stringResource(R.string.dashboards_name_and_value, query.refId, query.expression)
                         Menu.Entry(label) { onOpen(query) }
                     },
                 ),

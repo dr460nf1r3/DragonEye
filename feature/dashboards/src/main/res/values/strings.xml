@@ -44,7 +44,7 @@
 
     <string name="dashboards_all">All</string>
     <string name="dashboards_none">None</string>
-    <string name="dashboards_variable">%1$s: %2$s</string>
+    <string name="dashboards_name_and_value">%1$s: %2$s</string>
     <string name="dashboards_variable_unsupported">%1$s: not supported</string>
     <string name="dashboards_value">Value</string>
     <string name="dashboards_search_values">Search values</string>
@@ -55,7 +55,6 @@
 
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_console">Open in the query console</string>
-    <string name="dashboards_console_query">%1$s: %2$s</string>
     <string name="dashboards_apply_range">Use for dashboard</string>
     <string name="dashboards_reset_zoom">Reset zoom</string>
 </resources>
