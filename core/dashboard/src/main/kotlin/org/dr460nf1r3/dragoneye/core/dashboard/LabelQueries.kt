@@ -30,6 +30,14 @@ public interface LabelQueries {
         range: TimeRange,
     ): Outcome<List<String>>
 
+    /** The series with samples in the [range] as text, for example `up{job="node"}`. */
+    public suspend fun series(
+        profile: Profile,
+        source: String,
+        match: String,
+        range: TimeRange,
+    ): Outcome<List<String>>
+
     /** The samples of an instant query as text, in the form that `query_result()` of Grafana has. */
     public suspend fun result(
         profile: Profile,
