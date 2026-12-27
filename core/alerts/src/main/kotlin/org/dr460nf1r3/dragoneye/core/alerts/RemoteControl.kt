@@ -14,17 +14,16 @@ public class RemoteControl(
     private val silences: SilenceControl,
     private val guard: ConfirmationGuard? = null,
 ) {
-    /** A silence of more alerts than the [limit] needs a confirmation that the [guard] accepts. */
+    /** A silence of more alerts than the [profile] permits needs a confirmation that the [guard] accepts. */
     public suspend fun submit(
         profile: Profile,
         draft: SilenceDraft,
         isConfirmed: Boolean,
-        limit: Int = CONFIRMATION_LIMIT,
     ): Outcome<Submission> =
         source.alerts(profile).then { alerts ->
             val matched = alerts.count(draft::matches)
             when {
-                matched <= limit -> save(profile, draft)
+                matched <= profile.silenceRules.confirmationLimit -> save(profile, draft)
                 isConfirmed -> saveIfAccepted(profile, draft, matched)
                 else -> Outcome.Success(Submission.NeedsConfirmation(matched))
             }
@@ -44,8 +43,4 @@ public class RemoteControl(
         profile: Profile,
         draft: SilenceDraft,
     ): Outcome<Submission> = silences.save(profile, draft).then { Outcome.Success(Submission.Saved(it)) }
-
-    public companion object {
-        public const val CONFIRMATION_LIMIT: Int = 10
-    }
 }

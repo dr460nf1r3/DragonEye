@@ -39,7 +39,8 @@ channel off, Android hides all of its notifications.
 
 ## Actions
 
-- _Acknowledge_ silences the alerts of the notification for 30 minutes, with a
+- _Acknowledge_ silences the alerts of the notification for 30 minutes, or for the
+  time in the [profile](profiles.md#rules-for-silences), with a
   comment that starts with `ACK!`. See
   [Acknowledge an alert](alerts.md#acknowledge-an-alert).
 - _Silence for 1 hour_ does the same for one hour, with the comment
@@ -121,8 +122,8 @@ does not repeat an action by itself.
   [silences](silences.md).
 - _Not acknowledged: Signed out_: the session has ended. Open the app and sign in.
 - _Nothing is changed. Open the app to confirm it._: the silence would match more
-  than 10 alerts, or the alerts have no label in common. Tap _Open_ and choose the
-  alerts in the app. For an extension, open the list of [silences](silences.md) and
+  than 10 alerts, or than the number in the [profile](profiles.md#rules-for-silences), or
+  the alerts have no label in common. Tap _Open_ and choose the alerts in the app. For an extension, open the list of [silences](silences.md) and
   extend the silence there.
 - _Silence ended_ after _Extend 1 hour_: the silence was over before your touch, so the
   app changed nothing. Create a new silence if you still need it.

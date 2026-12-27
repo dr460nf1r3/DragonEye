@@ -34,6 +34,16 @@ class StoredFormatTest {
     }
 
     @Test
+    fun `reads the stored silence rules`() {
+        val stored = """{"acknowledgementMinutes":45,"confirmationLimit":3}"""
+
+        assertEquals(
+            SilenceRules(acknowledgementMinutes = 45, confirmationLimit = 3),
+            Json.decodeFromString<SilenceRules>(stored),
+        )
+    }
+
+    @Test
     fun `keeps each login method`() {
         val oidc =
             LoginMethod.Oidc(
@@ -54,6 +64,21 @@ class StoredFormatTest {
         stored.forEach { (text, method) ->
             assertEquals(method, Json.decodeFromString<LoginMethod>(text))
             assertEquals(text, Json.encodeToString<LoginMethod>(method))
+        }
+    }
+
+    @Test
+    fun `keeps the appearance`() {
+        val stored =
+            mapOf(
+                """{"colors":"brand","mode":"dark"}""" to Appearance(ThemeColors.BRAND, ThemeMode.DARK),
+                """{"mode":"light"}""" to Appearance(mode = ThemeMode.LIGHT),
+                "{}" to Appearance(ThemeColors.WALLPAPER, ThemeMode.SYSTEM),
+            )
+
+        stored.forEach { (text, appearance) ->
+            assertEquals(appearance, Json.decodeFromString<Appearance>(text))
+            assertEquals(text, Json.encodeToString(appearance))
         }
     }
 

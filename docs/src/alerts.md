@@ -16,13 +16,14 @@ and `info` have their own tile, and all other values are in _Other_.
 
 ![The alert list with a tile for each severity and the alerts in groups by their name](images/alerts/list.png)
 
-The top bar also has a button for the [silences](silences.md) and, if the profile
-has a relay, one for the [history](alert-history.md) of all alerts. The menu at the
+The top bar also has a button for the [silences](silences.md) and one for the
+[history](alert-history.md) of all alerts, which needs a relay. The menu at the
 end of the top bar opens the [stack health](stack-health.md), which has the state of
 Alertmanager, and the settings.
 
 The list loads again every 30 seconds while it is on the screen. To load it at
-once, pull it down. If a refresh fails, the old alerts stay and a message above
+once, pull it down. The phone vibrates shortly when the pull starts the refresh, and
+when an alert on the screen starts, ends or is silenced. If a refresh fails, the old alerts stay and a message above
 them says how old they are.
 
 ### Grouping and filters
@@ -52,7 +53,8 @@ navigation keeps its own filters.
 ## Acknowledge an alert
 
 To acknowledge an alert tells the other operators that you are looking at it, and
-stops its notifications for 30 minutes. There are three ways:
+stops its notifications for 30 minutes. The [profile](profiles.md#rules-for-silences)
+can have another time. There are three ways:
 
 - In the list, swipe the alert to the right.
 - In the heading of a group, tap the check mark. This acknowledges all alerts
@@ -72,7 +74,7 @@ Alertmanager has no function to acknowledge an alert. The app creates a silence
 that has your name in Grafana as the creator and a comment that starts with
 `ACK!`. karma uses the same mark, so both show the acknowledgements of each other.
 
-If the alert still fires after 30 minutes, it is active again and Alertmanager
+If the alert still fires after this time, it is active again and Alertmanager
 sends its notifications. If you run
 [kthxbye](https://github.com/prymitive/kthxbye), it extends each silence with
 `ACK!` while its alerts fire, so the acknowledgement stays until the alert ends.
@@ -108,7 +110,7 @@ would match every alert. Silence the alerts one by one, or group them by another
 label.
 
 If a silence or an acknowledgement matches more than 10 alerts, the app asks before it
-creates it. If the [app lock](profiles.md#app-lock) is on, you must also unlock with
+creates it. The number is in the [profile](profiles.md#rules-for-silences). If the [app lock](profiles.md#app-lock) is on, you must also unlock with
 your fingerprint, your face or the screen lock of the phone. If you close the prompt or
 the unlock fails, nothing is saved, and the app asks again and says why.
 
@@ -135,7 +137,8 @@ same end.
 ![An open alert that is acknowledged, with its silence, its labels and its receiver](images/alerts/alert.png)
 
 If the profile has a relay, the page shows up to five earlier occurrences from the
-last 30 days. _Show the history_ opens all of them. _End not recorded_ means that the relay got no message about the end,
+last 30 days. _Show the history_ opens all of them. Without a relay it opens a page
+that says what is missing. _End not recorded_ means that the relay got no message about the end,
 for example because the alert was silenced at that time.
 
 ## If an action fails

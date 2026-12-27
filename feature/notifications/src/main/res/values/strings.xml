@@ -49,9 +49,9 @@
     <string name="notifications_automatic">Automatic</string>
     <string name="notifications_automatic_hint">Firebase if the relay and this phone have it, and otherwise UnifiedPush</string>
     <string name="notifications_automatic_only">This version of the app only has UnifiedPush</string>
-    <string name="notifications_fcm">Firebase Cloud Messaging</string>
+    <string name="notifications_fcm" translatable="false">Firebase Cloud Messaging</string>
     <string name="notifications_fcm_hint">Google sees the time and a hash of each alert, not its content</string>
-    <string name="notifications_unifiedpush">UnifiedPush</string>
+    <string name="notifications_unifiedpush" translatable="false">UnifiedPush</string>
     <string name="notifications_unifiedpush_hint">Through a distributor on this phone, for example ntfy</string>
     <string name="notifications_choice_off">Off</string>
     <string name="notifications_delivery">Check for alerts</string>

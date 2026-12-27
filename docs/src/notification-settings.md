@@ -120,7 +120,7 @@ which you can extend the silence or end it. See
 
 _Time before the end_ is 5, 15 or 30 minutes, or 1 hour. A silence that is not longer than
 this time gives no notification. With 1 hour, this also applies to an acknowledgement,
-which is 30 minutes long.
+which is 30 minutes long by default.
 
 By default you only get the notification for the silences whose creator is your name in
 Grafana. With _Silences of other people_ you get it for each silence in Alertmanager, also

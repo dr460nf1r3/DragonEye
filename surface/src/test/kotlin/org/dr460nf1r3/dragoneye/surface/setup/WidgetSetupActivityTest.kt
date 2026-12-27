@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import org.dr460nf1r3.dragoneye.core.model.Appearance
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.surface.OFFICE
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.surface.widget.AlertWidgetReceiver
 import org.dr460nf1r3.dragoneye.surface.widget.WIDGET
 import org.dr460nf1r3.dragoneye.surface.widget.addWidget
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +57,20 @@ class WidgetSetupActivityTest {
         application.graph.gate().isOpen = true
 
         compose.onNodeWithText("Office").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the screen has the colours of the settings`() {
+        addWidget(AlertWidgetReceiver::class)
+        open()
+        compose.onNodeWithText("Office").assertIsDisplayed()
+        val wallpaper = application.graph.gate().primary
+
+        val settings = application.graph.appearance()
+        settings.appearance.value = Appearance(colors = ThemeColors.BRAND)
+        compose.waitForIdle()
+
+        assertNotEquals(wallpaper, application.graph.gate().primary)
     }
 
     @Test

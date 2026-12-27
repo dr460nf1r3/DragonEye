@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.surface.HOME
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.readBefore
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.junit.Before
@@ -67,6 +68,14 @@ class AlertWidgetScreenshotTest {
 
     @Test
     fun unreachable() = picture("Alerts_unreachable", readBefore(FIRING).copy(problem = ReadProblem.UNREACHABLE), LARGE)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = picture("Alerts_german", readBefore(FIRING).copy(problem = ReadProblem.UNREACHABLE), LARGE)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun germanRow() = picture("Alerts_german_row", readBefore(FIRING), ROW)
 
     @Test
     fun nothing() = picture("Alerts_nothing", Reading(last = null, problem = ReadProblem.SIGNED_OUT))

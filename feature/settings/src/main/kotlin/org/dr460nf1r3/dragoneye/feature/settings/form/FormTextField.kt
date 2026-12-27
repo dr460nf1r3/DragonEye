@@ -16,6 +16,7 @@ internal val ADDRESS =
     KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
 internal val IDENTIFIER =
     KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next)
+internal val NUMBER = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
 
 @Composable
 internal fun FormTextField(
@@ -50,4 +51,7 @@ internal val FormProblem.message: Int
             FormProblem.NO_NAME -> R.string.settings_problem_no_name
             FormProblem.SAME_NAME -> R.string.settings_problem_same_name
             FormProblem.SAME_SERVER -> R.string.settings_problem_same_server
+            FormProblem.NOT_MINUTES -> R.string.settings_problem_minutes
+            FormProblem.NOT_A_LIMIT -> R.string.settings_problem_limit
+            FormProblem.LOCKED -> R.string.settings_problem_locked
         }

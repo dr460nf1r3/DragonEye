@@ -303,6 +303,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/query/src/main/res/drawable/query_log_table.xml`
 - `feature/settings/src/main/res/drawable/settings_edit.xml`
 - `feature/settings/src/main/res/drawable/settings_hide.xml`
+- `feature/settings/src/main/res/drawable/settings_language.xml`
 - `feature/settings/src/main/res/drawable/settings_show.xml`
 - `surface/src/main/res/drawable/surface_old.xml`
 - `surface/src/main/res/drawable/surface_shortcut_alerts.xml`

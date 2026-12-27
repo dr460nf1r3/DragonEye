@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
@@ -25,17 +27,21 @@ internal class WidgetSetupActivity : ComponentActivity() {
             return
         }
         setResult(RESULT_CANCELED, resultOf(request))
+        val settings = setup.appearance()
         setContent {
-            DragonEyeTheme(isMotionRemoved = rememberIsMotionRemoved()) {
-                setup.gate().Guard {
-                    val viewModel = viewModel { setup.viewModel() }
-                    SideEffect(viewModel) { viewModel.start(request) }
-                    WidgetSetupRoute(
-                        viewModel = viewModel,
-                        onDone = { close(request) },
-                        onCancel = ::finish,
-                        onOpenApp = { startActivity(surfaces.surfaceLinks().open(null)) },
-                    )
+            val appearance by settings.appearance.collectAsStateWithLifecycle(initialValue = null)
+            appearance?.let { chosen ->
+                DragonEyeTheme(isMotionRemoved = rememberIsMotionRemoved(), colors = chosen.colors) {
+                    setup.gate().Guard {
+                        val viewModel = viewModel { setup.viewModel() }
+                        SideEffect(viewModel) { viewModel.start(request) }
+                        WidgetSetupRoute(
+                            viewModel = viewModel,
+                            onDone = { close(request) },
+                            onCancel = ::finish,
+                            onOpenApp = { startActivity(surfaces.surfaceLinks().open(null)) },
+                        )
+                    }
                 }
             }
         }

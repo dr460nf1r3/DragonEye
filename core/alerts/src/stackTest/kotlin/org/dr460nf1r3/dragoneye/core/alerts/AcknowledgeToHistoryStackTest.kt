@@ -44,7 +44,7 @@ class AcknowledgeToHistoryStackTest {
 
             stackAlert.fire()
             val firing = alertIn(AlertState.ACTIVE)
-            val draft = checkNotNull(SilenceDrafts(clock).acknowledge(listOf(firing), creator = user))
+            val draft = checkNotNull(SilenceDrafts(clock).acknowledge(listOf(firing), user, profile.silenceRules))
             RemoteControl(source, silences).submit(profile, draft, isConfirmed = false).expectSuccess()
 
             val silence = silenceOf(alertIn(AlertState.SILENCED))
