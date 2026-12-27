@@ -35,7 +35,7 @@ import org.dr460nf1r3.dragoneye.feature.query.listing.FilterBar
 import org.dr460nf1r3.dragoneye.feature.query.listing.GroupTitle
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingColumn
 import org.dr460nf1r3.dragoneye.feature.query.listing.NoMatch
-import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
+import org.dr460nf1r3.dragoneye.feature.query.listing.markedRowColors
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
 import java.time.temporal.ChronoUnit
 
@@ -192,7 +192,7 @@ private fun RuleRow(
         selected = isChosen,
         onClick = onChoose,
         shapes = shapes,
-        colors = rowColors(rule.mark),
+        colors = markedRowColors(rule.mark),
         leadingContent = { StatusMark(rule.mark, contentDescription = null) },
         supportingContent = {
             Column {

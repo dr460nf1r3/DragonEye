@@ -60,7 +60,10 @@ private fun Message(
     explanation: String,
     maxLines: Int,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
         Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
         Text(
             text = explanation,

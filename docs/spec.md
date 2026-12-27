@@ -220,6 +220,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
+- `core:ui` has the behaviour that all screens share. `ProfileFeed` loads the content of the active profile again and keeps the last content while it loads or if this fails. `TimeText` writes each time and age, and `deviceZone()` gives a time zone that follows the setting of the phone.
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
@@ -454,7 +455,7 @@ All values are on a grid of 4 dp. `core:ui` defines them next to the shapes and 
 | `iconGap`      | 8 dp                    | Between an icon and its text                                                                        |
 | `lineGap`      | 4 dp                    | Between two lines of text that belong together                                                      |
 
-A window is wide from 600 dp, which is the medium window size class. Sections are three times as far from each other as the elements in them, so the groups are visible without lines.
+A window is wide from 600 dp, which is the medium window size class. `WindowWidth` has this width, and the 840 dp from which a list has its detail next to it. Sections are three times as far from each other as the elements in them, so the groups are visible without lines.
 
 - The visible gap decides, not the gap between the touch targets. Material reserves 48 dp of space for a chip of 32 dp, and this makes the gap between two rows three times as large as the gap in a row. `ChipRow` removes this space, and Compose still extends the touch area of a small element to 48 dp. Two rows are 40 dp apart, so the areas of two rows meet between the chips. A touch on a chip always reaches this chip.
 - Connected buttons are at least 48 dp high and 48 dp wide, because Material adds space around a narrower one. The gap between them is the 2 dp of Material, in both directions. The segments of a list have the same gap, and both values come from Material and not from a role.
@@ -466,7 +467,7 @@ A window is wide from 600 dp, which is the medium window size class. Sections ar
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `SpreadRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 

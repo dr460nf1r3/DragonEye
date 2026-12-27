@@ -29,7 +29,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
+import org.dr460nf1r3.dragoneye.feature.query.listing.markedRowColors
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
 import java.time.temporal.ChronoUnit
 
@@ -55,7 +55,7 @@ internal fun TargetRow(
     SegmentedListItem(
         onClick = onToggle,
         shapes = shapes,
-        colors = rowColors(target.health.mark),
+        colors = markedRowColors(target.health.mark),
         leadingContent = {
             StatusMark(target.health.mark, contentDescription = stringResource(target.health.label))
         },

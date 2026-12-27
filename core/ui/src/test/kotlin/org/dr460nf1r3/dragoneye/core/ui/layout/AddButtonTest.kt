@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,7 +34,7 @@ class AddButtonTest {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
                 Scaffold(floatingActionButton = { AddButton("New silence", onClick = {}) }) { insets ->
-                    ScreenList(insets) {}
+                    Box(Modifier.padding(insets))
                 }
             }
         }

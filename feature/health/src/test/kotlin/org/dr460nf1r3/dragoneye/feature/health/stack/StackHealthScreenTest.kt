@@ -58,9 +58,9 @@ class StackHealthScreenTest {
     @Test
     fun `the targets and the rules with a problem open their screens`() {
         show(PROBLEMS)
-        see("2 of 12 down")
+        see("2 of 12 down", "Show targets")
         compose.onNodeWithText("Show targets").performClick()
-        see("1 of 40 fail")
+        see("1 of 40 fail", "Show rules")
         compose.onNodeWithText("Show rules").performClick()
 
         assertEquals(listOf("targets", "rules"), opened)

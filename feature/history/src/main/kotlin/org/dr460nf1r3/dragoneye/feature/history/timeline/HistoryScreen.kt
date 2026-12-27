@@ -15,18 +15,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.feature.history.R
 import org.dr460nf1r3.dragoneye.feature.history.detail.EntryDetail
 import java.time.ZoneId
 import java.time.ZoneOffset
-
-private val TWO_PANES = 840.dp
 
 /** With [isOneAlert] the screen has the history of a single alert, so it needs no label filter. */
 @Composable
@@ -113,7 +111,7 @@ private fun HistoryPanes(
         }
     }
     BoxWithConstraints {
-        val isWide = maxWidth >= TWO_PANES
+        val isWide = maxWidth >= WindowWidth.Expanded
         val pane = detail.takeIf { isWide && state.entries.isNotEmpty() }
         ListWithDetail(insets = insets, detail = pane) { listInsets ->
             HistoryList(

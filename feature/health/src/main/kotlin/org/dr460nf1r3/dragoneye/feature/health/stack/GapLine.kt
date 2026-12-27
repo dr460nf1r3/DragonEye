@@ -11,10 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.health.Reading
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.feature.health.R
-import org.dr460nf1r3.dragoneye.feature.health.report.Fact
 import org.dr460nf1r3.dragoneye.feature.health.report.Service
 import org.dr460nf1r3.dragoneye.feature.health.report.ServiceReport.Gap
 
@@ -32,9 +32,10 @@ internal fun GapLine(
 
         is Reading.Failed -> {
             val message = reading.error.message()
-            MarkedLine(
-                fact = Fact(label = gap.titled(message.title), value = message.explanation),
+            NoticeCard(
                 severity = reading.error.severity,
+                title = gap.titled(message.title),
+                explanation = message.explanation,
                 modifier = modifier,
             )
         }

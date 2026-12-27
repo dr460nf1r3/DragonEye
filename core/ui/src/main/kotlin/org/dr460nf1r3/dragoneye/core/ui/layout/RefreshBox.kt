@@ -52,36 +52,10 @@ public fun RefreshList(
     content: LazyListScope.() -> Unit,
 ) {
     RefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, insets = insets, modifier = modifier) {
-        ItemColumn(insets = insets, buttonHeight = buttonHeight, content = content)
+        LazyColumn(
+            contentPadding = screenPadding(insets, buttonHeight),
+            modifier = Modifier.readableWidth().fillMaxSize(),
+            content = content,
+        )
     }
-}
-
-/** The same list for content that needs no refresh. */
-@Composable
-public fun ScreenList(
-    insets: PaddingValues,
-    modifier: Modifier = Modifier,
-    buttonHeight: Dp = 0.dp,
-    content: LazyListScope.() -> Unit,
-) {
-    ItemColumn(
-        insets = insets,
-        buttonHeight = buttonHeight,
-        modifier = modifier.padding(top = insets.calculateTopPadding()),
-        content = content,
-    )
-}
-
-@Composable
-private fun ItemColumn(
-    insets: PaddingValues,
-    buttonHeight: Dp,
-    modifier: Modifier = Modifier,
-    content: LazyListScope.() -> Unit,
-) {
-    LazyColumn(
-        contentPadding = screenPadding(insets, buttonHeight),
-        modifier = modifier.readableWidth().fillMaxSize(),
-        content = content,
-    )
 }

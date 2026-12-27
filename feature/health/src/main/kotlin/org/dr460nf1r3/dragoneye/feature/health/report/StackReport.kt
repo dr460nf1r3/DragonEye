@@ -31,27 +31,35 @@ internal data class StackReport(
     val solvable: List<StackError> = SOLVABLE.filter { error -> services.any { error in it.errors } }
 }
 
+/** The parts of a service in the order of the screen. The reading of the [main] part says if the service runs. */
+private class Parts(
+    main: Pair<Part, Reading<*>>,
+    vararg others: Pair<Part, Reading<*>>,
+) {
+    val status: Reading<*> = main.second
+    val all: List<Pair<Part, Reading<*>>> = listOf(main, *others)
+}
+
 internal fun StackHealth.report(): StackReport {
     val problems = problems()
     val services =
         Service.entries.mapNotNull { service ->
             val parts = partsOf(service)
-            val isConfigured = parts.values.first() != Reading.NotConfigured
+            val isConfigured = parts.status != Reading.NotConfigured
             if (isConfigured) reportOf(service, parts, problems.filter { it.service == service }) else null
         }
     val worstFirst = compareByDescending<ServiceReport> { it.problems.isNotEmpty() }.thenByDescending { it.urgency }
     return StackReport(services.sortedWith(worstFirst), problems)
 }
 
-// The first part says if the service runs.
-private fun StackHealth.partsOf(service: Service): Map<Part, Reading<*>> =
+private fun StackHealth.partsOf(service: Service): Parts =
     when (service) {
         Service.GRAFANA -> {
-            mapOf(Part.STATUS to grafana)
+            Parts(Part.STATUS to grafana)
         }
 
         Service.PROMETHEUS -> {
-            mapOf(
+            Parts(
                 Part.VERSION to prometheus.version,
                 Part.RUNTIME to prometheus.runtime,
                 Part.STORAGE to prometheus.storage,
@@ -61,7 +69,7 @@ private fun StackHealth.partsOf(service: Service): Map<Part, Reading<*>> =
         }
 
         Service.ALERTMANAGER -> {
-            mapOf(
+            Parts(
                 Part.STATUS to alertmanager.status,
                 Part.CONFIGURATION to alertmanager.metrics.configuration,
                 Part.NOTIFICATIONS to alertmanager.metrics.failures,
@@ -69,28 +77,27 @@ private fun StackHealth.partsOf(service: Service): Map<Part, Reading<*>> =
         }
 
         Service.RELAY -> {
-            mapOf(Part.STATUS to relay)
+            Parts(Part.STATUS to relay)
         }
     }
 
 private fun reportOf(
     service: Service,
-    parts: Map<Part, Reading<*>>,
+    parts: Parts,
     problems: List<HealthProblem>,
 ): ServiceReport {
     val gaps = gapsIn(parts)
-    val status = parts.values.first()
-    val found = if (status is Reading.Failed) problems - service.failure else problems
+    val found = if (parts.status is Reading.Failed) problems - service.failure else problems
     val marks = found.map { it.severity } + gaps.mapNotNull { gap -> gap.error?.severity }
-    val calm = if (status is Reading.Known) Severity.OK else Severity.NEUTRAL
+    val calm = if (parts.status is Reading.Known) Severity.OK else Severity.NEUTRAL
     return ServiceReport(service = service, severity = marks.maxOrNull() ?: calm, problems = problems, gaps = gaps)
 }
 
-private fun gapsIn(parts: Map<Part, Reading<*>>): List<Gap> =
-    parts.entries
+private fun gapsIn(parts: Parts): List<Gap> =
+    parts.all
         .mapNotNull { (part, reading) -> reading.missing()?.let { it to part } }
         .groupBy({ (reading, _) -> reading }, { (_, part) -> part })
-        .map { (reading, missing) -> Gap(reading, missing.takeIf { it.size < parts.size }.orEmpty()) }
+        .map { (reading, missing) -> Gap(reading, missing.takeIf { it.size < parts.all.size }.orEmpty()) }
 
 private fun Reading<*>.missing(): Reading<Nothing>? =
     when (this) {
