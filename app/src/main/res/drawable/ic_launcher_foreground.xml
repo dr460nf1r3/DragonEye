@@ -5,7 +5,24 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#F2B84B"
-        android:fillType="evenOdd"
-        android:pathData="M26,54C34,42 44,36 54,36C64,36 74,42 82,54C74,66 64,72 54,72C44,72 34,66 26,54ZM54,40C49,48 49,60 54,68C59,60 59,48 54,40Z" />
+        android:pathData="M21 54 Q54 24 87 54 Q54 84 21 54 Z"
+        android:fillColor="#FFB300" />
+    <path
+        android:pathData="M69.97 52.95 L69.86 51.91 L69.69 50.88 L69.45 49.86 L69.15 48.86 L68.78 47.88 L68.35 46.92 L67.86 46.00 L67.30 45.11 L66.69 44.26 L66.03 43.45 L65.31 42.69 L64.55 41.97 L63.74 41.31 L62.89 40.70 L62.00 40.14 L61.22 39.73 L60.60 39.60 L58.95 39.34 L57.30 39.15 L55.65 39.04 L54.00 39.00 L52.35 39.04 L50.70 39.15 L49.05 39.34 L47.40 39.60 L46.78 39.73 L46.00 40.14 L45.11 40.70 L44.26 41.31 L43.45 41.97 L42.69 42.69 L41.97 43.45 L41.31 44.26 L40.70 45.11 L40.14 46.00 L39.65 46.92 L39.22 47.88 L38.85 48.86 L38.55 49.86 L38.31 50.88 L38.14 51.91 L38.03 52.95 L38.00 54.00 L38.03 55.05 L38.14 56.09 L38.31 57.12 L38.55 58.14 L38.85 59.14 L39.22 60.12 L39.65 61.08 L40.14 62.00 L40.70 62.89 L41.31 63.74 L41.97 64.55 L42.69 65.31 L43.45 66.03 L44.26 66.69 L45.11 67.30 L46.00 67.86 L46.78 68.27 L47.40 68.40 L49.05 68.66 L50.70 68.85 L52.35 68.96 L54.00 69.00 L55.65 68.96 L57.30 68.85 L58.95 68.66 L60.60 68.40 L61.22 68.27 L62.00 67.86 L62.89 67.30 L63.74 66.69 L64.55 66.03 L65.31 65.31 L66.03 64.55 L66.69 63.74 L67.30 62.89 L67.86 62.00 L68.35 61.08 L68.78 60.12 L69.15 59.14 L69.45 58.14 L69.69 57.12 L69.86 56.09 L69.97 55.05 L70.00 54.00 Z"
+        android:fillColor="#F4511E" />
+    <path
+        android:pathData="M54 37 Q63 54 54 71 Q45 54 54 37 Z"
+        android:fillColor="#2A1608" />
+    <path
+        android:pathData="M30 54 L41 54 L44.5 48 L48 57.5 L51 54"
+        android:strokeColor="#2A1608"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M57 54 L78 54"
+        android:strokeColor="#2A1608"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>
