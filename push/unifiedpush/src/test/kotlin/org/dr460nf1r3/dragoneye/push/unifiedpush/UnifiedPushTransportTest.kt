@@ -18,8 +18,9 @@ class UnifiedPushTransportTest {
     private val offer = PushOffer(VAPID_KEY)
 
     @Test
-    fun `it is available as soon as the user has a distributor`() =
+    fun `it is available as soon as the user chose a distributor`() =
         runTest {
+            connector.installed -= SUNUP
             assertFalse(transport.isAvailable(offer))
             distributors.choose(NTFY)
 

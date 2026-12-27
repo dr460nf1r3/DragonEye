@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** How the phone tells about an alert, from the least to the most. */
 @Serializable
 public enum class Delivery {
-    /** The alert stays new, so the app can show it after the quiet hours. */
+    /** The alert waits, so the next refresh with another rule shows it, for example after the quiet hours. */
     NONE,
     SILENT,
     SOUND,

@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.notify.pollingPeriod
 import java.time.Instant
 
 /** How the alerts of a profile reach the phone at the moment. */
-sealed interface PushStatus {
+internal sealed interface PushStatus {
     data object Off : PushStatus
 
     data object NoAlertmanager : PushStatus

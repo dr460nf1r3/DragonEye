@@ -11,11 +11,9 @@ internal class UnifiedPushDistributors
     ) : PushDistributors {
         override suspend fun installed(): List<PushDistributor> = connector.installed()
 
-        /** Saves the only distributor, so it stays the current one after the user installs another one. */
         override suspend fun current(): PushDistributor? {
-            val installed = connector.installed()
             val saved = connector.saved()
-            return installed.find { it.packageName == saved } ?: installed.singleOrNull()?.also { choose(it) }
+            return connector.installed().find { it.packageName == saved }
         }
 
         override suspend fun choose(distributor: PushDistributor) {

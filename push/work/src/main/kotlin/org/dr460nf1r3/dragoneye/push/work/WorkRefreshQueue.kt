@@ -8,14 +8,14 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.await
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.notify.PushMessage
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import java.time.Duration
 import javax.inject.Inject
 
 /**
- * Each profile has its own queue, and a message waits for the one before it. The work gives up after some attempts,
- * because Alertmanager repeats an alert that still fires.
+ * Each profile has its own queue, and a refresh waits for the one before it. The work gives up after some attempts,
+ * because `AlertNotifier` keeps the alerts of a failed refresh for the next one.
  */
 internal class WorkRefreshQueue
     @Inject
@@ -25,10 +25,10 @@ internal class WorkRefreshQueue
         /** Waits until the work is stored, because Android can end the process when the push service returns. */
         override suspend fun refresh(
             profile: ProfileId,
-            message: PushMessage?,
+            scope: RefreshScope,
         ) {
             val name = "refresh-${profile.value}"
-            val request = requestOf(profile, message)
+            val request = requestOf(profile, scope)
             workManager.enqueueUniqueWork(name, ExistingWorkPolicy.APPEND_OR_REPLACE, request).await()
         }
 
@@ -38,10 +38,10 @@ internal class WorkRefreshQueue
 
             fun requestOf(
                 profile: ProfileId,
-                message: PushMessage?,
+                scope: RefreshScope,
             ): OneTimeWorkRequest =
                 OneTimeWorkRequestBuilder<RefreshWorker>()
-                    .setInputData(RefreshWorker.inputOf(profile, ATTEMPTS, message))
+                    .setInputData(RefreshWorker.inputOf(profile, ATTEMPTS, scope))
                     .setConstraints(NEEDS_NETWORK)
                     .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_WAIT)

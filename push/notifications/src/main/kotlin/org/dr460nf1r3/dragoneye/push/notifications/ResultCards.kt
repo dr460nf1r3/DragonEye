@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.push.notifications
 import android.app.Notification
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
@@ -64,9 +65,12 @@ internal class ResultCards
         }
 
         /** The app cannot open itself from the background, so the user must do it. */
-        fun needsApp(shown: Notification): Notification =
+        fun onlyOpen(
+            shown: Notification,
+            @StringRes text: Int,
+        ): Notification =
             shown
-                .withText(context.getString(R.string.notifications_confirm))
+                .withText(context.getString(text))
                 .clearActions()
                 .addAction(0, context.getString(R.string.notifications_open), shown.contentIntent)
                 .build()
@@ -98,7 +102,7 @@ internal class ResultCards
         }
 
         private suspend fun NotificationCompat.Builder.withUndo(touch: ActionTouch): NotificationCompat.Builder =
-            clearActions().addAction(intents.button(touch, permission.needsUnlock(touch.action)))
+            clearActions().addAction(intents.button(touch, permission.needsUnlock()))
 
         private fun Notification.withText(text: String): NotificationCompat.Builder {
             val content = original.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT)

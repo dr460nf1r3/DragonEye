@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -20,6 +21,7 @@ internal interface FcmModule {
 
     companion object {
         @Provides
+        @Singleton
         fun threads(): FcmThreads = FcmThreads()
     }
 }

@@ -26,44 +26,59 @@ public class AlertNotifier(
 ) {
     private val turn = Mutex()
 
-    /** Without a [message], each alert that the user did not see is new. */
+    /**
+     * Also shows what an earlier refresh could not show. A failure to save the state after that is not a failure of the
+     * refresh, because another attempt would make the same sounds again.
+     */
     public suspend fun refresh(
         profile: Profile,
-        message: PushMessage? = null,
+        scope: RefreshScope = RefreshScope.Everything(),
     ): Outcome<Unit> =
         turn.withLock {
-            if (display.canShow()) showAlerts(profile, message) else DONE
+            if (display.canShow()) showAlerts(profile, scope) else keep(profile, scope)
         }
 
     private suspend fun showAlerts(
         profile: Profile,
-        message: PushMessage?,
+        scope: RefreshScope,
     ): Outcome<Unit> {
         val state = store.state(profile.id).first()
         return when (val groups = source.groups(profile)) {
             is Outcome.Success -> {
-                val plan = planOf(groups.value.filter { it.isFor(state.receivers) }, state, message)
+                val plan = planOf(groups.value.filter { it.isFor(state.receivers) }, state, state.waiting + scope)
                 display.show(profile, plan)
-                store.updateState(profile.id) { it.copy(shown = plan.shown) }
-                DONE
+                store.updateState(profile.id) {
+                    it.copy(shown = plan.shown, waiting = RefreshScope.Alerts(plan.waiting))
+                }
+                Outcome.Success(Unit)
             }
 
             is Outcome.Failure -> {
-                if (message != null && message.hasNews(state)) report(profile, groups.error)
+                keep(profile, scope)
+                if (scope.hasNews(state)) report(profile, groups.error)
                 groups
             }
         }
     }
 
+    // No other message names these alerts again until Alertmanager repeats them.
+    private suspend fun keep(
+        profile: Profile,
+        scope: RefreshScope,
+    ): Outcome<Unit> =
+        store.updateState(profile.id) { state ->
+            val all = state.waiting + scope
+            state.copy(waiting = if (all is RefreshScope.Alerts) RefreshScope.naming(all.fingerprints) else all)
+        }
+
     private suspend fun planOf(
         groups: List<AlertGroup>,
         state: ProfileNotifications,
-        message: PushMessage?,
+        scope: RefreshScope,
     ): NotificationPlan {
-        val listed = message?.takeIf(PushMessage::isComplete)?.run { (firing + resolved).toSet() }
         val rules = store.rules.first()
         val now = clock.instant().atZone(zone())
-        return planNotifications(groups, state.shown, listed) { rules.deliveryOf(it, now) }
+        return planNotifications(groups, state.shown, scope) { rules.deliveryOf(it, now) }
     }
 
     private suspend fun report(
@@ -74,10 +89,17 @@ public class AlertNotifier(
         if (delivery != Delivery.NONE) display.showUnreadable(profile, error, delivery)
     }
 
-    private fun PushMessage.hasNews(state: ProfileNotifications): Boolean {
-        val known: Set<Fingerprint> = state.shown.values.flatMapTo(mutableSetOf()) { it.keys }
-        return !isComplete || firing.any { it !in known }
-    }
+    private fun RefreshScope.hasNews(state: ProfileNotifications): Boolean =
+        when (this) {
+            is RefreshScope.Everything -> {
+                isAnnounced
+            }
+
+            is RefreshScope.Alerts -> {
+                val known: Set<Fingerprint> = state.shown.values.flatMapTo(mutableSetOf()) { it.keys }
+                fingerprints.any { it !in known }
+            }
+        }
 
     private fun AlertGroup.isFor(receivers: Set<String>) =
         receivers.isEmpty() || receiver == null || receiver in receivers
@@ -85,6 +107,5 @@ public class AlertNotifier(
     private companion object {
         /** Nobody knows the severity of an alert that the app cannot read, so it has the rule of the worst one. */
         val UNKNOWN_SEVERITY = AlertSeverity.CRITICAL
-        val DONE = Outcome.Success(Unit)
     }
 }

@@ -45,7 +45,7 @@ internal class DeviceFiles(
         EncryptedSnapshotStore(directory = File(sealed, "snapshots"), key = key, logger = logger, disk = disk)
     private val queries = FileQueryLogStore(settings.queries(), logger)
     val queryLogs: QueryLogStore = queries
-    private val states = FileNotificationStore(settings.notifications())
+    private val states = FileNotificationStore(settings.notifications(), logger)
     val notifications: NotificationStore = states
     val profiles: ProfileStore =
         CascadingProfileStore(FileProfileStore(settings.profiles(), snapshots), queries::delete, states::delete)

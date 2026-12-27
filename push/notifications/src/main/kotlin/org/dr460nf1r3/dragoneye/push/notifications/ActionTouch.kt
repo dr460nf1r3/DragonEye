@@ -14,9 +14,9 @@ internal data class ActionTouch(
 ) {
     val text: ActionText
         get() =
-            when {
-                undo != null -> ActionText.UNDO
-                action == NotificationAction.ACKNOWLEDGE -> ActionText.ACKNOWLEDGE
-                else -> ActionText.SILENCE
+            when (action.takeIf { undo == null }) {
+                null -> ActionText.UNDO
+                NotificationAction.ACKNOWLEDGE -> ActionText.ACKNOWLEDGE
+                NotificationAction.SILENCE_ONE_HOUR -> ActionText.SILENCE
             }
 }

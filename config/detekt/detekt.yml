@@ -52,9 +52,10 @@ dragoneye:
 
 naming:
   FunctionNaming:
+    excludes: ["**/test/**", "**/testing/fakes/contract/**"] # The name of a test is a sentence, also in a contract.
     ignoreAnnotated: ["Composable"] # Compose names a function that emits UI like a type.
   FunctionNameMaxLength:
-    excludes: ["**/test/**"] # The name of a test is a sentence.
+    excludes: ["**/test/**", "**/testing/fakes/contract/**"] # See FunctionNaming.
 
 potential-bugs:
   LateinitUsage:
@@ -85,6 +86,7 @@ style:
       - reason: "Make the function suspend."
         value: "kotlinx.coroutines.runBlocking"
   MagicNumber:
+    excludes: ["**/*.kts", "**/test/**", "**/testing/fakes/contract/**"] # The number is the sample of a test or a build setting.
     ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
   UnusedPrivateFunction:
     ignoreAnnotated: ["PreviewLightDark"] # The IDE calls a preview.

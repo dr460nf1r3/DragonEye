@@ -111,12 +111,9 @@ class NotificationRulesTest {
     fun `a write from the lock screen needs the setting and no app lock`() {
         val open = NotificationRules(areLockScreenActionsEnabled = true)
 
-        val writes = listOf(NotificationAction.ACKNOWLEDGE, NotificationAction.SILENCE_ONE_HOUR)
-        writes.forEach { action ->
-            assertTrue(NotificationRules().needsUnlock(action, isAppLockEnabled = false))
-            assertTrue(open.needsUnlock(action, isAppLockEnabled = true))
-            assertFalse(open.needsUnlock(action, isAppLockEnabled = false))
-        }
+        assertTrue(NotificationRules().needsUnlock(isAppLockEnabled = false))
+        assertTrue(open.needsUnlock(isAppLockEnabled = true))
+        assertFalse(open.needsUnlock(isAppLockEnabled = false))
     }
 
     @Test

@@ -57,7 +57,7 @@ private fun PushSections(
         )
     }
     val (installed, current) = settings.distributors
-    if (settings.choice in listOf(PushChoice.AUTOMATIC, PushChoice.UNIFIED_PUSH) && installed.size > 1) {
+    if (settings.choice in listOf(PushChoice.AUTOMATIC, PushChoice.UNIFIED_PUSH) && installed.isNotEmpty()) {
         Section(stringResource(R.string.notifications_distributor)) {
             Choices(
                 options =

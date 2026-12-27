@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.POLLED
 import org.dr460nf1r3.dragoneye.feature.notifications.PUSHED
 import org.dr460nf1r3.dragoneye.feature.notifications.SUNUP
 import org.dr460nf1r3.dragoneye.feature.notifications.SettingsEnvironment
+import org.dr460nf1r3.dragoneye.feature.notifications.profile.Distributors
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -79,15 +80,8 @@ class NotificationSettingsViewModelTest {
             open()
 
             viewModel.choose(PushChoice.UNIFIED_PUSH)
-            viewModel.toggleReceiver("mail")
 
-            assertEquals(
-                listOf(
-                    ProfileNotifications(choice = PushChoice.UNIFIED_PUSH),
-                    ProfileNotifications(choice = PushChoice.UNIFIED_PUSH, receivers = setOf("mail")),
-                ),
-                seen,
-            )
+            assertEquals(listOf(ProfileNotifications(choice = PushChoice.UNIFIED_PUSH)), seen)
         }
 
     @Test
@@ -112,7 +106,7 @@ class NotificationSettingsViewModelTest {
             environment.distributors.installed += NTFY
             viewModel.refresh()
 
-            assertEquals(NTFY, profile.distributors.current)
+            assertEquals(Distributors(installed = listOf(NTFY), current = null), profile.distributors)
             assertEquals(0, environment.changes)
         }
 
@@ -146,7 +140,7 @@ class NotificationSettingsViewModelTest {
             viewModel.toggleReceiver("mail")
             viewModel.chooseAllReceivers()
             assertEquals(emptySet<String>(), profile.chosenReceivers)
-            assertEquals(6, environment.changes)
+            assertEquals("The relay does not know the receivers", 0, environment.changes)
         }
 
     @Test
@@ -171,6 +165,29 @@ class NotificationSettingsViewModelTest {
 
             assertEquals(1, environment.changes)
             assertEquals(ProfileNotifications(), environment.store.state(PUSHED.id).first())
+        }
+
+    @Test
+    fun `a full disk is an answer for each change and starts no registration`() =
+        runTest {
+            open()
+            environment.store.error = StackError.StorageFailed
+            val changes =
+                listOf<() -> Unit>(
+                    { viewModel.choose(PushChoice.OFF) },
+                    { viewModel.choosePeriod(60) },
+                    { viewModel.toggleReceiver("mail") },
+                    { viewModel.changeRules { it.copy(areLockScreenActionsEnabled = true) } },
+                )
+
+            changes.forEach { change ->
+                change()
+                assertEquals(StackError.StorageFailed, content.problem)
+                viewModel.forgetProblem()
+                assertNull(content.problem)
+            }
+            assertEquals(PushChoice.AUTOMATIC, profile.choice)
+            assertEquals(0, environment.changes)
         }
 
     private fun TestScope.open() {

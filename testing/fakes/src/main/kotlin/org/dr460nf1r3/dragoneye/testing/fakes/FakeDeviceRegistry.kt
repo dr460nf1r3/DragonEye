@@ -16,19 +16,21 @@ class FakeDeviceRegistry(
 ) : DeviceRegistry {
     val devices = mutableMapOf<DeviceId, PushEndpoint>()
 
-    override suspend fun offer(profile: Profile): Outcome<PushOffer> = error.orElse { offer }
+    override suspend fun offer(profile: Profile): Outcome<PushOffer> = errorFor(profile).orElse { offer }
 
     override suspend fun register(
         profile: Profile,
         device: DeviceId,
         endpoint: PushEndpoint,
-    ): Outcome<Unit> = error.orElse { devices[device] = endpoint }
+    ): Outcome<Unit> = errorFor(profile).orElse { devices[device] = endpoint }
 
     override suspend fun remove(
         profile: Profile,
         device: DeviceId,
     ): Outcome<Unit> =
-        error.orElse {
+        errorFor(profile).orElse {
             devices -= device
         }
+
+    private fun errorFor(profile: Profile) = error ?: StackError.NotFound.takeIf { profile.relayUrl == null }
 }

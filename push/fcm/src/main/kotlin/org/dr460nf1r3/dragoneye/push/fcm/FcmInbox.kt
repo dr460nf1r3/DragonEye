@@ -47,7 +47,12 @@ internal class FcmInbox
             finish { events.onMessagesLost(PushWay.FCM) }
         }
 
+        // The log does not get the exception, because its text can have the endpoint or the message.
         private fun finish(work: suspend () -> Unit) {
-            if (!threads.finish(work)) logger.warn("The work for a message of FCM is slow")
+            when (threads.finish(work)) {
+                FcmThreads.End.DONE -> Unit
+                FcmThreads.End.SLOW -> logger.warn("The work for a message of FCM is slow")
+                FcmThreads.End.FAILED -> logger.warn("The work for a message of FCM failed")
+            }
         }
     }

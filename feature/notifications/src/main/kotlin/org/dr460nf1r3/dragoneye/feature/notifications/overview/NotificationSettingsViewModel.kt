@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -20,7 +19,6 @@ import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
-import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
@@ -31,11 +29,12 @@ import javax.inject.Inject
 private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 @HiltViewModel
-class NotificationSettingsViewModel
+internal class NotificationSettingsViewModel
     @Inject
     constructor(
         private val profiles: ProfileStore,
-        private val store: NotificationStore,
+        private val changes: SettingsChanges,
+        store: NotificationStore,
         reader: ProfileSettingsReader,
         appLock: AppLockSettings,
         private val push: PushServices,
@@ -47,6 +46,7 @@ class NotificationSettingsViewModel
                 flow = activeSettings(reader),
                 flow2 = store.rules,
                 flow3 = appLock.enabled,
+                flow4 = changes.problem,
                 transform = NotificationSettingsState::Content,
             ).stateIn(
                 scope = viewModelScope,
@@ -63,7 +63,9 @@ class NotificationSettingsViewModel
         }
 
         fun choose(choice: PushChoice) {
-            changeRegistration { it.copy(choice = choice) }
+            viewModelScope.launch {
+                if (changes.changeProfile { it.copy(choice = choice) }) push.register()
+            }
         }
 
         fun chooseDistributor(distributor: PushDistributor) {
@@ -75,17 +77,20 @@ class NotificationSettingsViewModel
 
         /** The polling follows the store, so it needs no registration. */
         fun choosePeriod(minutes: Int) {
-            viewModelScope.launch { change { it.copy(pollingMinutes = minutes) } }
+            viewModelScope.launch { changes.changeProfile { it.copy(pollingMinutes = minutes) } }
         }
 
+        /** The receivers are a filter on the phone, and the relay does not know them. */
         fun chooseAllReceivers() {
-            changeRegistration { it.copy(receivers = emptySet()) }
+            viewModelScope.launch { changes.changeProfile { it.copy(receivers = emptySet()) } }
         }
 
         fun toggleReceiver(name: String) {
-            changeRegistration { state ->
-                val chosen = state.receivers
-                state.copy(receivers = if (name in chosen) chosen - name else chosen + name)
+            viewModelScope.launch {
+                changes.changeProfile { state ->
+                    val chosen = state.receivers
+                    state.copy(receivers = if (name in chosen) chosen - name else chosen + name)
+                }
             }
         }
 
@@ -94,22 +99,16 @@ class NotificationSettingsViewModel
         }
 
         fun changeRules(change: (NotificationRules) -> NotificationRules) {
-            viewModelScope.launch { store.updateRules(change) }
+            viewModelScope.launch { changes.changeRules(change) }
+        }
+
+        /** The user saw it. */
+        fun forgetProblem() {
+            changes.forgetProblem()
         }
 
         private fun activeSettings(reader: ProfileSettingsReader): Flow<ProfileSettings?> =
             profiles.active.distinctUntilChanged().flatMapLatest { profile ->
                 if (profile == null) flowOf(null) else reader.settings(profile, refreshes.filter { it > 0 })
             }
-
-        private fun changeRegistration(change: (ProfileNotifications) -> ProfileNotifications) {
-            viewModelScope.launch {
-                change(change)
-                push.register()
-            }
-        }
-
-        private suspend fun change(change: (ProfileNotifications) -> ProfileNotifications) {
-            profiles.active.first()?.let { store.updateState(it.id, change) }
-        }
     }

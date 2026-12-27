@@ -30,9 +30,14 @@ A profile with a relay URL never polls, also if the push does not work.
 
 If the phone has no network when the app wants to read the alerts, the app waits until
 there is one. If Grafana or Alertmanager does not answer, the app tries again after
-30 seconds, and then after 1, 2 and 4 minutes. After the fifth attempt it gives up.
-Alertmanager repeats the notification of an alert that still fires after its
-`repeat_interval`, and the relay then sends a new push message.
+30 seconds, and then after 1, 2 and 4 minutes. After the fifth attempt it gives up,
+and the notification _New alert that the app cannot read_ stays.
+
+The app remembers the alerts of a push message that it could not show. They appear at
+the next push message of the profile, also if that one is about another alert, or after
+an action in a notification. An alert that ended in the meantime does not appear. If
+there is no other push message, Alertmanager repeats the notification of an alert that
+still fires after its `repeat_interval`, and the relay then sends a new one.
 
 If several push messages arrive for one profile, the app handles them in their order.
 

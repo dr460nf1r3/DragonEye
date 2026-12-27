@@ -12,26 +12,32 @@ import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
+import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.NotificationStoreContract
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.time.Instant
 import java.time.LocalTime
 
-class FileNotificationStoreTest {
+class FileNotificationStoreTest : NotificationStoreContract() {
     @get:Rule
     val folder = TemporaryFolder()
     private var process = Job()
-    private lateinit var store: FileNotificationStore
+    private lateinit var file: FileNotificationStore
+    override val store: NotificationStore get() = file
     private val home = SAMPLE_PROFILE.id
     private val work = ProfileId("work")
     private val registered =
@@ -41,12 +47,23 @@ class FileNotificationStoreTest {
             way = PushWay.UNIFIED_PUSH,
             registeredAt = Instant.EPOCH,
             shown = mapOf(NotificationKey("group") to mapOf(Fingerprint("a") to Instant.EPOCH)),
+            waiting = RefreshScope.Alerts(setOf(Fingerprint("b"))),
         )
 
     @Before
     fun openStore() {
-        val files = SettingsFiles(folder.root, CoroutineScope(process), FakeLogger())
-        store = FileNotificationStore(files.notifications())
+        val logger = FakeLogger()
+        file =
+            FileNotificationStore(SettingsFiles(folder.root, CoroutineScope(process), logger).notifications(), logger)
+    }
+
+    /**
+     * A directory in the place of the file that is written first has the same effect as a full disk. The store
+     * removes an empty one after the first failure.
+     */
+    override fun setFull(isFull: Boolean) {
+        val blocked = File(folder.root, "notifications.json.tmp")
+        assertTrue(if (isFull) File(blocked, "content").mkdirs() else blocked.deleteRecursively())
     }
 
     @Test
@@ -75,7 +92,7 @@ class FileNotificationStoreTest {
             store.updateState(home) { registered }
             store.updateState(work) { registered }
 
-            CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), store::delete).delete(home)
+            CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), file::delete).delete(home)
 
             assertEquals(ProfileNotifications(), store.state(home).first())
             assertEquals(registered, store.state(work).first())
