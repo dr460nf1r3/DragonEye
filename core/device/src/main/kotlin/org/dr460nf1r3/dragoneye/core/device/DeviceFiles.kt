@@ -11,13 +11,16 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedSnapshotStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
+import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import java.io.File
 
@@ -42,6 +45,9 @@ internal class DeviceFiles(
         EncryptedSnapshotStore(directory = File(sealed, "snapshots"), key = key, logger = logger, disk = disk)
     private val queries = FileQueryLogStore(settings.queries())
     val queryLogs: QueryLogStore = queries
-    val profiles: ProfileStore = queries.deletedWith(FileProfileStore(settings.profiles(), snapshots))
+    private val states = FileNotificationStore(settings.notifications())
+    val notifications: NotificationStore = states
+    val profiles: ProfileStore =
+        CascadingProfileStore(FileProfileStore(settings.profiles(), snapshots), queries::delete, states::delete)
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
 }
