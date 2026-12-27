@@ -1,0 +1,76 @@
+package org.dr460nf1r3.dragoneye.feature.query.rule
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.query.rule.Rule
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleSource
+import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
+import org.dr460nf1r3.dragoneye.feature.query.target.listing.Listing
+import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListingFeed
+import org.dr460nf1r3.dragoneye.feature.query.target.listing.RefreshableModel
+import org.dr460nf1r3.dragoneye.feature.query.target.listing.SavedChoice
+import java.time.Clock
+
+private const val STATES = "states"
+private const val HEALTH = "health"
+private const val SEARCH = "search"
+
+@HiltViewModel(assistedFactory = RulesViewModel.Factory::class)
+internal class RulesViewModel
+    @AssistedInject
+    constructor(
+        @Assisted key: RulesKey,
+        saved: SavedStateHandle,
+        profiles: ProfileStore,
+        source: RuleSource,
+        clock: Clock,
+    ) : RefreshableModel() {
+        override val feed = ListingFeed(profiles, clock, source::rules)
+        private val states = SavedChoice(saved, STATES)
+        private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
+        private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = key.search)
+        private val filter: Flow<RuleFilter> =
+            combine(flow = states.values, flow2 = health.values, flow3 = search) { states, health, text ->
+                RuleFilter(
+                    states = states.mapTo(mutableSetOf(), Rule.State::valueOf),
+                    health = health.mapTo(mutableSetOf(), Rule.Health::valueOf),
+                    search = text,
+                )
+            }
+
+        val state: StateFlow<Listing<RuleOverview>> =
+            feed.filtered(viewModelScope, filter, List<RuleGroup>::overview)
+
+        fun search(text: String) {
+            search.value = text
+        }
+
+        fun toggle(state: Rule.State) {
+            states.toggle(state.name)
+        }
+
+        fun toggle(health: Rule.Health) {
+            this.health.toggle(health.name)
+        }
+
+        fun clearFilter() {
+            states.clear()
+            health.clear()
+            search.value = ""
+        }
+
+        @AssistedFactory
+        fun interface Factory {
+            fun create(key: RulesKey): RulesViewModel
+        }
+    }
