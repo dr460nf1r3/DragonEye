@@ -19,8 +19,7 @@ internal data class RuleOverview(
     val rules: Map<String, Item>,
 ) {
     data class Group(
-        val name: String,
-        val file: String,
+        val source: RuleGroup,
         val items: List<Item>,
     )
 
@@ -46,5 +45,6 @@ internal fun List<RuleGroup>.overview(filter: RuleFilter): RuleOverview =
 
 private fun RuleGroup.withIds(): RuleOverview.Group {
     val ids = rules.uniqueIds { "$file/$name/${it.name}" }
-    return RuleOverview.Group(name, file, ids.zip(rules) { id, rule -> RuleOverview.Item(id, rule, group = this) })
+    return RuleOverview
+        .Group(source = this, items = ids.zip(rules) { id, rule -> RuleOverview.Item(id, rule, group = this) })
 }

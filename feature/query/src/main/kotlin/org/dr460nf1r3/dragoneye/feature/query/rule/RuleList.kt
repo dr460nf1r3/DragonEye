@@ -15,18 +15,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
-import org.dr460nf1r3.dragoneye.core.query.rule.RuleCounts
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.CountChip
 import org.dr460nf1r3.dragoneye.feature.query.listing.FilterBar
@@ -34,6 +36,8 @@ import org.dr460nf1r3.dragoneye.feature.query.listing.GroupTitle
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingColumn
 import org.dr460nf1r3.dragoneye.feature.query.listing.NoMatch
 import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
+import org.dr460nf1r3.dragoneye.feature.query.listing.text
+import java.time.temporal.ChronoUnit
 
 private const val ERROR_LINES = 3
 
@@ -77,7 +81,7 @@ internal fun RuleList(
                         )
                     }
                 }
-                overview.groups.forEach { group -> group(group, chosen, onChoose) }
+                overview.groups.forEach { group -> group(group, time, chosen, onChoose) }
             }
         },
         content = { if (overview.rules.isNotEmpty()) RuleFilterBar(overview, text, actions) },
@@ -97,7 +101,7 @@ private fun RuleFilterBar(
             Rule.State.entries.forEach { state ->
                 CountChip(
                     state = state.label,
-                    count = counts.count(state),
+                    count = counts.states.getValue(state),
                     mark = state.mark,
                     isChosen = state in filter.states,
                     onToggle = { actions.onToggleState(state) },
@@ -106,7 +110,7 @@ private fun RuleFilterBar(
             shownHealth(filter.health).forEach { health ->
                 CountChip(
                     state = health.label,
-                    count = overview.count(health),
+                    count = counts.health.getValue(health),
                     mark = health.mark,
                     isChosen = health in filter.health,
                     onToggle = { actions.onToggleHealth(health) },
@@ -116,7 +120,7 @@ private fun RuleFilterBar(
         Text(
             stringResource(
                 R.string.rules_summary,
-                counts.firing + counts.pending + counts.inactive,
+                counts.alerting,
                 counts.recording,
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -129,15 +133,6 @@ private fun RuleFilterBar(
 private fun shownHealth(chosen: Set<Rule.Health>): List<Rule.Health> =
     Rule.Health.entries.filter { it == Rule.Health.ERROR || it in chosen }
 
-private fun RuleOverview.count(health: Rule.Health): Int = rules.values.count { it.rule.evaluation.health == health }
-
-private fun RuleCounts.count(state: Rule.State): Int =
-    when (state) {
-        Rule.State.FIRING -> firing
-        Rule.State.PENDING -> pending
-        Rule.State.INACTIVE -> inactive
-    }
-
 @get:StringRes
 private val Rule.Health.label: Int
     get() =
@@ -147,13 +142,31 @@ private val Rule.Health.label: Int
             Rule.Health.UNKNOWN -> R.string.rules_not_evaluated
         }
 
+@Composable
+@ReadOnlyComposable
+private fun RuleGroup.evaluationText(time: ShownTime): String =
+    lastEvaluation?.let { last ->
+        stringResource(
+            R.string.rules_group_evaluated,
+            time.age(last, ChronoUnit.SECONDS),
+            evaluationDuration.text(),
+        )
+    } ?: stringResource(R.string.rules_not_evaluated)
+
 private fun LazyListScope.group(
     group: RuleOverview.Group,
+    time: ShownTime,
     chosen: String?,
     onChoose: (String) -> Unit,
 ) {
-    item(key = "group/${group.file}/${group.name}", contentType = "group") {
-        GroupTitle(name = group.name, detail = group.file, modifier = Modifier.animateItem())
+    val source = group.source
+    item(key = "group/${source.file}/${source.name}", contentType = "group") {
+        GroupTitle(
+            name = source.name,
+            detail = source.file,
+            state = source.evaluationText(time),
+            modifier = Modifier.animateItem(),
+        )
     }
     itemsIndexed(group.items, key = { _, item -> item.id }, contentType = { _, _ -> "rule" }) { index, item ->
         RuleRow(

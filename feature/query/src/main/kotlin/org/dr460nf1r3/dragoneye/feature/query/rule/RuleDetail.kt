@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,6 +46,7 @@ import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
+import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
 import java.time.temporal.ChronoUnit
 
 /** Everything that Prometheus knows about a rule. A rule can have thousands of alerts, so the list is lazy. */
@@ -56,6 +58,8 @@ internal fun RuleDetail(
     modifier: Modifier = Modifier,
 ) {
     val rule = item.rule
+    val alerts = (rule as? Rule.Alerting)?.alerts.orEmpty()
+    val alertIds = remember(alerts) { alerts.uniqueIds { it.labels.toString() } }
     val spacing = MaterialTheme.spacing
     val part = Modifier.padding(top = spacing.partGap)
     val section = Modifier.padding(top = spacing.sectionGap)
@@ -83,7 +87,7 @@ internal fun RuleDetail(
         if (rule.labels.isNotEmpty()) {
             item { Section(stringResource(R.string.rules_labels), section) { LabelChips(Labels(rule.labels)) } }
         }
-        if (rule is Rule.Alerting) alerts(rule.alerts, time, spacing)
+        alerts(alerts, alertIds, time, spacing)
     }
 }
 
@@ -191,12 +195,15 @@ private fun EvaluationFacts(
 
 private fun LazyListScope.alerts(
     alerts: List<Rule.ActiveAlert>,
+    ids: List<String>,
     time: ShownTime,
     spacing: Spacing,
 ) {
     if (alerts.isNotEmpty()) {
         item { SectionHeading(stringResource(R.string.rules_alerts), Modifier.headingItem(isFirst = false)) }
-        itemsIndexed(alerts) { index, alert -> AlertCard(alert, time, Modifier.gapAbove(index, spacing.cardGap)) }
+        itemsIndexed(alerts, key = { index, _ -> ids[index] }) { index, alert ->
+            AlertCard(alert, time, Modifier.gapAbove(index, spacing.cardGap))
+        }
     }
 }
 

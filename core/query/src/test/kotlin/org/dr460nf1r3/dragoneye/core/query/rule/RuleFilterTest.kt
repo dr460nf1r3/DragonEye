@@ -12,12 +12,12 @@ class RuleFilterTest {
 
     @Test
     fun `an empty filter accepts all rules`() {
-        assertEquals(groups, groups.filter(RuleFilter()))
+        assertEquals(listOf(firing, recording, pending, inactive), found(RuleFilter()))
     }
 
     @Test
-    fun `a state only accepts alerting rules and leaves out empty groups`() {
-        assertEquals(listOf(group("one", firing)), groups.filter(RuleFilter(states = setOf(Rule.State.FIRING))))
+    fun `a state only accepts alerting rules`() {
+        assertEquals(listOf(firing), found(RuleFilter(states = setOf(Rule.State.FIRING))))
     }
 
     @Test
@@ -35,12 +35,20 @@ class RuleFilterTest {
     }
 
     @Test
-    fun `counts the rules by state and the errors of all rules`() {
+    fun `counts the rules by state and by the health of all rules`() {
         val new = inactive.copy(evaluation = inactive.evaluation.copy(health = Rule.Health.UNKNOWN))
         val counts = (groups + group("three", new)).counts()
 
-        assertEquals(RuleCounts(firing = 1, pending = 1, inactive = 2, recording = 1, errors = 2), counts)
+        assertEquals(
+            listOf(2, 1, 1),
+            listOf(Rule.State.INACTIVE, Rule.State.PENDING, Rule.State.FIRING).map(counts.states::getValue),
+        )
+        assertEquals(
+            listOf(2, 2, 1),
+            listOf(Rule.Health.OK, Rule.Health.ERROR, Rule.Health.UNKNOWN).map(counts.health::getValue),
+        )
+        assertEquals(4 to 1, counts.alerting to counts.recording)
     }
 
-    private fun found(filter: RuleFilter) = groups.filter(filter).flatMap { it.rules }
+    private fun found(filter: RuleFilter) = groups.flatMap { it.rules }.filter(filter::accepts)
 }

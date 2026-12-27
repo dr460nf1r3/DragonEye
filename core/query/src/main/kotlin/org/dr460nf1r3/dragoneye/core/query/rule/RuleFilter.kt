@@ -17,7 +17,3 @@ public fun RuleFilter.accepts(rule: Rule): Boolean =
 
 private fun texts(rule: Rule): List<String> =
     listOf(rule.name, rule.expression) + rule.labels.map { (name, value) -> "$name=$value" }
-
-/** The groups with the rules that pass. A group without one is left out. */
-public fun List<RuleGroup>.filter(filter: RuleFilter): List<RuleGroup> =
-    map { group -> group.copy(rules = group.rules.filter(filter::accepts)) }.filter { it.rules.isNotEmpty() }

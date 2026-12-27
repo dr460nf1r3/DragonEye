@@ -144,6 +144,16 @@ class RulesScreenTest {
     }
 
     @Test
+    fun `a group says when Prometheus evaluated it and how long that took`() {
+        source.groups[1] = source.groups[1].copy(lastEvaluation = null)
+        show()
+        compose.onNodeWithText("Evaluated 9 seconds ago in 3.0ms", substring = true).assertIsDisplayed()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("/rules/db.yml"))
+        compose.onNode(hasText("/rules/db.yml") and hasText("Not evaluated")).assertIsDisplayed()
+    }
+
+    @Test
     fun `a stack without rules says so, and an error offers to try again`() {
         source.groups.clear()
         source.error = StackError.Unreachable

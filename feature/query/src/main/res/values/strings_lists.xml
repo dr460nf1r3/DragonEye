@@ -32,6 +32,7 @@
     <string name="rules_ok">Evaluated</string>
     <string name="rules_failed">Failed</string>
     <string name="rules_evaluation_failed">Evaluation failed</string>
+    <string name="rules_group_evaluated">Evaluated %1$s in %2$s</string>
     <string name="rules_not_evaluated">Not evaluated</string>
     <string name="rules_empty">No rules</string>
     <string name="rules_empty_hint">Prometheus has no rule files, or they have no rules.</string>
