@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
@@ -57,6 +58,21 @@ class ProfileFormViewModel
                         isNew = opened == null,
                         isRelayTokenSaved = keepsRelayToken(form),
                     )
+                if (known != null && hasRelayToken) showAccount(known)
+            }
+        }
+
+        // The form does not wait for the relay. A save in the meantime can belong to another token.
+        private suspend fun showAccount(profile: Profile) {
+            val account = relay.accountOf(profile)
+            mutableState.update { state ->
+                if (state is ProfileFormState.Editing &&
+                    earlier == profile
+                ) {
+                    state.copy(relayAccount = account)
+                } else {
+                    state
+                }
             }
         }
 
@@ -111,7 +127,13 @@ class ProfileFormViewModel
             return if (problem == null) {
                 ProfileFormState.Saved(profile, editing.isNew)
             } else {
-                editing.copy(problems = emptyMap(), isRelayTokenSaved = hasRelayToken, relayProblem = problem)
+                editing
+                    .copy(
+                        problems = emptyMap(),
+                        isRelayTokenSaved = hasRelayToken,
+                        relayAccount = null,
+                        relayProblem = problem,
+                    )
             }
         }
 

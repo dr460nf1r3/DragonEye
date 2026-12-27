@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.notify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceRegistry
@@ -11,6 +13,8 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRefreshQueue
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -25,6 +29,7 @@ class PushRegistrarTest {
     private val profiles = FakeProfileStore(home, work)
     private val store = FakeNotificationStore()
     private val registry = FakeDeviceRegistry(PushOffer("key", FCM_APP))
+    private val accounts = FakeRelayAccountSource()
     private val fcm = FakePushTransport(PushWay.FCM)
     private val unifiedPush = FakePushTransport(PushWay.UNIFIED_PUSH)
     private val queue = FakeRefreshQueue()
@@ -34,6 +39,7 @@ class PushRegistrarTest {
             profiles = profiles,
             store = store,
             registry = registry,
+            accounts = accounts,
             transports = setOf(unifiedPush, fcm),
         )
     private val inbox =
@@ -263,6 +269,88 @@ class PushRegistrarTest {
             inbox.onMessagesLost(PushWay.FCM)
 
             assertEquals(listOf(home.id to RefreshScope.Everything()), queue.refreshes)
+        }
+
+    /** A phone that changes its user can still have the ID of the old one, if the relay was down at that time. */
+    @Test
+    fun `an answer 409 makes a new device ID`() =
+        runTest {
+            registrar.sync()
+            val old = checkNotNull(state().device)
+            registry.foreign += old
+
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+
+            assertNotEquals(old, state().device)
+            assertEquals(setOf(state().device, state(work.id).device), registry.devices.keys)
+            assertEquals(NOW, state().registeredAt)
+            assertNull(state().problem)
+        }
+
+    @Test
+    fun `the relay gets the matchers of the profile with the endpoint`() =
+        runTest {
+            val matchers = listOf(LabelMatcher(name = "team", value = "db"))
+            store.updateState(home.id) { it.copy(matchers = matchers) }
+
+            registrar.sync()
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+
+            assertEquals(matchers, registry.registrations.getValue(checkNotNull(state().device)).matchers)
+            assertEquals(emptyList<LabelMatcher>(), registry.registrations[state(work.id).device]?.matchers)
+        }
+
+    /** The answer 403 comes for a wrong token and for too many devices, and only the first one needs a new token. */
+    @Test
+    fun `too many devices is not a wrong token`() =
+        runTest {
+            registrar.sync()
+            registry.refusal = StackError.Forbidden("This user has too many devices")
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            assertEquals(PushProblem.TOO_MANY_DEVICES, state().problem)
+            assertEquals("This user has too many devices", state().refusal)
+
+            registry.error = StackError.Forbidden("This is not the token of the relay")
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            assertEquals(PushProblem.RELAY_REFUSED, state().problem)
+
+            registry.error = null
+            registry.refusal = null
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            assertEquals(null to null, state().problem to state().refusal)
+        }
+
+    @Test
+    fun `a relay with too much work gets another request later`() =
+        runTest {
+            listOf(429, 503).forEach { status ->
+                registry.error = StackError.Server(status, message = null)
+                registrar.sync()
+                assertEquals(PushProblem.RELAY_BUSY, state().problem)
+            }
+            registry.error = StackError.Server(status = 400, message = "The relay cannot send to this endpoint")
+            registrar.sync()
+            assertEquals(PushProblem.RELAY_REFUSED, state().problem)
+        }
+
+    @Test
+    fun `keeps the account of the relay until the profile leaves it`() =
+        runTest {
+            registrar.sync()
+            assertEquals(SAMPLE_ACCOUNT, state().account)
+
+            accounts.answer = { Outcome.Failure(StackError.Unreachable) }
+            registrar.sync()
+            assertEquals("The limits of the operator must not disappear", SAMPLE_ACCOUNT, state().account)
+
+            accounts.answer = { Outcome.Failure(StackError.NotFound) }
+            registrar.sync()
+            assertNull("An older relay has no users", state().account)
+
+            accounts.answer = { Outcome.Success(SAMPLE_ACCOUNT) }
+            registrar.sync()
+            registrar.leave(home)
+            assertNull(state().account)
         }
 
     private suspend fun choose(

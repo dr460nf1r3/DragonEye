@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccountSource
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
@@ -63,9 +64,22 @@ internal interface PushModule {
             profiles: ProfileStore,
             store: NotificationStore,
             registry: DeviceRegistry,
+            accounts: RelayAccountSource,
             transports: Set<@JvmSuppressWildcards PushTransport>,
         ): PushRegistrar =
-            PushRegistrar(profiles = profiles, store = store, registry = registry, transports = transports)
+            PushRegistrar(
+                profiles = profiles,
+                store = store,
+                registry = registry,
+                accounts = accounts,
+                transports = transports,
+            )
+
+        @Provides
+        fun exit(
+            registrar: PushRegistrar,
+            @AppScope scope: CoroutineScope,
+        ): RelayExit = RelayExit(registrar, scope)
 
         /** Each transport gets it, so it cannot have the transports. */
         @Provides
@@ -100,20 +114,14 @@ internal interface PushModule {
         fun sessions(
             authentication: Authentication,
             profiles: ProfileStore,
-            registrar: PushRegistrar,
-            @AppScope scope: CoroutineScope,
-        ): Sessions =
-            SessionsWithPush(
-                sessions = authentication.sessions,
-                profiles = profiles,
-                registrar = registrar,
-                scope = scope,
-            )
+            exit: RelayExit,
+        ): Sessions = SessionsWithPush(sessions = authentication.sessions, profiles = profiles, exit = exit)
 
         @Provides
         fun relayTokens(
             authentication: Authentication,
+            exit: RelayExit,
             sync: PushSync,
-        ): RelayTokens = RelayTokensWithPush(authentication.relayTokens, sync)
+        ): RelayTokens = RelayTokensWithPush(tokens = authentication.relayTokens, exit = exit, sync = sync)
     }
 }

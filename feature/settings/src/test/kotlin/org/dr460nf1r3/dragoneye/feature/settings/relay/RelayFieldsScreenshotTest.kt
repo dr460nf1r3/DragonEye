@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.form.captureForm
 import org.dr460nf1r3.dragoneye.feature.settings.form.problems
 import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,6 +38,15 @@ class RelayFieldsScreenshotTest {
     @Test
     @Config(qualifiers = LONG_AT_NIGHT)
     fun `saved token at night`() = captureForm("Relay_saved_dark", saved)
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `token of a user`() = captureForm("Relay_user_light", saved.copy(relayAccount = SAMPLE_ACCOUNT))
+
+    @Test
+    @Config(qualifiers = LONG_AT_NIGHT)
+    fun `shared token at night`() =
+        captureForm("Relay_shared_dark", saved.copy(relayAccount = SAMPLE_ACCOUNT.copy(isShared = true)))
 
     @Test
     @Config(qualifiers = LONG)

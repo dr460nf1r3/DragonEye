@@ -93,10 +93,12 @@
     <string name="settings_relay_url">Relay URL</string>
     <string name="settings_relay_url_hint">Optional. The relay keeps the history of the alerts and sends new ones to this phone.</string>
     <string name="settings_relay_token">Relay token</string>
-    <string name="settings_relay_token_hint">The access token from the configuration of the relay. The login of Grafana does not work here.</string>
+    <string name="settings_relay_token_hint">Your token from the operator of the relay. The login of Grafana does not work here.</string>
     <string name="settings_relay_token_saved">A token is saved. Enter another one to replace it.</string>
-    <string name="settings_relay_token_missing">Enter the access token of the relay</string>
-    <string name="settings_relay_token_refused">The relay refused this token. Enter it again.</string>
+    <string name="settings_relay_token_of">The token of the user %1$s is saved. Enter another one to replace it.</string>
+    <string name="settings_relay_token_shared">The shared token is saved. All users of the relay have it. Enter your own token to replace it.</string>
+    <string name="settings_relay_token_missing">Enter your token of the relay</string>
+    <string name="settings_relay_token_refused">The relay refused this token. The operator can have removed your user or made a new token.</string>
     <string name="settings_relay_token_wrong">This text cannot be a token. A token has no spaces.</string>
     <string name="settings_relay_not_ready">Relay not ready</string>
     <string name="settings_relay_not_ready_hint">The profile is saved, but the app cannot read the history of the alerts without a valid token.</string>

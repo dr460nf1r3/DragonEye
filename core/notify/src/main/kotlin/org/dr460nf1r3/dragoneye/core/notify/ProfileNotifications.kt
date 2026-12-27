@@ -1,15 +1,19 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import java.time.Instant
 
-/** The choices of the user for one profile, and the state of its notifications. It has no endpoint and no label. */
+/** The choices of the user for one profile, and the state of its notifications. It has no endpoint. */
 @Serializable
 public data class ProfileNotifications(
     val choice: PushChoice = PushChoice.AUTOMATIC,
     /** The receivers of Alertmanager whose alerts the user wants. Empty is all of them. */
     val receivers: Set<String> = emptySet(),
+    /** The user wants only the alerts that match all of them. */
+    val matchers: List<LabelMatcher> = emptyList(),
     /** Only for a profile without a relay. */
     val pollingMinutes: Int = 15,
     /** Null if the profile has no registration with a relay. */
@@ -21,10 +25,22 @@ public data class ProfileNotifications(
     @Serializable(InstantSerializer::class)
     val registeredAt: Instant? = null,
     val problem: PushProblem? = null,
+    /** The words of the relay for the [problem]. */
+    val refusal: String? = null,
+    /** The last answer of the relay about the user of the token. Null if the relay is older than its users. */
+    val account: RelayAccount? = null,
     val shown: ShownAlerts = emptyMap(),
     /** What a refresh could not show yet, because it failed or the user wants to see it later. */
     val waiting: RefreshScope = RefreshScope.Alerts(emptySet()),
 )
 
 internal fun ProfileNotifications.withoutDevice(): ProfileNotifications =
-    copy(device = null, relayUrl = null, way = null, registeredAt = null, problem = null)
+    copy(
+        device = null,
+        relayUrl = null,
+        way = null,
+        registeredAt = null,
+        problem = null,
+        refusal = null,
+        account = null,
+    )

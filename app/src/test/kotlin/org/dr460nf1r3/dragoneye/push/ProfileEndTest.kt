@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
@@ -74,7 +75,12 @@ class ProfileEndTest {
             id = HOME.id.value,
             profiles = bench.profiles,
             sessions = bench.sessions,
-            relay = RelaySetup(FakeRelayTokens(), FakeAlertHistory { error("The new relay has no token") }),
+            relay =
+                RelaySetup(
+                    tokens = FakeRelayTokens(),
+                    accounts = FakeRelayAccountSource { error("The new relay has no token") },
+                    history = FakeAlertHistory { error("The new relay has no token") },
+                ),
             savedState = SavedStateHandle(),
         )
 }

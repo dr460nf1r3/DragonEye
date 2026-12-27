@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 
 internal val HOME =
@@ -27,7 +28,12 @@ internal val DRAGON = SessionState.SignedIn(UserIdentity(login = "dragon", displ
 internal const val RELAY_URL = "https://relay.example.org"
 
 /** For a test without a relay. A call to the history fails the test. */
-internal val NO_RELAY = RelaySetup(FakeRelayTokens(), FakeAlertHistory { error("There is no relay") })
+internal val NO_RELAY =
+    RelaySetup(
+        FakeRelayTokens(),
+        FakeRelayAccountSource { error("There is no relay") },
+        FakeAlertHistory { error("There is no relay") },
+    )
 
 internal val MAIN_PROMETHEUS = DataSource(uid = "main", name = "Prometheus", type = "prometheus", isDefault = true)
 internal val OLD_PROMETHEUS = DataSource(uid = "old", name = "Old Prometheus", type = "prometheus", isDefault = false)

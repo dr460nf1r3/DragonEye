@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -47,9 +46,7 @@ class PushSyncTest {
     @Test
     fun `registers again when the token of the relay is saved`() =
         started { bench ->
-            val tokens = RelayTokensWithPush(FakeRelayTokens(), bench.sync)
-
-            assertEquals(Outcome.Success(Unit), tokens.save(HOME, "token"))
+            assertEquals(Outcome.Success(Unit), bench.tokens.save(HOME, "token"))
             runCurrent()
 
             assertEquals(2, bench.relay.offers)

@@ -2,8 +2,8 @@
 
 To open this screen, tap _Alerts on this phone_ in the settings of the app.
 
-The settings have two parts. The push service, the polling and the receivers belong
-to the active profile. The rules for the severities, the quiet hours and the lock
+The settings have two parts. The push service, the polling, the receivers and the alert
+filter belong to the active profile. The rules for the severities, the quiet hours and the lock
 screen apply to all profiles. On a wide screen the two parts are next to each other.
 
 Each change is saved at once. If the phone cannot save it, for example because its
@@ -73,6 +73,25 @@ A receiver that you selected and that is no longer in the configuration has the 
 _Not in Alertmanager any longer_. No alert can come from it, so clear it if you do
 not need it.
 
+## Alert filter
+
+By default you get _All alerts_. To get fewer notifications, tap the filter and add a
+matcher for a label, for example `team` _is_ `db`. The operators are the ones of a
+[silence](silences.md). If you add more than one matcher, an alert must match all of
+them. The filter is saved when you tap _Save_, and closing the sheet discards your changes.
+
+![The sheet with the alert filter, which has one matcher for the label team](images/notification-settings/matchers.png)
+
+With a relay, the relay already leaves out the other alerts, so they do not wake the
+phone. The app also applies the filter itself, for example if the relay did not get the
+last change yet or if the profile has no relay. The filter does not change the lists of
+the alerts and the history in the app.
+
+If the operator of the relay set limits for you, they are below the filter. Your filter
+can only remove more alerts, and only the operator can change the limits. If the text says
+that the operator sends you no alerts at the moment, ask the operator, because one of
+your groups is possibly missing in the configuration.
+
 ## Severities
 
 The severity comes from the label `severity` of an alert. _Other_ is for an alert
@@ -127,15 +146,17 @@ _Try again_ starts a new registration for all profiles.
 
 ![The notification settings after the relay refused the phone, with the buttons Try again and Open profile](images/notification-settings/problem.png)
 
-| Title                     | What to do                                                                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| _Choose a distributor_    | Choose one below the push service, also if there is only one.                                                                            |
-| _No push service_         | Install a distributor or choose another push service. The card says which of them applies.                                               |
-| _Relay not reachable_     | Check the network, the VPN and the relay URL in the profile.                                                                             |
-| _Relay refused the phone_ | Enter the access token of the relay in the profile again. If it is correct, update the [relay](relay.md), as an old one may not do push. |
-| _Registration failed_     | The push service could not register the app. Try again.                                                                                  |
-| _Distributor needs you_   | Open the distributor and complete what it asks for, for example a login. Then try again.                                                 |
-| _Registration ended_      | The distributor removed the app. Try again to register it.                                                                               |
+| Title                     | What to do                                                                                                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _Choose a distributor_    | Choose one below the push service, also if there is only one.                                                                                                                                                              |
+| _No push service_         | Install a distributor or choose another push service. The card says which of them applies.                                                                                                                                 |
+| _Relay not reachable_     | Check the network, the VPN and the relay URL in the profile.                                                                                                                                                               |
+| _Relay refused the phone_ | Enter your token of the relay in the profile again. The operator can have removed your user or made a new token. If the token is correct, the operator has to update the [relay](relay.md), as an old one may not do push. |
+| _Too many devices_        | The card says how many devices you can have. Delete the profile on a phone that you do not use any longer, or ask the operator for a higher limit.                                                                         |
+| _Relay not ready_         | The relay has too many requests or an error. The app keeps the token and tries it again once a day. Tap _Try again_ to do it earlier.                                                                                      |
+| _Registration failed_     | The push service could not register the app. Try again.                                                                                                                                                                    |
+| _Distributor needs you_   | Open the distributor and complete what it asks for, for example a login. Then try again.                                                                                                                                   |
+| _Registration ended_      | The distributor removed the app. Try again to register it.                                                                                                                                                                 |
 
 A profile with a relay URL does not ask Alertmanager at intervals when the push does
 not work. Until the problem is solved, there are no new notifications.

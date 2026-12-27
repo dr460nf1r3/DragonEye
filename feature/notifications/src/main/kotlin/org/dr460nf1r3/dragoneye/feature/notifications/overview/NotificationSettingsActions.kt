@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.overview
 
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
@@ -16,6 +17,7 @@ internal data class NotificationSettingsActions(
     val onReloadReceivers: () -> Unit = {},
     val onChooseAllReceivers: () -> Unit = {},
     val onToggleReceiver: (String) -> Unit = {},
+    val onChangeMatchers: (List<LabelMatcher>) -> Unit = {},
     val onChangeRules: ((NotificationRules) -> NotificationRules) -> Unit = {},
     val onForgetProblem: () -> Unit = {},
 )

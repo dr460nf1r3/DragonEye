@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.overview
 
+import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -41,6 +44,7 @@ class NotificationsScreenScreenshotTest {
     private val push =
         settings(status = PushStatus.Registered(PushWay.UNIFIED_PUSH, NOW))
             .copy(distributors = Distributors(listOf(NTFY, SUNUP), current = NTFY), chosenReceivers = setOf("pager"))
+    private val limited = push.copy(matchers = MATCHERS, account = SAMPLE_ACCOUNT.copy(scope = LIMITS))
     private val problem =
         settings(status = PushStatus.Failed(PushProblem.RELAY_REFUSED, lastRegistration = NOW))
             .copy(receivers = Receivers.Failed(StackError.Unreachable))
@@ -60,6 +64,14 @@ class NotificationsScreenScreenshotTest {
     @Test
     @Config(qualifiers = TALL_DARK)
     fun pushDark() = screen("Push_dark", push)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun limits() = screen("Limits", limited)
+
+    @Test
+    @Config(qualifiers = TALL_DARK)
+    fun limitsDark() = screen("Limits_dark", limited)
 
     @Test
     @Config(qualifiers = TALL)
@@ -130,6 +142,15 @@ class NotificationsScreenScreenshotTest {
     }
 
     private companion object {
+        val CRITICAL = LabelMatcher(name = "severity", value = "critical|warning", LabelMatcher.Operation.MATCHES)
+        val MATCHERS = listOf(CRITICAL, LabelMatcher(name = "team", value = "web", LabelMatcher.Operation.NOT_EQUALS))
+        val LIMITS =
+            AlertScope(
+                listOf(
+                    listOf(LabelMatcher(name = "team", value = "db"), LabelMatcher(name = "site", value = "home")),
+                    listOf(LabelMatcher(name = "team", value = "web")),
+                ),
+            )
         val WORKDAYS = DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY
         val OFF = settings(status = PushStatus.Off).copy(choice = PushChoice.OFF)
     }
