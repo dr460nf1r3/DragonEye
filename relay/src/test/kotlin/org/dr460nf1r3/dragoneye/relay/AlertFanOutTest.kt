@@ -245,6 +245,20 @@ class AlertFanOutTest {
         assertEquals(1, sender.sent.size)
     }
 
+    /** The shared token gets each alert, and the operator can permit less to the user who has the phone now. */
+    @Test
+    fun `a waiting message of the shared token does not reach the user who takes over the device`() {
+        val sender = FakePushSender(PushResult.Later(null))
+        fanOut(sender) { devices ->
+            devices.save(PHONE, SUBSCRIPTION, NOW)
+            send(alerts)
+            testScheduler.advanceTimeBy(delayTimeMillis = 5_000)
+            devices.save(userOf(group = "db"), PHONE)
+        }
+
+        assertEquals(1, sender.sent.size)
+    }
+
     /** The first attempt can also wait, for one of the connections. */
     @Test
     fun `a user who is removed before the first attempt gets no message`() {
