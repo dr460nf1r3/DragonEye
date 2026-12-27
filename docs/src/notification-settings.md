@@ -1,0 +1,131 @@
+# Notification settings
+
+The settings have two parts. The push service, the polling and the receivers belong
+to the active profile. The rules for the severities, the quiet hours and the lock
+screen apply to all profiles. On a wide screen the two parts are next to each other.
+
+Each change is saved at once.
+
+## Permission
+
+Android shows no notification of an app without your permission. If it is missing,
+_Notifications are blocked_ is at the top of the screen. Tap _Allow notifications_
+to get the question of Android.
+
+After the second refusal, Android does not ask again. The button is then _Open
+system settings_, where you can allow the notifications of the app. If you refused
+twice at an earlier time, the first tap on _Allow notifications_ only changes the
+button.
+
+## State of the profile
+
+The first card shows how the alerts of the active profile reach the phone:
+
+| Title                      | Meaning                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| _Registered for push_      | The relay knows this phone. The card has the push service and the last time. |
+| _Not registered yet_       | The push service or the relay did not answer yet.                            |
+| _Checked every 15 minutes_ | The profile has no relay URL, so the app asks Alertmanager at intervals.     |
+| _Notifications are off_    | You turned them off for this profile.                                        |
+| _No Alertmanager_          | The profile has no data source for the alerts. Choose one in the profile.    |
+
+Another title is a problem, see [Problems](#problems).
+
+## Push service
+
+A profile with a relay URL gets its alerts through a push service:
+
+- _Automatic_ uses Firebase Cloud Messaging if the relay and the phone have it, and
+  otherwise UnifiedPush.
+- _Firebase Cloud Messaging_ sends the messages through Google. A message has the
+  fingerprints of the alerts, which are hashes of their labels. Google can also see
+  the time of each message. This entry is missing in a version of the app without
+  the Google libraries.
+- _UnifiedPush_ needs a distributor, which is an app that receives the messages, for
+  example ntfy.
+- _Off_ stops the notifications of this profile.
+
+If there are two or more distributors on the phone, choose one of them below the
+push service. All profiles use the same distributor. If there is only one, the app
+uses it without a question.
+
+## Check for alerts
+
+A profile without a relay URL has no push service. The app asks Alertmanager every
+15, 30 or 60 minutes instead, or never with _Off_. A shorter period is not possible,
+because Android does not permit it for work in the background. Android can also delay
+a check to save energy, so an alert may be later than the period.
+
+## Receivers
+
+Alertmanager sends each alert to one or more receivers. By default you get the alerts
+of all receivers, also of those that are added to its configuration later. To get
+only some of them, select their names. If you clear the last one, _All receivers_ is
+selected again.
+
+A receiver that you selected and that is no longer in the configuration has the text
+_Not in Alertmanager any longer_. No alert can come from it, so clear it if you do
+not need it.
+
+## Severities
+
+The severity comes from the label `severity` of an alert. _Other_ is for an alert
+without this label or with an unknown value. Tap a severity to set what happens in
+the quiet hours and outside of them:
+
+- _Sound_ shows the alert with a sound.
+- _Silent_ shows it without a sound.
+- _Not shown_ shows nothing. The alert is still new for the app, so it can appear
+  after the quiet hours if it still fires then.
+
+These are the default rules:
+
+| Severity | Outside the quiet hours | In the quiet hours |
+| -------- | ----------------------- | ------------------ |
+| Critical | Sound                   | Sound              |
+| Warning  | Sound                   | Silent             |
+| Info     | Silent                  | Silent             |
+| Other    | Sound                   | Silent             |
+
+A critical alert makes a sound in the quiet hours by default. Change its rule if you
+do not want this.
+
+## Quiet hours
+
+_Use quiet hours_ starts with 22:00 to 07:00 on each day. Tap the start or the end to
+change it. If the end is not later than the start, the quiet hours end on the next
+day. The same time for both is 24 hours.
+
+The selected days are the days on which the quiet hours start. With Friday, 22:00 and
+07:00, they thus end on Saturday morning. Without a selected day they never start.
+The times are in the time zone where the phone is.
+
+If you turn the quiet hours off, the app forgets their times and days.
+
+## Lock screen
+
+By default you must unlock the phone to acknowledge or silence an alert from its
+notification. With _Actions without unlock_, each person who holds the phone can do
+it on the lock screen.
+
+This is not possible while the app lock is on. The app keeps your choice, and it
+applies again when you turn the app lock off.
+
+## Problems
+
+_Try again_ starts a new registration for all profiles.
+
+| Title                     | What to do                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| _No push service_         | Install a distributor, choose one if there are several, or choose another push service. The card says which of them applies.             |
+| _Relay not reachable_     | Check the network, the VPN and the relay URL in the profile.                                                                             |
+| _Relay refused the phone_ | Enter the access token of the relay in the profile again. If it is correct, update the [relay](relay.md), as an old one may not do push. |
+| _Registration failed_     | The push service could not register the app. Try again.                                                                                  |
+| _Distributor needs you_   | Open the distributor and complete what it asks for, for example a login. Then try again.                                                 |
+| _Registration ended_      | The distributor removed the app. Try again to register it.                                                                               |
+
+A profile with a relay URL does not ask Alertmanager at intervals when the push does
+not work. Until the problem is solved, there are no new notifications.
+
+If the receivers do not load, the card in their place has the error of Grafana. The
+receivers that you selected before still apply.
