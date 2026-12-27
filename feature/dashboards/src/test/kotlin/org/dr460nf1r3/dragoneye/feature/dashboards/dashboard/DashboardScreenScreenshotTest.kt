@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.SMALL_TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
+import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
@@ -48,6 +49,13 @@ class DashboardScreenScreenshotTest {
     @Test
     @Config(qualifiers = TABLET)
     fun grid() = screen("Dashboard_grid", CONTENT)
+
+    @Test
+    fun working() = screen("Dashboard_working", WORKING)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun workingGrid() = screen("Dashboard_working_grid", WORKING)
 
     @Test
     @Config(fontScale = 2f)

@@ -20,6 +20,11 @@ class ProfileFormScreenScreenshotTest {
         captureForm("ProfileForm_light", ProfileFormState.Editing(empty, isNew = true, empty.problems()))
 
     @Test
+    @Config(qualifiers = "w400dp-h1290dp-notnight-xhdpi")
+    fun `new profile before it is saved`() =
+        captureForm("ProfileForm_filled_light", ProfileFormState.Editing(HOME.toForm(), isNew = true))
+
+    @Test
     @Config(qualifiers = PHONE_AT_NIGHT)
     fun `known profile with trusted user certificates`() {
         val form = HOME.toForm().copy(areUserCertificatesTrusted = true)
@@ -27,7 +32,7 @@ class ProfileFormScreenScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w400dp-h1900dp-notnight")
+    @Config(qualifiers = "w400dp-h1900dp-notnight-xhdpi")
     fun `advanced settings with a problem`() {
         val audience = FormParameter(name = "audience", value = "grafana")
         val oidc = HOME.toForm().oidc.copy(scopes = "profile", parameters = listOf(audience))
