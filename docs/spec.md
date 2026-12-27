@@ -138,46 +138,52 @@ The app supports more than one profile. A feature is hidden when its data source
 
 ### 4.3 Android modules
 
-| Module               | Type    | Content                                                                                                                   |
-| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `app`                | Android | Navigation, theme, dependency wiring, flavors                                                                             |
-| `core:model`         | JVM     | Profile, time range, errors, the ports for settings and the log                                                           |
-| `core:auth`          | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements |
-| `core:device`        | Android | Keystore, encrypted files, profiles, snapshots, certificate trust, local network permission, Android log                  |
-| `core:dashboard`     | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                |
-| `core:alerts`        | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                      |
-| `core:query`         | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
-| `core:health`        | JVM     | State of the four services, the wire format of the status of the relay                                                    |
-| `core:chart`         | Android | Scales, axes, gestures and the drawing of all panels                                                                      |
-| `core:ui`            | Android | Theme, common components, navigation interface                                                                            |
-| `data:grafana`       | JVM     | Grafana API client, dashboard JSON model                                                                                  |
-| `data:prometheus`    | JVM     | Prometheus HTTP API client                                                                                                |
-| `data:alertmanager`  | JVM     | Alertmanager v2 API client                                                                                                |
-| `data:relay`         | JVM     | Client of the relay                                                                                                       |
-| `data:health`        | JVM     | Status of Grafana and of the relay, and the state of all services                                                         |
-| `feature:dashboards` | Android | Dashboard list, dashboard screen, panels                                                                                  |
-| `feature:alerts`     | Android | Alert list, alert detail, the actions on an alert                                                                         |
-| `feature:silences`   | Android | Silence list, silence form                                                                                                |
-| `feature:history`    | Android | Timeline of fired and resolved alerts                                                                                     |
-| `feature:query`      | Android | Query console, targets, rules                                                                                             |
-| `feature:health`     | Android | Stack health                                                                                                              |
-| `feature:settings`   | Android | Profiles, login, app lock, notification settings                                                                          |
-| `push`               | Android | Push interface, FCM source set, UnifiedPush source set                                                                    |
-| `testing:fakes`      | JVM     | A fake for each contract of a JVM module                                                                                  |
-| `testing:screens`    | Android | Window sizes and the comparison with a reference image for the tests of the screens                                       |
-| `testing:stack`      | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                          |
-| `lint-rules`         | JVM     | The custom detekt rules of section 8.3                                                                                    |
-| `architecture-tests` | JVM     | The Konsist tests of section 8.4                                                                                          |
-| `relay`              | JVM     | Relay service (section 4.6)                                                                                               |
+| Module                  | Type    | Content                                                                                                                   |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `app`                   | Android | Navigation, theme, dependency wiring, flavors                                                                             |
+| `core:model`            | JVM     | Profile, time range, errors, the ports for settings and the log                                                           |
+| `core:auth`             | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements |
+| `core:device`           | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, Android log      |
+| `core:dashboard`        | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                |
+| `core:alerts`           | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                      |
+| `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
+| `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                    |
+| `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                       |
+| `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels                                                                      |
+| `core:ui`               | Android | Theme, common components, navigation interface                                                                            |
+| `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                  |
+| `data:prometheus`       | JVM     | Prometheus HTTP API client                                                                                                |
+| `data:alertmanager`     | JVM     | Alertmanager v2 API client                                                                                                |
+| `data:relay`            | JVM     | Client of the relay                                                                                                       |
+| `data:health`           | JVM     | Status of Grafana and of the relay, and the state of all services                                                         |
+| `feature:dashboards`    | Android | Dashboard list, dashboard screen, panels                                                                                  |
+| `feature:alerts`        | Android | Alert list, alert detail, the actions on an alert                                                                         |
+| `feature:silences`      | Android | Silence list, silence form                                                                                                |
+| `feature:history`       | Android | Timeline of fired and resolved alerts                                                                                     |
+| `feature:query`         | Android | Query console, targets, rules                                                                                             |
+| `feature:health`        | Android | Stack health                                                                                                              |
+| `feature:settings`      | Android | Profiles, login, app lock                                                                                                 |
+| `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                           |
+| `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                |
+| `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                  |
+| `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                             |
+| `push:fcm`              | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                      |
+| `testing:fakes`         | JVM     | A fake for each contract of a JVM module                                                                                  |
+| `testing:screens`       | Android | Window sizes and the comparison with a reference image for the tests of the screens                                       |
+| `testing:stack`         | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                          |
+| `lint-rules`            | JVM     | The custom detekt rules of section 8.3                                                                                    |
+| `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                          |
+| `relay`                 | JVM     | Relay service (section 4.6)                                                                                               |
 
-`push` does not exist yet. `feature:query` and `feature:health` only have their navigation keys.
+`feature:query`, `feature:health` and `feature:notifications` only have their navigation keys, and the four `push` modules are empty.
 
 The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first:
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
+                       feature:notifications, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:alertmanager, data:relay,
-                       core:alerts, core:auth, core:dashboard, core:device, core:ui, core:model
+                       core:alerts, core:auth, core:dashboard, core:device, core:notify, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
@@ -185,20 +191,26 @@ feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
 feature:history    ──▶ core:alerts, core:auth, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
+feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
+push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
+push:work          ──▶ core:notify, core:model
+push:unifiedpush   ──▶ core:notify, core:model
+push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:model
-core:device        ──▶ core:auth, core:dashboard, core:query, core:model
+core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
-data:relay         ──▶ core:alerts, core:auth, core:model
+data:relay         ──▶ core:alerts, core:auth, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
+core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
 core:auth          ──▶ core:model
 core:dashboard     ──▶ core:model
-relay              ──▶ core:alerts, core:health, core:model
+relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
@@ -207,6 +219,8 @@ relay              ──▶ core:alerts, core:health, core:model
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the part of Prometheus and of Alertmanager through ports, because no `data` module depends on another one.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
+- `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
+- The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. The suites `stackTest` of `core:dashboard` and `core:alerts` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
@@ -250,12 +264,17 @@ Versions as of 2026-12-27, from the Maven metadata of each project. Milestone 0 
 | Kover                  | 0.9.11                        |
 | Roborazzi              | 1.84.0                        |
 | Robolectric            | 4.18.1                        |
+| UnifiedPush connector  | 3.3.6                         |
+| Firebase Messaging     | 26.0.3                        |
+| WorkManager            | 2.12.0                        |
+| Tink Web Push          | 1.15.0, only in `stackTest`   |
 
 Known conflicts:
 
 - Hilt 2.61 fails with Kotlin 2.5.0: "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0". The workaround is a constraint on `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0` for the `ksp` configuration. A build and a Robolectric test that starts the injected activity prove it.
 - Kotlin 2.5.0 lists Gradle 9.8.1 and AGP 9.4.1 as the newest fully supported versions. The development shell has Gradle 9.9.4. Deprecation warnings are possible, and section 8 makes warnings errors.
 - Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler. New Kotlin 2.5 syntax possibly does not parse.
+- The UnifiedPush connector 3.3.6 brings `com.google.crypto.tink:tink`, and the app has `tink-android` with the same classes. The build then fails with `Duplicate class com.google.crypto.tink`. `push:unifiedpush` must exclude `tink` and add `tink-android` as `runtimeOnly`. A build of both flavors with the connector, Firebase and WorkManager proved this on 2026-12-27.
 - Kover with AGP 9.5 and Robolectric with API 37.2 are not confirmed.
 
 #### Material 3 Expressive in version 1.5.0
@@ -283,7 +302,7 @@ Section 8 has the checks that enforce these conventions.
 
 ### 4.6 Relay
 
-The relay is one JVM process with one SQLite file. It receives the webhook of Alertmanager and answers questions about the alert history. In milestone 4 it also sends the push messages. A user who does not need the history or push does not have to run it.
+The relay is one JVM process with one SQLite file. It receives the webhook of Alertmanager and answers questions about the alert history. It also sends the push messages. A user who does not need the history or push does not have to run it.
 
 #### Configuration
 
@@ -303,13 +322,15 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 
 #### API
 
-| Request                                 | Login          | Purpose                                                               |
-| --------------------------------------- | -------------- | --------------------------------------------------------------------- |
-| `GET /api/v1/health`                    | none           | 200 if the relay runs                                                 |
-| `POST /api/v1/webhook/alertmanager`     | webhook secret | Receives the webhook of Alertmanager, version 4. Answers 204.         |
-| `POST /api/v1/history/query`            | access token   | Answers a `HistoryQuery` with a `HistoryPage`, the newest start first |
-| `PUT` and `DELETE /api/v1/devices/{id}` | access token   | Reserved for the push endpoints of milestone 4                        |
-| `GET /api/v1/status`                    | access token   | Reserved for the stack health of milestone 3                          |
+| Request                             | Login          | Purpose                                                                |
+| ----------------------------------- | -------------- | ---------------------------------------------------------------------- |
+| `GET /api/v1/health`                | none           | 200 if the relay runs                                                  |
+| `POST /api/v1/webhook/alertmanager` | webhook secret | Receives the webhook of Alertmanager, version 4. Answers 204.          |
+| `POST /api/v1/history/query`        | access token   | Answers a `HistoryQuery` with a `HistoryPage`, the newest start first  |
+| `GET /api/v1/push`                  | access token   | Gives the `PushOffer`: the public key of the relay and the FCM project |
+| `PUT /api/v1/devices/{id}`          | access token   | Registers or replaces the `PushEndpoint` of a device. Answers 204.     |
+| `DELETE /api/v1/devices/{id}`       | access token   | Removes a device. Answers 204, also for one that it does not know.     |
+| `GET /api/v1/status`                | access token   | Reserved for the stack health of milestone 3                           |
 
 - An error has the JSON body `{"message": "..."}`, as in Grafana. The relay answers 400 for a body that it cannot read, 401 for a wrong secret or token and 413 for a body of more than 5 MiB. Alertmanager repeats a webhook after a 5xx answer and does not repeat it after a 4xx answer.
 - The query is a `POST` with JSON, so the labels are not in the URL and not in the access log of a proxy. The matchers have the same type as in a silence.
@@ -334,7 +355,7 @@ Grafana and the relay need different hosts or ports. If the two addresses are th
 
 #### Storage
 
-- SQLite through JDBC, without a mapping library, because there is one table and three statements. A self-hoster has one file for the backup. The regular expressions run in Kotlin with the rules of `core:alerts`.
+- SQLite through JDBC, without a mapping library, because there are three small tables. A self-hoster has one file for the backup. The regular expressions run in Kotlin with the rules of `core:alerts`.
 - An entry is one occurrence of an alert: its fingerprint and the time of its start. Alertmanager repeats a notification and can send it twice, and both only change the entry.
 - A resolved alert that fires again soon keeps its start in Alertmanager. The entry is then open again.
 - Each hour the relay deletes the entries that ended before the retention time. An open entry is deleted if no notification came during this time. The `repeat_interval` of Alertmanager must therefore be shorter than the retention time.
@@ -347,6 +368,32 @@ If `DRAGONEYE_RELAY_ALERTMANAGER_URL` is set, the relay thus reads `/api/v2/aler
 - After a restart Alertmanager has no alerts until Prometheus sends them again. The relay ends their entries and opens them again when the alerts are back.
 - If the request fails, the history does not change. The relay writes one line to the log at the first failure and one when it works again.
 - The relay sends no login to Alertmanager and does not follow redirects. It is recommended to run both on the same machine or in a private network.
+
+- The database stores the number of its last migration in `user_version`. A relay does not open the database of a newer relay. A migration never changes, and a new one is added after it.
+- The relay creates the file for its owner only and takes the access from other users of the machine when it opens an old file. The endpoints and the signing key in the file are enough to wake each phone.
+- The history and the devices have one connection each, so a slow query of the history does not stop a registration.
+
+#### Push
+
+The relay sends the alerts of each accepted webhook to all devices. It answers Alertmanager first, so a slow push service does not cause a repeated webhook.
+
+- `PushSender` is the interface to one push service and sends one message one time. `AlertFanOut` has the rules for all of them. The sender for UnifiedPush exists. The sender for FCM is a package of [plan-milestone-4.md](plan-milestone-4.md).
+- **UnifiedPush**: a Web Push message to the endpoint of the device, encrypted with RFC 8291 and signed with VAPID (RFC 8292). The relay makes the signing key at its first start and keeps it in the database, because a new key ends all registrations. The time to live is one day. The code uses only the JDK, because the Web Push libraries for Java have more dependencies than the two RFCs have steps. A unit test compares it with the example of RFC 8291, and a `stackTest` decrypts a message with Tink.
+- The signature has no contact address (`sub`), because RFC 8292 makes it optional and the relay does not know one. It is not verified that each push service accepts this.
+- An endpoint must use HTTPS, has no user name, and the relay follows no redirect. A private address is permitted, because a self-hosted ntfy often has one. Everybody with the access token can thus make the relay send a `POST` with an encrypted body to a host of its network, and gets no answer from there.
+- For a push server with a private certificate authority, the operator gives the JVM a trust store in `JAVA_OPTS`.
+
+| Answer of the push service       | What the relay does                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| 2xx                              | Nothing more                                                                             |
+| 404, 410                         | Deletes the device, but not if the app registered a new endpoint in the meantime         |
+| 429, 5xx, no connection          | Tries again after 10, 20, 40, 80, 160 and 320 seconds, or later if `Retry-After` says so |
+| 429, 5xx with more than one hour | Drops the message                                                                        |
+| Other                            | Drops the message and keeps the device, because the error can be in the relay            |
+
+A message that waits for another attempt is lost at a restart. The next notification of Alertmanager or the next start of the app brings the alert. Each failure writes one line to the log, without the endpoint, the device or the alert.
+
+The operator of an own relay also needs an own Firebase project for FCM, because a key that can send to all installations cannot be public. The app gets the public values of the project from `GET /api/v1/push` and not from a file in the build. The package of the sender adds two variables: `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` for the key, with the same rules as the other secret files, and `DRAGONEYE_RELAY_FCM_APP_FILE` for `google-services.json`. Without them the relay offers no FCM.
 
 #### Installation
 
@@ -567,13 +614,66 @@ The values come from these places. Admin, Editor and Viewer can read all of them
 
 ### 6.4 Push (milestone 4)
 
-- The app registers its push endpoint with the relay: FCM token or UnifiedPush endpoint URL.
-- Alertmanager sends its webhook to the relay. The relay sends a data message to each registered device.
-- The app shows a notification for each alert group. Notification channels follow severity.
-- Notification actions: acknowledge, silence for one hour, open the alert.
-- Quiet hours and severity rules on the device. Example: at night, only alerts with severity critical make a sound. The rules apply on the device, so the relay sends all alerts.
-- Without a relay URL, the app polls Alertmanager with WorkManager. The minimum period is 15 minutes.
-- The relay stores registrations and the alert history in SQLite. A device has an ID that the app creates, the kind of the endpoint (FCM or UnifiedPush) and the endpoint. `PUT /api/v1/devices/{id}` registers it, and the relay deletes a device whose endpoint is gone. It holds the FCM service account key. The app holds no secret.
+As of December 2026 the contracts, the decisions in `core:notify` and the relay exist. [plan-milestone-4.md](plan-milestone-4.md) has the packages for the rest.
+
+#### Way of an alert
+
+1. Alertmanager sends its webhook to the relay, and the relay sends a `PushMessage` to each device.
+2. The app puts a refresh into the queue of WorkManager as expedited work, because Android stops a push receiver after some seconds.
+3. The work reads the alerts from Alertmanager through Grafana with the login of the profile, and `AlertNotifier` makes the notifications equal to them.
+
+A `PushMessage` has the ID of the device and the fingerprints of the alerts that started or ended:
+
+```json
+{
+  "device": "8d8ac610-566d-4ef0-9c22-186b2a5ed793",
+  "firing": ["132905c2712edc7a"],
+  "resolved": []
+}
+```
+
+It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. With more alerts it has `"isComplete": false`, and the app then accepts each alert that it did not show. FCM gets the same text in the data key `message`. Google can read it there, and a fingerprint is a hash of the labels.
+
+#### Registration
+
+- A device is one profile on one phone. The app creates a random ID for each relay, so two relays cannot see that they have the same phone.
+- `PushRegistrar.sync` runs at the start of the app, once a day and after a change in the settings. It asks the relay for its `PushOffer`, chooses the push service and registers with it. `PushInbox` gives the new endpoint to the relay.
+- The automatic choice is FCM if the flavor, the phone and the relay have it, and otherwise UnifiedPush. The user can choose one of them or turn the notifications of a profile off.
+- FCM uses the Firebase installation ID (`fid`), which replaced the registration token in version 26 of the SDK. An app installation has one Firebase project. If two profiles have relays with different projects, only the first one can use FCM, and the other one needs UnifiedPush.
+- UnifiedPush needs a distributor on the phone, for example ntfy. If there is only one, the app uses it. If there are several, the user chooses in the settings (`PushDistributors`).
+- The profile leaves the relay before a logout and before it is deleted. If the relay does not answer then, the push service or the relay ends the registration later, and a message for an unknown device has no effect.
+
+#### Notifications
+
+- One notification for each alert group, that is for the labels in `group_by`. Two receivers with the same group give one notification. The user can choose the receivers of a profile.
+- An alert is new if the app did not show its fingerprint with this start time. A silenced or ended alert leaves the notification, and the last one removes it. An alert is new again after its silence.
+- A push shows only the alerts that Alertmanager sent to the relay, so a pending route or an inhibition works also on the phone. A repeated alert shows its notification again without a sound.
+- If the app cannot read the alerts after a push, for example because the login ended, it says that there is a new alert, with the rule of a critical one.
+- The state on the phone has only hashes, fingerprints and times.
+- A silence that ends does not get its own notification, because Alertmanager sends the alert again. A running silence is not a Live Update.
+
+There is one notification channel for each severity, so the user can change the sound in the system settings. The app decides for each alert:
+
+| Severity       | Usual  | In the quiet hours |
+| -------------- | ------ | ------------------ |
+| Critical       | Sound  | Sound              |
+| Warning, other | Sound  | Silent             |
+| Info           | Silent | Silent             |
+
+- The user can set each field to sound, silent or none. An alert with none stays new, so it is in the next refresh after the quiet hours.
+- The quiet hours have a start, an end and the days on which they start. They use the clock of the place where the phone is. A period over midnight belongs to the day of its start.
+- The rules apply on the phone and to all profiles. The relay sends all alerts and does not know the rules.
+
+#### Actions
+
+- Acknowledge and silence for one hour use `RemoteControl` and `SilenceDrafts` of `core:alerts`, so the rules are the same as on the alert screen. The action first reads the alerts again and changes only those of the notification that still fire. If the silence needs a confirmation, the app opens.
+- After a write the notification has an action that takes the silence back. The app does not repeat a write that failed.
+- On the lock screen, a write needs the unlock of the phone by default. The user can turn this off, but not while the app lock is on. The receiver checks the rule again when the action runs.
+- The lock screen shows how many alerts fire for each severity, and no label or annotation. Android shows the whole notification there if the user permits sensitive content in the system settings.
+
+#### Polling
+
+A profile without a relay URL polls Alertmanager with WorkManager. The period is 15 minutes by default and at least, because WorkManager permits no shorter one. A profile with a relay URL never polls, also if the push does not work. The settings then show the reason (`PushProblem`), because a silent change to a slower way would hide the error.
 
 ## 7. Development environment
 
@@ -625,12 +725,14 @@ It starts these processes with process-compose, with all state in `.dev/`:
 | Prometheus    | Scrapes itself and node_exporter, has sample alert rules  |
 | Alertmanager  | Sends its webhook to the relay                            |
 | node_exporter | Sample metrics                                            |
-| Relay         | Alert history. Push follows in milestone 4                |
-| ntfy          | UnifiedPush distributor server, added in milestone 4      |
+| Relay         | Alert history and push                                    |
+| ntfy          | Push server for UnifiedPush                               |
 
 The sample rules include one alert that always fires, so the alert screens always have data.
 
 A test that needs an alert with a known start and end sends it to the API of Alertmanager, as Prometheus does (`StackAlert` in `testing:stack`). A Prometheus rule would add its evaluation interval to each test. The name of the alert is new for each test, so an earlier run has no effect.
+
+The relay sends its messages to ntfy through Caddy, so it trusts the certificate authority of the stack and finds the host name in a file. A `stackTest` registers an endpoint, fires an alert and reads the message at ntfy. FCM needs a Google project, so no test of the stack covers it. The unit tests of its sender compare the request with the documentation of FCM HTTP v1.
 
 The stack builds the relay from the checkout with Gradle before it starts. It generates the secret of the webhook and the access token of the relay in `.dev/`.
 
@@ -774,6 +876,7 @@ Limits:
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module.
 - Only `relay` uses Ktor and JDBC.
+- Only `push:fcm` uses a library of Firebase or Google Play services, and only `fullImplementation` in `app` names this module. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
 - The app does not depend on a `testing` module.
 - The packages `math` and `format` of `core:chart` use neither Compose nor Android.
 - Each ViewModel and each parser has a test file.
@@ -854,12 +957,13 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
 - HTTPS only. Cleartext is permitted only in debug builds for the test stack.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
-- A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. The app then gets the alerts from Alertmanager with its own token and builds the notification.
+- A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
 - The credential of Grafana goes only to the Grafana URL of the profile, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
-- The relay accepts the Alertmanager webhook only with a shared secret, and the history only with its access token (section 4.6). The two must be different.
+- The app holds no key that can send a push message. The service account key of FCM is only on the relay.
+- The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with its access token (section 4.6). The two must be different.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock.
 - Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation is biometric.
-- Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this.
+- Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 
 ## 11. Milestones
 
@@ -887,7 +991,10 @@ The owner was not available for these items, so each has the option with the bet
 9. Relay login: one relay token per relay. Alternative: OIDC tokens checked by the relay against the key set of the provider, which works only for OIDC profiles.
 10. Notification actions that write are off on the lock screen by default (section 10).
 11. The acknowledgement has the comment prefix `ACK!` of karma and kthxbye (section 6.2).
-12. Renovate does not merge the `flake.lock` refresh or breaking updates automatically.
+12. The operator of a relay brings an own Firebase project (section 4.6). Alternative: a project of DragonEye with a central relay, which would see all fingerprints and needs an operator.
+13. A profile with a relay URL does not poll when the push fails (section 6.4).
+14. The critical alerts make a sound in the quiet hours by default (section 6.4).
+15. Renovate does not merge the `flake.lock` refresh or breaking updates automatically.
 
 One item stays with the owner: the signing key and the place of its copy (section 7.6).
 

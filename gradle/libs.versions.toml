@@ -82,6 +82,7 @@ androidx-savedstate = { module = "androidx.savedstate:savedstate", version.ref =
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-junit" }
 androidx-window-core = { module = "androidx.window:window-core", version.ref = "window" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 compose-lints = { module = "com.slack.lint.compose:compose-lint-checks", version.ref = "compose-lints" }
 compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
 detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
