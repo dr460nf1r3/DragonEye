@@ -133,7 +133,8 @@ The APKs contain the baseline profiles of the libraries, for example of Compose.
 profile of the app itself has to be recorded on a device and does not exist.
 
 A second build of the same commit gives the same APKs, byte for byte, if it uses the
-same development shell. An APK contains the hash of its commit.
+same development shell. An APK contains the hash of its commit. In a git worktree the
+Gradle plugin does not find the commit, so an APK from there differs in this file.
 
 ### Dependency updates
 
