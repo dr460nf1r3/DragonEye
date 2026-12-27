@@ -3,6 +3,12 @@ package org.dr460nf1r3.dragoneye.core.model
 public sealed interface StackError {
     public data object Unreachable : StackError
 
+    /**
+     * A write left the phone and has no answer, so nobody knows if the server made the change. Only the next read of
+     * the state tells it. A read never has this error, because a read without an answer is [Unreachable].
+     */
+    public data object AnswerLost : StackError
+
     /** Android refuses connections to a private address until the user grants the local network permission. */
     public data object LocalNetworkBlocked : StackError
 

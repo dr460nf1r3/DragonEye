@@ -22,7 +22,7 @@ public val StackError.severity: Severity
         when (this) {
             StackError.SignedOut -> Severity.INFO
 
-            StackError.LocalNetworkBlocked -> Severity.WARNING
+            StackError.AnswerLost, StackError.LocalNetworkBlocked -> Severity.WARNING
 
             StackError.Unreachable,
             StackError.UntrustedCertificate,
@@ -42,6 +42,7 @@ public val StackError.title: Int
     get() =
         when (this) {
             StackError.Unreachable -> R.string.ui_unreachable
+            StackError.AnswerLost -> R.string.ui_answer_lost
             StackError.LocalNetworkBlocked -> R.string.ui_local_network
             StackError.UntrustedCertificate -> R.string.ui_certificate
             StackError.SignedOut -> R.string.ui_signed_out
@@ -64,6 +65,7 @@ public fun StackError.message(): StackErrorMessage =
 private fun StackError.explanation(): String =
     when (this) {
         StackError.Unreachable -> stringResource(R.string.ui_unreachable_hint)
+        StackError.AnswerLost -> stringResource(R.string.ui_answer_lost_hint)
         StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
         StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
         StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)

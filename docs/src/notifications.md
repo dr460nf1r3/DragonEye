@@ -75,11 +75,11 @@ does not repeat an action by itself.
 - _Not acknowledged: Not permitted_: your account has the role Viewer in Grafana.
   Creating a silence needs the role Editor or Admin.
 - _Not acknowledged: Server not reachable_: there was no connection.
-- _No answer yet, so the result is not known. Open the app to check the silences._:
-  there was no answer within 8 seconds, so the silence may exist or not. The app reads
-  the alerts again when it can, and removes the notification if they are silenced. If
-  the notification stays, tap _Open_ and look at the alerts or at the list of
-  [silences](silences.md).
+- _No answer, so the result is not known. Open the app to check the silences._:
+  there was no answer within 8 seconds, or the connection ended after the app sent the
+  silence, so it may exist or not. The app reads the alerts again when it can, and
+  removes the notification if they are silenced. If the notification stays, tap _Open_
+  and look at the alerts or at the list of [silences](silences.md).
 - _Not acknowledged: Signed out_: the session has ended. Open the app and sign in.
 - _Nothing is changed. Open the app to confirm it._: the silence would match more
   than 10 alerts, or the alerts have no label in common. Tap _Open_ and choose the

@@ -760,7 +760,7 @@ There is one notification channel for each severity, so the user can change the 
 #### Actions
 
 - Acknowledge and silence for one hour use `RemoteControl` and `SilenceDrafts` of `core:alerts`, so the rules are the same as on the alert screen. The action first reads the alerts again and changes only those of the notification that still fire. If the silence needs a confirmation, the app opens.
-- After a write the notification has an action that takes the silence back. The app does not repeat a write that failed.
+- After a write the notification has an action that takes the silence back. The app does not repeat a write that failed. A write that left the phone and has no answer is not a failure: its result is unknown, and the app says so.
 - The app waits 8 seconds for the end of an action, because Android stops a receiver after 10. The silence can exist then, so the notification says that the result is not known and only offers to open the app. The refresh removes the notification if the alerts are silenced.
 - On the lock screen, a write needs the unlock of the phone by default. The user can turn this off, but not while the app lock is on. The receiver checks the rule again when the action runs.
 - The lock screen shows how many alerts fire for each severity, and no label or annotation. Android shows the whole notification there if the user permits sensitive content in the system settings.

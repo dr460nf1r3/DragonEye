@@ -178,6 +178,19 @@ class SilenceFormScreenTest {
         find("Not permitted").assertIsDisplayed()
     }
 
+    @Test
+    fun `a save without an answer tells the user to check first, and keeps the form`() {
+        screens.silences.silences += silence("one")
+        screens.silences.areAnswersLost = true
+        show(SilenceFormKey(silence = "one"))
+
+        find("Save changes").performClick()
+
+        find("No answer").assertIsDisplayed()
+        find("The change may be saved or not. Check the current state before you repeat it.").assertIsDisplayed()
+        find("Save changes").assertIsDisplayed()
+    }
+
     private fun show(key: SilenceFormKey = SilenceFormKey()) {
         val viewModel = screens.form(key)
         compose.setContent {

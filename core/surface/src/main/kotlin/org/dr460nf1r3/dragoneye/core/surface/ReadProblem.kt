@@ -21,6 +21,7 @@ internal fun StackError.toProblem(): ReadProblem =
         StackError.SignedOut, is StackError.RedirectedToLogin -> ReadProblem.SIGNED_OUT
 
         StackError.Unreachable,
+        StackError.AnswerLost,
         StackError.LocalNetworkBlocked,
         StackError.UntrustedCertificate,
         -> ReadProblem.UNREACHABLE

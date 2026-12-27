@@ -48,7 +48,8 @@ _Extend_ and _Silence again_ ask before they save if the silence matches more th
 alerts, in the same way as the [form](#save). The undo does not ask.
 
 If the server is not reachable, the action fails with a message. The app does not
-repeat it later.
+repeat it later. If the connection ends after the app sent the change, the message is
+_No answer_, and the list is read again and shows if the change is saved.
 
 ## Create or edit a silence
 
@@ -115,3 +116,4 @@ another one. The old silence is then in the list as expired.
 | _Not found_            | The profile has no Alertmanager data source, or it was deleted in Grafana. Choose one in the [profile](profiles.md). |
 | _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                                   |
 | _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                             |
+| _No answer_            | The connection ended after the app sent the change. Look for the silence in the list before you save again.          |

@@ -54,7 +54,8 @@ private val ActionNotice.Reason.text: Int
 @ReadOnlyComposable
 private fun StackError.text(result: Int): String {
     val message = message()
-    return stringResource(result, message.title, message.explanation)
+    val sentence = if (this == StackError.AnswerLost) R.string.alerts_answer_lost else result
+    return stringResource(sentence, message.title, message.explanation)
 }
 
 /** The button of the notice. Null if the user can do nothing about it. */
@@ -68,11 +69,11 @@ internal fun ActionNotice.button(): String? =
         is ActionNotice.Refused, ActionNotice.Undone -> null
     }?.let { stringResource(it) }
 
-// Another attempt cannot give the user a role.
+// Another attempt cannot give the user a role, and it can add a second silence after a lost answer.
 private val StackError.solution: Int?
     get() =
-        if (this == StackError.SignedOut) {
-            R.string.alerts_sign_in
-        } else {
-            R.string.alerts_retry.takeIf { this !is StackError.Forbidden }
+        when (this) {
+            StackError.SignedOut -> R.string.alerts_sign_in
+            StackError.AnswerLost, is StackError.Forbidden -> null
+            else -> R.string.alerts_retry
         }

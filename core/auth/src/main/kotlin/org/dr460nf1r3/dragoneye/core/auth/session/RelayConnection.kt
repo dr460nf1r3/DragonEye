@@ -62,7 +62,8 @@ internal class RelayConnection(
         request: ApiRequest,
     ): Outcome<ApiResponse> =
         request.addressAt(url, otherUrl = profile.grafanaUrl).then { address ->
-            transport.call(profile, request.signedFor(address) { it.withBearer(token) }).then(::responseOf)
+            val signed = request.signedFor(address) { it.withBearer(token) }
+            transport.call(profile, signed, isWrite = !request.isRead).then(::responseOf)
         }
 
     private fun urlOf(profile: Profile): Outcome<String> = profile.relayUrl?.let { Outcome.Success(it) } ?: NO_RELAY

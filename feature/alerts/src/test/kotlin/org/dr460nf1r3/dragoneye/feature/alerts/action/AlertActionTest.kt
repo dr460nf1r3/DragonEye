@@ -257,6 +257,21 @@ class AlertActionTest {
         }
 
     @Test
+    fun `after a lost answer the list shows what the server has`() =
+        runTest {
+            bench.silences.silences += silence()
+            bench.source.alerts[0] = web[0].silencedBy(silence())
+            val viewModel = open()
+            assertEquals(SilenceState.ACTIVE, viewModel.shownSilence())
+            bench.silences.areAnswersLost = true
+
+            start(viewModel, AlertAction.EndSilence(silence()))
+
+            assertEquals(StackError.AnswerLost, viewModel.noticeOf<ActionNotice.Failed>().error)
+            assertEquals(SilenceState.EXPIRED, viewModel.shownSilence())
+        }
+
+    @Test
     fun `a second tap on a slow connection does not make a second silence`() =
         runTest {
             val viewModel = open(SlowSilences(bench.silences))
@@ -278,6 +293,12 @@ class AlertActionTest {
 
             assertEquals(1, bench.silences.saved.size)
         }
+
+    private fun AlertListViewModel.shownSilence(): SilenceState? =
+        (state.value as AlertListState.Content)
+            .loaded.silences.values
+            .singleOrNull()
+            ?.state
 
     private fun TestScope.open(silences: SilenceControl = bench.silences) =
         bench.list(silences = silences).also { show(it.state) }

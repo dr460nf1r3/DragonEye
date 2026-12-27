@@ -31,8 +31,7 @@ internal class PushUsers(
 
 /** Each error with an answer needs the user or the operator, and only the others can go away by themselves. */
 internal fun StackError.toPushProblem(): PushProblem =
-    if (this == StackError.Unreachable || this == StackError.LocalNetworkBlocked) {
-        PushProblem.RELAY_UNREACHABLE
-    } else {
-        PushProblem.RELAY_REFUSED
+    when (this) {
+        StackError.Unreachable, StackError.AnswerLost, StackError.LocalNetworkBlocked -> PushProblem.RELAY_UNREACHABLE
+        else -> PushProblem.RELAY_REFUSED
     }

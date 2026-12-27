@@ -7,6 +7,8 @@
     <string name="ui_sign_in">Sign in</string>
     <string name="ui_unreachable">Server not reachable</string>
     <string name="ui_unreachable_hint">Check the network connection, the VPN and the address in the profile.</string>
+    <string name="ui_answer_lost">No answer</string>
+    <string name="ui_answer_lost_hint">The change may be saved or not. Check the current state before you repeat it.</string>
     <string name="ui_local_network">Local network blocked</string>
     <string name="ui_local_network_hint">The server is in your local network. Android only connects the app to it with your permission.</string>
     <string name="ui_local_network_allow">Allow access</string>

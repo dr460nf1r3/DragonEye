@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.LOST_ANSWER
 import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.RELAY_TOKEN
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +50,52 @@ class LostAnswerTest(
     @Test
     fun `sends each write one time if the server waited too long for it`() = isSentOnce(MockResponse(code = 408))
 
+    @Test
+    fun `nobody knows the result of a write without an answer`() = isUnknown(LOST_ANSWER)
+
+    /** A proxy gives these states also if the connection to the service ended after the write. */
+    @Test
+    fun `nobody knows the result of a write that a proxy lost`() =
+        listOf(502, 504).forEach { isUnknown(MockResponse(code = it)) }
+
+    /** The permission is missing, but a VPN reached the server. */
+    @Test
+    fun `a missing permission is not the reason after the server had the write`() {
+        app.localNetwork.blockedHosts += "localhost"
+        isUnknown(LOST_ANSWER)
+    }
+
+    @Test
+    fun `a write that did not leave the phone changed nothing`() =
+        runTest {
+            val gone = stack.profile.copy(grafanaUrl = "https://localhost:1")
+            app.signIn(gone)
+
+            writesToGrafana.forEach { write ->
+                assertEquals(Outcome.Failure(StackError.Unreachable), app.http.send(gone, write))
+            }
+        }
+
+    @Test
+    fun `a read without an answer is unreachable`() =
+        runTest {
+            connect()
+            val query = ApiRequest(Method.POST, "/api/ds/query", body = JSON, isRead = true)
+
+            listOf(ApiRequest(Method.GET, "/api/user/stars"), query).forEach { read ->
+                assertEquals(Outcome.Failure(StackError.Unreachable), toGrafana(read, LOST_ANSWER))
+                assertEquals(Outcome.Failure(StackError.Server(502, null)), toGrafana(read, MockResponse(code = 502)))
+            }
+        }
+
+    private fun isUnknown(answer: MockResponse) =
+        runTest {
+            connect()
+            val unknown = Outcome.Failure(StackError.AnswerLost)
+            writesToGrafana.forEach { assertEquals("$it", unknown, toGrafana(it, answer)) }
+            writesToRelay.forEach { assertEquals("$it", unknown, toRelay(it, answer)) }
+        }
+
     private fun isSentOnce(answer: MockResponse) =
         runTest {
             connect()
@@ -62,6 +109,7 @@ class LostAnswerTest(
         }
 
     private suspend fun connect() {
+        stack.grafanaOverride = null
         app.signIn()
         app.relayTokens.save(stack.profile, RELAY_TOKEN)
     }
