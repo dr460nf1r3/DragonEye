@@ -132,7 +132,7 @@ A profile holds one stack:
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
-- UID of the Loki data source (optional). No screen uses it until the follow-up of section 13 is complete.
+- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. No screen shows logs until the follow-up of section 13 is complete.
 - Relay URL (optional). The access token of the relay is in the encrypted storage and not in the profile.
 
 The app supports more than one profile. A feature is hidden when its data source or URL is empty.
@@ -149,7 +149,8 @@ The app supports more than one profile. A feature is hidden when its data source
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                     |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                          |
-| `core:logs`               | JVM     | The contract for the logs of Loki, a line and its labels, the LogQL grammar, the builder of a log query                                   |
+| `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the LogQL grammar, the builder of a log query                    |
+| `core:logview`            | Android | The row of a log line, for the log screen and the logs panel                                                                              |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                           |
@@ -208,6 +209,7 @@ push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
+core:logview       ──▶ core:logs, core:ui
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
@@ -230,6 +232,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
 - A line without an arrow is a module that needs no other one. `data:loki` and `feature:logs` have no code until the packages of [Loki logs](specs/loki-logs.md) fill them.
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
+- `core:logview` is a module of its own, because `feature:logs` and `feature:dashboards` both show the row of a log line, and a feature module cannot use another one. In `core:ui`, each feature module, `surface` and `push:notifications` would get `core:logs` with the LogQL parser.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.

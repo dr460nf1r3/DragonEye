@@ -55,6 +55,8 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 | `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                            |
 | `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                    |
 
+| `core:logview` | Android | The row of a line. The log screen and the logs panel use it. |
+
 `core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
 `data:loki` and `feature:logs` are empty. A plugin whose libraries nobody uses fails the dependency analysis, and the
@@ -73,7 +75,7 @@ test task fails when Hilt generates sources for a module without tests. The two 
 - The time of a line is an `Instant`, which has nanoseconds. The next older page ends at `line.time.plusNanos(1)`.
 - `LogLine` has three groups of labels: the labels of its stream, the structured metadata and the labels from a parser
   of the query.
-- `LogLevel` has six levels. The rule that finds the level of a line is not there yet.
+- `LogLevel` has six levels. Section 4.6 has the rule that finds the level of a line.
 - A test of `LogSource` gives the contract a `LogServer`, which stores lines. The contract looks only at its own
   streams, so the implementation of `data:loki` can use it against the test stack.
 
@@ -125,6 +127,40 @@ test task fails when Hilt generates sources for a module without tests. The two 
 - A label with two different `=` values is left out, because no line can have both.
 - A label name in quotes is left out, because a label of Loki cannot have such a name.
 - The caller resolves the variables of the dashboard first, and leaves out labels that Loki does not know.
+
+### 4.6 A line
+
+The package `line` of `core:logs` has the rules, and `core:logview` has the row.
+
+- `LogLine.level` reads the labels of the stream, the structured metadata and the labels from a parser. The names of
+  the levels are those of Grafana 13.4.0, and the numbers 0 to 7 are the levels of syslog.
+- The label `detected_level` decides alone if the line has it. If its value is `unknown`, the line has no level, also
+  when it has the label `level`. Grafana has the same rule.
+- `fieldsOf(line)` gives the fields of a JSON object, or else the pairs of logfmt. The name of a nested value is its
+  path, for example `http.request.id`. An array is one field with its JSON text.
+- Words between the pairs of logfmt are not fields. A line with text and pairs thus shows the pairs.
+- A line above 256 Ki characters has no fields, because Loki refuses such a line by default. `kotlinx.serialization`
+  refuses JSON whose nesting is too deep for the stack, so such a line has no fields either. An object below a path of
+  more than 100 characters stays one field. The time and the memory for a line are thus limited.
+- `withKeys()` gives each line a key for a lazy list. The key has the time, a hash of the content and a number, because
+  two lines can be equal. It is a text, because Android can store only such a key. An older page does not change it.
+- `LogLineRow` shows the time with milliseconds, the word for the level, the colour bar and the line. `CRITICAL` and
+  `ERROR` have the same colour, and so do `DEBUG` and `TRACE`, so the word is always visible. A line without a level
+  has no word and no bar.
+- The row shows the first 1000 characters and an ellipsis, because the layout of a line with a megabyte would stop the
+  list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
+  on its own.
+- The row has no margin at the sides, because a screen and a panel have different ones.
+
+### 4.7 The data source of a profile
+
+- The profile page has the choice of the Loki data source below the one of Alertmanager, with _None_ as the last entry.
+- The app proposes a data source when the page loads the data sources, `lokiUid` is null and `isLokiDeclined` is false.
+  This does not depend on the Prometheus data source, so a profile of an older version gets the proposal too.
+- `isLokiDeclined` is true only after the user chose _None_. A null alone cannot say this, because an older version
+  stored no value.
+- A Grafana without Loki changes nothing in the profile, so the app proposes the data source when Loki exists.
+- A change of the Grafana URL removes the data source and the choice of _None_. Any other change of the form keeps both.
 
 ## 5. Log screen
 
