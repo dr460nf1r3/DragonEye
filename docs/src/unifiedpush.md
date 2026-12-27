@@ -22,10 +22,12 @@ the ntfy app and open it once. You do not need to subscribe to a topic in ntfy,
 because DragonEye requests its own. Other distributors are listed on
 [unifiedpush.org](https://unifiedpush.org/users/distributors/).
 
-If there is only one distributor on the phone, DragonEye uses it. It stays in use
-when you install a second one later. If there are several from the start, DragonEye
-does not use any of them until you choose one. All profiles use the same
-distributor, and each profile has its own address on the push server.
+Then choose the distributor in the
+[notification settings](notification-settings.md#push-service). DragonEye does not
+register before that, also if there is only one distributor on the phone. This is
+because each app can say that it is a distributor. It cannot read the messages, but it
+can drop them, and it decides to which address the relay sends them. All profiles use
+the same distributor, and each profile has its own address on the push server.
 
 Android can stop a distributor in the background in order to save battery, and
 messages then arrive late or not at all. If this happens, turn off the battery
@@ -67,6 +69,6 @@ read access to them.
   relay cannot reach the push server, or the push server refused the message. On your
   own ntfy server, check the access to the topics that start with `up`.
 - If you delete the subscription of DragonEye in the distributor, the registration
-  ends. With several distributors, you need to choose one again.
+  ends. You then need to choose the distributor again.
 - If you uninstall the distributor, the registrations of all profiles end. DragonEye
-  uses another distributor if exactly one is left.
+  does not use another distributor until you choose it.

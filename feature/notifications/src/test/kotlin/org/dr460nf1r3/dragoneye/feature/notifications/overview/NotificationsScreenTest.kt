@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -102,12 +103,17 @@ class NotificationsScreenTest {
     }
 
     @Test
-    fun `one distributor needs no choice`() {
+    fun `the only distributor gets the registration after the user chooses it`() {
         environment = SettingsEnvironment(installed = listOf(NTFY))
         show()
+        text("ntfy").assertIsNotSelected()
+        assertEquals(0, environment.changes)
 
-        text("UnifiedPush").assertIsDisplayed()
-        compose.onNodeWithText("Distributor for all profiles").assertDoesNotExist()
+        text("ntfy").performClick()
+        compose.waitForIdle()
+
+        text("ntfy").assertIsSelected()
+        assertEquals(1, environment.changes)
         compose.onNodeWithText("Every 15 minutes").assertDoesNotExist()
     }
 

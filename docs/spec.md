@@ -682,7 +682,7 @@ It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. W
 - `PushRegistrar.sync` runs at the start of the app, once a day and after a change in the settings. It asks the relay for its `PushOffer`, chooses the push service and registers with it. `PushInbox` gives the new endpoint to the relay.
 - The automatic choice is FCM if the flavor, the phone and the relay have it, and otherwise UnifiedPush. The user can choose one of them or turn the notifications of a profile off.
 - FCM uses the Firebase installation ID (`fid`), which replaced the registration token in version 26 of the SDK. An app installation has one Firebase project. If two profiles have relays with different projects, only the first one can use FCM, and the other one needs UnifiedPush.
-- UnifiedPush needs a distributor on the phone, for example ntfy. If there is only one, the app uses it. If there are several, the user chooses in the settings (`PushDistributors`).
+- UnifiedPush needs a distributor on the phone, for example ntfy. The user chooses it in the settings, also if there is only one (`PushDistributors`). Each app can say that it is a distributor. It cannot read the messages, but it can drop them, and it gives the address that the relay calls. Thus the choice _Automatic_ does not register at a distributor that the user did not choose.
 - The profile leaves the relay before a logout and before it is deleted. If the relay does not answer then, the push service or the relay ends the registration later, and a message for an unknown device has no effect.
 
 #### Notifications

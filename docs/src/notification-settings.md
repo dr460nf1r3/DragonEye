@@ -49,9 +49,9 @@ A profile with a relay URL gets its alerts through a push service:
   example ntfy.
 - _Off_ stops the notifications of this profile.
 
-If there are two or more distributors on the phone, choose one of them below the
-push service. All profiles use the same distributor. If there is only one, the app
-uses it without a question.
+With _Automatic_ and _UnifiedPush_, the distributors on the phone are below the push
+service. Choose one of them, also if there is only one, because the app does not register
+at a distributor that you did not choose. All profiles use the same distributor.
 
 ## Check for alerts
 
@@ -127,7 +127,7 @@ _Try again_ starts a new registration for all profiles.
 
 | Title                     | What to do                                                                                                                               |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| _No push service_         | Install a distributor, choose one if there are several, or choose another push service. The card says which of them applies.             |
+| _No push service_         | Install a distributor, choose it below the push service, or choose another push service. The card says which of them applies.            |
 | _Relay not reachable_     | Check the network, the VPN and the relay URL in the profile.                                                                             |
 | _Relay refused the phone_ | Enter the access token of the relay in the profile again. If it is correct, update the [relay](relay.md), as an old one may not do push. |
 | _Registration failed_     | The push service could not register the app. Try again.                                                                                  |

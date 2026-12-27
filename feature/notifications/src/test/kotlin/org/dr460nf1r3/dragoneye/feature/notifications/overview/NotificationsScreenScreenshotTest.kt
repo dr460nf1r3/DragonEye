@@ -44,7 +44,14 @@ class NotificationsScreenScreenshotTest {
     private val problem =
         settings(status = PushStatus.Failed(PushProblem.RELAY_REFUSED, lastRegistration = NOW))
             .copy(receivers = Receivers.Failed(StackError.Unreachable))
+    private val unconfirmed =
+        settings(status = PushStatus.Failed(PushProblem.NOT_AVAILABLE, lastRegistration = null))
+            .copy(distributors = Distributors(listOf(NTFY), current = null))
     private val polling = settings(status = PushStatus.Polling(30)).copy(hasRelay = false, pollingMinutes = 30)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun distributor() = screen("Distributor", unconfirmed)
 
     @Test
     @Config(qualifiers = TALL)
