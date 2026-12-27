@@ -4,30 +4,17 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receiveText
+import io.ktor.server.response.header
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.RoutingCall
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.DateTimeException
+import java.time.Duration
 
 private val JSON = Json { ignoreUnknownKeys = true }
-
-/** Refuses a request of the app without the [token]. The caller then must not answer. */
-internal suspend fun hasAccess(
-    call: RoutingCall,
-    token: SharedSecret,
-    logger: Logger,
-): Boolean {
-    val isAccepted = token.accepts(call.request.headers[HttpHeaders.Authorization])
-    if (!isAccepted) {
-        logger.warn("Refused a request of the app, because the token is missing or wrong")
-        fail(call, HttpStatusCode.Unauthorized, "This is not the token of the relay")
-    }
-    return isAccepted
-}
 
 /** Null for a body that is not correct, and the call then has its answer. */
 internal suspend fun <T> readOrRefuse(
@@ -50,4 +37,14 @@ internal suspend fun fail(
 ) {
     val body = JsonObject(mapOf("message" to JsonPrimitive(message)))
     call.respondText("$body", ContentType.Application.Json, status)
+}
+
+/** The app can send the same request again after the [wait]. */
+internal suspend fun failForNow(
+    call: RoutingCall,
+    wait: Duration,
+    message: String,
+) {
+    call.response.header(HttpHeaders.RetryAfter, wait.toSeconds() + 1)
+    fail(call, HttpStatusCode.TooManyRequests, message)
 }

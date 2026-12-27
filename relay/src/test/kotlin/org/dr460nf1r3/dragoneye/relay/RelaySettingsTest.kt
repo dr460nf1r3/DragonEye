@@ -14,23 +14,26 @@ class RelaySettingsTest {
     private val required =
         mapOf(
             "DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE" to "/run/secret",
-            "DRAGONEYE_RELAY_ACCESS_TOKEN_FILE" to "/run/token",
             "DRAGONEYE_RELAY_DATABASE" to "/var/lib/relay.db",
         )
 
     @Test
-    fun `needs three values and listens only on this machine`() {
+    fun `needs two values and listens only on this machine`() {
         val expected =
             RelaySettings(
                 webhookSecretFile = Path.of("/run/secret"),
-                accessTokenFile = Path.of("/run/token"),
-                database = Path.of("/var/lib/relay.db"),
+                accessTokenFile = null,
+                users =
+                    UserSettings(
+                        Path.of("/var/lib/relay.db"),
+                        groupsFile = null,
+                        DeviceLimits(relay = 100, user = 10),
+                    ),
                 host = "127.0.0.1",
                 port = 9095,
                 retention = Duration.ofDays(30),
                 alertmanager = null,
                 fcm = null,
-                maxDevices = 100,
             )
 
         assertEquals(expected, RelaySettings.parse(required))
@@ -45,13 +48,20 @@ class RelaySettingsTest {
                 "DRAGONEYE_RELAY_RETENTION_DAYS" to "7",
                 "DRAGONEYE_RELAY_ALERTMANAGER_URL" to "http://alertmanager:9093/path",
                 "DRAGONEYE_RELAY_MAX_DEVICES" to "3",
+                "DRAGONEYE_RELAY_MAX_DEVICES_PER_USER" to "2",
+                "DRAGONEYE_RELAY_ACCESS_TOKEN_FILE" to "/run/token",
+                "DRAGONEYE_RELAY_GROUPS_FILE" to "/etc/groups.json",
             )
 
         val settings = RelaySettings.parse(required + optional)
 
         assertEquals(listOf("::1", 80, Duration.ofDays(7)), listOf(settings.host, settings.port, settings.retention))
         assertEquals(URI("http://alertmanager:9093/path"), settings.alertmanager)
-        assertEquals(3, settings.maxDevices)
+        assertEquals(DeviceLimits(relay = 3, user = 2), settings.users.devices)
+        assertEquals(
+            listOf("/run/token", "/etc/groups.json").map(Path::of),
+            listOf(settings.accessTokenFile, settings.users.groupsFile),
+        )
     }
 
     @Test
@@ -82,6 +92,7 @@ class RelaySettingsTest {
         assertRefused(name = "DRAGONEYE_RELAY_PORT", value = "70000")
         assertRefused(name = "DRAGONEYE_RELAY_RETENTION_DAYS", value = "0")
         assertRefused(name = "DRAGONEYE_RELAY_MAX_DEVICES", value = "0")
+        assertRefused(name = "DRAGONEYE_RELAY_MAX_DEVICES_PER_USER", value = "1001")
         listOf("alertmanager:9093", "ftp://host", "http://", "a b", URL_WITH_LOGIN).forEach {
             assertRefused(name = "DRAGONEYE_RELAY_ALERTMANAGER_URL", value = it)
         }
