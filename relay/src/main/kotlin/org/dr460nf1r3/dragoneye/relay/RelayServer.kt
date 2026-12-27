@@ -32,7 +32,7 @@ class RelayServer(
     private val clock: Clock,
     private val logger: Logger,
     private val statusAtStart: RelayStatus,
-    private val onAlerts: (List<WebhookMessage.Alert>) -> Unit = {},
+    private val onAlerts: (List<WebhookMessage.Alert>) -> Unit,
 ) {
     private val lastWebhookAt = AtomicReference<Instant>()
 

@@ -12,7 +12,11 @@ import org.dr460nf1r3.dragoneye.core.notify.PushMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigInteger
+import java.security.KeyFactory
 import java.security.Signature
+import java.security.interfaces.ECPrivateKey
+import java.security.spec.ECPrivateKeySpec
 import java.time.Duration
 import java.util.Base64
 
@@ -108,6 +112,18 @@ class UnifiedPushSenderTest {
 
             assertEquals(PushResult.Gone, sender.send(broken, message))
             assertEquals(PushResult.Refused(null), sender.send(PushEndpoint.Fcm("fid"), message))
+        }
+
+    /** The key of the relay is in each message, so its fault would remove the devices of all users. */
+    @Test
+    fun `a device stays when the relay cannot sign`() =
+        server { endpoint ->
+            val curve = (generateKeys().private as ECPrivateKey).params
+            val zero = KeyFactory.getInstance("EC").generatePrivate(ECPrivateKeySpec(BigInteger.ZERO, curve))
+            val broken = SigningKey.parse(public = key.publicKey, private = BASE64_URL.encodeToString(zero.encoded))
+
+            assertEquals(PushResult.Refused(null), UnifiedPushSender(broken, CLOCK).send(endpoint, message))
+            assertEquals(0, requestCount)
         }
 
     private fun server(test: suspend MockWebServer.(PushEndpoint.UnifiedPush) -> Unit) =

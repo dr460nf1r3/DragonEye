@@ -32,21 +32,39 @@ class UnifiedPushSender(
         message: PushMessage,
     ): PushResult =
         if (endpoint is PushEndpoint.UnifiedPush) {
-            try {
-                val request = requestFor(endpoint, message)
-                runInterruptible(dispatcher) { client.send(request, BodyHandlers.discarding()) }.toPushResult()
-            } catch (_: GeneralSecurityException) {
-                PushResult.Gone
-            } catch (_: IOException) {
-                PushResult.Later(after = null)
-            }
+            encrypt(message, endpoint)?.let { sendTo(endpoint, it) } ?: PushResult.Gone
         } else {
             PushResult.Refused(status = null)
         }
 
+    // Null if the phone gave a broken key, so nobody can ever send to this device.
+    private fun encrypt(
+        message: PushMessage,
+        endpoint: PushEndpoint.UnifiedPush,
+    ): ByteArray? =
+        try {
+            cipher.encrypt(message.toJson().encodeToByteArray(), endpoint)
+        } catch (_: GeneralSecurityException) {
+            null
+        }
+
+    // A fault of the signature is one of the relay, and the devices must survive it.
+    private suspend fun sendTo(
+        endpoint: PushEndpoint.UnifiedPush,
+        body: ByteArray,
+    ): PushResult =
+        try {
+            val request = requestFor(endpoint, body)
+            runInterruptible(dispatcher) { client.send(request, BodyHandlers.discarding()) }.toPushResult()
+        } catch (_: GeneralSecurityException) {
+            PushResult.Refused(status = null)
+        } catch (_: IOException) {
+            PushResult.Later(after = null)
+        }
+
     private fun requestFor(
         endpoint: PushEndpoint.UnifiedPush,
-        message: PushMessage,
+        body: ByteArray,
     ): HttpRequest {
         val address = URI(endpoint.url)
         val expiry = clock.instant() + SIGNATURE_LIFE
@@ -58,7 +76,7 @@ class UnifiedPushSender(
             .header("Content-Encoding", "aes128gcm")
             .header("TTL", "${MESSAGE_LIFE.toSeconds()}")
             .header("Urgency", "high")
-            .POST(BodyPublishers.ofByteArray(cipher.encrypt(message.toJson().encodeToByteArray(), endpoint)))
+            .POST(BodyPublishers.ofByteArray(body))
             .build()
     }
 
