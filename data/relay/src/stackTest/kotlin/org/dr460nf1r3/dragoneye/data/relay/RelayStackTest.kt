@@ -12,8 +12,10 @@ import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.dr460nf1r3.dragoneye.testing.stack.eventually
+import org.dr460nf1r3.dragoneye.testing.stack.stackAuthentication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
@@ -95,4 +97,8 @@ class RelayStackTest {
             .expectSuccess()
             .occurrences
             .singleOrNull()
+
+    private fun assertForbidden(answer: Outcome<*>) {
+        assertTrue("$answer", (answer as? Outcome.Failure)?.error is StackError.Forbidden)
+    }
 }
