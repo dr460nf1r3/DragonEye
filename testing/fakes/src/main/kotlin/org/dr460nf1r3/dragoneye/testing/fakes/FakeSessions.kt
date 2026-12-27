@@ -49,6 +49,8 @@ class FakeSessions : Sessions {
     override suspend fun beginLogin(profile: Profile): Outcome<LoginRequest> =
         if (profile.login is LoginMethod.Oidc) loginRequest else Outcome.Failure(OTHER_LOGIN_METHOD)
 
+    override suspend fun isExpected(callback: String): Boolean = loginResult != LoginResult.StateMismatch
+
     override suspend fun completeLogin(callback: String): LoginResult {
         callbacks += callback
         return loginResult

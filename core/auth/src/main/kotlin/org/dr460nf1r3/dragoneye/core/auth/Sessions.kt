@@ -14,6 +14,12 @@ public interface Sessions {
      */
     public suspend fun beginLogin(profile: Profile): Outcome<LoginRequest>
 
+    /**
+     * Whether the redirect URI belongs to the pending login, or to the last one if no login is pending. Any app and web
+     * page can send a redirect, so ask this before a redirect stops a login that runs.
+     */
+    public suspend fun isExpected(callback: String): Boolean
+
     /** Takes the complete redirect URI. Two calls with the same URI give the same result. */
     public suspend fun completeLogin(callback: String): LoginResult
 

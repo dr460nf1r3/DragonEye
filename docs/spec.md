@@ -138,42 +138,42 @@ The app supports more than one profile. A feature is hidden when its data source
 
 ### 4.3 Android modules
 
-| Module                  | Type    | Content                                                                                                                   |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `app`                   | Android | Navigation, theme, dependency wiring, flavors                                                                             |
-| `core:model`            | JVM     | Profile, time range, errors, the ports for settings and the log                                                           |
-| `core:auth`             | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements |
-| `core:device`           | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, Android log      |
-| `core:dashboard`        | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                |
-| `core:alerts`           | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                      |
-| `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
-| `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                    |
-| `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                       |
-| `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                               |
-| `core:ui`               | Android | Theme, common components, navigation interface                                                                            |
-| `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                  |
-| `data:prometheus`       | JVM     | Prometheus HTTP API client                                                                                                |
-| `data:alertmanager`     | JVM     | Alertmanager v2 API client                                                                                                |
-| `data:relay`            | JVM     | Client of the relay                                                                                                       |
-| `data:health`           | JVM     | Status of Grafana and of the relay, and the state of all services                                                         |
-| `feature:dashboards`    | Android | Dashboard list, dashboard screen, panels                                                                                  |
-| `feature:alerts`        | Android | Alert list, alert detail, the actions on an alert                                                                         |
-| `feature:silences`      | Android | Silence list, silence form                                                                                                |
-| `feature:history`       | Android | Timeline of fired and resolved alerts                                                                                     |
-| `feature:query`         | Android | Query console, history and saved queries, targets, rules                                                                  |
-| `feature:health`        | Android | Stack health                                                                                                              |
-| `feature:settings`      | Android | Profiles, login, app lock                                                                                                 |
-| `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                           |
-| `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                |
-| `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                  |
-| `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                             |
-| `push:fcm`              | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                      |
-| `testing:fakes`         | JVM     | A fake for each contract of a JVM module                                                                                  |
-| `testing:screens`       | Android | Window sizes and the comparison with a reference image for the tests of the screens                                       |
-| `testing:stack`         | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                          |
-| `lint-rules`            | JVM     | The custom detekt rules of section 8.3                                                                                    |
-| `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                          |
-| `relay`                 | JVM     | Relay service (section 4.6)                                                                                               |
+| Module                  | Type    | Content                                                                                                                      |
+| ----------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `app`                   | Android | Navigation, theme, dependency wiring, flavors                                                                                |
+| `core:model`            | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                  |
+| `core:auth`             | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements    |
+| `core:device`           | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, unlock, Android log |
+| `core:dashboard`        | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                   |
+| `core:alerts`           | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                         |
+| `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                        |
+| `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                       |
+| `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                          |
+| `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                  |
+| `core:ui`               | Android | Theme, common components, navigation interface                                                                               |
+| `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                     |
+| `data:prometheus`       | JVM     | Prometheus HTTP API client                                                                                                   |
+| `data:alertmanager`     | JVM     | Alertmanager v2 API client                                                                                                   |
+| `data:relay`            | JVM     | Client of the relay                                                                                                          |
+| `data:health`           | JVM     | Status of Grafana and of the relay, and the state of all services                                                            |
+| `feature:dashboards`    | Android | Dashboard list, dashboard screen, panels                                                                                     |
+| `feature:alerts`        | Android | Alert list, alert detail, the actions on an alert                                                                            |
+| `feature:silences`      | Android | Silence list, silence form                                                                                                   |
+| `feature:history`       | Android | Timeline of fired and resolved alerts                                                                                        |
+| `feature:query`         | Android | Query console, history and saved queries, targets, rules                                                                     |
+| `feature:health`        | Android | Stack health                                                                                                                 |
+| `feature:settings`      | Android | Profiles, login, app lock                                                                                                    |
+| `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                              |
+| `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                   |
+| `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                     |
+| `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                                |
+| `push:fcm`              | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                         |
+| `testing:fakes`         | JVM     | A fake for each contract of a JVM module                                                                                     |
+| `testing:screens`       | Android | Window sizes and the comparison with a reference image for the tests of the screens                                          |
+| `testing:stack`         | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                             |
+| `lint-rules`            | JVM     | The custom detekt rules of section 8.3                                                                                       |
+| `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                             |
+| `relay`                 | JVM     | Relay service (section 4.6)                                                                                                  |
 
 As of December 2026 `app` does not contain `feature:notifications` and the four `push` modules, so the user cannot reach the notification settings and gets no notification.
 
@@ -575,7 +575,7 @@ Alertmanager has no acknowledge function of its own, so the acknowledgement is a
 The rules of the actions are in `core:alerts`, so the list, the detail and later the notification behave in the same way:
 
 - `SilenceDrafts` makes the draft of an acknowledgement, a silence or an extension. A draft for one alert has an equality matcher for each label. A draft for a group has the labels that all its alerts have in common. If there is no such label, there is no draft, because the silence would match everything.
-- `RemoteControl` saves a draft. First it counts the alerts that the draft matches. If there are more than 10, it saves nothing and gives the number, and the screen asks the user. If the alerts cannot be read, it saves nothing either.
+- `RemoteControl` saves a draft. First it counts the alerts that the draft matches. If there are more than 10, it saves nothing and gives the number, and the screen asks the user. It counts again after the confirmation, and `ConfirmationGuard` decides if a tap is enough or if the user must unlock (section 10). If the alerts cannot be read, it saves nothing either.
 - The matchers follow Alertmanager: `=`, `!=`, `=~` and `!~`, a regular expression must match the complete value, and a missing label is the same as an empty one.
 - An extension keeps the ID of the silence, because only the end changes. If the matchers change, Alertmanager ends the old silence and gives a new ID. The undo of an action expires the ID that the action returned.
 - The creator is the display name of the user in Grafana, or the login name if there is none. `Sessions.userName` gives it for all three login methods. For a service account it is the name of the account.
@@ -1060,7 +1060,8 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - The app holds no key that can send a push message. The service account key of FCM is only on the relay.
 - The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with its access token (section 4.6). The two must be different.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock.
-- Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation is biometric.
+- Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation needs a biometric or the device credential. `ConfirmationGuard` of `core:alerts` decides this for all features and asks through the port `DeviceUnlock` of `core:model`. `PromptedUnlock` of `core:device` implements the port with the prompt that `app` attaches while the unlocked app is on the screen. Without an attached prompt it refuses, and `RemoteControl` without a guard accepts no confirmation. The undo of an action needs no unlock, because it only restores what was there before.
+- Any app and any web page can open the redirect address of the login. A login that runs ignores a redirect with another state or issuer, and without a running login the app refuses it.
 - Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 
 ## 11. Milestones

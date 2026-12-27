@@ -33,6 +33,8 @@ internal class VaultSessions(
 
     override suspend fun beginLogin(profile: Profile): Outcome<LoginRequest> = browserLogin.begin(profile)
 
+    override suspend fun isExpected(callback: String): Boolean = browserLogin.isExpected(callback)
+
     override suspend fun completeLogin(callback: String): LoginResult = browserLogin.complete(callback)
 
     override suspend fun signIn(

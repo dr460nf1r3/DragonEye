@@ -76,11 +76,18 @@ class LoginViewModel
             step = viewModelScope.launch { end(sessions.signIn(profile, credentials)) }
         }
 
-        /** Takes the redirect. The browser and the intent filter can both deliver it. */
+        /**
+         * Takes the redirect. The browser and the intent filter can both deliver it. Any app and web page can send one
+         * too, so a login that runs ignores a redirect that is not for it.
+         */
         fun complete(redirect: String) {
-            step?.cancel()
-            profile?.let { mutableState.value = LoginState.Running(it, LoginStep.COMPLETION) }
-            step = viewModelScope.launch { end(sessions.completeLogin(redirect)) }
+            viewModelScope.launch {
+                if (sessions.isExpected(redirect) || state.value !is LoginState.Running) {
+                    step?.cancel()
+                    profile?.let { mutableState.value = LoginState.Running(it, LoginStep.COMPLETION) }
+                    step = viewModelScope.launch { end(sessions.completeLogin(redirect)) }
+                }
+            }
         }
 
         /** A browser without Auth Tab reports this too when the redirect opens the app, so a later redirect wins. */

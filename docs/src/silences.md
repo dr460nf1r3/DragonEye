@@ -44,6 +44,9 @@ seconds. The undo of an extension sets the earlier end again. An ended silence
 cannot be started again in Alertmanager, so the undo of _End now_ makes a copy with
 the same matchers, comment and end.
 
+_Extend_ and _Silence again_ ask before they save if the silence matches more than 10
+alerts, in the same way as the [form](#save). The undo does not ask.
+
 If the server is not reachable, the action fails with a message. The app does not
 repeat it later.
 
@@ -92,6 +95,11 @@ If something is missing or wrong, the form shows the problem at the field and sa
 nothing. If the silence matches more than 10 alerts, the app shows the number and
 asks before it saves. The app reads the alerts again for this, so the number can
 differ from the one in the form. If the alerts cannot be read, nothing is saved.
+
+If the [app lock](profiles.md#app-lock) is on, you must also unlock with your
+fingerprint, your face or the screen lock of the phone after you tap _Silence_ in
+this question. If you close the prompt or the unlock fails, nothing is saved. The
+question then opens again and says why, and the form keeps your text.
 
 After the silence is saved, _Undo_ ends it, or restores the silence as it was before
 the change.

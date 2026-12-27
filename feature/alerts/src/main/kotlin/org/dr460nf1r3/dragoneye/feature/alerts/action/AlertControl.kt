@@ -161,7 +161,7 @@ internal class AlertControl
         ): End =
             when (this) {
                 is Submission.NeedsConfirmation -> {
-                    End.Ask(ActionState.Question(attempt, alerts))
+                    End.Ask(ActionState.Question(attempt, this))
                 }
 
                 is Submission.Saved -> {

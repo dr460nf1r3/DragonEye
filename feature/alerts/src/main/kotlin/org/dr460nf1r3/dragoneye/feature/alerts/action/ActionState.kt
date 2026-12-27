@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
 
 @Immutable
 internal data class ActionState(
@@ -15,10 +16,10 @@ internal data class ActionState(
     /** Differs between two equal notices. */
     val count: Int = 0,
 ) {
-    /** The silence matches more [alerts] than the user possibly expects, so nothing is saved yet. */
+    /** The silence matches more alerts than the user possibly expects, so nothing is saved yet. */
     data class Question(
         val attempt: Attempt,
-        val alerts: Int,
+        val submission: Submission.NeedsConfirmation,
     )
 }
 

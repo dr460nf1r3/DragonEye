@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.action
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
@@ -28,7 +29,7 @@ class SilenceSheetScreenshotTest {
     val compose = createComposeRule()
 
     private val one = SilenceChoice(alerts = ALERTS.take(1), labels = ALERTS[0].labels, matched = 1, openedAt = NOW)
-    private val question = ActionState.Question(ACKNOWLEDGE_ALL, alerts = 24)
+    private val question = ActionState.Question(ACKNOWLEDGE_ALL, Submission.NeedsConfirmation(alerts = 24))
 
     @Test
     fun sheet() = window("Sheet_phone", ActionState(choice = one))
