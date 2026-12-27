@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -21,12 +22,16 @@ public interface DashboardViewer {
         uid: String,
     ): Outcome<OpenDashboard>
 
-    /** Runs the queries of the variables. Call it again when the selection or the window changes. */
+    /**
+     * Runs the queries of the variables. Call it again when the selection or the window changes. With the [earlier]
+     * resolution of the same [dashboard], it only runs the queries that the change has an effect on.
+     */
     public suspend fun resolve(
         profile: Profile,
         dashboard: Dashboard,
         selection: VariableSelection,
         window: TimeWindow,
+        earlier: EarlierResolution? = null,
     ): Outcome<ResolvedDashboard>
 
     /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
