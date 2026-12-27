@@ -64,6 +64,9 @@ also a silence. If `DRAGONEYE_RELAY_ALERTMANAGER_URL` is set in the
 every 15 seconds. The history then also has the silenced alerts, and the end of an
 alert can be up to 15 seconds late.
 
+A silenced alert that starts and ends between two of these requests is not in the
+history, because the relay never sees it.
+
 Without this setting, an alert that starts and ends during a silence is not in the
 history. If an alert ends during a silence, the relay does not receive its end, and
 the app asks Alertmanager if the alert still fires:
