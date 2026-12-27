@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
@@ -71,6 +72,7 @@ internal class WiredApp private constructor(
     suspend fun openWithToken(
         profile: Profile,
         uid: String,
+        window: TimeWindow? = null,
     ): ResolvedDashboard {
         assertEquals(LoginResult.SignedIn, sessions.signInWithToken(profile, TestStack.serviceToken))
         val live = viewer.open(profile, uid).expectSuccess() as OpenDashboard.Live
@@ -80,7 +82,7 @@ internal class WiredApp private constructor(
                 profile = profile,
                 dashboard = dashboard,
                 selection = VariableSelection(),
-                window = dashboard.window,
+                window = window ?: dashboard.window,
             ).expectSuccess()
     }
 

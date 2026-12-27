@@ -33,6 +33,26 @@
         "hide": 0,
         "current": {},
         "options": []
+      },
+      {
+        "name": "series",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "up{job=\"node\"}",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 0,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "current": {},
+        "options": []
       }
     ]
   },

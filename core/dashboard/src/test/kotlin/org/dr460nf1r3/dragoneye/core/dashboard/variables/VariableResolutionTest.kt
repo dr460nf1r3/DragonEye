@@ -87,7 +87,7 @@ class VariableResolutionTest {
                     "metrics(node_.*)" to "metrics(node_.*)",
                     "query_result(topk(3, up))" to "query_result(topk(3, up))",
                     "query_result(rate(up[\$__range]))" to "query_result(rate(up[3600s]))",
-                    """up{job="node"}""" to """query_result(up{job="node"})""",
+                    """up{job="node"}""" to """series(up{job="node"})""",
                 )
 
             expected.forEach { (query, request) ->
@@ -111,9 +111,9 @@ class VariableResolutionTest {
         }
 
     @Test
-    fun `a query without a function gives the series without their samples`() =
+    fun `a query without a function gives the series of the time range`() =
         runTest {
-            val bench = benchAnswering("query_result(up)" to listOf("up{job=\"my app\"} 1 1766750400000"))
+            val bench = benchAnswering("series(up)" to listOf("up{job=\"my app\"}"))
 
             val resolved = bench.resolve(dashboard(variables = listOf(queryVariable("x", query = "up"))))
 

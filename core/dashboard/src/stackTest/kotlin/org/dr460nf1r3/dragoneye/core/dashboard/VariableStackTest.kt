@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -18,8 +19,20 @@ class VariableStackTest {
             assertEquals(listOf("instance", "job"), optionsOf("label"))
         }
 
-    private suspend fun optionsOf(name: String): List<String> {
-        val resolved = app.openWithToken(profile, "dragoneye-browser")
+    /** "Today" ends in the future, where an instant query has no samples. */
+    @Test
+    fun `a query without a function finds the series of a range that ends later`() =
+        runTest {
+            val today = TimeWindow(from = "now/d", to = "now/d")
+
+            assertEquals(listOf("""up{instance="127.0.0.1:9100",job="node"}"""), optionsOf("series", today))
+        }
+
+    private suspend fun optionsOf(
+        name: String,
+        window: TimeWindow? = null,
+    ): List<String> {
+        val resolved = app.openWithToken(profile, "dragoneye-browser", window)
         return resolved.variables
             .single { it.variable.name == name }
             .options

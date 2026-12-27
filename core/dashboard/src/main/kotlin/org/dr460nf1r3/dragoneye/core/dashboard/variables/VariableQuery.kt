@@ -9,7 +9,6 @@ private val LABEL_NAMES = functionPattern("""label_names\((.*)\)""")
 private val LABEL_VALUES = functionPattern("""label_values\((?:(.+),)?([^,]+)\)""")
 private val METRICS = functionPattern("""metrics\((.+)\)""")
 private val QUERY_RESULT = functionPattern("""query_result\((.+)\)""")
-private val SAMPLE = Regex(""" \S+ \S+$""")
 
 private fun functionPattern(text: String) = Regex(text, RegexOption.DOT_MATCHES_ALL)
 
@@ -28,7 +27,7 @@ internal class VariableQuery(
             ?: values(source, text)
             ?: metrics(source, text)
             ?: result(source, text)
-            ?: series(source, text)
+            ?: labels.series(profile = profile, source = source, match = text, range = range)
     }
 
     private suspend fun names(
@@ -62,22 +61,14 @@ internal class VariableQuery(
     private suspend fun result(
         source: String,
         query: String,
-    ) = QUERY_RESULT.matchEntire(query)?.let { samples(source, expression = it.argument(1).orEmpty()) }
-
-    // A query without a function gives the names of the series, without the value and the time of the sample.
-    private suspend fun series(
-        source: String,
-        query: String,
-    ): Outcome<List<String>> =
-        when (val samples = samples(source, expression = query)) {
-            is Outcome.Failure -> samples
-            is Outcome.Success -> Outcome.Success(samples.value.map { it.replace(SAMPLE, "") })
-        }
-
-    private suspend fun samples(
-        source: String,
-        expression: String,
-    ) = labels.result(profile = profile, source = source, expression = expression, at = range.end)
+    ) = QUERY_RESULT.matchEntire(query)?.let {
+        labels.result(
+            profile = profile,
+            source = source,
+            expression = it.argument(1).orEmpty(),
+            at = range.end,
+        )
+    }
 
     private fun MatchResult.argument(group: Int): String? = groupValues[group].trim().ifEmpty { null }
 }
