@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.query.console.SuggestionSearch.Cause
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 
 @HiltViewModel(assistedFactory = ConsoleViewModel.Factory::class)
@@ -41,7 +42,7 @@ internal class ConsoleViewModel
         private val session = MutableStateFlow<Session?>(null)
         private val profile: Profile? get() = session.value?.profile
 
-        /** The text for a new editor. The editor has its own state after that. */
+        /** The text for a new editor. The editor saves its own state after that. */
         val expression: String get() = draft.expression
 
         val state: StateFlow<ConsoleState> =
@@ -76,16 +77,15 @@ internal class ConsoleViewModel
             if (text != before) {
                 draft.write(text, cursor)
                 search.narrow(before = before, after = text, cursor = cursor)
-                suggest(isManual = false)
+                suggest(Cause.TYPING)
             } else if (cursor != draft.cursor) {
                 draft.cursor = cursor
                 search.close()
             }
         }
 
-        /** With [isManual] the user asked for the list. */
-        fun suggest(isManual: Boolean = true) {
-            profile?.let { search.ask(scope = viewModelScope, profile = it, draft = draft, isManual = isManual) }
+        fun suggest(cause: Cause = Cause.BUTTON) {
+            profile?.let { search.ask(scope = viewModelScope, profile = it, draft = draft, cause = cause) }
         }
 
         fun closeSuggestions() {
@@ -98,7 +98,7 @@ internal class ConsoleViewModel
             val edit = list.insert(entry, draft.expression)
             search.close()
             draft.write(edit.query, edit.cursor)
-            if (entry.isOpen) suggest(isManual = false)
+            if (entry.isOpen) suggest(Cause.ENTRY)
             return edit
         }
 

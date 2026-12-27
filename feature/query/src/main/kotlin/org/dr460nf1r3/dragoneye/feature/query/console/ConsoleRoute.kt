@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
@@ -25,7 +25,7 @@ internal fun ConsoleRoute(
     viewModel: ConsoleViewModel = hiltViewModel<ConsoleViewModel, ConsoleViewModel.Factory> { it.create(key) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val text = remember { TextFieldState(viewModel.expression) }
+    val text = rememberTextFieldState(viewModel.expression)
     LaunchedEffect(viewModel, text) {
         snapshotFlow { text.text.toString() to text.selection.end }.collect { (query, cursor) ->
             viewModel.edit(query, cursor)

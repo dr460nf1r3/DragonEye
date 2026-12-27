@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,8 @@ import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
+import org.dr460nf1r3.dragoneye.feature.query.listing.StayAtTop
+import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
 
 private val MAX_WIDTH = 480.dp
 private val MAX_HEIGHT = 320.dp
@@ -48,6 +51,8 @@ internal fun SuggestionList(
 ) {
     val title = stringResource(R.string.console_suggestions)
     val scroll = rememberLazyListState()
+    val ids = remember(list) { list.entries.uniqueIds { "${it.kind} ${it.insertion}" } }
+    StayAtTop(scroll, ids.firstOrNull())
     LaunchedEffect(scroll, chosen) { if (chosen >= 0) scroll.scrollToItem(chosen) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -70,7 +75,7 @@ internal fun SuggestionList(
                 )
             }
             LazyColumn(state = scroll, contentPadding = PaddingValues(vertical = MaterialTheme.spacing.lineGap)) {
-                itemsIndexed(list.entries) { index, entry ->
+                itemsIndexed(list.entries, key = { index, _ -> ids[index] }) { index, entry ->
                     SuggestionRow(entry = entry, isChosen = index == chosen, onTake = { onTake(entry) })
                 }
             }

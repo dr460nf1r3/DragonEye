@@ -62,7 +62,7 @@ class ConsoleScreenTest {
     fun `a typed query runs with the action of the keyboard and shows its table`() {
         show()
         compose.onNodeWithText("Run").assertIsNotEnabled()
-        editor.performTextInput("up")
+        type("up")
         compose.onNodeWithText("Run").assertIsEnabled()
         editor.performImeAction()
         compose.waitForIdle()
@@ -101,8 +101,8 @@ class ConsoleScreenTest {
     @Test
     fun `an entry of the list completes the query inside the brackets`() {
         show()
-        editor.performTextInput("up")
-        editor.performTextInput("{")
+        type("up")
+        type("{")
         editor.assertTextEquals("up{}")
         compose.onNodeWithText("job").performClick()
         compose.onNodeWithText("prometheus").performClick()
@@ -114,7 +114,7 @@ class ConsoleScreenTest {
     @Test
     fun `a hardware keyboard chooses an entry and runs the query`() {
         show()
-        editor.performTextInput("node_l")
+        type("node_l")
         editor.performKeyInput {
             pressKey(Key.DirectionDown)
             pressKey(Key.DirectionDown)
@@ -131,7 +131,7 @@ class ConsoleScreenTest {
     @Test
     fun `the arrow keys go one entry at a time and stop at the ends of the list`() {
         show()
-        editor.performTextInput("node_l")
+        type("node_l")
         editor.performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("node_load1").assertIsSelected()
 
@@ -144,7 +144,7 @@ class ConsoleScreenTest {
     @Test
     fun `enter starts a new line while no entry is chosen`() {
         show()
-        editor.performTextInput("node_l")
+        type("node_l")
         editor.performKeyInput { pressKey(Key.Enter) }
 
         editor.assertTextEquals("node_l\n")
@@ -153,7 +153,7 @@ class ConsoleScreenTest {
     @Test
     fun `tab takes the first entry, and escape closes the list`() {
         show()
-        editor.performTextInput("node_l")
+        type("node_l")
         editor.performKeyInput { pressKey(Key.Escape) }
         compose.onAllNodesWithText("node_load1").assertCountEquals(0)
 
@@ -165,7 +165,7 @@ class ConsoleScreenTest {
     @Test
     fun `back closes the list and not the screen`() {
         show()
-        editor.performTextInput("node_l")
+        type("node_l")
         compose.onNodeWithText("node_load1").assertIsDisplayed()
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -178,8 +178,8 @@ class ConsoleScreenTest {
     @Test
     fun `the button of the list says what it does and if there is nothing`() {
         show()
-        editor.performTextInput("up{")
-        editor.performTextInput("nothing")
+        type("up{")
+        type("nothing")
         compose.onNodeWithContentDescription("Show suggestions").performClick()
         compose.onNodeWithText("No suggestions here").assertIsDisplayed()
         compose.onNodeWithContentDescription("Hide suggestions").performClick()
@@ -190,7 +190,7 @@ class ConsoleScreenTest {
     @Test
     fun `TalkBack reads the kind of an entry`() {
         show()
-        editor.performTextInput("rat")
+        type("rat")
 
         compose.onNodeWithContentDescription("PromQL query").assertIsDisplayed()
         compose.onNodeWithText("rate").assertIsDisplayed()
@@ -201,7 +201,7 @@ class ConsoleScreenTest {
     fun `without the stack the functions stay below a line with the reason`() {
         environment.catalog.error = StackError.Unreachable
         show()
-        editor.performTextInput("rat")
+        type("rat")
 
         compose.onNodeWithText("Server not reachable", substring = true).assertIsDisplayed()
         compose.onNodeWithText("rate").assertIsDisplayed()
@@ -329,6 +329,11 @@ class ConsoleScreenTest {
 
         compose.onNodeWithText("web-1:9100").assertIsDisplayed()
         compose.onNodeWithText("Run").assertIsDisplayed()
+    }
+
+    private fun type(text: String) {
+        editor.performTextInput(text)
+        compose.pauseTyping()
     }
 
     private fun nameField() = compose.onNode(hasSetTextAction() and hasText("Name"))
