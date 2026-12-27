@@ -6,6 +6,8 @@ import java.net.URI
 import java.net.URISyntaxException
 
 private const val MAX_LENGTH = 2_000
+private const val NO_PORT = -1
+private val PORTS = 1..65_535
 private val INSTALLATION = Regex("[A-Za-z0-9_-]{1,200}")
 private val UNCOMPRESSED_POINT = Regex("B[A-P][A-Za-z0-9_-]{85}")
 private val AUTH = Regex("[A-Za-z0-9_-]{22}")
@@ -60,7 +62,7 @@ public sealed interface PushEndpoint {
 
 private fun isHttps(url: String): Boolean =
     try {
-        URI(url).run { scheme == "https" && host != null && userInfo == null }
+        URI(url).run { scheme == "https" && host != null && userInfo == null && (port == NO_PORT || port in PORTS) }
     } catch (_: URISyntaxException) {
         false
     }
