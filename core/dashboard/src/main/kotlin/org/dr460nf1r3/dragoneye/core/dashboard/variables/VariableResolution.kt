@@ -37,9 +37,9 @@ internal class VariableResolution
             val names = variables.mapTo(mutableSetOf()) { it.name }
             var error: StackError? = null
             while (error == null && resolved.size < names.size) {
-                val values = Interpolation(resolved.values.toList(), scope.globals)
                 val next = nextOf(variables, resolved.keys)
-                coroutineScope { next.map { async { resolve(it, values, scope) } }.awaitAll() }.forEach { outcome ->
+                val outcomes = coroutineScope { next.map { async { keepOrResolve(it, resolved, scope) } }.awaitAll() }
+                outcomes.forEach { outcome ->
                     when (outcome) {
                         is Outcome.Failure -> error = outcome.error
                         is Outcome.Success -> resolved[outcome.value.variable.name] = outcome.value
@@ -47,6 +47,16 @@ internal class VariableResolution
                 }
             }
             return error?.let { Outcome.Failure(it) } ?: Outcome.Success(variables.map { resolved.getValue(it.name) })
+        }
+
+        private suspend fun keepOrResolve(
+            variable: Variable,
+            resolved: Map<String, ResolvedVariable>,
+            scope: Scope,
+        ): Outcome<ResolvedVariable> {
+            val used = (usedBy(variable) - variable.name).associateWith(resolved::get)
+            return scope.kept.find(variable, used)?.let { Outcome.Success(it) }
+                ?: resolve(variable, Interpolation(resolved.values.toList(), scope.globals), scope)
         }
 
         // Two variables can use each other by mistake. The first one then has a query with an open reference.
@@ -93,7 +103,9 @@ internal class VariableResolution
                 )
             return when (val offer = offers.find(variable, values)) {
                 is Outcome.Success -> {
-                    val value = offer.value.choose(variable, wanted)
+                    val given = scope.kept.firstChoice(variable)
+                    val value =
+                        given?.let { offer.value.accept(variable, it) } ?: offer.value.choose(variable, wanted)
                     Outcome.Success(ResolvedVariable(variable, offer.value.options, value))
                 }
 
@@ -125,5 +137,6 @@ internal class VariableResolution
             val selection: VariableSelection,
             val globals: Globals,
             val scrapeIntervals: Map<String, String>,
+            val kept: KeptVariables,
         )
     }

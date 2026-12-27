@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
-import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -196,20 +195,4 @@ class QueryAnswerParserTest {
         fields: String,
         values: String,
     ) = """{"results": {"A": {"frames": [{"schema": {"fields": [$fields]}, "data": {"values": $values}}]}}}"""
-
-    private fun target(
-        refId: String,
-        format: String = "time_series",
-        legend: String? = null,
-    ) = Target(
-        refId = refId,
-        sourceUid = "prometheus",
-        expression = "",
-        legend = legend,
-        isInstant = false,
-        isRange = true,
-        format = format,
-        minStep = null,
-        model = JsonObject(emptyMap()),
-    )
 }
