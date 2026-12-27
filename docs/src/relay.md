@@ -153,7 +153,30 @@ curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/acce
   https://relay.example.org/api/v1/history/query
 ```
 
-If the history stays empty, look at the log of the relay:
+The status shows whether webhooks arrive. It also needs the access token:
+
+```sh
+curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/access-token)") \
+  https://relay.example.org/api/v1/status
+```
+
+```json
+{
+  "version": "0.1.0",
+  "startedAt": "2026-12-27T06:00:00Z",
+  "lastWebhookAt": "2026-12-27T06:01:00Z"
+}
+```
+
+`lastWebhookAt` is the time of the last webhook that the relay stored. The relay
+keeps this time only in memory, so `lastWebhookAt` is missing after a restart until
+the next webhook arrives. A webhook with a wrong secret does not change it, and the
+comparison with Alertmanager does not change it either. If no alert starts or ends,
+Alertmanager only sends a webhook after `repeat_interval`, so an old time alone is
+not an error.
+
+If `lastWebhookAt` is missing or the history stays empty, look at the log of the
+relay:
 
 - `Refused a webhook, because the secret is missing or wrong`: Alertmanager has
   another secret than the relay. Alertmanager does not repeat a refused webhook.
