@@ -1,9 +1,10 @@
 # Releases and signing
 
-A release consists of a tag, a GitHub release with one APK for each flavor and the
-archive of the [relay](relay.md), and a file with the SHA-256 checksums of these files. The workflow `ci.yml` makes the
-GitHub release from the tag. As of December 2026 there is no release and no
-signing key yet.
+A release consists of a tag and a GitHub release. The GitHub release has one APK for each
+flavor, the archive of the [relay](relay.md), the F-Droid repository as an archive, and a file with
+the SHA-256 checksums of these files. The workflow `ci.yml` makes the GitHub release from
+the tag, and then publishes this book and the F-Droid repository on GitHub Pages. As of
+December 2026 there is no release and no key yet.
 
 The APKs are signed with one key. Android installs an update only if it is signed
 with the same key as the installed app. If the key is lost, nobody can update the
@@ -48,6 +49,36 @@ Do this once, before the first release.
 4. Copy `release.keystore` and the password to a place outside GitHub. GitHub never
    shows a secret again, so its copy cannot be used as a backup.
 
+## Create the key of the F-Droid repository
+
+The index of the F-Droid repository has a signature of its own, with a second key. If this key
+is lost, each user has to add the repository again with the new fingerprint, but the apps and
+the profiles stay. Whoever has only this key cannot give a user a changed app, because Android
+checks the key of the APK.
+
+1. Create the keystore outside the repository. Choose another password than for the signing key:
+
+   ```sh
+   mkdir -m 700 ~/dragoneye-fdroid-key
+   keytool -genkeypair -keystore ~/dragoneye-fdroid-key/fdroid.keystore -storetype PKCS12 \
+     -alias dragoneye-fdroid -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=DragonEye F-Droid"
+   ```
+
+   The alias must be `dragoneye-fdroid`.
+
+2. Write the fingerprint of the certificate to the repository and commit the file:
+
+   ```sh
+   keytool -exportcert -keystore ~/dragoneye-fdroid-key/fdroid.keystore -alias dragoneye-fdroid \
+     | sha256sum | cut -d ' ' -f 1 > .github/fdroid-certificate.sha256
+   ```
+
+   Compare it with the output of `keytool -list` as for the signing key. The job _Release tag_
+   refuses a tag if this file is missing.
+
+3. Copy `fdroid.keystore` and the password to a place outside GitHub. Do not use the place of the
+   signing key, so that nobody can take both at once.
+
 ## Set up the GitHub environment
 
 The workflow reads the key from an environment, which GitHub only gives to a job
@@ -66,20 +97,36 @@ be an administrator of the repository on GitHub.
    a tag rule with the pattern `*.*.*`. A job on a branch or in a pull request then
    has no access to the environment.
 
-4. Add the two secrets to the environment. Do not add them to the repository,
+4. Add the four secrets to the environment. Do not add them to the repository,
    because each workflow could read them there.
 
    ```sh
    base64 --wrap=0 ~/dragoneye-key/release.keystore | gh secret set DRAGONEYE_KEYSTORE --env release
    gh secret set DRAGONEYE_KEYSTORE_PASSWORD --env release
+   base64 --wrap=0 ~/dragoneye-fdroid-key/fdroid.keystore | gh secret set DRAGONEYE_FDROID_KEYSTORE --env release
+   gh secret set DRAGONEYE_FDROID_KEYSTORE_PASSWORD --env release
    ```
 
-   The second command asks for the password.
+   The commands with `PASSWORD` ask for the password.
 
-5. Delete `~/dragoneye-key` if the copies are in their final place.
+5. Delete `~/dragoneye-key` and `~/dragoneye-fdroid-key` if the copies are in their final place.
 
 The job _Release tag_ refuses a tag if the environment does not exist or has no
 required reviewer. It cannot see the tag rule and the secrets.
+
+## Set up the website
+
+GitHub Pages serves this book and the F-Droid repository. On the free plan, it needs a public
+repository.
+
+1. In the settings of the repository, open _Pages_ and set the source to _GitHub Actions_.
+
+2. Open _Environments_ and select `github-pages`, which GitHub creates in the first step. Under
+   _Deployment branches and tags_, add a tag rule with the pattern `*.*.*`. By default the
+   environment only permits the default branch, and the job _Website_ of a release would fail.
+
+To publish a correction of the book without a release, run `gh workflow run docs.yml`. The
+website then has the book of `main` and the F-Droid repository of the latest release.
 
 ## Turn on the pipeline
 
@@ -145,6 +192,10 @@ it on the page of the workflow run. The job then does the following:
   another job.
 - It checks each signature with `apksigner` and compares the certificate with
   `.github/signing-certificate.sha256`.
+- It takes the F-Droid repository of the release before, adds the new APKs, removes the
+  version before the last three, and signs the index with the second key. It fails if the
+  index does not have exactly the expected versions, because `fdroid update` also ends
+  without an error when it refuses each APK.
 - It creates a build provenance attestation and the GitHub release. The text of the
   release is the section of the version in `CHANGELOG.md`. It fails if the tag on GitHub moved after
   the workflow started.
@@ -152,6 +203,9 @@ it on the page of the workflow run. The job then does the following:
 If the job fails, no release is created. A failure of GitHub itself can be solved by
 running the failed jobs again. If the tag is wrong, delete the tag, correct the
 problem on `main` and make a release with a new version.
+
+After the release, the job _Website_ publishes the book and the F-Droid repository. If it
+fails, the release stays. Run the failed job again.
 
 ## Check a downloaded file
 

@@ -1,10 +1,19 @@
 package org.dr460nf1r3.dragoneye
 
+import android.graphics.drawable.AdaptiveIconDrawable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.xmlpull.v1.XmlPullParser
 
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
@@ -33,5 +42,29 @@ class LauncherIconTest {
             ),
             layers,
         )
+    }
+
+    /**
+     * The F-Droid repository needs a PNG file, because its tools cannot draw the layers. It has no mask, because each
+     * client cuts the corners in its own way.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w512dp-h512dp-mdpi")
+    fun `the icon of the F-Droid repository`() {
+        val icon = resources.getDrawable(R.mipmap.ic_launcher, null) as AdaptiveIconDrawable
+        captureRoboImage("src/test/screenshots/LauncherIcon.png") {
+            Canvas(Modifier.fillMaxSize()) {
+                // A layer is larger than the visible part on each side.
+                val hidden = (size.width * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
+                val end = size.width.toInt() + hidden
+                drawIntoCanvas { canvas ->
+                    listOf(icon.background, icon.foreground).forEach { layer ->
+                        layer.setBounds(-hidden, -hidden, end, end)
+                        layer.draw(canvas.nativeCanvas)
+                    }
+                }
+            }
+        }
     }
 }

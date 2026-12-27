@@ -59,10 +59,11 @@ unsigned_release() {
 	echo relay >"$1/relay/build/distributions/dragoneye-relay.tar.gz"
 }
 
-# installable_release <directory> makes the same files with real APKs, because only these can be signed.
+# installable_release <directory> <version> makes the same files with real APKs, because only these can be signed.
 installable_release() {
-	local flavor suffix platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
+	local flavor suffix code platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
 	unsigned_release "$1"
+	code=$(awk -F . '{ print ($1 * 100 + $2) * 100 + $3 }' <<<"$2")
 	for flavor in full foss; do
 		suffix=''
 		[ "$flavor" = full ] || suffix=.$flavor
@@ -73,10 +74,27 @@ installable_release() {
 			</manifest>
 		XML
 		"${build_tools[0]}/aapt2" link --manifest "$work/AndroidManifest.xml" -I "${platforms[0]}/android.jar" \
-			-o "$work/unaligned.apk"
+			--version-code "$code" --version-name "$2" -o "$work/unaligned.apk"
 		"${build_tools[0]}/zipalign" -f -P 16 4 "$work/unaligned.apk" \
 			"$1/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
 	done
+}
+
+# use_test_key <name> makes a keystore for the APKs and gives it to sign-release.sh.
+use_test_key() {
+	DRAGONEYE_KEYSTORE_PASSWORD=test-password
+	"$scripts/make-test-key.sh" "$work/$1.p12" "$DRAGONEYE_KEYSTORE_PASSWORD" >"$work/$1.sha256" 2>/dev/null
+	DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/$1.p12")
+	DRAGONEYE_SIGNING_CERTIFICATE=$work/$1.sha256
+	export DRAGONEYE_KEYSTORE DRAGONEYE_KEYSTORE_PASSWORD DRAGONEYE_SIGNING_CERTIFICATE
+}
+
+# signed_release <version> makes $work/signed-<version> as sign-release.sh does, for a repository with this version.
+signed_release() {
+	local checksums unsigned=$work/unsigned-$1
+	installable_release "$unsigned" "$1"
+	checksums=$("$scripts/apk-checksums.sh" "$unsigned")
+	APK_CHECKSUMS=$checksums "$scripts/sign-release.sh" "$1" "$unsigned" "$work/signed-$1" 2>/dev/null
 }
 
 # function_of <file> <name> prints one function, for a script whose other parts cannot run in a test.

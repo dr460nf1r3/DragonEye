@@ -54,6 +54,7 @@ in
     pkgs.runCommand "check-scripts"
       {
         nativeBuildInputs = pipelineTools ++ [
+          pkgs.fdroidserver
           pkgs.git-cliff
           pkgs.jdk21
           pkgs.libxml2

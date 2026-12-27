@@ -80,7 +80,7 @@ Effect on an installed app:
 The script `scripts/build-fdroid-repo.sh` runs in the release job, after `scripts/sign-release.sh`:
 
 1. It takes the APKs of the last two versions from the repository of the release before.
-2. It checks the signature and the application ID of each APK, old and new.
+2. It checks the signature, the application ID and the version of each APK, old and new.
 3. It adds the two new APKs and writes the configuration with the fingerprint of the APK key.
 4. It runs `fdroid update`.
 5. It checks the result: `entry.jar` has the pinned certificate, `entry.json` has the checksum of `index-v2.json`, and
@@ -93,6 +93,10 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
   `releases/latest/download/dragoneye-fdroid.tar.gz` and without a token. Status 404 means that there is none. The
   build then starts empty and prints a notice. Each other error stops the release.
 - The script uses the old index only when its signature is correct. The index then keeps the date of each old version.
+- `scripts/check-fdroid-repo.sh` checks a repository. The build uses it for the old and for the new one, and the website
+  uses it again before the deployment.
+- `fdroidserver` starts with an empty environment, so its libraries do not see the tokens of the job.
+- `repo/status` of `fdroidserver` has paths of the machine. The script leaves it out.
 - The build needs no network and no Gradle. `fdroidserver` reads the finished APKs.
 - `versionCode` stays the calculation of section 7.6 of the base specification. It is equal for both flavors.
   The new `versionCode` must be higher than each one in the repository, or the script fails.
@@ -125,6 +129,8 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
 - The deploy job is the only one with `pages: write`. It uses the environment `github-pages`, which must permit the
   tags `*.*.*`. The build job has only `contents: read`.
 - One deployment runs at a time, and a newer one waits.
+- The website always takes the latest release and not the one of its tag. A second run of an old job thus cannot bring
+  back an old repository.
 - The release has a fifth file, `dragoneye-fdroid.tar.gz`. The attestation covers it, and `scripts/publish-release.sh`
   expects it. The names of the other files do not change.
 - `scripts/sign-release.sh` gives the checksums of the signed files as a step output. `scripts/publish-release.sh`
@@ -262,7 +268,8 @@ The design must not prevent them. A build for `f-droid.org` can leave out the mo
 - The download step: status 404 starts empty, and each other error stops the release.
 - `scripts/check-pipeline.sh` refuses a workflow where another step reads the new secrets, where another job deploys the
   website, or where the website does not wait for the release.
-- The flake check `docs` builds the site with a test repository, and finds no symbolic link in it.
+- `scripts/build-site.sh` puts a test repository next to a book, and refuses a symbolic link and a wrong signature. The
+  flake check `scripts` has this test, because it already has the tools of the repository.
 
 App:
 

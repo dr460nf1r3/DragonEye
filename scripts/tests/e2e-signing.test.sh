@@ -10,7 +10,7 @@ eval "$(function_of e2e.sh test_flavor)"
 build_tools=("$ANDROID_HOME"/build-tools/*)
 new_repository 1.2.3
 export unsigned=$work/unsigned evidence=$work/evidence
-installable_release "$unsigned"
+installable_release "$unsigned" 1.2.3
 
 # A phone that installs an APK only if its signature is valid.
 adb() {

@@ -50,10 +50,10 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `scripts/`: the checks, the release, `e2e.sh` and the scripts that `nix/stack.nix`
   reads. `scripts/tests/` has their tests, which the flake check `scripts` runs.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
-- `docs/`: `spec.md` and an mdBook project with the user documentation in
-  `docs/src/`. The specification is not part of the book.
+- `fdroid/`: the metadata of the F-Droid repository, which `scripts/build-fdroid-repo.sh` builds.
+- `docs/`: `spec.md`, and an mdBook project in `docs/src/` with the user documentation.
 - `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
-  to the signed release. `docs.yml` builds the book and starts only manually.
+  to the signed release. `docs.yml` publishes the book and the F-Droid repository.
   `.github/enable-triggers.patch` has the triggers of `ci.yml`, which are applied.
 
 ### New modules

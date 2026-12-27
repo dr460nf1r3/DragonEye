@@ -14,7 +14,8 @@ commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}") || fail "the 
 [ "$(git rev-parse HEAD)" = "$commit" ] || fail "the checkout is not the commit of the tag $tag"
 git merge-base --is-ancestor "$commit" refs/remotes/origin/main || fail "the tag $tag is not on main"
 
-expected_certificate >/dev/null
+expected_certificate "$(apk_certificate)" >/dev/null
+expected_certificate "$(fdroid_certificate)" >/dev/null
 "$(dirname "$0")/changelog-section.sh" CHANGELOG.md "$tag" >/dev/null
 
 jq --exit-status 'any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length > 0))' \

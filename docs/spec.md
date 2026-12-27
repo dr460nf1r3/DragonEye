@@ -911,14 +911,15 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 | Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events      |
 | End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
 | Pipeline result | One result for all jobs above                                                                                                                | All events      |
-| Release         | Signed APKs of both flavors, the relay archive, checksums, a build provenance attestation and a GitHub release                               | Tags only       |
+| Release         | Signed APKs of both flavors, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release       | Tags only       |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only       |
 
 Rules for all jobs:
 
 - `Pipeline result` is the only required check. GitHub counts a skipped job as passed, so this job names the jobs that may be skipped for each event and fails for all others. Renovate waits for all checks.
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
-- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job can write.
+- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job and the job that deploys the website can write.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
 - A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag.
@@ -951,8 +952,10 @@ Rules for the release job:
 - GitHub gives the permissions to a job and not to a step. The release job thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of this job, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes come from git-cliff. The release has the two APKs, the relay archive and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these four files, and `scripts/publish-release.sh` refuses to publish others.
+- The release notes come from git-cliff. The release has the two APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these five files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
+
+- `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
 
 The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
 

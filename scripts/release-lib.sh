@@ -7,7 +7,9 @@ fail() {
 }
 
 version_file=app/build.gradle.kts
-certificate_file=${DRAGONEYE_SIGNING_CERTIFICATE:-.github/signing-certificate.sha256}
+# The files with the fingerprints of the two keys.
+apk_certificate() { echo "${DRAGONEYE_SIGNING_CERTIFICATE:-.github/signing-certificate.sha256}"; }
+fdroid_certificate() { echo "${DRAGONEYE_FDROID_CERTIFICATE:-.github/fdroid-certificate.sha256}"; }
 
 # app_version prints the versionName, from which the build also calculates the versionCode.
 app_version() {
@@ -34,14 +36,37 @@ release_page() { echo "https://github.com/dr460nf1r3/dragoneye/releases/tag/$1";
 # Where Gradle writes the files of a release.
 unsigned_apk() { echo "app/build/outputs/apk/$1/release/app-$1-release-unsigned.apk"; }
 relay_archive() { echo relay/build/distributions/dragoneye-relay.tar.gz; }
+# The file of a release that has the F-Droid repository with this release and the ones before.
+fdroid_archive() { echo dragoneye-fdroid.tar.gz; }
 
-# expected_certificate prints the fingerprint of the certificate that signs each release.
+# expected_certificate <file> prints the fingerprint of the certificate that signs each APK or each F-Droid index.
 expected_certificate() {
 	local fingerprint
-	[ -f "$certificate_file" ] ||
-		fail "$certificate_file does not exist. docs/src/releases.md describes how to create the key and this file"
-	fingerprint=$(<"$certificate_file")
-	[[ $fingerprint =~ ^[0-9a-f]{64}$ ]] ||
-		fail "$certificate_file must have one line with 64 lowercase hexadecimal digits"
+	[ -f "$1" ] || fail "$1 does not exist. docs/src/releases.md describes how to create the key and this file"
+	fingerprint=$(<"$1")
+	[[ $fingerprint =~ ^[0-9a-f]{64}$ ]] || fail "$1 must have one line with 64 lowercase hexadecimal digits"
 	echo "$fingerprint"
+}
+
+# use_build_tools finds the tools for an APK.
+use_build_tools() {
+	local build_tools=("${ANDROID_HOME:?}"/build-tools/*)
+	[ "${#build_tools[@]}" = 1 ] || fail "$ANDROID_HOME must have exactly one version of the build tools"
+	PATH=${build_tools[0]}:$PATH
+}
+
+# check_signature <file> <file with the fingerprint> [<option of apksigner>...] accepts one certificate only.
+check_signature() {
+	local certificates actual expected name=${1##*/}
+	expected=$(expected_certificate "$2")
+	certificates=$(apksigner verify --print-certs "${@:3}" "$1") || fail "the signature of $name is not valid"
+	actual=$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' <<<"$certificates" | sort --unique)
+	[ "$actual" = "$expected" ] || fail "the certificate of $name (${actual:-none}) is not the certificate in $2"
+}
+
+# check_application_id <APK> <flavor>
+check_application_id() {
+	local id
+	id=$(aapt2 dump packagename "$1") || fail "${1##*/} is not an APK"
+	[ "$id" = "$(application_id "$2")" ] || fail "the application ID of $2 is $id, not $(application_id "$2")"
 }

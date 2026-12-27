@@ -15,10 +15,7 @@ version=$1 unsigned=$2 signed=$3
 app=$(app_version)
 [ "$version" = "$app" ] || fail "the release is $version, but versionName is $app"
 "$(dirname "$0")/apk-checksums.sh" "$unsigned" "${APK_CHECKSUMS:-}"
-expected=$(expected_certificate)
-build_tools=("${ANDROID_HOME:?}"/build-tools/*)
-[ "${#build_tools[@]}" = 1 ] || fail "$ANDROID_HOME must have exactly one version of the build tools"
-PATH=${build_tools[0]}:$PATH
+use_build_tools
 
 work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
@@ -32,20 +29,18 @@ for flavor in full foss; do
 	target=$work/signed/dragoneye-$version-$flavor.apk
 	[ -f "$source" ] || fail "$source does not exist"
 	zipalign -c -P 16 4 "$source" >/dev/null || fail "$name is not aligned"
-	id=$(aapt2 dump packagename "$source") || fail "$name is not an APK"
-	[ "$id" = "$(application_id "$flavor")" ] ||
-		fail "the application ID of $flavor is $id, not $(application_id "$flavor")"
+	check_application_id "$source" "$flavor"
 	apksigner sign --ks "$work/release.p12" --ks-type PKCS12 --ks-key-alias dragoneye \
 		--ks-pass env:DRAGONEYE_KEYSTORE_PASSWORD --v1-signing-enabled false --v4-signing-enabled false \
 		--out "$target" "$source" ||
 		fail "apksigner did not sign $name"
-	certificates=$(apksigner verify --print-certs "$target") || fail "the signature of $flavor is not valid"
-	actual=$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' <<<"$certificates" | sort --unique)
-	[ "$actual" = "$expected" ] || fail "the certificate of $flavor (${actual:-none}) is not the certificate in $certificate_file"
-	echo "Signed $flavor with the certificate $actual"
+	check_signature "$target" "$(apk_certificate)"
+	echo "Signed $flavor"
 done
 # The archive has no signature of its own. Its checksum is in SHA256SUMS, and the attestation covers both.
 cp "$unsigned/$(relay_archive)" "$work/signed/dragoneye-relay-$version.tar.gz"
 (cd "$work/signed" && sha256sum -- * >"$work/SHA256SUMS" && mv "$work/SHA256SUMS" .)
 # The directory only appears when each APK is correct, so a later step cannot publish a wrong one.
 mv "$work/signed" "$signed"
+# Later steps can change a file of this directory, but not an output of this step.
+[ -z "${GITHUB_OUTPUT:-}" ] || printf 'files<<END\n%s\nEND\n' "$(<"$signed/SHA256SUMS")" >>"$GITHUB_OUTPUT"

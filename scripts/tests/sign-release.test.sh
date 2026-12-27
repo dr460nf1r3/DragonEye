@@ -9,6 +9,7 @@ export DRAGONEYE_KEYSTORE_PASSWORD=$password DRAGONEYE_KEYSTORE DRAGONEYE_SIGNIN
 export TMPDIR=$work/tmp
 mkdir "$TMPDIR"
 new_repository 1.2.3
+export GITHUB_OUTPUT=$work/step-output
 
 use_key() { DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/$1.p12"); }
 for key in right wrong; do
@@ -16,7 +17,7 @@ for key in right wrong; do
 done
 cp "$work/right.sha256" "$work/fingerprint"
 
-installable_release "$work/unsigned"
+installable_release "$work/unsigned" 1.2.3
 apks=$work/unsigned/app/build/outputs/apk
 APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/unsigned")
 export APK_CHECKSUMS
@@ -34,6 +35,8 @@ if grep --quiet --fixed-strings "$password" "$work/output"; then failed "sign-re
 echo "ok    sign-release: does not print the password"
 passes "sign-release: the full APK has a valid signature" \
 	"${build_tools[0]}/apksigner" verify "$work/signed/dragoneye-1.2.3-full.apk"
+passes "sign-release: gives the checksums to the last step of the job" \
+	diff <(printf 'files<<END\n%s\nEND\n' "$(<"$work/signed/SHA256SUMS")") "$work/step-output"
 passes "sign-release: writes the checksums of both APKs and the relay" has_checksums
 passes "sign-release: has the relay with the version" grep --quiet --line-regexp relay "$work/signed/dragoneye-relay-1.2.3.tar.gz"
 passes "sign-release: deletes the keystore" is_clean
