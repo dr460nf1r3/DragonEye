@@ -1,5 +1,5 @@
 plugins {
-    id("dragoneye.android.feature")
+    id("dragoneye.android.library")
 }
 
 android {

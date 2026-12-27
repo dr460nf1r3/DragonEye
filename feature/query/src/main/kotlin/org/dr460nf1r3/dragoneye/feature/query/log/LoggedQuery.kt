@@ -21,7 +21,7 @@ internal sealed interface LoggedQuery {
         val entry: QueryLog.Past,
     ) : LoggedQuery {
         override val query: ConsoleQuery = queryOf(entry.expression, entry.mode)
-        override val key: String = "${entry.mode} ${entry.expression}"
+        override val key: String = "${query.mode} ${entry.expression}"
     }
 
     data class Saved(
@@ -32,7 +32,7 @@ internal sealed interface LoggedQuery {
     }
 }
 
-private fun queryOf(
+internal fun queryOf(
     expression: String,
     mode: ConsoleQuery.Mode?,
 ) = ConsoleQuery(expression, mode ?: ConsoleQuery.Mode.TABLE)

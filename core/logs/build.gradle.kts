@@ -10,5 +10,6 @@ dependencies {
     implementation(project(":core:lezer"))
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.serialization.core)
     testImplementation(libs.kotlinx.serialization.json)
 }

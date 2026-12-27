@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -41,8 +41,9 @@ class StoredFormatTest {
         val profile = Json.decodeFromString<Profile>(stored).copy(lokiUid = "logs")
 
         val written = Json.encodeToString(profile)
+        val fields = Json.parseToJsonElement(written).jsonObject
 
-        assertEquals("logs", (Json.parseToJsonElement(written) as JsonObject)["lokiUid"]?.jsonPrimitive?.content)
+        assertEquals("logs", fields.getValue("lokiUid").jsonPrimitive.content)
         assertEquals(profile, Json.decodeFromString<Profile>(written))
     }
 

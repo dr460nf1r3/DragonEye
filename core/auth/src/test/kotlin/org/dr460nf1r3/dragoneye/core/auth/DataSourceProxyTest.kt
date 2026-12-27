@@ -6,7 +6,9 @@ import org.junit.Test
 class DataSourceProxyTest {
     @Test
     fun `a UID and a name cannot leave their place in the path`() {
-        assertEquals("/api/datasources/proxy/uid/a%2Fb%20c%3F/api/v1/labels", proxyPath("a/b c?", "api/v1/labels"))
+        val path = proxyPath(sourceUid = "a/b c?", path = "api/v1/labels")
+
+        assertEquals("/api/datasources/proxy/uid/a%2Fb%20c%3F/api/v1/labels", path)
         assertEquals("label/a%2F..%2Fb%2B%23/values", "label/${pathSegment("a/../b+#")}/values")
     }
 }

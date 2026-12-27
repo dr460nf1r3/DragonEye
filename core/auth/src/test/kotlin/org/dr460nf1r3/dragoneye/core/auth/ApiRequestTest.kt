@@ -17,7 +17,7 @@ class ApiRequestTest {
     @Test
     fun `refuses a header that belongs to the login or the connection`() {
         listOf("Authorization", "authorization", "Proxy-Authorization", "Cookie", "Host", "Content-Type").forEach {
-            assertThrows("Accepted $it", IllegalArgumentException::class.java) { withHeader(it, "x") }
+            assertThrows("Accepted $it", IllegalArgumentException::class.java) { withHeader(it, value = "x") }
         }
     }
 

@@ -60,7 +60,7 @@ internal class AlertmanagerApi(
         body: RequestContent? = null,
     ): Outcome<ApiResponse> {
         val source = profile.alertmanagerUid ?: return Outcome.Failure(StackError.NotFound)
-        val path = proxyPath(source, "api/v2/$endpoint")
+        val path = proxyPath(source, path = "api/v2/$endpoint")
         return http.send(profile, ApiRequest(method, path, body = body)).then { response ->
             if (response.status == HttpURLConnection.HTTP_BAD_REQUEST) {
                 Outcome.Failure(StackError.Server(response.status, reasonOfAlertmanagerOrGrafana(response.body)))

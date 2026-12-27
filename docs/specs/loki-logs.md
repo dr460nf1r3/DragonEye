@@ -58,9 +58,9 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 `core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
 `data:loki` and `feature:logs` are empty. A plugin whose libraries nobody uses fails the dependency analysis, and the
-test task fails when Hilt generates sources for a module without tests. The two build scripts thus have only the plugin
-for a JVM module and the one for a module with screens. The package that adds the first class also adds Hilt,
-serialization, the suite `stackTest` and the edges in the graph.
+test task fails when Hilt generates sources for a module without tests. The two build scripts thus have only
+`dragoneye.jvm.library` and `dragoneye.android.library`. The package that adds the first class also adds
+`dragoneye.android.feature`, Hilt, serialization, the suite `stackTest` and the edges in the graph.
 
 ### 4.1 The contract
 
