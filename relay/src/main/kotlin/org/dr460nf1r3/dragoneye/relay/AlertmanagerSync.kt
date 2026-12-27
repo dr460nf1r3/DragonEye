@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.relay
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.io.IOException
@@ -13,7 +12,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse.BodyHandlers
 import java.time.Clock
 import java.time.DateTimeException
-import java.time.Duration
 
 /**
  * Compares the history with the alerts of Alertmanager, which sends no notification for a silenced alert. After a
@@ -26,12 +24,9 @@ class AlertmanagerSync(
     private val logger: Logger,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val client = HttpClient.newBuilder().connectTimeout(TIMEOUT).build()
+    private val client = HttpClient.newBuilder().connectTimeout(HTTP_LIMIT).build()
     private val request =
-        HttpRequest
-            .newBuilder(URI("${address.toString().trimEnd('/')}/api/v2/alerts"))
-            .timeout(TIMEOUT)
-            .build()
+        HttpRequest.newBuilder(URI("${address.toString().trimEnd('/')}/api/v2/alerts")).build()
     private var isAvailable = true
 
     suspend fun run() {
@@ -45,7 +40,7 @@ class AlertmanagerSync(
 
     private suspend fun firingAlerts(): List<FiringAlert>? =
         try {
-            val answer = runInterruptible(dispatcher) { client.send(request, BodyHandlers.ofString()) }
+            val answer = client.exchange(request, BodyHandlers.ofString(), dispatcher)
             answer.takeIf { it.statusCode() == HttpURLConnection.HTTP_OK }?.let { JSON.decodeFromString(it.body()) }
         } catch (_: IOException) {
             null
@@ -67,7 +62,6 @@ class AlertmanagerSync(
     }
 
     private companion object {
-        val TIMEOUT: Duration = Duration.ofSeconds(10)
         val JSON = Json { ignoreUnknownKeys = true }
     }
 }

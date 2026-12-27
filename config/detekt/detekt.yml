@@ -25,6 +25,10 @@ complexity:
     allowedFunctionParameters: 6
     ignoreAnnotated: ["Composable"] # Hoisted state needs parameters.
 
+coroutines:
+  SuspendFunSwallowedCancellation:
+    excludes: ["**/relay/Isolated.kt"] # It checks its caller instead, because a cancellation of the work is a failure.
+
 dragoneye:
   CommentInFunctionBody:
     excludes: ["**/*.kts"] # All code of a build script is in function bodies.
