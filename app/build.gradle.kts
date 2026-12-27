@@ -83,6 +83,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
 
+    baselineProfile(project(":testing:baselineprofile"))
+
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.junit)

@@ -9,6 +9,13 @@ plugins {
     id("dragoneye.quality")
     id("dragoneye.android.compose")
     id("dragoneye.hilt")
+    id("androidx.baselineprofile")
+}
+
+baselineProfile {
+    // Both flavors have the same code on the way to the first dashboard, so they share one profile.
+    mergeIntoMain = true
+    warnings.disabledVariants = false
 }
 
 android {
@@ -28,6 +35,8 @@ androidComponents {
     finalizeDsl { android ->
         android.defaultConfig.versionCode = versionCodeOf(android.defaultConfig.versionName.orEmpty())
     }
+    // The plugin adds this build type for benchmarks, and the project has none.
+    beforeVariants(selector().withBuildType("benchmarkRelease")) { it.enable = false }
     onVariants(selector().withFlavor("distribution" to "foss")) { variant ->
         val check =
             tasks.register<GoogleFreeTask>("check${variant.name.replaceFirstChar(Char::uppercase)}IsGoogleFree") {

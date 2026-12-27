@@ -49,6 +49,7 @@ include(
     ":push:unifiedpush",
     ":push:work",
     ":relay",
+    ":testing:baselineprofile",
     ":testing:fakes",
     ":testing:screens",
     ":testing:stack",

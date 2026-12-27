@@ -39,6 +39,7 @@
       "description": "Plugins, processors and linters run in the build and can change the APK that a release signs, and no test sees that. The libraries with the same version are here too, because one line of the catalog updates both. scripts/check-renovate.sh finds a missing one.",
       "matchManagers": ["gradle"],
       "matchPackageNames": [
+        "androidx.benchmark:*",
         "com.android.tools.build:*",
         "com.autonomousapps:*",
         "com.google.dagger:*",
