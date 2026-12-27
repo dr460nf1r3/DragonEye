@@ -17,3 +17,8 @@ datasources:
     url: http://127.0.0.1:9093
     jsonData:
       implementation: prometheus
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://127.0.0.1:3100

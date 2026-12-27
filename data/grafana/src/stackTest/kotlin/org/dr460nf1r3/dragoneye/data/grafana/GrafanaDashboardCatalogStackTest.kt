@@ -140,6 +140,7 @@ class GrafanaDashboardCatalogStackTest {
                     scrapeInterval = "5s",
                 ),
                 DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
+                DataSource(uid = "loki", name = "Loki", type = "loki", isDefault = false),
             )
         const val OLD = "dragoneye-old"
         const val STARRED = "dragoneye-panels"
