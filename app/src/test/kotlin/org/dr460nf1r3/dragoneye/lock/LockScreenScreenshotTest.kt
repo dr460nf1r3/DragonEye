@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.lock
 
 import org.dr460nf1r3.dragoneye.captureThemed
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

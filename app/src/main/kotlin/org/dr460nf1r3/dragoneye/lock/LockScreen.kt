@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.R
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -82,9 +83,17 @@ internal fun LockScreen(
 @ReadOnlyComposable
 private fun UnlockResult?.explanation(): String =
     when (this) {
-        null, UnlockResult.Unlocked, UnlockResult.Dismissed -> stringResource(R.string.app_locked_hint)
-        UnlockResult.NoScreenLock -> stringResource(R.string.app_no_screen_lock)
-        is UnlockResult.Failed -> message
+        null, UnlockResult.Unlocked, UnlockResult.Dismissed, UnlockResult.NoPrompt -> {
+            stringResource(R.string.app_locked_hint)
+        }
+
+        UnlockResult.NoScreenLock -> {
+            stringResource(R.string.app_no_screen_lock)
+        }
+
+        is UnlockResult.Failed -> {
+            message
+        }
     }
 
 @Composable

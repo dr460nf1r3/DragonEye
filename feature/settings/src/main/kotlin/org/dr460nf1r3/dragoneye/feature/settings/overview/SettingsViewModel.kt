@@ -15,8 +15,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
+import org.dr460nf1r3.dragoneye.core.model.DeviceUnlock
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import javax.inject.Inject
 
 private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
@@ -29,20 +31,28 @@ class SettingsViewModel
         private val sessions: Sessions,
         private val appLock: AppLockSettings,
         private val screenLock: ScreenLock,
+        private val unlock: DeviceUnlock,
     ) : ViewModel() {
         private val hasScreenLock = MutableStateFlow(screenLock.isSet())
+        private val refusal = MutableStateFlow<UnlockResult.Refused?>(null)
 
         val state: StateFlow<SettingsState> =
             combine(
                 flow = summaries(profiles),
                 flow2 = appLock.enabled,
                 flow3 = hasScreenLock,
-            ) { summaries, isLockEnabled, hasScreenLock ->
-                SettingsState.Content(summaries, appLockOption(isLockEnabled, hasScreenLock))
+                flow4 = refusal,
+            ) { summaries, isLockEnabled, hasScreenLock, refusal ->
+                SettingsState.Content(summaries, appLockOption(isLockEnabled, hasScreenLock), refusal)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS), SettingsState.Loading)
 
+        /** Turning the lock off needs an unlock, because somebody else could hold the phone while the app is open. */
         fun setAppLock(isEnabled: Boolean) {
-            viewModelScope.launch { appLock.setEnabled(isEnabled) }
+            viewModelScope.launch {
+                val answer = if (isEnabled) UnlockResult.Unlocked else unlock.request()
+                if (answer is UnlockResult.Unlocked) appLock.setEnabled(isEnabled)
+                refusal.value = answer as? UnlockResult.Refused
+            }
         }
 
         /** The user can add or remove the screen lock in the system settings while this screen is open. */

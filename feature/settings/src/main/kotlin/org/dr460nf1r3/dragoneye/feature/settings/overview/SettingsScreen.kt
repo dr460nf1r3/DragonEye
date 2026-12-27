@@ -119,7 +119,7 @@ private fun SettingsList(
         item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
         item { NotificationsRow(onOpenNotifications) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
-        item { AppLockRow(option = state.appLock, onChange = onAppLockChange) }
+        item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
     }
 }
 

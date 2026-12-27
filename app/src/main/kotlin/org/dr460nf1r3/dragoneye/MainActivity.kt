@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.device.unlock.PromptedUnlock
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
@@ -20,10 +21,13 @@ import org.dr460nf1r3.dragoneye.login.LoginBrowser
 import org.dr460nf1r3.dragoneye.login.loginRedirect
 import org.dr460nf1r3.dragoneye.push.notificationTarget
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+import javax.inject.Inject
 
 /** Gets the end of a login also while the app is locked, because the lock only covers the screens. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject internal lateinit var unlock: PromptedUnlock
+
     private val login: LoginViewModel by viewModels()
     private val shell: ShellViewModel by viewModels()
     private val appLock: AppLockViewModel by viewModels()
@@ -42,7 +46,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val isMotionRemoved = rememberIsMotionRemoved()
             DragonEyeTheme(isMotionRemoved = isMotionRemoved) {
-                DragonEyeApp(isMotionRemoved = isMotionRemoved, login = login, appLock = appLock, shell = shell)
+                DragonEyeApp(
+                    isMotionRemoved = isMotionRemoved,
+                    login = login,
+                    appLock = appLock,
+                    shell = shell,
+                    unlock = unlock,
+                )
             }
         }
     }

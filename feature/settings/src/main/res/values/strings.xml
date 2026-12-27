@@ -13,6 +13,8 @@
     <string name="settings_security">Security</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_hint">Ask for your fingerprint, your face or the screen lock when the app opens</string>
+    <string name="settings_app_lock_refused">Still on. Unlock with your fingerprint, your face or the screen lock to turn it off.</string>
+    <string name="settings_app_lock_failed">Still on. The unlock did not work: %1$s</string>
     <string name="settings_app_lock_unavailable">Set up a screen lock in the Android settings first</string>
 
     <string name="settings_edit">Edit profile</string>

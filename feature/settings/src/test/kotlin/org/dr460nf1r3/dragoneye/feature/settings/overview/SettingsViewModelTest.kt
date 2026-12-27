@@ -5,10 +5,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -22,6 +24,7 @@ class SettingsViewModelTest {
 
     private val sessions = FakeSessions()
     private val appLock = FakeAppLockSettings()
+    private val unlock = FakeDeviceUnlock()
     private var hasScreenLock = true
 
     @Test
@@ -60,10 +63,31 @@ class SettingsViewModelTest {
 
             viewModel.setAppLock(isEnabled = true)
             assertEquals(true, appLock.enabled.value)
+            assertEquals("the lock protects nothing yet", 0, unlock.requests)
         }
 
     @Test
-    fun `the user can always switch the app lock off`() =
+    fun `the app lock turns off only after an unlock`() =
+        runTest {
+            appLock.setEnabled(true)
+            val viewModel = viewModel(FakeProfileStore())
+            unlock.result = UnlockResult.Dismissed
+
+            viewModel.setAppLock(isEnabled = false)
+
+            val refused = SettingsState.Content(emptyList(), AppLockOption.ON, UnlockResult.Dismissed)
+            assertEquals(refused, content(viewModel))
+            assertEquals(true, appLock.enabled.value)
+
+            unlock.result = UnlockResult.Unlocked
+            viewModel.setAppLock(isEnabled = false)
+
+            assertEquals(SettingsState.Content(emptyList(), AppLockOption.OFF), content(viewModel))
+            assertEquals(false, appLock.enabled.value)
+        }
+
+    @Test
+    fun `the app lock stays on without a screen lock`() =
         runTest {
             appLock.setEnabled(true)
             hasScreenLock = false
@@ -71,7 +95,14 @@ class SettingsViewModelTest {
             assertEquals(AppLockOption.ON, content(viewModel(FakeProfileStore())).appLock)
         }
 
-    private fun viewModel(profiles: FakeProfileStore) = SettingsViewModel(profiles, sessions, appLock) { hasScreenLock }
+    private fun viewModel(profiles: FakeProfileStore) =
+        SettingsViewModel(
+            profiles = profiles,
+            sessions = sessions,
+            appLock = appLock,
+            screenLock = { hasScreenLock },
+            unlock = unlock,
+        )
 
     private suspend fun content(viewModel: SettingsViewModel) = viewModel.contents().first()
 

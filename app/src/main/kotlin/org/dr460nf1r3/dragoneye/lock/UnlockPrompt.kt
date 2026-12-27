@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.R
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 
 /** Shows the prompt of Android for the fingerprint, the face or the screen lock. */
 fun interface UnlockPrompt {

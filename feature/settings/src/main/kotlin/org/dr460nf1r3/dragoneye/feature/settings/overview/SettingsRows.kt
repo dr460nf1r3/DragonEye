@@ -5,9 +5,11 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
@@ -62,14 +64,14 @@ internal fun NotificationsRow(
 @Composable
 internal fun AppLockRow(
     option: AppLockOption,
+    refusal: UnlockResult.Refused?,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isAvailable = option != AppLockOption.UNAVAILABLE
-    val hint = if (isAvailable) R.string.settings_app_lock_hint else R.string.settings_app_lock_unavailable
     SwitchRow(
         name = stringResource(R.string.settings_app_lock),
-        hint = stringResource(hint),
+        hint = option.hint(refusal),
         isOn = option == AppLockOption.ON,
         onChange = onChange,
         modifier = modifier,
@@ -77,3 +79,24 @@ internal fun AppLockRow(
         icon = painterResource(R.drawable.settings_lock),
     )
 }
+
+@Composable
+@ReadOnlyComposable
+private fun AppLockOption.hint(refusal: UnlockResult.Refused?): String =
+    when {
+        this == AppLockOption.UNAVAILABLE || refusal is UnlockResult.NoScreenLock -> {
+            stringResource(R.string.settings_app_lock_unavailable)
+        }
+
+        refusal is UnlockResult.Failed -> {
+            stringResource(R.string.settings_app_lock_failed, refusal.message)
+        }
+
+        refusal != null -> {
+            stringResource(R.string.settings_app_lock_refused)
+        }
+
+        else -> {
+            stringResource(R.string.settings_app_lock_hint)
+        }
+    }
