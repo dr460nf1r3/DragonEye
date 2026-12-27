@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="query_log_title">Queries</string>
+    <string name="query_log_past">History</string>
+    <string name="query_log_saved">Saved</string>
+    <string name="query_log_table">Table</string>
+    <string name="query_log_graph">Graph</string>
+    <string name="query_log_ran_at">%1$s · %2$s</string>
+    <string name="query_log_no_past">No queries yet</string>
+    <string name="query_log_no_past_hint">Each query that you run in the console is in this list.</string>
+    <string name="query_log_no_saved">No saved queries</string>
+    <string name="query_log_no_saved_hint">Save a query in the console to find it here by its name.</string>
+    <string name="query_log_no_profile">No profile</string>
+    <string name="query_log_no_profile_hint">Each profile has its own queries. Add a profile in the settings.</string>
+    <string name="query_log_delete">Delete</string>
+    <string name="query_log_deleted">Query deleted</string>
+    <string name="query_log_undo">Undo</string>
+    <string name="query_log_delete_past">Delete the history</string>
+    <string name="query_log_delete_past_question">Delete the history?</string>
+    <string name="query_log_delete_past_hint">This deletes all queries in the history of this profile. You cannot take it back. The saved queries stay.</string>
+    <string name="query_log_cancel">Cancel</string>
+</resources>

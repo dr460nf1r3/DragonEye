@@ -1,0 +1,195 @@
+package org.dr460nf1r3.dragoneye.feature.query.log
+
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
+import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class QueryLogViewModelTest {
+    @get:Rule
+    val main = MainDispatcher()
+
+    private val environment = QueryLogEnvironment()
+
+    @Test
+    fun `without a profile there is no log`() =
+        runTest {
+            assertEquals(QueryLogState.NoProfile, shown(QueryLogEnvironment(profiles = emptyArray())).state.value)
+        }
+
+    @Test
+    fun `shows the queries of the active profile`() =
+        runTest {
+            environment.run("up")
+            environment.save(name = "Up", expression = "up", mode = Mode.GRAPH)
+            environment.run("down", profile = WORK.id)
+            val viewModel = shown()
+            assertEquals(listOf("up"), viewModel.past())
+            assertEquals(listOf("Up" to Mode.GRAPH), viewModel.content().saved.map { it.entry.name to it.query.mode })
+
+            environment.profiles.activate(WORK.id)
+            runCurrent()
+            assertEquals(listOf("down"), viewModel.past())
+            assertEquals(emptyList<LoggedQuery>(), viewModel.content().saved)
+        }
+
+    @Test
+    fun `undo puts a query back in its place and keeps one that ran in the meantime`() =
+        runTest {
+            listOf("a", "b", "c").forEach { environment.run(it) }
+            val viewModel = shown()
+            viewModel.deletePast("b")
+            assertEquals(listOf("c", "a"), viewModel.past())
+
+            environment.run("new")
+            viewModel.undoLast()
+
+            assertEquals(listOf("new", "c", "b", "a"), viewModel.past())
+            assertEquals(null, viewModel.content().deletion)
+        }
+
+    @Test
+    fun `undo does not add a query again that ran in the meantime`() =
+        runTest {
+            listOf("a", "b").forEach { environment.run(it) }
+            val viewModel = shown()
+            viewModel.deletePast("a")
+            environment.run("a")
+            val newest = environment.log().past.first()
+            viewModel.undoLast()
+
+            assertEquals(listOf("a", "b"), viewModel.past())
+            assertEquals(newest, environment.log().past.first())
+        }
+
+    @Test
+    fun `undo does not make the history longer than its limit`() =
+        runTest {
+            repeat(100) { environment.run("q$it") }
+            val viewModel = shown()
+            viewModel.deletePast("q50")
+            environment.run("new")
+            viewModel.undoLast()
+
+            assertEquals(100, viewModel.past().size)
+            assertEquals("new" to "q1", viewModel.past().first() to viewModel.past().last())
+        }
+
+    @Test
+    fun `undo gives a saved query back`() =
+        runTest {
+            environment.save(name = "Load", expression = "node_load1", mode = Mode.GRAPH)
+            environment.save(name = "Up", expression = "up")
+            val before = environment.log()
+            val viewModel = shown()
+            viewModel.deleteSaved("Load")
+            assertEquals(listOf("Up"), environment.log().saved.map { it.name })
+
+            viewModel.undoLast()
+            assertEquals(before, environment.log())
+        }
+
+    @Test
+    fun `undo does not replace a query that got the same name in the meantime`() =
+        runTest {
+            environment.save(name = "Load", expression = "node_load1")
+            val viewModel = shown()
+            viewModel.deleteSaved("Load")
+            environment.save(name = "Load", expression = "node_load15")
+            viewModel.undoLast()
+
+            assertEquals(listOf("node_load15"), environment.log().saved.map { it.expression })
+        }
+
+    @Test
+    fun `deletes the history of this profile and keeps the saved queries`() =
+        runTest {
+            environment.run("up")
+            environment.run("down", profile = WORK.id)
+            environment.save(name = "Up", expression = "up")
+            val viewModel = shown()
+            viewModel.deleteHistory()
+            runCurrent()
+
+            assertEquals(emptyList<String>(), viewModel.past())
+            assertEquals(listOf("Up"), viewModel.content().saved.map { it.entry.name })
+            assertEquals(1, environment.log(WORK.id).past.size)
+        }
+
+    @Test
+    fun `after the history is deleted, undo cannot bring one query of it back`() =
+        runTest {
+            listOf("a", "b").forEach { environment.run(it) }
+            val viewModel = shown()
+            viewModel.deletePast("a")
+            viewModel.deleteHistory()
+            runCurrent()
+
+            assertEquals(null, viewModel.content().deletion)
+        }
+
+    /** The profile can be deleted by then, and its queries are gone with it. */
+    @Test
+    fun `offers no undo for a query of another profile`() =
+        runTest {
+            environment.run("up")
+            val viewModel = shown()
+            viewModel.deletePast("up")
+            environment.profiles.delete(HOME.id)
+            runCurrent()
+
+            assertEquals(WORK.id, viewModel.content().profile)
+            assertEquals(null, viewModel.content().deletion)
+        }
+
+    @Test
+    fun `the end of an old message does not take the undo of the next deletion away`() =
+        runTest {
+            listOf("a", "b").forEach { environment.run(it) }
+            val viewModel = shown()
+            viewModel.deletePast("a")
+            val first = viewModel.content().deletion!!
+            viewModel.deletePast("b")
+            viewModel.forget(first)
+            runCurrent()
+            val second = viewModel.content().deletion!!
+            assertEquals("b", second.query.query.expression)
+
+            viewModel.forget(second)
+            runCurrent()
+            assertEquals(null, viewModel.content().deletion)
+        }
+
+    private fun TestScope.shown(environment: QueryLogEnvironment = this@QueryLogViewModelTest.environment) =
+        environment.open().also { viewModel ->
+            backgroundScope.launch { viewModel.state.collect {} }
+            runCurrent()
+        }
+
+    private fun QueryLogViewModel.content() = state.value as QueryLogState.Content
+
+    private fun QueryLogViewModel.past() = content().past.map { it.entry.expression }
+
+    context(scope: TestScope)
+    private fun QueryLogViewModel.deletePast(expression: String) {
+        delete(content().past.single { it.entry.expression == expression })
+        scope.runCurrent()
+    }
+
+    context(scope: TestScope)
+    private fun QueryLogViewModel.deleteSaved(name: String) {
+        delete(content().saved.single { it.entry.name == name })
+        scope.runCurrent()
+    }
+
+    context(scope: TestScope)
+    private fun QueryLogViewModel.undoLast() {
+        undo(content().deletion!!)
+        scope.runCurrent()
+    }
+}
