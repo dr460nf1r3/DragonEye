@@ -18,8 +18,8 @@ public class LogPaging private constructor(
         get() = state.lines
 
     /**
-     * Lines can be missing, because one time has as many lines as the server gives in one page, or more. There is no
-     * way to ask for the rest of them, so the list continues with the lines before this time.
+     * Lines can be missing, because one time has as many lines as the server gives in one page, or more. The next page
+     * would have the same lines again, so the list continues with the lines before this time.
      */
     public val hasGap: Boolean
         get() = state.hasGap

@@ -140,8 +140,9 @@ because the log screen uses it and a feature module does not depend on a data mo
   gives them in another order when the query is another one.
 - `LogPage.limit` tells the paging that the server permits fewer lines than the query asked for. The later pages ask for
   this maximum, so Loki refuses only one request.
-- A page that is full and has no new line means that its timestamp has as many lines as the server permits, or more. Loki
-  has no way to ask for the rest of them. The list continues before this timestamp, and `hasGap` is true. If the
+- A page that is full and has no new line means that its timestamp has as many lines as the server permits, or more. The
+  list continues before this timestamp, and `hasGap` is true. A request with the direction `forward` could give as many
+  lines again, but it only moves the problem to a higher number, so the app does not send one. If the
   timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
 - `isFull` is true when the list has 10,000 lines and the range has older ones.
 - `LogQuery.LIMITS` has the values that the setting permits, and `LogQuery.DEFAULT_LIMIT` is 500. `LogQuery` accepts other
