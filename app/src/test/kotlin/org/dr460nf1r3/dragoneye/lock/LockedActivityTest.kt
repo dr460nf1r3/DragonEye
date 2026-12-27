@@ -7,10 +7,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.RealScreens
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
@@ -89,11 +87,8 @@ class LockedActivityTest {
     }
 
     // Null if a prompt is open, because nobody answers it here.
-    private fun answerOfPrompt(): UnlockResult? {
-        val request = CoroutineScope(Dispatchers.Main.immediate).async { compose.activity.unlock.request() }
-        compose.waitForIdle()
-        return if (request.isCompleted) runBlocking { request.await() } else null.also { request.cancel() }
-    }
+    private fun answerOfPrompt(): UnlockResult? =
+        runBlocking { withTimeoutOrNull(500) { compose.activity.unlock.request() } }
 
     private fun turnOn() {
         val settings: SettingsViewModel = viewModelOfActivity()

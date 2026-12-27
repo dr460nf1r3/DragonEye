@@ -40,7 +40,7 @@ private fun LockedApp(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var problem by remember { mutableStateOf<UnlockResult?>(null) }
+    var problem: UnlockResult? by remember { mutableStateOf(null) }
     var isAsked by rememberSaveable { mutableStateOf(false) }
     val currentPrompt =
         prompt { result ->

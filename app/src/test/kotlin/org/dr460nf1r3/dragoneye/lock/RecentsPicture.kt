@@ -13,7 +13,7 @@ class RecentsPicture : ShadowActivity() {
         private set
 
     @Implementation
-    protected fun setRecentsScreenshotEnabled(isEnabled: Boolean) {
+    fun setRecentsScreenshotEnabled(isEnabled: Boolean) {
         isShown = isEnabled
     }
 }
