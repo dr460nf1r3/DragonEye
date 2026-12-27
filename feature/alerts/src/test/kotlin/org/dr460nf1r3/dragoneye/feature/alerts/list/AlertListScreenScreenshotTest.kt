@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
 import org.dr460nf1r3.dragoneye.testing.screens.picture
+import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,7 +126,7 @@ class AlertListScreenScreenshotTest {
             down(centerLeft)
             moveBy(Offset(x = width * 0.6f, y = 0f))
         }
-        compose.screenPicture("List_swipe")
+        compose.windowPicture("List_swipe")
     }
 
     private fun filters(name: String) {

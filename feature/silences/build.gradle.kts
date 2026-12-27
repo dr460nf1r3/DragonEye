@@ -48,4 +48,5 @@ dependencies {
     testImplementation(libs.robolectric)
 
     testRuntimeOnly(libs.roborazzi.compose)
+    testRuntimeOnly(libs.roborazzi.espresso)
 }

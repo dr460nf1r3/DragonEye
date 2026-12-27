@@ -14,6 +14,7 @@ tasks.test {
             isolated.rootProject.projectDirectory.asFileTree.matching {
                 include(
                     "**/src/**/*.kt",
+                    "**/src/main/res/drawable/*",
                     "**/build.gradle.kts",
                     "NOTICE.md",
                     "docs/spec.md",

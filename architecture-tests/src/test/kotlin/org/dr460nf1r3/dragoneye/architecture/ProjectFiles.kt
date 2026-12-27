@@ -33,6 +33,18 @@ internal val buildScripts: Map<String, List<String>> by lazy {
         }
 }
 
+/** The drawables of all modules, sorted by their path. */
+internal val drawables: List<File> by lazy {
+    File(Konsist.projectRootPath)
+        .walk()
+        .onEnter { it.name != "build" && !it.name.startsWith(".") }
+        .filter { it.isFile && it.parentFile.endsWith("src/main/res/drawable") }
+        .sortedBy { it.pathInProject }
+        .toList()
+}
+
+internal val File.pathInProject: String get() = toRelativeString(File(Konsist.projectRootPath))
+
 /** The module path in the form of Gradle, for example `:core:ui`. */
 internal val KoFileDeclaration.gradlePath: String
     get() = projectPath.substringBefore("/src/").split("/").joinToString(":")

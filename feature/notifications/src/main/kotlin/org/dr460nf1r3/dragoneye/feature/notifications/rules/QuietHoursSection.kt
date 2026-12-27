@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.notify.QuietHours
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.time.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 import java.time.DayOfWeek

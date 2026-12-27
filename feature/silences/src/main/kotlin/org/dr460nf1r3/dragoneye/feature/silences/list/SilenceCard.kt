@@ -31,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.component.PeriodMenu
 import java.time.ZoneId
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** A tap on the card opens the silence. */
 @Composable
@@ -124,7 +125,7 @@ private fun AcknowledgementMark(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = spacing.chipPadding, vertical = spacing.lineGap),
         ) {
-            Icon(painterResource(R.drawable.silences_check), contentDescription = null, Modifier.size(16.dp))
+            Icon(painterResource(Icons.drawable.ui_done), contentDescription = null, Modifier.size(16.dp))
             Text(stringResource(R.string.silences_acknowledgement), style = MaterialTheme.typography.labelMedium)
         }
     }

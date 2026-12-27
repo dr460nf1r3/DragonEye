@@ -1,6 +1,6 @@
 # DragonEye
 
-DragonEye is an Android app for a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 it signs in to Grafana, shows dashboards with native panels, acknowledges and silences alerts, runs PromQL queries, and notifies of new alerts through FCM, UnifiedPush or polling. There is no release yet, so you must build the app yourself.
+DragonEye is an Android app for a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 it signs in to Grafana, shows dashboards with native panels, acknowledges and silences alerts, runs PromQL queries, and notifies of new alerts through FCM, UnifiedPush or polling. It has widgets, a Quick Settings tile and app shortcuts. There is no release yet, so you must build the app yourself.
 
 This repository contains the app, the specification, the development environment and a local test stack.
 
@@ -23,12 +23,14 @@ Run `gradle` in the development shell. There is no Gradle wrapper.
 
 The other commands do not need the development shell:
 
-| Command                | Purpose                                                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `nix fmt`              | Format all files.                                                                                          |
-| `nix flake check`      | Check formatting, file sizes, duplicated code, secrets and the Renovate configuration, and build the book. |
-| `nix run .#stack`      | Start the test stack.                                                                                      |
-| `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.                                          |
+| Command                | Purpose                                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `nix fmt`              | Format all files.                                                                                                                  |
+| `nix flake check`      | Check formatting, file sizes, duplicated code, secrets and the Renovate configuration, build the book, and test the relay in a VM. |
+| `nix run .#stack`      | Start the test stack.                                                                                                              |
+| `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.                                                                  |
+| `nix run .#emulator`   | Start Android in the emulator.                                                                                                     |
+| `nix build .#relay`    | Build the relay as a Nix package. The flake also has a NixOS module for it.                                                        |
 
 The test stack runs on Linux only. To run the integration tests against it, use `with-stack gradle stackTest` in the development shell. See [Development environment and test stack](docs/src/development.md) for the service URLs and the test users.
 

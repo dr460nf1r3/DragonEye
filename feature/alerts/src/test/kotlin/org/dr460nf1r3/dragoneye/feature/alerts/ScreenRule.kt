@@ -5,11 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
-import org.dr460nf1r3.dragoneye.testing.screens.pathOf
+import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.junit.Assert.assertEquals
 import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
@@ -34,13 +32,7 @@ internal fun ComposeContentTestRule.screenPicture(
     content: @Composable () -> Unit,
 ) {
     show(content)
-    screenPicture(name)
-}
-
-@OptIn(ExperimentalRoborazziApi::class)
-internal fun ComposeContentTestRule.screenPicture(name: String) {
-    waitForIdle()
-    captureScreenRoboImage(pathOf(name))
+    windowPicture(name)
 }
 
 /** Taps the undo of the message, which expires the only silence. */

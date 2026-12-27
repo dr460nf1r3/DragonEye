@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.profile.description
 import org.dr460nf1r3.dragoneye.feature.settings.profile.severity
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun ProfileRow(
@@ -53,7 +54,7 @@ internal fun NotificationsRow(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = rowColors(),
-        leadingContent = { Icon(painterResource(R.drawable.settings_notifications), contentDescription = null) },
+        leadingContent = { Icon(painterResource(Icons.drawable.ui_alert), contentDescription = null) },
         supportingContent = { Text(stringResource(R.string.settings_alerts_hint)) },
         modifier = modifier,
     ) {
@@ -76,7 +77,7 @@ internal fun AppLockRow(
         onChange = onChange,
         modifier = modifier,
         isEnabled = isAvailable,
-        icon = painterResource(R.drawable.settings_lock),
+        icon = painterResource(Icons.drawable.ui_lock),
     )
 }
 

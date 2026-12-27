@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipLabel
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The icon at the start tells if a link leaves the app. A variable has a filled chip, so the two rows differ. */
 @Composable
@@ -32,16 +33,16 @@ internal fun LinkChips(
                 leadingIcon = {
                     if (link.target is ResolvedLink.Target.Browser) {
                         Icon(
-                            painter = painterResource(R.drawable.dashboards_browser),
+                            painter = painterResource(Icons.drawable.ui_browser),
                             contentDescription = stringResource(R.string.dashboards_link_browser),
                         )
                     } else {
-                        Icon(painterResource(R.drawable.dashboards_dashboard), contentDescription = null)
+                        Icon(painterResource(Icons.drawable.ui_dashboard), contentDescription = null)
                     }
                 },
                 trailingIcon =
                     if (link.target is ResolvedLink.Target.Dashboards) {
-                        { Icon(painterResource(R.drawable.dashboards_expand), contentDescription = null) }
+                        { Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null) }
                     } else {
                         null
                     },

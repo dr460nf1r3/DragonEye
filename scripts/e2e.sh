@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Tests the release APKs of both flavors on an emulator, against the running test stack:
-# with-stack scripts/e2e.sh <directory with the unsigned APKs> <directory for the evidence of a failure>
+# with-stack scripts/e2e.sh <directory with the files of apk-checksums.sh> <directory for the evidence of a failure>
+# Run it in the root of the repository, which has the version of the app. The job signs with a key of its own.
 # The APKs are the ones that a release signs, so this also finds what R8 removed by mistake.
 set -euo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=scripts/release-lib.sh
+source "$scripts/release-lib.sh"
 
-fail() {
-	echo "e2e: $*" >&2
-	exit 1
-}
-
-[ $# = 2 ] || fail "usage: with-stack scripts/e2e.sh <directory with the unsigned APKs> <directory for the evidence>"
+[ $# = 2 ] ||
+	fail "usage: with-stack scripts/e2e.sh <directory with the files of apk-checksums.sh> <directory for the evidence>"
 unsigned=$1 evidence=$2
 ui_timeout=${DRAGONEYE_E2E_TIMEOUT:-60}
 # shellcheck source=scripts/e2e-ui-lib.sh
@@ -43,10 +42,12 @@ export ANDROID_SERIAL=emulator-5580 ANDROID_AVD_HOME=$work/avd
 mkdir "$ANDROID_AVD_HOME"
 
 sign_with_test_key() {
-	local password=e2e-test
+	local password=e2e-test checksums
+	version=$(app_version)
+	checksums=$("$scripts/apk-checksums.sh" "$unsigned")
 	"$scripts/make-test-key.sh" "$work/key.p12" "$password" >"$work/fingerprint" 2>/dev/null
-	DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/key.p12") DRAGONEYE_KEYSTORE_PASSWORD=$password \
-		DRAGONEYE_SIGNING_CERTIFICATE=$work/fingerprint "$scripts/sign-release.sh" e2e "$unsigned" "$work/apks"
+	APK_CHECKSUMS=$checksums DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/key.p12") DRAGONEYE_KEYSTORE_PASSWORD=$password \
+		DRAGONEYE_SIGNING_CERTIFICATE=$work/fingerprint "$scripts/sign-release.sh" "$version" "$unsigned" "$work/apks"
 }
 
 start_emulator() {
@@ -179,7 +180,7 @@ record() {
 
 test_flavor() {
 	local flavor=$1 step
-	adb install --no-streaming "$work/apks/dragoneye-e2e-$flavor.apk" >/dev/null || fail "$flavor was not installed"
+	adb install --no-streaming "$work/apks/dragoneye-$version-$flavor.apk" >/dev/null || fail "$flavor was not installed"
 	open_app
 	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications; do
 		record "$flavor" "$step" || {

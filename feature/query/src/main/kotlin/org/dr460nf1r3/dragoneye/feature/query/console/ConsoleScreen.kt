@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun ConsoleScreen(
@@ -87,7 +88,7 @@ private fun RowScope.BarActions(
     val links = actions.links
     if (state is ConsoleState.Open) {
         SaveButton(state, actions.onSave)
-        BarButton(icon = R.drawable.console_log, description = R.string.console_open_log, onClick = links.onOpenLog)
+        BarButton(icon = Icons.drawable.ui_history, description = R.string.console_open_log, onClick = links.onOpenLog)
     }
     OverflowMenu(
         Menu(

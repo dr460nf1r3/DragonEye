@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun LabelFilter(
@@ -111,7 +112,7 @@ private fun MatcherChip(
         label = { Text(matcher.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingIcon = {
             Icon(
-                painter = painterResource(R.drawable.history_remove),
+                painter = painterResource(Icons.drawable.ui_clear),
                 contentDescription = stringResource(R.string.history_label_remove, matcher.toString()),
                 modifier = Modifier.size(InputChipDefaults.IconSize),
             )

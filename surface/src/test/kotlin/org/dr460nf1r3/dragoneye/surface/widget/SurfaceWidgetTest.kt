@@ -16,10 +16,10 @@ import org.dr460nf1r3.dragoneye.surface.HOME
 import org.dr460nf1r3.dragoneye.surface.HOME_CPU
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
+import org.dr460nf1r3.dragoneye.surface.destination
 import org.dr460nf1r3.dragoneye.surface.readBefore
 import org.dr460nf1r3.dragoneye.surface.setup.WidgetSetupActivity
 import org.dr460nf1r3.dragoneye.surface.stored
-import org.dr460nf1r3.dragoneye.surface.surfaceDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,13 +39,13 @@ class SurfaceWidgetTest {
             old
                 .choose(WIDGET, WidgetChoice.Alerts(HOME.id))
         }
-        assertEquals(SurfaceDestination.Alerts(HOME.id), openedBy(AlertWidget()).surfaceDestination())
+        assertEquals(SurfaceDestination.Alerts(HOME.id).toString(), openedBy(AlertWidget()).destination)
 
         store { old ->
             old
                 .choose(WIDGET, HOME_CPU)
         }
-        assertEquals(SurfaceDestination.Dashboard(HOME.id, "nodes"), openedBy(StatWidget()).surfaceDestination())
+        assertEquals(SurfaceDestination.Dashboard(HOME.id, "nodes").toString(), openedBy(StatWidget()).destination)
     }
 
     @Test

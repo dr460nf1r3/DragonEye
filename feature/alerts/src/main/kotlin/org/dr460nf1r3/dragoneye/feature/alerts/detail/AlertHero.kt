@@ -47,6 +47,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.SilenceEnd
 import org.dr460nf1r3.dragoneye.feature.alerts.action.title
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val HERO_MARK = 56.dp
 
@@ -153,7 +154,7 @@ private fun SilenceButton(
                 enabled = isEnabled,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.alerts_expand),
+                    painter = painterResource(Icons.drawable.ui_expand),
                     contentDescription = stringResource(R.string.alerts_periods),
                 )
             }

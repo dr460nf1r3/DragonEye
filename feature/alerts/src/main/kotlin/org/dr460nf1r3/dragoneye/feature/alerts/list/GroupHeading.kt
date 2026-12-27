@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The shared labels of a group, with the actions for all alerts below it that are not silenced yet. */
 @Composable
@@ -58,7 +59,7 @@ internal fun GroupHeading(
                 }
                 FilledTonalIconButton(onClick = { onAcknowledge(open) }) {
                     Icon(
-                        painter = painterResource(R.drawable.alerts_check),
+                        painter = painterResource(Icons.drawable.ui_done),
                         contentDescription =
                             pluralStringResource(
                                 id = R.plurals.alerts_acknowledge_group,

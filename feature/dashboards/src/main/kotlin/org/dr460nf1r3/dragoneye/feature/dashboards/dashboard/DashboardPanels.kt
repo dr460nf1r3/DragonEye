@@ -52,6 +52,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChips
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val CLOSED_ARROW = -90f
 private const val EMPTY_SHARE = 0.7f
@@ -233,7 +234,7 @@ private fun RowHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(sides),
         ) {
-            Icon(painterResource(R.drawable.dashboards_expand), contentDescription = null, Modifier.rotate(turn))
+            Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null, Modifier.rotate(turn))
             Text(
                 text = title.ifBlank { stringResource(R.string.dashboards_unnamed_row) },
                 style = MaterialTheme.typography.titleMediumEmphasized,

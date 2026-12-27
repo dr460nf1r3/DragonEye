@@ -79,18 +79,11 @@ class NoticeTest {
         val icons = notice.mapNotNull { LISTED_ICON.find(it)?.run { groupValues[1] } }
         val drawings = notice.mapNotNull { OWN_DRAWING.find(it)?.run { groupValues[1] } }
 
-        assertEquals("The drawables in the modules and in NOTICE.md", drawables(), (icons + drawings).sorted())
-    }
-
-    private fun drawables(): List<String> {
-        val root = File(Konsist.projectRootPath)
-        return root
-            .walk()
-            .onEnter { it.name != "build" && !it.name.startsWith(".") }
-            .filter { it.isFile && it.parentFile.endsWith("src/main/res/drawable") }
-            .map { it.toRelativeString(root) }
-            .sorted()
-            .toList()
+        assertEquals(
+            "The drawables in the modules and in NOTICE.md",
+            drawables.map { it.pathInProject },
+            (icons + drawings).sorted(),
+        )
     }
 
     private fun portedFiles(): Set<Pair<String, String>> =

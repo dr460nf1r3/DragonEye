@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun SearchField(
@@ -28,7 +29,7 @@ internal fun SearchField(
     TextField(
         state = text,
         placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(painterResource(R.drawable.dashboards_search), contentDescription = null) },
+        leadingIcon = { Icon(painterResource(Icons.drawable.ui_search), contentDescription = null) },
         trailingIcon =
             if (text.text.isEmpty()) {
                 null
@@ -52,7 +53,7 @@ internal fun SearchField(
 private fun ClearButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
-            painter = painterResource(R.drawable.dashboards_clear),
+            painter = painterResource(Icons.drawable.ui_clear),
             contentDescription = stringResource(R.string.dashboards_clear_search),
         )
     }

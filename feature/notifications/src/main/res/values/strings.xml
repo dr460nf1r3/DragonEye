@@ -83,8 +83,6 @@
     <string name="notifications_next_day">On the next day</string>
     <string name="notifications_days">Days on which they start</string>
     <string name="notifications_no_day">Without a day the quiet hours never start</string>
-    <string name="notifications_ok">OK</string>
-    <string name="notifications_cancel">Cancel</string>
 
     <string name="notifications_lock_screen">Lock screen, for all profiles</string>
     <string name="notifications_lock_screen_actions">Actions without unlock</string>

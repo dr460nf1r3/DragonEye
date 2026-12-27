@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.surface.text
 
 import android.content.Context
-import android.text.format.DateUtils
+import android.text.format.DateFormat
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -9,10 +9,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
+import org.dr460nf1r3.dragoneye.core.ui.time.TimeText
 import org.dr460nf1r3.dragoneye.surface.R
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -82,12 +82,11 @@ internal class SurfaceText
                 reason(SurfaceContent.Reason.valueOf(problem.name))
             }
 
-        // A time of another day needs its date, or it looks like one of today.
+        // Outside of the app there is no composition that has the clock of the phone.
         private fun time(instant: Instant): String {
-            val zone = ZoneId.systemDefault()
-            val isToday = LocalDate.ofInstant(instant, zone) == LocalDate.ofInstant(clock.instant(), zone)
-            val date = if (isToday) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
-            return DateUtils.formatDateTime(context, instant.toEpochMilli(), DateUtils.FORMAT_SHOW_TIME or date)
+            val is24Hour = DateFormat.is24HourFormat(context)
+            val text = TimeText(resources = context.resources, zone = ZoneId.systemDefault(), is24Hour = is24Hour)
+            return text.nearMoment(instant, now = clock.instant())
         }
     }
 

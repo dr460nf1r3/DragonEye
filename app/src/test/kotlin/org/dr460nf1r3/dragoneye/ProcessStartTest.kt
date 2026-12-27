@@ -1,0 +1,78 @@
+package org.dr460nf1r3.dragoneye
+
+import android.Manifest
+import android.service.quicksettings.TileService
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.startup.InitializationProvider
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
+import org.dr460nf1r3.dragoneye.push.work.NotificationWork
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+
+/** The start of the process with the real manifest. Robolectric does not create the providers by itself. */
+@RunWith(RobolectricTestRunner::class)
+class ProcessStartTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val application get() = compose.activity.application as DragonEyeApplication
+
+    // Android creates the service from the manifest, and its class is internal in its module.
+    private val tile by lazy {
+        val name = "org.dr460nf1r3.dragoneye.surface.tile.AlertTileService"
+        Robolectric.setupService(Class.forName(name).asSubclass(TileService::class.java))
+    }
+
+    // The app only needs the store of the surfaces here, so its entry point stays internal in its module.
+    private val surfaces by lazy {
+        val graph = Class.forName("org.dr460nf1r3.dragoneye.surface.SurfaceEntryPoint")
+        graph.getMethod("surfaceStore").invoke(EntryPointAccessors.fromApplication(application, graph)) as SurfaceStore
+    }
+    private val work get() = WorkManager.getInstance(application)
+
+    // Two initialisations of WorkManager throw an exception, so the providers start after its first use.
+    @Test
+    fun `the push and the surfaces share one work manager`() {
+        waitForWork("registration")
+        Robolectric.setupContentProvider(InitializationProvider::class.java)
+        RealScreens(compose).addProfile()
+
+        tile.onTileAdded()
+
+        waitForWork("surface-refresh")
+    }
+
+    @Test
+    fun `the refresh of a push gives its answer to the surfaces`() {
+        RealScreens(compose).addProfile()
+        shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val graph = EntryPointAccessors.fromApplication<NotificationWork>(application)
+
+        val answer =
+            runBlocking {
+                val profile = checkNotNull(graph.profiles().active.first())
+                surfaces.update { it.copy(hasTile = true) }
+                graph.notifier().refresh(profile)
+                surfaces.state.first().alerts[profile.id]
+            }
+
+        assertEquals("a profile without an Alertmanager", ReadProblem.GONE, answer?.problem)
+    }
+
+    private fun waitForWork(name: String) =
+        compose.waitUntil("$name is not scheduled", 10_000) {
+            runBlocking { work.getWorkInfosForUniqueWorkFlow(name).first() }
+                .any { it.state == WorkInfo.State.ENQUEUED }
+        }
+}

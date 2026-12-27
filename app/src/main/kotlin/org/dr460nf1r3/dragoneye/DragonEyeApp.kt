@@ -46,7 +46,6 @@ internal fun DragonEyeApp(
                     screens = screensOf(login, shell),
                     modifier = modifier,
                     links = links.screens,
-                    notificationLinks = shell.links,
                 ) { screens ->
                     AppLockGate(state = lock, onUnlock = appLock::unlock) {
                         UnlockPromptHost(unlock)

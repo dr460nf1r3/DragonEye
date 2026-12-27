@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
@@ -95,9 +96,9 @@ dependencies {
 
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.startup)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
-    testImplementation(libs.androidx.test.monitor)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -91,7 +90,7 @@ internal class FullScreenPanelViewModel
         /** Gives the dashboard the time that this panel shows. */
         fun applyRange() {
             val range = zoom.value?.toTimeRange() ?: return
-            dashboard.choices.update { it.copy(window = range.toWindow()) }
+            dashboard.change { it.copy(window = range.toWindow()) }
             zoom.value = null
         }
 

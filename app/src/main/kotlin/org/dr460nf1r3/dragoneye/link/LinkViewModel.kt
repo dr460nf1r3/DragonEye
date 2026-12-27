@@ -2,43 +2,39 @@ package org.dr460nf1r3.dragoneye.link
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
-import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
-import org.dr460nf1r3.dragoneye.core.surface.enter
-import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
-import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
-import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
-import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import javax.inject.Inject
 
-/** Opens what the user tapped on the home screen. */
+/** Opens what the user touched on the home screen, in the quick settings or in the notifications. */
 @HiltViewModel
 class LinkViewModel
     @Inject
     constructor(
         private val profiles: ProfileStore,
     ) : ViewModel() {
-        private val channel = Channel<List<NavKey>>(Channel.CONFLATED)
+        private val channel = Channel<LinkedScreens>(Channel.UNLIMITED)
 
-        /** The screens of the last tap, the visible one last. A tap before the first screen is there waits for it. */
-        val screens: Flow<List<NavKey>> = channel.receiveAsFlow()
+        /** The screens of each touch. A touch before the first screen is there waits for it. */
+        internal val screens: Flow<LinkedScreens> = channel.receiveAsFlow()
 
-        fun open(destination: SurfaceDestination) {
+        internal fun open(link: Link) {
             viewModelScope.launch {
-                if (profiles.enter(destination)) channel.send(destination.screens())
+                if (enter(link.profile)) channel.send(link.toScreens())
             }
         }
 
-        private fun SurfaceDestination.screens(): List<NavKey> =
-            when (this) {
-                is SurfaceDestination.Alerts -> listOf(AlertListKey())
-                is SurfaceDestination.Dashboard -> listOf(DashboardListKey, DashboardKey(uid))
-                SurfaceDestination.NewSilence -> listOf(AlertListKey(), SilenceFormKey())
-            }
+        // A link can stay longer than its profile, and then the screen of another one must not open in its place.
+        private suspend fun enter(id: ProfileId?): Boolean {
+            val active = profiles.active.first()
+            val isKnown = if (id == null) active != null else profiles.profiles.first().any { it.id == id }
+            if (id != null && isKnown && active?.id != id) profiles.activate(id)
+            return isKnown
+        }
     }

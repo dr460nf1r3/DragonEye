@@ -59,6 +59,27 @@ unsigned_release() {
 	echo relay >"$1/relay/build/distributions/dragoneye-relay.tar.gz"
 }
 
+# installable_release <directory> makes the same files with real APKs, because only these can be signed.
+installable_release() {
+	local flavor platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
+	unsigned_release "$1"
+	for flavor in full foss; do
+		cat >"$work/AndroidManifest.xml" <<-XML
+			<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.example.$flavor">
+				<uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
+				<application android:hasCode="false" />
+			</manifest>
+		XML
+		"${build_tools[0]}/aapt2" link --manifest "$work/AndroidManifest.xml" -I "${platforms[0]}/android.jar" \
+			-o "$work/unaligned.apk"
+		"${build_tools[0]}/zipalign" -f -P 16 4 "$work/unaligned.apk" \
+			"$1/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
+	done
+}
+
+# function_of <file> <name> prints one function, for a script whose other parts cannot run in a test.
+function_of() { sed -n "/^$2() {/,/^}/p" "$scripts/$1"; }
+
 # defect <file> <sed expression> <paths...> makes $work/copy with these paths of the repository and one defect.
 defect() {
 	local path

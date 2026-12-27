@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun OidcFields(
@@ -88,7 +89,7 @@ private fun AdvancedSection(
     ) {
         Text(stringResource(R.string.settings_advanced))
         Icon(
-            painterResource(if (isOpen) R.drawable.settings_collapse else R.drawable.settings_expand),
+            painterResource(if (isOpen) Icons.drawable.ui_collapse else Icons.drawable.ui_expand),
             contentDescription = null,
         )
     }
@@ -183,7 +184,7 @@ private fun ParameterRow(
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onRemove, modifier = Modifier.iconAtEnd()) {
-            Icon(painterResource(R.drawable.settings_delete), stringResource(R.string.settings_remove_parameter))
+            Icon(painterResource(Icons.drawable.ui_delete), stringResource(R.string.settings_remove_parameter))
         }
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.feature.query.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The button of the top bar, with its question. */
 @Composable
@@ -25,7 +26,7 @@ internal fun DeleteHistoryButton(
     var isAsking by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { isAsking = true }, modifier = modifier) {
         Icon(
-            painter = painterResource(R.drawable.query_log_delete),
+            painter = painterResource(Icons.drawable.ui_delete),
             contentDescription = stringResource(R.string.query_log_delete_past),
         )
     }

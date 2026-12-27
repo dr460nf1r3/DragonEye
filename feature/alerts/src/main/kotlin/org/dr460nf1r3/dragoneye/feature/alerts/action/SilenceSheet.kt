@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.action
 
-import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -9,17 +8,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import java.time.LocalTime
@@ -142,13 +138,14 @@ private fun Ends(
         )
     }
     if (isPicking) {
-        EndTime(
-            start = start,
+        TimeDialog(
+            title = stringResource(R.string.alerts_choose_time),
+            time = start,
             onChoose = { chosen ->
                 isPicking = false
                 onTime(chosen)
             },
-            onCancel = { isPicking = false },
+            onDismiss = { isPicking = false },
         )
     }
 }
@@ -165,27 +162,5 @@ private fun End(
         modifier = Modifier.semantics { role = Role.RadioButton },
     ) {
         Text(text)
-    }
-}
-
-@Composable
-private fun EndTime(
-    start: LocalTime,
-    onChoose: (LocalTime) -> Unit,
-    onCancel: () -> Unit,
-) {
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val picker = rememberTimePickerState(initialHour = start.hour, initialMinute = start.minute, is24Hour = is24Hour)
-    TimePickerDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.alerts_choose_time)) },
-        confirmButton = {
-            TextButton(onClick = { onChoose(LocalTime.of(picker.hour, picker.minute)) }) {
-                Text(stringResource(R.string.alerts_ok))
-            }
-        },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.alerts_cancel)) } },
-    ) {
-        TimePicker(picker)
     }
 }

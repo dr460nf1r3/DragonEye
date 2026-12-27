@@ -35,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.ZoneId
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val EXPRESSION_LINES = 4
 
@@ -146,7 +147,7 @@ private fun DeleteBackground(shape: Shape) {
                 .padding(end = MaterialTheme.spacing.cardPadding),
     ) {
         Icon(
-            painter = painterResource(R.drawable.query_log_delete),
+            painter = painterResource(Icons.drawable.ui_delete),
             contentDescription = null,
             tint = colors.onErrorContainer,
         )

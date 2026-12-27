@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.ChosenIcon
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The menu stays open after a tap, because the user can choose several pools. A cluster has too many for chips. */
 @Composable
@@ -39,7 +40,7 @@ internal fun PoolMenu(
             label = { Text(overview.poolLabel()) },
             trailingIcon = {
                 Icon(
-                    painter = painterResource(R.drawable.targets_expand),
+                    painter = painterResource(Icons.drawable.ui_drop_down),
                     contentDescription = null,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )

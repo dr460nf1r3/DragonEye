@@ -25,6 +25,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 import org.dr460nf1r3.dragoneye.navigation.DetailNextToList
 import org.dr460nf1r3.dragoneye.navigation.screenTransitions
@@ -36,8 +37,8 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  * The back stack and the frame around the screens.
  *
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
- * the back stack, the view models and the text that the user typed. The [links] and the [notificationLinks] open a screen
- * from outside of the app, also below the lock.
+ * the back stack, the view models and the text that the user typed. The [links] open screens from outside of the app,
+ * also below the lock.
  */
 @Composable
 internal fun AppShell(
@@ -46,15 +47,13 @@ internal fun AppShell(
     screens: Screens,
     modifier: Modifier = Modifier,
     destinations: Destinations = Destinations.DEFAULT,
-    links: Flow<List<NavKey>> = emptyFlow(),
-    notificationLinks: Flow<NavKey> = emptyFlow(),
+    links: Flow<LinkedScreens> = emptyFlow(),
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
     val navigator = remember(backStack) { BackStackNavigator(backStack) }
-    LaunchedEffect(navigator, links) { links.collect(navigator::show) }
+    LaunchedEffect(navigator, links) { links.collect(navigator::follow) }
     val window = currentWindowAdaptiveInfoV2()
-    LaunchedEffect(navigator, notificationLinks) { notificationLinks.collect(navigator::open) }
     SharedTransitionLayout(modifier) {
         val entries =
             rememberDecoratedNavEntries(

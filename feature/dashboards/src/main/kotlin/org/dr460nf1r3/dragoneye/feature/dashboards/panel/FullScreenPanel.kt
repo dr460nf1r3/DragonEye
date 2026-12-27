@@ -49,6 +49,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun FullScreenPanel(
@@ -201,11 +202,11 @@ private fun ConsoleButton(
     val only = state.queries.singleOrNull()
     if (only != null) {
         IconButton(onClick = { onOpen(only) }) {
-            Icon(painterResource(R.drawable.dashboards_console), description)
+            Icon(painterResource(Icons.drawable.ui_query), description)
         }
     } else if (state.queries.isNotEmpty()) {
         MenuButton(
-            icon = R.drawable.dashboards_console,
+            icon = Icons.drawable.ui_query,
             description = description,
             menu =
                 Menu(

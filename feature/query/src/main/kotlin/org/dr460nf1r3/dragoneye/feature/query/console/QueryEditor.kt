@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val MAX_LINES = 6
 
@@ -115,7 +116,7 @@ private fun ListButton(
     isListOpen: Boolean,
     actions: ConsoleActions,
 ) {
-    val icon = if (isListOpen) R.drawable.console_collapse else R.drawable.console_expand
+    val icon = if (isListOpen) Icons.drawable.ui_collapse else Icons.drawable.ui_expand
     val label = if (isListOpen) R.string.console_hide_suggestions else R.string.console_show_suggestions
     IconButton(
         onClick = if (isListOpen) actions.onCloseSuggestions else actions.onSuggest,

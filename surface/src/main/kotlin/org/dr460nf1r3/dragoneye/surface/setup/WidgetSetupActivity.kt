@@ -34,7 +34,7 @@ internal class WidgetSetupActivity : ComponentActivity() {
                         viewModel = viewModel,
                         onDone = { close(request) },
                         onCancel = ::finish,
-                        onOpenApp = { startActivity(surfaces.intents().open(null)) },
+                        onOpenApp = { startActivity(surfaces.surfaceLinks().open(null)) },
                     )
                 }
             }

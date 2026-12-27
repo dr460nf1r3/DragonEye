@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/test-lib.sh"
 
-platforms=("$ANDROID_HOME"/platforms/android-*)
 build_tools=("$ANDROID_HOME"/build-tools/*)
 
 password=test-password
@@ -17,20 +16,8 @@ for key in right wrong; do
 done
 cp "$work/right.sha256" "$work/fingerprint"
 
-unsigned_release "$work/unsigned"
+installable_release "$work/unsigned"
 apks=$work/unsigned/app/build/outputs/apk
-for flavor in full foss; do
-	cat >"$work/AndroidManifest.xml" <<-XML
-		<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.example.$flavor">
-			<uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
-			<application android:hasCode="false" />
-		</manifest>
-	XML
-	"${build_tools[0]}/aapt2" link --manifest "$work/AndroidManifest.xml" -I "${platforms[0]}/android.jar" \
-		-o "$work/unaligned.apk"
-	"${build_tools[0]}/zipalign" -f -P 16 4 "$work/unaligned.apk" \
-		"$apks/$flavor/release/app-$flavor-release-unsigned.apk"
-done
 APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/unsigned")
 export APK_CHECKSUMS
 sign_version() {

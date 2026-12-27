@@ -31,7 +31,7 @@ internal interface SurfaceEntryPoint {
 
     fun surfaceWork(): SurfaceWork
 
-    fun intents(): SurfaceIntents
+    fun surfaceLinks(): SurfaceLinks
 
     fun text(): SurfaceText
 

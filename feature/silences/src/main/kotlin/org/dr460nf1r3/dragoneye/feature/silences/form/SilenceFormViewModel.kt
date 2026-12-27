@@ -9,7 +9,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
@@ -42,7 +41,7 @@ internal class SilenceFormViewModel
         private val editor = SilenceFormEditor(savedState)
         private val attempts = MutableStateFlow(0)
 
-        val state: StateFlow<SilenceFormState> = editor.state.asStateFlow()
+        val state: StateFlow<SilenceFormState> = editor.state
 
         init {
             viewModelScope.launch {
@@ -77,26 +76,26 @@ internal class SilenceFormViewModel
         fun undo() {
             val saved = state.value as? SilenceFormState.Saved
             if (saved == null || saved.isUndoing) return
-            editor.state.value = saved.copy(isUndoing = true, error = null)
+            editor.show(saved.copy(isUndoing = true, error = null))
             viewModelScope.launch {
-                editor.state.value =
+                editor.show(
                     when (val answer = actions.undo(saved.change)) {
                         is Outcome.Failure -> saved.copy(error = answer.error)
                         is Outcome.Success -> SilenceFormState.Undone
-                    }
+                    },
+                )
             }
         }
 
         private suspend fun open(profile: Profile) {
-            editor.state.value = SilenceFormState.Loading
+            editor.show(SilenceFormState.Loading)
             when (val answer = loader.start(profile, key)) {
                 is Outcome.Failure -> {
-                    editor.state.value = SilenceFormState.Failed(answer.error)
+                    editor.show(SilenceFormState.Failed(answer.error))
                 }
 
                 is Outcome.Success -> {
-                    answer.value?.let(editor::open)
-                        ?: run { editor.state.value = SilenceFormState.Gone }
+                    answer.value?.let(editor::open) ?: editor.show(SilenceFormState.Gone)
                 }
             }
         }

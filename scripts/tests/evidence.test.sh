@@ -3,7 +3,7 @@ source "$(dirname "$0")/test-lib.sh"
 # shellcheck source=scripts/redact-lib.sh
 source "$scripts/redact-lib.sh"
 # e2e.sh starts an emulator, so the test takes only this function from it.
-eval "$(sed -n '/^save_evidence() {/,/^}/p' "$scripts/e2e.sh")"
+eval "$(function_of e2e.sh save_evidence)"
 
 evidence=$work/evidence
 secret=$(printf '0123456789abcdef%.0s' {1..4})

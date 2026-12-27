@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.navigation
 
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
+import org.dr460nf1r3.dragoneye.link.LinkedScreens
 
 /** Changes the [backStack], which always keeps its first screen. */
 internal class BackStackNavigator(
@@ -23,9 +24,9 @@ internal class BackStackNavigator(
         open(key)
     }
 
-    /** Closes what is open and shows the last of the [screens]. Back then leads through the others. */
-    fun show(screens: List<NavKey>) {
-        switchTo(screens.first())
-        screens.drop(1).forEach(::open)
+    /** Shows the last screen of the [link]. Back then leads through the others. */
+    fun follow(link: LinkedScreens) {
+        if (!link.isAbove) switchTo(link.screens.first())
+        link.screens.forEach(::open)
     }
 }

@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/surface_shortcut_alerts"
         android:shortcutShortLabel="@string/surface_shortcut_alerts">
         <intent
-            android:action="org.dr460nf1r3.dragoneye.surface.ALERTS"
+            android:action="org.dr460nf1r3.dragoneye.link.ALERTS"
             android:targetClass="org.dr460nf1r3.dragoneye.MainActivity"
             android:targetPackage="org.dr460nf1r3.dragoneye" />
     </shortcut>
@@ -19,7 +19,7 @@
         android:shortcutLongLabel="@string/surface_shortcut_silence"
         android:shortcutShortLabel="@string/surface_shortcut_silence">
         <intent
-            android:action="org.dr460nf1r3.dragoneye.surface.NEW_SILENCE"
+            android:action="org.dr460nf1r3.dragoneye.link.NEW_SILENCE"
             android:targetClass="org.dr460nf1r3.dragoneye.MainActivity"
             android:targetPackage="org.dr460nf1r3.dragoneye" />
     </shortcut>

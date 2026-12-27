@@ -6,11 +6,11 @@ import org.junit.Test
 /** The conventions of section 4.5 of the specification that detekt cannot see. */
 class ConventionTest {
     @Test
-    fun `a view model does not expose a flow that others can change`() {
+    fun `a class does not expose a flow that others can change`() {
         productionFiles
             .asSequence()
+            .filterNot { it.gradlePath.startsWith(":testing:") }
             .flatMap { it.classes() }
-            .filter { it.name.endsWith("ViewModel") }
             .flatMap { it.properties() }
             .filterNot { it.hasPrivateModifier }
             .toList()

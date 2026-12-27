@@ -12,10 +12,10 @@ import org.dr460nf1r3.dragoneye.surface.HOME
 import org.dr460nf1r3.dragoneye.surface.OFFICE
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
+import org.dr460nf1r3.dragoneye.surface.destination
 import org.dr460nf1r3.dragoneye.surface.installLauncherActivity
 import org.dr460nf1r3.dragoneye.surface.readBefore
 import org.dr460nf1r3.dragoneye.surface.stored
-import org.dr460nf1r3.dragoneye.surface.surfaceDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,7 +81,7 @@ class AlertTileServiceTest {
     fun `a tap opens the alerts of the active profile`() {
         runBlocking { graph.profiles.activate(OFFICE.id) }
 
-        assertEquals(SurfaceDestination.Alerts(OFFICE.id), openedByTap().surfaceDestination())
+        assertEquals(SurfaceDestination.Alerts(OFFICE.id).toString(), openedByTap().destination)
     }
 
     @Test
@@ -90,7 +90,7 @@ class AlertTileServiceTest {
 
         val opened = openedByTap()
 
-        assertEquals(null, opened.surfaceDestination())
+        assertEquals(null, opened.destination)
         assertEquals(Intent.ACTION_MAIN, opened.action)
         service.onStartListening()
         assertEquals("No profile", tile.subtitle)

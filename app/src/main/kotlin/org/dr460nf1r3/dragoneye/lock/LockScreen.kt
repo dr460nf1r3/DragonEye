@@ -35,6 +35,7 @@ import org.dr460nf1r3.dragoneye.R
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val MARK = 128.dp
 private val ICON = 56.dp
@@ -104,7 +105,7 @@ private fun LockMark(modifier: Modifier = Modifier) {
         modifier = modifier.size(MARK),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.app_lock), contentDescription = null, modifier = Modifier.size(ICON))
+            Icon(painterResource(Icons.drawable.ui_lock), contentDescription = null, modifier = Modifier.size(ICON))
         }
     }
 }

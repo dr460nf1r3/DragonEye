@@ -70,8 +70,6 @@
     <string name="alerts_no_common_label">These alerts have no label in common, so one silence cannot match only them. Silence them one by one.</string>
     <string name="alerts_ends_too_early">Nothing changed. The end of the silence is not in the future.</string>
 
-    <string name="alerts_cancel">Cancel</string>
-    <string name="alerts_ok">OK</string>
 
     <plurals name="alerts_sheet_title">
         <item quantity="one">Silence %1$d alert</item>

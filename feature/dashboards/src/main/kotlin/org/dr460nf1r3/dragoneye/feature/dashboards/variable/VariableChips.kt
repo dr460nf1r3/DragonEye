@@ -14,9 +14,9 @@ import androidx.compose.ui.res.painterResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipLabel
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun VariableChips(
@@ -31,7 +31,7 @@ internal fun VariableChips(
                 onClick = { onOpen(variable.variable.name) },
                 enabled = variable.variable !is Variable.Unsupported,
                 label = { ChipLabel(variable.text()) },
-                trailingIcon = { Icon(painterResource(R.drawable.dashboards_expand), contentDescription = null) },
+                trailingIcon = { Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null) },
                 shape = CircleShape,
                 colors =
                     AssistChipDefaults.assistChipColors(

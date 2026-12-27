@@ -4,10 +4,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 
 const val PHONE = "w400dp-h860dp-notnight-xhdpi"
@@ -34,6 +37,21 @@ fun pictureWithText(
         waitUntil { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         onRoot().captureRoboImage(pathOf(name))
     }
+}
+
+/** Compares all windows with the reference image, so a sheet, a dialog and a menu are in it. */
+@OptIn(ExperimentalRoborazziApi::class)
+fun ComposeContentTestRule.windowPicture(name: String) {
+    waitForIdle()
+    captureScreenRoboImage(pathOf(name))
+}
+
+fun ComposeContentTestRule.windowPicture(
+    name: String,
+    content: @Composable () -> Unit,
+) {
+    setContent { Themed(content = content) }
+    windowPicture(name)
 }
 
 /** The theme without movement, so two images of the same content are equal. */

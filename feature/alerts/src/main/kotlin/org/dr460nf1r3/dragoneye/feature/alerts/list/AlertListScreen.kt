@@ -41,6 +41,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import java.time.Instant
 import java.time.ZoneId
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun AlertListRoute(
@@ -196,7 +197,7 @@ private fun LinkButtons(
     }
     if (hasHistory) {
         BarButton(
-            icon = R.drawable.alerts_history,
+            icon = Icons.drawable.ui_history,
             description = R.string.alerts_history,
             onClick = { links.onOpenHistory(null) },
         )

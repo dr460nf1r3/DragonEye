@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
+import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -43,10 +44,19 @@ class BackStackNavigatorTest {
     fun `a link closes the screens that are open`() {
         navigator.open(ProfileKey("home"))
 
-        navigator.show(listOf(DashboardListKey, SettingsKey))
+        navigator.follow(LinkedScreens(listOf(DashboardListKey, SettingsKey), isAbove = false))
         assertEquals(listOf(DashboardListKey, SettingsKey), backStack)
 
-        navigator.show(listOf(SettingsKey, ProfileKey("home")))
+        navigator.follow(LinkedScreens(listOf(SettingsKey, ProfileKey("home")), isAbove = false))
         assertEquals(listOf(DashboardListKey, SettingsKey, ProfileKey("home")), backStack)
+    }
+
+    @Test
+    fun `a notification keeps the screens that are open`() {
+        navigator.open(ProfileKey("home"))
+
+        repeat(2) { navigator.follow(LinkedScreens(listOf(SettingsKey), isAbove = true)) }
+
+        assertEquals(listOf(DashboardListKey, ProfileKey("home"), SettingsKey), backStack)
     }
 }

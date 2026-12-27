@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.R
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Immutable
 internal data class Destinations(
@@ -18,17 +19,17 @@ internal data class Destinations(
                     TopLevelDestination(
                         key = DashboardListKey,
                         label = R.string.app_dashboards,
-                        icon = R.drawable.app_dashboard,
+                        icon = Icons.drawable.ui_dashboard,
                     ),
                     TopLevelDestination(
                         key = AlertListKey(),
                         label = R.string.app_alerts,
-                        icon = R.drawable.app_alert,
+                        icon = Icons.drawable.ui_alert,
                     ),
                     TopLevelDestination(
                         key = ConsoleKey(),
                         label = R.string.app_query,
-                        icon = R.drawable.app_query,
+                        icon = Icons.drawable.ui_query,
                     ),
                 ),
             )

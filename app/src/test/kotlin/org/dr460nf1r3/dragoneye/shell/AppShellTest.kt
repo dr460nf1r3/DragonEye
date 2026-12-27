@@ -22,13 +22,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
+import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +45,7 @@ class AppShellTest {
     val compose = createComposeRule()
 
     private val restoration = StateRestorationTester(compose)
-    private val links = Channel<NavKey>(Channel.UNLIMITED)
+    private val links = Channel<LinkedScreens>(Channel.UNLIMITED)
     private var isLocked by mutableStateOf(false)
     private lateinit var dispatcher: OnBackPressedDispatcher
 
@@ -58,7 +58,7 @@ class AppShellTest {
                 AppShell(
                     state = ShellState.Ready(listOf(SettingsKey)),
                     isMotionRemoved = false,
-                    notificationLinks = shownLinks,
+                    links = shownLinks,
                     screens = { navigator, _ ->
                         entry<SettingsKey>(
                             metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = "test"),
@@ -126,7 +126,7 @@ class AppShellTest {
     @Test
     fun `a link opens its screen below the lock`() {
         compose.runOnIdle { isLocked = true }
-        compose.runOnIdle { links.trySend(ProfileKey("home")) }
+        compose.runOnIdle { links.trySend(LinkedScreens(listOf(ProfileKey("home")), isAbove = true)) }
         compose.onNodeWithTag(NOTE).assertDoesNotExist()
 
         compose.runOnIdle { isLocked = false }

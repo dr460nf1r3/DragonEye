@@ -7,8 +7,8 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.glance.GlanceId
 import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
@@ -57,7 +57,7 @@ internal abstract class SurfaceWidget<T> : GlanceAppWidget() {
         val scenes = context.surfaces.scenes().run { scenesOf(widget, place) }
         val first = scenes.first()
         provideContent {
-            val scene by scenes.collectAsState(first)
+            val scene by produceState(first, scenes) { scenes.collect { value = it } }
             GlanceTheme { Content(scene, context.surfaces.text(), context.targetOf(scene, widget)) }
         }
     }
@@ -68,7 +68,7 @@ internal abstract class SurfaceWidget<T> : GlanceAppWidget() {
     ) {
         val sample = sample(context)
         provideContent {
-            GlanceTheme { Content(sample, context.surfaces.text(), context.surfaces.intents().open(null)) }
+            GlanceTheme { Content(sample, context.surfaces.text(), context.surfaces.surfaceLinks().open(null)) }
         }
     }
 
@@ -85,7 +85,7 @@ internal abstract class SurfaceWidget<T> : GlanceAppWidget() {
 internal fun Context.targetOf(
     scene: SurfaceScene<*>,
     widget: Int,
-): Intent = scene.destination?.let { surfaces.intents().open(it) } ?: WidgetSetupActivity.intentOf(this, widget)
+): Intent = scene.destination?.let { surfaces.surfaceLinks().open(it) } ?: WidgetSetupActivity.intentOf(this, widget)
 
 internal fun placeOf(options: Bundle): WidgetPlace {
     val category = options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY)

@@ -25,7 +25,6 @@ import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
-import org.dr460nf1r3.dragoneye.push.notifications.NotificationLinks
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
@@ -33,9 +32,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface PushModule {
-    @Binds
-    fun links(links: ActivityLinks): NotificationLinks
-
     @Binds
     fun settingsListener(sync: PushSync): PushSettingsListener
 

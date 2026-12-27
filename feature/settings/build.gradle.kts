@@ -39,6 +39,7 @@ dependencies {
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(project(":testing:fakes"))
+    testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -46,4 +47,6 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.core)
     testImplementation(libs.turbine)
+
+    testRuntimeOnly(libs.roborazzi.espresso)
 }

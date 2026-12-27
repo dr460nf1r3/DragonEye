@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val EMPTY_SHARE = 0.6f
 
@@ -52,7 +53,7 @@ internal fun FilterBar(
             shape = CircleShape,
             lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(stringResource(hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.listing_search), contentDescription = null) },
+            leadingIcon = { Icon(painterResource(Icons.drawable.ui_search), contentDescription = null) },
             trailingIcon = { if (text.text.isNotEmpty()) ClearSearch(text) },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -63,7 +64,7 @@ internal fun FilterBar(
 @Composable
 private fun ClearSearch(text: TextFieldState) {
     IconButton(onClick = text::clearText) {
-        Icon(painterResource(R.drawable.listing_clear), stringResource(R.string.listing_clear_search))
+        Icon(painterResource(Icons.drawable.ui_clear), stringResource(R.string.listing_clear_search))
     }
 }
 
@@ -96,7 +97,7 @@ internal fun CountChip(
 @Composable
 internal fun ChosenIcon(modifier: Modifier = Modifier) {
     Icon(
-        painter = painterResource(R.drawable.listing_check),
+        painter = painterResource(Icons.drawable.ui_done),
         contentDescription = null,
         modifier = modifier.size(FilterChipDefaults.IconSize),
     )

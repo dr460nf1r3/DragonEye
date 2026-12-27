@@ -1,0 +1,90 @@
+package org.dr460nf1r3.dragoneye.link
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import org.dr460nf1r3.dragoneye.MainActivity
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+
+private const val ACTIONS = "org.dr460nf1r3.dragoneye.link"
+private const val ALERTS = "$ACTIONS.ALERTS"
+private const val NEW_SILENCE = "$ACTIONS.NEW_SILENCE"
+private const val DASHBOARD = "$ACTIONS.DASHBOARD"
+private const val GROUP = "$ACTIONS.GROUP"
+private const val PROBLEM = "$ACTIONS.PROBLEM"
+private const val PROFILE = "$ACTIONS.profile"
+private const val UID = "$ACTIONS.uid"
+private const val LABELS = "$ACTIONS.labels"
+
+/** What a touch outside of the app opens. */
+internal sealed interface Link {
+    /** Null means the profile that is active at the time of the touch. */
+    val profile: ProfileId?
+
+    /** A widget, the tile or a shortcut. */
+    data class Surface(
+        val destination: SurfaceDestination,
+    ) : Link {
+        override val profile: ProfileId? get() = destination.profile
+    }
+
+    /** The notification of an alert group with these [labels]. */
+    data class Group(
+        override val profile: ProfileId,
+        val labels: Map<String, String>,
+    ) : Link
+
+    /** The notification of an error, whose solution is in the profile. */
+    data class Problem(
+        override val profile: ProfileId,
+    ) : Link
+}
+
+/** Android compares the identifier and not the extras. Without it, two notifications could open the same alerts. */
+internal fun Link.toIntent(context: Context): Intent {
+    val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    when (this) {
+        is Link.Group -> intent.setAction(GROUP).putExtra(LABELS, labels.toBundle())
+        is Link.Problem -> intent.action = PROBLEM
+        is Link.Surface -> intent.describe(destination)
+    }
+    return intent.setIdentifier(toString()).putExtra(PROFILE, profile?.value)
+}
+
+private fun Intent.describe(destination: SurfaceDestination) {
+    when (destination) {
+        is SurfaceDestination.Alerts -> action = ALERTS
+        SurfaceDestination.NewSilence -> action = NEW_SILENCE
+        is SurfaceDestination.Dashboard -> setAction(DASHBOARD).putExtra(UID, destination.uid)
+    }
+}
+
+/**
+ * The link of this intent, or null for another intent.
+ *
+ * Android repeats the intent that started the app when the user opens the app from the recent apps. The user then
+ * expects the last screen and not the one of the link.
+ */
+internal fun Intent.link(): Link? {
+    val profile = getStringExtra(PROFILE)?.let(::ProfileId)
+    return when {
+        flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        action == ALERTS -> Link.Surface(SurfaceDestination.Alerts(profile))
+        action == NEW_SILENCE -> Link.Surface(SurfaceDestination.NewSilence)
+        profile == null -> null
+        else -> linkIn(profile)
+    }
+}
+
+private fun Intent.linkIn(profile: ProfileId): Link? =
+    when (action) {
+        DASHBOARD -> getStringExtra(UID)?.let { Link.Surface(SurfaceDestination.Dashboard(profile, uid = it)) }
+        GROUP -> getBundleExtra(LABELS)?.let { Link.Group(profile, it.toLabels()) }
+        PROBLEM -> Link.Problem(profile)
+        else -> null
+    }
+
+private fun Bundle.toLabels(): Map<String, String> = keySet().associateWith { getString(it).orEmpty() }
+
+private fun Map<String, String>.toBundle() = Bundle().also { forEach(it::putString) }

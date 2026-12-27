@@ -5,37 +5,34 @@ self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 all milestones of the specification exist: profiles, login, app lock,
-dashboards, alerts, silences, the alert history, the relay, the query console, targets, rules, the
-stack health, the push with its notifications, the widgets, and the pipeline. Section 12 of the specification
-has the open items.
+As of December 2026 the milestones 1 to 5 of the specification exist, and also the widgets, the tile
+and the shortcuts. Section 12 of the specification has the open items.
 
 ## Layout
 
 - `app/`: navigation, Hilt wiring, app lock, the flavors `full` and `foss`. Its package `push`
-  starts the push with the process and connects it with the login.
+  connects the push with the login, and `link` opens what a notification or a surface links to.
 - `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its
   implementation can be in another one. Section 4.3 of the specification has the
-  module graph and says what is in which module.
+  module graph and the content of each module.
 - `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
-- `surface/`: the widgets, the Quick Settings tile and the app shortcuts. `core:surface` has their decisions.
+- `surface/`: the widgets, the Quick Settings tile and the shortcuts. `core:surface` has their decisions.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
   and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.
+  `baselineprofile/`: records the baseline profile of the app on a device.
 - `lint-rules/`: the custom detekt rules of section 8.3. A gap is a role of `MaterialTheme.spacing` (section 5.2).
-- `architecture-tests/`: the Konsist tests of section 8.4. They read the source
-  of all modules and `NOTICE.md`.
-- `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable. Section 9.5 of the
-  specification has the rules. A ported declaration needs an origin line in its KDoc.
+- `architecture-tests/`: the Konsist tests of section 8.4. They read the source of all modules and `NOTICE.md`.
+- `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable (section 9.5). A ported
+  declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`.
 - `build-logic/`: the convention plugins `dragoneye.*`. All shared build
   configuration is here, and a module only has its dependencies and namespace.
   `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the
   suite `stackTest`.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
-- `config/detekt/`, `.editorconfig`: the limits and the exceptions of
-  detekt and ktlint. Android Lint has no exception.
-- `renovate.json`: the configuration of Renovate.
+- `config/detekt/`, `.editorconfig`, `renovate.json`: the limits and the exceptions of
+  detekt and ktlint, and the updates of Renovate. Android Lint has no exception.
 - `flake.nix`: inputs, development shell, packages, apps and checks. The parts
   are in `nix/`. The `chaotic` input provides jscpd and does not follow our
   nixpkgs, because its binary cache only has builds with its own nixpkgs.
@@ -44,12 +41,12 @@ has the open items.
   - `formatter.nix`: treefmt. An exclude needs a comment with its reason.
   - `git-hooks.nix`: the commit hooks, run by prek.
   - `checks.nix`: the flake checks `formatting`, `file-size`, `duplication`,
-    `secrets`, `renovate`, `pipeline`, `scripts` and `docs`.
-  - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans that the
-    hooks and the checks run.
+    `secrets`, `renovate`, `pipeline`, `scripts`, `docs` and `relay`, which starts the module in a VM.
+  - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans of the hooks and the checks.
   - `java.nix`, `stack.nix`: JDK and Gradle, the processes of the test stack (Linux only).
-- `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template,
-  not plain YAML.
+  - `relay.nix`, `relay-module.nix`: the package and the NixOS module of the relay. After an update of a
+    library, `scripts/update-relay-lock.sh` writes `relay-deps.json`.
+- `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template, not plain YAML.
 - `scripts/`: the checks, the release, `e2e.sh` and the scripts that `nix/stack.nix`
   reads. `scripts/tests/` has their tests, which the flake check `scripts` runs.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
@@ -79,6 +76,7 @@ nix flake check         # formatting, file sizes, duplicated code, secrets, Reno
 gradle check            # compiler, detekt, ktlint, Android Lint, tests, coverage, dependencies
 gradle :app:assembleFullDebug :app:assembleFossDebug
 gradle recordRoborazziFullDebug     # accept screenshots of app, recordRoborazziDebug for a library
+nix run .#emulator      # start Android with a device in .dev/avd
 nix run .#stack         # start the test stack
 nix run .#stack-test    # start the test stack, run the smoke test, stop it
 with-stack gradle stackTest         # the same for the integration tests, in the shell

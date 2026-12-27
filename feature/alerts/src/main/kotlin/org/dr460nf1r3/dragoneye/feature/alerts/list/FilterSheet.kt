@@ -35,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun FilterSheet(
@@ -125,7 +126,7 @@ private fun MatcherField(onAdd: (LabelMatcher) -> Unit) {
         trailingIcon = {
             IconButton(onClick = add) {
                 Icon(
-                    painter = painterResource(R.drawable.alerts_add),
+                    painter = painterResource(Icons.drawable.ui_add),
                     contentDescription = stringResource(R.string.alerts_add_filter),
                 )
             }
@@ -156,7 +157,7 @@ internal fun MatcherChips(
                     selected = true,
                     onClick = { onChoose(without) },
                     label = { Text(text) },
-                    trailingIcon = { Icon(painterResource(R.drawable.alerts_clear), contentDescription = null) },
+                    trailingIcon = { Icon(painterResource(Icons.drawable.ui_clear), contentDescription = null) },
                     shape = CircleShape,
                     modifier = Modifier.semantics { contentDescription = description },
                 )

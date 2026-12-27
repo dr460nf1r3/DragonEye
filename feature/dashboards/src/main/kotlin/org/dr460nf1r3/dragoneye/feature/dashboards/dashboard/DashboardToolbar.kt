@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.time.REFRESH_INTERVALS
 import kotlin.time.Duration
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The time and the refresh stay visible, because an operator changes them the most. */
 @Composable
@@ -122,13 +123,13 @@ private fun IntervalButton(
             },
     ) {
         Text(value)
-        Icon(painterResource(R.drawable.dashboards_expand), contentDescription = null)
+        Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null)
     }
 }
 
 @Composable
 private fun ChosenMark() {
-    Icon(painterResource(R.drawable.dashboards_check), contentDescription = null)
+    Icon(painterResource(Icons.drawable.ui_done), contentDescription = null)
 }
 
 // The short form of Grafana, for example "30s".

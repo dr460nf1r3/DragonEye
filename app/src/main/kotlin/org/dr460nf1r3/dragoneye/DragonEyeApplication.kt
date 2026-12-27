@@ -21,8 +21,8 @@ class DragonEyeApplication :
     @AppScope
     internal lateinit var scope: CoroutineScope
 
-    override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder().build()
+    /** The push and the surfaces have one WorkManager. */
+    override val workManagerConfiguration: Configuration by lazy { Configuration.Builder().build() }
 
     /** The first screen does not wait for the push. */
     override fun onCreate() {

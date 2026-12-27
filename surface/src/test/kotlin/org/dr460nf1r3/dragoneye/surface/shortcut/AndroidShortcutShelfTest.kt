@@ -11,8 +11,8 @@ import org.dr460nf1r3.dragoneye.surface.HOME
 import org.dr460nf1r3.dragoneye.surface.OFFICE
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
+import org.dr460nf1r3.dragoneye.surface.destination
 import org.dr460nf1r3.dragoneye.surface.installLauncherActivity
-import org.dr460nf1r3.dragoneye.surface.surfaceDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = SurfaceApplication::class)
 class AndroidShortcutShelfTest {
-    private val shelf by lazy { AndroidShortcutShelf(application, application.graph.intents()) }
+    private val shelf by lazy { AndroidShortcutShelf(application, application.graph.surfaceLinks()) }
     private val manager get() = application.getSystemService(ShortcutManager::class.java)
     private val nodes = DashboardShortcut(HOME.id, uid = "nodes", title = "Nodes")
     private val mail = DashboardShortcut(OFFICE.id, uid = "mail", title = "Mail")
@@ -44,11 +44,11 @@ class AndroidShortcutShelfTest {
 
             assertEquals(PublishedShortcuts(dynamic = listOf(mail)), shelf.published())
             assertEquals(
-                mail.destination,
+                mail.destination.toString(),
                 manager.dynamicShortcuts
                     .single()
                     .intent
-                    ?.surfaceDestination(),
+                    .destination,
             )
         }
 
@@ -84,7 +84,7 @@ class AndroidShortcutShelfTest {
             ShortcutInfoCompat
                 .Builder(application, shortcut.id)
                 .setShortLabel(checkNotNull(shortcut.title))
-                .setIntent(application.graph.intents().open(shortcut.destination))
+                .setIntent(application.graph.surfaceLinks().open(shortcut.destination))
                 .build()
         ShortcutManagerCompat.requestPinShortcut(application, info, null)
     }

@@ -2,17 +2,26 @@ package org.dr460nf1r3.dragoneye.lock
 
 import androidx.activity.viewModels
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.test.core.app.ActivityScenario
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.RealScreens
+import org.dr460nf1r3.dragoneye.SIGNED_OUT
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsViewModel
+import org.dr460nf1r3.dragoneye.link.Link
+import org.dr460nf1r3.dragoneye.link.staticShortcuts
+import org.dr460nf1r3.dragoneye.link.toIntent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -23,6 +32,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 
 private val LOCKED = hasText("DragonEye is locked")
+private val NO_ALERTMANAGER = hasText("No Alertmanager")
+private val ALERTS = hasText("Alerts") and isSelected()
 private val LOCK_SCREEN =
     listOf("DragonEye is locked", "Your dashboards are hidden until you unlock the app.", "Unlock")
 
@@ -49,18 +60,56 @@ class LockedActivityTest {
     }
 
     @Test
-    fun `a notification opens its screen only after the unlock`() {
+    fun `each link opens its screen only after the unlock`() {
         app.addProfile()
         turnOn()
-        leaveAndReturn()
-        app.waitFor(LOCKED, "the app does not lock")
 
-        app.touchNotification()
+        linksOf(app.profile()).forEach { (screen, link) ->
+            leaveAndReturn()
+            app.waitFor(LOCKED, "the app does not lock")
+            app.touch(link.toIntent(compose.activity))
+            showsOnlyTheLock(link)
+            unlock()
+            app.waitFor(screen, "$link does not open")
+        }
+    }
 
-        compose.waitForIdle()
-        assertEquals(LOCK_SCREEN, texts())
-        unlock()
-        app.waitFor(hasText("No Alertmanager"), "the alerts do not open")
+    @Test
+    fun `each static shortcut opens its screen only after the unlock`() {
+        val shortcuts = compose.activity.staticShortcuts()
+        assertEquals(2, shortcuts.size)
+        app.addProfile()
+        turnOn()
+
+        shortcuts.zip(listOf(ALERTS, hasText("New silence"))).forEach { (shortcut, screen) ->
+            assertEquals(MainActivity::class.java.name, shortcut.component?.className)
+            leaveAndReturn()
+            app.waitFor(LOCKED, "the app does not lock")
+            app.touch(shortcut)
+            showsOnlyTheLock(shortcut)
+            unlock()
+            app.waitFor(screen, "$shortcut does not open")
+        }
+    }
+
+    @Test
+    fun `a link that starts the app waits for the unlock`() {
+        app.addProfile()
+        turnOn()
+        val link = Link.Group(app.profile(), mapOf("job" to "node")).toIntent(compose.activity)
+        compose.activityRule.scenario.close()
+
+        ActivityScenario.launch<MainActivity>(link).use { started ->
+            app.waitFor(LOCKED, "the app starts without the lock")
+            showsOnlyTheLock(link)
+            started.onActivity { activity ->
+                activity
+                    .viewModels<AppLockViewModel>()
+                    .value
+                    .unlock()
+            }
+            app.waitFor(NO_ALERTMANAGER, "the alerts do not open")
+        }
     }
 
     @Test
@@ -84,6 +133,20 @@ class LockedActivityTest {
         turnOn()
 
         waitUntil("an app with a lock has a picture") { picture.isShown == false }
+    }
+
+    private fun linksOf(profile: ProfileId): List<Pair<SemanticsMatcher, Link>> =
+        listOf(
+            NO_ALERTMANAGER to Link.Group(profile, mapOf("job" to "node")),
+            hasText("Service account token") to Link.Problem(profile),
+            ALERTS to Link.Surface(SurfaceDestination.Alerts(profile)),
+            SIGNED_OUT to Link.Surface(SurfaceDestination.Dashboard(profile, "nodes")),
+            hasText("New silence") to Link.Surface(SurfaceDestination.NewSilence),
+        )
+
+    private fun showsOnlyTheLock(link: Any) {
+        compose.waitForIdle()
+        assertEquals("$link", LOCK_SCREEN, texts())
     }
 
     // Null if a prompt is open, because nobody answers it here.

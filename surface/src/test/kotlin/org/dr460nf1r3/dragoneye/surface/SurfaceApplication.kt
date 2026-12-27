@@ -67,7 +67,7 @@ internal class SurfaceApplication :
                 readings = readings,
                 clock = clock,
             )
-        private val intents = SurfaceIntents(application)
+        private val links = FakeLinks(application)
         private val text = SurfaceText(application, clock)
 
         override fun surfaceStore() = store
@@ -88,7 +88,7 @@ internal class SurfaceApplication :
 
         override fun surfaceWork() = work
 
-        override fun intents() = intents
+        override fun surfaceLinks() = links
 
         override fun text() = text
 

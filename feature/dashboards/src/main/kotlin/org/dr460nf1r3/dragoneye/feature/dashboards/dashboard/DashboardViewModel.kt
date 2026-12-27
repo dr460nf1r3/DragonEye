@@ -106,26 +106,26 @@ internal class DashboardViewModel
         }
 
         fun show(window: TimeWindow) {
-            dashboard.choices.update { it.copy(window = window) }
+            dashboard.change { it.copy(window = window) }
         }
 
         /** Null turns the refresh off. */
         fun refreshEvery(interval: Duration?) {
-            dashboard.choices.update { it.copy(refresh = RefreshChoice(interval)) }
+            dashboard.change { it.copy(refresh = RefreshChoice(interval)) }
         }
 
         fun choose(
             variable: String,
             value: VariableValue,
         ) {
-            dashboard.choices.update { choices ->
+            dashboard.change { choices ->
                 val values = choices.selection.values + (variable to value)
                 choices.copy(selection = choices.selection.copy(values = values))
             }
         }
 
         fun toggleRow(key: String) {
-            dashboard.choices.update { choices ->
+            dashboard.change { choices ->
                 val rows = choices.toggledRows
                 choices.copy(toggledRows = if (key in rows) rows - key else rows + key)
             }

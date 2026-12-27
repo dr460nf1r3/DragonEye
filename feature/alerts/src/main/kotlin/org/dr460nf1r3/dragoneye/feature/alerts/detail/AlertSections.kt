@@ -35,6 +35,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.component.text
 import java.time.Duration
 import java.time.temporal.ChronoUnit
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun SilenceCard(
@@ -116,7 +117,7 @@ private fun LinkButton(
 ) {
     OutlinedButton(onClick) {
         Icon(
-            painter = painterResource(R.drawable.alerts_browser),
+            painter = painterResource(Icons.drawable.ui_browser),
             contentDescription = null,
             modifier = Modifier.padding(end = ButtonDefaults.IconSpacing).size(ButtonDefaults.IconSize),
         )

@@ -49,6 +49,7 @@ import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ownLabels
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val MARK_SIZE = 40.dp
 private const val LINES = 2
@@ -154,7 +155,7 @@ private fun RowScope.SwipeBackground(direction: SwipeToDismissBoxValue) {
                     .padding(horizontal = MaterialTheme.spacing.cardPadding),
         ) {
             Icon(
-                painter = painterResource(if (isAcknowledge) R.drawable.alerts_check else R.drawable.alerts_silence),
+                painter = painterResource(if (isAcknowledge) Icons.drawable.ui_done else R.drawable.alerts_silence),
                 contentDescription = null,
                 tint = contentColorFor(color),
             )

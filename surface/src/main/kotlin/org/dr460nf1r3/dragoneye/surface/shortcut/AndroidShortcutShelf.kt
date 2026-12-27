@@ -10,7 +10,7 @@ import org.dr460nf1r3.dragoneye.core.surface.PublishedShortcuts
 import org.dr460nf1r3.dragoneye.core.surface.ShortcutPlan
 import org.dr460nf1r3.dragoneye.core.surface.ShortcutShelf
 import org.dr460nf1r3.dragoneye.surface.R
-import org.dr460nf1r3.dragoneye.surface.SurfaceIntents
+import org.dr460nf1r3.dragoneye.surface.SurfaceLinks
 import javax.inject.Inject
 
 /** The shortcuts of the launcher. Android limits the calls from the background, and then a later plan corrects them. */
@@ -18,7 +18,7 @@ internal class AndroidShortcutShelf
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
-        private val intents: SurfaceIntents,
+        private val links: SurfaceLinks,
     ) : ShortcutShelf {
         override suspend fun published(): PublishedShortcuts =
             PublishedShortcuts(
@@ -48,6 +48,6 @@ internal class AndroidShortcutShelf
                 .Builder(context, shortcut.id)
                 .setShortLabel(shortcut.title ?: context.getString(R.string.surface_shortcut_dashboard))
                 .setIcon(IconCompat.createWithResource(context, R.drawable.surface_shortcut_dashboard))
-                .setIntent(intents.open(shortcut.destination))
+                .setIntent(links.open(shortcut.destination))
                 .build()
     }

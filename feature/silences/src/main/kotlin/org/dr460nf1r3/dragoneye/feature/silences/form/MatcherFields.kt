@@ -39,6 +39,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val LITERAL =
     KeyboardOptions(
@@ -66,7 +67,7 @@ internal fun MatcherFields(
         }
         if (SilenceProblem.MATCHES_EVERYTHING in state.problems) ProblemText(R.string.silences_matches_everything)
         EdgeTextButton(onClick = { onChange(matchers + LabelMatcher(name = "", value = "")) }) {
-            Icon(painterResource(R.drawable.silences_add), contentDescription = null)
+            Icon(painterResource(Icons.drawable.ui_add), contentDescription = null)
             Text(stringResource(R.string.silences_add_matcher), Modifier.padding(start = MaterialTheme.spacing.iconGap))
         }
     }
@@ -131,7 +132,7 @@ private fun NameRow(
             )
             IconButton(onRemove, Modifier.iconAtEnd()) {
                 Icon(
-                    painter = painterResource(R.drawable.silences_remove),
+                    painter = painterResource(Icons.drawable.ui_delete),
                     contentDescription = stringResource(R.string.silences_remove_matcher, name).trim(),
                 )
             }
@@ -178,7 +179,7 @@ private fun OperationMenu(
                 text = stringResource(R.string.silences_operation, operation.symbol, stringResource(operation.meaning)),
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Icon(painterResource(R.drawable.silences_choose), contentDescription = null)
+            Icon(painterResource(Icons.drawable.ui_expand), contentDescription = null)
         }
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
             LabelMatcher.Operation.entries.forEach { choice ->

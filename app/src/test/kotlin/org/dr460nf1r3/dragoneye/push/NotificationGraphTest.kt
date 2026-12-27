@@ -54,15 +54,6 @@ class NotificationGraphTest {
     }
 
     @Test
-    fun `a touch on a notification opens the alerts of its profile`() {
-        app.addProfile()
-
-        app.touchNotification()
-
-        app.waitFor(hasText("No Alertmanager"), "the alerts do not open")
-    }
-
-    @Test
     fun `the workers and the push services share one notifier and one registrar`() {
         val other = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application)
 

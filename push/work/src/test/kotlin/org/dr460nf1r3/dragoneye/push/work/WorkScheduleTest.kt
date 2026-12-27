@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
+import org.dr460nf1r3.dragoneye.testing.fakes.groupOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule

@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun ProfileTopBar(
@@ -29,7 +30,7 @@ internal fun ProfileTopBar(
             if (hasActions) {
                 TopBarAction(icon = R.drawable.settings_edit, description = R.string.settings_edit, onClick = onEdit)
                 TopBarAction(
-                    icon = R.drawable.settings_delete,
+                    icon = Icons.drawable.ui_delete,
                     description = R.string.settings_delete,
                     onClick = onDelete,
                 )

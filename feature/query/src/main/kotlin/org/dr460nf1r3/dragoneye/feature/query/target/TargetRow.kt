@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.markedRowColors
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
 import java.time.temporal.ChronoUnit
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val SHORT_LINES = 3
 private const val HALF_TURN = 180f
@@ -61,7 +62,7 @@ internal fun TargetRow(
         },
         trailingContent = {
             Icon(
-                painter = painterResource(R.drawable.targets_expand),
+                painter = painterResource(Icons.drawable.ui_drop_down),
                 contentDescription = null,
                 modifier = Modifier.graphicsLayer { rotationZ = turn },
             )

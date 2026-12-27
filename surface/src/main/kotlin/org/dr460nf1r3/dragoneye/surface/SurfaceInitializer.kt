@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.surface
 
 import android.content.Context
 import androidx.startup.Initializer
-import androidx.work.WorkManagerInitializer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +11,8 @@ import org.dr460nf1r3.dragoneye.surface.widget.publishPreviews
 
 /**
  * Follows the settings from the start of the process. That can also be the start of a worker, and then a change that
- * came before the last end of the process still gets to the surfaces.
+ * came before the last end of the process still gets to the surfaces. The application configures WorkManager, which
+ * thus starts at its first use and not here.
  */
 internal class SurfaceInitializer(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -23,5 +23,5 @@ internal class SurfaceInitializer(
         scope.launch { context.publishPreviews() }
     }
 
-    override fun dependencies(): List<Class<out Initializer<*>>> = listOf(WorkManagerInitializer::class.java)
+    override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
 }

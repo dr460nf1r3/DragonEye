@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.surface.tile
 
+import android.app.PendingIntent
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +48,9 @@ internal class AlertTileService : TileService() {
     override fun onClick() {
         scope.launch {
             val scene = surfaces.scenes().tile().first()
-            startActivityAndCollapse(surfaces.intents().pending(scene.destination))
+            val intent = surfaces.surfaceLinks().open(scene.destination)
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            startActivityAndCollapse(PendingIntent.getActivity(this@AlertTileService, 0, intent, flags))
         }
     }
 

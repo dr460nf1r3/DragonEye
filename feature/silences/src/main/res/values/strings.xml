@@ -31,8 +31,6 @@
     <string name="silences_failed">%1$s. %2$s</string>
 
     <string name="silences_silence">Silence</string>
-    <string name="silences_cancel">Cancel</string>
-    <string name="silences_ok">OK</string>
 
     <string name="silences_gone">No longer available</string>
     <string name="silences_gone_hint">The alert does not fire any more, or Alertmanager deleted the silence.</string>

@@ -229,9 +229,11 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
 - `app` also adds the push to two contracts of `core:auth`. Its `Sessions` leaves the relay before a sign-out, and its `RelayTokens` registers the phone after a new token. No screen thus has to know about the push.
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
-- The widgets, the tile and the shortcuts are one module, because they share the intents, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
+- The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
 - `app` binds the `SetupGate` of `surface`, which puts the setup of a widget behind the app lock.
+- `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `surface_shortcuts.xml`, because Android reads them without the app.
+- The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
@@ -313,7 +315,7 @@ Experimental and alpha Expressive APIs are permitted. A component is not avoided
 
 Checks of section 8 enforce a part of these conventions:
 
-- A ViewModel has no public `MutableStateFlow` or `MutableSharedFlow` (section 8.4). Nothing checks that a screen composable is stateless.
+- A class has no public `MutableStateFlow` or `MutableSharedFlow` (section 8.4). Nothing checks that a screen composable is stateless.
 - `collectAsState`, `GlobalScope` and `runBlocking` are forbidden calls (section 8.3), and `!!` is a finding.
 - A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result` (section 8.4). A test cannot see an exception that a function throws and does not declare.
 - The compiler demands an exhaustive `when` over a sealed type. The three states of a screen and the immutable models are a matter of the review.
@@ -470,7 +472,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -925,7 +927,7 @@ Rules for the end-to-end job:
 
 - The job checks the checksums of the APKs, the same as the release job, so the tested APKs are the released ones.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
-- `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
+- `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
 - The test does the login with a password, a new start of the app, a dashboard, a query, the alerts, a silence and the notification settings. It does not test a push message, because the emulator has no distributor and no Firebase project. The login with OIDC is tested by the integration tests, because the script does not control the browser.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
@@ -1041,9 +1043,10 @@ Limits:
 - Each destination of the navigation shows a composable with the suffix `Screen`.
 - Each screen composable has a preview and a screenshot test.
 - Each sheet and each dialog that is not private has a screenshot test of itself or of its content. It is found by the suffix `Sheet` or `Dialog` or by the window that it opens. It needs no preview, because the preview of Android Studio does not draw a window. A private composable belongs to the one that calls it, and `core:ui` and `core:chart` show their shared parts in images of their own. `architecture-tests/screens-without-image` has the exceptions, each with a reason and a date after which it fails.
-- A ViewModel has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
+- A class has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
 - The app has a baseline profile of its own (section 7.6).
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
+- No two drawables have the same content. An icon of two modules is in `core:ui`.
 
 ### 8.5 Risks
 
@@ -1187,7 +1190,7 @@ These items are open:
 These items are not planned. The design must not prevent them.
 
 - Loki logs, Grafana Explore links, Wear OS tile.
-- App widgets, a Quick Settings tile, app shortcuts, `MetricStyle` and the selection of a language per app (section 5.3). No milestone contains them.
+- `MetricStyle` and the selection of a language per app (section 5.3). No milestone contains them.
 - A Live Update for a running silence (section 5.3).
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
 - A nix package and a NixOS module of the relay (section 4.6), which need the archive of a release.
