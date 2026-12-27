@@ -242,6 +242,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `app/src/main/res/drawable/app_dashboard.xml`
 - `app/src/main/res/drawable/app_lock.xml`
+- `app/src/main/res/drawable/app_query.xml`
 - `core/chart/src/main/res/drawable/chart_time.xml`
 - `core/ui/src/main/res/drawable/ui_arrow_back.xml`
 - `core/ui/src/main/res/drawable/ui_check.xml`
@@ -249,9 +250,11 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_exclamation.xml`
 - `core/ui/src/main/res/drawable/ui_info.xml`
 - `core/ui/src/main/res/drawable/ui_minus.xml`
+- `core/ui/src/main/res/drawable/ui_more.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_browser.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_check.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_clear.xml`
+- `feature/dashboards/src/main/res/drawable/dashboards_console.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_dashboard.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_expand.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_info.xml`

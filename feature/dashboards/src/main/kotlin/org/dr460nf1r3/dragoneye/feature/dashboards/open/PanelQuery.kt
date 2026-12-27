@@ -22,18 +22,17 @@ internal fun LoadedDashboard.Ready.toQuery(
 ): PanelQuery =
     PanelQuery(
         subject = subject,
-        view =
-            DashboardView(
-                profile = profile,
-                resolved = resolved,
-                window = window,
-                refresh = refresh.intervalFor(resolved.dashboard),
-                widths = widths,
-            ),
+        view = toView(widths, refresh.intervalFor(resolved.dashboard)),
         snapshot = snapshot,
         opening = opening,
         refreshes = refreshes,
     )
+
+internal fun LoadedDashboard.Ready.toView(
+    widths: Map<PanelKey, Int>,
+    refresh: Duration?,
+): DashboardView =
+    DashboardView(profile = profile, resolved = resolved, window = window, refresh = refresh, widths = widths)
 
 internal fun RefreshChoice?.intervalFor(dashboard: Dashboard): Duration? =
     if (this == null) dashboard.refresh else interval

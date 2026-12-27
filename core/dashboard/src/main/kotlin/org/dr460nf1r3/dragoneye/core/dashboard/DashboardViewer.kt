@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -30,4 +31,10 @@ public interface DashboardViewer {
 
     /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
     public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
+
+    /** The queries of the [panel] that go to the Prometheus of the profile. */
+    public fun expressions(
+        view: DashboardView,
+        panel: PanelKey,
+    ): List<PanelExpression>
 }

@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -23,6 +24,9 @@ class FakeDashboardViewer(
         Outcome.Success(ResolvedDashboard(dashboard, variables = emptyList(), rows = dashboard.rows))
     }
     val panelStates = MutableStateFlow(emptyMap<PanelKey, PanelState>())
+
+    /** The queries of each panel. They get the window of the view. */
+    var queries = emptyList<PanelExpression>()
     val windows = mutableListOf<TimeWindow>()
     val views = mutableListOf<DashboardView>()
 
@@ -45,4 +49,9 @@ class FakeDashboardViewer(
         views += view
         return panelStates
     }
+
+    override fun expressions(
+        view: DashboardView,
+        panel: PanelKey,
+    ): List<PanelExpression> = queries.map { it.copy(window = view.window) }
 }

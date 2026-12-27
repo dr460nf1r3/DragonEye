@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -31,6 +32,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private val CPU_QUERY = PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)
+
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h860dp")
 class FullScreenPanelScreenTest {
@@ -44,6 +47,7 @@ class FullScreenPanelScreenTest {
             serve(dashboard(row(panel(key = "cpu", title = "CPU").copy(description = "Busy time"))))
             viewer.panelStates.value = mapOf(key to ready())
         }
+    private val opened = mutableListOf<PanelExpression>()
     private var backs = 0
 
     @Test
@@ -117,6 +121,37 @@ class FullScreenPanelScreenTest {
         compose.onNodeWithText("Busy time").assertIsDisplayed()
     }
 
+    @Test
+    fun `the only query of a panel opens at once`() {
+        screens.viewer.queries = listOf(CPU_QUERY)
+        show()
+        compose.onNodeWithContentDescription("Open in the query console").performClick()
+
+        assertEquals(listOf(CPU_QUERY), opened)
+    }
+
+    @Test
+    fun `the user chooses one of several queries, and it has the time of the zoom`() {
+        screens.viewer.queries = listOf(CPU_QUERY, CPU_QUERY.copy(refId = "B", expression = "node_load1"))
+        show()
+        pinchOpen()
+        compose.onNodeWithContentDescription("Open in the query console").performClick()
+        compose.onNodeWithText("B: node_load1").performClick()
+
+        val zoomed =
+            screens.viewer.views
+                .last()
+                .window
+        assertNotEquals(LAST_3_HOURS, zoomed)
+        assertEquals(listOf("node_load1" to zoomed), opened.map { it.expression to it.window })
+    }
+
+    @Test
+    fun `a panel without a query for Prometheus has no way to the console`() {
+        show()
+        compose.onNodeWithContentDescription("Open in the query console").assertDoesNotExist()
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun pinchOpen() {
@@ -140,6 +175,7 @@ class FullScreenPanelScreenTest {
                     panel = key.value,
                     onBack = { backs++ },
                     onSignIn = {},
+                    onOpenQuery = { opened += it },
                     viewModel = viewModel,
                 )
             }

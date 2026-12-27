@@ -54,6 +54,8 @@
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
 
     <string name="dashboards_description">Description of the panel</string>
+    <string name="dashboards_console">Open in the query console</string>
+    <string name="dashboards_console_query">%1$s: %2$s</string>
     <string name="dashboards_apply_range">Use for dashboard</string>
     <string name="dashboards_reset_zoom">Reset zoom</string>
 </resources>

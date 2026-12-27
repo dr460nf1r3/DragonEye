@@ -33,8 +33,11 @@ import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -166,6 +169,7 @@ internal fun RowScope.PanelBarActions(
     state.panel.description
         ?.takeIf { it.isNotBlank() }
         ?.let { DescriptionButton(it) }
+    ConsoleButton(state, onOpen = { onAction(FullScreenPanelAction.OpenQuery(it)) })
     if (!state.panel.isStatic) {
         IconButton(onClick = { onAction(FullScreenPanelAction.Refresh) }) {
             Icon(
@@ -173,6 +177,32 @@ internal fun RowScope.PanelBarActions(
                 contentDescription = stringResource(R.string.dashboards_refresh),
             )
         }
+    }
+}
+
+@Composable
+private fun ConsoleButton(
+    state: FullScreenPanelState.Content,
+    onOpen: (PanelExpression) -> Unit,
+) {
+    val description = stringResource(R.string.dashboards_console)
+    val only = state.queries.singleOrNull()
+    if (only != null) {
+        IconButton(onClick = { onOpen(only) }) {
+            Icon(painterResource(R.drawable.dashboards_console), description)
+        }
+    } else if (state.queries.isNotEmpty()) {
+        MenuButton(
+            icon = R.drawable.dashboards_console,
+            description = description,
+            menu =
+                Menu(
+                    state.queries.map { query ->
+                        val label = stringResource(R.string.dashboards_console_query, query.refId, query.expression)
+                        Menu.Entry(label) { onOpen(query) }
+                    },
+                ),
+        )
     }
 }
 

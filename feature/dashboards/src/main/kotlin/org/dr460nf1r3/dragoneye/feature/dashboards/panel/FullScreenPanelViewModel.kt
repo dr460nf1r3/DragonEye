@@ -117,7 +117,9 @@ internal class FullScreenPanelViewModel
         ): FullScreenPanelState =
             ready.find(key)?.let { panel ->
                 val device = connection.deviceZone()
-                ready.toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
+                ready
+                    .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
+                    .copy(queries = feed.expressions(ready.zoomedTo(zoom, key), key))
             } ?: FullScreenPanelState.Failed(StackError.NotFound)
 
         private fun results(): Flow<PanelResult> {

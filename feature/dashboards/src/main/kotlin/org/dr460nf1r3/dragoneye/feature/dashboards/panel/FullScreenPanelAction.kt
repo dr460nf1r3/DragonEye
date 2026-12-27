@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 
 internal sealed interface FullScreenPanelAction {
@@ -16,6 +17,11 @@ internal sealed interface FullScreenPanelAction {
     data object ResetZoom : FullScreenPanelAction
 
     data object ApplyRange : FullScreenPanelAction
+
+    /** Opens the [query] in the console. */
+    data class OpenQuery(
+        val query: PanelExpression,
+    ) : FullScreenPanelAction
 
     /** The queries need the width of the chart in [pixels]. */
     data class Measure(
