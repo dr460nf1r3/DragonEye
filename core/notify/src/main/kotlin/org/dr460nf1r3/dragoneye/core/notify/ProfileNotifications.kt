@@ -1,0 +1,28 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
+import java.time.Instant
+
+/** The choices of the user for one profile, and the state of its notifications. It has no endpoint and no label. */
+@Serializable
+public data class ProfileNotifications(
+    val choice: PushChoice = PushChoice.AUTOMATIC,
+    /** The receivers of Alertmanager whose alerts the user wants. Empty is all of them. */
+    val receivers: Set<String> = emptySet(),
+    /** Only for a profile without a relay. */
+    val pollingMinutes: Int = 15,
+    /** Null if the profile has no registration with a relay. */
+    val device: DeviceId? = null,
+    /** The relay to which the [device] belongs. */
+    val relayUrl: String? = null,
+    val way: PushWay? = null,
+    /** The last time that the relay accepted an endpoint. */
+    @Serializable(InstantSerializer::class)
+    val registeredAt: Instant? = null,
+    val problem: PushProblem? = null,
+    val shown: ShownAlerts = emptyMap(),
+)
+
+internal fun ProfileNotifications.withoutDevice(): ProfileNotifications =
+    copy(device = null, relayUrl = null, way = null, registeredAt = null, problem = null)

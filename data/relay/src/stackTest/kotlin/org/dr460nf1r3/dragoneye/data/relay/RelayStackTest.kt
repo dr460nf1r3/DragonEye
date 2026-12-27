@@ -3,38 +3,29 @@ package org.dr460nf1r3.dragoneye.data.relay
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.auth.Authentication
-import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
+import org.dr460nf1r3.dragoneye.core.notify.DeviceId
+import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.dr460nf1r3.dragoneye.testing.stack.eventually
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
 
-/** The real client of the app reads what the real Alertmanager sent to the real relay. */
-class RelayAlertHistoryStackTest {
+/** The real clients of the app talk to the real relay, which has the alerts of the real Alertmanager. */
+class RelayStackTest {
     private val clock = Clock.systemUTC()
     private val profile = TestStack.profile
-    private val app =
-        Authentication(
-            transport =
-                Transport(TestStack.client(), FakeTransportTrust(TestStack.trustManager), FakeLocalNetworkAccess()),
-            storage = FakeSealedStorage(),
-            clock = clock,
-            logger = FakeLogger(),
-        )
+    private val app = stackAuthentication()
     private val history = RelayAlertHistory(app.relayHttp)
+    private val registry = RelayDeviceRegistry(app.relayHttp)
+    private val device = DeviceId.random()
     private val alert = StackAlert(mapOf("severity" to "critical"))
     private val oneHour = Duration.ofHours(1)
     private val query =
@@ -66,9 +57,36 @@ class RelayAlertHistoryStackTest {
             app.relayTokens.save(profile, "wrong").expectSuccess()
             val wrong = history.find(profile, query)
 
-            listOf(missing, wrong).forEach { answer ->
-                assertTrue("$answer", (answer as? Outcome.Failure)?.error is StackError.Forbidden)
-            }
+            listOf(missing, wrong).forEach(::assertForbidden)
+        }
+
+    @Test
+    fun `a device registers with the key of the relay and leaves`() =
+        runTest {
+            app.relayTokens.save(profile, TestStack.relayToken).expectSuccess()
+
+            val offer = registry.offer(profile).expectSuccess()
+            val endpoint =
+                PushEndpoint.UnifiedPush(
+                    url = "${TestStack.ntfyUrl}/${device.value}",
+                    publicKey = offer.vapidKey,
+                    auth = "A".repeat(22),
+                )
+
+            assertNull(offer.fcm)
+            registry.register(profile, device, endpoint).expectSuccess()
+            repeat(times = 2) { registry.remove(profile, device).expectSuccess() }
+        }
+
+    @Test
+    fun `the relay refuses an endpoint without a sender and a wrong token`() =
+        runTest {
+            app.relayTokens.save(profile, TestStack.relayToken).expectSuccess()
+            val refused = registry.register(profile, device, PushEndpoint.Fcm("fid"))
+            assertEquals(Outcome.Failure(StackError.Server(400, "The relay cannot send to this endpoint")), refused)
+
+            app.relayTokens.save(profile, "wrong").expectSuccess()
+            assertForbidden(registry.remove(profile, device))
         }
 
     private suspend fun occurrence() =

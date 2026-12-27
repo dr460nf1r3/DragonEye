@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":core:alerts"))
     implementation(project(":core:health"))
     implementation(project(":core:model"))
+    implementation(project(":core:notify"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
@@ -34,6 +35,7 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
 
     "stackTestImplementation"(libs.okhttp)
+    "stackTestImplementation"(libs.tink.webpush)
 }
 
 val versionFile =

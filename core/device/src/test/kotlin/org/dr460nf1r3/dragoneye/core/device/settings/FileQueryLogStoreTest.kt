@@ -69,7 +69,7 @@ class FileQueryLogStoreTest {
     @Test
     fun `a deleted profile takes its queries with it`() =
         runTest {
-            val profiles = store.deletedWith(FakeProfileStore(SAMPLE_PROFILE))
+            val profiles = CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), store::delete)
             run(home, "up")
             run(work, "down")
 

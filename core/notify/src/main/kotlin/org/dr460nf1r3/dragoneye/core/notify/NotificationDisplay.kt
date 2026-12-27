@@ -1,0 +1,26 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
+
+/** The notifications of Android. */
+public interface NotificationDisplay {
+    /** False without the permission of the user. */
+    public fun canShow(): Boolean
+
+    /** Makes the changes of the [plan], and removes the notification of [showUnreadable]. */
+    public suspend fun show(
+        profile: Profile,
+        plan: NotificationPlan,
+    )
+
+    /**
+     * Says that there is a new alert that the app cannot read. A second call for the same profile makes no sound while
+     * the notification is still there.
+     */
+    public suspend fun showUnreadable(
+        profile: Profile,
+        error: StackError,
+        delivery: Delivery,
+    )
+}

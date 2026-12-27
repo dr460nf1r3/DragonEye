@@ -1,0 +1,23 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import kotlinx.serialization.Serializable
+
+/** Why a profile with a relay gets no messages. */
+@Serializable
+public enum class PushProblem {
+    /** The phone has no distributor and the relay offers no FCM, or the choice of the user is not possible. */
+    NOT_AVAILABLE,
+    RELAY_UNREACHABLE,
+
+    /** The access token is missing or wrong, or the relay is too old for push messages. */
+    RELAY_REFUSED,
+
+    /** The push service could not register the app. The next sync tries it again. */
+    SERVICE_FAILED,
+
+    /** The distributor needs the user, for example for a login. */
+    ACTION_REQUIRED,
+
+    /** The distributor ended the registration. */
+    UNREGISTERED,
+}

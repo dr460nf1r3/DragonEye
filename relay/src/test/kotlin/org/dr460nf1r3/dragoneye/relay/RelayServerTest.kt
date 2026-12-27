@@ -42,6 +42,7 @@ class RelayServerTest {
 
     private val logger = FakeLogger()
     private val clock = SettableClock()
+    private val pushed = mutableListOf<List<WebhookMessage.Alert>>()
     private val query = Json.encodeToString(LAST_DAY)
 
     @Test
@@ -55,6 +56,17 @@ class RelayServerTest {
             val page = Json.decodeFromString<HistoryPage>(answer.bodyAsText())
             assertEquals(listOf("Recorded", "Recorded"), page.occurrences.map { alert -> alert.labels["alertname"] })
             assertEquals(listOf(false, true), page.occurrences.map { alert -> alert.resolvedAt == null })
+        }
+
+    /** A webhook that somebody else sends must not wake a phone. */
+    @Test
+    fun `gives the alerts of an accepted webhook to the push`() =
+        relay {
+            send(WEBHOOK, header = TOKEN, body = recorded("webhook"))
+            assertEquals(emptyList<List<WebhookMessage.Alert>>(), pushed)
+
+            send(WEBHOOK, header = SECRET, body = recorded("webhook"))
+            assertEquals(listOf(2), pushed.map { alerts -> alerts.size })
         }
 
     @Test
@@ -179,6 +191,7 @@ class RelayServerTest {
                         clock = clock,
                         logger = logger,
                         statusAtStart = status,
+                        onAlerts = pushed::plusAssign,
                     ).install(this)
                 }
                 test(store)

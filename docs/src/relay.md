@@ -1,8 +1,10 @@
 # Relay
 
 Alertmanager forgets an alert soon after it ends. The relay is a small service
-that stores each alert, so the app can show the alert history. You only need it
-for this screen. The other parts of the app work without a relay.
+that stores each alert, so the app can show the alert history. It can also send
+the alerts to phones that register with it through [UnifiedPush](https://unifiedpush.org),
+but as of December 2026 the app does not register a phone. You only need the relay
+for the alert history. The other parts of the app work without it.
 
 ## Requirements
 
@@ -33,7 +35,7 @@ The relay has two secrets:
 - The webhook secret, which Alertmanager sends with each alert. Without it,
   anybody who can reach the relay could write to the history.
 - The access token, which you enter in the app. Everybody who has it can read the
-  whole history.
+  whole history and register a device for push messages.
 
 Create a system user and generate both files:
 
@@ -86,7 +88,8 @@ Otherwise the relay deletes the alert while it fires.
 
 This unit starts the relay as the user `dragoneye-relay` and keeps the database in
 `/var/lib/dragoneye-relay`. The database contains the labels and annotations of
-your alerts, and `UMask` hides it from other users.
+your alerts, the push addresses of the devices and the key that signs the push
+messages. `UMask` hides it from other users.
 
 ```ini
 [Unit]
@@ -141,6 +144,36 @@ relay.example.org {
 Do not put forward-auth in front of the relay. The app sends the access token and
 cannot use a login page.
 
+### Push messages
+
+The relay sends a push message to each registered device when Alertmanager sends an
+alert. The message has the fingerprints of the alerts and no label, and it is
+encrypted for the phone. The relay makes the key that signs the messages at its
+first start.
+
+The relay must be able to reach the push server over HTTPS. If the certificate of
+the push server is from your own certificate authority, add it to a trust store and
+give the path to the relay. Otherwise the relay does not send a message, and the log
+says `A push service did not take a message`. The trust store replaces the
+one of Java, so start with a copy if some of the push servers have a public
+certificate:
+
+```sh
+cp "$JAVA_HOME/lib/security/cacerts" /etc/dragoneye-relay/push-trust.p12
+keytool -importcert -noprompt -alias push -file ca.crt \
+  -keystore /etc/dragoneye-relay/push-trust.p12 -storepass changeit
+```
+
+Then add this line to the unit:
+
+```ini
+Environment=JAVA_OPTS=-Djavax.net.ssl.trustStore=/etc/dragoneye-relay/push-trust.p12
+```
+
+If a push server says that an address is gone, the relay removes the device. If the
+server does not answer, the relay tries again for about 10 minutes. The messages that
+wait are lost when you restart the relay.
+
 ## Check the installation
 
 The first command shows that the relay runs, the second one reads the alerts of the
@@ -190,7 +223,8 @@ webhook that did not reach the relay.
 
 ## Backup
 
-The history is in one SQLite database. Do not copy the file while the relay runs,
+The history and the devices are in one SQLite database. The backup also contains the
+key for the push messages, so protect it like the secrets. Do not copy the file while the relay runs,
 because the newest entries can be in a second file. Use SQLite instead:
 
 ```sh

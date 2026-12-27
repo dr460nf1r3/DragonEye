@@ -41,6 +41,14 @@ internal class SettingsFiles(
             unreadable = StoredQueries(),
         )
 
+    fun notifications(): DataStore<StoredNotifications> =
+        open(
+            name = "notifications.json",
+            format = serializer<StoredNotifications>(),
+            initial = StoredNotifications(),
+            unreadable = StoredNotifications(),
+        )
+
     private fun <T> open(
         name: String,
         format: KSerializer<T>,

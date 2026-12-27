@@ -14,7 +14,7 @@ public data class ApiRequest(
         require(PATH.matches(path)) { "The path must start with one slash, or the token can go to another host: $path" }
     }
 
-    public enum class Method { GET, POST, DELETE }
+    public enum class Method { GET, POST, PUT, DELETE }
 
     private companion object {
         val PATH = Regex("/([^/].*)?")

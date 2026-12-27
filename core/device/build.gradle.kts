@@ -12,6 +12,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:model"))
+    api(project(":core:notify"))
     api(project(":core:query"))
 
     implementation(libs.androidx.datastore.core)
@@ -20,6 +21,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.tink.android)
 
+    testImplementation(project(":core:alerts"))
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

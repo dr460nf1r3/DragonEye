@@ -7,7 +7,7 @@ your task before you start.
 
 As of December 2026 milestones 1 and 2 exist: profiles, three login methods, app lock,
 dashboards with native panels, alerts, silences, the alert history and the relay.
-Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
+Milestones 3 and 4 only have contracts, clients and the relay. Milestone 5 does not exist yet.
 
 ## Layout
 
@@ -15,11 +15,11 @@ Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
 - `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its
   implementation can be in another one. Section 4.3 of the specification has the
   module graph and says what is in which module.
-- `relay/`: the relay service of section 4.6. It shares `core:alerts` with the app.
-- `testing/fakes/`: a fake for each contract of a JVM module. `testing/stack/`:
-  the login and the HTTP client for the `stackTest` suites. `testing/screens/`: the
-  reference images of the screens. Only tests use these modules.
-- `lint-rules/`: the custom detekt rules of section 8.3 of the specification. A gap is a role of `MaterialTheme.spacing` (section 5.2).
+- `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
+- `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
+- `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
+  and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.
+- `lint-rules/`: the custom detekt rules of section 8.3. A gap is a role of `MaterialTheme.spacing` (section 5.2).
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source
   of all modules and `NOTICE.md`.
 - `NOTICE.md`: the files that are ported from Grafana and uPlot. Section 9.5 of the
@@ -60,8 +60,8 @@ Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
 
 To add a module, list it in `settings.gradle.kts` and in the graph in section 4.3, which an
 architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.feature` or
-`dragoneye.jvm.library`. Its package follows its path. `push` does
-not exist yet. `feature:query` and `feature:health` only have navigation keys.
+`dragoneye.jvm.library`. Its package follows its path. The modules `push:*` are empty, and
+`feature:{query,health,notifications}` only have navigation keys.
 
 ## Names
 

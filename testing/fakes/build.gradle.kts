@@ -8,6 +8,7 @@ dependencies {
     api(project(":core:dashboard"))
     api(project(":core:health"))
     api(project(":core:model"))
+    api(project(":core:notify"))
     api(project(":core:query"))
     api(libs.androidx.datastore.core)
     api(libs.junit)

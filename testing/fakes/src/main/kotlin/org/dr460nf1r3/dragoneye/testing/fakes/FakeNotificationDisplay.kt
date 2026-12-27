@@ -1,0 +1,36 @@
+package org.dr460nf1r3.dragoneye.testing.fakes
+
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.notify.Delivery
+import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
+import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
+
+/** Records what the user would see. */
+class FakeNotificationDisplay(
+    /** False if the user did not permit notifications. */
+    var isPermitted: Boolean = true,
+) : NotificationDisplay {
+    val plans = mutableListOf<NotificationPlan>()
+
+    /** Not null while the notification is there that says that the app cannot read the alerts. */
+    var unreadable: Pair<StackError, Delivery>? = null
+
+    override fun canShow(): Boolean = isPermitted
+
+    override suspend fun show(
+        profile: Profile,
+        plan: NotificationPlan,
+    ) {
+        plans += plan
+        unreadable = null
+    }
+
+    override suspend fun showUnreadable(
+        profile: Profile,
+        error: StackError,
+        delivery: Delivery,
+    ) {
+        unreadable = error to delivery
+    }
+}

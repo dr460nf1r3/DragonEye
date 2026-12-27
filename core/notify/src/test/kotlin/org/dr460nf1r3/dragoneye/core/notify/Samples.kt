@@ -1,0 +1,36 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+internal val NOW: Instant = Instant.parse("2026-12-27T06:00:00Z")
+internal val CLOCK: Clock = Clock.fixed(NOW, ZoneOffset.UTC)
+internal val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
+
+internal fun alert(
+    name: String,
+    severity: String = "critical",
+    state: AlertState = AlertState.ACTIVE,
+    startedAt: Instant = NOW,
+) = Alert(
+    fingerprint = Fingerprint(name),
+    labels = mapOf("alertname" to name, "severity" to severity),
+    annotations = emptyMap(),
+    state = state,
+    receivers = listOf("default"),
+    startedAt = startedAt,
+    silencedBy = emptyList(),
+    generatorUrl = null,
+)
+
+internal fun group(
+    vararg alerts: Alert,
+    name: String = "node",
+    receiver: String? = "default",
+) = AlertGroup(labels = mapOf("job" to name), receiver = receiver, alerts = alerts.toList())

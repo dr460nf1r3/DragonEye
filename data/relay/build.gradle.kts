@@ -8,6 +8,7 @@ dependencies {
     api(project(":core:alerts"))
     api(project(":core:auth"))
     api(project(":core:model"))
+    api(project(":core:notify"))
 
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)

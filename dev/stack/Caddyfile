@@ -39,3 +39,8 @@ relay.{$DRAGONEYE_DOMAIN}:8443 {
 	tls internal
 	reverse_proxy 127.0.0.1:9095
 }
+
+ntfy.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:2586
+}

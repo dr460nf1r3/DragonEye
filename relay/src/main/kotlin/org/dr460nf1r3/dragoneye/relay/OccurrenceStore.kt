@@ -11,8 +11,6 @@ import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.matches
 import java.nio.file.Path
 import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.time.Instant
 
@@ -24,10 +22,7 @@ class OccurrenceStore(
     file: Path,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
 ) : AutoCloseable {
-    private val connection: Connection =
-        DriverManager.getConnection("jdbc:sqlite:$file").also { database ->
-            database.createStatement().use { statement -> SCHEMA.forEach(statement::execute) }
-        }
+    private val connection: Connection = openDatabase(file)
 
     suspend fun save(
         alerts: List<WebhookMessage.Alert>,
@@ -75,16 +70,7 @@ class OccurrenceStore(
         }
 
     private suspend fun transaction(work: () -> Unit) {
-        withContext(dispatcher) {
-            connection.autoCommit = false
-            try {
-                work()
-                connection.commit()
-            } finally {
-                connection.rollback()
-                connection.autoCommit = true
-            }
-        }
+        withContext(dispatcher) { connection.transaction(work) }
     }
 
     private fun write(
@@ -114,25 +100,6 @@ class OccurrenceStore(
     }
 
     private companion object {
-        val SCHEMA =
-            listOf(
-                "PRAGMA journal_mode = WAL",
-                """
-                CREATE TABLE IF NOT EXISTS occurrence (
-                    id INTEGER PRIMARY KEY,
-                    fingerprint TEXT NOT NULL,
-                    started_at INTEGER NOT NULL,
-                    resolved_at INTEGER,
-                    notified_at INTEGER NOT NULL,
-                    labels TEXT NOT NULL,
-                    annotations TEXT NOT NULL,
-                    generator_url TEXT,
-                    UNIQUE (fingerprint, started_at)
-                ) STRICT
-                """.trimIndent(),
-                "CREATE INDEX IF NOT EXISTS occurrence_start ON occurrence (started_at, id)",
-            )
-
         const val SAVE =
             """
             INSERT INTO occurrence
@@ -161,10 +128,6 @@ class OccurrenceStore(
             """
 
         const val DELETE = "DELETE FROM occurrence WHERE coalesce(resolved_at, notified_at) < ?"
-
-        fun PreparedStatement.setAll(vararg values: Any?) {
-            values.forEachIndexed { index, value -> setObject(index + 1, value) }
-        }
 
         /** Reads only as many rows as the page needs. SQLite has no regular expressions, so the matchers run here. */
         fun ResultSet.takeMatching(

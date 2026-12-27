@@ -165,6 +165,8 @@ check "relay: Alertmanager accepts the end of the silenced alert" send_alert "$s
 check "relay: the history has the end of the silenced alert" \
 	retry json "$is_closed" read_history "$relay_token" "$silenced"
 
+push_checks "$relay_token" "$webhook_secret"
+
 check "refresh: dragoneye gets a new access token" refresh dragon2 dragon dragoneye
 check "refresh: Grafana accepts the new token" \
 	json '.login == "dragon"' api "$(token dragon2 access_token)" "$GRAFANA_URL/api/user"
