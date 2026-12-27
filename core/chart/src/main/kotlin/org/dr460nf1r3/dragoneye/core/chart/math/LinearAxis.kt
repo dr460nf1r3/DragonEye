@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.chart.math
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.math.round
 
 // Leaves room for the padding on each side of the axis.
 private const val LARGEST_VALUE = Double.MAX_VALUE / 16
@@ -12,6 +14,9 @@ private val VALUES = -LARGEST_VALUE..LARGEST_VALUE
 private const val DECIMAL = 10.0
 private const val DEFAULT_MAX = 100.0
 private const val MAX_TICKS = 1000
+
+// The labels have at most six decimals, so they cannot show a smaller difference.
+private const val SMALLEST_DIFFERENCE = 5e-7
 private val DECIMAL_STEPS = listOf(1.0, 2.0, 2.5, 5.0, 10.0)
 
 /**
@@ -37,8 +42,16 @@ private fun boundsOf(
     val range = limits.rangeOf(values)
     val low = fixedMin ?: range?.start ?: 0.0
     val high = fixedMax ?: range?.endInclusive ?: maxOf(a = low, b = DEFAULT_MAX)
-    val padded = paddedRange(low, high, limits).let { if (limits.isWhole) it.toWhole() else it }
+    val padded = paddedRange(low, high, limits).withoutNoise().let { if (limits.isWhole) it.toWhole() else it }
     return usableBounds(min = fixedMin ?: padded.start, max = fixedMax ?: padded.endInclusive)
+}
+
+// Noise around a value is a flat line. Values around zero stay, because their labels can have a smaller unit.
+private fun ClosedFloatingPointRange<Double>.withoutNoise(): ClosedFloatingPointRange<Double> {
+    val size = maxOf(a = abs(start), b = abs(endInclusive))
+    val isNoise = endInclusive - start < SMALLEST_DIFFERENCE * minOf(a = size, b = 1.0)
+    val flat = round(endInclusive / SMALLEST_DIFFERENCE) * SMALLEST_DIFFERENCE
+    return if (isNoise) clean(flat)..clean(flat) else this
 }
 
 private fun ClosedFloatingPointRange<Double>.toWhole() = floor(start)..ceil(endInclusive)

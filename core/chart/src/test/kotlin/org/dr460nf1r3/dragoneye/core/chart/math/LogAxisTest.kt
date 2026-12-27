@@ -4,6 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The limits and the unknown base are ported from
+ * packages/grafana-ui/src/components/uPlot/config/UPlotScaleBuilder.test.ts of Grafana 13.4.0 (Apache-2.0).
+ */
 class LogAxisTest {
     @Test
     fun `has the same distance for each power`() {
@@ -60,6 +64,22 @@ class LogAxisTest {
         val axis = axisOf(sequenceOf(1e-20, 1e20))
 
         assertEquals(listOf(1e-16, 1e-7, 1e2, 1e11, 1e20), axis.ticks)
+    }
+
+    @Test
+    fun `a hard limit goes to the next power, and one without a logarithm does not count`() {
+        val limits =
+            listOf(AxisLimits(min = -5.0), AxisLimits(min = 5.0), AxisLimits(max = 50.0), AxisLimits(isWhole = true))
+
+        assertEquals(
+            limits.map { Bounds(min = 1.0, max = 100.0) },
+            limits.map { axisOf(sequenceOf(2.0, 50.0), it).scale.bounds },
+        )
+    }
+
+    @Test
+    fun `an unknown base is ten`() {
+        assertEquals(axisOf(sequenceOf(2.0, 50.0)), axisOf(sequenceOf(2.0, 50.0), base = 7))
     }
 
     private fun axisOf(

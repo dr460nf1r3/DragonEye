@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * The texts that replace a value. Some cases are ported from packages/grafana-data/src/field/displayProcessor.test.ts
- * of Grafana 13.4.0 (Apache-2.0).
+ * and packages/grafana-data/src/utils/valueMappings.test.ts of Grafana 13.4.0 (Apache-2.0).
  */
 class ValueMappingTest {
     private val mappings =
@@ -82,6 +82,71 @@ class ValueMappingTest {
         assertNull(mapping.displayOf(CellValue.Number(1.0)))
         assertEquals("half", mapping.displayOf(CellValue.Number(1.5))?.text)
         assertEquals("then", listOf(ValueMapping.Exact("5", display("then"))).displayOf(CellValue.Time(5))?.text)
+    }
+
+    @Test
+    fun `the first of the ranges that overlap wins`() {
+        val ranges =
+            listOf(
+                ValueMapping.Exact("11", display("elva")),
+                ValueMapping.Exact("Infinity", display("wow infinity!")),
+                ValueMapping.Exact("-Infinity", display("wow negative infinity!")),
+                ValueMapping.Range(from = 1.0, to = 9.0, display = display("1-9")),
+                ValueMapping.Range(from = 8.0, to = 12.0, display = display("8-12")),
+            )
+        val expected =
+            mapOf(
+                CellValue.Text("100") to null,
+                CellValue.Text("11") to "elva",
+                CellValue.Number(11.0) to "elva",
+                CellValue.Number(Double.POSITIVE_INFINITY) to "wow infinity!",
+                CellValue.Number(Double.NEGATIVE_INFINITY) to "wow negative infinity!",
+                CellValue.Text("9") to "1-9",
+                CellValue.Text("12") to "8-12",
+            )
+
+        assertEquals(expected, expected.mapValues { (cell, _) -> ranges.displayOf(cell)?.text })
+    }
+
+    @Test
+    fun `a missing value and one that is not a number are different`() {
+        val special =
+            listOf(
+                ValueMapping.Special(Match.NULL, display("it is null")),
+                ValueMapping.Special(Match.NAN, display("it is nan")),
+            )
+
+        assertEquals("it is null", special.displayOf(CellValue.Missing)?.text)
+        assertEquals("it is nan", special.displayOf(CellValue.Number(Double.NaN))?.text)
+        assertNull(special.displayOf(CellValue.Number(42.0)))
+        assertNull(special.displayOf(CellValue.Text("foo")))
+    }
+
+    @Test
+    fun `a text that only looks like a number has to be equal`() {
+        val texts = listOf("2/0/12", "20whatever", "2:0", "192.168.1.1", "9.9")
+        val mapping = texts.map { ValueMapping.Exact(it, display("mapped $it")) }
+        val others = listOf("2/1/12", "2:1", "20whateve", "20", "00020.4", "192", "192.168", "192.168.1")
+
+        assertEquals(texts.map { "mapped $it" }, texts.map { mapping.displayOf(CellValue.Text(it))?.text })
+        assertEquals(others.map { null }, others.map { mapping.displayOf(CellValue.Text(it)) })
+        assertEquals("mapped 9.9", mapping.displayOf(CellValue.Number(9.9))?.text)
+    }
+
+    @Test
+    fun `the first pattern that fits wins, and one without a text only gives a colour`() {
+        val patterns =
+            listOf(
+                ValueMapping.Pattern("^([^.]*).foo.com$", display("Hostname $1")),
+                ValueMapping.Pattern("^([^.]*).bar.com$", display("Hostname $1")),
+                ValueMapping.Pattern("/hello/", Display(text = null, color = "red")),
+            )
+
+        assertEquals("Hostname www", patterns.displayOf(CellValue.Text("www.foo.com"))?.text)
+        assertEquals("Hostname ftp", patterns.displayOf(CellValue.Text("ftp.bar.com"))?.text)
+        assertNull(patterns.displayOf(CellValue.Text("www.baz.com")))
+        assertEquals(Display(text = null, color = "red"), patterns.displayOf(CellValue.Text("hello my name is")))
+        assertEquals("one line", patternText(pattern = "/.*/s", text = "one line", value = "hello \n my name is"))
     }
 
     private fun patternText(

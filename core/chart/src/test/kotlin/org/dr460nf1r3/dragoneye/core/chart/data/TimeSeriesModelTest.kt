@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.math.Extent
+import org.dr460nf1r3.dragoneye.core.chart.math.MEDIUM_AXIS
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
@@ -117,6 +118,15 @@ class TimeSeriesModelTest {
         val valueAxis = axis.valueAxis(WINDOW, SIZE)
 
         assertEquals(listOf("0%", "25%", "50%", "75%", "100%"), axis.labels(valueAxis))
+    }
+
+    @Test
+    fun `percent stacking keeps the limits of the dashboard`() {
+        val graph = GraphStyle(stacking = Stacking(Stacking.Mode.PERCENT, "A"))
+        val limited = listOf(FieldOptions(min = -0.5, graph = graph), FieldOptions(max = 2.0, graph = graph))
+
+        val bounds = limited.map { modelOf(seriesOf("a", listOf(1.0)), options = it).axes.single().boundsIn(WINDOW) }
+        assertEquals(listOf(Bounds(min = -0.5, max = 1.0), Bounds(min = 0.0, max = 2.0)), bounds)
     }
 
     @Test
@@ -241,6 +251,19 @@ class TimeSeriesModelTest {
         val item = legendItems(model.series, calculations).single()
 
         assertEquals(listOf("4 s", "3", "300%", "2 s"), item.values.values.toList())
+    }
+
+    @Test
+    fun `an axis of bytes has its ticks at powers of two`() {
+        val values = listOf(0.0, 7.5 * 1024 * 1024)
+        val labels =
+            listOf("bytes", "decbytes").map { unit ->
+                val axis = modelOf(seriesOf("a", values), options = FieldOptions(unit = unit)).axes.single()
+                axis.labels(axis.valueAxis(WINDOW, MEDIUM_AXIS))
+            }
+
+        assertEquals(listOf("0 B", "2 MiB", "4 MiB", "6 MiB", "8 MiB"), labels.first())
+        assertEquals(listOf("0 B", "2 MB", "4 MB", "6 MB", "8 MB"), labels.last())
     }
 
     private fun hidden(visibility: FieldVisibility) = FieldOptions(visibility = visibility)

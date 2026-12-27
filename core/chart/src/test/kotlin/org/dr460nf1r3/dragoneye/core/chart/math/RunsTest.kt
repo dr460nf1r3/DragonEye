@@ -4,6 +4,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Gaps
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * The cases with a gap mark are ported from
+ * packages/grafana-data/src/transformations/transformers/nulls/nullInsertThreshold.test.ts of
+ * Grafana 13.4.0 (Apache-2.0). Grafana puts a missing value at each step of a gap, and the app only at the first one.
+ */
 class RunsTest {
     @Test
     fun `a missing value splits an open line`() {
@@ -84,6 +89,27 @@ class RunsTest {
         assertEquals(listOf(0L, 15, 30, 45), samples.withMissingSamples(end = 90).map { it.time })
         assertEquals(samples, samples.withMissingSamples(end = 45))
     }
+
+    @Test
+    fun `a gap starts one step after the last sample`() {
+        assertEquals(listOf(5L, 7, 9, 11), marked(5, 7, 11))
+        assertEquals(listOf(1L, 2, 3, 4, 10), marked(1, 3, 10, longest = 1))
+        assertEquals(listOf(1L, 2, 3, 4, 10, 11), marked(1, 3, 10, longest = 1, end = 13))
+        assertEquals(listOf(1L, 2), marked(1, longest = 1, end = 3))
+    }
+
+    @Test
+    fun `without a missing step nothing changes`() {
+        assertEquals(listOf(1L), marked(1, longest = 1, end = 2))
+        assertEquals(emptyList<Long>(), marked(longest = 1))
+        assertEquals(listOf(1L, 2, 3), marked(1, 2, 3, longest = 1))
+    }
+
+    private fun marked(
+        vararg times: Long,
+        end: Long = Long.MIN_VALUE,
+        longest: Long = 0,
+    ) = times.map { TimedValue(it, 1.0) }.withMissingSamples(end = end, longest = longest).map { it.time }
 
     private fun runsOf(
         values: List<Double?>,

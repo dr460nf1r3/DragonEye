@@ -4,7 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The expected ranges are the results of the function rangeNum of uPlot 1.6.32 (MIT) with the options of Grafana. */
+/**
+ * The expected ranges are the results of the function rangeNum of uPlot 1.6.32 (MIT) with the options of Grafana.
+ *
+ * Some cases are ported from packages/grafana-ui/src/components/uPlot/config/UPlotScaleBuilder.test.ts of
+ * Grafana 13.4.0 (Apache-2.0).
+ */
 class LinearAxisTest {
     @Test
     fun `has the range that uPlot gives`() {
@@ -120,6 +125,36 @@ class LinearAxisTest {
         assertEquals(listOf(-4.8, 4.8), axisOf(listOf(3.0, 4.0), AxisLimits(isCentered = true)).ends())
         assertEquals(listOf(-100.0, 100.0), axisOf(listOf(0.0), AxisLimits(isCentered = true)).ends())
         assertEquals(axisOf(emptyList()), axisOf(emptyList(), AxisLimits(isCentered = true)))
+    }
+
+    @Test
+    fun `values that nearly are the same have a range around them`() {
+        val expected =
+            mapOf(
+                listOf(0.9999999, 1.0) to listOf(0.0, 2.0),
+                listOf(0.9999999, 1.0000001) to listOf(0.0, 2.0),
+                listOf(9.9999999, 10.0000001) to listOf(0.0, 20.0),
+                listOf(-1.0, -0.9999999) to listOf(-2.0, 0.0),
+            )
+
+        assertEquals(expected, expected.mapValues { (values, _) -> axisOf(values).ends() })
+        assertEquals(0.0, axisOf(listOf(0.0, 1e-7)).ends().first(), 0.0)
+        assertEquals(1e-7, axisOf(listOf(0.0, 1e-7)).ends().last(), 5e-8)
+        assertEquals(0.999999, axisOf(listOf(0.999999, 1.000001)).ends().first(), 5e-5)
+    }
+
+    @Test
+    fun `hard limits are the ends and need no data`() {
+        assertEquals(listOf(0.0, 100.0), axisOf(emptyList(), AxisLimits(min = 0.0, max = 100.0)).ends())
+        assertEquals(-0.5, axisOf(listOf(0.0, 0.5), AxisLimits(min = -0.5)).ends().first(), 0.0)
+        assertEquals(2.0, axisOf(listOf(0.0, 0.5), AxisLimits(max = 2.0)).ends().last(), 0.0)
+    }
+
+    @Test
+    fun `the ends of whole values are whole`() {
+        val ends = axisOf(listOf(1.3, 2.7), AxisLimits(isWhole = true)).ends()
+
+        assertEquals(ends.map { Math.rint(it) }, ends)
     }
 
     private fun ValueAxis.ends() = listOf(scale.bounds.min, scale.bounds.max)

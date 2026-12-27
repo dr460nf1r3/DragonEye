@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.activeStep
+import org.dr460nf1r3.dragoneye.core.chart.format.displayOf
+import org.dr460nf1r3.dragoneye.core.chart.format.isNotANumber
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
@@ -29,7 +31,7 @@ internal fun timelineRows(
             field
                 .timedCells()
                 .withMissingSamples(window.last)
-                .map { (time, cell) -> TimedValue(time, cell?.let(states)) }
+                .map { (time, cell) -> TimedValue(time, states(cell ?: CellValue.Missing)) }
         TimelineRow(
             field = field,
             spans =
@@ -49,14 +51,27 @@ private fun PanelField.states(
 ): (CellValue) -> TimelineState? {
     val isRanged = isMerging && options.color?.mode == THRESHOLD_COLORS && field.column is Column.Numbers
     val ranges = if (isRanged) thresholdRanges(options, region) else emptyList()
-    return if (ranges.isEmpty()) ::stateOf else { cell -> rangeOf(cell, ranges) }
+    return { cell ->
+        when {
+            cell == CellValue.Missing || cell.isNotANumber() -> mappedStateOf(cell)
+            ranges.isEmpty() -> stateOf(cell)
+            else -> rangeOf(cell, ranges)
+        }
+    }
 }
+
+// Without a text of the dashboard the time has no state, so an outage stays visible as a gap.
+private fun PanelField.mappedStateOf(cell: CellValue): TimelineState? =
+    options.mappings
+        .orEmpty()
+        .displayOf(cell)
+        ?.let { stateOf(cell) }
 
 private fun PanelField.rangeOf(
     cell: CellValue,
     ranges: List<TimelineState>,
 ): TimelineState? {
-    val number = (cell as? CellValue.Number)?.run { value.takeUnless(Double::isNaN) }
+    val number = (cell as? CellValue.Number)?.value
     val thresholds = options.thresholds
     return if (number == null || thresholds == null) {
         null
