@@ -34,7 +34,7 @@ class TimeTextTest {
 
         assertEquals("14:30", text.clock(NOW))
         assertEquals("Dec 27, 2026, 14:30", text.moment(NOW))
-        assertEquals("Sat, Dec 26, 14:30", text.nearMoment(NOW - Duration.ofDays(1), NOW))
+        assertEquals("Sat, Dec 26, 14:30", text.nearMoment(time = NOW - Duration.ofDays(1), now = NOW))
     }
 
     @Test
@@ -43,39 +43,48 @@ class TimeTextTest {
         val text = text(is24Hour = true)
 
         assertEquals("27. Dez. 2026, 14:30", text.moment(NOW))
-        assertEquals("Vor 12 Minuten", text.age(NOW - Duration.ofMinutes(12), NOW))
+        assertEquals("Vor 12 Minuten", text.age(time = NOW - Duration.ofMinutes(12), now = NOW))
         assertEquals("2 Std., 5 Min.", text.duration(Duration.ofMinutes(125)))
     }
 
     @Test
     fun `a near moment only has the parts of the date that the reader needs`() {
-        assertEquals("1:05\u202fAM", text.nearMoment(Instant.parse("2026-12-27T01:05:00Z"), NOW))
-        assertEquals("Sat, Dec 26, 11:59\u202fPM", text.nearMoment(Instant.parse("2026-12-26T23:59:00Z"), NOW))
-        assertEquals("Fri, Jan 1, 2027, 9:00\u202fAM", text.nearMoment(Instant.parse("2027-01-01T09:00:00Z"), NOW))
+        assertEquals("1:05\u202fAM", text.nearMoment(time = Instant.parse("2026-12-27T01:05:00Z"), now = NOW))
+        assertEquals(
+            "Sat, Dec 26, 11:59\u202fPM",
+            text.nearMoment(time = Instant.parse("2026-12-26T23:59:00Z"), now = NOW),
+        )
+        assertEquals(
+            "Fri, Jan 1, 2027, 9:00\u202fAM",
+            text.nearMoment(time = Instant.parse("2027-01-01T09:00:00Z"), now = NOW),
+        )
     }
 
     @Test
     fun `the day of a near moment depends on the zone`() {
         val evening = Instant.parse("2026-12-26T23:30:00Z")
 
-        assertEquals("12:30\u202fAM", text(zone = ZoneId.of("Europe/Berlin")).nearMoment(evening, NOW))
+        assertEquals("12:30\u202fAM", text(zone = ZoneId.of("Europe/Berlin")).nearMoment(time = evening, now = NOW))
     }
 
     @Test
     fun `an age has the largest unit that fits`() {
-        assertEquals("12 minutes ago", text.age(NOW - Duration.ofSeconds(750), NOW))
-        assertEquals("0 minutes ago", text.age(NOW - Duration.ofSeconds(12), NOW))
-        assertEquals("12 seconds ago", text.age(NOW - Duration.ofSeconds(12), NOW, ChronoUnit.SECONDS))
-        assertEquals("3 days ago", text.age(NOW - Duration.ofDays(3), NOW))
-        assertEquals("Dec 1, 2026", text.age(Instant.parse("2026-12-01T12:00:00Z"), NOW))
+        assertEquals("12 minutes ago", text.age(time = NOW - Duration.ofSeconds(750), now = NOW))
+        assertEquals("0 minutes ago", text.age(time = NOW - Duration.ofSeconds(12), now = NOW))
+        assertEquals(
+            "12 seconds ago",
+            text.age(time = NOW - Duration.ofSeconds(12), now = NOW, smallest = ChronoUnit.SECONDS),
+        )
+        assertEquals("3 days ago", text.age(time = NOW - Duration.ofDays(3), now = NOW))
+        assertEquals("Dec 1, 2026", text.age(time = Instant.parse("2026-12-01T12:00:00Z"), now = NOW))
     }
 
     @Test
     fun `a server whose clock is ahead tells nothing from the future`() {
         val ahead = NOW + Duration.ofMinutes(5)
 
-        assertEquals("0 minutes ago", text.age(ahead, NOW))
-        assertEquals("0 seconds ago", text.age(ahead, NOW, ChronoUnit.SECONDS))
+        assertEquals("0 minutes ago", text.age(time = ahead, now = NOW))
+        assertEquals("0 seconds ago", text.age(time = ahead, now = NOW, smallest = ChronoUnit.SECONDS))
         assertEquals("< 1 min", text.duration(Duration.between(ahead, NOW)))
     }
 

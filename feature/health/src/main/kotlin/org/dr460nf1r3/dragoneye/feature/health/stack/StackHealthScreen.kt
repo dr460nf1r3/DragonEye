@@ -26,7 +26,7 @@ internal fun StackHealthScreen(
         onRefresh = actions.onRefresh,
         onSignIn = actions.onSignIn,
         modifier = modifier,
-        subtitle = (state as? FeedState.Loaded)?.content?.profile,
+        subtitle = (state as? FeedState.Loaded)?.run { content.profile },
     ) { loaded, insets ->
         ServiceGrid(loaded = loaded, zone = zone, actions = actions, insets = insets)
     }

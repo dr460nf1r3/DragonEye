@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -59,9 +60,10 @@ abstract class QueryLogStoreContract {
     @Test
     fun `two changes at the same time are both kept`() =
         runTest {
-            List(10) { number -> launch { run(home, "q$number") } }.forEach { it.join() }
+            val written = setOf("up", "node_load1")
+            written.map { expression -> launch { run(home, expression) } }.joinAll()
 
-            assertEquals(10, expressions(home).size)
+            assertEquals(written, expressions(home).toSet())
         }
 
     @Test

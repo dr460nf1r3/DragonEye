@@ -15,7 +15,7 @@ import kotlin.coroutines.CoroutineContext
 
 /** Fails if the calling thread reads an answer that the [call] gets, and not the parser threads. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun assertParsedApart(call: suspend (FakeAuthenticatedHttp, ParserThreads) -> Unit) =
+fun assertParsedApart(call: suspend (FakeAuthenticatedHttp, ParserThreads) -> Unit) {
     runTest {
         val held = HeldDispatcher()
         val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(status = 200, body = "{}")) }
@@ -31,6 +31,7 @@ fun assertParsedApart(call: suspend (FakeAuthenticatedHttp, ParserThreads) -> Un
         assertTrue("The calling thread read some of the answers", held.done >= http.requests.size)
         caller.join()
     }
+}
 
 private class HeldDispatcher : CoroutineDispatcher() {
     private val waiting = ArrayDeque<Runnable>()

@@ -31,15 +31,6 @@ internal data class StackReport(
     val solvable: List<StackError> = SOLVABLE.filter { error -> services.any { error in it.errors } }
 }
 
-/** The parts of a service in the order of the screen. The reading of the [main] part says if the service runs. */
-private class Parts(
-    main: Pair<Part, Reading<*>>,
-    vararg others: Pair<Part, Reading<*>>,
-) {
-    val status: Reading<*> = main.second
-    val all: List<Pair<Part, Reading<*>>> = listOf(main, *others)
-}
-
 internal fun StackHealth.report(): StackReport {
     val problems = problems()
     val services =

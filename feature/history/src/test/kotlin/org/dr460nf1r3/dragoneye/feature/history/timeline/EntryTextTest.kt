@@ -16,7 +16,7 @@ import java.time.ZoneOffset
 class EntryTextTest {
     private val resources = RuntimeEnvironment.getApplication().resources
     private val times = TimeText(resources, ZoneOffset.UTC, is24Hour = true)
-    private val text = EntryText(resources, times, ZoneOffset.UTC, NOW)
+    private val text = EntryText(resources = resources, times = times, zone = ZoneOffset.UTC, now = NOW)
 
     @Test
     fun `an end on another day has its date`() {

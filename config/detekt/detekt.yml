@@ -14,6 +14,11 @@ comments:
   UndocumentedPublicProperty:
     active: false # See UndocumentedPublicClass.
 
+Compose:
+  CompositionLocalAllowlist:
+    # The clock of the phone is a setting like the locale, which each text reads from the composition too.
+    allowedCompositionLocals: ["LocalDeviceClock"]
+
 complexity:
   CyclomaticComplexMethod:
     allowedComplexity: 12
@@ -48,9 +53,11 @@ dragoneye:
 
 naming:
   FunctionNaming:
+    excludes: ["**/test/**", "**/testing/fakes/**/*Contract.kt"] # See FunctionNameMaxLength.
     ignoreAnnotated: ["Composable"] # Compose names a function that emits UI like a type.
   FunctionNameMaxLength:
-    excludes: ["**/test/**"] # The name of a test is a sentence.
+    # The name of a test is a sentence. A contract has the tests that a fake and the real class share.
+    excludes: ["**/test/**", "**/testing/fakes/**/*Contract.kt"]
 
 potential-bugs:
   LateinitUsage:

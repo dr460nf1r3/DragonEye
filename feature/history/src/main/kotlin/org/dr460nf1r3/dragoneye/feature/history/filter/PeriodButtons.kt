@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +57,7 @@ internal fun PeriodButtons(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun HistoryPeriod.Dates.text(zone: ZoneId): String {
     val time = timeText(zone)
     return stringResource(R.string.history_from_to, time.date(range.start), time.date(range.end))

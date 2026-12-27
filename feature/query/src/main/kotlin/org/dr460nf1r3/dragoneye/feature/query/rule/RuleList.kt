@@ -81,7 +81,9 @@ internal fun RuleList(
                         )
                     }
                 }
-                overview.groups.forEach { group -> group(group, time, chosen, onChoose) }
+                overview.groups.forEach { group ->
+                    group(group = group, time = time, chosen = chosen, onChoose = onChoose)
+                }
             }
         },
         content = { if (overview.rules.isNotEmpty()) RuleFilterBar(overview, text, actions) },

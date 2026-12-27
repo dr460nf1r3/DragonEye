@@ -102,9 +102,9 @@ class StackReportTest {
         val noVersion = HEALTHY.prometheus.copy(version = hidden)
 
         val severities =
-            listOf(versionOnly, noVersion).map {
+            listOf(versionOnly, noVersion).map { prometheus ->
                 HEALTHY
-                    .copy(prometheus = it)
+                    .copy(prometheus = prometheus)
                     .report()
                     .reportOf(Service.PROMETHEUS)
                     .severity

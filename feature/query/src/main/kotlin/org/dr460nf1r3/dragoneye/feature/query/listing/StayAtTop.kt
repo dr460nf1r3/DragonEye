@@ -5,7 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 
 /**
- * Shows a new first row. A list with keys keeps its place when a row comes in above it, so the row would not be visible.
+ * Shows a new first row. A list with keys keeps its place when a row comes in above it, so the row would not be
+ * visible.
  */
 @Composable
 internal fun StayAtTop(

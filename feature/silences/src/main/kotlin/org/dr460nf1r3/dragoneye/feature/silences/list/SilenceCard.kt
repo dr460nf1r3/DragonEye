@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -98,6 +99,7 @@ private fun Actions(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun Silence.period(zone: ZoneId): String {
     val time = timeText(zone)
     val end = time.moment(end)

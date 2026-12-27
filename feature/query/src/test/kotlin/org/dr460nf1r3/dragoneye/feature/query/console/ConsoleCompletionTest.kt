@@ -96,8 +96,8 @@ class ConsoleCompletionTest {
         runTest {
             val names = SlowCatalog(environment.catalog)
             val viewModel = shown(names)
-            listOf("nod", "node", "node_").forEach {
-                viewModel.type(it)
+            listOf("nod", "node", "node_").forEach { text ->
+                viewModel.type(text)
                 advanceTimeBy(TYPING_PAUSE / 2)
             }
             assertEquals(emptySet<String>(), names.pending.keys)

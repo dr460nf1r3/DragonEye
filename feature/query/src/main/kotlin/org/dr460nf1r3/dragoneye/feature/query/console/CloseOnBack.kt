@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import kotlinx.coroutines.CancellationException
 
 /** Calls [onClose] at the end of the gesture for back. The value is the progress of the gesture from 0 to 1. */
 @Composable
@@ -18,13 +17,14 @@ internal fun closeOnBack(
     val progress = remember(isOpen) { mutableFloatStateOf(0f) }
     val currentOnClose by rememberUpdatedState(onClose)
     PredictiveBackHandler(enabled = isOpen) { events ->
+        var isAtEnd = false
         try {
             events.collect { progress.floatValue = it.progress }
-            currentOnClose()
-        } catch (cancelled: CancellationException) {
-            progress.floatValue = 0f
-            throw cancelled
+            isAtEnd = true
+        } finally {
+            if (!isAtEnd) progress.floatValue = 0f
         }
+        currentOnClose()
     }
     return progress
 }

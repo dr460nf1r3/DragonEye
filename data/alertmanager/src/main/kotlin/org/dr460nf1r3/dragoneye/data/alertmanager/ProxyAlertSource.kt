@@ -9,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.then
 
 /** Asks Alertmanager through the data source proxy of Grafana. */
 public class ProxyAlertSource(

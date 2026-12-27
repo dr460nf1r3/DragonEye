@@ -2,8 +2,6 @@ package org.dr460nf1r3.dragoneye.data.prometheus
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.health.AlertmanagerMetrics
@@ -58,14 +56,12 @@ public class ProxyPrometheusHealth(
 
     private suspend fun version(api: PrometheusApi): Reading<String> =
         api
-            .get("api/v1/status/buildinfo") { PrometheusAnswerParser.data(it, WireBuild.serializer()) }
-            .then { Outcome.Success(it.version) }
+            .get("api/v1/status/buildinfo", read = PrometheusStatusParser::version)
             .toReading()
 
     private suspend fun runtime(api: PrometheusApi): Reading<Runtime> =
         api
-            .get("api/v1/status/runtimeinfo") { PrometheusAnswerParser.data(it, WireRuntime.serializer()) }
-            .then { Outcome.Success(it.toRuntime()) }
+            .get("api/v1/status/runtimeinfo", read = PrometheusStatusParser::runtime)
             .toReading()
 
     // Only the metrics of the server itself have the size. A query could also find those of another Prometheus.
@@ -135,44 +131,16 @@ public class ProxyPrometheusHealth(
         expression: String,
         convert: (List<WireVector.Sample>) -> T?,
     ): Reading<T> =
-        when (
-            val answer =
-                api.query("query" to expression) { PrometheusAnswerParser.data(it, WireVector.serializer()) }
-        ) {
+        when (val answer = api.query("query" to expression, read = PrometheusStatusParser::samples)) {
             is Outcome.Failure -> {
                 answer.toReading()
             }
 
             is Outcome.Success -> {
-                val value = if (answer.value.result.isEmpty()) null else convert(answer.value.result)
+                val value = answer.value.takeIf { it.isNotEmpty() }?.let(convert)
                 if (value == null) Reading.NotAvailable else Reading.Known(value)
             }
         }
-
-    @Serializable
-    private data class WireBuild(
-        val version: String,
-    )
-
-    @Serializable
-    private data class WireRuntime(
-        @Serializable(PrometheusTime::class)
-        private val startTime: Instant,
-        @SerialName("reloadConfigSuccess")
-        private val isReloaded: Boolean,
-        @Serializable(PrometheusTime::class)
-        private val lastConfigTime: Instant,
-        private val corruptionCount: Int = 0,
-        private val storageRetention: String = "",
-    ) {
-        fun toRuntime() =
-            Runtime(
-                startedAt = startTime,
-                configuration = ConfigurationReload(isReloaded, lastConfigTime),
-                retention = storageRetention,
-                corruptions = corruptionCount,
-            )
-    }
 
     private companion object {
         const val RELOADED = "alertmanager_config_last_reload_successful"

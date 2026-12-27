@@ -1,9 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.ui.time
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,29 +37,11 @@ internal fun rememberDeviceClock(): DeviceClock {
     var clock by remember(context) { mutableStateOf(context.clock()) }
     DisposableEffect(context) {
         val receiver = ClockReceiver { clock = context.clock() }
-        context.registerReceiver(receiver, SETTING_CHANGES)
+        context.registerReceiver(receiver, ClockReceiver.CHANGES, Context.RECEIVER_NOT_EXPORTED)
         clock = context.clock()
         onDispose { context.unregisterReceiver(receiver) }
     }
     return clock
 }
 
-// Android sends the second one also for a change between 12 and 24 hours.
-private val SETTING_CHANGES =
-    IntentFilter().apply {
-        addAction(Intent.ACTION_TIMEZONE_CHANGED)
-        addAction(Intent.ACTION_TIME_CHANGED)
-    }
-
 private fun Context.clock() = DeviceClock(ZoneId.systemDefault(), DateFormat.is24HourFormat(this))
-
-private class ClockReceiver(
-    private val onClockChange: () -> Unit,
-) : BroadcastReceiver() {
-    override fun onReceive(
-        context: Context,
-        intent: Intent,
-    ) {
-        onClockChange()
-    }
-}

@@ -61,7 +61,8 @@ class DeviceFilesTest {
                     files.queryLogs
                         .log(id)
                         .first()
-                        .saved.size
+                        .saved
+                        .size
                 },
             )
             assertEquals(
@@ -70,7 +71,8 @@ class DeviceFilesTest {
                     files.notifications
                         .state(id)
                         .first()
-                        .receivers.size
+                        .receivers
+                        .size
                 },
             )
         }

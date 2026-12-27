@@ -87,7 +87,7 @@ internal fun RuleDetail(
         if (rule.labels.isNotEmpty()) {
             item { Section(stringResource(R.string.rules_labels), section) { LabelChips(Labels(rule.labels)) } }
         }
-        alerts(alerts, alertIds, time, spacing)
+        alerts(alerts = alerts, ids = alertIds, time = time, spacing = spacing)
     }
 }
 

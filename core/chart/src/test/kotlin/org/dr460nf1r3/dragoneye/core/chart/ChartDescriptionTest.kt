@@ -65,7 +65,7 @@ class ChartDescriptionTest {
 
         assertEquals(
             emptyList<ChartDescription.Series>(),
-            chartDescription(text, memory, Locale.US, ZoneOffset.UTC).series,
+            chartDescription(panel = text, data = memory, locale = Locale.US, zone = ZoneOffset.UTC).series,
         )
     }
 }

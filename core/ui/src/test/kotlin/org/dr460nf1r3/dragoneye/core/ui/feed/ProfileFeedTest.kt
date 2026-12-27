@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
@@ -78,7 +79,7 @@ class ProfileFeedTest {
     @Test
     fun `a rotation reads nothing again, but a return to the screen does`() =
         runTest {
-            shown()
+            assertTrue(shown().value is FeedState.Loaded)
             leaveFor(seconds = 1)
             assertEquals(1, reads)
 
@@ -104,7 +105,7 @@ class ProfileFeedTest {
     @Test
     fun `only a problem is tried again when the user comes back`() =
         runTest {
-            shown()
+            assertTrue(shown().value is FeedState.Loaded)
 
             feed.retryProblem()
             runCurrent()

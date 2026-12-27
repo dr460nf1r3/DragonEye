@@ -28,7 +28,7 @@ private const val FAR_DATE = "yEEEMMMd"
 
 /** Writes each time of the app: in the language of the [resources], in the [zone] and with the clock of the phone. */
 @Immutable
-public data class TimeText(
+public class TimeText(
     private val resources: Resources,
     private val zone: ZoneId,
     private val is24Hour: Boolean,
@@ -85,23 +85,32 @@ public data class TimeText(
         length: Duration,
         smallest: ChronoUnit = ChronoUnit.MINUTES,
     ): String {
-        val length = length.coerceAtLeast(Duration.ZERO)
+        val known = length.coerceAtLeast(Duration.ZERO)
         val amounts =
             listOf(
-                Measure(length.toDays(), MeasureUnit.DAY),
-                Measure(length.toHoursPart(), MeasureUnit.HOUR),
-                Measure(length.toMinutesPart(), MeasureUnit.MINUTE),
-                Measure(length.toSecondsPart(), MeasureUnit.SECOND),
+                Measure(known.toDays(), MeasureUnit.DAY),
+                Measure(known.toHoursPart(), MeasureUnit.HOUR),
+                Measure(known.toMinutesPart(), MeasureUnit.MINUTE),
+                Measure(known.toSecondsPart(), MeasureUnit.SECOND),
             )
         val shown = if (smallest == ChronoUnit.SECONDS) amounts else amounts.dropLast(1)
-        val parts = shown.dropWhile { it.isZero }.take(2).filterNot { it.isZero }
+        val parts =
+            shown
+                .asSequence()
+                .dropWhile(::isZero)
+                .take(2)
+                .filterNot(::isZero)
+                .toList()
         val format = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
         return when {
-            parts.isNotEmpty() -> format.formatMeasures(*parts.toTypedArray())
+            parts.size == 2 -> format.formatMeasures(parts.first(), parts.last())
+            parts.size == 1 -> format.format(parts.single())
             smallest == ChronoUnit.SECONDS -> format.format(amounts.last())
             else -> resources.getString(R.string.ui_less_than_minute)
         }
     }
+
+    private fun isZero(measure: Measure) = measure.number.toLong() == 0L
 
     private fun format(
         fields: String,
@@ -111,9 +120,6 @@ public data class TimeText(
         return DateTimeFormatter.ofPattern(pattern, locale).format(time.atZone(zone))
     }
 }
-
-private val Measure.isZero: Boolean
-    get() = number.toLong() == 0L
 
 /** Without a [zone] it uses the one of the phone. */
 @Composable

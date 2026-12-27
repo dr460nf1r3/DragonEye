@@ -11,7 +11,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 
-/** The name of the rows below it, and their [state] in one sentence. The end of the [detail] says the most if it is the path of a file. */
+/**
+ * The name of the rows below it, and their [state] in one sentence. The end of the [detail] says the most if it is the
+ * path of a file.
+ */
 @Composable
 internal fun GroupTitle(
     name: String,
