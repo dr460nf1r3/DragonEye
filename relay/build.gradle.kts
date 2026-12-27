@@ -11,6 +11,7 @@ application {
 
 dependencies {
     implementation(project(":core:alerts"))
+    implementation(project(":core:health"))
     implementation(project(":core:model"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
@@ -34,3 +35,13 @@ dependencies {
 
     "stackTestImplementation"(libs.okhttp)
 }
+
+val versionFile =
+    tasks.register<WriteProperties>("versionFile") {
+        destinationFile = layout.buildDirectory.file("version/relay.properties")
+        // scripts/release.sh writes the version only into the build script of the app.
+        val script = providers.fileContents(layout.settingsDirectory.file("app/build.gradle.kts")).asText
+        property("version", script.map { Regex("(?<=versionName = \")[^\"]+").find(it)?.value.orEmpty() })
+    }
+
+tasks.processResources { from(versionFile) }

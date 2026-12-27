@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertOccurrence
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
@@ -17,6 +18,7 @@ import org.dr460nf1r3.dragoneye.testing.stack.eventually
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
@@ -27,6 +29,9 @@ class RelayStackTest {
     private val alert = StackAlert()
     private val clock = Clock.systemUTC()
     private val token by lazy { "Bearer ${TestStack.relayToken}" }
+    private val refused by lazy {
+        listOf(null, "${token}0", StackUser.DRAGON.authorization(), "Bearer ${TestStack.serviceToken}")
+    }
 
     @After
     fun resolve() {
@@ -53,12 +58,30 @@ class RelayStackTest {
 
     @Test
     fun `the history needs the access token`() {
-        val logins = listOf(StackUser.DRAGON.authorization(), "Bearer ${TestStack.serviceToken}")
-        val headers = listOf(null, "${token}0") + logins
-
-        assertEquals(headers.map { 401 }, headers.map { send(path = HistoryQuery.PATH, header = it).code })
+        assertEquals(refused.map { 401 }, refused.map { send(path = HistoryQuery.PATH, header = it).code })
         assertEquals(200, send(path = HistoryQuery.PATH, header = token).code)
     }
+
+    @Test
+    fun `the status needs the access token`() {
+        assertEquals(refused.map { 401 }, refused.map { readStatus(it).code })
+        assertEquals(200, readStatus(token).code)
+    }
+
+    @Test
+    fun `the status has the time of the last webhook`() =
+        runTest {
+            val before = clock.instant()
+            alert.fire()
+
+            val status =
+                eventually(read = { Json.decodeFromString<RelayStatus>(readStatus(token).body) }) {
+                    it.lastWebhookAt?.isBefore(before) == false
+                }
+
+            assertTrue("$status", status.startedAt.isBefore(before))
+            assertTrue("$status", status.version.isNotEmpty())
+        }
 
     @Test
     fun `the app cannot write to the history`() {
@@ -89,6 +112,8 @@ class RelayStackTest {
             .occurrences
             .singleOrNull()
 
+    private fun readStatus(header: String?): Answer = requestTo(RelayStatus.PATH, header).answer()
+
     private fun send(
         path: String,
         header: String?,
@@ -97,19 +122,26 @@ class RelayStackTest {
         val range = TimeRange(start = now - Duration.ofHours(1), end = now)
         val matcher = LabelMatcher(name = "alertname", value = alert.name, operation = LabelMatcher.Operation.EQUALS)
         val query = Json.encodeToString(HistoryQuery(range, matchers = listOf(matcher)))
-        val request = Request.Builder().url(TestStack.relayUrl + path)
-        header?.let { request.header(name = "Authorization", value = it) }
-        return request.answerTo(query)
+        return requestTo(path, header).answerTo(query)
     }
 
-    private fun Request.Builder.answerTo(body: String): Answer {
-        val request = post(body.toRequestBody("application/json".toMediaType())).build()
-        return TestStack
+    private fun requestTo(
+        path: String,
+        header: String?,
+    ): Request.Builder {
+        val request = Request.Builder().url(TestStack.relayUrl + path)
+        return header?.let { request.header(name = "Authorization", value = it) } ?: request
+    }
+
+    private fun Request.Builder.answerTo(body: String): Answer =
+        post(body.toRequestBody("application/json".toMediaType())).answer()
+
+    private fun Request.Builder.answer(): Answer =
+        TestStack
             .client()
-            .newCall(request)
+            .newCall(build())
             .execute()
             .use { Answer(it.code, it.body.string()) }
-    }
 
     private data class Answer(
         val code: Int,
