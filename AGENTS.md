@@ -41,20 +41,20 @@ Milestones 3 and 4 only have contracts, clients and the relay. Milestone 5 does 
   - `formatter.nix`: treefmt. An exclude needs a comment with its reason.
   - `git-hooks.nix`: the commit hooks, run by prek.
   - `checks.nix`: the flake checks `formatting`, `file-size`, `duplication`,
-    `secrets`, `renovate` and `docs`.
+    `secrets`, `renovate`, `pipeline`, `scripts` and `docs`.
   - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans that the
     hooks and the checks run.
   - `java.nix`, `stack.nix`: JDK and Gradle, the processes of the test stack (Linux only).
 - `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template,
   not plain YAML.
-- `scripts/`: `check-file-size.sh`, `release.sh` and the scripts that
-  `nix/stack.nix` reads.
+- `scripts/`: the checks, the release, `e2e.sh` and the scripts that `nix/stack.nix`
+  reads. `scripts/tests/` has their tests, which the flake check `scripts` runs.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
 - `docs/`: `spec.md` and an mdBook project with the user documentation in
   `docs/src/`. The specification is not part of the book.
-- `.github/workflows/`: `ci.yml` runs the flake checks, the smoke test of the
-  test stack and `gradle check`, and builds both debug APKs. `docs.yml` builds the
-  book. Both workflows start only manually until the repository is public.
+- `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
+  to the signed release. `docs.yml` builds the book. Both start only manually.
+  `.github/enable-triggers.patch` has the final triggers.
 
 ### Planned modules
 

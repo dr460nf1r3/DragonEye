@@ -1,6 +1,6 @@
 name: Docs
 
-# Manual start only until the repository is public. Section 7.6 of the specification has the full pipeline.
+# Manual start only, because the check of the pipeline also builds the book. This workflow gives it as a download.
 on:
   workflow_dispatch:
 

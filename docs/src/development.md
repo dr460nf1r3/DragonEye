@@ -46,8 +46,9 @@ To format all files, run:
 nix fmt
 ```
 
-To check the formatting, the file sizes, duplicated code, secrets and the Renovate
-configuration, and to build this documentation, run:
+To check the formatting, the file sizes, duplicated code, secrets, the Renovate
+configuration and the GitHub workflows, to test the scripts in `scripts/`, and to
+build this documentation, run:
 
 ```sh
 nix flake check
@@ -56,8 +57,10 @@ nix flake check
 Nix only sees files that git knows. If a check cannot find a new file, add the
 file with `git add` first.
 
-`nix flake check` does not run Gradle. The GitHub workflows run both, but they
-start only manually until the repository is public.
+`nix flake check` does not run Gradle. The [pipeline](#pipeline) runs both.
+
+The tests of the scripts are in `scripts/tests/`. To run one of them alone, run for
+example `scripts/tests/run.sh release.test.sh` in the development shell.
 
 ## Gradle
 
@@ -114,17 +117,100 @@ gradle :app:recordRoborazziFullDebug
 Look at each changed image before you commit it, because the command also records
 a defect.
 
+### Release builds
+
+To build the release APKs of both flavors, run:
+
+```sh
+gradle :app:assembleFullRelease :app:assembleFossRelease
+```
+
+R8 removes unused code and resources from these APKs. They are not signed, so
+Android does not install them. `scripts/sign-release.sh` signs them in the pipeline,
+and there is no signing configuration in Gradle.
+
+The APKs contain the baseline profiles of the libraries, for example of Compose. A
+profile of the app itself has to be recorded on a device and does not exist.
+
+A second build of the same commit gives the same APKs, byte for byte, if it uses the
+same development shell. An APK contains the hash of its commit. In a git worktree the
+Gradle plugin does not find the commit, so an APK from there differs in this file.
+
 ### Dependency updates
 
 All versions of the libraries and Gradle plugins are in
 `gradle/libs.versions.toml`. Renovate reads this file and `renovate.json`, and
-proposes the updates.
+proposes the updates. It merges an update without a review only if all checks of the
+pipeline are green. Breaking updates and a new `flake.lock` always need a review.
 
 ### Version
 
 The version is the `versionName` line in `app/build.gradle.kts`. The `versionCode`
 is calculated from it: major × 10000 + minor × 100 + patch. The minor and patch
 numbers must be below 100, otherwise the build fails.
+
+## Pipeline
+
+The workflow `.github/workflows/ci.yml` runs all checks on GitHub Actions. All tools
+come from the flake, as on a development machine. Most jobs use the shell
+`nix develop .#ci`, which is the development shell without the emulator, its system
+image and the git hooks.
+
+### Jobs
+
+| Job               | Content                                                                   | Runs for        |
+| ----------------- | ------------------------------------------------------------------------- | --------------- |
+| `Flake check`     | `nix flake check`                                                         | everything      |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release` | tags            |
+| `Gradle check`    | `gradle check` and the coverage report                                    | everything      |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                             | everything      |
+| `Release build`   | The release APKs of both flavors, without a signature                     | everything      |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                          | `main` and tags |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake  | everything      |
+| `Release`         | Signed APKs, checksums, attestation and GitHub release, after an approval | tags            |
+
+`Flake check` runs first, and a job does not start if a job that it needs has
+failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
+names must not change without a reason, because a branch rule finds a check by its
+name. `nix flake check` compares the table with the workflow.
+
+The summary of the run shows the line coverage of each module and the change since
+the last run on `main`. The full report of Kover is the artifact `coverage`. The
+artifact `r8-mappings` translates a stack trace of the release APKs. GitHub deletes
+both after 90 days by default.
+
+### Triggers
+
+The workflow starts only manually, because the repository is private and has no
+budget for runners. To start it for each pull request, for each push to `main` and
+for each version tag, apply this patch and commit the change:
+
+```sh
+git apply .github/enable-triggers.patch
+git commit -am "ci: start the pipeline for pull requests, main and tags"
+```
+
+Do not delete the patch afterwards. `nix flake check` tests that the workflow has
+either the manual trigger or exactly the triggers of the patch. If you change the
+first lines of `ci.yml` and the patch does not fit any more, the check fails.
+
+Then add a branch rule for `main` that requires the check `Pipeline result`.
+
+### End-to-end test
+
+The job `End to end` signs the APKs with a key that it creates for the run, starts
+the emulator and installs the CA of the test stack as a user certificate. For each
+flavor it creates a profile, signs in to Grafana with the user `local`, starts the
+app again and opens the dashboard _Node overview_. To run it on a Linux machine with
+KVM, build the release APKs and run:
+
+```sh
+with-stack scripts/e2e.sh app/build/outputs/apk e2e-evidence
+```
+
+The script fails if `/dev/kvm` is missing. After a failure, the directory
+`e2e-evidence` has a screenshot, the videos, the output of logcat and the logs of the
+test stack. The pipeline uploads it as an artifact.
 
 ## Test stack
 

@@ -5,7 +5,17 @@
   treefmt,
   duplication,
   secrets,
+  android,
 }:
+let
+  pipelineTools = [
+    pkgs.actionlint
+    pkgs.git
+    pkgs.jq
+    pkgs.shellcheck
+    pkgs.yq-go
+  ];
+in
 {
   formatting = treefmt.config.build.check self;
 
@@ -31,6 +41,29 @@
     renovate-config-validator --strict
     touch $out
   '';
+
+  pipeline = pkgs.runCommand "check-pipeline" { nativeBuildInputs = pipelineTools; } ''
+    ${pkgs.bash}/bin/bash ${src}/scripts/check-pipeline.sh ${src}
+    touch $out
+  '';
+
+  scripts =
+    pkgs.runCommand "check-scripts"
+      {
+        nativeBuildInputs = pipelineTools ++ [
+          pkgs.git-cliff
+          pkgs.jdk21
+          pkgs.libxml2
+        ];
+        ANDROID_HOME = android.home;
+      }
+      ''
+        cp -r ${src} repository
+        chmod -R u+w repository
+        patchShebangs repository/scripts
+        repository/scripts/tests/run.sh
+        touch $out
+      '';
 
   docs = pkgs.runCommand "check-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
     mdbook build --dest-dir $out ${src}/docs
