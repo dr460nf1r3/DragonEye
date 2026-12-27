@@ -42,6 +42,13 @@ class SettingsScreenScreenshotTest {
         name: String,
         state: SettingsState,
     ) = captureScreen(name) {
-        SettingsScreen(state = state, onBack = {}, onOpenProfile = {}, onAddProfile = {}, onAppLockChange = {})
+        SettingsScreen(
+            state = state,
+            onBack = {},
+            onOpenProfile = {},
+            onAddProfile = {},
+            onOpenNotifications = {},
+            onAppLockChange = {},
+        )
     }
 }

@@ -18,18 +18,21 @@ import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.login.BrowserEnd
 import org.dr460nf1r3.dragoneye.login.LoginBrowser
 import org.dr460nf1r3.dragoneye.login.loginRedirect
+import org.dr460nf1r3.dragoneye.push.notificationTarget
+import org.dr460nf1r3.dragoneye.shell.ShellViewModel
 
 /** Gets the end of a login also while the app is locked, because the lock only covers the screens. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val login: LoginViewModel by viewModels()
+    private val shell: ShellViewModel by viewModels()
     private val appLock: AppLockViewModel by viewModels()
     private val browser = LoginBrowser(this, ::finishBrowserStep)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) finishLogin(intent)
+        if (savedInstanceState == null) follow(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { login.requests.collect(browser::open) }
         }
@@ -39,14 +42,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val isMotionRemoved = rememberIsMotionRemoved()
             DragonEyeTheme(isMotionRemoved = isMotionRemoved) {
-                DragonEyeApp(isMotionRemoved = isMotionRemoved, login = login, appLock = appLock)
+                DragonEyeApp(isMotionRemoved = isMotionRemoved, login = login, appLock = appLock, shell = shell)
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        finishLogin(intent)
+        follow(intent)
     }
 
     override fun onStop() {
@@ -54,8 +57,9 @@ class MainActivity : ComponentActivity() {
         if (!isChangingConfigurations) appLock.lock()
     }
 
-    private fun finishLogin(intent: Intent) {
+    private fun follow(intent: Intent) {
         intent.loginRedirect()?.let(login::complete)
+        intent.notificationTarget()?.let(shell::open)
     }
 
     private fun finishBrowserStep(end: BrowserEnd) {

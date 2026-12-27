@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -38,6 +39,23 @@ internal fun ProfileRow(
         modifier = modifier,
     ) {
         Text(profile.name)
+    }
+}
+
+@Composable
+internal fun NotificationsRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        colors = rowColors(),
+        leadingContent = { Icon(painterResource(R.drawable.settings_notifications), contentDescription = null) },
+        supportingContent = { Text(stringResource(R.string.settings_alerts_hint)) },
+        modifier = modifier,
+    ) {
+        Text(stringResource(R.string.settings_alerts))
     }
 }
 

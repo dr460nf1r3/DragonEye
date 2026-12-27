@@ -46,7 +46,7 @@ internal fun Navigator.openAlert(fingerprint: Fingerprint) = open(AlertKey(finge
 /** An alert has its expression only if Prometheus made it. The rule of another one can still have the same name. */
 internal fun Navigator.openRule(alert: Alert) {
     val query = alert.consoleQuery()
-    open(if (query == null) RulesKey(search = alert.labels["alertname"].orEmpty()) else ConsoleKey(query))
+    open(if (query == null) RulesKey(search = alert.name.orEmpty()) else ConsoleKey(query))
 }
 
 internal fun Navigator.openQuery(panel: PanelExpression) {
