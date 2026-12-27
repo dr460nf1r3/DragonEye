@@ -1,0 +1,288 @@
+package org.dr460nf1r3.dragoneye.feature.query.console
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h860dp")
+class ConsoleScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val environment = ConsoleEnvironment()
+    private val opened = mutableListOf<String>()
+    private val editor get() = compose.onNode(hasSetTextAction())
+
+    @Test
+    fun `a typed query runs with the action of the keyboard and shows its table`() {
+        show()
+        compose.onNodeWithText("Run").assertIsNotEnabled()
+        editor.performTextInput("up")
+        compose.onNodeWithText("Run").assertIsEnabled()
+        editor.performImeAction()
+        compose.waitForIdle()
+        compose.onNodeWithText("Stop").assertIsDisplayed()
+
+        environment.answer(ready(CONSOLE_TABLE))
+        compose.waitForIdle()
+
+        compose.onNodeWithText("web-1:9100").assertIsDisplayed()
+        compose.onNodeWithText("Run").assertIsDisplayed()
+        val view = environment.viewer.views.single()
+        assertTrue(view.widths.values.single() > 1)
+    }
+
+    @Test
+    fun `an entry of the list completes the query inside the brackets`() {
+        show()
+        editor.performTextInput("up")
+        editor.performTextInput("{")
+        editor.assertTextEquals("up{}")
+        compose.onNodeWithText("job").performClick()
+        compose.onNodeWithText("prometheus").performClick()
+
+        editor.assertTextEquals("up{job=\"prometheus\"}")
+        compose.onAllNodesWithText("prometheus").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a hardware keyboard chooses an entry and runs the query`() {
+        show()
+        editor.performTextInput("node_l")
+        editor.performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.DirectionDown)
+        }
+        compose.onNodeWithText("node_load5").assertIsSelected()
+        editor.performKeyInput { pressKey(Key.Enter) }
+        editor.assertTextEquals("node_load5")
+
+        editor.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
+        compose.waitForIdle()
+        assertEquals("node_load5", past().single().expression)
+    }
+
+    @Test
+    fun `the arrow keys go one entry at a time and stop at the ends of the list`() {
+        show()
+        editor.performTextInput("node_l")
+        editor.performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithText("node_load1").assertIsSelected()
+
+        editor.performKeyInput { repeat(9) { pressKey(Key.DirectionDown) } }
+        compose.onNodeWithText("node_load5").assertIsSelected()
+        editor.performKeyInput { repeat(9) { pressKey(Key.DirectionUp) } }
+        compose.onNodeWithText("node_load1").assertIsSelected()
+    }
+
+    @Test
+    fun `enter starts a new line while no entry is chosen`() {
+        show()
+        editor.performTextInput("node_l")
+        editor.performKeyInput { pressKey(Key.Enter) }
+
+        editor.assertTextEquals("node_l\n")
+    }
+
+    @Test
+    fun `tab takes the first entry, and escape closes the list`() {
+        show()
+        editor.performTextInput("node_l")
+        editor.performKeyInput { pressKey(Key.Escape) }
+        compose.onAllNodesWithText("node_load1").assertCountEquals(0)
+
+        compose.onNodeWithContentDescription("Show suggestions").performClick()
+        editor.performKeyInput { pressKey(Key.Tab) }
+        editor.assertTextEquals("node_load1")
+    }
+
+    @Test
+    fun `the button of the list says what it does and if there is nothing`() {
+        show()
+        editor.performTextInput("up{")
+        editor.performTextInput("nothing")
+        compose.onNodeWithContentDescription("Show suggestions").performClick()
+        compose.onNodeWithText("No suggestions here").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide suggestions").performClick()
+
+        compose.onAllNodesWithText("No suggestions here").assertCountEquals(0)
+    }
+
+    @Test
+    fun `TalkBack reads the kind of an entry`() {
+        show()
+        editor.performTextInput("rat")
+
+        compose.onNodeWithContentDescription("PromQL query").assertIsDisplayed()
+        compose.onNodeWithText("rate").assertIsDisplayed()
+        compose.onNodeWithText("rate").assert(hasContentDescription("Function"))
+    }
+
+    @Test
+    fun `without the stack the functions stay below a line with the reason`() {
+        environment.catalog.error = StackError.Unreachable
+        show()
+        editor.performTextInput("rat")
+
+        compose.onNodeWithText("Server not reachable", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("rate").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an error of a later query stands above the last result`() {
+        environment.answer(ready(CONSOLE_TABLE))
+        show(ConsoleQuery("up"))
+        environment.answer(PanelState.Failed(StackError.QueryFailed("parse error: unexpected end of input")))
+        editor.performTextReplacement("sum(")
+        compose.onNodeWithText("Run").performClick()
+
+        compose.onNodeWithText("parse error", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("The result below is from: up").assertIsDisplayed()
+        compose.onNodeWithText("web-1:9100").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a login that ended opens the login`() {
+        environment.answer(PanelState.Failed(StackError.SignedOut))
+        show(ConsoleQuery("up"))
+        compose.onNodeWithText("Sign in").performClick()
+
+        assertEquals(listOf("login"), opened)
+    }
+
+    @Test
+    fun `an answer without series says so`() {
+        environment.answer(ready())
+        show(ConsoleQuery("missing"))
+
+        compose.onNodeWithText("No data").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the period is there for a graph, and a link can have another one`() {
+        show()
+        compose.onAllNodesWithText("24 h").assertCountEquals(0)
+        compose.onNodeWithText("Graph").performClick()
+        compose.onNodeWithText("1 h").assertIsOn()
+        compose.onNodeWithText("24 h").performClick().assertIsOn()
+    }
+
+    @Test
+    fun `the period of a link is visible if it has no button`() {
+        val window = ConsoleQuery().window.copy(from = "now-2d", to = "now-1d")
+        show(ConsoleQuery("up", ConsoleQuery.Mode.GRAPH, window))
+
+        compose.onNodeWithText("now-2d to now-1d", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a saved query with a known name asks before it replaces the old one`() {
+        runBlocking {
+            environment.save(QueryLog.Saved(name = "Down", expression = "up == 0", mode = ConsoleQuery.Mode.TABLE))
+        }
+        show(ConsoleQuery("up == bool 0"))
+        compose.onNodeWithContentDescription("Save the query").performClick()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        nameField().performTextInput("Down ")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("up == 0"), saved())
+
+        compose.onNodeWithText("Replace").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("up == bool 0"), saved())
+        compose.onNodeWithText("Saved as “Down”").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the top bar opens the queries, and only a link has a way back`() {
+        show()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.onNodeWithContentDescription("History and saved queries").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
+
+        assertEquals(listOf("log", "settings"), opened)
+    }
+
+    @Test
+    fun `a console from a link goes back`() {
+        show(ConsoleQuery("up"))
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        assertEquals(listOf("back"), opened)
+    }
+
+    @Test
+    @Config(qualifiers = "w860dp-h400dp-land")
+    fun `a phone in landscape has the result next to the editor`() {
+        environment.answer(ready(CONSOLE_TABLE))
+        show(ConsoleQuery("up"))
+
+        compose.onNodeWithText("web-1:9100").assertIsDisplayed()
+        compose.onNodeWithText("Run").assertIsDisplayed()
+    }
+
+    private fun nameField() = compose.onNode(hasSetTextAction() and hasText("Name"))
+
+    private fun past() = log().past
+
+    private fun saved() = log().saved.map { it.expression }
+
+    private fun log() = runBlocking { environment.logs.log(SAMPLE_PROFILE.id).first() }
+
+    private fun show(query: ConsoleQuery? = null) {
+        val viewModel = environment.open(query)
+        compose.setContent {
+            DragonEyeTheme(isMotionRemoved = true) {
+                ConsoleRoute(
+                    key = ConsoleKey(query),
+                    onBack = { opened += "back" },
+                    onOpenSettings = { opened += "settings" },
+                    onSignIn = { opened += "login" },
+                    onOpenLog = { opened += "log" },
+                    viewModel = viewModel,
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+}
