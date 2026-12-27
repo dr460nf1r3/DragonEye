@@ -5,8 +5,8 @@ mkdir "$TMPDIR" "$work/bin"
 unsigned_release=$(declare -f unsigned_release)
 
 # A Gradle that makes the files of a release. LEAK is a shell expression whose value the relay archive then contains.
-cat >"$work/bin/gradle" <<'SH2'
-#!/usr/bin/env bash
+echo "#!$BASH" >"$work/bin/gradle"
+cat >>"$work/bin/gradle" <<'SH2'
 eval "$unsigned_release"
 echo "$*" >>"$CALLS"
 unsigned_release .
