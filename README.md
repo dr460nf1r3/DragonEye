@@ -1,6 +1,6 @@
 # DragonEye
 
-DragonEye will be an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 there is no app yet. This repository contains the specification, the development environment and a local test stack.
+DragonEye will be an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 the app only shows its name. This repository contains the app, the specification, the development environment and a local test stack.
 
 ## Quick start
 
@@ -12,19 +12,32 @@ nix develop
 
 If you use direnv, run `direnv allow` once instead. The shell also installs the git hooks. The first start downloads the Android SDK with the emulator and a system image, which needs about 11 GiB of disk space on x86_64 Linux.
 
+Run `gradle` in the development shell. There is no Gradle wrapper.
+
+| Command                                                | Purpose                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| `gradle check`                                         | Run the tests and all checks of the Kotlin code.              |
+| `gradle :app:assembleFullDebug :app:assembleFossDebug` | Build the debug APKs of both flavors in `app/build/outputs/`. |
+
 The other commands do not need the development shell:
 
-| Command                | Purpose                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `nix fmt`              | Format all files.                                                              |
-| `nix flake check`      | Check formatting, file sizes, duplicated code and secrets, and build the book. |
-| `nix run .#stack`      | Start the test stack.                                                          |
-| `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.              |
+| Command                | Purpose                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `nix fmt`              | Format all files.                                                                                          |
+| `nix flake check`      | Check formatting, file sizes, duplicated code, secrets and the Renovate configuration, and build the book. |
+| `nix run .#stack`      | Start the test stack.                                                                                      |
+| `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.                                          |
 
 The test stack runs on Linux only. See [Development environment and test stack](docs/src/development.md) for the service URLs and the test users.
+
+Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes updates for the versions in the catalog. The GitHub workflows start only manually until the repository is public.
 
 ## Documentation
 
 - [Specification](docs/spec.md)
 - [User documentation](docs/src/SUMMARY.md), an mdBook project
 - [Notes for agents](AGENTS.md)
+
+## License
+
+DragonEye is licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE) for the text.

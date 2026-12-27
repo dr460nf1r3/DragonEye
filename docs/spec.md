@@ -134,6 +134,8 @@ The app supports more than one profile. A feature is hidden when its data source
 | `feature:query`      | Query console, targets, rules                          |
 | `feature:settings`   | Profiles, login, notification settings                 |
 | `push`               | Push interface, FCM source set, UnifiedPush source set |
+| `lint-rules`         | The custom detekt rules of section 8.3                 |
+| `architecture-tests` | The Konsist tests of section 8.4                       |
 | `relay`              | Relay service (not an Android module)                  |
 
 ### 4.4 Technology
@@ -174,7 +176,7 @@ Versions as of 2026-12-26, from the Maven metadata of each project. Milestone 0 
 
 Known conflicts:
 
-- Hilt 2.61 fails with Kotlin 2.5.0: "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0". The workaround is a constraint on `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0` for the `ksp` configuration. It is not tested in a Hilt build.
+- Hilt 2.61 fails with Kotlin 2.5.0: "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0". The workaround is a constraint on `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0` for the `ksp` configuration. A build and a Robolectric test that starts the injected activity prove it.
 - Kotlin 2.5.0 lists Gradle 9.8.1 and AGP 9.4.1 as the newest fully supported versions. The development shell has Gradle 9.9.4. Deprecation warnings are possible, and section 8 makes warnings errors.
 - Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler. New Kotlin 2.5 syntax possibly does not parse.
 - Kover with AGP 9.5 and Robolectric with API 37.2 are not confirmed.
@@ -389,7 +391,7 @@ cliff.toml
 
 - JDK, Gradle, Android SDK, platform tools, emulator and one system image.
 - `ANDROID_HOME`, `ANDROID_SDK_ROOT` and the `aapt2` override for Gradle.
-- ktlint, detekt, nixfmt, statix, deadnix, git-cliff.
+- ktlint, nixfmt, statix, deadnix, git-cliff.
 - kotlin-language-server, for the KotlinSense plugin. Generated code (Hilt, serialization) shows false errors until Gradle has built the project one time.
 - The git hooks, installed by the shell hook.
 
@@ -434,7 +436,6 @@ As in drakeflake, through git-hooks.nix with prek:
 - `convco`: conventional commit messages.
 - `trufflehog`: secret scan.
 - `treefmt`: nixfmt, deadnix, statix, ktlint, prettier, shellcheck, shfmt, actionlint.
-- `detekt`: static analysis for Kotlin, with the rules of section 8.
 - `file-size`: source files stay at or under 400 lines.
 - `jscpd`: duplicated code. The hook scans the complete tree and fails on each clone.
 
@@ -488,7 +489,7 @@ The automerge of Renovate depends on this pipeline. Before the pipeline exists, 
 
 - A rule that is only written in `AGENTS.md` does not hold. When the same mistake occurs two times, a check makes it impossible: first by design, then by types, then by a lint rule or an architecture test.
 - The message of each check names the correction.
-- One command runs all checks: `./gradlew check`. The git hooks and CI run the same command.
+- One command runs all checks of the Kotlin code: `gradle check` in the development shell. There is no Gradle wrapper. CI runs the same command. The git hooks run only the fast checks of section 7.4.
 - There is no baseline file. The project starts empty, so each check starts with zero findings.
 - `AGENTS.md` stays under 150 lines. It is a map, not a manual.
 
@@ -553,7 +554,7 @@ Limits:
 - `core:model` depends on no Android class.
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
 - Only `core:auth` reads or writes tokens.
-- Only `data` modules use the HTTP client.
+- Only `data` modules and `core:auth` use the HTTP client.
 - Each ViewModel and each parser has a test file.
 - Each screen composable has a preview and a screenshot test.
 
@@ -561,7 +562,8 @@ Limits:
 
 - detekt 2 is an alpha version. Its rule names and configuration keys can change. The version is pinned and an update is a separate commit.
 - No source gives measurements that these settings decrease bad code. The method is an agreed practice, not a proven one.
-- The settings are not tested with Compose. More exceptions are possible.
+- `TokenInLog` and the Konsist rule for token access are added with `core:auth`, because they need the token type and the project logger.
+- The custom rules match names, not resolved types. A rule can thus miss an aliased import.
 
 ## 9. Test strategy
 

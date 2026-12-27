@@ -1,0 +1,79 @@
+# The build turns on every rule of detekt, compose-rules and lint-rules. This file has only the
+# limits of the project and the exceptions, each with its reason.
+config:
+  validation: true
+  warningsAsErrors: true
+
+comments:
+  AbsentOrWrongFileLicense:
+    active: false # LICENSE covers all files, so no file needs a header.
+  UndocumentedPublicClass:
+    active: false # A comment says why, and only when the code cannot show it.
+  UndocumentedPublicFunction:
+    active: false # See UndocumentedPublicClass.
+  UndocumentedPublicProperty:
+    active: false # See UndocumentedPublicClass.
+
+complexity:
+  CyclomaticComplexMethod:
+    allowedComplexity: 12
+  LargeClass:
+    allowedLines: 400
+  LongMethod:
+    allowedLines: 60
+  LongParameterList:
+    allowedFunctionParameters: 6
+    ignoreAnnotated: ["Composable"] # Hoisted state needs parameters.
+
+dragoneye:
+  CommentInFunctionBody:
+    excludes: ["**/*.kts"] # All code of a build script is in function bodies.
+  HardcodedColor:
+    excludes: ["**/core/ui/**"] # The theme module defines the colours.
+  HardcodedTextStyle:
+    excludes: ["**/core/ui/**"] # The theme module defines the type scale.
+  NotNullAssertion:
+    excludes: ["**/test/**"] # A failed assertion is a failed test.
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"] # Compose names a function that emits UI like a type.
+  FunctionNameMaxLength:
+    excludes: ["**/test/**"] # The name of a test is a sentence.
+
+potential-bugs:
+  LateinitUsage:
+    ignoreAnnotated: ["Inject"] # Hilt sets the fields of an activity after its constructor.
+
+style:
+  ForbiddenComment:
+    comments:
+      - reason: "Do the work now, or open an issue."
+        value: "TODO"
+      - reason: "Correct the problem."
+        value: "FIXME"
+      - reason: "Write the correct solution."
+        value: "HACK"
+      - reason: "Write the correct solution."
+        value: "(?i)workaround"
+  ForbiddenImport:
+    forbiddenImports:
+      - reason: "Start the coroutine in viewModelScope or in an injected scope."
+        value: "kotlinx.coroutines.GlobalScope"
+  ForbiddenMethodCall:
+    excludes: ["**/test/**"] # A test can block its thread.
+    methods:
+      - reason: "Use delay in a coroutine."
+        value: "java.lang.Thread.sleep"
+      - reason: "Use delay in a coroutine."
+        value: "android.os.Handler.postDelayed"
+      - reason: "Make the function suspend."
+        value: "kotlinx.coroutines.runBlocking"
+  MagicNumber:
+    ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
+  UnusedPrivateFunction:
+    ignoreAnnotated: ["PreviewLightDark"] # The IDE calls a preview.
+
+standard-library:
+  MultilineRawStringIndentation:
+    active: false # ktlint formats raw strings and wants another indentation.

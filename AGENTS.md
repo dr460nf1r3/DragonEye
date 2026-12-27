@@ -5,12 +5,24 @@ operates a self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 there is no Gradle project and no Kotlin code. The
-repository contains the specification, the development environment and the test
-stack.
+As of December 2026 the app is empty: one activity that shows the name of the
+app. The repository also contains the specification, the development environment
+and the test stack.
 
 ## Layout
 
+- `app/`: the Android app with the flavors `full` and `foss`.
+- `core/model/`: shared types, a JVM module without Android. `core/ui/`: the theme.
+- `lint-rules/`: the custom detekt rules of section 8.3 of the specification.
+- `architecture-tests/`: the Konsist tests of section 8.4. They read the source
+  of all modules.
+- `build-logic/`: the convention plugins `dragoneye.*`. All shared build
+  configuration is here, and a module only has its dependencies and namespace.
+- `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
+  a build script, because Renovate only updates the catalog.
+- `config/detekt/detekt.yml`, `.editorconfig`: the limits and the exceptions of
+  detekt and ktlint. Android Lint has no exception.
+- `renovate.json`: the configuration of Renovate.
 - `flake.nix`: inputs, development shell, packages, apps and checks. The parts
   are in `nix/`. The `chaotic` input provides jscpd and does not follow our
   nixpkgs, because its binary cache only has builds with its own nixpkgs.
@@ -19,7 +31,7 @@ stack.
   - `formatter.nix`: treefmt. An exclude needs a comment with its reason.
   - `git-hooks.nix`: the commit hooks, run by prek.
   - `checks.nix`: the flake checks `formatting`, `file-size`, `duplication`,
-    `secrets` and `docs`.
+    `secrets`, `renovate` and `docs`.
   - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans that the
     hooks and the checks run.
   - `stack.nix`: the processes of the test stack, on Linux only.
@@ -30,16 +42,19 @@ stack.
 - `.jscpd.json`: the limits and excludes of the duplication scan.
 - `docs/`: `spec.md` and an mdBook project with the user documentation in
   `docs/src/`. The specification is not part of the book.
-- `.github/workflows/`: `ci.yml` runs the flake checks and the smoke test of the
-  test stack. `docs.yml` builds the book.
+- `.github/workflows/`: `ci.yml` runs the flake checks, the smoke test of the
+  test stack and `gradle check`, and builds both debug APKs. `docs.yml` builds the
+  book. Both workflows start only manually until the repository is public.
 
 ### Planned modules
 
 None of these modules exist yet. See section 4.3 of the specification for their
-content.
+content. To add one, list it in `settings.gradle.kts` and apply one of the plugins
+`dragoneye.android.library`, `dragoneye.android.library.compose` or
+`dragoneye.jvm.library` in its `build.gradle.kts`. The package of a module follows
+its path, for example `org.dr460nf1r3.dragoneye.feature.alerts`.
 
-- `app`
-- `core:auth`, `core:model`, `core:ui`
+- `core:auth`, `core:chart`
 - `data:grafana`, `data:prometheus`, `data:alertmanager`
 - `feature:dashboards`, `feature:alerts`, `feature:query`, `feature:settings`
 - `push`, `relay`
@@ -54,20 +69,26 @@ content.
 ```sh
 nix develop             # JDK, Gradle, Android SDK, linters, installs the git hooks
 nix fmt                 # treefmt: nix, kotlin, shell, actions, prettier
-nix flake check         # formatting, file sizes, duplicated code, secrets, book
+nix flake check         # formatting, file sizes, duplicated code, secrets, Renovate, book
+gradle check            # compiler, detekt, ktlint, Android Lint, tests, coverage, dependencies
+gradle :app:assembleFullDebug :app:assembleFossDebug
+gradle recordRoborazziFullDebug     # accept changed screenshots
 nix run .#stack         # start the test stack
 nix run .#stack-test    # start the test stack, run the smoke test, stop it
 ```
 
-- To run a single check, use `nix build .#checks.x86_64-linux.<name>`.
+- Run `gradle` in the development shell. There is no Gradle wrapper, because a
+  wrapper downloads its own Gradle instead of the one that nix pins.
+- To run a single flake check, use `nix build .#checks.x86_64-linux.<name>`.
 - New files must be `git add`ed before nix sees them.
 - The commit hooks are `convco`, `trufflehog`, `treefmt`, `jscpd` and
   `file-size`. `nix develop` and direnv install them. Do not bypass them with `--no-verify`.
 - trufflehog also refuses fake credentials. Exempt one with a `trufflehog:ignore`
   comment on the same line.
 - The emulator needs KVM. Cloud containers and CI runners may not have it.
-- `release` in the development shell runs `scripts/release.sh`. It fails until
-  `app/build.gradle.kts` exists, since that file will hold the version.
+- `release` in the development shell runs `scripts/release.sh`, which writes the
+  `versionName` line in `app/build.gradle.kts`. The `versionCode` is calculated
+  from it.
 
 ## Skills
 
@@ -119,5 +140,5 @@ See [section 9.4](docs/spec.md#94-skills) of the specification.
 - Commit messages are conventional commits. A hook refuses other messages.
 - This file stays under 150 lines. It is a map, not a manual.
 
-Section 8 of the specification also has rules for Kotlin code. They apply from
-the first Kotlin file.
+Section 8 of the specification also has rules for Kotlin code. `gradle check`
+enforces them.

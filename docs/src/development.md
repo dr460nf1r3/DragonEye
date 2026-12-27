@@ -14,7 +14,7 @@ nix develop
 If you use direnv, run `direnv allow` once. The shell is then loaded whenever you
 enter the directory.
 
-The shell provides JDK 21, Gradle, the Android SDK, ktlint,
+The shell provides JDK 21, Gradle 9, the Android SDK, ktlint,
 kotlin-language-server, jscpd and mdBook. It sets `JAVA_HOME`, `ANDROID_HOME` and
 `ANDROID_SDK_ROOT`. On x86_64 Linux the Android SDK needs about 11 GiB of disk
 space, because it includes the emulator and a system image. The emulator is not
@@ -46,8 +46,8 @@ To format all files, run:
 nix fmt
 ```
 
-To check the formatting, the file sizes, duplicated code and secrets, and to build
-this documentation, run:
+To check the formatting, the file sizes, duplicated code, secrets and the Renovate
+configuration, and to build this documentation, run:
 
 ```sh
 nix flake check
@@ -55,6 +55,71 @@ nix flake check
 
 Nix only sees files that git knows. If a check cannot find a new file, add the
 file with `git add` first.
+
+`nix flake check` does not run Gradle. The GitHub workflows run both, but they
+start only manually until the repository is public.
+
+## Gradle
+
+Run `gradle` in the development shell. There is no Gradle wrapper, because a
+wrapper downloads its own Gradle instead of the one that Nix provides.
+
+To run the tests and all checks of the Kotlin code, run:
+
+```sh
+gradle check
+```
+
+| Check               | Fails if                                                                      |
+| ------------------- | ----------------------------------------------------------------------------- |
+| Kotlin compiler     | There is a warning.                                                           |
+| detekt              | detekt, compose-rules or a rule of the `lint-rules` module has a finding.     |
+| ktlint              | A file is not formatted. `nix fmt` formats it.                                |
+| Android Lint        | There is a warning.                                                           |
+| Unit tests          | A test fails, or a screen looks different from its reference image.           |
+| Architecture tests  | A module uses a module or library that it must not use, or a test is missing. |
+| Kover               | The tests of a module cover less than 70 % of its lines.                      |
+| Dependency analysis | A dependency is unused, or it is used but not declared.                       |
+
+The first run downloads the dependencies from Google and Maven Central. Maven
+Central limits the downloads from one address and then answers as if the file did
+not exist. If Gradle reports `Could not find` for a library that exists, wait and
+run the command again.
+
+To build the debug APKs of both flavors, run:
+
+```sh
+gradle :app:assembleFullDebug :app:assembleFossDebug
+```
+
+The APKs are in `app/build/outputs/apk/full/debug/` and
+`app/build/outputs/apk/foss/debug/`.
+
+Gradle does not download Android SDK packages. If the build needs a package that
+is not in `nix/android-sdk.nix`, it fails.
+
+### Screenshots
+
+The reference images are in `app/src/test/screenshots/`. If a screen looks
+different from its image, the test fails and writes a comparison image to
+`app/build/outputs/roborazzi/`. If the change is correct, record the images again
+and commit them:
+
+```sh
+gradle recordRoborazziFullDebug
+```
+
+### Dependency updates
+
+All versions of the libraries and Gradle plugins are in
+`gradle/libs.versions.toml`. Renovate reads this file and `renovate.json`, and
+proposes the updates.
+
+### Version
+
+The version is the `versionName` line in `app/build.gradle.kts`. The `versionCode`
+is calculated from it: major × 10000 + minor × 100 + patch. The minor and patch
+numbers must be below 100, otherwise the build fails.
 
 ## Test stack
 

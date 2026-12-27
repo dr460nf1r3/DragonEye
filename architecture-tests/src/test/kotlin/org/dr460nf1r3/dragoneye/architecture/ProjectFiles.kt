@@ -1,0 +1,34 @@
+package org.dr460nf1r3.dragoneye.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.provider.KoNameProvider
+import org.junit.Assert.assertEquals
+
+private const val BASE_PACKAGE = "org.dr460nf1r3.dragoneye"
+
+private val BUILD_TOOLS = setOf(":build-logic", ":lint-rules")
+
+/** The source of the app. The rules of the specification are not about the build tools. */
+internal val productionFiles: List<KoFileDeclaration> =
+    Konsist.scopeFromProduction().files.filterNot { it.gradlePath in BUILD_TOOLS }
+
+/** The module path in the form of Gradle, for example `:core:ui`. */
+internal val KoFileDeclaration.gradlePath: String
+    get() = projectPath.substringBefore("/src/").split("/").joinToString(":")
+
+/** The start of each package name in the module. */
+internal val KoFileDeclaration.modulePackage: String
+    get() = (BASE_PACKAGE + gradlePath.removePrefix(":app")).split(":").joinToString(".")
+
+internal fun KoFileDeclaration.importsAnyOf(vararg prefixes: String): Boolean =
+    imports.any { import -> prefixes.any(import.name::startsWith) }
+
+internal fun filesIn(modules: String): List<KoFileDeclaration> =
+    productionFiles.filter { it.gradlePath.startsWith(modules) }
+
+/** Fails with the names of the declarations that need the [correction]. */
+internal fun <T : KoNameProvider> List<T>.assertNone(
+    correction: String,
+    isForbidden: (T) -> Boolean,
+) = assertEquals(correction, emptyList<String>(), filter(isForbidden).map { it.name })
