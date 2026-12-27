@@ -107,6 +107,25 @@ class PromqlCompletionTest {
             assertEdit("up{^}", entry = "k8s.pod", expected = """up{"k8s.pod"=^}""")
         }
 
+    /** The editor of Grafana keeps the list from before the first letter, so its rules have no such place. */
+    @Test
+    fun `offers the labels for a name that is half written`() =
+        runTest {
+            assertEdit("up{jo^}", entry = "job", expected = "up{job=^}")
+            assertEquals("""labelNames({__name__="up"})""", catalog.requests.single())
+            assertEdit("up{j^b}", entry = "job", expected = "up{job=^}")
+            assertEdit("""up{a="1", jo^}""", entry = "job", expected = """up{a="1", job=^}""")
+            assertEdit("""up{jo^, a="1"}""", entry = "job", expected = """up{job=^, a="1"}""")
+            assertEdit("sum(rate(up{jo^}[5m]))", entry = "job", expected = "sum(rate(up{job=^}[5m]))")
+            assertEdit("{jo^}", entry = "job", expected = "{job=^}")
+        }
+
+    @Test
+    fun `offers no label name after a value without a comma`() =
+        runTest {
+            assertEquals(emptyList<String>(), complete("""up{job="a" k^}""").entries.map { it.label })
+        }
+
     @Test
     fun `a label name between quotes does not get a second pair`() =
         runTest {

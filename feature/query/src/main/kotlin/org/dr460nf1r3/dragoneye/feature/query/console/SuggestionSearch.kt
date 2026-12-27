@@ -46,7 +46,7 @@ internal class SuggestionSearch
                             history = past.map { it.expression }.distinct(),
                             isManual = isManual,
                         )
-                    current.value = completion.suggest(profile, request)
+                    current.value = Suggestions(completion.complete(profile, request), isManual)
                 }
         }
 

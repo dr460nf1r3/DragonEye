@@ -57,7 +57,24 @@ internal object SituationFinder {
         val node = nodeAt(query, cursor)
         val path = generateSequence(node) { it.parent }.map { it.name }.toList()
         val place = places.firstOrNull { (names, _) -> path.take(names.size) == names }
-        return place?.let { (_, create) -> create(Cursor(node, query, cursor)) }
+        val position = Cursor(node, query, cursor)
+        return startedLabelName(position) ?: place?.let { (_, create) -> create(position) }
+    }
+
+    // A name without an operator. Grafana has no such place, because its editor asks before the first letter.
+    private fun startedLabelName(cursor: Cursor): Situation? {
+        val (node, query, position) = cursor
+        val braces = generateSequence(node) { it.parent }.firstOrNull { it.name == NodeName.BRACES }
+        val isStarted =
+            braces?.children.orEmpty().any { matcher ->
+                val name = matcher.first(NodeName.LABEL)
+                name != null && position in name.start..name.end && matcher.child("MatchOp") == null
+            }
+        return if (braces != null && isStarted) {
+            Situation.LabelNames(metricOf(braces, query), labelsIn(braces, query))
+        } else {
+            null
+        }
     }
 
     // A new label needs a comma after the one before it.

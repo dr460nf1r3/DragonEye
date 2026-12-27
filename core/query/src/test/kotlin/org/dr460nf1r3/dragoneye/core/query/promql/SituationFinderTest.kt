@@ -71,6 +71,19 @@ class SituationFinderTest {
         assertSituation("""{one="val1",^}""", Situation.LabelNames(metric = null, labels("one=val1")))
     }
 
+    /** Not in the original, whose editor asks before the first letter. */
+    @Test
+    fun `finds the place for a label name that is half written`() {
+        listOf("up{jo^}", "up{^jo}", "up{ jo^ }", "up{jo^").forEach {
+            assertSituation(it, Situation.LabelNames("up", emptyList()))
+        }
+        assertSituation("{jo^}", Situation.LabelNames(metric = null, emptyList()))
+        assertSituation("""up{one="val1", jo^}""", Situation.LabelNames("up", labels("one=val1")))
+        assertSituation("""up{jo^, one="val1"}""", Situation.LabelNames("up", labels("one=val1")))
+        assertSituation("""up{one="val1" jo^}""", expected = null)
+        assertSituation("""up{jo^="val1"}""", expected = null)
+    }
+
     @Test
     fun `reads the values of the other labels`() {
         assertSituation("""{one='val\'1',^}""", Situation.LabelNames(metric = null, labels("one=val'1")))
