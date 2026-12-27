@@ -43,9 +43,10 @@ public data class Spacing internal constructor(
     /** From the start and the end of a chip to its text. */
     public val chipPadding: Dp = 12.dp,
 ) {
-    internal companion object {
-        val Compact = Spacing(screenMargin = 16.dp)
-        val Wide = Spacing(screenMargin = 24.dp)
+    public companion object {
+        /** Also for a drawing that has no window, for example a widget. */
+        public val Compact: Spacing = Spacing(screenMargin = 16.dp)
+        internal val Wide = Spacing(screenMargin = 24.dp)
     }
 }
 

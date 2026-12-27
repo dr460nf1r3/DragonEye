@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surface_alerts">Firing alerts</string>
+    <string name="surface_alerts_description">Shows how many alerts of a profile fire, by severity.</string>
+    <string name="surface_stat">Stat panel</string>
+    <string name="surface_stat_description">Shows the values of one stat panel of a dashboard.</string>
+
+    <string name="surface_firing">firing</string>
+    <plurals name="surface_firing_count">
+        <item quantity="one">%1$d firing</item>
+        <item quantity="other">%1$d firing</item>
+    </plurals>
+    <plurals name="surface_critical">
+        <item quantity="one">%1$d critical</item>
+        <item quantity="other">%1$d critical</item>
+    </plurals>
+    <plurals name="surface_warning">
+        <item quantity="one">%1$d warning</item>
+        <item quantity="other">%1$d warning</item>
+    </plurals>
+    <plurals name="surface_info">
+        <item quantity="one">%1$d info</item>
+        <item quantity="other">%1$d info</item>
+    </plurals>
+    <plurals name="surface_other">
+        <item quantity="one">%1$d other</item>
+        <item quantity="other">%1$d other</item>
+    </plurals>
+    <plurals name="surface_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <string name="surface_no_data">No data</string>
+    <string name="surface_read_at">At %1$s</string>
+    <!-- Android cuts the end of a long text, so the warning is at the start. The first value is a time or a date. The
+         second one is the reason or the count, for example "Old, 14:05: Signed out". -->
+    <string name="surface_stale">Old, %1$s: %2$s</string>
+    <string name="surface_stale_short">Old, %1$s</string>
+
+    <string name="surface_not_chosen">Tap to set up</string>
+    <string name="surface_no_profile">No profile</string>
+    <string name="surface_no_alertmanager">No Alertmanager in the profile</string>
+    <string name="surface_locked">Hidden by the app lock</string>
+    <string name="surface_waiting">No value yet</string>
+    <string name="surface_signed_out">Signed out</string>
+    <string name="surface_unreachable">Server not reachable</string>
+    <string name="surface_gone">Not found</string>
+    <string name="surface_failed">Server error</string>
+    <string name="surface_not_refreshed">Not refreshed</string>
+
+    <string name="surface_shortcut_alerts">Alerts</string>
+    <string name="surface_shortcut_silence">New silence</string>
+    <string name="surface_shortcut_dashboard">Dashboard</string>
+    <string name="surface_shortcut_gone">The profile of this dashboard is deleted</string>
+
+    <string name="surface_choose_profile">Choose a profile</string>
+    <string name="surface_choose_dashboard">Choose a dashboard</string>
+    <string name="surface_choose_panel">Choose a stat panel</string>
+    <string name="surface_untitled">Panel without a title</string>
+    <string name="surface_starred">Starred</string>
+    <string name="surface_empty_profile">No profile fits</string>
+    <string name="surface_empty_profile_hint">Add a profile in the app. The widget for alerts needs one with an Alertmanager.</string>
+    <string name="surface_empty_dashboard">No dashboard</string>
+    <string name="surface_empty_dashboard_hint">Grafana shows no dashboard to this account.</string>
+    <string name="surface_empty_panel">No stat panel</string>
+    <string name="surface_empty_panel_hint">This dashboard has no panel of the type Stat. Go back and choose another one.</string>
+    <string name="surface_lock_notice">The app lock is on</string>
+    <string name="surface_lock_notice_hint">The widget shows no value until you turn the app lock off. It still opens the dashboard.</string>
+
+    <string name="surface_sample_profile" translatable="false">Home</string>
+    <string name="surface_sample_panel">CPU load</string>
+</resources>

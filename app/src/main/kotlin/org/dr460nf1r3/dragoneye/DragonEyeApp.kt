@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.lock.AppLockGate
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.shell.AppShell
@@ -24,6 +25,7 @@ internal fun DragonEyeApp(
     isMotionRemoved: Boolean,
     login: LoginViewModel,
     appLock: AppLockViewModel,
+    links: LinkViewModel,
     modifier: Modifier = Modifier,
     shell: ShellViewModel = hiltViewModel(),
 ) {
@@ -41,6 +43,7 @@ internal fun DragonEyeApp(
                     isMotionRemoved = isMotionRemoved,
                     screens = screensOf(login, shell),
                     modifier = modifier,
+                    links = links.screens,
                 ) { screens ->
                     AppLockGate(state = lock, onUnlock = appLock::unlock, content = screens)
                 }

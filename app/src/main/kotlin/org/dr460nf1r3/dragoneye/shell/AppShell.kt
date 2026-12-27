@@ -8,6 +8,7 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.Modifier
@@ -22,6 +23,8 @@ import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 import org.dr460nf1r3.dragoneye.navigation.DetailNextToList
 import org.dr460nf1r3.dragoneye.navigation.screenTransitions
@@ -33,7 +36,7 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  * The back stack and the frame around the screens.
  *
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
- * the back stack, the view models and the text that the user typed.
+ * the back stack, the view models and the text that the user typed. The [links] also change the stack of a locked app.
  */
 @Composable
 internal fun AppShell(
@@ -42,10 +45,12 @@ internal fun AppShell(
     screens: Screens,
     modifier: Modifier = Modifier,
     destinations: Destinations = Destinations.DEFAULT,
+    links: Flow<List<NavKey>> = emptyFlow(),
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
     val navigator = remember(backStack) { BackStackNavigator(backStack) }
+    LaunchedEffect(navigator, links) { links.collect(navigator::show) }
     val window = currentWindowAdaptiveInfoV2()
     SharedTransitionLayout(modifier) {
         val entries =

@@ -22,4 +22,10 @@ internal class BackStackNavigator(
         rest.clear()
         open(key)
     }
+
+    /** Closes what is open and shows the last of the [screens]. Back then leads through the others. */
+    fun show(screens: List<NavKey>) {
+        switchTo(screens.first())
+        screens.drop(1).forEach(::open)
+    }
 }
