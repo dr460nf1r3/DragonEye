@@ -29,7 +29,7 @@ internal fun <T> ConnectedChoice(
     modifier: Modifier = Modifier,
 ) {
     val gap = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    FlowRow(horizontalArrangement = gap, modifier = modifier.selectableGroup()) {
+    FlowRow(horizontalArrangement = gap, verticalArrangement = gap, modifier = modifier.selectableGroup()) {
         options.forEach { option ->
             val shapes =
                 when (option) {

@@ -31,6 +31,7 @@ internal fun QueryControls(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         FlowRow(
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
