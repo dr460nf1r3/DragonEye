@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
@@ -31,6 +32,7 @@ internal const val CONSOLE_WIDTH = 700
 /** The view model on top of the fakes. The panel engine answers when the test calls [answer]. */
 internal class ConsoleEnvironment {
     private val clock = Clock.fixed(CONSOLE_NOW, ZoneOffset.UTC)
+    private val periods = ConsolePeriods(clock, FakeDeviceZone(ZoneOffset.UTC))
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
     val viewer = FakeDashboardViewer()
     val logs = FakeQueryLogStore()
@@ -50,8 +52,8 @@ internal class ConsoleEnvironment {
         saved = saved,
         profiles = profiles,
         kept = KeptQueries(logs, clock),
-        runs = QueryRuns(Console(viewer)),
-        search = SuggestionSearch(PromqlCompletion(names), logs, clock),
+        runs = QueryRuns(Console(viewer), periods),
+        search = SuggestionSearch(PromqlCompletion(names), logs, periods),
     )
 
     fun answer(state: PanelState) {

@@ -22,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
+import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -144,9 +146,10 @@ private fun NoProfile(
 @PreviewLightDark
 @Composable
 private fun ConsoleScreenPreview() {
+    val period = TimeRange(start = Instant.EPOCH, end = Instant.EPOCH.plusSeconds(3600))
     DragonEyeTheme(isMotionRemoved = false) {
         ConsoleScreen(
-            state = ConsoleState.Open(ConsoleQuery("up")),
+            state = ConsoleState.Open(ConsoleQuery("up"), period),
             text = rememberTextFieldState("up"),
             zone = ZoneOffset.UTC,
             actions = ConsoleActions(),

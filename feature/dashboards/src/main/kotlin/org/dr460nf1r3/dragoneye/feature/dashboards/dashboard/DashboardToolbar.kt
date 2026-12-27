@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -29,12 +28,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.time.TimeButton
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.time.REFRESH_INTERVALS
-import org.dr460nf1r3.dragoneye.feature.dashboards.time.text
 import kotlin.time.Duration
 
 /** The time and the refresh stay visible, because an operator changes them the most. */
@@ -46,24 +44,12 @@ internal fun DashboardToolbar(
     modifier: Modifier = Modifier,
 ) {
     HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
-        val time = state.window.text(state.zone)
-        val description = stringResource(R.string.dashboards_time, time)
-        TextButton(
+        TimeButton(
+            window = state.window,
+            zone = state.zone,
             onClick = onOpenTime,
-            modifier =
-                Modifier.weight(1f, fill = false).align(Alignment.CenterVertically).semantics {
-                    contentDescription = description
-                },
-        ) {
-            Icon(painterResource(R.drawable.dashboards_time), contentDescription = null)
-            Spacer(Modifier.width(MaterialTheme.spacing.iconGap))
-            Text(
-                text = time,
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+            modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterVertically),
+        )
         Spacer(Modifier.width(MaterialTheme.spacing.itemGap))
         RefreshButton(
             interval = state.refresh,

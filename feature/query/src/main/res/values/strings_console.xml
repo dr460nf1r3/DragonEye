@@ -9,12 +9,6 @@
     <string name="console_editor_sample">rate(http_requests_total[5m])</string>
     <string name="console_run">Run</string>
     <string name="console_stop">Stop</string>
-    <string name="console_quarter_hour">15 min</string>
-    <string name="console_hour">1 h</string>
-    <string name="console_six_hours">6 h</string>
-    <string name="console_day">24 h</string>
-    <string name="console_week">7 d</string>
-    <string name="console_linked_period">Period of the link: %1$s to %2$s</string>
     <string name="console_empty">No result yet</string>
     <string name="console_empty_hint">Write a query and run it. A table has the values of this moment, and a graph has those of a period.</string>
     <string name="console_no_result">No data</string>

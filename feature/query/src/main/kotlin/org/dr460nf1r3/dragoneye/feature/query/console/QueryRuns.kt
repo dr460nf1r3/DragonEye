@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import javax.inject.Inject
@@ -22,6 +23,7 @@ internal class QueryRuns
     @Inject
     constructor(
         private val console: Console,
+        private val periods: ConsolePeriods,
     ) {
         private val current = MutableStateFlow(ConsoleResult())
         private val width = MutableStateFlow(0)
@@ -32,6 +34,9 @@ internal class QueryRuns
         fun measure(width: Int) {
             this.width.value = width
         }
+
+        /** The period that the [query] has if it runs now. */
+        fun periodOf(query: ConsoleQuery): TimeRange = periods.rangeOf(query.window)
 
         fun start(
             scope: CoroutineScope,

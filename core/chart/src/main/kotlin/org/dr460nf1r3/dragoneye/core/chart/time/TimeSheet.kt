@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.dashboards.time
+package org.dr460nf1r3.dragoneye.core.chart.time
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -18,23 +18,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChoiceSheet
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** The [period] is the start for an absolute time. */
 @Composable
-internal fun TimeSheet(
+public fun TimeSheet(
     window: TimeWindow,
     period: TimeRange,
     zone: ZoneId,
@@ -58,7 +58,7 @@ internal fun TimeChoice(
     SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
             Text(
-                text = stringResource(R.string.dashboards_time_title),
+                text = stringResource(R.string.chart_time_title),
                 style = MaterialTheme.typography.headlineSmallEmphasized,
                 modifier = Modifier.semantics { heading() },
             )
@@ -68,7 +68,7 @@ internal fun TimeChoice(
                 onChoose = { isAbsolute = it },
                 modifier = Modifier.fillMaxWidth(),
                 isFilled = true,
-            ) { stringResource(if (it) R.string.dashboards_absolute else R.string.dashboards_quick) }
+            ) { stringResource(if (it) R.string.chart_absolute else R.string.chart_quick) }
         }
         if (isAbsolute) {
             AbsoluteTime(period, zone, onChoose)
@@ -87,9 +87,9 @@ private enum class QuickGroup(
     @get:StringRes val title: Int,
     val windows: List<TimeWindow>,
 ) {
-    UNTIL_NOW(R.string.dashboards_until_now, LAST_WINDOWS),
-    CALENDAR(R.string.dashboards_calendar, CalendarWindow.entries.filterNot { it.isFiscal }.map { it.window }),
-    FISCAL(R.string.dashboards_fiscal, CalendarWindow.entries.filter { it.isFiscal }.map { it.window }),
+    UNTIL_NOW(R.string.chart_until_now, LAST_WINDOWS),
+    CALENDAR(R.string.chart_calendar, CalendarWindow.entries.filterNot { it.isFiscal }.map { it.window }),
+    FISCAL(R.string.chart_fiscal, CalendarWindow.entries.filter { it.isFiscal }.map { it.window }),
 }
 
 @Composable

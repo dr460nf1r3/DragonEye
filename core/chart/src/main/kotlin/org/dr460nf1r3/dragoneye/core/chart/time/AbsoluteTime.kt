@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.dashboards.time
+package org.dr460nf1r3.dragoneye.core.chart.time
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
@@ -26,11 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -51,16 +51,16 @@ internal fun AbsoluteTime(
     var end by rememberSaveable { mutableLongStateOf(period.end.toEpochMilli()) }
     val window = CustomPeriod(start = start.atZone(zone), end = end.atZone(zone)).toWindow()
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
-        Moment(R.string.dashboards_from, start.atZone(zone), onChange = { start = it.toInstant().toEpochMilli() })
-        Moment(R.string.dashboards_to, end.atZone(zone), onChange = { end = it.toInstant().toEpochMilli() })
+        Moment(R.string.chart_from, start.atZone(zone), onChange = { start = it.toInstant().toEpochMilli() })
+        Moment(R.string.chart_to, end.atZone(zone), onChange = { end = it.toInstant().toEpochMilli() })
         Text(
-            text = stringResource(R.string.dashboards_zone, zone.id),
+            text = stringResource(R.string.chart_zone, zone.id),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (window == null) {
             Text(
-                text = stringResource(R.string.dashboards_wrong_order),
+                text = stringResource(R.string.chart_wrong_order),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -70,7 +70,7 @@ internal fun AbsoluteTime(
             enabled = window != null,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.dashboards_apply))
+            Text(stringResource(R.string.chart_apply))
         }
     }
 }
@@ -158,10 +158,10 @@ private fun TimeDialog(
 
 @Composable
 private fun ConfirmButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(R.string.dashboards_ok)) }
+    TextButton(onClick = onClick) { Text(stringResource(R.string.chart_ok)) }
 }
 
 @Composable
 private fun CancelButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(R.string.dashboards_cancel)) }
+    TextButton(onClick = onClick) { Text(stringResource(R.string.chart_cancel)) }
 }

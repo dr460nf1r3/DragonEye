@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.dashboards.time
+package org.dr460nf1r3.dragoneye.core.chart.time
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 

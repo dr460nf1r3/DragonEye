@@ -1,19 +1,19 @@
-package org.dr460nf1r3.dragoneye.feature.dashboards.time
+package org.dr460nf1r3.dragoneye.core.chart.time
 
 import androidx.annotation.PluralsRes
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
 
 private val LAST = Regex("""now-(\d{1,6})([smhdwMy])""")
 private val UNITS =
     mapOf(
-        "s" to R.plurals.dashboards_last_seconds,
-        "m" to R.plurals.dashboards_last_minutes,
-        "h" to R.plurals.dashboards_last_hours,
-        "d" to R.plurals.dashboards_last_days,
-        "w" to R.plurals.dashboards_last_weeks,
-        "M" to R.plurals.dashboards_last_months,
-        "y" to R.plurals.dashboards_last_years,
+        "s" to R.plurals.chart_last_seconds,
+        "m" to R.plurals.chart_last_minutes,
+        "h" to R.plurals.chart_last_hours,
+        "d" to R.plurals.chart_last_days,
+        "w" to R.plurals.chart_last_weeks,
+        "M" to R.plurals.chart_last_months,
+        "y" to R.plurals.chart_last_years,
     )
 
 /** The number and the unit of a period that ends now, for example of `now-6h`. */

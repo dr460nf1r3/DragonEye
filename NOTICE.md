@@ -135,8 +135,8 @@ Kibana: Copyright 2012-2013 Elasticsearch BV".
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/FramesTest.kt`                        | `packages/grafana-data/src/dataframe/DataFrameJSON.test.ts`                                                                                                                        |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/PanelParserTest.kt`                   | `packages/grafana-ui/src/components/SingleStatShared/SingleStatBaseOptions.test.ts`                                                                                                |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/SeriesNameTest.kt`                    | `packages/grafana-data/src/field/fieldState.test.ts`, `packages/grafana-data/src/utils/labels.test.ts`                                                                             |
-| `feature/dashboards/src/main/kotlin/org/dr460nf1r3/dragoneye/feature/dashboards/time/CalendarWindow.kt`   | `packages/grafana-ui/src/components/DateTimePickers/options.ts`                                                                                                                    |
-| `feature/dashboards/src/main/kotlin/org/dr460nf1r3/dragoneye/feature/dashboards/time/LastWindows.kt`      | `packages/grafana-ui/src/components/DateTimePickers/options.ts`                                                                                                                    |
+| `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/time/CalendarWindow.kt`                   | `packages/grafana-ui/src/components/DateTimePickers/options.ts`                                                                                                                    |
+| `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/time/LastWindows.kt`                      | `packages/grafana-ui/src/components/DateTimePickers/options.ts`                                                                                                                    |
 | `feature/dashboards/src/main/kotlin/org/dr460nf1r3/dragoneye/feature/dashboards/time/RefreshIntervals.kt` | `packages/grafana-ui/src/components/RefreshPicker/RefreshPicker.tsx`                                                                                                               |
 
 ## PromQL grammar, Apache-2.0
@@ -242,6 +242,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `app/src/main/res/drawable/app_dashboard.xml`
 - `app/src/main/res/drawable/app_lock.xml`
+- `core/chart/src/main/res/drawable/chart_time.xml`
 - `core/ui/src/main/res/drawable/ui_arrow_back.xml`
 - `core/ui/src/main/res/drawable/ui_check.xml`
 - `core/ui/src/main/res/drawable/ui_close.xml`
@@ -261,7 +262,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_snapshot.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
-- `feature/dashboards/src/main/res/drawable/dashboards_time.xml`
 - `feature/settings/src/main/res/drawable/settings_add.xml`
 - `feature/settings/src/main/res/drawable/settings_collapse.xml`
 - `feature/settings/src/main/res/drawable/settings_delete.xml`

@@ -37,21 +37,7 @@
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
 
-    <string name="dashboards_time">Time range: %1$s</string>
-    <string name="dashboards_time_title">Time range</string>
-    <string name="dashboards_quick">Quick</string>
-    <string name="dashboards_absolute">Absolute</string>
-    <string name="dashboards_until_now">Until now</string>
-    <string name="dashboards_calendar">Calendar</string>
-    <string name="dashboards_fiscal">Fiscal year</string>
-    <string name="dashboards_from">From</string>
-    <string name="dashboards_to">To</string>
-    <string name="dashboards_zone">Times are in %1$s</string>
-    <string name="dashboards_wrong_order">The end must be after the start.</string>
     <string name="dashboards_apply">Apply</string>
-    <string name="dashboards_cancel">Cancel</string>
-    <string name="dashboards_ok">OK</string>
-    <string name="dashboards_from_to">%1$s to %2$s</string>
     <string name="dashboards_refresh">Refresh</string>
     <string name="dashboards_refresh_interval">Refresh interval</string>
     <string name="dashboards_refresh_off">Off</string>
@@ -70,53 +56,4 @@
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_apply_range">Use for dashboard</string>
     <string name="dashboards_reset_zoom">Reset zoom</string>
-
-    <string name="dashboards_yesterday">Yesterday</string>
-    <string name="dashboards_day_before_yesterday">Day before yesterday</string>
-    <string name="dashboards_day_last_week">This day last week</string>
-    <string name="dashboards_previous_week">Previous week</string>
-    <string name="dashboards_previous_month">Previous month</string>
-    <string name="dashboards_previous_year">Previous year</string>
-    <string name="dashboards_today">Today</string>
-    <string name="dashboards_today_so_far">Today so far</string>
-    <string name="dashboards_this_week">This week</string>
-    <string name="dashboards_this_week_so_far">This week so far</string>
-    <string name="dashboards_this_month">This month</string>
-    <string name="dashboards_this_month_so_far">This month so far</string>
-    <string name="dashboards_this_year">This year</string>
-    <string name="dashboards_this_year_so_far">This year so far</string>
-    <string name="dashboards_previous_fiscal_quarter">Previous fiscal quarter</string>
-    <string name="dashboards_previous_fiscal_year">Previous fiscal year</string>
-    <string name="dashboards_this_fiscal_quarter">This fiscal quarter</string>
-    <string name="dashboards_this_fiscal_quarter_so_far">This fiscal quarter so far</string>
-    <string name="dashboards_this_fiscal_year">This fiscal year</string>
-    <string name="dashboards_this_fiscal_year_so_far">This fiscal year so far</string>
-    <plurals name="dashboards_last_seconds">
-        <item quantity="one">Last %1$d second</item>
-        <item quantity="other">Last %1$d seconds</item>
-    </plurals>
-    <plurals name="dashboards_last_minutes">
-        <item quantity="one">Last %1$d minute</item>
-        <item quantity="other">Last %1$d minutes</item>
-    </plurals>
-    <plurals name="dashboards_last_hours">
-        <item quantity="one">Last %1$d hour</item>
-        <item quantity="other">Last %1$d hours</item>
-    </plurals>
-    <plurals name="dashboards_last_days">
-        <item quantity="one">Last %1$d day</item>
-        <item quantity="other">Last %1$d days</item>
-    </plurals>
-    <plurals name="dashboards_last_weeks">
-        <item quantity="one">Last %1$d week</item>
-        <item quantity="other">Last %1$d weeks</item>
-    </plurals>
-    <plurals name="dashboards_last_months">
-        <item quantity="one">Last %1$d month</item>
-        <item quantity="other">Last %1$d months</item>
-    </plurals>
-    <plurals name="dashboards_last_years">
-        <item quantity="one">Last %1$d year</item>
-        <item quantity="other">Last %1$d years</item>
-    </plurals>
 </resources>

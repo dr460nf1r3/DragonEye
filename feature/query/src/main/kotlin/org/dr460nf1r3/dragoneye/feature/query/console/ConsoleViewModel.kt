@@ -162,6 +162,7 @@ internal class ConsoleViewModel
             ) { query, suggestions, result, log, notice ->
                 ConsoleState.Open(
                     query = query,
+                    period = runs.periodOf(query),
                     suggestions = suggestions,
                     result = result,
                     savedNames = log.saved.map { it.name }.toSet(),

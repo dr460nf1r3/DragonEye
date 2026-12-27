@@ -1,12 +1,12 @@
-package org.dr460nf1r3.dragoneye.feature.dashboards.time
+package org.dr460nf1r3.dragoneye.core.chart.time
 
 import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -18,7 +18,7 @@ import java.util.Locale
 /** The name that a person uses for the period, for example "Last 6 hours". */
 @Composable
 @ReadOnlyComposable
-internal fun TimeWindow.text(zone: ZoneId): String {
+public fun TimeWindow.text(zone: ZoneId): String {
     val locale = LocalConfiguration.current.locales[0]
     return text(LocalResources.current, zone, locale)
 }
@@ -33,12 +33,12 @@ internal fun TimeWindow.text(
     return when {
         last != null -> resources.getQuantityString(last.unit, last.amount, last.amount)
         calendar != null -> resources.getString(calendar.label)
-        else -> resources.getString(R.string.dashboards_from_to, from.date(zone, locale), endText(zone, locale))
+        else -> resources.getString(R.string.chart_from_to, from.date(zone, locale), endText(zone, locale))
     }
 }
 
 /** The time with its date, because the data of a panel can be old. */
-internal fun Instant.momentText(
+public fun Instant.momentText(
     zone: ZoneId,
     locale: Locale,
 ): String = dateTimeFormat(locale).format(atZone(zone))

@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
@@ -213,20 +212,34 @@ class ConsoleScreenTest {
     }
 
     @Test
-    fun `the period is there for a graph, and a link can have another one`() {
+    fun `a graph has a period, and the choice of another one closes the sheet`() {
         show()
-        compose.onAllNodesWithText("24 h").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Time range", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Graph").performClick()
-        compose.onNodeWithText("1 h").assertIsOn()
-        compose.onNodeWithText("24 h").performClick().assertIsOn()
+        compose.onNodeWithContentDescription("Time range: Last 1 hour").performClick()
+        compose.onNodeWithText("Yesterday").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Time range: Yesterday").assertIsDisplayed()
+        compose.onNodeWithText("Quick").assertDoesNotExist()
     }
 
     @Test
-    fun `the period of a link is visible if it has no button`() {
+    fun `the absolute time starts with the period of the query`() {
         val window = ConsoleQuery().window.copy(from = "now-2d", to = "now-1d")
         show(ConsoleQuery("up", ConsoleQuery.Mode.GRAPH, window))
+        compose.onNodeWithContentDescription("Time range", substring = true).performClick()
 
-        compose.onNodeWithText("now-2d to now-1d", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Dec 25, 2026").assertIsDisplayed()
+        compose.onNodeWithText("Dec 26, 2026").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a table that is not from now says from when it is`() {
+        val window = ConsoleQuery().window.copy(from = "now-2d", to = "now-1d")
+        show(ConsoleQuery("up", window = window))
+
+        compose.onNodeWithContentDescription("Time range: now-2d to now-1d").assertIsDisplayed()
     }
 
     @Test
