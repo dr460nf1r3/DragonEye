@@ -26,7 +26,7 @@ internal enum class ThemeContrast {
     ;
 
     companion object {
-        fun of(systemValue: Float): ThemeContrast =
+        fun fromSystem(systemValue: Float): ThemeContrast =
             when {
                 systemValue >= HIGH_FROM -> HIGH
                 systemValue >= MEDIUM_FROM -> MEDIUM
@@ -41,7 +41,7 @@ internal enum class ThemeContrast {
  */
 internal val ColorScheme.contrast: ThemeContrast
     get() {
-        val outline = contrastRatio(outlineVariant, surfaceContainerHighest)
+        val outline = contrastRatio(first = outlineVariant, second = surfaceContainerHighest)
         return when {
             outline >= HIGH_OUTLINE -> ThemeContrast.HIGH
             outline >= MEDIUM_OUTLINE -> ThemeContrast.MEDIUM
@@ -54,11 +54,11 @@ internal val ColorScheme.contrast: ThemeContrast
 internal fun rememberSystemContrast(): ThemeContrast {
     val context = LocalContext.current
     val system = remember(context) { context.getSystemService(UiModeManager::class.java) }
-    var contrast by remember(system) { mutableStateOf(ThemeContrast.of(system.contrast)) }
+    var contrast by remember(system) { mutableStateOf(ThemeContrast.fromSystem(system.contrast)) }
     DisposableEffect(system) {
-        val listener = UiModeManager.ContrastChangeListener { contrast = ThemeContrast.of(it) }
+        val listener = UiModeManager.ContrastChangeListener { contrast = ThemeContrast.fromSystem(it) }
         system.addContrastChangeListener(context.mainExecutor, listener)
-        contrast = ThemeContrast.of(system.contrast)
+        contrast = ThemeContrast.fromSystem(system.contrast)
         onDispose { system.removeContrastChangeListener(listener) }
     }
     return contrast

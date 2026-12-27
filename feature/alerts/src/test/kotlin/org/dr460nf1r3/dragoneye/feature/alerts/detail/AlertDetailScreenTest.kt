@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
@@ -41,7 +42,12 @@ class AlertDetailScreenTest {
     val compose = createComposeRule()
 
     private val alert = alert()
-    private val bench = AlertBench(alert, profile = PROFILE.copy(relayUrl = "https://relay.example.org"))
+    private val profile =
+        PROFILE.copy(
+            relayUrl = "https://relay.example.org",
+            silenceRules = SilenceRules(acknowledgementMinutes = 45),
+        )
+    private val bench = AlertBench(alert, profile = profile)
     private val openedLinks = mutableListOf<String>()
     private val openedSilences = mutableListOf<SilenceId>()
     private val rules = mutableListOf<Fingerprint>()
@@ -55,6 +61,7 @@ class AlertDetailScreenTest {
 
         val draft = bench.silences.saved.single()
         assertTrue(draft.comment.startsWith("ACK!"))
+        assertEquals("the profile decides how long", NOW + Duration.ofMinutes(45), draft.end)
         compose.onNodeWithText("1 alert acknowledged until", substring = true).assertIsDisplayed()
     }
 
@@ -173,6 +180,15 @@ class AlertDetailScreenTest {
     }
 
     @Test
+    fun `without a relay the button still leads to the history, which says what is missing`() {
+        val bench = AlertBench(alert)
+        show(viewModel = bench.detail(alert))
+        compose.onNodeWithText("Show the history").performScrollTo().performClick()
+
+        assertEquals(listOf<Fingerprint?>(alert.fingerprint), histories)
+    }
+
+    @Test
     fun `an alert that ended says so and has no action`() {
         bench.source.alerts.clear()
         show()
@@ -189,8 +205,10 @@ class AlertDetailScreenTest {
         assertEquals(listOf(alert.fingerprint), rules)
     }
 
-    private fun show(open: (String) -> Unit = { openedLinks += it }) {
-        val viewModel = bench.detail(alert)
+    private fun show(
+        viewModel: AlertDetailViewModel = bench.detail(alert),
+        open: (String) -> Unit = { openedLinks += it },
+    ) {
         val browser =
             object : UriHandler {
                 override fun openUri(uri: String) = open(uri)

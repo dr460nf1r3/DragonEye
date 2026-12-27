@@ -15,10 +15,13 @@ import androidx.compose.ui.test.performScrollToNode
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
@@ -36,7 +39,7 @@ class SilenceListScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val screens = ScreenEnvironment()
+    private var screens = ScreenEnvironment()
     private val opened = mutableListOf<String>()
     private val haptics = FeltHaptics()
     private var signIns = 0
@@ -141,6 +144,17 @@ class SilenceListScreenTest {
         assertEquals(1, signIns)
     }
 
+    @Test
+    fun `a profile without an Alertmanager leads to the settings`() {
+        screens = ScreenEnvironment(profiles = FakeProfileStore(PROFILE.copy(alertmanagerUid = null)))
+        show()
+
+        text("No Alertmanager").assertIsDisplayed()
+        text("Open settings").performClick()
+
+        assertEquals(listOf("settings"), opened)
+    }
+
     private fun assertRefused(
         silence: Silence,
         action: String,
@@ -163,7 +177,7 @@ class SilenceListScreenTest {
                 SilenceListRoute(
                     onOpen = { opened += it.value },
                     onCreate = { opened += "new" },
-                    onSignIn = { signIns++ },
+                    common = CommonLinks(onSignIn = { signIns++ }, onOpenSettings = { opened += "settings" }),
                     onBack = {},
                     viewModel = viewModel,
                 )

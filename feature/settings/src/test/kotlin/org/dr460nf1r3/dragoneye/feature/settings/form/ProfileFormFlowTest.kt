@@ -21,7 +21,9 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
+import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
@@ -37,6 +39,7 @@ class ProfileFormFlowTest {
     val compose = createComposeRule()
 
     private val added = mutableListOf<Profile>()
+    private val localNetwork = FakeLocalNetworkAccess()
     private var answer: Outcome<HistoryPage> = Outcome.Failure(StackError.Forbidden("Not the token"))
 
     @Test
@@ -135,7 +138,7 @@ class ProfileFormFlowTest {
         val restoration = StateRestorationTester(compose)
         val state = ProfileFormState.Editing(ProfileForm(relayUrl = "relay.lab.example"), isNew = true)
         restoration.setContent {
-            ProfileFormScreen(state = state, onChange = {}, onSave = {}, onSkipRelay = {}, onBack = {})
+            ProfileFormScreen(state = state, actions = ProfileFormActions())
         }
         type(label = "Relay token", text = "new")
 
@@ -161,6 +164,20 @@ class ProfileFormFlowTest {
         assertEquals(listOf("Lab"), compose.runOnIdle { added.map { it.name } })
     }
 
+    @Test
+    fun `the user reads why the app needs the local network and can go on without it`() {
+        localNetwork.blockedHosts += "grafana.lab.example"
+        openForm()
+        fillIn()
+        save()
+
+        compose.onNodeWithText("grafana.lab.example is in your local network", substring = true).assertIsDisplayed()
+        assertEquals(emptyList<Profile>(), added)
+        compose.onNodeWithText("Not now").performClick()
+
+        assertEquals(listOf("Lab"), compose.runOnIdle { added.map { it.name } })
+    }
+
     private fun openForm(relay: RelaySetup = NO_RELAY) {
         val viewModel =
             ProfileFormViewModel(
@@ -168,6 +185,7 @@ class ProfileFormFlowTest {
                 profiles = FakeProfileStore(),
                 sessions = FakeSessions(),
                 relay = relay,
+                checks = saveChecks(localNetwork),
                 savedState = SavedStateHandle(),
             )
         compose.setContent {

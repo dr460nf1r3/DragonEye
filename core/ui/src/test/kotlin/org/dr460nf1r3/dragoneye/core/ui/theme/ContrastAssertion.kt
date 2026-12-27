@@ -8,13 +8,12 @@ internal const val TEXT = 4.5f
 internal const val GRAPHIC = 3f
 
 internal val BRAND_SCHEMES: Map<String, ColorScheme> =
-    ThemeContrast.entries
-        .flatMap { contrast ->
-            listOf(
-                "brand light $contrast" to brandScheme(isDark = false, contrast),
-                "brand dark $contrast" to brandScheme(isDark = true, contrast),
-            )
-        }.toMap()
+    buildMap {
+        ThemeContrast.entries.forEach { contrast ->
+            put("brand light $contrast", brandScheme(isDark = false, contrast))
+            put("brand dark $contrast", brandScheme(isDark = true, contrast))
+        }
+    }
 
 /** The [colors] are the one in front and the one behind it. */
 internal fun assertContrast(
@@ -22,6 +21,6 @@ internal fun assertContrast(
     colors: Pair<Color, Color>,
     minimum: Float,
 ) {
-    val ratio = contrastRatio(colors.first, colors.second)
+    val ratio = contrastRatio(first = colors.first, second = colors.second)
     assertTrue("$what has a contrast of $ratio", ratio >= minimum)
 }

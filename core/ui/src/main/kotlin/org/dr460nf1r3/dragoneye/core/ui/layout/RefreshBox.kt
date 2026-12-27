@@ -19,7 +19,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The area below a top bar with the [insets], which a pull loads again. The [content] scrolls. The user feels the pull. */
+/**
+ * The area below a top bar with the [insets], which a pull loads again. The [content] scrolls. The user feels the pull.
+ */
 @Composable
 public fun RefreshBox(
     isRefreshing: Boolean,

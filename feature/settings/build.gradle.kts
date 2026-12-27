@@ -44,6 +44,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi.core)
+    testImplementation(libs.roborazzi.espresso)
     testImplementation(libs.turbine)
 
     testRuntimeOnly(libs.roborazzi.compose)

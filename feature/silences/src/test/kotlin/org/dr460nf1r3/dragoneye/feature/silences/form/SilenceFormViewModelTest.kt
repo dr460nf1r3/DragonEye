@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
 import org.dr460nf1r3.dragoneye.feature.silences.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
@@ -24,7 +25,6 @@ import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -236,11 +236,11 @@ class SilenceFormViewModelTest {
 
     @Test
     fun `the form opens after the login`() {
-        screens.sessions.setState(SAMPLE_PROFILE.id, SessionState.SignedOut)
+        screens.sessions.setState(PROFILE.id, SessionState.SignedOut)
         val viewModel = screens.form()
         assertEquals(SilenceFormState.Failed(StackError.SignedOut), viewModel.state.value)
 
-        screens.sessions.setState(SAMPLE_PROFILE.id, SIGNED_IN)
+        screens.sessions.setState(PROFILE.id, SIGNED_IN)
 
         assertEquals("Dragon", viewModel.editing().form.creator)
     }

@@ -34,6 +34,16 @@ class StoredFormatTest {
     }
 
     @Test
+    fun `reads the stored silence rules`() {
+        val stored = """{"acknowledgementMinutes":45,"confirmationLimit":3}"""
+
+        assertEquals(
+            SilenceRules(acknowledgementMinutes = 45, confirmationLimit = 3),
+            Json.decodeFromString<SilenceRules>(stored),
+        )
+    }
+
+    @Test
     fun `keeps each login method`() {
         val oidc =
             LoginMethod.Oidc(

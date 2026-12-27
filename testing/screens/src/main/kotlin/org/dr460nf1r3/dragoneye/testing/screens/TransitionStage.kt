@@ -65,7 +65,7 @@ class TransitionStage(
         item.performClick()
         compose.waitForIdle()
 
-        check(places.any { it.isAt(place) }) { "The detail does not start at $place but at ${places.firstOrNull()}" }
+        check(places.any { it.isAt(place) }) { "The detail does not start at $place. Its places are $places" }
         check(abs(places.last().width - compose.rootWidth) < TOLERANCE) { "The detail ends as ${places.last()}" }
     }
 
@@ -104,5 +104,6 @@ private val ComposeContentTestRule.rootWidth: Float
     get() =
         onRoot()
             .fetchSemanticsNode()
-            .size.width
+            .size
+            .width
             .toFloat()

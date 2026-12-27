@@ -2,18 +2,6 @@ package org.dr460nf1r3.dragoneye.core.ui.status
 
 import androidx.compose.ui.graphics.Color
 
-/** The steps of one hue from dark to light that Material Color Utilities calculated. The name is the lightness. */
-private data class Tones(
-    val t10: Color,
-    val t20: Color,
-    val t30: Color,
-    val t40: Color,
-    val t80: Color,
-    val t90: Color,
-    val t95: Color,
-    val t98: Color,
-)
-
 /**
  * The colours of one meaning for a contrast above the standard. A mark is also visible on the container of its meaning,
  * so the container stays pale on a light surface, although the ones of Material become dark there.

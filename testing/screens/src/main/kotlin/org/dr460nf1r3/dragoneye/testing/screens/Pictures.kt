@@ -19,9 +19,12 @@ import org.robolectric.Shadows.shadowOf
 
 const val PHONE = "w400dp-h860dp-notnight-xhdpi"
 const val PHONE_DARK = "w400dp-h860dp-night-xhdpi"
+
+/** In front of the other qualifiers, for example of [PHONE]. */
+const val GERMAN = "de-rDE-"
 const val WIDE = "w900dp-h800dp-land-notnight-xhdpi"
 
-/** Compares the [content] with the reference image of that name in the module of the test, and checks its touch targets. */
+/** Compares the [content] with the reference image of that name in the module, and checks its touch targets. */
 fun picture(
     name: String,
     colors: ThemeColors = ThemeColors.WALLPAPER,

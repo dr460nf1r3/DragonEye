@@ -6,5 +6,5 @@ internal fun captureForm(
     name: String,
     state: ProfileFormState,
 ) = picture(name) {
-    ProfileFormScreen(state = state, onChange = {}, onSave = {}, onSkipRelay = {}, onBack = {})
+    ProfileFormScreen(state = state, actions = ProfileFormActions(onBack = {}))
 }

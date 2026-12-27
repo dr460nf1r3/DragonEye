@@ -45,7 +45,12 @@ class SettingsViewModel
                 flow4 = refusal,
                 flow5 = appearance.appearance,
             ) { summaries, isLockEnabled, hasScreenLock, refusal, appearance ->
-                SettingsState.Content(summaries, appLockOption(isLockEnabled, hasScreenLock), appearance, refusal)
+                SettingsState.Content(
+                    profiles = summaries,
+                    appLock = appLockOption(isLockEnabled, hasScreenLock),
+                    appearance = appearance,
+                    refusal = refusal,
+                )
             }.stateIn(viewModelScope, KEEP_FOR_ROTATION, SettingsState.Loading)
 
         /** Turning the lock off needs an unlock, because somebody else could hold the phone while the app is open. */

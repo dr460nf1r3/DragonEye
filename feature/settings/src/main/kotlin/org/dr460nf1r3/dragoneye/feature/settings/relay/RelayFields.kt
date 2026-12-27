@@ -26,7 +26,10 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.FormTextField
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.login.SecretField
 
-/** The field for the [token] only appears with an address, because a token without a relay has no use. */
+/**
+ * The field for the [token] only appears with an address, because a token without a relay has no use. The button of
+ * the form is below this section, so the form scrolls back to it when the relay has a problem.
+ */
 @Composable
 internal fun RelayFields(
     state: ProfileFormState.Editing,
@@ -36,7 +39,13 @@ internal fun RelayFields(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Section(stringResource(R.string.settings_relay), modifier, itemGap = MaterialTheme.spacing.partGap) {
+    val position = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.relayProblem) { if (state.relayProblem != null) position.bringIntoView() }
+    Section(
+        title = stringResource(R.string.settings_relay),
+        modifier = modifier.bringIntoViewRequester(position),
+        itemGap = MaterialTheme.spacing.partGap,
+    ) {
         FormTextField(
             value = state.form.relayUrl,
             onValueChange = onChangeUrl,
@@ -72,7 +81,6 @@ private val RelayProblem.tokenMessage: Int?
             is RelayProblem.Failed -> null
         }
 
-// The card is at the end of a long form, so the form scrolls to it.
 @Composable
 private fun RelayCard(
     problem: RelayProblem,
@@ -80,8 +88,6 @@ private fun RelayCard(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val position = remember { BringIntoViewRequester() }
-    LaunchedEffect(problem) { position.bringIntoView() }
     val error = (problem as? RelayProblem.Failed)?.error
     val message = error?.message()
     NoticeCard(
@@ -90,7 +96,7 @@ private fun RelayCard(
         explanation =
             message?.let { stringResource(R.string.settings_relay_failed_hint, it.explanation) }
                 ?: stringResource(R.string.settings_relay_not_ready_hint),
-        modifier = modifier.bringIntoViewRequester(position),
+        modifier = modifier,
     ) {
         ChipRow {
             error?.let { ErrorAction(error = it, onRetry = onRetry, onSignIn = onRetry) }

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.silences.list
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -17,10 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.silences.R
@@ -31,7 +33,7 @@ import java.time.ZoneOffset
 internal fun SilenceListRoute(
     onOpen: (SilenceId) -> Unit,
     onCreate: () -> Unit,
-    onSignIn: () -> Unit,
+    common: CommonLinks,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SilenceListViewModel = hiltViewModel(),
@@ -43,7 +45,7 @@ internal fun SilenceListRoute(
         actions =
             SilenceListActions(
                 onBack = onBack,
-                onSignIn = onSignIn,
+                common = common,
                 onCreate = onCreate,
                 onOpen = { onOpen(it.id) },
                 onRefresh = viewModel::refresh,
@@ -98,39 +100,54 @@ internal fun SilenceListScreen(
             if (content != null) AddButton(stringResource(R.string.silences_new), actions.onCreate)
         },
     ) { insets ->
-        val inside = Modifier.padding(insets)
-        when (state) {
-            SilenceListState.Loading -> {
-                LoadingState(inside)
-            }
-
-            SilenceListState.NoProfile -> {
-                NoProfile(inside)
-            }
-
-            is SilenceListState.Failed -> {
-                ErrorState(
-                    error = state.error,
-                    onRetry = actions.onRefresh,
-                    onSignIn = actions.onSignIn,
-                    modifier = inside,
-                )
-            }
-
-            is SilenceListState.Content -> {
-                SilenceSections(state = state, zone = zone, actions = actions, insets = insets)
-            }
-        }
+        SilenceListBody(state = state, zone = zone, actions = actions, insets = insets)
     }
 }
 
 @Composable
-private fun NoProfile(modifier: Modifier = Modifier) {
-    EmptyState(
-        title = stringResource(R.string.silences_no_profile),
-        explanation = stringResource(R.string.silences_no_profile_hint),
-        modifier = modifier,
-    )
+private fun SilenceListBody(
+    state: SilenceListState,
+    zone: ZoneId,
+    actions: SilenceListActions,
+    insets: PaddingValues,
+) {
+    val inside = Modifier.padding(insets)
+    when (state) {
+        SilenceListState.Loading -> {
+            LoadingState(inside)
+        }
+
+        SilenceListState.NoProfile -> {
+            MissingSetup(
+                title = R.string.silences_no_profile,
+                explanation = R.string.silences_no_profile_hint,
+                onOpenSettings = actions.common.onOpenSettings,
+                modifier = inside,
+            )
+        }
+
+        SilenceListState.NoAlertmanager -> {
+            MissingSetup(
+                title = R.string.silences_no_alertmanager,
+                explanation = R.string.silences_no_alertmanager_hint,
+                onOpenSettings = actions.common.onOpenSettings,
+                modifier = inside,
+            )
+        }
+
+        is SilenceListState.Failed -> {
+            ErrorState(
+                error = state.error,
+                onRetry = actions.onRefresh,
+                onSignIn = actions.common.onSignIn,
+                modifier = inside,
+            )
+        }
+
+        is SilenceListState.Content -> {
+            SilenceSections(state = state, zone = zone, actions = actions, insets = insets)
+        }
+    }
 }
 
 @PreviewLightDark

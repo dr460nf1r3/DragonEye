@@ -193,22 +193,14 @@ class AlertListScreenTest {
     }
 
     @Test
-    fun `the silences are one tap away, and without a relay there is no history`() {
+    fun `the silences and the history are one tap away, also without an Alertmanager and a relay`() {
+        bench = AlertBench(profile = SAMPLE_PROFILE.copy(alertmanagerUid = null, relayUrl = null))
         show()
         compose.onNodeWithContentDescription("Silences").performClick()
-
-        assertEquals(1, silenceLists)
-        compose.onNodeWithContentDescription("Alert history").assertDoesNotExist()
-    }
-
-    @Test
-    fun `with a relay the history of all alerts is one tap away, also without an Alertmanager`() {
-        bench = AlertBench(profile = SAMPLE_PROFILE.copy(relayUrl = "https://relay.example.org"))
-        show()
         compose.onNodeWithContentDescription("Alert history").performClick()
 
+        assertEquals(1, silenceLists)
         assertEquals(listOf<Fingerprint?>(null), histories)
-        compose.onNodeWithContentDescription("Silences").assertDoesNotExist()
     }
 
     @Test

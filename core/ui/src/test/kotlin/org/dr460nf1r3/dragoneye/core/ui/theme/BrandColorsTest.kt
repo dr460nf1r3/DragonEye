@@ -31,7 +31,7 @@ class BrandColorsTest {
         listOf(false, true).forEach { isDark ->
             val ratios =
                 ThemeContrast.entries.map { contrast ->
-                    brandScheme(isDark, contrast).run { contrastRatio(onSurfaceVariant, surface) }
+                    brandScheme(isDark, contrast).run { contrastRatio(first = onSurfaceVariant, second = surface) }
                 }
             assertTrue("$ratios", ratios.zipWithNext().all { (less, more) -> more > less + 1 })
         }

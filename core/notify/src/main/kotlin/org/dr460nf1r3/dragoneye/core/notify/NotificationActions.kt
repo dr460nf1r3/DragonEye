@@ -61,7 +61,9 @@ public class NotificationActions(
         if (alerts.isEmpty()) return ActionResult.NothingToDo
         return when (val user = creator(profile.id)) {
             is Outcome.Success -> {
-                draftOf(action, alerts, user.value)?.let { submit(profile, it) }
+                draftOf(profile = profile, action = action, alerts = alerts, user = user.value)?.let {
+                    submit(profile, it)
+                }
                     ?: ActionResult.OpenApp
             }
 
@@ -72,13 +74,14 @@ public class NotificationActions(
     }
 
     private fun draftOf(
+        profile: Profile,
         action: NotificationAction,
         alerts: List<Alert>,
         user: String,
     ): SilenceDraft? =
         when (action) {
             NotificationAction.ACKNOWLEDGE -> {
-                drafts.acknowledge(alerts, user)
+                drafts.acknowledge(alerts, user, profile.silenceRules)
             }
 
             NotificationAction.SILENCE_ONE_HOUR -> {

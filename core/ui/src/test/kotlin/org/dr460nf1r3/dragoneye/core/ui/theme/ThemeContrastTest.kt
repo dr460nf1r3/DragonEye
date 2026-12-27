@@ -23,7 +23,7 @@ class ThemeContrastTest {
 
     @Test
     fun `reads the three steps of the system settings`() {
-        val steps = listOf(-1f, 0f, 0.5f, 1f).map { ThemeContrast.of(it) }
+        val steps = listOf(-1f, 0f, 0.5f, 1f).map { ThemeContrast.fromSystem(it) }
 
         assertEquals(
             listOf(ThemeContrast.STANDARD, ThemeContrast.STANDARD, ThemeContrast.MEDIUM, ThemeContrast.HIGH),

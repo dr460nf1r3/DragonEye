@@ -68,7 +68,7 @@ public class Transport(
             .build()
     }
 
-    private fun errorOf(
+    private suspend fun errorOf(
         exception: IOException,
         host: String,
     ): StackError =

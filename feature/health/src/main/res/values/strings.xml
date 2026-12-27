@@ -10,9 +10,9 @@
     <string name="health_incomplete">The app could not read all values.</string>
     <string name="health_read_at">Read at %1$s</string>
     <string name="health_check_again">Check again</string>
-    <string name="health_grafana">Grafana</string>
-    <string name="health_prometheus">Prometheus</string>
-    <string name="health_alertmanager">Alertmanager</string>
+    <string name="health_grafana" translatable="false">Grafana</string>
+    <string name="health_prometheus" translatable="false">Prometheus</string>
+    <string name="health_alertmanager" translatable="false">Alertmanager</string>
     <string name="health_relay">Relay</string>
     <string name="health_mark_ok">No problem</string>
     <string name="health_mark_info">Information</string>
@@ -70,5 +70,5 @@
     <string name="health_not_scraped">Prometheus does not scrape Alertmanager. Add it to the scrape configuration to see these values.</string>
     <string name="health_relay_old">The relay is older than this app and does not give its status. Update the relay.</string>
     <string name="health_not_given">The service does not give this value.</string>
-    <string name="health_affected">%1$s: %2$s</string>
+    <string name="health_affected" translatable="false">%1$s: %2$s</string>
 </resources>

@@ -135,15 +135,13 @@ internal fun EarlierSection(
     onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (occurrences != Occurrences.Unavailable) {
-        Section(stringResource(R.string.alerts_earlier), modifier) {
-            when (occurrences) {
-                Occurrences.Unavailable, Occurrences.Loading -> Unit
-                is Occurrences.Failed -> Text(occurrences.error.message().let { "${it.title}. ${it.explanation}" })
-                is Occurrences.Found -> Found(occurrences, time)
-            }
-            FilledTonalButton(onClick = onOpenHistory) { Text(stringResource(R.string.alerts_all_occurrences)) }
+    Section(stringResource(R.string.alerts_earlier), modifier) {
+        when (occurrences) {
+            Occurrences.Unavailable, Occurrences.Loading -> Unit
+            is Occurrences.Failed -> Text(occurrences.error.message().let { "${it.title}. ${it.explanation}" })
+            is Occurrences.Found -> Found(occurrences, time)
         }
+        FilledTonalButton(onClick = onOpenHistory) { Text(stringResource(R.string.alerts_all_occurrences)) }
     }
 }
 

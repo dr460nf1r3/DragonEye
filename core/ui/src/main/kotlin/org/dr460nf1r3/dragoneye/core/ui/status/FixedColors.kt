@@ -67,7 +67,7 @@ private fun FixedColors.harmonizedWith(anchor: Color): FixedColors =
         onContainer = onContainer.harmonizedWith(anchor),
     )
 
-/** Null for the standard contrast. With more contrast, a clear difference counts more than the harmony. */
+// With more contrast, a clear difference counts more than the harmony.
 private fun ColorScheme.strengthened(tones: ContrastTones): FixedColors? =
     when (contrast) {
         ThemeContrast.STANDARD -> null

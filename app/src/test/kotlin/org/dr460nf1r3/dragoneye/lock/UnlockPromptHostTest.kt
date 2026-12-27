@@ -48,7 +48,10 @@ class UnlockPromptHostTest {
     private val unlock = PromptedUnlock()
     private val control =
         RemoteControl(
-            source = FakeAlertSource().apply { alerts += List(RemoteControl.CONFIRMATION_LIMIT + 1, ::alert) },
+            source =
+                FakeAlertSource().apply {
+                    alerts += List(SAMPLE_PROFILE.silenceRules.confirmationLimit + 1, ::alert)
+                },
             silences = silences,
             guard = ConfirmationGuard(FakeAppLockSettings(isEnabled = true), unlock),
         )

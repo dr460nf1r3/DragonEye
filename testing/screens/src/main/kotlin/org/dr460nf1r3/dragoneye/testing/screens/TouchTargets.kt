@@ -76,9 +76,14 @@ private fun SemanticsNode.touchProblem(others: List<SemanticsNode>): String? {
 
 private fun Rect.grownTo(least: Float): Rect =
     Rect(center, 0f).run {
-        val halfWidth = maxOf(this@grownTo.width, least) / 2
-        val halfHeight = maxOf(this@grownTo.height, least) / 2
-        Rect(center.x - halfWidth, center.y - halfHeight, center.x + halfWidth, center.y + halfHeight)
+        val halfWidth = maxOf(a = this@grownTo.width, b = least) / 2
+        val halfHeight = maxOf(a = this@grownTo.height, b = least) / 2
+        Rect(
+            left = center.x - halfWidth,
+            top = center.y - halfHeight,
+            right = center.x + halfWidth,
+            bottom = center.y + halfHeight,
+        )
     }
 
 // One element can be in another one, or float above it, for example a button above a list or a dialog above a screen.

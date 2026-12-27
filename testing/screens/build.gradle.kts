@@ -7,8 +7,10 @@ android {
 }
 
 dependencies {
+    api(libs.androidx.activity)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
+    api(libs.androidx.core)
 
     api(project(":core:model"))
     api(project(":core:ui"))

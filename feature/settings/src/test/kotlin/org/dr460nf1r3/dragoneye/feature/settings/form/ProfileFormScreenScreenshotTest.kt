@@ -20,7 +20,7 @@ class ProfileFormScreenScreenshotTest {
         captureForm("ProfileForm_light", ProfileFormState.Editing(empty, isNew = true, empty.problems()))
 
     @Test
-    @Config(qualifiers = "w400dp-h1290dp-notnight-xhdpi")
+    @Config(qualifiers = "w400dp-h1530dp-notnight-xhdpi")
     fun `new profile before it is saved`() =
         captureForm("ProfileForm_filled_light", ProfileFormState.Editing(HOME.toForm(), isNew = true))
 
@@ -32,7 +32,7 @@ class ProfileFormScreenScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w400dp-h1900dp-notnight-xhdpi")
+    @Config(qualifiers = "w400dp-h2140dp-notnight-xhdpi")
     fun `advanced settings with a problem`() {
         val audience = FormParameter(name = "audience", value = "grafana")
         val oidc = HOME.toForm().oidc.copy(scopes = "profile", parameters = listOf(audience))
@@ -41,7 +41,7 @@ class ProfileFormScreenScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w900dp-h1290dp-notnight-xhdpi")
+    @Config(qualifiers = "w900dp-h1530dp-notnight-xhdpi")
     fun `new profile in a wide window`() =
         captureForm("ProfileForm_wide", ProfileFormState.Editing(HOME.toForm(), isNew = true))
 }

@@ -56,7 +56,7 @@ internal fun AlertList(
 ) {
     val loaded = state.loaded
     val list = rememberLazyListState()
-    ChangeHaptic(loaded.alerts, list)
+    ChangeHaptic(loaded, list)
     val hasAlerts = loaded.alerts.isNotEmpty()
     val itemGap = MaterialTheme.spacing.itemGap
     RefreshList(
