@@ -8,6 +8,8 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 
     implementation(project(":core:lezer"))
+    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)

@@ -22,6 +22,7 @@ private val DAY_PERIOD = Regex(" (a+)$")
 private const val DATE = "yMMMd"
 private const val NEAR_DATE = "EEEMMMd"
 private const val FAR_DATE = "yEEEMMMd"
+private const val MILLISECONDS = "sSSS"
 
 /** Writes each time of the app: in the language of the [resources], in the [zone] and with the clock of the phone. */
 @Immutable
@@ -49,18 +50,17 @@ public class TimeText(
     /** For example "Dec 27, 2026, 2:30 PM". */
     public fun moment(time: Instant): String = format(DATE + clock, time)
 
-    /** Only the clock if the [time] is on the day of [now], and for example "Sun, Dec 27, 2:30 PM" on another day. */
+    /**
+     * Only the clock if the [time] is on the day of [now], and for example "Sun, Dec 27, 2:30 PM" on another day. The
+     * [smallest] unit is minutes or milliseconds. With milliseconds, the clock is for example "2:30:05.123 PM".
+     */
     public fun nearMoment(
         time: Instant,
         now: Instant,
+        smallest: ChronoUnit = ChronoUnit.MINUTES,
     ): String {
-        val date = time.atZone(zone).toLocalDate()
-        val today = now.atZone(zone).toLocalDate()
-        return when {
-            date == today -> clock(time)
-            date.year == today.year -> format(NEAR_DATE + clock, time)
-            else -> format(FAR_DATE + clock, time)
-        }
+        val exact = if (smallest == ChronoUnit.MILLIS) MILLISECONDS else ""
+        return format(nearDate(time, now) + clock + exact, time)
     }
 
     /**
@@ -86,6 +86,19 @@ public class TimeText(
         length: Duration,
         smallest: ChronoUnit = ChronoUnit.MINUTES,
     ): String = DurationText(resources).text(length, smallest)
+
+    private fun nearDate(
+        time: Instant,
+        now: Instant,
+    ): String {
+        val date = time.atZone(zone).toLocalDate()
+        val today = now.atZone(zone).toLocalDate()
+        return when {
+            date == today -> ""
+            date.year == today.year -> NEAR_DATE
+            else -> FAR_DATE
+        }
+    }
 
     private fun format(
         fields: String,

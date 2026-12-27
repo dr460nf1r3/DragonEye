@@ -48,6 +48,18 @@ class StoredFormatTest {
     }
 
     @Test
+    fun `keeps the choice to have no Loki data source`() {
+        val profile = Json.decodeFromString<Profile>(stored)
+
+        val written = Json.encodeToString(profile.copy(isLokiDeclined = true))
+        val fields = Json.parseToJsonElement(written).jsonObject
+
+        assertEquals(false, profile.isLokiDeclined)
+        assertEquals("true", fields.getValue("isLokiDeclined").jsonPrimitive.content)
+        assertEquals(true, Json.decodeFromString<Profile>(written).isLokiDeclined)
+    }
+
+    @Test
     fun `keeps each login method`() {
         val oidc =
             LoginMethod.Oidc(

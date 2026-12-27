@@ -30,7 +30,11 @@ class ProfileViewModelTest {
     private val catalog =
         FakeDashboardCatalog().apply { sources += listOf(LOGS, OLD_PROMETHEUS, MAIN_PROMETHEUS, ALERTS) }
     private val loaded =
-        SourcesState.Loaded(prometheus = listOf(OLD_PROMETHEUS, MAIN_PROMETHEUS), alertmanager = listOf(ALERTS))
+        SourcesState.Loaded(
+            prometheus = listOf(OLD_PROMETHEUS, MAIN_PROMETHEUS),
+            alertmanager = listOf(ALERTS),
+            loki = listOf(LOGS),
+        )
 
     @Test
     fun `the data sources appear after the login`() =
@@ -50,7 +54,7 @@ class ProfileViewModelTest {
     @Test
     fun `a new profile gets the default data sources`() =
         runTest {
-            val profiles = FakeProfileStore(HOME.copy(prometheusUid = "", alertmanagerUid = null))
+            val profiles = FakeProfileStore(HOME.copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null))
             sessions.setState(HOME.id, DRAGON)
 
             viewModel(profiles).state.test { awaitSettled() }
