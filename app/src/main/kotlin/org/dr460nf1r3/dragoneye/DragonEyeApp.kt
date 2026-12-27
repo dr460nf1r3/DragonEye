@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.device.unlock.PromptedUnlock
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.lock.AppLockGate
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.lock.UnlockPromptHost
@@ -25,6 +26,7 @@ internal fun DragonEyeApp(
     isMotionRemoved: Boolean,
     login: LoginViewModel,
     appLock: AppLockViewModel,
+    links: LinkViewModel,
     shell: ShellViewModel,
     unlock: PromptedUnlock,
     modifier: Modifier = Modifier,
@@ -43,7 +45,8 @@ internal fun DragonEyeApp(
                     isMotionRemoved = isMotionRemoved,
                     screens = screensOf(login, shell),
                     modifier = modifier,
-                    links = shell.links,
+                    links = links.screens,
+                    notificationLinks = shell.links,
                 ) { screens ->
                     AppLockGate(state = lock, onUnlock = appLock::unlock) {
                         UnlockPromptHost(unlock)

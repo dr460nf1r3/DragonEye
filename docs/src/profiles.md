@@ -194,7 +194,8 @@ has a screen lock.
 The app locks each time you leave it, also when you open a password manager or
 the browser for a login. There is no grace period. While the app is locked, its
 content is not shown in the recent apps. A text that you typed is kept, but a
-password or a token is not.
+password or a token is not. See [Widgets, tile and shortcuts](home-screen.md#app-lock)
+for what the home screen shows.
 
 To turn the app lock off, you must unlock with your fingerprint, your face or the screen
 lock. If you close the prompt, the app lock stays on.

@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.accepts
+import org.dr460nf1r3.dragoneye.core.alerts.activeBySeverity
 import org.dr460nf1r3.dragoneye.core.alerts.groupedBy
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
@@ -47,12 +48,7 @@ private fun AlertFeed.State.Loaded.toContent(choice: ListChoice): AlertListState
         loaded = this,
         choice = choice,
         groups = alerts.filter(choice.filter::accepts).groupedBy(choice.groupBy),
-        summary =
-            alerts
-                .filter { it.state in StateChoice.ACTIVE.states }
-                .groupingBy { it.severity }
-                .eachCount()
-                .toSortedMap(),
+        summary = alerts.activeBySeverity(),
         labelNames = alerts.distinctSorted { it.labels.keys },
         receivers = alerts.distinctSorted(Alert::receivers),
     )

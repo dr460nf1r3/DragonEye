@@ -7,7 +7,7 @@ your task before you start.
 
 As of December 2026 all milestones of the specification exist: profiles, login, app lock,
 dashboards, alerts, silences, the alert history, the relay, the query console, targets, rules, the
-stack health, the push with its notifications, and the pipeline. Section 12 of the specification
+stack health, the push with its notifications, the widgets, and the pipeline. Section 12 of the specification
 has the open items.
 
 ## Layout
@@ -18,6 +18,7 @@ has the open items.
   implementation can be in another one. Section 4.3 of the specification has the
   module graph and says what is in which module.
 - `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
+- `surface/`: the widgets, the Quick Settings tile and the app shortcuts. `core:surface` has their decisions.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
   and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.

@@ -9,12 +9,12 @@ android {
 dependencies {
     api(project(":core:dashboard"))
     api(project(":core:model"))
+    api(project(":core:ui"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
 
-    implementation(project(":core:ui"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.animation)

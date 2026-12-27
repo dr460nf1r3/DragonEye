@@ -13,6 +13,9 @@ internal interface DashboardEngineModule {
     @Binds
     fun viewer(viewer: LiveDashboardViewer): DashboardViewer
 
+    @Binds
+    fun reader(reader: LivePanelReader): PanelReader
+
     companion object {
         @Provides
         fun threads(): CalculationThreads = CalculationThreads()

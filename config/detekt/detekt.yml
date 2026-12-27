@@ -51,7 +51,9 @@ dragoneye:
       - "**/core/chart/panel/ValueGrid.kt"
       - "**/core/chart/panel/ValueText.kt"
   HardcodedTextStyle:
-    excludes: ["**/core/ui/**"] # The theme module defines the type scale.
+    excludes:
+      - "**/core/ui/**" # The theme module defines the type scale.
+      - "**/surface/widget/WidgetScale.kt" # Glance has its own text style, and this file makes it from the type scale.
   NotNullAssertion:
     excludes: ["**/test/**"] # A failed assertion is a failed test.
 

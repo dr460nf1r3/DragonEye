@@ -4,12 +4,18 @@ import android.app.Application
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.device.sealed.snapshot
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
+import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
+import org.dr460nf1r3.dragoneye.core.surface.Dated
+import org.dr460nf1r3.dragoneye.core.surface.Reading
+import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
+import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -18,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
@@ -76,6 +83,29 @@ class DeviceFilesTest {
                 },
             )
         }
+
+    @Test
+    fun `a deleted profile leaves no value for the widgets`() =
+        runTest {
+            val counts = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
+            files.profiles.save(SAMPLE_PROFILE)
+            files.surfaces.update {
+                it.choose(1, WidgetChoice.Alerts(SAMPLE_PROFILE.id)).copy(alerts = mapOf(SAMPLE_PROFILE.id to counts))
+            }
+            assertEquals(true, "CRITICAL" in stored("surfaces.json"))
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+
+            assertEquals("""{"widgets":{"1":{"type":"alerts","profile":"home"}}}""", stored("surfaces.json"))
+            assertEquals(
+                emptyMap<Any, Any>(),
+                files.surfaces.state
+                    .first()
+                    .alerts,
+            )
+        }
+
+    private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
 
     private fun filesIn(directory: File): Set<String> =
         directory

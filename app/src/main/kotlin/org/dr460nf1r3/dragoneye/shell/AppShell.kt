@@ -36,8 +36,8 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  * The back stack and the frame around the screens.
  *
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
- * the back stack, the view models and the text that the user typed. The [links] open a screen from outside of the app,
- * also below the lock.
+ * the back stack, the view models and the text that the user typed. The [links] and the [notificationLinks] open a screen
+ * from outside of the app, also below the lock.
  */
 @Composable
 internal fun AppShell(
@@ -46,13 +46,15 @@ internal fun AppShell(
     screens: Screens,
     modifier: Modifier = Modifier,
     destinations: Destinations = Destinations.DEFAULT,
-    links: Flow<NavKey> = emptyFlow(),
+    links: Flow<List<NavKey>> = emptyFlow(),
+    notificationLinks: Flow<NavKey> = emptyFlow(),
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
     val navigator = remember(backStack) { BackStackNavigator(backStack) }
+    LaunchedEffect(navigator, links) { links.collect(navigator::show) }
     val window = currentWindowAdaptiveInfoV2()
-    LaunchedEffect(navigator, links) { links.collect(navigator::open) }
+    LaunchedEffect(navigator, notificationLinks) { notificationLinks.collect(navigator::open) }
     SharedTransitionLayout(modifier) {
         val entries =
             rememberDecoratedNavEntries(

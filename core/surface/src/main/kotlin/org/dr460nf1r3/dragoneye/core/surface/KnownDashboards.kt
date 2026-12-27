@@ -1,0 +1,38 @@
+package org.dr460nf1r3.dragoneye.core.surface
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** The last list of dashboards of each profile. It is only in memory, because Android keeps the shortcuts. */
+@Singleton
+public class KnownDashboards
+    @Inject
+    constructor() : DashboardObserver {
+        private val mutableLists = MutableStateFlow(emptyMap<ProfileId, List<DashboardSummary>>())
+        internal val lists: StateFlow<Map<ProfileId, List<DashboardSummary>>> = mutableLists.asStateFlow()
+
+        override suspend fun onDashboards(
+            profile: ProfileId,
+            dashboards: List<DashboardSummary>,
+        ) {
+            mutableLists.update { it + (profile to dashboards) }
+        }
+
+        override suspend fun onStar(
+            profile: ProfileId,
+            uid: String,
+            isStarred: Boolean,
+        ) {
+            mutableLists.update { all ->
+                val changed = all[profile]?.map { if (it.uid == uid) it.copy(isStarred = isStarred) else it }
+                if (changed == null) all else all + (profile to changed)
+            }
+        }
+    }

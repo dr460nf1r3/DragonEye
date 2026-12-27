@@ -1,0 +1,101 @@
+# Widgets, tile and shortcuts
+
+The home screen and the Quick Settings can show how many alerts fire, without opening
+the app. All of them need a profile that is signed in. See
+[Profiles and login](profiles.md).
+
+## Widgets
+
+There are two widgets. _Firing alerts_ shows the number of firing alerts of one
+profile, by severity. _Stat panel_ shows the values of one panel of the type Stat.
+
+To add a widget, touch and hold the home screen, open the widgets and choose
+DragonEye. The app then asks for the profile. It leaves out this step if only one
+profile fits. _Firing alerts_ only lists profiles with an Alertmanager data source.
+
+For _Stat panel_, you also choose a dashboard and one of its stat panels. The starred
+dashboards are at the top.
+
+![The list of dashboards in the setup of a widget. Two starred dashboards are at the top](images/home-screen/setup.png)
+
+If you leave the setup without a choice, Android does not add the widget. To choose
+something else later, touch and hold the widget and tap the button for its settings.
+
+![The widget Firing alerts with 20 alerts, 2 of them critical, 5 warning, 12 info and 1 other](images/home-screen/alerts.png)
+
+Silenced and inhibited alerts are not in the number, as in the alert list. The widget
+has the colour of the worst severity, and it is green if no alert fires. A small
+widget does not have space for each severity, so it shows the worst one and how many
+alerts are left. Make it larger to see all of them.
+
+![The widget Stat panel with the memory of four nodes, each with a symbol for its threshold](images/home-screen/stat.png)
+
+A stat panel uses the time range and the variables that are saved in the dashboard.
+The widget shows up to 4 values and no graph.
+
+A tap on _Firing alerts_ opens the alerts, and a tap on _Stat panel_ opens the
+dashboard. If the widget belongs to another profile than the active one, the app
+changes to that profile.
+
+## Refresh
+
+The app refreshes the widgets and the tile about each 15 minutes. Android can delay
+this, for example if the battery is low or if you did not use the app for some days.
+The widget also changes when you load the alerts in the app.
+
+The time of the value is at the bottom. A value that is older than 30 minutes, or
+whose last refresh failed, is grey and has a clock:
+
+![The widget Firing alerts in grey, with a clock and the text Old, 1:05 PM: Not refreshed](images/home-screen/old.png)
+
+Do not rely on such a value. The text says why the refresh failed:
+
+| Text                 | What to do                                                               |
+| -------------------- | ------------------------------------------------------------------------ |
+| Not refreshed        | Android did not start the refresh. Open the app                          |
+| Server not reachable | Check the network. The app tries again with the next refresh             |
+| Signed out           | Open the app and sign in again                                           |
+| Not found            | The dashboard or the panel was deleted. Choose another one in the widget |
+| Server error         | Open the alerts or the dashboard in the app to see the error             |
+
+A widget without any value shows only the reason. It never shows `0` if the app does
+not know the number.
+
+## Quick Settings tile
+
+The tile _Firing alerts_ has the number of the active profile. To add it, open the
+Quick Settings, tap the button to edit them and drag the tile to the others. The tile
+is on if at least one alert fires. An old number has the text _Old_ and its time in
+front of it, and the tile is then off.
+
+When you open the Quick Settings, the app refreshes a number that is older than 10
+minutes. A tap opens the alerts. Android asks you to unlock the phone first.
+
+## App shortcuts
+
+Touch and hold the icon of the app to see its shortcuts. _Alerts_ and _New silence_
+are always there. Below them are up to 4 starred dashboards of the active profile.
+Many launchers show fewer of them. Drag a shortcut to the home screen to keep it
+there.
+
+The app reads the starred dashboards when you open the list of dashboards. If you star
+a dashboard in Grafana, its shortcut is only there after you opened this list.
+
+If you delete a profile, its shortcuts disappear. One that you dragged to the home
+screen stays there in grey, and you must remove it yourself.
+
+## App lock
+
+The number of firing alerts stays visible if you enable the _App lock_, also on the
+lock screen of the phone. The name of an alert is never on the home screen. To hide the
+number, remove the widget and the tile.
+
+The app lock has these other effects:
+
+- _Firing alerts_ does not show the name of its profile.
+- _Stat panel_ only shows _Hidden by the app lock_. The app deletes the stored values.
+- The shortcuts to the dashboards disappear. One that you dragged to the home screen
+  has the name _Dashboard_ instead of its title.
+
+A tap still opens the alerts or the dashboard, but only after you unlock the app. The
+setup of a widget must be unlocked too.

@@ -1,0 +1,26 @@
+package org.dr460nf1r3.dragoneye.core.dashboard
+
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+
+/**
+ * Reads a single panel in the background, with the time window and the variables that the dashboard has by itself. It
+ * neither writes a snapshot nor touches the results of an open dashboard, which [DashboardViewer] keeps.
+ */
+public interface PanelReader {
+    /** The panels of the dashboard, with one copy for each value of a repeat. */
+    public suspend fun panels(
+        profile: Profile,
+        uid: String,
+    ): Outcome<List<Panel>>
+
+    /** `NotFound` if the dashboard or the panel does not exist. */
+    public suspend fun read(
+        profile: Profile,
+        uid: String,
+        panel: PanelKey,
+    ): Outcome<PanelReading>
+}

@@ -15,12 +15,14 @@ import org.dr460nf1r3.dragoneye.core.device.unlock.PromptedUnlock
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.login.BrowserEnd
 import org.dr460nf1r3.dragoneye.login.LoginBrowser
 import org.dr460nf1r3.dragoneye.login.loginRedirect
 import org.dr460nf1r3.dragoneye.push.notificationTarget
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+import org.dr460nf1r3.dragoneye.surface.surfaceDestination
 import javax.inject.Inject
 
 /** Gets the end of a login also while the app is locked, because the lock only covers the screens. */
@@ -31,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private val login: LoginViewModel by viewModels()
     private val shell: ShellViewModel by viewModels()
     private val appLock: AppLockViewModel by viewModels()
+    private val links: LinkViewModel by viewModels()
     private val browser = LoginBrowser(this, ::finishBrowserStep)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
                     isMotionRemoved = isMotionRemoved,
                     login = login,
                     appLock = appLock,
+                    links = links,
                     shell = shell,
                     unlock = unlock,
                 )
@@ -70,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private fun follow(intent: Intent) {
         intent.loginRedirect()?.let(login::complete)
         intent.notificationTarget()?.let(shell::open)
+        intent.surfaceDestination()?.let(links::open)
     }
 
     private fun finishBrowserStep(end: BrowserEnd) {

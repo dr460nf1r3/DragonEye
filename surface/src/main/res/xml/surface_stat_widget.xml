@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The title and the values of a panel are not for each person who has the phone in the hand. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="org.dr460nf1r3.dragoneye.surface.setup.WidgetSetupActivity"
+    android:description="@string/surface_stat_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="110dp"
+    android:minHeight="56dp"
+    android:minResizeHeight="48dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:widgetCategory="home_screen|not_keyguard"
+    android:widgetFeatures="reconfigurable" />

@@ -58,7 +58,7 @@ class AppShellTest {
                 AppShell(
                     state = ShellState.Ready(listOf(SettingsKey)),
                     isMotionRemoved = false,
-                    links = shownLinks,
+                    notificationLinks = shownLinks,
                     screens = { navigator, _ ->
                         entry<SettingsKey>(
                             metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = "test"),

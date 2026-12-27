@@ -26,6 +26,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="org.dr460nf1r3.dragoneye" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/surface_shortcuts" />
         </activity>
         <!-- The application creates WorkManager at its first use, so its database does not delay the first screen. -->
         <provider

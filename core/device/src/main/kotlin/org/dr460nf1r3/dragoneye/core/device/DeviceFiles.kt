@@ -16,12 +16,14 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import java.io.File
 
 /**
@@ -47,12 +49,15 @@ internal class DeviceFiles(
     val queryLogs: QueryLogStore = queries
     private val states = FileNotificationStore(settings.notifications(), logger)
     val notifications: NotificationStore = states
+    private val shown = FileSurfaceStore(settings.surfaces())
+    val surfaces: SurfaceStore = shown
     val profiles: ProfileStore =
         CascadingProfileStore(
             FileProfileStore(settings.profiles()),
             snapshots::deleteAll,
             queries::delete,
             states::delete,
+            shown::delete,
         )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
 }

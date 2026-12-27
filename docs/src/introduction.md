@@ -24,6 +24,8 @@ As of December 2026 the app can do the following:
   [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
 - Notify you of a new alert while the app is closed, and acknowledge or silence it
   from the notification. See [Notifications](notifications.md).
+- Show the number of firing alerts and the values of a panel on the home screen. See
+  [Widgets, tile and shortcuts](home-screen.md).
 - Keep the last data of starred dashboards for a time without a connection.
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 

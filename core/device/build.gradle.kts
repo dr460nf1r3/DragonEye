@@ -14,6 +14,7 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:notify"))
     api(project(":core:query"))
+    api(project(":core:surface"))
 
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.tink)

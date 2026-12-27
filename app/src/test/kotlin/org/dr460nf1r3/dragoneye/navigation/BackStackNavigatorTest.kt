@@ -38,4 +38,15 @@ class BackStackNavigatorTest {
         navigator.switchTo(DashboardListKey)
         assertEquals(listOf<NavKey>(DashboardListKey), backStack)
     }
+
+    @Test
+    fun `a link closes the screens that are open`() {
+        navigator.open(ProfileKey("home"))
+
+        navigator.show(listOf(DashboardListKey, SettingsKey))
+        assertEquals(listOf(DashboardListKey, SettingsKey), backStack)
+
+        navigator.show(listOf(SettingsKey, ProfileKey("home")))
+        assertEquals(listOf(DashboardListKey, SettingsKey, ProfileKey("home")), backStack)
+    }
 }
