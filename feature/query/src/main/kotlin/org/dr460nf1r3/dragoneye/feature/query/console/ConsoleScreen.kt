@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -61,7 +63,7 @@ internal fun ConsoleScreen(
             }
 
             ConsoleState.NoProfile -> {
-                NoProfile(actions.onOpenSettings, inset)
+                NoProfile(actions.links.common.onOpenSettings, inset)
             }
 
             is ConsoleState.Open -> {
@@ -82,14 +84,20 @@ private fun RowScope.BarActions(
     state: ConsoleState,
     actions: ConsoleActions,
 ) {
+    val links = actions.links
     if (state is ConsoleState.Open) {
         SaveButton(state, actions.onSave)
-        BarButton(icon = R.drawable.console_log, description = R.string.console_open_log, onClick = actions.onOpenLog)
+        BarButton(icon = R.drawable.console_log, description = R.string.console_open_log, onClick = links.onOpenLog)
     }
-    BarButton(
-        icon = R.drawable.console_settings,
-        description = R.string.console_settings,
-        onClick = actions.onOpenSettings,
+    OverflowMenu(
+        Menu(
+            listOf(
+                Menu.Entry(stringResource(R.string.targets_title), links.onOpenTargets),
+                Menu.Entry(stringResource(R.string.rules_title), links.onOpenRules),
+                Menu.Entry(stringResource(R.string.console_stack_health), links.common.onOpenStackHealth),
+                Menu.Entry(stringResource(R.string.console_settings), links.common.onOpenSettings),
+            ),
+        ),
     )
 }
 

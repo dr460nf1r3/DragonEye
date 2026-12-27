@@ -4,13 +4,14 @@ import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.R
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 
 @Immutable
 internal data class Destinations(
     val all: List<TopLevelDestination>,
 ) {
     companion object {
-        /** Settings are not here, because they open from the top bar. */
+        /** The other screens open from these ones. The settings are thus in their top bars. */
         val DEFAULT =
             Destinations(
                 listOf(
@@ -20,9 +21,14 @@ internal data class Destinations(
                         icon = R.drawable.app_dashboard,
                     ),
                     TopLevelDestination(
-                        key = AlertListKey,
+                        key = AlertListKey(),
                         label = R.string.app_alerts,
                         icon = R.drawable.app_alert,
+                    ),
+                    TopLevelDestination(
+                        key = ConsoleKey(),
+                        label = R.string.app_query,
+                        icon = R.drawable.app_query,
                     ),
                 ),
             )

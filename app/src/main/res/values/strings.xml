@@ -3,6 +3,7 @@
     <string name="app_name">DragonEye</string>
     <string name="app_alerts">Alerts</string>
     <string name="app_dashboards">Dashboards</string>
+    <string name="app_query">Query</string>
     <string name="app_no_browser">No app on this phone can open the link</string>
     <string name="app_locked">DragonEye is locked</string>
     <string name="app_locked_hint">Your dashboards are hidden until you unlock the app.</string>

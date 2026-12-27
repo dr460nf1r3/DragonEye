@@ -56,6 +56,7 @@
     </plurals>
     <string name="health_cluster_settling">Not ready, the members still connect</string>
     <string name="health_cluster_disabled">Not used</string>
+    <string name="health_cluster_members">Members of the cluster</string>
     <string name="health_notifications">Failed notifications</string>
     <string name="health_notifications_period">Failed notifications in %1$s hours</string>
     <string name="health_integration">%1$s: about %2$s</string>

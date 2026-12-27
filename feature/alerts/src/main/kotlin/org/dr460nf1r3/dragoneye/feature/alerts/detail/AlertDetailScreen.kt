@@ -108,7 +108,7 @@ internal fun AlertDetailScreen(
                 ErrorState(
                     error = state.error,
                     onRetry = onRefresh,
-                    onSignIn = links.onSignIn,
+                    onSignIn = links.common.onSignIn,
                     modifier = Modifier.padding(insets),
                 )
             }
@@ -132,7 +132,7 @@ internal fun AlertDetailScreen(
         snackbars = snackbars,
         time = time,
         onEvent = onEvent,
-        onSignIn = links.onSignIn,
+        onSignIn = links.common.onSignIn,
         onEditNewSilence = links.onEditNewSilence,
     )
 }
@@ -172,7 +172,7 @@ private fun Detail(
                     loaded = state.loaded,
                     time = time,
                     onRefresh = onRefresh,
-                    onSignIn = links.onSignIn,
+                    onSignIn = links.common.onSignIn,
                     modifier = Modifier.padding(bottom = spacing.cardGap),
                 )
             }
@@ -203,7 +203,12 @@ private fun Detail(
                 onEvent = onEvent,
                 modifier = section,
             )
-            facts(state.alert, onOpenLink, section)
+            facts(
+                alert = state.alert,
+                onOpenLink = onOpenLink,
+                onOpenRule = { links.onOpenRule(state.alert) },
+                modifier = section,
+            )
         }
         item(key = "earlier") {
             EarlierSection(
@@ -244,9 +249,12 @@ private fun LazyListScope.silences(
 private fun LazyListScope.facts(
     alert: Alert,
     onOpenLink: (String) -> Unit,
+    onOpenRule: () -> Unit,
     modifier: Modifier,
 ) {
-    item(key = "annotations") { Annotations(alert, onOpenLink, modifier) }
+    item(key = "annotations") {
+        Annotations(alert = alert, onOpenLink = onOpenLink, onOpenRule = onOpenRule, modifier = modifier)
+    }
     item(key = "labels") {
         Section(stringResource(R.string.alerts_labels), modifier) { LabelChips(Labels(alert.labels)) }
     }

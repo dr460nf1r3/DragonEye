@@ -30,8 +30,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -279,9 +281,12 @@ class ConsoleScreenTest {
         show()
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         compose.onNodeWithContentDescription("History and saved queries").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        listOf("Targets", "Rules", "Stack health", "Settings").forEach { entry ->
+            compose.onNodeWithContentDescription("More").performClick()
+            compose.onNodeWithText(entry).performClick()
+        }
 
-        assertEquals(listOf("log", "settings"), opened)
+        assertEquals(listOf("log", "targets", "rules", "health", "settings"), opened)
     }
 
     @Test
@@ -317,9 +322,18 @@ class ConsoleScreenTest {
                 ConsoleRoute(
                     key = ConsoleKey(query),
                     onBack = { opened += "back" },
-                    onOpenSettings = { opened += "settings" },
-                    onSignIn = { opened += "login" },
-                    onOpenLog = { opened += "log" },
+                    links =
+                        ConsoleLinks(
+                            common =
+                                CommonLinks(
+                                    onOpenSettings = { opened += "settings" },
+                                    onSignIn = { opened += "login" },
+                                    onOpenStackHealth = { opened += "health" },
+                                ),
+                            onOpenLog = { opened += "log" },
+                            onOpenTargets = { opened += "targets" },
+                            onOpenRules = { opened += "rules" },
+                        ),
                     viewModel = viewModel,
                 )
             }

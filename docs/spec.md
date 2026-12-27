@@ -148,7 +148,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `core:alerts`        | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                      |
 | `core:query`         | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
 | `core:health`        | JVM     | State of the four services, the wire format of the status of the relay                                                    |
-| `core:chart`         | Android | Scales, axes, gestures and the drawing of all panels                                                                      |
+| `core:chart`         | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                               |
 | `core:ui`            | Android | Theme, common components, navigation interface                                                                            |
 | `data:grafana`       | JVM     | Grafana API client, dashboard JSON model                                                                                  |
 | `data:prometheus`    | JVM     | Prometheus HTTP API client                                                                                                |
@@ -159,7 +159,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `feature:alerts`     | Android | Alert list, alert detail, the actions on an alert                                                                         |
 | `feature:silences`   | Android | Silence list, silence form                                                                                                |
 | `feature:history`    | Android | Timeline of fired and resolved alerts                                                                                     |
-| `feature:query`      | Android | Query console, targets, rules                                                                                             |
+| `feature:query`      | Android | Query console, history and saved queries, targets, rules                                                                  |
 | `feature:health`     | Android | Stack health                                                                                                              |
 | `feature:settings`   | Android | Profiles, login, app lock, notification settings                                                                          |
 | `push`               | Android | Push interface, FCM source set, UnifiedPush source set                                                                    |
@@ -170,14 +170,16 @@ The app supports more than one profile. A feature is hidden when its data source
 | `architecture-tests` | JVM     | The Konsist tests of section 8.4                                                                                          |
 | `relay`              | JVM     | Relay service (section 4.6)                                                                                               |
 
-`push` does not exist yet. `feature:query` and `feature:health` only have their navigation keys.
+`push` does not exist yet.
 
 The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first:
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
-                       data:grafana, data:prometheus, data:alertmanager, data:relay,
-                       core:alerts, core:auth, core:dashboard, core:device, core:ui, core:model
+                       feature:query, feature:health,
+                       data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
+                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:query, core:ui,
+                       core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
@@ -309,7 +311,7 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 | `POST /api/v1/webhook/alertmanager`     | webhook secret | Receives the webhook of Alertmanager, version 4. Answers 204.         |
 | `POST /api/v1/history/query`            | access token   | Answers a `HistoryQuery` with a `HistoryPage`, the newest start first |
 | `PUT` and `DELETE /api/v1/devices/{id}` | access token   | Reserved for the push endpoints of milestone 4                        |
-| `GET /api/v1/status`                    | access token   | Reserved for the stack health of milestone 3                          |
+| `GET /api/v1/status`                    | access token   | Answers a `RelayStatus`: version, `startedAt`, `lastWebhookAt`        |
 
 - An error has the JSON body `{"message": "..."}`, as in Grafana. The relay answers 400 for a body that it cannot read, 401 for a wrong secret or token and 413 for a body of more than 5 MiB. Alertmanager repeats a webhook after a 5xx answer and does not repeat it after a 4xx answer.
 - The query is a `POST` with JSON, so the labels are not in the URL and not in the access log of a proxy. The matchers have the same type as in a silence.
@@ -379,7 +381,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -476,7 +478,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
 - Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age.
-- From a panel, open its query in the query console.
+- From a panel in full screen, open one of its queries in the query console.
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
 **Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
@@ -488,7 +490,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Alert detail: labels, annotations, start time, generator link, related silences.
 - List, create, edit and expire silences (`/api/v2/silences`).
 - Create a silence from an alert with the matchers filled in.
-- Alertmanager status and cluster peers (`/api/v2/status`).
+- Alertmanager status and cluster peers (`/api/v2/status`), as a part of the stack health (section 6.3).
 - From an alert, open its rule expression in the query console and its generator link.
 
 #### Remote control
@@ -535,7 +537,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 ### 6.3 Query console (milestone 3)
 
 - PromQL editor with completion of metrics, labels, functions, keywords and durations (`/api/v1/label/*`, `/api/v1/labels`, `/api/v1/metadata`).
-- Instant query as a table, range query as a graph.
+- Instant query as a table, range query as a graph. The period has the same picker as a dashboard.
 - Query history and saved queries, stored on the device.
 - Targets (`/api/v1/targets`) and rules (`/api/v1/rules`) with health and last error.
 - From a rule, open its expression in the console. From a firing rule, open its alerts. From an alert, open the expression of its rule. From a panel, open its query.
@@ -550,6 +552,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
   - If the stack does not answer, the functions and keywords are still there, together with the error.
   - The search API of Prometheus is not used, because it is experimental and not enabled by default.
 - The stack gives up to 1000 names for each request. If there are more, the word in the editor is a part of the request.
+- After a half-written name, for example `up{jo`, the list has the names that start with it, also if the brackets are closed.
 - The API for series is not used, because labels and values with a selector give the same information in a shorter answer.
 
 #### Results
@@ -569,7 +572,8 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 - A link is a value, and `app` connects the screens with callbacks, so no feature module knows another one.
 - A link into the console is a `ConsoleQuery` with the expression, the kind of the result and the period.
 - Prometheus writes the expression of the rule into the address of an alert (`generatorURL`). The app reads it from there and does not need the rules. If another program made the alert, the link opens the rules with the name of the alert as the search text.
-- From a rule to its alerts, the link has a matcher for the name and for each label of the rule without a template.
+- From a rule to its alerts, the link has a matcher for the name and for each label of the rule without a template. The alert list opens above the rules with these matchers as its filter, so the filter of the alerts in the navigation bar stays as it was.
+- From a panel, the link has the expression with the values of the variables, because the console does not know them. The macros of the data source, for example `$__rate_interval`, stay in it. A relative time range stays relative. A panel with its own time or a zoom gives a fixed one. A panel can have several queries, and the user then chooses one.
 
 #### Stack health
 
@@ -577,7 +581,7 @@ One screen shows the state of the stack of the active profile:
 
 - Grafana: version and health (`/api/health`).
 - Prometheus: version, uptime, targets that are down, rules with evaluation errors, storage and configuration reload state.
-- Alertmanager: version, uptime, cluster state, configuration reload state, failed notifications by integration in the last 24 hours.
+- Alertmanager: version, uptime, cluster state, addresses of the cluster members, configuration reload state, failed notifications by integration in the last 24 hours.
 - Relay: version, uptime, last webhook received, registered devices.
 
 Each value is read on its own, so a service that does not answer does not hide the others. A part of the screen can be one of these:

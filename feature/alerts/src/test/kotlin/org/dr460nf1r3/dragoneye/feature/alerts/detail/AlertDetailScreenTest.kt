@@ -44,6 +44,7 @@ class AlertDetailScreenTest {
     private val bench = AlertBench(alert, profile = PROFILE.copy(relayUrl = "https://relay.example.org"))
     private val openedLinks = mutableListOf<String>()
     private val openedSilences = mutableListOf<SilenceId>()
+    private val rules = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
 
     @Test
@@ -161,6 +162,14 @@ class AlertDetailScreenTest {
         compose.onNodeWithText("Acknowledge").assertDoesNotExist()
     }
 
+    @Test
+    fun `the rule of the alert is one tap away`() {
+        show()
+        compose.onNodeWithText("Show the rule").performScrollTo().performClick()
+
+        assertEquals(listOf(alert.fingerprint), rules)
+    }
+
     private fun show(open: (String) -> Unit = { openedLinks += it }) {
         val viewModel = bench.detail(alert)
         val browser =
@@ -172,7 +181,12 @@ class AlertDetailScreenTest {
                 AlertDetailRoute(
                     fingerprint = alert.fingerprint.value,
                     onBack = {},
-                    links = AlertLinks(onOpenSilence = { openedSilences += it }, onOpenHistory = { histories += it }),
+                    links =
+                        AlertLinks(
+                            onOpenSilence = { openedSilences += it },
+                            onOpenHistory = { histories += it },
+                            onOpenRule = { rules += it.fingerprint },
+                        ),
                     viewModel = viewModel,
                 )
             }

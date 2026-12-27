@@ -84,7 +84,7 @@ private fun RunError(
     if (error is StackError.QueryFailed) {
         EmptyState(title = error.message().title, explanation = error.message, severity = error.severity)
     } else {
-        ErrorState(error = error, onRetry = actions.onRun, onSignIn = actions.onSignIn)
+        ErrorState(error = error, onRetry = actions.onRun, onSignIn = actions.links.common.onSignIn)
     }
 }
 
@@ -109,7 +109,7 @@ private fun AnswerContent(
             ErrorCard(
                 error = problem,
                 onRetry = actions.onRun.takeUnless { problem is StackError.QueryFailed },
-                onSignIn = actions.onSignIn,
+                onSignIn = actions.links.common.onSignIn,
                 maxLines = MAX_MESSAGE_LINES,
             )
             if (answer.query.expression != query.expression) {

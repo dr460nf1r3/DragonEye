@@ -63,7 +63,7 @@ internal fun AlertList(
                         loaded = loaded,
                         time = time,
                         onRefresh = actions.onRefresh,
-                        onSignIn = actions.links.onSignIn,
+                        onSignIn = actions.links.common.onSignIn,
                     )
                     if (hasAlerts) Filters(state, actions.onChoose)
                 }

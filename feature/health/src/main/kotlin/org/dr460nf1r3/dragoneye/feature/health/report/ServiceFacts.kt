@@ -50,10 +50,12 @@ internal class ServiceFacts(
                 AlertmanagerStatus.State.SETTLING -> text.string(R.string.health_cluster_settling)
                 AlertmanagerStatus.State.DISABLED -> text.string(R.string.health_cluster_disabled)
             }
-        return listOf(
+        val addresses = status.cluster.peers.joinToString("\n") { it.address }
+        return listOfNotNull(
             writer.write(R.string.health_version, status.version),
             writer.uptime(status.startedAt),
             writer.write(R.string.health_cluster, state, HealthProblem.CLUSTER_NOT_READY),
+            addresses.ifEmpty { null }?.let { writer.write(R.string.health_cluster_members, it) },
         )
     }
 

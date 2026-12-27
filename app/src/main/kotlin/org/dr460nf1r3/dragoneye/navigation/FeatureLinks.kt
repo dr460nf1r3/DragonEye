@@ -1,24 +1,61 @@
 package org.dr460nf1r3.dragoneye.navigation
 
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
+import org.dr460nf1r3.dragoneye.core.query.rule.Rule
+import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
+import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 
 /** The [login] is read with each tap, because the active profile can change. */
-internal fun Navigator.alertLinks(login: () -> NavKey): AlertLinks =
-    AlertLinks(
+internal fun Navigator.commonLinks(login: () -> NavKey): CommonLinks =
+    CommonLinks(
         onOpenSettings = { open(SettingsKey) },
         onSignIn = { open(login()) },
+        onOpenStackHealth = { open(StackHealthKey) },
+    )
+
+internal fun Navigator.alertLinks(common: CommonLinks): AlertLinks =
+    AlertLinks(
+        common = common,
         onOpenSilences = { open(SilenceListKey) },
         onOpenSilence = { open(SilenceFormKey(silence = it.value)) },
         onEditNewSilence = { open(SilenceFormKey(fingerprint = it.value)) },
         onOpenHistory = { open(HistoryKey(it?.value)) },
+        onOpenRule = ::openRule,
     )
 
 internal fun Navigator.openAlert(fingerprint: Fingerprint) = open(AlertKey(fingerprint.value))
+
+/** An alert has its expression only if Prometheus made it. The rule of another one can still have the same name. */
+internal fun Navigator.openRule(alert: Alert) {
+    val query = alert.consoleQuery()
+    open(if (query == null) RulesKey(search = alert.labels["alertname"].orEmpty()) else ConsoleKey(query))
+}
+
+internal fun Navigator.openQuery(panel: PanelExpression) {
+    val mode = if (panel.isGraph) ConsoleQuery.Mode.GRAPH else ConsoleQuery.Mode.TABLE
+    open(ConsoleKey(ConsoleQuery(expression = panel.expression, mode = mode, window = panel.window)))
+}
+
+internal fun Navigator.openAlertsOf(rule: List<LabelMatcher>) = open(AlertListKey(rule))
+
+internal fun Navigator.openTargetsThatAreDown() = open(TargetsKey(health = ScrapeTarget.Health.DOWN))
+
+internal fun Navigator.openRulesThatFail() = open(RulesKey(health = Rule.Health.ERROR))
