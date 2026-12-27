@@ -29,11 +29,7 @@ internal fun matcherOf(
 internal fun onlyMatcherIn(
     filter: SyntaxNode,
     query: String,
-): LabelMatcher? =
-    filter.children
-        .singleOrNull()
-        ?.takeIf { it.name == LogqlNodes.MATCHER }
-        ?.let { matcherOf(it, query) }
+): LabelMatcher? = filter.first(LogqlNodes.MATCHER)?.let { matcherOf(it, query) }
 
 /**
  * Whether this is the error in `{}`, which has no matcher yet. The user starts with it, so it is not wrong here. The
