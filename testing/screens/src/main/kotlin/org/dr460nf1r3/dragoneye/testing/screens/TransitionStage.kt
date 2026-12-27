@@ -47,7 +47,11 @@ class TransitionStage(
                     val transition: SharedTransitionScope = this
                     AnimatedContent(opened, transitionSpec = { fadeIn() togetherWith fadeOut() }) { key ->
                         val elements = remember { SharedElements(transition, this) }
-                        if (key == null) list(elements) else Detail(elements, key)
+                        if (key == null) {
+                            list(elements)
+                        } else {
+                            Box(Modifier.sharedWith(elements, key).fillMaxSize().onGloballyPositioned(::onPlaced))
+                        }
                     }
                 }
             }
@@ -66,7 +70,8 @@ class TransitionStage(
         compose.waitForIdle()
 
         check(places.any { it.isAt(place) }) { "The detail does not start at $place. Its places are $places" }
-        check(abs(places.last().width - compose.rootWidth) < TOLERANCE) { "The detail ends as ${places.last()}" }
+        val screen = compose.onRoot().getBoundsInRoot()
+        check(abs(places.last().width - screen.width.value) < TOLERANCE) { "The detail ends as ${places.last()}" }
     }
 
     fun assertComesBack(item: SemanticsNodeInteraction) {
@@ -81,14 +86,6 @@ class TransitionStage(
         check(places.last().isAt(place)) { "The detail goes to ${places.last()} and not to $place" }
     }
 
-    @Composable
-    private fun Detail(
-        elements: SharedElements,
-        key: Any,
-    ) {
-        Box(Modifier.sharedWith(elements, key).fillMaxSize().onGloballyPositioned(::onPlaced))
-    }
-
     private fun onPlaced(coordinates: LayoutCoordinates) {
         places += coordinates.findRootCoordinates().localBoundingBoxOf(coordinates, clipBounds = false)
     }
@@ -99,11 +96,3 @@ class TransitionStage(
             abs(center.x - (item.left + item.right).value / 2) < TOLERANCE &&
             abs(center.y - (item.top + item.bottom).value / 2) < TOLERANCE
 }
-
-private val ComposeContentTestRule.rootWidth: Float
-    get() =
-        onRoot()
-            .fetchSemanticsNode()
-            .size
-            .width
-            .toFloat()

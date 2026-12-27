@@ -41,8 +41,8 @@
     <string name="health_retention">Aufbewahrung</string>
     <string name="health_corruptions">Beschädigter Speicher</string>
     <plurals name="health_corruptions_count">
-        <item quantity="one">%1$d Mal seit dem Start</item>
-        <item quantity="other">%1$d Mal seit dem Start</item>
+        <item quantity="one">%1$d Mal seit Programmstart</item>
+        <item quantity="other">%1$d Mal seit Programmstart</item>
     </plurals>
     <string name="health_cluster">Cluster</string>
     <plurals name="health_cluster_ready">
@@ -56,7 +56,7 @@
     <string name="health_notifications_period">Fehlgeschlagene Benachrichtigungen in %1$s Stunden</string>
     <string name="health_integration">%1$s: etwa %2$s</string>
     <string name="health_webhook">Letzter Webhook</string>
-    <string name="health_webhook_none">Keiner seit dem Start</string>
+    <string name="health_webhook_none">Keiner seit Programmstart</string>
     <string name="health_devices">Geräte</string>
     <string name="health_tasks">Fehlgeschlagene Hintergrundaufgaben</string>
     <string name="health_not_permitted">Nicht erlaubt</string>

@@ -66,17 +66,17 @@ class SettingsScreenScreenshotTest {
         name: String,
         state: SettingsState,
     ) = picture(name) { Screen(state) }
+}
 
-    @Composable
-    private fun Screen(state: SettingsState) {
-        SettingsScreen(
-            state = state,
-            onBack = {},
-            onOpenProfile = {},
-            onAddProfile = {},
-            onOpenNotifications = {},
-            onAppLockChange = {},
-            onAppearanceChange = {},
-        )
-    }
+@Composable
+private fun Screen(state: SettingsState) {
+    SettingsScreen(
+        state = state,
+        onBack = {},
+        onOpenProfile = {},
+        onAddProfile = {},
+        onOpenNotifications = {},
+        onAppLockChange = {},
+        onAppearanceChange = {},
+    )
 }
