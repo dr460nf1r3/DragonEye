@@ -17,4 +17,6 @@ public data class Profile(
     val relayUrl: String?,
     val areUserCertificatesTrusted: Boolean,
     val silenceRules: SilenceRules = SilenceRules(),
+    /** A profile that an older version stored has no such field, so it needs the default. */
+    val lokiUid: String? = null,
 )

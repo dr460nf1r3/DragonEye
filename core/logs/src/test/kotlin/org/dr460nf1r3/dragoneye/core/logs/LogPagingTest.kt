@@ -1,0 +1,136 @@
+package org.dr460nf1r3.dragoneye.core.logs
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.allPages
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.Instant
+import kotlin.random.Random
+
+/** `LogSourceContract` also has tests for the paging, which run with the fake and with Loki. */
+class LogPagingTest {
+    private val start = Instant.parse("2026-12-01T12:00:00Z")
+    private val stream = LogStream(mapOf("job" to "node"))
+
+    @Test
+    fun `the next page repeats the oldest time and has room for the lines that the list shows`() {
+        val first = LogPaging(query(limit = 3))
+        assertEquals(query(limit = 3), first.next)
+
+        val second = first.with(LogPage(listOf(line("a", 9), line("b", 7), line("c", 7)), limit = 3))
+
+        assertEquals(query(limit = 5, until = 8), second.next)
+    }
+
+    /** Loki gives the lines of one time in another order when the request is another one. */
+    @Test
+    fun `no line is lost or doubled for any place of the lines and any limit`() =
+        runTest {
+            repeat(300) { seed ->
+                val random = Random(seed)
+                val lines = List(random.nextInt(40)) { line("$it", at = random.nextInt(12)) }
+                val limit = random.nextInt(from = 1, until = 12)
+                val paging = reversingSource(lines, maximum = 40).allPages(SAMPLE_PROFILE, query(limit))
+
+                val case = "Seed $seed with ${lines.size} lines and the limit $limit"
+                assertEquals(case, lines.sortedBy { it.text }, paging.lines.sortedBy { it.text })
+                assertEquals(case, paging.lines.map { it.time }.sortedDescending(), paging.lines.map { it.time })
+                assertEquals(case, listOf(false, false), listOf(paging.hasGap, paging.isFull))
+            }
+        }
+
+    /** A `line_format` can write the same text for each line of a stream. */
+    @Test
+    fun `equal lines stay as many as they are`() =
+        runTest {
+            val lines = List(5) { line("same", at = 4) } + line("same", at = 3)
+
+            assertEquals(lines, sourceOf(lines).allPages(SAMPLE_PROFILE, query(limit = 2)).lines)
+        }
+
+    @Test
+    fun `the list asks for the maximum of the server after its first answer`() =
+        runTest {
+            val source = sourceOf(List(10) { line("$it", at = it) }, maximum = 4)
+
+            val paging = source.allPages(SAMPLE_PROFILE, query(limit = 6))
+
+            assertEquals(10, paging.lines.size)
+            assertEquals(listOf(6, 4, 4, 4), source.queries.map { it.limit })
+        }
+
+    @Test
+    fun `a time with too many lines at the start of the range ends the list`() =
+        runTest {
+            val source = sourceOf(List(5) { line("$it", at = 0) }, maximum = 3)
+
+            val paging = source.allPages(SAMPLE_PROFILE, query(limit = 3))
+
+            assertEquals(listOf(3, true), listOf(paging.lines.size, paging.hasGap))
+        }
+
+    @Test
+    fun `a range without lines has one page`() {
+        val paging = LogPaging(query(limit = 3)).with(LogPage(emptyList(), limit = 3))
+
+        assertEquals(listOf(null, false, false), listOf(paging.next, paging.hasGap, paging.isFull))
+    }
+
+    @Test
+    fun `a full list asks for no older lines`() {
+        val lines = List(LogPaging.MAX_LINES + 1) { line("$it", at = 99) }
+
+        assertFullness(isFull = false, lines.take(LogPaging.MAX_LINES), limit = LogPaging.MAX_LINES + 1)
+        assertFullness(isFull = true, lines.take(LogPaging.MAX_LINES), limit = LogPaging.MAX_LINES)
+        assertFullness(isFull = true, lines, limit = LogPaging.MAX_LINES + 2)
+    }
+
+    private fun assertFullness(
+        isFull: Boolean,
+        lines: List<LogLine>,
+        limit: Int,
+    ) {
+        val paging = LogPaging(query(limit)).with(LogPage(lines, limit))
+        assertEquals(isFull, paging.isFull)
+        assertEquals(LogPaging.MAX_LINES, paging.lines.size)
+        assertNull(paging.next)
+    }
+
+    private fun sourceOf(
+        lines: List<LogLine>,
+        maximum: Int = 5_000,
+    ) = FakeLogSource(maximum).apply { stored += lines }
+
+    private fun reversingSource(
+        lines: List<LogLine>,
+        maximum: Int,
+    ): LogSource {
+        val source = sourceOf(lines, maximum)
+        return object : LogSource by source {
+            override fun lines(
+                profile: Profile,
+                query: LogQuery,
+            ) = source.also { it.stored.reverse() }.lines(profile, query)
+        }
+    }
+
+    private fun line(
+        text: String,
+        at: Int,
+    ) = LogLine(time = start.plusNanos(at.toLong()), text = text, stream = stream)
+
+    private fun query(
+        limit: Int,
+        until: Long = 100,
+    ) = LogQuery(
+        source = "loki",
+        expression = """{job="node"}""",
+        range = TimeRange(start = start, end = start.plusNanos(until)),
+        limit = limit,
+    )
+}
