@@ -803,13 +803,29 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 `nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the release scripts and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
 
-Gradle does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason.
+Gradle does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason. The rules for Renovate below reduce the risk of this.
+
+Renovate runs weekly and groups its updates. It merges a group without a review when all checks are green, but only the group `libraries`:
+
+| Group                                | Content                                                                                             | Merge       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------- |
+| `libraries`                          | Minor and patch updates of the libraries of the app, the relay and the tests                        | By Renovate |
+| `code that runs in the pipeline`     | GitHub actions, Gradle plugins, KSP processors, lint and detekt rules, libraries with their version | By a person |
+| `dependencies with breaking changes` | Major updates, and minor updates of a 0.x library                                                   | By a person |
+| `flake lock`                         | A refresh of all flake inputs                                                                       | By a person |
+
+- An action can run in the job that has the signing key. A plugin, a processor or a flake input can change the APK that this job signs, and no test sees that. A person thus examines these updates.
+- One line of the version catalog can have the version of a plugin and of a library. An update of the library would also update the plugin, so both are in the same group.
+- An update is proposed at the earliest 7 days after its release, because a stolen package is mostly found within some days. An update without a release date waits, and the dependency dashboard of Renovate shows it. The refresh of `flake.lock` has no release date and no minimum age.
+- A security update does not wait for the 7 days or for the weekly run, and a person merges it.
+- Automerge is off by default, so an update of a new type needs a review. The flake check `renovate` runs `renovate-config-validator --strict` and `scripts/check-renovate.sh`. The script fails if another rule has automerge, or if the catalog has a plugin, a processor or a linter that would merge by itself.
+- A library that merges by itself is a part of the APK. The tests and the 7 days are the only protection against a stolen one. This is the price of the automerge.
 
 ### 7.6 Pipeline
 
 The pipeline runs on GitHub Actions in the workflow `ci.yml`. The repository is private and has no budget for runners, so the workflow starts only manually until the repository is public. Until then, the commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine are the gate.
 
-The final triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, and the owner applies this patch with one command. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated.
+The final triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, and the owner applies this patch with one command. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated. The patch can only change the triggers, so the rules also hold before the owner applies it.
 
 One workflow runs for all events. A later job does not start if an earlier job fails.
 
@@ -828,12 +844,17 @@ Rules for all jobs:
 
 - `Pipeline result` is the only required check. GitHub counts a skipped job as passed, so this job names the jobs that may be skipped for each event and fails for all others. Renovate waits for all checks.
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
-- Each action is pinned to a commit digest. Each job has the minimum permissions, and only the release job can write. The flake check `pipeline` tests both.
+- `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
+- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job can write.
+- Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
+- A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
+- A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag.
 - All tools come from the flake. The shell `ci` has no emulator and no system image, because these need about 9 GiB and only the end-to-end job uses them.
 - The coverage is a part of the Gradle job, because another job would have to run all tests again. The numbers of `main` are in the cache of GitHub Actions, so the comparison needs no more permissions.
 
 Rules for the end-to-end job:
 
+- The job checks the checksums of the APKs, the same as the release job, so the tested APKs are the released ones.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
@@ -848,12 +869,15 @@ Rules for release builds:
 
 Rules for the release job:
 
-- A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`.
+- A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`. The release job compares the tag with `versionName` again before it signs. It also refuses to publish if the tag on GitHub moved during the wait for the approval.
 - The signing keystore and its password are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
 - `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs have the content that the emulator tested.
+- The release job trusts only `cache.nixos.org`. It does not use the action `setup-nix`, because the jobs that run Gradle plugins can write the Nix store cache of this action, and because the action trusts the binary cache of Chaotic-Nyx, which is only for jscpd. The job uses the shell `release`, which has only the tools that sign and publish, and it is not a trusted user of Nix.
+- The job `Release build` gives the SHA-256 checksums of its APKs to the release job as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses APKs with other checksums.
+- GitHub gives the permissions to a job and not to a step. The release job thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of this job, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes come from git-cliff. The release has the two APKs and a file with their SHA-256 checksums.
+- The release notes come from git-cliff. The release has the two APKs and a file with their SHA-256 checksums. The attestation covers these three files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 
 The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
@@ -1062,7 +1086,7 @@ The owner was not available for these items, so each has the option with the bet
 14. The critical alerts make a sound in the quiet hours by default (section 6.4).
 15. Signing: `apksigner` in the release job, not Gradle (section 7.6).
 16. Triggers of the pipeline: a patch that the owner applies (section 7.6).
-17. Renovate does not merge the `flake.lock` refresh or breaking updates automatically.
+17. Renovate merges only minor and patch updates of libraries by itself, 7 days after their release. Updates of the actions, the Gradle plugins and processors, the flake inputs, breaking updates and security updates need a review (section 7.5).
 
 One item stays with the owner: the signing key and the place of its copy (section 7.6).
 
