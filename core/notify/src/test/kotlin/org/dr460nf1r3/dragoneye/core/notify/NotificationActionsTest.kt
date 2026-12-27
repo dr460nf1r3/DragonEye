@@ -1,0 +1,103 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+
+class NotificationActionsTest {
+    private val source = FakeAlertSource()
+    private val silences = FakeSilenceControl()
+    private var user: Outcome<String> = Outcome.Success("Dragon")
+    private val actions = NotificationActions(source, silences, CLOCK) { user }
+    private val disk = alert("Disk")
+
+    @Test
+    fun `acknowledges the alert as the user and can take it back`() =
+        runTest {
+            source.alerts += listOf(disk, alert("Web"))
+
+            val result = run(NotificationAction.ACKNOWLEDGE, "Disk") as ActionResult.Done
+
+            val draft = silences.saved.single()
+            assertEquals(disk.labels, draft.matchers.associate { it.name to it.value })
+            assertEquals("Dragon", draft.creator)
+            assertTrue(draft.comment.startsWith("ACK!"))
+            assertEquals(NOW + Duration.ofMinutes(30), draft.end)
+
+            assertEquals(Outcome.Success(Unit), actions.undo(SAMPLE_PROFILE, result.silence))
+            assertEquals(SilenceState.EXPIRED, silences.silences.single().state)
+        }
+
+    @Test
+    fun `silences the group for one hour with the labels that it shares`() =
+        runTest {
+            source.alerts += listOf(disk, alert("Web"))
+
+            run(NotificationAction.SILENCE_ONE_HOUR, "Disk", "Web")
+
+            val draft = silences.saved.single()
+            assertEquals(mapOf("severity" to "critical"), draft.matchers.associate { it.name to it.value })
+            assertEquals(NOW + Duration.ofHours(1), draft.end)
+            assertTrue(draft.comment.isNotBlank() && !draft.comment.startsWith("ACK!"))
+        }
+
+    /** The notification can be hours old. An alert that ended must not make the silence wider. */
+    @Test
+    fun `uses only the alerts that still fire`() =
+        runTest {
+            source.alerts += listOf(disk, alert("Web").copy(state = AlertState.SILENCED))
+
+            run(NotificationAction.ACKNOWLEDGE, "Disk", "Web", "Gone")
+
+            val silence = silences.saved.single()
+            assertEquals(2, silence.matchers.size)
+            assertEquals(ActionResult.NothingToDo, run(NotificationAction.ACKNOWLEDGE, "Gone"))
+        }
+
+    @Test
+    fun `opens the app when the action needs a decision`() =
+        runTest {
+            source.alerts += List(11) { alert("A$it") }
+            assertEquals(ActionResult.OpenApp, run(NotificationAction.ACKNOWLEDGE, "A0", "A1"))
+
+            source.alerts.clear()
+            source.alerts += listOf(disk, alert("Web", severity = "warning"))
+            assertEquals(ActionResult.OpenApp, run(NotificationAction.ACKNOWLEDGE, "Disk", "Web"))
+            assertEquals(ActionResult.OpenApp, run(NotificationAction.OPEN, "Disk"))
+
+            assertEquals(emptyList<SilenceDraft>(), silences.saved)
+        }
+
+    @Test
+    fun `gives the reason when it cannot write`() =
+        runTest {
+            source.alerts += disk
+            silences.error = StackError.Forbidden("Viewer")
+            assertEquals(
+                ActionResult.Failed(StackError.Forbidden("Viewer")),
+                run(NotificationAction.ACKNOWLEDGE, "Disk"),
+            )
+
+            user = Outcome.Failure(StackError.SignedOut)
+            assertEquals(ActionResult.Failed(StackError.SignedOut), run(NotificationAction.ACKNOWLEDGE, "Disk"))
+
+            source.error = StackError.Unreachable
+            assertEquals(ActionResult.Failed(StackError.Unreachable), run(NotificationAction.ACKNOWLEDGE, "Disk"))
+        }
+
+    private suspend fun run(
+        action: NotificationAction,
+        vararg alerts: String,
+    ) = actions.run(SAMPLE_PROFILE, action, alerts.mapTo(mutableSetOf(), ::Fingerprint))
+}

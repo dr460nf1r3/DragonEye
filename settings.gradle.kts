@@ -27,6 +27,7 @@ include(
     ":core:device",
     ":core:health",
     ":core:model",
+    ":core:notify",
     ":core:query",
     ":core:ui",
     ":data:alertmanager",

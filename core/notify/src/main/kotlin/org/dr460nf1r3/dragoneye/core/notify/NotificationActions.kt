@@ -1,0 +1,101 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.then
+import java.time.Clock
+
+/** Runs an action of a notification with the same rules as the screens of the app. It does not repeat a write. */
+public class NotificationActions(
+    private val source: AlertSource,
+    private val silences: SilenceControl,
+    private val clock: Clock,
+    /** The name of the user in Grafana, which is the creator of the silence. */
+    private val creator: suspend (ProfileId) -> Outcome<String>,
+) {
+    private val control = RemoteControl(source, silences)
+    private val drafts = SilenceDrafts(clock)
+
+    /** Reads the [alerts] again, because the notification can be old. */
+    public suspend fun run(
+        profile: Profile,
+        action: NotificationAction,
+        alerts: Set<Fingerprint>,
+    ): ActionResult =
+        if (action.isWrite) {
+            val firing =
+                source.alerts(profile).then { all ->
+                    Outcome.Success(all.filter { it.fingerprint in alerts && it.state == AlertState.ACTIVE })
+                }
+            when (firing) {
+                is Outcome.Success -> write(profile, action, firing.value)
+                is Outcome.Failure -> ActionResult.Failed(firing.error)
+            }
+        } else {
+            ActionResult.OpenApp
+        }
+
+    public suspend fun undo(
+        profile: Profile,
+        silence: SilenceId,
+    ): Outcome<Unit> = silences.expire(profile, silence)
+
+    private suspend fun write(
+        profile: Profile,
+        action: NotificationAction,
+        alerts: List<Alert>,
+    ): ActionResult {
+        if (alerts.isEmpty()) return ActionResult.NothingToDo
+        return when (val user = creator(profile.id)) {
+            is Outcome.Success -> {
+                draftOf(action, alerts, user.value)?.let { submit(profile, it) }
+                    ?: ActionResult.OpenApp
+            }
+
+            is Outcome.Failure -> {
+                ActionResult.Failed(user.error)
+            }
+        }
+    }
+
+    private fun draftOf(
+        action: NotificationAction,
+        alerts: List<Alert>,
+        user: String,
+    ): SilenceDraft? =
+        if (action == NotificationAction.ACKNOWLEDGE) {
+            drafts.acknowledge(alerts, user)
+        } else {
+            val end = clock.instant() + SilencePeriod.ONE_HOUR.duration
+            drafts.silence(alerts = alerts, end = end, creator = user, comment = "Silenced with DragonEye")
+        }
+
+    private suspend fun submit(
+        profile: Profile,
+        draft: SilenceDraft,
+    ): ActionResult =
+        when (val submission = control.submit(profile, draft, isConfirmed = false)) {
+            is Outcome.Success -> {
+                when (val result = submission.value) {
+                    is Submission.Saved -> ActionResult.Done(result.id)
+                    is Submission.NeedsConfirmation -> ActionResult.OpenApp
+                }
+            }
+
+            is Outcome.Failure -> {
+                ActionResult.Failed(submission.error)
+            }
+        }
+}

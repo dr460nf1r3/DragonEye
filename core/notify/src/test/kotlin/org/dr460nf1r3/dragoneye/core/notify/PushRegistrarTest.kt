@@ -1,0 +1,237 @@
+package org.dr460nf1r3.dragoneye.core.notify
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceRegistry
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRefreshQueue
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+private val FCM_APP = FcmApp(projectId = "p", applicationId = "a", apiKey = "k", senderId = "s")
+
+class PushRegistrarTest {
+    private val home = SAMPLE_PROFILE.copy(relayUrl = "https://relay.example.org")
+    private val work = home.copy(id = ProfileId("work"))
+    private val profiles = FakeProfileStore(home, work)
+    private val store = FakeNotificationStore()
+    private val registry = FakeDeviceRegistry(PushOffer("key", FCM_APP))
+    private val fcm = FakePushTransport(PushWay.FCM)
+    private val unifiedPush = FakePushTransport(PushWay.UNIFIED_PUSH)
+    private val queue = FakeRefreshQueue()
+    private val logger = FakeLogger()
+    private val registrar =
+        PushRegistrar(
+            profiles = profiles,
+            store = store,
+            registry = registry,
+            transports = setOf(unifiedPush, fcm),
+        )
+    private val inbox =
+        PushInbox(
+            profiles = profiles,
+            store = store,
+            registry = registry,
+            queue = queue,
+            clock = CLOCK,
+            logger = logger,
+        )
+    private val endpoint = PushEndpoint.UnifiedPush(url = "https://push.example.org/up1", publicKey = "", auth = "")
+
+    @Test
+    fun `an endpoint of FCM belongs to each profile that uses FCM`() =
+        runTest {
+            choose(PushChoice.UNIFIED_PUSH, work.id)
+
+            registrar.sync()
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+
+            assertEquals(setOf(home.id), fcm.registered.keys)
+            assertEquals(setOf(work.id), unifiedPush.registered.keys)
+            assertEquals(mapOf(state().device to PushEndpoint.Fcm("fid")), registry.devices)
+            assertEquals(NOW, state().registeredAt)
+            assertNull(state(work.id).registeredAt)
+        }
+
+    @Test
+    fun `an endpoint of UnifiedPush belongs to one profile`() =
+        runTest {
+            fcm.isAvailable = false
+
+            registrar.sync()
+            inbox.onEndpoint(work.id, endpoint)
+
+            assertEquals(mapOf(state(work.id).device to endpoint), registry.devices)
+        }
+
+    @Test
+    fun `chooses FCM only when the relay offers it`() =
+        runTest {
+            registry.offer = PushOffer("key")
+
+            registrar.sync()
+            assertEquals(PushWay.UNIFIED_PUSH, state().way)
+
+            choose(PushChoice.FCM, home.id)
+            registrar.sync()
+            assertEquals(PushProblem.NOT_AVAILABLE, state().problem)
+            assertEquals(setOf(work.id), unifiedPush.registered.keys)
+        }
+
+    @Test
+    fun `a second sync keeps the device`() =
+        runTest {
+            registrar.sync()
+            val device = state().device
+
+            registrar.sync()
+
+            assertEquals(device, state().device)
+            assertNotEquals("A relay could connect two profiles", device, state(work.id).device)
+        }
+
+    /** The old relay can still send to the phone, and its messages then have an ID that nobody has. */
+    @Test
+    fun `another relay gets another device`() =
+        runTest {
+            registrar.sync()
+            val old = checkNotNull(state().device)
+
+            profiles.save(home.copy(relayUrl = "https://other.example.org"))
+            registrar.sync()
+            inbox.onMessage(PushMessage(old, firing = emptyList(), resolved = emptyList()).toJson())
+
+            assertNotEquals(old, state().device)
+            assertEquals(0, queue.refreshes.size)
+        }
+
+    @Test
+    fun `another way ends the one before`() =
+        runTest {
+            registrar.sync()
+            choose(PushChoice.UNIFIED_PUSH, home.id)
+            registrar.sync()
+
+            assertEquals(setOf(work.id), fcm.registered.keys)
+            assertEquals(setOf(home.id), unifiedPush.registered.keys)
+        }
+
+    @Test
+    fun `off and a profile without a relay remove the device`() =
+        runTest {
+            registrar.sync()
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            assertEquals(2, registry.devices.size)
+
+            choose(PushChoice.OFF, home.id)
+            profiles.save(work.copy(relayUrl = null))
+            registrar.sync()
+
+            assertEquals(emptySet<ProfileId>(), fcm.registered.keys)
+            assertEquals(1, registry.devices.size)
+            listOf(home.id, work.id).forEach { assertNull(state(it).device) }
+        }
+
+    @Test
+    fun `a profile that the user removes leaves the relay`() =
+        runTest {
+            registrar.sync()
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+
+            registrar.leave(home)
+
+            assertEquals(setOf(state(work.id).device), registry.devices.keys)
+            assertEquals(setOf(work.id), fcm.registered.keys)
+            assertNull(state().device)
+        }
+
+    @Test
+    fun `keeps the reason when the relay does not answer`() =
+        runTest {
+            registry.error = StackError.Forbidden("No token")
+            registrar.sync()
+            assertEquals(PushProblem.RELAY_REFUSED, state().problem)
+
+            registry.error = null
+            registrar.sync()
+            registry.error = StackError.Unreachable
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            assertEquals(PushProblem.RELAY_UNREACHABLE, state().problem)
+
+            registry.error = null
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            assertNull(state().problem)
+        }
+
+    @Test
+    fun `an unreachable relay does not end a registration that works`() =
+        runTest {
+            registrar.sync()
+            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+            registry.error = StackError.Unreachable
+
+            registrar.sync()
+
+            assertEquals(NOW, state().registeredAt)
+            assertEquals(setOf(home.id, work.id), fcm.registered.keys)
+        }
+
+    @Test
+    fun `a problem of the push service reaches only its profiles`() =
+        runTest {
+            choose(PushChoice.UNIFIED_PUSH, work.id)
+            registrar.sync()
+
+            inbox.onProblem(profile = null, PushWay.FCM, PushProblem.SERVICE_FAILED)
+            inbox.onProblem(work.id, PushWay.UNIFIED_PUSH, PushProblem.UNREGISTERED)
+
+            assertEquals(PushProblem.SERVICE_FAILED, state().problem)
+            assertEquals(PushProblem.UNREGISTERED, state(work.id).problem)
+        }
+
+    @Test
+    fun `a message goes to the profile of its device`() =
+        runTest {
+            registrar.sync()
+            val message =
+                PushMessage(
+                    device = checkNotNull(state(work.id).device),
+                    firing = listOf(Fingerprint("a")),
+                    resolved = emptyList(),
+                )
+
+            inbox.onMessage(message.toJson())
+            inbox.onMessage("not a message")
+
+            assertEquals(listOf(work.id to message), queue.refreshes)
+            assertEquals("The push service can be wrong or hostile", 1, logger.lines.size)
+        }
+
+    /** FCM drops all messages of a phone that was off for a long time, and does not say of which relay they were. */
+    @Test
+    fun `lost messages read all alerts of the way`() =
+        runTest {
+            choose(PushChoice.UNIFIED_PUSH, work.id)
+            registrar.sync()
+
+            inbox.onMessagesLost(PushWay.FCM)
+
+            assertEquals(listOf(home.id to null), queue.refreshes)
+        }
+
+    private suspend fun choose(
+        choice: PushChoice,
+        profile: ProfileId,
+    ) = store.updateState(profile) { it.copy(choice = choice) }
+
+    private suspend fun state(profile: ProfileId = home.id) = store.state(profile).first()
+}
