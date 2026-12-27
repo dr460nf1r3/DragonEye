@@ -7,9 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.nio.file.attribute.PosixFilePermissions
-import kotlin.io.path.setPosixFilePermissions
-import kotlin.io.path.writeText
 
 class SharedSecretTest {
     @get:Rule
@@ -62,10 +59,5 @@ class SharedSecretTest {
     private fun read(
         content: String,
         permissions: String = "rw-------",
-    ): SharedSecret {
-        val file = folder.newFile().toPath()
-        file.writeText(content)
-        file.setPosixFilePermissions(PosixFilePermissions.fromString(permissions))
-        return SharedSecret.read(file)
-    }
+    ) = SharedSecret.read(folder.fileOf(content, permissions))
 }

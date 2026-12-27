@@ -29,6 +29,7 @@ class RelaySettingsTest {
                 port = 9095,
                 retention = Duration.ofDays(30),
                 alertmanager = null,
+                fcm = null,
             )
 
         assertEquals(expected, RelaySettings.parse(required))
@@ -48,6 +49,27 @@ class RelaySettingsTest {
 
         assertEquals(listOf("::1", 80, Duration.ofDays(7)), listOf(settings.host, settings.port, settings.retention))
         assertEquals(URI("http://alertmanager:9093/path"), settings.alertmanager)
+    }
+
+    @Test
+    fun `FCM needs both of its files`() {
+        val files =
+            mapOf(
+                "DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE" to "/run/account.json",
+                "DRAGONEYE_RELAY_FCM_APP_FILE" to "/etc/google-services.json",
+            )
+
+        assertEquals(
+            FcmFiles(serviceAccount = Path.of("/run/account.json"), app = Path.of("/etc/google-services.json")),
+            RelaySettings.parse(required + files).fcm,
+        )
+        files.keys.forEach { missing ->
+            listOf(files - missing, files + (missing to " ")).forEach { incomplete ->
+                val error =
+                    assertThrows(IllegalArgumentException::class.java) { RelaySettings.parse(required + incomplete) }
+                assertEquals("$missing is not set", error.message)
+            }
+        }
     }
 
     @Test

@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.relay
 
 import java.security.KeyFactory
 import java.security.PrivateKey
-import java.security.Signature
 import java.security.interfaces.ECPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
@@ -14,25 +13,18 @@ class SigningKey private constructor(
     private val privateKey: PrivateKey,
 ) {
     /** A JSON web token with ES256. */
-    internal fun sign(claims: String): String {
-        val text = "${encode(HEADER)}.${encode(claims)}"
-        val signature =
-            Signature.getInstance("SHA256withECDSAinP1363Format").run {
-                initSign(privateKey)
-                update(text.encodeToByteArray())
-                sign()
-            }
-        return "$text.${BASE64_URL.encodeToString(signature)}"
-    }
+    internal fun sign(claims: String): String =
+        jsonWebToken(
+            header = """{"typ":"JWT","alg":"ES256"}""",
+            claims = claims,
+            algorithm = "SHA256withECDSAinP1363Format",
+            key = privateKey,
+        )
 
     /** The public and the private part for the database. */
     internal fun toTexts(): Pair<String, String> = publicKey to BASE64_URL.encodeToString(privateKey.encoded)
 
-    private fun encode(text: String) = BASE64_URL.encodeToString(text.encodeToByteArray())
-
     companion object {
-        private const val HEADER = """{"typ":"JWT","alg":"ES256"}"""
-
         fun generate(): SigningKey {
             val keys = generateKeys()
             return SigningKey(BASE64_URL.encodeToString((keys.public as ECPublicKey).toBytes()), keys.private)

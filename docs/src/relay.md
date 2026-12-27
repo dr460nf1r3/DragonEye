@@ -2,9 +2,10 @@
 
 Alertmanager forgets an alert soon after it ends. The relay is a small service
 that stores each alert, so the app can show the alert history. It can also send
-the alerts to phones that register with it through [UnifiedPush](https://unifiedpush.org),
-but as of December 2026 the app does not register a phone. You only need the relay
-for the alert history. The other parts of the app work without it.
+the alerts to phones that register with it through [UnifiedPush](https://unifiedpush.org)
+or through Firebase Cloud Messaging (FCM) of Google, but as of December 2026 the app
+does not register a phone. You only need the relay for the alert history. The other
+parts of the app work without it.
 
 ## Requirements
 
@@ -63,15 +64,17 @@ Alertmanager reads.
 The relay reads environment variables. If a value is missing or wrong, it does
 not start, and the message names the variable.
 
-| Variable                              | Default     | Content                                                  |
-| ------------------------------------- | ----------- | -------------------------------------------------------- |
-| `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE` | required    | File with the webhook secret                             |
-| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`   | required    | File with the access token                               |
-| `DRAGONEYE_RELAY_DATABASE`            | required    | Path of the SQLite file, which the relay makes           |
-| `DRAGONEYE_RELAY_HOST`                | `127.0.0.1` | Address to listen on                                     |
-| `DRAGONEYE_RELAY_PORT`                | `9095`      | Port to listen on                                        |
-| `DRAGONEYE_RELAY_RETENTION_DAYS`      | `30`        | Days until an alert is deleted after its end             |
-| `DRAGONEYE_RELAY_ALERTMANAGER_URL`    | not set     | URL of Alertmanager, for example `http://127.0.0.1:9093` |
+| Variable                                   | Default     | Content                                                   |
+| ------------------------------------------ | ----------- | --------------------------------------------------------- |
+| `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE`      | required    | File with the webhook secret                              |
+| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        | required    | File with the access token                                |
+| `DRAGONEYE_RELAY_DATABASE`                 | required    | Path of the SQLite file, which the relay makes            |
+| `DRAGONEYE_RELAY_HOST`                     | `127.0.0.1` | Address to listen on                                      |
+| `DRAGONEYE_RELAY_PORT`                     | `9095`      | Port to listen on                                         |
+| `DRAGONEYE_RELAY_RETENTION_DAYS`           | `30`        | Days until an alert is deleted after its end              |
+| `DRAGONEYE_RELAY_ALERTMANAGER_URL`         | not set     | URL of Alertmanager, for example `http://127.0.0.1:9093`  |
+| `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` | not set     | File with the key of the service account, see [FCM](#fcm) |
+| `DRAGONEYE_RELAY_FCM_APP_FILE`             | not set     | The `google-services.json` of your Firebase project       |
 
 It is recommended to set `DRAGONEYE_RELAY_ALERTMANAGER_URL`. Alertmanager sends no
 notification for a silenced alert, and an acknowledged alert is silenced too.
@@ -147,9 +150,15 @@ cannot use a login page.
 ### Push messages
 
 The relay sends a push message to each registered device when Alertmanager sends an
-alert. The message has the fingerprints of the alerts and no label, and it is
-encrypted for the phone. The relay makes the key that signs the messages at its
-first start.
+alert. The message has the fingerprints of the alerts and no label. If a push server
+or Google says that a device is gone, the relay removes the device. If there is no
+answer, the relay tries again for about 10 minutes. The messages that wait are lost
+when you restart the relay.
+
+#### UnifiedPush
+
+UnifiedPush needs no configuration. The relay encrypts each message for the phone,
+and it makes the key that signs the messages at its first start.
 
 The relay must be able to reach the push server over HTTPS. If the certificate of
 the push server is from your own certificate authority, add it to a trust store and
@@ -170,9 +179,46 @@ Then add this line to the unit:
 Environment=JAVA_OPTS=-Djavax.net.ssl.trustStore=/etc/dragoneye-relay/push-trust.p12
 ```
 
-If a push server says that an address is gone, the relay removes the device. If the
-server does not answer, the relay tries again for about 10 minutes. The messages that
-wait are lost when you restart the relay.
+#### FCM
+
+FCM needs a Firebase project of your own, because the key that sends the messages can
+reach each phone of its project. Google can read the messages, so it sees the
+fingerprints, which are hashes of the labels, and the time of each alert.
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project
+   and add an Android app with the package name `org.dr460nf1r3.dragoneye`.
+2. Download the `google-services.json` of the app.
+3. Open the tab _Service accounts_ in the settings of the project and generate a new
+   private key. This downloads a second JSON file.
+
+The key of the third step belongs to the account of the Firebase Admin SDK, which can
+do more than send messages. If you want to limit it, create another service account in
+the Google Cloud console with the role `roles/firebasecloudmessaging.admin` and use its
+key instead.
+
+Copy both files to the server. The key is a secret, and the relay does not start if
+each user of the machine can read or write its file. The `google-services.json` is not
+a secret, because the relay gives its values to the app.
+
+```sh
+install -m 640 -g dragoneye-relay service-account.json /etc/dragoneye-relay/fcm-service-account.json
+install -m 644 google-services.json /etc/dragoneye-relay/google-services.json
+```
+
+Then delete the downloaded copy of the key and add these lines to the unit:
+
+```ini
+Environment=DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE=/etc/dragoneye-relay/fcm-service-account.json
+Environment=DRAGONEYE_RELAY_FCM_APP_FILE=/etc/dragoneye-relay/google-services.json
+```
+
+The relay does not start if only one of the variables is set or if the files are from
+different projects. It must be able to reach `fcm.googleapis.com` and
+`oauth2.googleapis.com` over HTTPS. If you use a trust store of your own, it also needs
+the public certificates of Java.
+
+To replace the key, generate a new one, replace the file, restart the relay and delete
+the old key in the Google Cloud console.
 
 ## Check the installation
 
@@ -218,8 +264,17 @@ relay:
 - `Alertmanager does not give its alerts`: the relay cannot reach
   `DRAGONEYE_RELAY_ALERTMANAGER_URL`, or the address needs a login.
 
-If the log has none of these lines, look at the log of Alertmanager. It reports a
-webhook that did not reach the relay.
+If the phones get no message through FCM, look for these lines:
+
+- `Google gives no access to the FCM service account`: Google does not know the key any
+  more, for example because you deleted it, or the clock of the server is wrong.
+- `A push service refused a message, status 403`: the service account cannot send
+  messages, or the Firebase Cloud Messaging API is off in the project.
+- `A push service refused a message, status 404`: FCM does not know the
+  Firebase project.
+
+If the history is empty and the log has none of the lines above, look at the log of
+Alertmanager. It reports a webhook that did not reach the relay.
 
 ## Backup
 
