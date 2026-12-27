@@ -33,10 +33,14 @@ Follow-up 5. The variables of a dashboard work in the app as they do in Grafana 
 - The conversion loses the variables of a row and of a tab. It changes tabs into rows, and it drops the conditions
   that show or hide a panel.
 - The app thus reads `/apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards/<uid>` first. The field
-  `status.conversion.storedVersion` names the form in which the dashboard was saved.
+  `status.conversion.storedVersion` names the form in which the dashboard was saved. It is `v2` for a dashboard in the
+  v2 form and `v0alpha1` for a classic one, also in the answer of the other version.
 - If the saved form starts with `v2`, the app reads the same dashboard again with `v2` in the path.
 - If the newer API does not exist or refuses the request, the app uses the classic API as before. A v2 dashboard then
   shows a notice that its sections are simplified.
+- Only the newer API has the annotations of the dashboard, for example its folder and its shared variables. The classic
+  API does not have them.
+- A conversion drops a variable of an unknown type. The app thus reads a classic dashboard only as `v1`.
 - Both parsers fill the same model. Only `data:grafana` knows that two forms exist.
 - The v2 parser reads the grid, the automatic grid, rows, tabs and rows in rows. The panel options use the parser of
   the classic form, because the options of a panel are the same in both.
@@ -147,7 +151,8 @@ The built-in variables are:
   dashboard has `defaultKeys`, these are the list.
 - Grafana 13.4 has no own type for group-by. It moves the variable into the ad hoc variable with the same data source.
   The app does the same, and a group-by variable without such an ad hoc variable is dropped.
-- The app sends the labels as `groupByKeys` in `/api/ds/query`. The Prometheus plugin adds them to each aggregation.
+- The app sends the labels as `groupByKeys` in `/api/ds/query`. The Prometheus plugin adds them to each aggregation, so
+  `sum(up)` with the key `job` gives one series for each job.
   The query that the panel shows and opens in the console does not have them, and the app says so.
 - Loki has no group-by. The variable then has no function in the queries of Loki.
 - The query console and "Show logs" get the query with the filters, so they show the data of the panel.
@@ -168,7 +173,8 @@ The built-in variables are:
 - A folder or an organisation can have shared variables. A dashboard names the ones that it uses in the annotation
   `grafana.app/useCrossDashboardVariables`. Without the annotation, the app makes no request for them.
 - The app reads them from `/apis/dashboard.grafana.app/v2beta1/namespaces/<ns>/variables`, one request for the
-  global ones and one for the folder of the dashboard.
+  global ones and one for the folder of the dashboard. The label selectors are `!grafana.app/folder` and
+  `grafana.app/folder=<uid>`. A Viewer can read the variables and cannot create one.
 - A variable of the dashboard wins over one of the folder, and the folder wins over the global one. The chips show the
   global ones first, then the ones of the folder, then the ones of the dashboard.
 - If the request fails, the dashboard opens without them and shows a notice that names the missing part.
@@ -267,7 +273,10 @@ that shows its value, so a test reads the resolved text and not the code.
 The stack also needs:
 
 - A second Prometheus data source `prometheus-b` with the same server, for a data source variable with several values.
-- A shared variable for the organisation and one for a folder. The setup script creates them through the API.
+- A shared variable for the organisation and one for a folder. The setup script creates them through the API as the
+  administrator. The name of the object of a folder variable must be `<name>--<folder>`, or Grafana answers 400.
+- The dashboard `dragoneye-shared`, which uses both. The setup script creates it too, because the provisioning from a
+  file drops the annotation `grafana.app/useCrossDashboardVariables`.
 - The smoke test reads each of these dashboards through both APIs, and it checks that the v2 answer has the section
   variables and the classic answer does not. This proves the facts of section 3 on the server.
 
@@ -309,10 +318,8 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 ## 18. Open
 
 - The Prometheus plugin 13.2.5 of the test stack ignores group-by in the web interface, because it reads two switches
-  that Grafana 13.4 does not have any more. Its server part accepts `groupByKeys`. The first work package proves this
-  with one request. Without it, group-by is written into the query by the app.
-- The setup script can fail to create a shared variable for a Viewer. The first work package finds the needed
-  permission.
+  that Grafana 13.4 does not have any more. Its server part accepts `groupByKeys`, which `stack-test` proves with one
+  request. The app thus shows a group that the web interface of the same server does not show.
 - Tabs with many panels need a test on a device for memory and scroll.
 
 ## 19. Decisions that the owner can change

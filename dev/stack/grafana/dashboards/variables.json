@@ -1,0 +1,1039 @@
+{
+  "uid": "dragoneye-variables",
+  "title": "Variables",
+  "tags": ["dragoneye", "test"],
+  "schemaVersion": 42,
+  "version": 1,
+  "editable": false,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "utc",
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "type": "datasource",
+        "query": "prometheus",
+        "regex": "",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        },
+        "options": []
+      },
+      {
+        "name": "sources",
+        "type": "datasource",
+        "query": "prometheus",
+        "regex": "",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": ["Prometheus", "Prometheus B"],
+          "value": ["prometheus", "prometheus-b"]
+        },
+        "options": []
+      },
+      {
+        "name": "job",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${source}"
+        },
+        "query": {
+          "query": "label_values(up, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": ["node", "prometheus"],
+          "value": ["node", "prometheus"]
+        },
+        "options": [],
+        "label": "Job",
+        "description": "The scraped jobs. A chain starts here."
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=~\"$job\"}, instance)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "name": "metric",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values({job=~\"$job\", instance=~\"$instance\"}, __name__)",
+          "refId": "A"
+        },
+        "regex": "/^(up|scrape_.*)$/",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "up",
+          "value": "up"
+        },
+        "options": []
+      },
+      {
+        "name": "cycle_a",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job!=\"$cycle_b\"}, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "cycle_b",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job!=\"$cycle_a\"}, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "label_names",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_names()",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "label_names_of",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_names(node_uname)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "label_values_of",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "metrics_of",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "metrics(node_memory_Mem.*)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "result_of",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "query_result(count by (job) (up))",
+          "refId": "A"
+        },
+        "regex": "/job=\"([^\"]+)\"/",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "series_of",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "up{job=\"node\"}",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "from_all",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${sources}"
+        },
+        "query": {
+          "query": "label_values(up, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "by_text",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up, job)",
+          "refId": "A"
+        },
+        "regex": "/^(?<text>n.*)$/",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "regexApplyTo": "text"
+      },
+      {
+        "name": "with_static",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "staticOptions": [
+          {
+            "text": "Nothing",
+            "value": "nothing"
+          },
+          {
+            "text": "The node",
+            "value": "node"
+          }
+        ],
+        "staticOptionsOrder": "after"
+      },
+      {
+        "name": "all_with_reference",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": true,
+        "multi": false,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "allValue": "${prefix}.*"
+      },
+      {
+        "name": "searched",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=~\".*$__searchFilter.*\"}, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "broken",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "kept",
+          "value": "kept"
+        },
+        "options": []
+      },
+      {
+        "name": "listed",
+        "type": "custom",
+        "query": "One : 1, Two : 2, a\\,b, ${prefix}-x",
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "Two",
+          "value": "2"
+        },
+        "options": []
+      },
+      {
+        "name": "team",
+        "type": "custom",
+        "query": "[{\"text\": \"Blue\", \"value\": \"b\", \"mail\": {\"to\": \"blue@dragoneye.test\"}, \"floor.no\": \"3\"}, {\"text\": \"Red\", \"value\": \"r\", \"mail\": {\"to\": \"red@dragoneye.test\"}, \"floor.no\": \"4\"}]",
+        "includeAll": false,
+        "multi": true,
+        "current": {
+          "text": ["b", "r"],
+          "value": ["b", "r"]
+        },
+        "options": [],
+        "valuesFormat": "json"
+      },
+      {
+        "name": "odd",
+        "type": "custom",
+        "query": "plain,quo\"te,back\\\\slash,brace},dollar$job",
+        "includeAll": false,
+        "multi": true,
+        "current": {
+          "text": ["quo\"te", "brace}"],
+          "value": ["quo\"te", "brace}"]
+        },
+        "options": [],
+        "allowCustomValue": false
+      },
+      {
+        "name": "prefix",
+        "type": "constant",
+        "query": "no",
+        "hide": 2,
+        "skipUrlSync": true,
+        "current": {
+          "text": "no",
+          "value": "no"
+        }
+      },
+      {
+        "name": "step",
+        "type": "interval",
+        "query": "30s,1m,5m",
+        "auto": true,
+        "auto_count": 10,
+        "auto_min": "10s",
+        "refresh": 2,
+        "current": {
+          "text": "auto",
+          "value": "$__auto"
+        },
+        "options": []
+      },
+      {
+        "name": "note",
+        "type": "textbox",
+        "query": "free text",
+        "hide": 1,
+        "current": {
+          "text": "free text",
+          "value": "free text"
+        },
+        "options": []
+      },
+      {
+        "name": "lights",
+        "type": "switch",
+        "hide": 3,
+        "enabledValue": "on",
+        "disabledValue": "off",
+        "current": {
+          "text": "enabled",
+          "value": "on"
+        },
+        "options": [
+          {
+            "text": "enabled",
+            "value": "on"
+          },
+          {
+            "text": "disabled",
+            "value": "off"
+          }
+        ]
+      },
+      {
+        "name": "future",
+        "type": "holodeck",
+        "current": {
+          "text": "saved",
+          "value": "saved"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data source",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$source"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "Data sources",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${sources:csv}"
+      }
+    },
+    {
+      "id": 3,
+      "type": "text",
+      "title": "Job",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${job:csv} is ${job}"
+      }
+    },
+    {
+      "id": 4,
+      "type": "text",
+      "title": "Instance",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${instance:regex}"
+      }
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Metric",
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "[[metric]]"
+      }
+    },
+    {
+      "id": 6,
+      "type": "text",
+      "title": "Cycle",
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$cycle_a, $cycle_b"
+      }
+    },
+    {
+      "id": 7,
+      "type": "text",
+      "title": "Label names",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$label_names"
+      }
+    },
+    {
+      "id": 8,
+      "type": "text",
+      "title": "Label names of a metric",
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$label_names_of"
+      }
+    },
+    {
+      "id": 9,
+      "type": "text",
+      "title": "Label values",
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$label_values_of"
+      }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "Metrics",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$metrics_of"
+      }
+    },
+    {
+      "id": 11,
+      "type": "text",
+      "title": "Query result",
+      "gridPos": {
+        "x": 8,
+        "y": 9,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$result_of"
+      }
+    },
+    {
+      "id": 12,
+      "type": "text",
+      "title": "Series",
+      "gridPos": {
+        "x": 16,
+        "y": 9,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$series_of"
+      }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "Several data sources",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$from_all"
+      }
+    },
+    {
+      "id": 14,
+      "type": "text",
+      "title": "Expression on the text",
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$by_text"
+      }
+    },
+    {
+      "id": 15,
+      "type": "text",
+      "title": "Static options",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$with_static"
+      }
+    },
+    {
+      "id": 16,
+      "type": "text",
+      "title": "All with a reference",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${all_with_reference:raw}"
+      }
+    },
+    {
+      "id": 17,
+      "type": "text",
+      "title": "Search",
+      "gridPos": {
+        "x": 8,
+        "y": 15,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$searched"
+      }
+    },
+    {
+      "id": 18,
+      "type": "text",
+      "title": "Failed",
+      "gridPos": {
+        "x": 16,
+        "y": 15,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$broken"
+      }
+    },
+    {
+      "id": 19,
+      "type": "text",
+      "title": "Custom",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${listed} ${listed:text}"
+      }
+    },
+    {
+      "id": 20,
+      "type": "text",
+      "title": "Fields",
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${team.mail.to:csv} ${team[\"floor.no\"]:csv} ${team.0}"
+      }
+    },
+    {
+      "id": 21,
+      "type": "text",
+      "title": "Odd values",
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${odd:json}"
+      }
+    },
+    {
+      "id": 22,
+      "type": "text",
+      "title": "Constant",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$prefix"
+      }
+    },
+    {
+      "id": 23,
+      "type": "text",
+      "title": "Interval",
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$step"
+      }
+    },
+    {
+      "id": 24,
+      "type": "text",
+      "title": "Text",
+      "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$note"
+      }
+    },
+    {
+      "id": 25,
+      "type": "text",
+      "title": "Switch",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$lights"
+      }
+    },
+    {
+      "id": 26,
+      "type": "text",
+      "title": "Unknown type",
+      "gridPos": {
+        "x": 8,
+        "y": 24,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$future"
+      }
+    },
+    {
+      "id": 27,
+      "type": "text",
+      "title": "Place",
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${__dashboard} ${__dashboard.uid} ${__org.name} ${__org.id} ${__user.login} ${__namespace}"
+      }
+    },
+    {
+      "id": 28,
+      "type": "text",
+      "title": "Time",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 8,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${__from:date:YYYY} ${__timezone}"
+      }
+    },
+    {
+      "id": 100,
+      "type": "timeseries",
+      "title": "Samples of $metric",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "${metric}{job=~\"$job\", instance=~\"$instance\"}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "title": "Instance ${__field.labels.instance}",
+              "url": "/d/dragoneye-filters?var-filters=instance|=|${__field.labels.instance}&from=${__value.time}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "links": [
+        {
+          "title": "Nodes of ${job:csv}",
+          "url": "/d/dragoneye-repeats?${job:queryparam}&${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "id": 101,
+      "type": "timeseries",
+      "title": "Odd values in a query",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{job=~\"$odd\"} or up{job=\"node\"}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}
