@@ -1127,7 +1127,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
-- A sign-out and the removal of a profile delete the snapshots of the profile.
+- A sign-out and the removal of a profile delete the snapshots of the profile. Another Grafana URL also deletes them, with each login method.
 - HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.

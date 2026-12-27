@@ -54,7 +54,7 @@ internal class DeviceFiles(
     val profiles: ProfileStore =
         CascadingProfileStore(
             FileProfileStore(settings.profiles()),
-            snapshots::deleteAll,
+            forgetGrafana = snapshots::deleteAll,
             queries::delete,
             states::delete,
             shown::delete,
