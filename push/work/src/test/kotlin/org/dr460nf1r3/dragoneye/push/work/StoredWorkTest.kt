@@ -26,9 +26,9 @@ class StoredWorkTest {
         WorkManager.initialize(application, Configuration.Builder().setTaskExecutor(executor).build())
         executor.execute { Thread.sleep(300) }
 
-        runBlocking { WorkRefreshQueue(WorkManager.getInstance(application)).refresh(WITH_RELAY.id, messageOf("Disk")) }
+        runBlocking { WorkRefreshQueue(WorkManager.getInstance(application)).refresh(WITH_RELAY.id, scopeOf("Disk")) }
 
-        val expected = RefreshWorker.inputOf(WITH_RELAY.id, attempts = 5, messageOf("Disk"))
+        val expected = RefreshWorker.inputOf(WITH_RELAY.id, attempts = 5, scopeOf("Disk"))
         assertEquals(listOf(expected), storedInputs())
     }
 
