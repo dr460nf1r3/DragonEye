@@ -15,5 +15,7 @@ internal sealed interface QueryLogState {
         val saved: List<LoggedQuery.Saved>,
         /** The last deletion, until its message is gone. */
         val deletion: Deletion? = null,
+        /** Until its message is gone. */
+        val refusal: Refusal? = null,
     ) : QueryLogState
 }

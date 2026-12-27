@@ -55,7 +55,13 @@ internal fun ConsolePanes(
                 isListOpen = list != null,
                 actions = actions,
             )
-            QueryControls(query = state.query, isRunning = state.result.isRunning, actions = actions)
+            QueryControls(
+                query = state.query,
+                period = state.period,
+                zone = zone,
+                isRunning = state.result.isRunning,
+                actions = actions,
+            )
         }
     }
     val result: @Composable (Modifier) -> Unit = { inner ->

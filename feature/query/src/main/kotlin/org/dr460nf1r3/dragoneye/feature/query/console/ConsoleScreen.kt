@@ -16,21 +16,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
+import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -43,11 +44,12 @@ internal fun ConsoleScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbars = remember { SnackbarHostState() }
+    KeptMessage((state as? ConsoleState.Open)?.notice, snackbars, actions.onForgetNotice)
     Scaffold(
         topBar = {
             SmallTopBar(
                 onBack = actions.onBack,
-                actions = { BarActions(state, snackbars, actions) },
+                actions = { BarActions(state, actions) },
                 title = { Text(stringResource(R.string.console_title)) },
             )
         },
@@ -61,7 +63,7 @@ internal fun ConsoleScreen(
             }
 
             ConsoleState.NoProfile -> {
-                NoProfile(actions.onOpenSettings, inset)
+                NoProfile(actions.links.common.onOpenSettings, inset)
             }
 
             is ConsoleState.Open -> {
@@ -80,29 +82,31 @@ internal fun ConsoleScreen(
 @Composable
 private fun RowScope.BarActions(
     state: ConsoleState,
-    snackbars: SnackbarHostState,
     actions: ConsoleActions,
 ) {
+    val links = actions.links
     if (state is ConsoleState.Open) {
-        SaveButton(state, snackbars, actions.onSave)
-        BarButton(icon = R.drawable.console_log, description = R.string.console_open_log, onClick = actions.onOpenLog)
+        SaveButton(state, actions.onSave)
+        BarButton(icon = R.drawable.console_log, description = R.string.console_open_log, onClick = links.onOpenLog)
     }
-    BarButton(
-        icon = R.drawable.console_settings,
-        description = R.string.console_settings,
-        onClick = actions.onOpenSettings,
+    OverflowMenu(
+        Menu(
+            listOf(
+                Menu.Entry(stringResource(R.string.targets_title), links.onOpenTargets),
+                Menu.Entry(stringResource(R.string.rules_title), links.onOpenRules),
+                Menu.Entry(stringResource(R.string.console_stack_health), links.common.onOpenStackHealth),
+                Menu.Entry(stringResource(R.string.console_settings), links.common.onOpenSettings),
+            ),
+        ),
     )
 }
 
 @Composable
 private fun SaveButton(
     state: ConsoleState.Open,
-    snackbars: SnackbarHostState,
     onSave: (name: String) -> Unit,
 ) {
     var isNaming by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
     BarButton(
         icon = R.drawable.console_save,
         description = R.string.console_save,
@@ -115,7 +119,6 @@ private fun SaveButton(
             onSave = { name ->
                 isNaming = false
                 onSave(name)
-                scope.launch { snackbars.showSnackbar(resources.getString(R.string.console_saved, name)) }
             },
             onDismiss = { isNaming = false },
         )
@@ -151,9 +154,10 @@ private fun NoProfile(
 @PreviewLightDark
 @Composable
 private fun ConsoleScreenPreview() {
+    val period = TimeRange(start = Instant.EPOCH, end = Instant.EPOCH.plusSeconds(3600))
     DragonEyeTheme(isMotionRemoved = false) {
         ConsoleScreen(
-            state = ConsoleState.Open(ConsoleQuery("up")),
+            state = ConsoleState.Open(ConsoleQuery("up"), period),
             text = rememberTextFieldState("up"),
             zone = ZoneOffset.UTC,
             actions = ConsoleActions(),

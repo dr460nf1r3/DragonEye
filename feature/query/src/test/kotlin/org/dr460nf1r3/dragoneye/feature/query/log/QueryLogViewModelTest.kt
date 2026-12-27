@@ -4,6 +4,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
@@ -162,6 +163,44 @@ class QueryLogViewModelTest {
 
             viewModel.forget(second)
             runCurrent()
+            assertEquals(null, viewModel.content().deletion)
+        }
+
+    @Test
+    fun `a query that the phone cannot delete has no undo, and the reason is there until its message is gone`() =
+        runTest {
+            environment.run("up")
+            val viewModel = shown()
+            environment.store.error = StackError.StorageFailed
+            viewModel.deletePast("up")
+            assertEquals(listOf("up"), viewModel.past())
+            assertEquals(null, viewModel.content().deletion)
+            assertEquals(StackError.StorageFailed, viewModel.content().refusal?.error)
+
+            viewModel.forgetRefusal()
+            viewModel.deleteHistory()
+            runCurrent()
+            assertEquals(listOf("up"), viewModel.past())
+            assertEquals(StackError.StorageFailed, viewModel.content().refusal?.error)
+
+            environment.store.error = null
+            viewModel.deletePast("up")
+            assertEquals(null, viewModel.content().refusal?.error)
+        }
+
+    @Test
+    fun `an undo that fails can be repeated`() =
+        runTest {
+            environment.run("up")
+            val viewModel = shown()
+            viewModel.deletePast("up")
+            environment.store.error = StackError.StorageFailed
+            viewModel.undoLast()
+            assertEquals(StackError.StorageFailed, viewModel.content().deletion?.problem)
+
+            environment.store.error = null
+            viewModel.undoLast()
+            assertEquals(listOf("up"), viewModel.past())
             assertEquals(null, viewModel.content().deletion)
         }
 

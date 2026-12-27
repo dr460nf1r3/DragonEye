@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.query.rule
 
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
-import org.dr460nf1r3.dragoneye.feature.query.target.listedBefore
+import org.dr460nf1r3.dragoneye.feature.query.listing.listedBefore
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds

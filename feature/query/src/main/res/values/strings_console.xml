@@ -2,6 +2,7 @@
 <resources>
     <string name="console_title">Query</string>
     <string name="console_settings">Settings</string>
+    <string name="console_stack_health">Stack health</string>
     <string name="console_open_settings">Open settings</string>
     <string name="console_open_log">History and saved queries</string>
     <string name="console_no_profile_hint">Add a profile in the settings to query its Prometheus.</string>
@@ -9,12 +10,6 @@
     <string name="console_editor_sample">rate(http_requests_total[5m])</string>
     <string name="console_run">Run</string>
     <string name="console_stop">Stop</string>
-    <string name="console_quarter_hour">15 min</string>
-    <string name="console_hour">1 h</string>
-    <string name="console_six_hours">6 h</string>
-    <string name="console_day">24 h</string>
-    <string name="console_week">7 d</string>
-    <string name="console_linked_period">Period of the link: %1$s to %2$s</string>
     <string name="console_empty">No result yet</string>
     <string name="console_empty_hint">Write a query and run it. A table has the values of this moment, and a graph has those of a period.</string>
     <string name="console_no_result">No data</string>
@@ -38,5 +33,6 @@
     <string name="console_replace">Replace the saved query?</string>
     <string name="console_replace_hint">A query with the name “%1$s” exists. Its expression is lost if you replace it.</string>
     <string name="console_replace_confirm">Replace</string>
+    <string name="console_not_kept">Not saved. %1$s</string>
     <string name="console_saved">Saved as “%1$s”</string>
 </resources>

@@ -43,7 +43,7 @@ internal class DeviceFiles(
         EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
     val snapshots: SnapshotStore =
         EncryptedSnapshotStore(directory = File(sealed, "snapshots"), key = key, logger = logger, disk = disk)
-    private val queries = FileQueryLogStore(settings.queries())
+    private val queries = FileQueryLogStore(settings.queries(), logger)
     val queryLogs: QueryLogStore = queries
     private val states = FileNotificationStore(settings.notifications())
     val notifications: NotificationStore = states

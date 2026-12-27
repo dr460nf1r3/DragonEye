@@ -13,11 +13,11 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
 import org.dr460nf1r3.dragoneye.core.query.target.TargetSource
+import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
+import org.dr460nf1r3.dragoneye.feature.query.listing.ListingFeed
+import org.dr460nf1r3.dragoneye.feature.query.listing.RefreshableModel
+import org.dr460nf1r3.dragoneye.feature.query.listing.SavedChoice
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.Listing
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListingFeed
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.RefreshableModel
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.SavedChoice
 import java.time.Clock
 
 private const val HEALTH = "health"

@@ -24,10 +24,12 @@ import androidx.compose.ui.test.swipeRight
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.alerts.settle
 import org.dr460nf1r3.dragoneye.feature.alerts.show
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
@@ -55,6 +57,8 @@ class AlertListScreenTest {
     private val opened = mutableListOf<Fingerprint>()
     private val edited = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
+    private val menu = mutableListOf<String>()
+    private var backs = 0
     private var signIns = 0
     private var silenceLists = 0
 
@@ -241,14 +245,48 @@ class AlertListScreenTest {
         assertEquals(listOf(alert().fingerprint), opened)
     }
 
-    private fun show() {
-        val viewModel = bench.list()
+    @Test
+    fun `the alerts of a rule have its filter, which the user can remove, and a way back`() {
+        bench.source.alerts += alert(name = "DiskFull", instance = "db-1", severity = "warning")
+        val matcher = LabelMatcher(name = "alertname", value = "DiskFull")
+        show(AlertListKey(listOf(matcher)))
+        compose.onNodeWithText(WEB).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Remove the filter $matcher").performClick()
+        compose.settle()
+        compose.onNodeWithText(WEB).assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `the menu leads to the stack health and the settings, and the list of the bar has no way back`() {
+        show()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        listOf("Stack health", "Settings").forEach { entry ->
+            compose.onNodeWithContentDescription("More").performClick()
+            compose.onNodeWithText(entry).performClick()
+            compose.settle()
+        }
+
+        assertEquals(listOf("health", "settings"), menu)
+    }
+
+    private fun show(key: AlertListKey = AlertListKey()) {
+        val viewModel = bench.list(matchers = key.matchers)
         compose.show {
             AlertListRoute(
+                key = key,
                 onOpen = { opened += it },
+                onBack = { backs++ },
                 links =
                     AlertLinks(
-                        onSignIn = { signIns++ },
+                        common =
+                            CommonLinks(
+                                onOpenSettings = { menu += "settings" },
+                                onSignIn = { signIns++ },
+                                onOpenStackHealth = { menu += "health" },
+                            ),
                         onOpenSilences = { silenceLists++ },
                         onEditNewSilence = { edited += it },
                         onOpenHistory = { histories += it },

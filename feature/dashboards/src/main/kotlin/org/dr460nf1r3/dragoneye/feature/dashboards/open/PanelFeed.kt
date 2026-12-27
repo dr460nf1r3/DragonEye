@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import javax.inject.Inject
@@ -31,6 +32,11 @@ internal class PanelFeed
                 val awaited = if (isManual) query.view.queriedPanels() else emptySet()
                 follow(query.view, PanelResults(query.subject, shown, awaited))
             }
+
+        fun expressions(
+            ready: LoadedDashboard.Ready,
+            panel: PanelKey,
+        ): List<PanelExpression> = viewer.expressions(ready.toView(widths = emptyMap(), refresh = null), panel)
 
         private fun follow(
             view: DashboardView,

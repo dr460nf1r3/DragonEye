@@ -12,6 +12,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
 import java.time.ZoneId
 
 /** The view model saves the text of the editor, so the state of the field is only for this composition. */
@@ -19,9 +20,7 @@ import java.time.ZoneId
 internal fun ConsoleRoute(
     key: ConsoleKey,
     onBack: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onSignIn: () -> Unit,
-    onOpenLog: () -> Unit,
+    links: ConsoleLinks,
     modifier: Modifier = Modifier,
     viewModel: ConsoleViewModel = hiltViewModel<ConsoleViewModel, ConsoleViewModel.Factory> { it.create(key) },
 ) {
@@ -39,9 +38,7 @@ internal fun ConsoleRoute(
         actions =
             ConsoleActions(
                 onBack = onBack.takeIf { key.query != null },
-                onOpenSettings = onOpenSettings,
-                onSignIn = onSignIn,
-                onOpenLog = onOpenLog,
+                links = links,
                 onRun = { viewModel.run() },
                 onStop = viewModel::stop,
                 onShowMode = { viewModel.show(mode = it) },
@@ -51,6 +48,7 @@ internal fun ConsoleRoute(
                 onCloseSuggestions = viewModel::closeSuggestions,
                 onTake = { entry -> viewModel.take(entry)?.let(text::apply) },
                 onSave = viewModel::save,
+                onForgetNotice = viewModel::forgetNotice,
             ),
         modifier = modifier,
     )

@@ -22,6 +22,8 @@ import org.junit.Test
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState as State
 
 private val GRAPH = ConsoleQuery("up", ConsoleQuery.Mode.GRAPH)
+private val DAY = TimeWindow(from = "now-24h", to = "now")
+private val WEEK = TimeWindow(from = "now-7d", to = "now")
 private val QUERY_ERROR = StackError.QueryFailed("parse error: unclosed left parenthesis")
 
 class ConsoleViewModelTest {
@@ -142,11 +144,11 @@ class ConsoleViewModelTest {
             val viewModel = shown(ConsoleQuery("up"))
             environment.answer(ready(CONSOLE_TABLE))
             viewModel.show(mode = ConsoleQuery.Mode.GRAPH)
-            viewModel.show(window = ConsolePeriod.DAY.window)
-            viewModel.show(window = ConsolePeriod.DAY.window)
+            viewModel.show(window = DAY)
+            viewModel.show(window = DAY)
             runCurrent()
 
-            val day = GRAPH.copy(window = TimeWindow(from = "now-24h", to = "now"))
+            val day = GRAPH.copy(window = DAY)
             assertEquals(day, viewModel.open().query)
             assertEquals(day, viewModel.answer()?.query)
             assertEquals(listOf(ConsoleQuery.Mode.GRAPH, ConsoleQuery.Mode.TABLE), past().map { it.mode })
@@ -170,7 +172,7 @@ class ConsoleViewModelTest {
         runTest {
             val saved = SavedStateHandle()
             val before = shown(GRAPH, saved)
-            before.show(window = ConsolePeriod.WEEK.window)
+            before.show(window = WEEK)
             runCurrent()
             before.type("up + 1")
             environment.logs.update(SAMPLE_PROFILE.id) { QueryLog() }
@@ -179,7 +181,7 @@ class ConsoleViewModelTest {
             val after = shown(GRAPH, saved.copied())
 
             assertEquals("up + 1", after.expression)
-            assertEquals(ConsolePeriod.WEEK.window, after.open().query.window)
+            assertEquals(WEEK, after.open().query.window)
             assertEquals("up", after.answer()?.run { query.expression })
             assertTrue(past().isEmpty())
         }
@@ -203,6 +205,28 @@ class ConsoleViewModelTest {
                         .first()
                         .saved,
             )
+        }
+
+    @Test
+    fun `a query that the phone cannot keep still runs, and the reason is there`() =
+        runTest {
+            environment.logs.error = StackError.StorageFailed
+            val viewModel = shown(ConsoleQuery("up"))
+            environment.answer(ready(CONSOLE_TABLE))
+            runCurrent()
+            assertEquals("up", viewModel.answer()?.run { query.expression })
+            assertEquals(ConsoleNotice.NotKept(StackError.StorageFailed), viewModel.open().notice)
+
+            viewModel.forgetNotice()
+            viewModel.save("Up")
+            runCurrent()
+            assertEquals(ConsoleNotice.NotKept(StackError.StorageFailed), viewModel.open().notice)
+            assertEquals(emptySet<String>(), viewModel.open().savedNames)
+
+            environment.logs.error = null
+            viewModel.save(" Up ")
+            runCurrent()
+            assertEquals(ConsoleNotice.Saved("Up"), viewModel.open().notice)
         }
 
     @Test

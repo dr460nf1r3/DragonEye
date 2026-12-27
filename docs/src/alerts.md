@@ -17,7 +17,9 @@ and `info` have their own tile, and all other values are in _Other_.
 ![The alert list with a tile for each severity and the alerts in groups by their name](images/alerts/list.png)
 
 The top bar also has a button for the [silences](silences.md) and, if the profile
-has a relay, one for the [history](alert-history.md) of all alerts.
+has a relay, one for the [history](alert-history.md) of all alerts. The menu at the
+end of the top bar opens the [stack health](stack-health.md), which has the state of
+Alertmanager, and the settings.
 
 The list loads again every 30 seconds while it is on the screen. To load it at
 once, pull it down. If a refresh fails, the old alerts stay and a message above
@@ -42,6 +44,10 @@ The receivers and the label filters are also shown above the list. Tap one to
 remove it.
 
 The filters do not change the numbers on the tiles.
+
+If you open the alerts of a rule from [Targets and rules](targets-and-rules.md), the
+list starts with label filters for this rule. The list that you open from the
+navigation keeps its own filters.
 
 ## Acknowledge an alert
 
@@ -107,7 +113,14 @@ If a silence matches more than 10 alerts, the app asks before it creates it.
 
 Tap an alert to see its labels, its annotations, its receivers and the time since
 when it fires. On a wide screen it opens next to the list. An annotation with a web
-address, for example `runbook_url`, is a link. _Open in Prometheus_ opens the page
+address, for example `runbook_url`, is a link.
+
+_Show the rule_ opens the expression of the rule in the
+[query console](query-console.md). Prometheus sends the expression with the alert. If
+another program made the alert, the expression is missing, and the app opens the rules
+and searches for the name of the alert instead.
+
+_Open in Prometheus_ opens the page
 of the rule in the browser. The address comes from Prometheus, so it only works if
 the phone can reach it.
 

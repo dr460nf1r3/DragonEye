@@ -79,11 +79,12 @@ private fun SilenceActions(
     }
 }
 
-/** The annotations apart from the one that is already the title. An address is a button. */
+/** The annotations apart from the one that is already the title, and the rule. An address is a button. */
 @Composable
 internal fun Annotations(
     alert: Alert,
     onOpenLink: (String) -> Unit,
+    onOpenRule: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val (links, texts) =
@@ -92,19 +93,17 @@ internal fun Annotations(
             .toList()
             .partition { (_, value) -> value.isLink }
     val generator = alert.generatorUrl?.takeIf { it.isLink }?.let { stringResource(R.string.alerts_generator) to it }
-    val buttons = links + listOfNotNull(generator)
-    if (texts.isNotEmpty() || buttons.isNotEmpty()) {
-        Section(stringResource(R.string.alerts_annotations), modifier) {
+    Section(stringResource(R.string.alerts_annotations), modifier) {
+        if (texts.isNotEmpty()) {
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
                     texts.forEach { (name, value) -> Fact(name, value) }
                 }
             }
-            if (buttons.isNotEmpty()) {
-                ChipRow {
-                    buttons.forEach { (name, url) -> LinkButton(name, onClick = { onOpenLink(url) }) }
-                }
-            }
+        }
+        ChipRow {
+            OutlinedButton(onOpenRule) { Text(stringResource(R.string.alerts_show_rule)) }
+            (links + listOfNotNull(generator)).forEach { (name, url) -> LinkButton(name) { onOpenLink(url) } }
         }
     }
 }

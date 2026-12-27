@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
-import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -27,7 +27,7 @@ internal fun RuleSheet(
     onChange: ((SeverityRule) -> SeverityRule) -> Unit,
     onClose: () -> Unit,
 ) {
-    ExpandedSheet(onClose) {
+    ChoiceSheet(onClose) {
         SheetColumn(gap = MaterialTheme.spacing.sectionGap) {
             Text(
                 text = stringResource(severity.look.label),

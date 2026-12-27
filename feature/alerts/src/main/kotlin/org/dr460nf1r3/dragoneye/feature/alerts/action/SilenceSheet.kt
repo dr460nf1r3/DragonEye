@@ -31,7 +31,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
@@ -47,7 +47,7 @@ internal fun SilenceSheet(
     onEdit: (Fingerprint) -> Unit,
     onCancel: () -> Unit,
 ) {
-    ExpandedSheet(onDismiss = onCancel) {
+    ChoiceSheet(onDismiss = onCancel) {
         SilenceForm(choice = choice, zone = zone, onSilence = onSilence, onEdit = onEdit)
     }
 }

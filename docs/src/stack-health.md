@@ -3,7 +3,8 @@
 The stack health shows if Grafana, Prometheus, Alertmanager and the
 [relay](relay.md) of the active profile work. It has one card for each service. If
 the profile has no data source for Alertmanager or no relay URL, there is no card
-for it.
+for it. To open it, use the menu at the end of the top bar of the alerts or of the query
+console.
 
 The summary at the top has the number of problems and the time at which the app
 read the values. A service with a problem is above the others, and its problems
@@ -18,12 +19,12 @@ background.
 
 ## Values
 
-| Service      | Values                                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------------------------- |
-| Grafana      | Version, state of its database                                                                                 |
-| Prometheus   | Version, uptime, targets that are down, rules that fail, configuration, retention, storage size, active series |
-| Alertmanager | Version, uptime, cluster, configuration, failed notifications in the last 24 hours                             |
-| Relay        | Version, uptime, last webhook of Alertmanager                                                                  |
+| Service      | Values                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Grafana      | Version, state of its database                                                                                      |
+| Prometheus   | Version, uptime, targets that are down, rules that fail, configuration, retention, storage size, active series      |
+| Alertmanager | Version, uptime, cluster and the addresses of its members, configuration, failed notifications in the last 24 hours |
+| Relay        | Version, uptime, last webhook of Alertmanager                                                                       |
 
 The uptime is the difference between the start of the service and the clock of the
 phone. If the clock of the phone is wrong, the uptime is wrong as well.
@@ -40,8 +41,10 @@ These are the problems that the app counts:
   runs with the older one, and the card shows how old it is. The log of the service
   has the reason.
 - The storage of Prometheus was damaged since its start.
-- A target is down. _Show targets_ opens the targets.
-- The last evaluation of a rule failed. _Show rules_ opens the rules.
+- A target is down. _Show targets_ opens the
+  [targets](targets-and-rules.md) that are down.
+- The last evaluation of a rule failed. _Show rules_ opens the rules that
+  fail.
 - The members of the Alertmanager cluster are not connected yet. This is normal for
   a short time after a start.
 - Alertmanager could not send a notification. The card has the number for each

@@ -46,6 +46,7 @@ internal fun QueryList(
             itemsIndexed(queries, key = { _, query -> query.key }) { index, query ->
                 QueryRow(
                     query = query,
+                    refusal = state.refusal,
                     zone = zone,
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = queries.size),
                     onOpen = { actions.onOpen(query.query) },

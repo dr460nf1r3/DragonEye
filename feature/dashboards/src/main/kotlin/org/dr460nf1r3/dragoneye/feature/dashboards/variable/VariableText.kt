@@ -23,7 +23,7 @@ internal fun ResolvedVariable.text(): String {
     return if (variable is Variable.Unsupported) {
         stringResource(R.string.dashboards_variable_unsupported, title)
     } else {
-        stringResource(R.string.dashboards_variable, title, valueText())
+        stringResource(R.string.dashboards_name_and_value, title, valueText())
     }
 }
 

@@ -26,9 +26,7 @@ internal fun DashboardView.requestFor(
     panel: Panel,
     period: QueryPeriod,
 ): PanelRequest? {
-    val shown = period.rangeOf(window) ?: return null
-    val values =
-        Interpolation(resolved.variables, Globals.forDashboard(resolved.dashboard, shown, period.zone), panel.scope)
+    val values = valuesFor(panel, period) ?: return null
     val options = panel.query.interpolated(values)
     val points = pointsOf(panel)
     val targets = panel.sentTargets.map { it.copy(sourceUid = values.source(it.sourceUid)) }
@@ -48,6 +46,15 @@ internal fun DashboardView.requestFor(
     }
 }
 
+/** Null if the period of the view is not valid. */
+internal fun DashboardView.valuesFor(
+    panel: Panel,
+    period: QueryPeriod,
+): Interpolation? =
+    period.rangeOf(window)?.let { shown ->
+        Interpolation(resolved.variables, Globals.forDashboard(resolved.dashboard, shown, period.zone), panel.scope)
+    }
+
 // Grafana also has no minimum for a panel in which each query has its own data source.
 private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
     val source =
@@ -59,7 +66,7 @@ private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
     return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
 }
 
-private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
+internal fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
     copy(
         minInterval = minInterval?.let(values::plain),
         relativeTime = relativeTime?.let(values::plain),

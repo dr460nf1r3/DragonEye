@@ -16,6 +16,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -40,10 +41,11 @@ import java.time.format.FormatStyle
 
 private const val EXPRESSION_LINES = 4
 
-/** A swipe to the start deletes the query. TalkBack has an action for it. */
+/** A swipe to the start deletes the query. TalkBack has an action for it. The row comes back after a [refusal]. */
 @Composable
 internal fun QueryRow(
     query: LoggedQuery,
+    refusal: Refusal?,
     zone: ZoneId,
     shapes: ListItemShapes,
     onOpen: () -> Unit,
@@ -52,6 +54,7 @@ internal fun QueryRow(
 ) {
     val haptics = LocalHapticFeedback.current
     val swipe = rememberFreshSwipe()
+    LaunchedEffect(refusal) { if (refusal != null) swipe.reset() }
     val delete = {
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onDelete()

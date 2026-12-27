@@ -27,10 +27,10 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.ago
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.rowColors
-import org.dr460nf1r3.dragoneye.feature.query.target.listing.text
+import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
+import org.dr460nf1r3.dragoneye.feature.query.listing.ago
+import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
+import org.dr460nf1r3.dragoneye.feature.query.listing.text
 
 private const val SHORT_LINES = 3
 private const val HALF_TURN = 180f

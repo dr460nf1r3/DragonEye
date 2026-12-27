@@ -33,7 +33,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
-import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -48,7 +48,7 @@ internal fun VariableSheet(
     onChoose: (VariableValue) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ExpandedSheet(onDismiss) {
+    ChoiceSheet(onDismiss) {
         VariableChoice(variable, onChoose)
     }
 }

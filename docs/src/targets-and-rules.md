@@ -4,7 +4,8 @@ The targets are the addresses that Prometheus reads metrics from. The rules are 
 expressions that Prometheus evaluates by itself, either to make alerts or to write
 new metrics. Both lists come from the Prometheus of the active profile, and the app
 can only read them. To change a target or a rule, edit the configuration of
-Prometheus.
+Prometheus. To open one of the lists, use the menu at the end of the top bar of the
+[query console](query-console.md).
 
 The app loads a list when you open it. To load it again, pull it down. The app also
 loads it when you come back after some seconds in another screen. It does not load

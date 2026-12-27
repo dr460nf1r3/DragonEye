@@ -24,8 +24,6 @@ import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
-import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
-import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 
 private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
@@ -37,7 +35,7 @@ internal class ConsoleViewModel
         @Assisted key: ConsoleKey,
         saved: SavedStateHandle,
         profiles: ProfileStore,
-        private val logs: QueryLogStore,
+        private val kept: KeptQueries,
         private val runs: QueryRuns,
         private val search: SuggestionSearch,
     ) : ViewModel() {
@@ -121,6 +119,7 @@ internal class ConsoleViewModel
             runs.measure(width)
         }
 
+        /** The history gets the query unless [isRepeated], which is true if the user did not start this run. */
         fun run(
             query: ConsoleQuery = draft.query.value,
             isRepeated: Boolean = false,
@@ -129,7 +128,8 @@ internal class ConsoleViewModel
             if (query.expression.isBlank()) return
             search.close()
             draft.lastRun = query
-            runs.start(scope = viewModelScope, profile = profile, query = query, isRepeated = isRepeated)
+            if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id, query) }
+            runs.start(scope = viewModelScope, profile = profile, query = query)
         }
 
         fun stop() {
@@ -143,30 +143,33 @@ internal class ConsoleViewModel
         fun save(name: String) {
             val profile = profile ?: return
             val query = draft.query.value
-            viewModelScope.launch { logs.update(profile.id) { it.withSaved(name, query) } }
+            viewModelScope.launch { kept.save(profile = profile.id, name = name, query = query) }
         }
 
-        private fun statesOf(session: Session?): Flow<ConsoleState> =
-            when {
-                session == null -> flowOf(ConsoleState.Loading)
-                session.profile == null -> flowOf(ConsoleState.NoProfile)
-                else -> open(session.profile)
-            }
+        fun forgetNotice() {
+            kept.forget()
+        }
 
-        private fun open(profile: Profile): Flow<ConsoleState> =
-            combine(
+        private fun statesOf(session: Session?): Flow<ConsoleState> {
+            val profile = session?.profile
+            if (profile == null) return flowOf(if (session == null) ConsoleState.Loading else ConsoleState.NoProfile)
+            return combine(
                 flow = draft.query,
                 flow2 = search.suggestions,
                 flow3 = runs.result,
-                flow4 = logs.log(profile.id),
-            ) { query, suggestions, result, log ->
+                flow4 = kept.log(profile.id),
+                flow5 = kept.notice,
+            ) { query, suggestions, result, log, notice ->
                 ConsoleState.Open(
                     query = query,
+                    period = runs.periodOf(query),
                     suggestions = suggestions,
                     result = result,
                     savedNames = log.saved.map { it.name }.toSet(),
+                    notice = notice,
                 )
             }
+        }
 
         private data class Session(
             val profile: Profile?,

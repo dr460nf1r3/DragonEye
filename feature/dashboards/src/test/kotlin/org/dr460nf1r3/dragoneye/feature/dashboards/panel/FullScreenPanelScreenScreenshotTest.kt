@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.GAUGE
+import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.PERCENT
 import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE_ON_ITS_SIDE
@@ -36,6 +38,7 @@ private val CONTENT =
         zone = UTC,
         snapshot = null,
         problem = null,
+        queries = listOf(PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)),
     )
 
 private val ZOOMED =

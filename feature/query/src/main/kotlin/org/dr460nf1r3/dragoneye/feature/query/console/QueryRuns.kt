@@ -13,20 +13,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
-import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
-import org.dr460nf1r3.dragoneye.core.query.log.withRun
-import java.time.Clock
 import javax.inject.Inject
 
-/** Runs one query at a time and writes it into the history. */
+/** Runs one query at a time. */
 internal class QueryRuns
     @Inject
     constructor(
         private val console: Console,
-        private val logs: QueryLogStore,
-        private val clock: Clock,
+        private val periods: ConsolePeriods,
     ) {
         private val current = MutableStateFlow(ConsoleResult())
         private val width = MutableStateFlow(0)
@@ -38,19 +35,16 @@ internal class QueryRuns
             this.width.value = width
         }
 
-        /** The history gets the query unless [isRepeated], which is true if the user did not start this run. */
+        /** The period that the [query] has if it runs now. */
+        fun periodOf(query: ConsoleQuery): TimeRange = periods.rangeOf(query.window)
+
         fun start(
             scope: CoroutineScope,
             profile: Profile,
             query: ConsoleQuery,
-            isRepeated: Boolean,
         ) {
             running?.cancel()
             current.update { it.copy(isRunning = true, problem = null) }
-            if (!isRepeated) {
-                val now = clock.instant()
-                scope.launch { logs.update(profile.id) { it.withRun(query, now) } }
-            }
             running =
                 scope.launch {
                     val panel = console.panel(profile, query)

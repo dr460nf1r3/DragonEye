@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -33,8 +32,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -237,20 +238,34 @@ class ConsoleScreenTest {
     }
 
     @Test
-    fun `the period is there for a graph, and a link can have another one`() {
+    fun `a graph has a period, and the choice of another one closes the sheet`() {
         show()
-        compose.onAllNodesWithText("24 h").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Time range", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Graph").performClick()
-        compose.onNodeWithText("1 h").assertIsOn()
-        compose.onNodeWithText("24 h").performClick().assertIsOn()
+        compose.onNodeWithContentDescription("Time range: Last 1 hour").performClick()
+        compose.onNodeWithText("Yesterday").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Time range: Yesterday").assertIsDisplayed()
+        compose.onNodeWithText("Quick").assertDoesNotExist()
     }
 
     @Test
-    fun `the period of a link is visible if it has no button`() {
+    fun `the absolute time starts with the period of the query`() {
         val window = ConsoleQuery().window.copy(from = "now-2d", to = "now-1d")
         show(ConsoleQuery("up", ConsoleQuery.Mode.GRAPH, window))
+        compose.onNodeWithContentDescription("Time range", substring = true).performClick()
 
-        compose.onNodeWithText("now-2d to now-1d", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Dec 25, 2026").assertIsDisplayed()
+        compose.onNodeWithText("Dec 26, 2026").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a table that is not from now says from when it is`() {
+        val window = ConsoleQuery().window.copy(from = "now-2d", to = "now-1d")
+        show(ConsoleQuery("up", window = window))
+
+        compose.onNodeWithContentDescription("Time range: now-2d to now-1d").assertIsDisplayed()
     }
 
     @Test
@@ -273,13 +288,29 @@ class ConsoleScreenTest {
     }
 
     @Test
+    fun `a full phone does not say that the query is saved`() {
+        show(ConsoleQuery("up"))
+        environment.logs.error = StackError.StorageFailed
+        compose.onNodeWithContentDescription("Save the query").performClick()
+        nameField().performTextInput("Up")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Saved as “Up”").assertDoesNotExist()
+    }
+
+    @Test
     fun `the top bar opens the queries, and only a link has a way back`() {
         show()
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         compose.onNodeWithContentDescription("History and saved queries").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        listOf("Targets", "Rules", "Stack health", "Settings").forEach { entry ->
+            compose.onNodeWithContentDescription("More").performClick()
+            compose.onNodeWithText(entry).performClick()
+        }
 
-        assertEquals(listOf("log", "settings"), opened)
+        assertEquals(listOf("log", "targets", "rules", "health", "settings"), opened)
     }
 
     @Test
@@ -315,9 +346,18 @@ class ConsoleScreenTest {
                 ConsoleRoute(
                     key = ConsoleKey(query),
                     onBack = { opened += "back" },
-                    onOpenSettings = { opened += "settings" },
-                    onSignIn = { opened += "login" },
-                    onOpenLog = { opened += "log" },
+                    links =
+                        ConsoleLinks(
+                            common =
+                                CommonLinks(
+                                    onOpenSettings = { opened += "settings" },
+                                    onSignIn = { opened += "login" },
+                                    onOpenStackHealth = { opened += "health" },
+                                ),
+                            onOpenLog = { opened += "log" },
+                            onOpenTargets = { opened += "targets" },
+                            onOpenRules = { opened += "rules" },
+                        ),
                     viewModel = viewModel,
                 )
             }

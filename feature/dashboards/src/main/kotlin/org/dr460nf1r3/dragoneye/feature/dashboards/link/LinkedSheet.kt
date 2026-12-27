@@ -15,7 +15,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
-import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -28,7 +28,7 @@ internal fun LinkedSheet(
     onOpen: (ResolvedLink.Target.OneDashboard) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ExpandedSheet(onDismiss) {
+    ChoiceSheet(onDismiss) {
         LinkedChoice(linked, onOpen)
     }
 }

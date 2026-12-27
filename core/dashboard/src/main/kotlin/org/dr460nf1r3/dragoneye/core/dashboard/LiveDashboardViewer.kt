@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.expressionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
@@ -9,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -98,6 +100,11 @@ internal class LiveDashboardViewer
 
         override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             threads.calculate(execution.run(view))
+
+        override fun expressions(
+            view: DashboardView,
+            panel: PanelKey,
+        ): List<PanelExpression> = view.expressionsOf(panel, periods.periodOf(view.resolved.dashboard))
 
         private fun expand(
             dashboard: Dashboard,

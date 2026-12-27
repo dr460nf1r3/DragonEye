@@ -143,6 +143,12 @@ class StackHealthScreenTest {
     }
 
     @Test
+    fun `a cluster has the address of each member`() {
+        show(HEALTHY)
+        see("10.0.0.1:9094\n10.0.0.2:9094")
+    }
+
+    @Test
     fun `a single Alertmanager has no cluster, and an empty Prometheus has no targets`() {
         val status =
             HEALTHY.alertmanager.status.change {
@@ -156,6 +162,7 @@ class StackHealthScreenTest {
             ),
         )
         see("Not used")
+        doNotSee("Members of the cluster")
         compose.onNode(hasText("Targets") and hasText("None")).assertExists()
     }
 

@@ -11,6 +11,8 @@
     <string name="query_log_no_profile_hint">Each profile has its own queries. Add a profile in the settings.</string>
     <string name="query_log_delete">Delete</string>
     <string name="query_log_deleted">Query deleted</string>
+    <string name="query_log_not_deleted">Not deleted. %1$s</string>
+    <string name="query_log_not_undone">Not undone. %1$s</string>
     <string name="query_log_undo">Undo</string>
     <string name="query_log_delete_past">Delete the history</string>
     <string name="query_log_delete_past_question">Delete the history?</string>

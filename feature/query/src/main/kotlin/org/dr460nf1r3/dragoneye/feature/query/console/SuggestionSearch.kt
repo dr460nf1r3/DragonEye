@@ -12,7 +12,6 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionRequest
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
-import java.time.Clock
 import javax.inject.Inject
 
 /** The suggestions for the place of the cursor. A new search stops the one before it. */
@@ -21,7 +20,7 @@ internal class SuggestionSearch
     constructor(
         private val completion: PromqlCompletion,
         private val logs: QueryLogStore,
-        private val clock: Clock,
+        private val periods: ConsolePeriods,
     ) {
         private val current = MutableStateFlow<Suggestions?>(null)
         private var asking: Job? = null
@@ -37,16 +36,15 @@ internal class SuggestionSearch
             asking =
                 scope.launch {
                     val past = logs.log(profile.id).first().past
-                    val period = ConsolePeriod.matching(draft.query.value.window) ?: ConsolePeriod.HOUR
                     val request =
                         CompletionRequest(
                             query = draft.expression,
                             cursor = draft.cursor,
-                            range = period.rangeAt(clock.instant()),
+                            range = periods.rangeOf(draft.query.value.window),
                             history = past.map { it.expression }.distinct(),
                             isManual = isManual,
                         )
-                    current.value = completion.suggest(profile, request)
+                    current.value = Suggestions(completion.complete(profile, request), isManual)
                 }
         }
 

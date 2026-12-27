@@ -1,0 +1,53 @@
+package org.dr460nf1r3.dragoneye
+
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
+import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
+import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
+import org.dr460nf1r3.dragoneye.feature.query.navigation.consoleEntries
+import org.dr460nf1r3.dragoneye.feature.query.navigation.queryLogEntries
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ruleEntries
+import org.dr460nf1r3.dragoneye.feature.query.navigation.targetEntries
+import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
+import org.dr460nf1r3.dragoneye.navigation.alertLinks
+import org.dr460nf1r3.dragoneye.navigation.commonLinks
+import org.dr460nf1r3.dragoneye.navigation.openAlert
+import org.dr460nf1r3.dragoneye.navigation.openAlertsOf
+import org.dr460nf1r3.dragoneye.navigation.openQuery
+import org.dr460nf1r3.dragoneye.navigation.openRulesThatFail
+import org.dr460nf1r3.dragoneye.navigation.openTargetsThatAreDown
+import org.dr460nf1r3.dragoneye.shell.Screens
+import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+
+/** The screens of all features. The login of an expired session is on the screen of the profile. */
+internal fun screensOf(
+    login: LoginViewModel,
+    shell: ShellViewModel,
+): Screens =
+    { navigator, transition ->
+        val common = navigator.commonLinks(login = shell::loginScreen)
+        val signIn = common.onSignIn
+        dashboardEntries(
+            navigator = navigator,
+            transition = transition,
+            onOpenSettings = common.onOpenSettings,
+            onSignIn = signIn,
+            onOpenQuery = navigator::openQuery,
+        )
+        alertEntries(navigator, navigator.alertLinks(common))
+        silenceEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
+        historyEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
+        consoleEntries(navigator, common)
+        queryLogEntries(navigator)
+        targetEntries(navigator, onSignIn = signIn)
+        ruleEntries(navigator, onSignIn = signIn, onOpenAlerts = navigator::openAlertsOf)
+        stackHealthEntries(
+            navigator = navigator,
+            onSignIn = signIn,
+            onOpenTargets = navigator::openTargetsThatAreDown,
+            onOpenRules = navigator::openRulesThatFail,
+        )
+        settingsEntries(navigator, login)
+    }

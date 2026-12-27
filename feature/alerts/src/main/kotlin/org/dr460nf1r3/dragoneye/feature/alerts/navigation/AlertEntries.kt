@@ -22,8 +22,13 @@ fun EntryProviderScope<NavKey>.alertEntries(
     entry<AlertListKey>(
         metadata =
             LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseAlert() }),
-    ) {
-        AlertListRoute(onOpen = { fingerprint -> navigator.open(AlertKey(fingerprint.value)) }, links = links)
+    ) { key ->
+        AlertListRoute(
+            key = key,
+            onOpen = { fingerprint -> navigator.open(AlertKey(fingerprint.value)) },
+            onBack = navigator::back,
+            links = links,
+        )
     }
     entry<AlertKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->
         AlertDetailRoute(fingerprint = key.fingerprint, onBack = navigator::back, links = links)

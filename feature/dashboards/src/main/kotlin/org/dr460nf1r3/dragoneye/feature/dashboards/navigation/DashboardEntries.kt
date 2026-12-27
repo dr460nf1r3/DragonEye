@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
@@ -32,6 +33,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
     transition: SharedTransitionScope,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenQuery: (PanelExpression) -> Unit,
 ) {
     entry<DashboardListKey>(
         metadata =
@@ -62,6 +64,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             panel = key.panel,
             onBack = navigator::back,
             onSignIn = onSignIn,
+            onOpenQuery = onOpenQuery,
             modifier =
                 Modifier
                     .sharedWith(

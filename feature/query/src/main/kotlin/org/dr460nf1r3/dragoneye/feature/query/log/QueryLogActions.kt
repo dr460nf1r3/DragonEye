@@ -11,4 +11,6 @@ internal data class QueryLogActions(
     val onUndo: (Deletion) -> Unit = {},
     /** The message about the deletion is gone. */
     val onForget: (Deletion) -> Unit = {},
+    /** The message about the deletion that failed is gone. */
+    val onForgetRefusal: () -> Unit = {},
 )

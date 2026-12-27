@@ -39,19 +39,19 @@ class NavigationFrameTest {
         compose.onNodeWithText("Dashboards").assertIsSelected()
         compose.onNodeWithText("Alerts").performClick()
 
-        compose.runOnIdle { assertEquals(AlertListKey, selected) }
+        compose.runOnIdle { assertEquals(AlertListKey(), selected) }
     }
 
     @Test
     fun `a screen below a destination has no bar`() {
-        show(Destinations.DEFAULT, AlertListKey, AlertKey("1"))
+        show(Destinations.DEFAULT, AlertListKey(), AlertKey("1"))
 
         compose.onNodeWithText("Dashboards").assertDoesNotExist()
     }
 
     @Test
     fun `the rail marks the destination of the open screen`() {
-        show(Destinations.DEFAULT, DashboardListKey, AlertListKey, AlertKey("1"), isWide = true)
+        show(Destinations.DEFAULT, DashboardListKey, AlertListKey(), AlertKey("1"), isWide = true)
 
         compose.onNodeWithText("Alerts").assertIsSelected()
         compose.onNodeWithText("Dashboards").assertIsNotSelected()

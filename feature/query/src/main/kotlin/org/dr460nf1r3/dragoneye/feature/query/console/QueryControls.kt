@@ -6,26 +6,40 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.chart.time.TimeButton
+import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.SpreadRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
+import java.time.ZoneId
 
-/** Table or graph, the button that runs the query, and the period of a graph. */
+private const val NOW = "now"
+
+/** Table or graph, the button that runs the query, and the period. A table of this moment does not need one. */
 @Composable
 internal fun QueryControls(
     query: ConsoleQuery,
+    period: TimeRange,
+    zone: ZoneId,
     isRunning: Boolean,
     actions: ConsoleActions,
     modifier: Modifier = Modifier,
@@ -41,21 +55,37 @@ internal fun QueryControls(
             }
             RunButton(canRun = query.expression.isNotBlank(), isRunning = isRunning, actions = actions)
         }
-        if (query.mode == ConsoleQuery.Mode.GRAPH) {
-            val period = ConsolePeriod.matching(query.window)
-            ConnectedChoice(
-                options = ConsolePeriod.entries,
-                chosen = period,
-                onChoose = { actions.onShowWindow(it.window) },
-            ) { stringResource(it.label) }
-            if (period == null) {
-                Text(
-                    text = stringResource(R.string.console_linked_period, query.window.from, query.window.to),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        if (query.mode == ConsoleQuery.Mode.GRAPH || query.window.to != NOW) {
+            PeriodButton(window = query.window, period = period, zone = zone, onChoose = actions.onShowWindow)
         }
+    }
+}
+
+@Composable
+private fun PeriodButton(
+    window: TimeWindow,
+    period: TimeRange,
+    zone: ZoneId,
+    onChoose: (TimeWindow) -> Unit,
+) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    TimeButton(
+        window = window,
+        zone = zone,
+        onClick = { isOpen = true },
+        colors = ButtonDefaults.filledTonalButtonColors(),
+    )
+    if (isOpen) {
+        TimeSheet(
+            window = window,
+            period = period,
+            zone = zone,
+            onChoose = { chosen ->
+                isOpen = false
+                onChoose(chosen)
+            },
+            onDismiss = { isOpen = false },
+        )
     }
 }
 

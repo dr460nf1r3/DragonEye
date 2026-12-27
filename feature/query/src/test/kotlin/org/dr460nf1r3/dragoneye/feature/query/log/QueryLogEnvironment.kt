@@ -22,7 +22,7 @@ internal class QueryLogEnvironment(
     vararg profiles: Profile = arrayOf(HOME, WORK),
 ) {
     val profiles = FakeProfileStore(*profiles)
-    private val store = FakeQueryLogStore()
+    val store = FakeQueryLogStore()
     private var runs = 0L
 
     fun open() = QueryLogViewModel(profiles, store)

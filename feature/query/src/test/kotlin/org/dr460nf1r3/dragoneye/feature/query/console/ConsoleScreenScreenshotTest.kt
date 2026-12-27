@@ -54,17 +54,14 @@ private val ENTRIES =
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
 class ConsoleScreenScreenshotTest {
-    private val empty = ConsoleState.Open(ConsoleQuery())
+    private val empty = open(ConsoleQuery())
     private val completion =
-        ConsoleState.Open(
-            query = ConsoleQuery("sum(node)"),
-            suggestions = suggestions(ENTRIES, error = null),
-        )
-    private val table = ConsoleState.Open(TABLE, result = ConsoleResult(answer(TABLE)))
-    private val graph = ConsoleState.Open(GRAPH, result = ConsoleResult(answer(GRAPH)))
-    private val wrong = ConsoleState.Open(ConsoleQuery("sum("), result = ConsoleResult(problem = ERROR))
+        open(ConsoleQuery("sum(node)")).copy(suggestions = suggestions(ENTRIES, error = null))
+    private val table = open(TABLE, result = ConsoleResult(answer(TABLE)))
+    private val graph = open(GRAPH, result = ConsoleResult(answer(GRAPH)))
+    private val wrong = open(ConsoleQuery("sum("), result = ConsoleResult(problem = ERROR))
     private val nothing =
-        ConsoleState.Open(TABLE, result = ConsoleResult(answer(TABLE).run { copy(data = data.copy(emptyList())) }))
+        open(TABLE, result = ConsoleResult(answer(TABLE).run { copy(data = data.copy(emptyList())) }))
 
     @Test
     fun empty() = screen("Empty", empty)
@@ -172,6 +169,11 @@ class ConsoleScreenScreenshotTest {
 
     @Test
     fun save() = picture("Console_Save") { SaveDialog(isKnown = { false }, onSave = {}, onDismiss = {}) }
+
+    private fun open(
+        query: ConsoleQuery,
+        result: ConsoleResult = ConsoleResult(),
+    ) = ConsoleState.Open(query = query, period = CONSOLE_RANGE, result = result)
 
     private fun suggestions(
         entries: List<Completion>,

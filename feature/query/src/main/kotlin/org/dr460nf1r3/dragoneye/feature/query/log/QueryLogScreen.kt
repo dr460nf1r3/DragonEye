@@ -39,7 +39,12 @@ internal fun QueryLogScreen(
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? QueryLogState.Content
-    DeletionNotice(deletion = content?.deletion, snackbars = snackbars, actions = actions)
+    DeletionNotice(
+        deletion = content?.deletion,
+        refusal = content?.refusal,
+        snackbars = snackbars,
+        actions = actions,
+    )
     BoxWithConstraints(modifier) {
         val isWide = maxWidth >= TWO_LISTS
         val isHistoryVisible = isWide || shown == ShownList.PAST
