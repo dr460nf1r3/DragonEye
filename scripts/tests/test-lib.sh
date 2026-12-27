@@ -80,10 +80,16 @@ installable_release() {
 	done
 }
 
-# use_test_key <name> makes a keystore for the APKs and gives it to sign-release.sh.
+# test_key <name> <password> [<alias>] makes a keystore and the file with its fingerprint, if they do not exist yet.
+test_key() {
+	[ -e "$work/$1.p12" ] || "$scripts/make-test-key.sh" "$work/$1.p12" "${@:2}" >"$work/$1.sha256" 2>"$work/output" ||
+		failed "$1" "there is no key for the test"
+}
+
+# use_test_key <name> gives a keystore for the APKs to sign-release.sh.
 use_test_key() {
 	DRAGONEYE_KEYSTORE_PASSWORD=test-password
-	"$scripts/make-test-key.sh" "$work/$1.p12" "$DRAGONEYE_KEYSTORE_PASSWORD" >"$work/$1.sha256" 2>/dev/null
+	test_key "$1" "$DRAGONEYE_KEYSTORE_PASSWORD"
 	DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/$1.p12")
 	DRAGONEYE_SIGNING_CERTIFICATE=$work/$1.sha256
 	export DRAGONEYE_KEYSTORE DRAGONEYE_KEYSTORE_PASSWORD DRAGONEYE_SIGNING_CERTIFICATE
