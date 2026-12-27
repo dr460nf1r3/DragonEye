@@ -6,6 +6,14 @@ docs=.github/workflows/docs.yml
 patch=.github/enable-triggers.patch
 no_defect='$ a # a comment'
 
+# The tests describe the way from the manual start to the triggers, so each copy starts with the manual start.
+prepare_copy() {
+	cd "$work/copy" || return
+	if GIT_CEILING_DIRECTORIES=$work git apply --check --reverse "$patch" 2>/dev/null; then
+		GIT_CEILING_DIRECTORIES=$work git apply --reverse "$patch" || return
+	fi
+	cd "$OLDPWD" || return
+}
 changed() { defect "$1" "$2" .github docs/src scripts; }
 # broken <file> <sed expression> gives the check a copy of the repository with one defect.
 broken() {

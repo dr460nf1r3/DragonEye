@@ -239,16 +239,16 @@ both after 90 days by default.
 
 ### Triggers
 
-The workflow starts only manually, because the repository is private and has no
-budget for runners. To start it for each pull request, for each push to `main` and
-for each version tag, apply this patch and commit the change:
+The workflow starts for each pull request, for each push to `main` and for each version tag. It can also be
+started manually. `.github/enable-triggers.patch` has these triggers, and a check compares the workflow with
+it. To go back to a manual start only, reverse the patch and commit the change:
 
 ```sh
-git apply .github/enable-triggers.patch
-git commit -am "ci: start the pipeline for pull requests, main and tags"
+git apply --reverse .github/enable-triggers.patch
+git commit -am "ci: start the pipeline only manually"
 ```
 
-Do not delete the patch afterwards. `nix flake check` tests that the workflow has
+Do not delete the patch. `nix flake check` tests that the workflow has
 either the manual trigger or exactly the triggers of the patch. If you change the
 first lines of `ci.yml` and the patch does not fit any more, the check fails.
 
