@@ -56,11 +56,11 @@ class DeviceStoreTest {
     fun `the key of the relay stays the same after a restart`() {
         val keys = mutableListOf<String>()
 
-        repeat(times = 2) { store { keys += signingKey().publicKey } }
+        repeat(times = 2) { store { keys += signingKey.publicKey } }
         assertEquals(keys[0], keys[1])
 
         val other = folder.newFolder()
-        runTest { DeviceStore(other.toPath().resolve("relay.db")).use { keys += it.signingKey().publicKey } }
+        runTest { DeviceStore(other.toPath().resolve("relay.db")).use { keys += it.signingKey.publicKey } }
         assertNotEquals(keys[0], keys[2])
     }
 

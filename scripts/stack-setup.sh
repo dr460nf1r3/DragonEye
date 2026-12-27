@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Sourced into the `stack` command by nix/stack.nix. It creates the state that must not be in git.
 state=$DRAGONEYE_STATE
-mkdir -p "$state"/{authelia,caddy,grafana,prometheus,alertmanager,relay}
+mkdir -p "$state"/{authelia,caddy,grafana,prometheus,alertmanager,relay,ntfy}
 
 # secret <path> makes a random text that only the owner can read.
 secret() {
@@ -64,6 +64,7 @@ DragonEye test stack
   Prometheus    https://prometheus.$DRAGONEYE_DOMAIN:8443
   Alertmanager  https://alertmanager.$DRAGONEYE_DOMAIN:8443
   Relay         https://relay.$DRAGONEYE_DOMAIN:8443
+  ntfy          https://ntfy.$DRAGONEYE_DOMAIN:8443
   Users         dragon (group admins), editor (group editors), viewer (group viewers). Password: dragoneye
   Local user    local (Grafana role Editor). Password: dragon:eye
   Token         $state/grafana-viewer-token (Grafana service account with the role Viewer)

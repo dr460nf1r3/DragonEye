@@ -1,4 +1,5 @@
-# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter and the relay.
+# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter, ntfy and the
+# relay.
 { pkgs, src }:
 let
   inherit (pkgs) lib;
@@ -48,8 +49,18 @@ let
         readiness_probe = ready 9093 "/-/ready";
       };
       relay = {
-        command = ''"$DRAGONEYE_RELAY/bin/relay"'';
+        command = lib.getExe stack-relay;
+        # Caddy makes the certificate authority that the relay must trust.
+        depends_on.caddy.condition = "process_healthy";
         readiness_probe = ready 9095 "/api/v1/health";
+      };
+      # The push server of UnifiedPush.
+      ntfy = {
+        command = oneLine [
+          "ntfy serve --listen-http 127.0.0.1:2586 --behind-proxy --visitor-request-limit-exempt-hosts 127.0.0.1"
+          ''--base-url "https://ntfy.$DRAGONEYE_DOMAIN:8443" --cache-file "$DRAGONEYE_STATE/ntfy/cache.db"''
+        ];
+        readiness_probe = ready 2586 "/v1/health";
       };
       node-exporter = {
         command = "node_exporter --web.listen-address=127.0.0.1:9100";
@@ -96,6 +107,12 @@ let
     text = builtins.readFile ../scripts/stack-accounts.sh;
   };
 
+  stack-relay = pkgs.writeShellApplication {
+    name = "stack-relay";
+    runtimeInputs = [ jdk ];
+    text = builtins.readFile ../scripts/stack-relay.sh;
+  };
+
   runtimeInputs = [
     pkgs.authelia
     pkgs.caddy
@@ -105,6 +122,7 @@ let
     pkgs.grafana
     gradle
     pkgs.jq
+    pkgs.ntfy-sh
     pkgs.openssl
     pkgs.process-compose
     pkgs.prometheus
@@ -155,6 +173,7 @@ let
   stack-test = stackCommand "stack-test" [
     ../scripts/stack-run-lib.sh
     ../scripts/stack-test-lib.sh
+    ../scripts/stack-test-push.sh
     ../scripts/stack-test.sh
   ];
 

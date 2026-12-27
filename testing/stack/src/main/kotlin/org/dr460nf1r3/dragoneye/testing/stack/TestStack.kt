@@ -29,6 +29,9 @@ object TestStack {
     val grafanaUrl: String = "https://grafana.$domain:8443"
     val relayUrl: String = "https://relay.$domain:8443"
 
+    /** The push server of UnifiedPush. */
+    val ntfyUrl: String = "https://ntfy.$domain:8443"
+
     val profile: Profile =
         Profile(
             id = ProfileId("test-stack"),

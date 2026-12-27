@@ -14,12 +14,12 @@ import kotlin.time.Duration.Companion.seconds
 
 private val CLOCK = Clock.systemUTC()
 
-suspend fun main() {
+fun main() {
     val settings = RelaySettings.parse(System.getenv())
     val secrets = RelaySecrets.read(settings)
     OccurrenceStore(settings.database).use { store ->
         DeviceStore(settings.database).use { devices ->
-            val key = devices.signingKey()
+            val key = devices.signingKey
             embeddedServer(CIO, host = settings.host, port = settings.port) {
                 val logger = RelayLogger(log)
                 val fanOut = startPush(devices = devices, key = key, secrets = secrets, logger = logger)

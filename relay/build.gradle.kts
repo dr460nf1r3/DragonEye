@@ -34,4 +34,5 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
 
     "stackTestImplementation"(libs.okhttp)
+    "stackTestImplementation"(libs.tink.webpush)
 }

@@ -21,6 +21,9 @@ class DeviceStore(
 ) : AutoCloseable {
     private val connection: Connection = openDatabase(file)
 
+    /** The first start of the relay makes it. */
+    val signingKey: SigningKey = connection.signingKey()
+
     suspend fun save(
         id: DeviceId,
         endpoint: PushEndpoint,
@@ -50,20 +53,6 @@ class DeviceStore(
     }
 
     suspend operator fun contains(device: Device): Boolean = device in all()
-
-    /** The same key each time. The first call makes it. */
-    suspend fun signingKey(): SigningKey {
-        val stored = storedKey()
-        if (stored != null) return stored
-        val (public, private) = SigningKey.generate().toTexts()
-        change("INSERT OR IGNORE INTO signing_key VALUES (1, ?, ?)", public, private)
-        return checkNotNull(storedKey()) { "The database did not store the key of the relay" }
-    }
-
-    private suspend fun storedKey(): SigningKey? =
-        read("SELECT public_key, private_key FROM signing_key") {
-            SigningKey.parse(public = getString("public_key"), private = getString("private_key"))
-        }.singleOrNull()
 
     private suspend fun change(
         command: String,
