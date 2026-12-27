@@ -1,7 +1,7 @@
 # Releases and signing
 
-A release consists of a tag, a GitHub release with one APK for each flavor, and a
-file with the SHA-256 checksums of both APKs. The workflow `ci.yml` makes the
+A release consists of a tag, a GitHub release with one APK for each flavor and the
+archive of the [relay](relay.md), and a file with the SHA-256 checksums of these files. The workflow `ci.yml` makes the
 GitHub release from the tag. As of December 2026 there is no release and no
 signing key yet.
 
@@ -137,8 +137,8 @@ are off. See [Turn on the pipeline](#turn-on-the-pipeline). Until then, start it
 Once all other jobs have passed, the job _Release_ waits for the approval. Approve
 it on the page of the workflow run. The job then does the following:
 
-- It compares the version with `versionName`, and the APKs with the checksums that
-  the job _Release build_ gave for them.
+- It compares the version with `versionName`, and the APKs and the relay with the
+  checksums that the job _Release build_ gave for them.
 - It signs the APKs that the job _Release build_ made and the emulator tested. No
   Gradle plugin runs in the job that has the key, and the job uses no cache of
   another job.
@@ -152,19 +152,21 @@ If the job fails, no release is created. A failure of GitHub itself can be solve
 running the failed jobs again. If the tag is wrong, delete the tag, correct the
 problem on `main` and make a release with a new version.
 
-## Check a downloaded APK
+## Check a downloaded file
 
 `SHA256SUMS` only shows that the download is complete. The attestation shows that
-the workflow of the repository built the APK from the tag. To check both, run the
+the workflow of the repository built the file from the tag. The relay has no signature,
+so the attestation is the only proof of its origin. To check both, run the
 following in the directory with the files, where `<owner>` is the GitHub account
 that has the repository:
 
 ```sh
-sha256sum --check SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify dragoneye-<version>-full.apk --repo <owner>/dragoneye
+gh attestation verify dragoneye-relay-<version>.tar.gz --repo <owner>/dragoneye
 ```
 
-You can also check the certificate. `apksigner` is in the build tools of the Android
+You can also check the certificate of an APK. `apksigner` is in the build tools of the Android
 SDK, and the fingerprint must be the one in `.github/signing-certificate.sha256`:
 
 ```sh

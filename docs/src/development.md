@@ -48,7 +48,7 @@ nix fmt
 
 To check the formatting, the file sizes, duplicated code, secrets, the Renovate
 configuration and the GitHub workflows, to test the scripts in `scripts/`, to check
-the images of this documentation and to build it, run:
+the images of this documentation and to build it, and to test the relay as a service, run:
 
 ```sh
 nix flake check
@@ -57,7 +57,12 @@ nix flake check
 Nix only sees files that git knows. If a check cannot find a new file, add the
 file with `git add` first.
 
-`nix flake check` does not run Gradle. The [pipeline](#pipeline) runs both.
+On Linux, the check `relay` builds the [relay package](#relay-package) and starts it in
+a virtual machine. Without KVM, QEMU emulates the processor, and this check takes about
+10 minutes.
+
+Apart from the relay package, `nix flake check` does not run Gradle. The
+[pipeline](#pipeline) runs both.
 
 The tests of the scripts are in `scripts/tests/`. To run one of them alone, run for
 example `scripts/tests/run.sh release.test.sh` in the development shell.
@@ -73,16 +78,16 @@ To run the tests and all checks of the Kotlin code, run:
 gradle check
 ```
 
-| Check               | Fails if                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kotlin compiler     | There is a warning.                                                                                                                              |
-| detekt              | detekt, compose-rules or a rule of the `lint-rules` module has a finding.                                                                        |
-| ktlint              | A file is not formatted. `nix fmt` formats it.                                                                                                   |
-| Android Lint        | There is a warning.                                                                                                                              |
-| Unit tests          | A test fails, or a screen looks different from its reference image.                                                                              |
-| Architecture tests  | A module uses a module or library that it must not use, a test is missing, or a file that is ported from Grafana or uPlot is not in `NOTICE.md`. |
-| Kover               | The tests of a module cover less than 70 % of its lines.                                                                                         |
-| Dependency analysis | A dependency is unused, or it is used but not declared.                                                                                          |
+| Check               | Fails if                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kotlin compiler     | There is a warning.                                                                                                                                              |
+| detekt              | detekt, compose-rules or a rule of the `lint-rules` module has a finding.                                                                                        |
+| ktlint              | A file is not formatted. `nix fmt` formats it.                                                                                                                   |
+| Android Lint        | There is a warning.                                                                                                                                              |
+| Unit tests          | A test fails, or a screen looks different from its reference image.                                                                                              |
+| Architecture tests  | A module uses a module or library that it must not use, a test or a screenshot is missing, or a file that is ported from Grafana or uPlot is not in `NOTICE.md`. |
+| Kover               | The tests of a module cover less than 70 % of its lines.                                                                                                         |
+| Dependency analysis | A dependency is unused, or it is used but not declared.                                                                                                          |
 
 The first run downloads the dependencies from Google and Maven Central. Maven
 Central limits the downloads from one address and then answers as if the file did
@@ -136,29 +141,65 @@ links. To see the page with its images, run `mdbook serve docs`.
 
 ### Release builds
 
-To build the release APKs of both flavors, run:
+To build the release APKs of both flavors and the archive of the relay, run:
 
 ```sh
-gradle :app:assembleFullRelease :app:assembleFossRelease
+gradle :app:assembleFullRelease :app:assembleFossRelease :relay:distTar
 ```
 
 R8 removes unused code and resources from these APKs. They are not signed, so
 Android does not install them. `scripts/sign-release.sh` signs them in the pipeline,
 and there is no signing configuration in Gradle.
 
-The APKs contain the baseline profiles of the libraries, for example of Compose. A
-profile of the app itself has to be recorded on a device and does not exist.
+The APKs contain the baseline profiles of the libraries, for example of Compose. The
+app has no [profile of its own](#baseline-profile) yet.
 
-A second build of the same commit gives the same APKs, byte for byte, if it uses the
-same development shell. An APK contains the hash of its commit. In a git worktree the
+A second build of the same commit gives the same files, byte for byte, if it uses the
+same development shell. To check this, commit your changes, build the files with the
+command above and run `scripts/check-reproducible.sh`. It builds them again from a clone
+in another directory and prints the checksums that differ. An APK contains the hash of its commit. In a git worktree the
 Gradle plugin does not find the commit, so an APK from there differs in this file.
+
+### Baseline profile
+
+A baseline profile lists the code that Android compiles before the first start of the
+app. The module `testing:baselineprofile` records it on a device, from the start to the
+first dashboard. Start the [emulator](#emulator) in another terminal, or connect one
+device that permits `adb root`, and run:
+
+```sh
+with-stack scripts/baseline-profile.sh
+```
+
+The script installs the CA of the test stack on the device and writes the profile to
+`app/src/main/generated/baselineProfiles/`. Set `MISSING_UNTIL` in
+`BaselineProfileTest.kt` to `null` and commit both. The architecture tests fail
+afterwards if the profile is missing.
+
+As of December 2026 nobody has run the recording, because it needs an emulator with KVM.
+The module compiles, but the steps of its test may need a correction.
+
+### Relay package
+
+`nix build .#relay` builds the relay with its own Java runtime. Nix has no network
+during the build, so `nix/relay-deps.json` has the address and the checksum of each file
+that Gradle needs. After an update of a library of the relay or of a Gradle plugin, the
+build fails with `Could not resolve`. Write the file again in the development shell:
+
+```sh
+scripts/update-relay-lock.sh
+```
+
+The script downloads all files again, because it starts Gradle with an empty cache. If
+Maven Central refuses the downloads, wait and repeat the command.
 
 ### Dependency updates
 
 All versions of the libraries and Gradle plugins are in
 `gradle/libs.versions.toml`. Renovate reads this file and `renovate.json`, and
 proposes the updates. It merges an update without a review only if all checks of the
-pipeline are green. Breaking updates and a new `flake.lock` always need a review.
+pipeline are green. An update that needs a new `nix/relay-deps.json` fails the job
+`Flake check` until you add the file to its branch. Breaking updates and a new `flake.lock` always need a review.
 
 ### Version
 
@@ -175,16 +216,16 @@ image and the git hooks.
 
 ### Jobs
 
-| Job               | Content                                                                   | Runs for        |
-| ----------------- | ------------------------------------------------------------------------- | --------------- |
-| `Flake check`     | `nix flake check`                                                         | everything      |
-| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release` | tags            |
-| `Gradle check`    | `gradle check` and the coverage report                                    | everything      |
-| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                             | everything      |
-| `Release build`   | The release APKs of both flavors, without a signature                     | everything      |
-| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                          | `main` and tags |
-| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake  | everything      |
-| `Release`         | Signed APKs, checksums, attestation and GitHub release, after an approval | tags            |
+| Job               | Content                                                                                        | Runs for        |
+| ----------------- | ---------------------------------------------------------------------------------------------- | --------------- |
+| `Flake check`     | `nix flake check`                                                                              | everything      |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                      | tags            |
+| `Gradle check`    | `gradle check` and the coverage report                                                         | everything      |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                  | everything      |
+| `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything      |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main` and tags |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything      |
+| `Release`         | Signed APKs, the relay, checksums, attestation and GitHub release, after an approval           | tags            |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -219,15 +260,45 @@ The job `End to end` signs the APKs with a key that it creates for the run, star
 the emulator and installs the CA of the test stack as a user certificate. For each
 flavor it creates a profile, signs in to Grafana with the user `local`, starts the
 app again and opens the dashboard _Node overview_. To run it on a Linux machine with
-KVM, build the release APKs and run:
+KVM, make a [release build](#release-builds) and run:
 
 ```sh
-with-stack scripts/e2e.sh app/build/outputs/apk e2e-evidence
+with-stack scripts/e2e.sh . e2e-evidence
 ```
 
 The script fails if `/dev/kvm` is missing. After a failure, the directory
-`e2e-evidence` has a screenshot, the videos, the output of logcat and the logs of the
-test stack. The pipeline uploads it as an artifact.
+`e2e-evidence` has a screenshot, the videos, the output of logcat and the log of
+each process of the test stack without its tokens. The pipeline uploads it as an artifact.
+
+## Emulator
+
+To start an Android emulator, run:
+
+```sh
+nix run .#emulator
+```
+
+The first start creates the device in `.dev/avd`. To delete the device, delete this
+directory. Options after `--` go to the emulator, for example
+`nix run .#emulator -- -no-window`.
+
+On Linux the emulator needs KVM. If the command prints `the emulator needs KVM`, turn on
+the virtualization in the firmware and add your user to the group `kvm`. A virtual
+machine or a container often has no KVM. The command exists on x86_64 Linux and on
+Macs with an Apple processor.
+
+To use the app with the [test stack](#test-stack), start the stack and forward its port.
+Then install the app:
+
+```sh
+adb reverse tcp:8443 tcp:8443
+adb install app/build/outputs/apk/full/debug/app-full-debug.apk
+```
+
+The host names of the stack are `127.0.0.1`, which is the device itself without
+`adb reverse`. Copy the [CA file](#certificate) to the device with
+`adb push <file> /sdcard/Download/`, install it in the security settings of Android as a
+CA certificate, and enable _Trust user certificates_ in the profile of the app.
 
 ## Test stack
 
@@ -243,7 +314,13 @@ nix run .#stack
 This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter,
 ntfy and the relay. In the development shell, the same command is available as `stack`. The
 command first builds the relay from the repository with Gradle. If this build fails,
-the stack does not start.
+the stack does not start. To start another relay, for example the
+[package](#relay-package), set `DRAGONEYE_RELAY` to its directory, which has the start
+script in `bin/`:
+
+```sh
+DRAGONEYE_RELAY=$(nix build --no-link --print-out-paths .#relay)/share/dragoneye-relay stack
+```
 
 | Command                   | Purpose                                                 |
 | ------------------------- | ------------------------------------------------------- |

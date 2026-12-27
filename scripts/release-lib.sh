@@ -19,6 +19,10 @@ app_version() {
 	echo "${versions[0]}"
 }
 
+# Where Gradle writes the files of a release.
+unsigned_apk() { echo "app/build/outputs/apk/$1/release/app-$1-release-unsigned.apk"; }
+relay_archive() { echo relay/build/distributions/dragoneye-relay.tar.gz; }
+
 # expected_certificate prints the fingerprint of the certificate that signs each release.
 expected_certificate() {
 	local fingerprint

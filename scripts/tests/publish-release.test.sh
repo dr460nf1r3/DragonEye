@@ -23,7 +23,8 @@ ready() {
 	mkdir signed
 	echo full >signed/dragoneye-1.2.3-full.apk
 	echo foss >signed/dragoneye-1.2.3-foss.apk
-	(cd signed && sha256sum ./*.apk | sed 's|\./||' >SHA256SUMS)
+	echo relay >signed/dragoneye-relay-1.2.3.tar.gz
+	(cd signed && sha256sum -- * >SHA256SUMS)
 	rm -f "$CREATED"
 }
 publish() { "$scripts/publish-release.sh" 1.2.3 signed; }
@@ -31,7 +32,8 @@ no_release() { [ ! -e "$CREATED" ]; }
 
 ready
 passes "publish-release: creates the release" publish
-for text in 1.2.3 --verify-tag signed/dragoneye-1.2.3-full.apk signed/dragoneye-1.2.3-foss.apk signed/SHA256SUMS; do
+for text in 1.2.3 --verify-tag signed/dragoneye-1.2.3-full.apk signed/dragoneye-1.2.3-foss.apk \
+	signed/dragoneye-relay-1.2.3.tar.gz signed/SHA256SUMS; do
 	passes "publish-release: gives $text to GitHub" grep --quiet --line-regexp --fixed-strings -e "$text" "$CREATED"
 done
 passes "publish-release: gives the changelog to GitHub" grep --quiet "A new screen" "$CREATED"
@@ -42,6 +44,9 @@ refuses "publish-release: refuses another file" "must have exactly" publish
 ready
 rm signed/dragoneye-1.2.3-foss.apk
 refuses "publish-release: refuses a missing file" "must have exactly" publish
+ready
+rm signed/dragoneye-relay-1.2.3.tar.gz
+refuses "publish-release: refuses a release without the relay" "must have exactly" publish
 ready
 echo changed >signed/dragoneye-1.2.3-foss.apk
 refuses "publish-release: refuses an APK that changed after the signing" "SHA256SUMS" publish

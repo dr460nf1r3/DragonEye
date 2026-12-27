@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Signs the APKs of both flavors: sign-release.sh <version> <directory with the unsigned APKs> <new directory>
+# Signs the APKs of both flavors and adds the relay archive:
+# sign-release.sh <version> <directory with the files of apk-checksums.sh> <new directory>
 # DRAGONEYE_KEYSTORE is a PKCS12 keystore in base64, whose key has the alias dragoneye and the password of the
 # keystore. DRAGONEYE_KEYSTORE_PASSWORD is this password. APK_CHECKSUMS is the output of apk-checksums.sh in the build job.
 set -euo pipefail
 source "$(dirname "$0")/release-lib.sh"
 
-[ $# = 3 ] || fail "usage: sign-release.sh <version> <directory with the unsigned APKs> <new directory>"
+[ $# = 3 ] || fail "usage: sign-release.sh <version> <directory with the files of apk-checksums.sh> <new directory>"
 version=$1 unsigned=$2 signed=$3
 
 [ -n "${DRAGONEYE_KEYSTORE:-}" ] || fail "DRAGONEYE_KEYSTORE is empty"
@@ -26,8 +27,8 @@ unset DRAGONEYE_KEYSTORE
 
 mkdir "$work/signed"
 for flavor in full foss; do
-	name=app-$flavor-release-unsigned.apk
-	source=$unsigned/$flavor/release/$name
+	source=$unsigned/$(unsigned_apk "$flavor")
+	name=${source##*/}
 	target=$work/signed/dragoneye-$version-$flavor.apk
 	[ -f "$source" ] || fail "$source does not exist"
 	zipalign -c -P 16 4 "$source" >/dev/null || fail "$name is not aligned"
@@ -40,6 +41,8 @@ for flavor in full foss; do
 	[ "$actual" = "$expected" ] || fail "the certificate of $flavor (${actual:-none}) is not the certificate in $certificate_file"
 	echo "Signed $flavor with the certificate $actual"
 done
-(cd "$work/signed" && sha256sum ./*.apk | sed 's|\./||' >SHA256SUMS)
+# The archive has no signature of its own. Its checksum is in SHA256SUMS, and the attestation covers both.
+cp "$unsigned/$(relay_archive)" "$work/signed/dragoneye-relay-$version.tar.gz"
+(cd "$work/signed" && sha256sum -- * >"$work/SHA256SUMS" && mv "$work/SHA256SUMS" .)
 # The directory only appears when each APK is correct, so a later step cannot publish a wrong one.
 mv "$work/signed" "$signed"

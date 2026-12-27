@@ -48,6 +48,17 @@ new_repository() {
 	git commit --quiet -m "feat: add the app"
 }
 
+# unsigned_release <directory> makes the files that a release takes from the build, with their paths in the repository.
+unsigned_release() {
+	local flavor
+	for flavor in full foss; do
+		mkdir -p "$1/app/build/outputs/apk/$flavor/release"
+		echo "$flavor" >"$1/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
+	done
+	mkdir -p "$1/relay/build/distributions"
+	echo relay >"$1/relay/build/distributions/dragoneye-relay.tar.gz"
+}
+
 # defect <file> <sed expression> <paths...> makes $work/copy with these paths of the repository and one defect.
 defect() {
 	local path
