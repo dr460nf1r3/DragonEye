@@ -149,7 +149,7 @@ create_silence() {
 # The profile has no relay, so the settings show that the app asks Alertmanager.
 allow_notifications() {
 	open_app
-	tap "Open settings" &&
+	tap "Settings" &&
 		tap "Alerts on this phone" swipe &&
 		tap "Allow notifications" &&
 		tap "Allow" &&
