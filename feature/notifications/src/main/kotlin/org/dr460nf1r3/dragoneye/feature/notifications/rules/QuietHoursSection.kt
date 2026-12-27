@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
 import android.text.format.DateFormat
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -14,11 +15,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
+import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.feature.notifications.R
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Section
-import org.dr460nf1r3.dragoneye.feature.notifications.component.SwitchRow
-import org.dr460nf1r3.dragoneye.feature.notifications.component.rowColors
-import org.dr460nf1r3.dragoneye.feature.notifications.component.rowShapes
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -33,13 +33,13 @@ internal fun QuietHoursSection(
     onChange: ((QuietHours?) -> QuietHours?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Section(stringResource(R.string.notifications_quiet_hours), modifier) {
+    Section(stringResource(R.string.notifications_quiet_hours), modifier, itemGap = ListItemDefaults.SegmentedGap) {
         SwitchRow(
             name = stringResource(R.string.notifications_quiet_hours_use),
             hint = stringResource(R.string.notifications_quiet_hours_hint),
             isOn = hours != null,
             onChange = { isOn -> onChange { if (isOn) NIGHT else null } },
-            shapes = rowShapes(index = 0, count = if (hours == null) 1 else ROWS),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = if (hours == null) 1 else ROWS),
         )
         if (hours != null) {
             TimeRow(
@@ -59,7 +59,7 @@ internal fun QuietHoursSection(
             DaysRow(
                 hours = hours,
                 onToggle = { day -> onChange { it?.toggle(day) } },
-                shape = rowShapes(index = ROWS - 1, count = ROWS).shape,
+                shape = ListItemDefaults.segmentedShapes(index = ROWS - 1, count = ROWS).shape,
             )
         }
     }
@@ -78,7 +78,7 @@ private fun TimeRow(
     var isChoosing by rememberSaveable { mutableStateOf(false) }
     SegmentedListItem(
         onClick = { isChoosing = true },
-        shapes = rowShapes(index, ROWS),
+        shapes = ListItemDefaults.segmentedShapes(index, ROWS),
         colors = rowColors(),
         supportingContent = hint?.let { { Text(it) } },
         trailingContent = { Text(time.text(), style = MaterialTheme.typography.bodyLarge) },

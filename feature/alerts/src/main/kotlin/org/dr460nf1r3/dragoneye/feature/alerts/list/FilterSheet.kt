@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -72,7 +72,7 @@ internal fun FilterForm(
             MatcherField(onAdd = { onChoose(choice.withMatcher(it)) })
             MatcherChips(choice, onChoose)
         }
-        TextButton(onClick = { onChoose(choice.withoutFilters()) }) {
+        EdgeTextButton(onClick = { onChoose(choice.withoutFilters()) }) {
             Text(stringResource(R.string.alerts_clear_filters))
         }
     }

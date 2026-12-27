@@ -15,10 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
-private val TOUCH_TARGET = 48.dp
+/** The least height of a [ConnectedChoice], also for another button in the same row. */
+public val ConnectedButtonHeight: Dp = 48.dp
 
 /**
  * Connected buttons of which one is chosen, or none if [chosen] is null. They wrap, because a menu for the last buttons
@@ -44,7 +46,7 @@ public fun <T> ConnectedChoice(
                 contentPadding = PaddingValues(horizontal = spacing.chipPadding, vertical = spacing.itemGap),
                 modifier =
                     Modifier
-                        .sizeIn(minWidth = TOUCH_TARGET, minHeight = TOUCH_TARGET)
+                        .sizeIn(minWidth = ConnectedButtonHeight, minHeight = ConnectedButtonHeight)
                         .then(if (isFilled) Modifier.weight(1f) else Modifier)
                         .semantics { role = Role.RadioButton },
             ) {

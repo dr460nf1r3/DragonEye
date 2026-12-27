@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
@@ -48,7 +49,12 @@ internal fun StarredCard(
         onClick = onOpen,
         modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardCard(dashboard.uid)),
     ) {
-        StarButton(dashboard.title, dashboard.isStarred, onStar)
+        StarButton(
+            title = dashboard.title,
+            isStarred = dashboard.isStarred,
+            onStar = onStar,
+            modifier = Modifier.iconAtEnd(isAtTop = true),
+        )
     }
 }
 
@@ -65,11 +71,7 @@ internal fun KeptCard(
         onClick = onOpen,
         modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardCard(dashboard.uid)),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.dashboards_snapshot),
-            contentDescription = null,
-            modifier = Modifier.padding(MaterialTheme.spacing.chipPadding),
-        )
+        Icon(painterResource(R.drawable.dashboards_snapshot), contentDescription = null)
     }
 }
 
@@ -87,17 +89,17 @@ private fun HeroCard(
         shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier.padding(top = MaterialTheme.spacing.cardGap).fillMaxWidth(),
+        modifier = modifier.padding(top = spacing.cardGap).fillMaxWidth(),
     ) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,
             modifier =
                 Modifier
                     .heightIn(min = CARD_HEIGHT * LocalDensity.current.fontScale.coerceAtMost(LARGEST_SIDE_BY_SIDE))
-                    .padding(start = spacing.cardPadding, bottom = spacing.cardPadding),
+                    .padding(spacing.cardPadding),
         ) {
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth(), content = content)
-            Column(Modifier.padding(end = spacing.cardPadding)) {
+            Column {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLargeEmphasized,
@@ -130,7 +132,14 @@ internal fun DashboardRow(
         onClick = onOpen,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        trailingContent = { StarButton(dashboard.title, dashboard.isStarred, onStar) },
+        trailingContent = {
+            StarButton(
+                title = dashboard.title,
+                isStarred = dashboard.isStarred,
+                onStar = onStar,
+                modifier = Modifier.iconAtEnd(),
+            )
+        },
         supportingContent =
             if (dashboard.tags.isEmpty()) {
                 null

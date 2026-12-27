@@ -2,13 +2,10 @@ package org.dr460nf1r3.dragoneye.feature.notifications.overview
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -20,9 +17,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
-import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 import org.dr460nf1r3.dragoneye.feature.notifications.permission.NotificationPermission
 import org.dr460nf1r3.dragoneye.feature.notifications.permission.PermissionCard
@@ -49,10 +48,10 @@ internal fun NotificationsScreen(
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.notifications_title)) },
+            ScreenTopBar(
+                title = stringResource(R.string.notifications_title),
                 scrollBehavior = scroll,
-                navigationIcon = { BackButton(actions.onBack) },
+                onBack = actions.onBack,
             )
         },
     ) { insets ->
@@ -84,7 +83,7 @@ private fun Sections(
 ) {
     val profile: @Composable (Modifier) -> Unit = { modifier ->
         if (state.profile == null) {
-            Text(stringResource(R.string.notifications_no_profile), modifier.padding(top = 16.dp))
+            Text(stringResource(R.string.notifications_no_profile), modifier)
         } else {
             ProfileSections(settings = state.profile, zone = zone, actions = actions, modifier = modifier)
         }
@@ -99,21 +98,15 @@ private fun Sections(
     }
     BoxWithConstraints {
         val isWide = maxWidth >= TWO_COLUMNS
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(insets)
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        ) {
+        ScreenColumn(insets, gap = MaterialTheme.spacing.sectionGap, isInColumns = isWide) {
             if (permission != NotificationPermission.GRANTED) {
                 PermissionCard(
                     isRefused = permission == NotificationPermission.REFUSED,
                     onAsk = actions.onAskPermission,
-                    modifier = Modifier.padding(top = 16.dp),
                 )
             }
             if (isWide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) {
                     profile(Modifier.weight(1f))
                     rules(Modifier.weight(1f))
                 }

@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,17 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
-import org.dr460nf1r3.dragoneye.core.ui.state.message
-import org.dr460nf1r3.dragoneye.core.ui.state.severity
+import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.feature.notifications.R
-import org.dr460nf1r3.dragoneye.feature.notifications.component.BUTTON_HEIGHT
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Notice
-import org.dr460nf1r3.dragoneye.feature.notifications.component.NoticeCard
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Section
-import org.dr460nf1r3.dragoneye.feature.notifications.component.rowColors
-import org.dr460nf1r3.dragoneye.feature.notifications.component.rowShapes
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSettingsActions
 
 /** The receivers of Alertmanager whose alerts the user wants on the phone. */
@@ -31,7 +24,7 @@ internal fun ReceiversSection(
     actions: NotificationSettingsActions,
     modifier: Modifier = Modifier,
 ) {
-    Section(stringResource(R.string.notifications_receivers), modifier) {
+    Section(stringResource(R.string.notifications_receivers), modifier, itemGap = ListItemDefaults.SegmentedGap) {
         when (val receivers = settings.receivers) {
             Receivers.Loading -> {
                 val description = stringResource(R.string.notifications_receivers_loading)
@@ -39,29 +32,17 @@ internal fun ReceiversSection(
             }
 
             is Receivers.Failed -> {
-                ReceiversError(receivers.error, actions)
+                ErrorCard(
+                    error = receivers.error,
+                    onRetry = actions.onReloadReceivers,
+                    onSignIn = actions.onEditProfile,
+                )
             }
 
             is Receivers.Loaded -> {
                 ReceiverRows(settings, receivers, actions)
             }
         }
-    }
-}
-
-@Composable
-private fun ReceiversError(
-    error: StackError,
-    actions: NotificationSettingsActions,
-) {
-    val message = error.message()
-    NoticeCard(Notice(severity = error.severity, title = message.title, text = message.explanation)) {
-        ErrorAction(
-            error = error,
-            onRetry = actions.onReloadReceivers,
-            onSignIn = actions.onEditProfile,
-            modifier = Modifier.heightIn(min = BUTTON_HEIGHT),
-        )
     }
 }
 
@@ -107,7 +88,7 @@ private fun ReceiverRow(
     SegmentedListItem(
         checked = isChosen,
         onCheckedChange = { onClick() },
-        shapes = rowShapes(index, count),
+        shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = rowColors(),
         leadingContent = { Checkbox(isChosen, onCheckedChange = null) },
         supportingContent = hint?.let { { Text(it) } },

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.height
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -42,6 +44,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -71,6 +74,29 @@ class ConsoleScreenTest {
         compose.onNodeWithText("Run").assertIsDisplayed()
         val view = environment.viewer.views.single()
         assertTrue(view.widths.values.single() > 1)
+    }
+
+    // The height of a text is only real with the native graphics.
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the button that runs the query is as high as the buttons next to it`() = assertOneHeight()
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(fontScale = 2f)
+    fun `the buttons also have one height with a large font`() = assertOneHeight()
+
+    private fun assertOneHeight() {
+        show()
+        val heights =
+            listOf("Table", "Graph", "Run").map { name ->
+                compose
+                    .onNodeWithText(name)
+                    .getUnclippedBoundsInRoot()
+                    .height.value
+            }
+
+        assertEquals(List(heights.size) { heights.first() }, heights)
     }
 
     @Test

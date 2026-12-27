@@ -6,15 +6,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
@@ -49,11 +47,7 @@ internal fun SilenceSheet(
     onEdit: (Fingerprint) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val sizes = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    ModalBottomSheet(
-        onDismissRequest = onCancel,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = sizes),
-    ) {
+    ExpandedSheet(onDismiss = onCancel) {
         SilenceForm(choice = choice, zone = zone, onSilence = onSilence, onEdit = onEdit)
     }
 }

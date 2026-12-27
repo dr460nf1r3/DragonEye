@@ -10,7 +10,6 @@ import org.dr460nf1r3.dragoneye.core.notify.PushProblem
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.notifications.R
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Notice
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -46,7 +45,12 @@ internal fun ProfileSettings.notice(zone: ZoneId): Notice =
         is PushStatus.Polling -> {
             Notice(
                 severity = Severity.INFO,
-                title = pluralStringResource(R.plurals.notifications_polling, status.minutes, status.minutes),
+                title =
+                    pluralStringResource(
+                        id = R.plurals.notifications_polling,
+                        count = status.minutes,
+                        status.minutes,
+                    ),
                 text = stringResource(R.string.notifications_polling_hint),
             )
         }

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.query.console
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.SpreadRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -63,12 +65,13 @@ private fun RunButton(
     isRunning: Boolean,
     actions: ConsoleActions,
 ) {
+    val height = Modifier.heightIn(min = ConnectedButtonHeight)
     if (isRunning) {
-        FilledTonalButton(actions.onStop) {
+        FilledTonalButton(actions.onStop, height) {
             ButtonContent(icon = R.drawable.console_stop, label = R.string.console_stop)
         }
     } else {
-        Button(onClick = actions.onRun, enabled = canRun) {
+        Button(onClick = actions.onRun, modifier = height, enabled = canRun) {
             ButtonContent(icon = R.drawable.console_run, label = R.string.console_run)
         }
     }

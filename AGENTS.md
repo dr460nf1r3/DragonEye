@@ -7,7 +7,7 @@ your task before you start.
 
 As of December 2026 milestones 1 and 2 exist: profiles, three login methods, app lock,
 dashboards with native panels, alerts, silences, the alert history and the relay.
-Milestones 3 and 4 only have contracts, clients and the relay. Milestone 5 does not exist yet.
+Milestones 3 and 4 have modules that `app` does not contain yet. Milestone 5 has the pipeline.
 
 ## Layout
 
@@ -60,8 +60,8 @@ Milestones 3 and 4 only have contracts, clients and the relay. Milestone 5 does 
 
 To add a module, list it in `settings.gradle.kts` and in the graph in section 4.3, which an
 architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.feature` or
-`dragoneye.jvm.library`. Its package follows its path. The modules `push:*` are empty, and
-`feature:{query,health,notifications}` only have navigation keys.
+`dragoneye.jvm.library`. Its package follows its path. `app` does not contain
+`push:*` and `feature:{query,health,notifications}` yet.
 
 ## Names
 

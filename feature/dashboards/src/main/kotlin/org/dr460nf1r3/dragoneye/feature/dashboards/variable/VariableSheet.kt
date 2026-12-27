@@ -33,11 +33,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
+import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.Choice
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChoiceSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SearchField
 
 private const val LONG_LIST = 8
@@ -48,7 +48,7 @@ internal fun VariableSheet(
     onChoose: (VariableValue) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
+    ExpandedSheet(onDismiss) {
         VariableChoice(variable, onChoose)
     }
 }

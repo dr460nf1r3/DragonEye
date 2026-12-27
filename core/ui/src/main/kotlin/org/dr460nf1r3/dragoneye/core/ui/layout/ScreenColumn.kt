@@ -17,13 +17,15 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
  * The scrolling content of a form or of another screen without a list. It ends at the top bar, because Compose would
- * otherwise scroll a focused field behind it. At the bottom it continues behind the navigation bar of Android.
+ * otherwise scroll a focused field behind it. At the bottom it continues behind the navigation bar of Android. Content
+ * that [isInColumns] has its own columns and uses the full width.
  */
 @Composable
 public fun ScreenColumn(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     gap: Dp = MaterialTheme.spacing.partGap,
+    isInColumns: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     VisibleSizes {
@@ -31,7 +33,7 @@ public fun ScreenColumn(
             verticalArrangement = Arrangement.spacedBy(gap),
             modifier =
                 modifier
-                    .readableWidth()
+                    .then(if (isInColumns) Modifier else Modifier.readableWidth())
                     .fillMaxSize()
                     .padding(top = insets.calculateTopPadding())
                     .consumeWindowInsets(insets)

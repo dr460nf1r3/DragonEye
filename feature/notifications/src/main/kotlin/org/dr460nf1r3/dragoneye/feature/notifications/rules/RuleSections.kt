@@ -1,13 +1,16 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
+import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.notifications.R
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Section
-import org.dr460nf1r3.dragoneye.feature.notifications.component.SwitchRow
 
 /** The part of the screen that is about all profiles. */
 @Composable
@@ -17,7 +20,7 @@ internal fun RuleSections(
     onChange: ((NotificationRules) -> NotificationRules) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier) {
+    Column(modifier, Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) {
         SeveritySection(rules, onChange)
         QuietHoursSection(
             hours = rules.quietHours,

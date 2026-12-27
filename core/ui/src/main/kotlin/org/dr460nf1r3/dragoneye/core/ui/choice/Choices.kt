@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.settings.overview
+package org.dr460nf1r3.dragoneye.core.ui.choice
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,8 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
+/** Rows with one mark of which exactly one is chosen, apart from a value that is not in the list. */
 @Composable
-internal fun <T> Choices(
+public fun <T> Choices(
     options: Options<T>,
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,

@@ -1,14 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.overview
 
-import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushProblem
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
-import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
 import org.dr460nf1r3.dragoneye.feature.notifications.NOW
 import org.dr460nf1r3.dragoneye.feature.notifications.NTFY
 import org.dr460nf1r3.dragoneye.feature.notifications.SUNUP
@@ -17,7 +14,6 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.Distributors
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
-import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleDialog
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -108,14 +104,6 @@ class NotificationsScreenScreenshotTest {
     @Config(qualifiers = WIDE)
     fun noProfile() = screen("No_profile_wide", profile = null)
 
-    @Test
-    @Config(qualifiers = PHONE)
-    fun rule() = dialog("Rule")
-
-    @Test
-    @Config(qualifiers = PHONE_DARK)
-    fun ruleDark() = dialog("Rule_dark")
-
     private fun quietHours(name: String) =
         screen(name = name, profile = OFF, rules = NotificationRules(quietHours = night), isAppLockEnabled = true)
 
@@ -133,16 +121,6 @@ class NotificationsScreenScreenshotTest {
             actions = NotificationSettingsActions(),
         )
     }
-
-    private fun dialog(name: String) =
-        picture(name) {
-            RuleDialog(
-                severity = AlertSeverity.WARNING,
-                rule = SeverityRule(usual = Delivery.SOUND, quiet = Delivery.SILENT),
-                onChange = {},
-                onClose = {},
-            )
-        }
 
     private companion object {
         val WORKDAYS = DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY

@@ -4,25 +4,21 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
+import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
+import org.dr460nf1r3.dragoneye.core.ui.choice.Options
+import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
-import org.dr460nf1r3.dragoneye.feature.settings.overview.Choice
-import org.dr460nf1r3.dragoneye.feature.settings.overview.Choices
-import org.dr460nf1r3.dragoneye.feature.settings.overview.Options
-import org.dr460nf1r3.dragoneye.feature.settings.overview.rowColors
 
 private val NAME = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
 
@@ -107,16 +103,12 @@ internal fun CertificateSwitch(
     modifier: Modifier = Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.cardGap), modifier = modifier) {
-        SegmentedListItem(
-            checked = isTrusted,
-            onCheckedChange = onChange,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            colors = rowColors(),
-            supportingContent = { Text(stringResource(R.string.settings_certificates_hint)) },
-            trailingContent = { Switch(checked = isTrusted, onCheckedChange = null) },
-        ) {
-            Text(stringResource(R.string.settings_certificates))
-        }
+        SwitchRow(
+            name = stringResource(R.string.settings_certificates),
+            hint = stringResource(R.string.settings_certificates_hint),
+            isOn = isTrusted,
+            onChange = onChange,
+        )
         if (isTrusted) {
             NoticeCard(
                 severity = Severity.WARNING,

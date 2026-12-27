@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 
@@ -66,7 +67,7 @@ internal fun QueryEditor(
         border = BorderStroke(2.dp, if (isFocused) colors.primary else Color.Transparent),
         modifier = modifier,
     ) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(end = MaterialTheme.spacing.cardPadding)) {
             BasicTextField(
                 state = text,
                 inputTransformation = bracketPairs,
@@ -116,7 +117,10 @@ private fun ListButton(
 ) {
     val icon = if (isListOpen) R.drawable.console_collapse else R.drawable.console_expand
     val label = if (isListOpen) R.string.console_hide_suggestions else R.string.console_show_suggestions
-    IconButton(onClick = if (isListOpen) actions.onCloseSuggestions else actions.onSuggest) {
+    IconButton(
+        onClick = if (isListOpen) actions.onCloseSuggestions else actions.onSuggest,
+        modifier = Modifier.iconAtEnd(),
+    ) {
         Icon(painterResource(icon), stringResource(label))
     }
 }

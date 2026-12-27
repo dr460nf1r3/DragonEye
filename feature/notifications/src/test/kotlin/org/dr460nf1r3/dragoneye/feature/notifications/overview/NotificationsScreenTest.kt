@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.first
@@ -168,7 +170,7 @@ class NotificationsScreenTest {
         text("Warning").performClick()
         inDialog("Silent", index = 0).performScrollTo().performClick()
         inDialog("Not shown", index = 1).performScrollTo().performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Close sheet").performTouchInput { click(topCenter) }
         compose.waitForIdle()
 
         assertEquals(

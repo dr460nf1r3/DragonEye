@@ -76,7 +76,6 @@
     <string name="notifications_sound">Sound</string>
     <string name="notifications_silent">Silent</string>
     <string name="notifications_none">Not shown</string>
-    <string name="notifications_done">Done</string>
 
     <string name="notifications_quiet_hours">Quiet hours, for all profiles</string>
     <string name="notifications_quiet_hours_use">Use quiet hours</string>

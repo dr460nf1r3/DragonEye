@@ -1,17 +1,20 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
+import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
+import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
+import org.dr460nf1r3.dragoneye.core.ui.choice.Options
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.notifications.R
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Option
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Options
-import org.dr460nf1r3.dragoneye.feature.notifications.component.RadioRows
-import org.dr460nf1r3.dragoneye.feature.notifications.component.Section
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSettingsActions
 import java.time.ZoneId
 
@@ -25,7 +28,7 @@ internal fun ProfileSections(
     actions: NotificationSettingsActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier) {
+    Column(modifier, Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) {
         Section(settings.name) { StatusCard(settings, zone, actions) }
         if (settings.hasRelay) {
             PushSections(settings, actions)
@@ -44,10 +47,10 @@ private fun PushSections(
     actions: NotificationSettingsActions,
 ) {
     Section(stringResource(R.string.notifications_service)) {
-        RadioRows(
+        Choices(
             options =
                 Options(
-                    all = PushChoice.entries.filter { settings.isPossible(it) }.map { it.option(settings) },
+                    choices = PushChoice.entries.filter { settings.isPossible(it) }.map { it.option(settings) },
                     chosen = settings.choice,
                 ),
             onChoose = actions.onChoose,
@@ -56,10 +59,10 @@ private fun PushSections(
     val (installed, current) = settings.distributors
     if (settings.choice in listOf(PushChoice.AUTOMATIC, PushChoice.UNIFIED_PUSH) && installed.size > 1) {
         Section(stringResource(R.string.notifications_distributor)) {
-            RadioRows(
+            Choices(
                 options =
                     Options(
-                        installed.map { Option<String?>(value = it.packageName, name = it.name) },
+                        installed.map { Choice<String?>(value = it.packageName, name = it.name) },
                         current?.packageName,
                     ),
                 onChoose = { chosen ->
@@ -75,7 +78,7 @@ private fun ProfileSettings.isPossible(option: PushChoice): Boolean =
     option == choice || option != PushChoice.FCM || PushWay.FCM in ways
 
 @Composable
-private fun PushChoice.option(settings: ProfileSettings): Option<PushChoice> =
+private fun PushChoice.option(settings: ProfileSettings): Choice<PushChoice> =
     when (this) {
         PushChoice.AUTOMATIC -> {
             val hint =
@@ -84,27 +87,31 @@ private fun PushChoice.option(settings: ProfileSettings): Option<PushChoice> =
                 } else {
                     R.string.notifications_automatic_only
                 }
-            Option(value = this, name = stringResource(R.string.notifications_automatic), hint = stringResource(hint))
+            Choice(
+                value = this,
+                name = stringResource(R.string.notifications_automatic),
+                explanation = stringResource(hint),
+            )
         }
 
         PushChoice.FCM -> {
-            Option(
+            Choice(
                 value = this,
                 name = stringResource(PushWay.FCM.label),
-                hint = stringResource(R.string.notifications_fcm_hint),
+                explanation = stringResource(R.string.notifications_fcm_hint),
             )
         }
 
         PushChoice.UNIFIED_PUSH -> {
-            Option(
+            Choice(
                 value = this,
                 name = stringResource(PushWay.UNIFIED_PUSH.label),
-                hint = stringResource(R.string.notifications_unifiedpush_hint),
+                explanation = stringResource(R.string.notifications_unifiedpush_hint),
             )
         }
 
         PushChoice.OFF -> {
-            Option(this, stringResource(R.string.notifications_choice_off))
+            Choice(this, stringResource(R.string.notifications_choice_off))
         }
     }
 
@@ -116,17 +123,22 @@ private fun PollingSection(
 ) {
     val isOff = settings.choice == PushChoice.OFF
     Section(stringResource(R.string.notifications_delivery)) {
-        RadioRows(
+        Choices(
             options =
                 Options(
-                    all =
+                    choices =
                         PERIODS.map { period ->
-                            Option<Int?>(
+                            Choice<Int?>(
                                 value = period,
-                                name = pluralStringResource(R.plurals.notifications_minutes, period, period),
+                                name =
+                                    pluralStringResource(
+                                        id = R.plurals.notifications_minutes,
+                                        count = period,
+                                        period,
+                                    ),
                             )
                         } +
-                            Option(value = null, name = stringResource(R.string.notifications_choice_off)),
+                            Choice(value = null, name = stringResource(R.string.notifications_choice_off)),
                     chosen = settings.pollingMinutes.takeUnless { isOff },
                 ),
             onChoose = { minutes ->

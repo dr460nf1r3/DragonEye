@@ -22,12 +22,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
+import org.dr460nf1r3.dragoneye.core.ui.layout.ExpandedSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChoiceSheet
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -41,7 +41,7 @@ internal fun TimeSheet(
     onChoose: (TimeWindow) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
+    ExpandedSheet(onDismiss) {
         TimeChoice(window = window, period = period, zone = zone, onChoose = onChoose)
     }
 }

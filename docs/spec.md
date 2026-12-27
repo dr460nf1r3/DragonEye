@@ -175,7 +175,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                          |
 | `relay`                 | JVM     | Relay service (section 4.6)                                                                                               |
 
-`feature:query`, `feature:health` and `feature:notifications` only have their navigation keys, and the four `push` modules are empty.
+As of December 2026 `app` does not contain `feature:query`, `feature:health`, `feature:notifications` and the four `push` modules, so the user cannot reach their screens.
 
 The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first:
 
@@ -330,7 +330,7 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 | `GET /api/v1/push`                  | access token   | Gives the `PushOffer`: the public key of the relay and the FCM project |
 | `PUT /api/v1/devices/{id}`          | access token   | Registers or replaces the `PushEndpoint` of a device. Answers 204.     |
 | `DELETE /api/v1/devices/{id}`       | access token   | Removes a device. Answers 204, also for one that it does not know.     |
-| `GET /api/v1/status`                | access token   | Reserved for the stack health of milestone 3                           |
+| `GET /api/v1/status`                | access token   | Gives the `RelayStatus` of `core:health` for the stack health          |
 
 - An error has the JSON body `{"message": "..."}`, as in Grafana. The relay answers 400 for a body that it cannot read, 401 for a wrong secret or token and 413 for a body of more than 5 MiB. Alertmanager repeats a webhook after a 5xx answer and does not repeat it after a 4xx answer.
 - The query is a `POST` with JSON, so the labels are not in the URL and not in the access log of a proxy. The matchers have the same type as in a silence.
@@ -458,10 +458,12 @@ A window is wide from 600 dp, which is the medium window size class. Sections ar
 - `screenPadding` is the only margin of a screen. It adds the insets of the system bars, so a list scrolls behind the navigation bar and its last row stops one margin above it. If a button floats there, the list ends one margin above the button. The button itself is one margin from the edges, also in a wide window, where Material leaves only 16 dp.
 - The title of the top bar, the headings, the text and the cards start at the same line. The content of a list or a form is at most 720 dp wide and stays at this line, because a centred column does not start below its title. A grid of cards uses the full width.
 - A detail next to a list starts at the height of the first content of the list.
+- A text button and an icon button have no visible container, so their label or icon is on the content edge and the space of Material around it continues into the margin. `EdgeTextButton` does this at the start of a line and `iconAtEnd` at the end. A component with a visible container, for example a chip or a switch, has its container on the edge.
+- All buttons in one row have the same height. A button next to connected buttons uses `ConnectedButtonHeight`.
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `SpreadRow`, `ConnectedChoice`, `CardColumn`, `AddButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `SpreadRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ExpandedSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 
@@ -795,7 +797,7 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 ### 7.5 Checks
 
-`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
+`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the release scripts and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
 
 Gradle does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason.
 

@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +32,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
 
@@ -62,7 +63,7 @@ internal fun MatcherFields(
             )
         }
         if (SilenceProblem.MATCHES_EVERYTHING in state.problems) ProblemText(R.string.silences_matches_everything)
-        TextButton(onClick = { onChange(matchers + LabelMatcher(name = "", value = "")) }) {
+        EdgeTextButton(onClick = { onChange(matchers + LabelMatcher(name = "", value = "")) }) {
             Icon(painterResource(R.drawable.silences_add), contentDescription = null)
             Text(stringResource(R.string.silences_add_matcher), Modifier.padding(start = MaterialTheme.spacing.iconGap))
         }
@@ -122,7 +123,7 @@ private fun NameRow(
             onChange = onChange,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onRemove) {
+        IconButton(onRemove, Modifier.iconAtEnd()) {
             Icon(
                 painter = painterResource(R.drawable.silences_remove),
                 contentDescription = stringResource(R.string.silences_remove_matcher, name).trim(),
