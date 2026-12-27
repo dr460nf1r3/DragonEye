@@ -282,7 +282,8 @@ nix run .#emulator
 
 The first start creates the device in `.dev/avd`. To delete the device, delete this
 directory. Options after `--` go to the emulator, for example
-`nix run .#emulator -- -no-window`.
+`nix run .#emulator -- -no-window`. If the first one is `wear`, the command starts a watch
+with Wear OS instead of a phone. The first start of the command downloads the system images of both.
 
 On Linux the emulator needs KVM. If the command prints `the emulator needs KVM`, turn on
 the virtualization in the firmware and add your user to the group `kvm`. A virtual
