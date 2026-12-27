@@ -1,5 +1,5 @@
 # Runs the relay in a virtual machine: as the NixOS service, and as the unit of the user documentation.
-{ pkgs, module }:
+{ pkgs, relayModule }:
 let
   inherit (pkgs) lib;
 
@@ -16,7 +16,21 @@ let
       lib.length matches == 1
     ) "docs/src/relay.md must have one block with ${start}";
     lib.head matches;
+
+  module = builtins.readFile ./relay-module.nix;
+  missing = lib.filter (variable: !lib.hasInfix "${variable} =" module) (
+    lib.unique (
+      lib.concatLists (
+        lib.filter lib.isList (
+          builtins.split "(DRAGONEYE_RELAY_[A-Z_]+)" (builtins.readFile ../docs/src/relay.md)
+        )
+      )
+    )
+  );
 in
+assert lib.assertMsg (
+  missing == [ ]
+) "nix/relay-module.nix needs an option for ${toString missing}, which docs/src/relay.md describes";
 pkgs.testers.runNixOSTest {
   name = "relay";
   # Without KVM, for example in a cloud container, QEMU emulates the processor and the test takes some minutes.
@@ -25,7 +39,7 @@ pkgs.testers.runNixOSTest {
   nodes.machine =
     { config, ... }:
     {
-      imports = [ module ];
+      imports = [ relayModule ];
       virtualisation.memorySize = 1536;
       networking.hosts."127.0.0.1" = [ "relay.example.org" ];
 

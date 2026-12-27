@@ -79,6 +79,6 @@ in
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
   relay = import ./relay-test.nix {
     inherit pkgs;
-    module = self.nixosModules.relay;
+    relayModule = self.nixosModules.relay;
   };
 }

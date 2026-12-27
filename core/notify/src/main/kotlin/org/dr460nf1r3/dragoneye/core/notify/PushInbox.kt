@@ -38,12 +38,12 @@ public class PushInbox(
             logger.warn("A push message is not from a relay")
         } else {
             val user = users.all().find { it.state.device == message.device }
-            if (user != null) queue.refresh(user.profile.id, message)
+            if (user != null) queue.refresh(user.profile.id, message.scope)
         }
     }
 
     override suspend fun onMessagesLost(way: PushWay) {
-        users.withWay(way, profile = null).forEach { queue.refresh(it.profile.id, message = null) }
+        users.withWay(way, profile = null).forEach { queue.refresh(it.profile.id, RefreshScope.Everything()) }
     }
 
     private suspend fun give(

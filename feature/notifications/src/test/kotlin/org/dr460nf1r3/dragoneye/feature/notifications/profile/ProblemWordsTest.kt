@@ -12,7 +12,6 @@ import org.dr460nf1r3.dragoneye.core.notify.PushProblem
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.feature.notifications.NOW
 import org.dr460nf1r3.dragoneye.feature.notifications.NTFY
-import org.dr460nf1r3.dragoneye.feature.notifications.SUNUP
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSettingsActions
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -69,8 +68,8 @@ class ProblemWordsTest {
         shown = missing.copy(choice = PushChoice.FCM)
         compose.onNodeWithText("Choose another push service", substring = true).assertIsDisplayed()
 
-        shown = missing.copy(distributors = Distributors(listOf(NTFY, SUNUP), current = null))
-        compose.onNodeWithText("Choose one of them", substring = true).assertIsDisplayed()
+        shown = missing.copy(distributors = Distributors(listOf(NTFY), current = null))
+        compose.onNodeWithText("Choose the distributor below", substring = true).assertIsDisplayed()
 
         shown = missing.copy(distributors = Distributors(listOf(NTFY), current = NTFY))
         compose.onNodeWithText("was not ready", substring = true).assertIsDisplayed()

@@ -17,4 +17,5 @@ internal data class NotificationSettingsActions(
     val onChooseAllReceivers: () -> Unit = {},
     val onToggleReceiver: (String) -> Unit = {},
     val onChangeRules: ((NotificationRules) -> NotificationRules) -> Unit = {},
+    val onForgetProblem: () -> Unit = {},
 )

@@ -58,14 +58,14 @@ internal class SilenceActions
             }
         }
 
-        // It covers what it covered before the action, so the user does not confirm the number of alerts again.
+        // It covers what it covered before the action, so this does not count the alerts and needs no confirmation.
         private suspend fun restore(
             profile: Profile,
             before: Silence?,
             isSameSilence: Boolean,
         ): Outcome<Unit> {
             val draft = if (isSameSilence) before?.toDraft() else before?.toNewDraft()
-            return draft?.let { submit(profile, it, isConfirmed = true).then { Outcome.Success(Unit) } }
+            return draft?.let { silences.save(profile, it).counted().then { Outcome.Success(Unit) } }
                 ?: Outcome.Success(Unit)
         }
 

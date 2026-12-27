@@ -213,6 +213,14 @@ class FcmSenderTest {
         }
 
     @Test
+    fun `tries again later if Google stalls its answer`() =
+        google(isStalled = true) {
+            google.loginAnswers += stalledAnswer()
+
+            assertEquals(PushResult.Later(null), send(endpoint, message))
+        }
+
+    @Test
     fun `tries again later without a connection`() =
         google {
             send(endpoint, message)
@@ -242,21 +250,24 @@ class FcmSenderTest {
             secrets.forEach { assertFalse(it, it in "${logger.lines}") }
         }
 
-    private fun google(test: suspend FcmSenderScene.() -> Unit) =
-        runTest {
-            server.use {
-                server.dispatcher = google
-                server.start()
-                val sender =
-                    FcmSender(
-                        account = serviceAccount("${server.url("/token")}"),
-                        clock = clock,
-                        logger = logger,
-                        address = URI("http://localhost:${server.port}"),
-                    )
-                FcmSenderScene(sender, scope = this).test()
-            }
+    private fun google(
+        isStalled: Boolean = false,
+        test: suspend FcmSenderScene.() -> Unit,
+    ) = runTest {
+        server.use {
+            server.dispatcher = google
+            server.start()
+            val sender =
+                FcmSender(
+                    account = serviceAccount("${server.url("/token")}"),
+                    clock = clock,
+                    logger = logger,
+                    address = URI("http://localhost:${server.port}"),
+                    dispatcher = dispatcherFor(isStalled),
+                )
+            FcmSenderScene(sender, scope = this).test()
         }
+    }
 
     private fun errorBody(
         type: String,

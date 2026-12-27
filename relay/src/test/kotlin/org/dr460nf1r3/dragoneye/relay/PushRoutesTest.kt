@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.relay
 
 import io.ktor.client.request.header
+import io.ktor.client.request.put
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -71,12 +72,26 @@ class PushRoutesTest {
         }
 
     @Test
+    fun `refuses a wrong token before it reads the body`() =
+        relay {
+            assertRefusedUnread { endless ->
+                client.put(path) {
+                    header(key = HttpHeaders.Authorization, value = "Bearer $SECRET")
+                    setBody(endless)
+                }
+            }
+        }
+
+    @Test
     fun `refuses a device that it could never reach`() =
         relay { devices ->
             val cleartext = body.replace(oldValue = "https:", newValue = "http:")
+            val wrongPort = body.replace(oldValue = "example.org/", newValue = "example.org:99999/")
             val google = Json.encodeToString<PushEndpoint>(PushEndpoint.Fcm("fid"))
             val answers =
-                listOf("", "[]", """{"type":"new"}""", cleartext, google).map { send(HttpMethod.Put, path, it) } +
+                listOf("", "[]", """{"type":"new"}""", cleartext, wrongPort, google).map {
+                    send(HttpMethod.Put, path, it)
+                } +
                     listOf(HttpMethod.Put, HttpMethod.Delete).map { send(it, "${DeviceId.PATH}/phone", body) }
 
             answers.forEach { answer ->
@@ -86,9 +101,23 @@ class PushRoutesTest {
             assertEquals(emptyList<Device>(), devices.all())
         }
 
+    @Test
+    fun `tells the app that there are too many devices`() =
+        relay { devices ->
+            devices.save(PHONE, SUBSCRIPTION, NOW)
+            devices.save(TABLET, SUBSCRIPTION, NOW)
+
+            val answer = send(HttpMethod.Put, "${DeviceId.PATH}/${DeviceId.random().value}", body)
+
+            assertEquals(HttpStatusCode.Forbidden, answer.status)
+            assertEquals("""{"message":"The relay has too many devices"}""", answer.bodyAsText())
+            assertEquals(1, logger.lines.size)
+            assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, path, body).status)
+        }
+
     private fun relay(test: suspend ApplicationTestBuilder.(DeviceStore) -> Unit) =
         testApplication {
-            DeviceStore(folder.root.toPath().resolve("relay.db")).use { devices ->
+            DeviceStore(folder.root.toPath().resolve("relay.db"), limit = 2).use { devices ->
                 val secrets = RelaySecrets(webhook = SharedSecret(SECRET), access = SharedSecret(TOKEN))
                 application {
                     PushRoutes(

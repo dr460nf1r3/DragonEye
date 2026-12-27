@@ -7,8 +7,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.silences.DISK
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
@@ -144,7 +146,7 @@ class SilenceFormViewModelTest {
         val viewModel = filled()
 
         viewModel.save()
-        assertEquals(11, viewModel.editing().question)
+        assertEquals(11, viewModel.editing().question?.alerts)
         viewModel.cancel()
         assertEquals(null to 0, viewModel.editing().question to silences.saved.size)
 
@@ -152,6 +154,36 @@ class SilenceFormViewModelTest {
         viewModel.confirm()
         assertEquals(1, silences.saved.size)
         assertEquals(NOW + HOUR, viewModel.saved().end)
+        assertEquals("the app lock is off", 0, screens.unlock.requests)
+    }
+
+    @Test
+    fun `with the app lock on, a refused unlock keeps the form and says why`() {
+        screens.source.alerts += List(11) { alert("DiskFull", instance = "node-$it") }
+        screens.appLock.enabled.value = true
+        screens.unlock.result = UnlockResult.Dismissed
+        val viewModel = filled()
+        val before = viewModel.editing()
+
+        viewModel.save()
+        viewModel.confirm()
+        val question = Submission.NeedsConfirmation(alerts = 11, refusal = UnlockResult.Dismissed)
+        assertEquals(before.copy(question = question), viewModel.editing())
+        assertEquals(0, silences.saved.size)
+
+        screens.unlock.result = UnlockResult.Unlocked
+        viewModel.confirm()
+        assertEquals("Disk swap", silences.saved.single().comment)
+    }
+
+    @Test
+    fun `with the app lock on, a silence of few alerts needs no unlock`() {
+        screens.source.alerts += List(10) { alert("DiskFull", instance = "node-$it") }
+        screens.appLock.enabled.value = true
+
+        filled().save()
+
+        assertEquals(1 to 0, silences.saved.size to screens.unlock.requests)
     }
 
     @Test

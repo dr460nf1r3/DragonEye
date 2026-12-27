@@ -10,6 +10,9 @@ public sealed interface ActionResult {
         val silence: SilenceId,
     ) : ActionResult
 
+    /** The silence ended, so the alerts fire again. */
+    public data object TakenBack : ActionResult
+
     /** The alerts ended or are silenced, so the notification can go. */
     public data object NothingToDo : ActionResult
 

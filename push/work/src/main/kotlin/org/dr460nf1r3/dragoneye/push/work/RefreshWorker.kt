@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
-import org.dr460nf1r3.dragoneye.core.notify.PushMessage
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 
 /**
  * Makes the notifications of one profile equal to its alerts. The user can delete the profile or turn its notifications
@@ -30,23 +30,23 @@ internal class RefreshWorker(
     private suspend fun refresh(): Outcome<Unit> {
         val app = EntryPointAccessors.fromApplication<NotificationWork>(applicationContext)
         val id = inputData.getString(PROFILE)
-        val message = inputData.getString(MESSAGE)?.let(PushMessage::parse)
+        val scope = RefreshScope.parse(inputData.getString(SCOPE).orEmpty())
         val profiles = app.profiles().profiles.first()
         val profile = profiles.find { it.id.value == id } ?: return NOTHING_TO_DO
         val state = app.store().state(profile.id).first()
-        return if (state.choice == PushChoice.OFF) NOTHING_TO_DO else app.notifier().refresh(profile, message)
+        return if (state.choice == PushChoice.OFF) NOTHING_TO_DO else app.notifier().refresh(profile, scope)
     }
 
     companion object {
         private const val PROFILE = "profile"
-        private const val MESSAGE = "message"
+        private const val SCOPE = "scope"
         private const val ATTEMPTS = "attempts"
         private val NOTHING_TO_DO = Outcome.Success(Unit)
 
         fun inputOf(
             profile: ProfileId,
             attempts: Int,
-            message: PushMessage? = null,
-        ): Data = workDataOf(PROFILE to profile.value, MESSAGE to message?.toJson(), ATTEMPTS to attempts)
+            scope: RefreshScope,
+        ): Data = workDataOf(PROFILE to profile.value, SCOPE to scope.toJson(), ATTEMPTS to attempts)
     }
 }

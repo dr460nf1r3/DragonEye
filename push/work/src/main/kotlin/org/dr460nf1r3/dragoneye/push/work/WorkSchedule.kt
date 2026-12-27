@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.core.notify.pollingPeriod
 import java.time.Duration
 import javax.inject.Inject
@@ -71,7 +72,7 @@ class WorkSchedule
             val name = pollingName(profile)
             val request =
                 PeriodicWorkRequestBuilder<RefreshWorker>(period)
-                    .setInputData(RefreshWorker.inputOf(profile, attempts = 1))
+                    .setInputData(RefreshWorker.inputOf(profile, attempts = 1, RefreshScope.Everything()))
                     .setConstraints(NEEDS_NETWORK)
                     .addTag(POLLING)
                     .addTag(name)

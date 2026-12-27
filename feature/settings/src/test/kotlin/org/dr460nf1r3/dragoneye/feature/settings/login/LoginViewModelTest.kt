@@ -2,11 +2,14 @@ package org.dr460nf1r3.dragoneye.feature.settings.login
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
@@ -137,6 +140,45 @@ class LoginViewModelTest {
         login.complete(REDIRECT)
 
         assertEquals(LoginState.Ended(null, LoginResult.StateMismatch), login.state.value.about(HOME.id))
+    }
+
+    @Test
+    fun `a foreign redirect does not end the login in the browser`() {
+        login.start(HOME)
+        sessions.loginResult = LoginResult.StateMismatch
+
+        login.complete("$REDIRECT-of-another-app")
+        assertEquals(LoginState.Running(HOME.id, LoginStep.BROWSER), login.state.value)
+
+        sessions.loginResult = LoginResult.SignedIn
+        login.complete(REDIRECT)
+        assertEquals(LoginState.Ended(HOME.id, LoginResult.SignedIn), login.state.value)
+    }
+
+    @Test
+    fun `a foreign redirect does not stop the check of a password`() {
+        val answer = CompletableDeferred<LoginResult>()
+        val slow =
+            object : Sessions by sessions {
+                override suspend fun signIn(
+                    profile: Profile,
+                    userName: String,
+                    password: String,
+                ) = answer.await()
+            }
+        val login = LoginViewModel(slow, savedState)
+        sessions.loginResult = LoginResult.StateMismatch
+        login
+            .signIn(
+                HOME.copy(login = LoginMethod.Password),
+                Credentials.UserPassword(userName = "dragon", password = "example"),
+            )
+
+        login.complete(REDIRECT)
+        assertEquals(LoginState.Running(HOME.id, LoginStep.CREDENTIALS), login.state.value)
+        answer.complete(LoginResult.SignedIn)
+
+        assertEquals(LoginState.Ended(HOME.id, LoginResult.SignedIn), login.state.value)
     }
 
     @Test

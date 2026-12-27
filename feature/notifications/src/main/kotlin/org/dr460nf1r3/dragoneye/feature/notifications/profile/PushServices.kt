@@ -8,24 +8,24 @@ import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
 import javax.inject.Inject
 
 /** What the phone has for the push, and who must know about a change. */
-class PushServices
+internal class PushServices
     @Inject
     constructor(
         transports: Set<@JvmSuppressWildcards PushTransport>,
         private val distributors: PushDistributors,
         private val listener: PushSettingsListener,
     ) {
-        internal val ways: Set<PushWay> = transports.map { it.way }.toSet()
+        val ways: Set<PushWay> = transports.map { it.way }.toSet()
 
-        internal suspend fun distributors(): Distributors =
+        suspend fun distributors(): Distributors =
             Distributors(installed = distributors.installed(), current = distributors.current())
 
-        internal suspend fun choose(distributor: PushDistributor) {
+        suspend fun choose(distributor: PushDistributor) {
             distributors.choose(distributor)
             register()
         }
 
-        internal fun register() {
+        fun register() {
             listener.onChanged()
         }
     }

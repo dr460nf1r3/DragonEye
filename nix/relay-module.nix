@@ -62,6 +62,12 @@ in
       description = "Days until an alert is deleted after its end.";
     };
 
+    maxDevices = mkOption {
+      type = types.ints.between 1 1000;
+      default = 100;
+      description = "Devices that can register for push messages.";
+    };
+
     alertmanagerUrl = mkOption {
       type = types.nullOr types.str;
       default = null;
@@ -113,6 +119,7 @@ in
         DRAGONEYE_RELAY_HOST = cfg.host;
         DRAGONEYE_RELAY_PORT = toString cfg.port;
         DRAGONEYE_RELAY_RETENTION_DAYS = toString cfg.retentionDays;
+        DRAGONEYE_RELAY_MAX_DEVICES = toString cfg.maxDevices;
       }
       // lib.optionalAttrs (cfg.alertmanagerUrl != null) {
         DRAGONEYE_RELAY_ALERTMANAGER_URL = cfg.alertmanagerUrl;

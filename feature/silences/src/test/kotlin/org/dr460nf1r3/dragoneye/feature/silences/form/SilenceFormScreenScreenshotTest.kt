@@ -1,7 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.silences.DISK
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
@@ -92,6 +94,10 @@ class SilenceFormScreenScreenshotTest {
     @Config(qualifiers = PHONE_DARK)
     fun confirmationAtNight() = dialog("Confirmation_dark")
 
+    @Test
+    @Config(qualifiers = PHONE)
+    fun refusedConfirmation() = dialog("Confirmation_refused", UnlockResult.Dismissed)
+
     private fun screen(
         name: String,
         state: SilenceFormState,
@@ -99,5 +105,8 @@ class SilenceFormScreenScreenshotTest {
         SilenceFormScreen(state = state, zone = ZoneOffset.UTC, actions = SilenceFormActions(), hasBackButton = true)
     }
 
-    private fun dialog(name: String) = screen(name, COUNTED.copy(question = 12))
+    private fun dialog(
+        name: String,
+        refusal: UnlockResult.Refused? = null,
+    ) = screen(name, COUNTED.copy(question = Submission.NeedsConfirmation(alerts = 12, refusal = refusal)))
 }

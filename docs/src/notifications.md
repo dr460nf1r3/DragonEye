@@ -65,15 +65,17 @@ nothing and the notification says _Unlock the phone and try again_.
 
 ## If an action fails
 
-The notification keeps its actions, so you can try again. The app does not repeat an
-action by itself.
+After most errors the notification keeps its actions, so you can try again. The app
+does not repeat an action by itself.
 
 - _Not acknowledged: Not permitted_: your account has the role Viewer in Grafana.
   Creating a silence needs the role Editor or Admin.
-- _Not acknowledged: Server not reachable_: there was no connection, or no answer
-  within 8 seconds. In the second case the silence can exist. If you try again and
-  the alerts are already silenced, the app creates no second silence and removes the
-  notification.
+- _Not acknowledged: Server not reachable_: there was no connection.
+- _No answer yet, so the result is not known. Open the app to check the silences._:
+  there was no answer within 8 seconds, so the silence may exist or not. The app reads
+  the alerts again when it can, and removes the notification if they are silenced. If
+  the notification stays, tap _Open_ and look at the alerts or at the list of
+  [silences](silences.md).
 - _Not acknowledged: Signed out_: the session has ended. Open the app and sign in.
 - _Nothing is changed. Open the app to confirm it._: the silence would match more
   than 10 alerts, or the alerts have no label in common. Tap _Open_ and choose the
@@ -81,7 +83,9 @@ action by itself.
 
 _New alert that the app cannot read_ means that there is a new alert, but Alertmanager
 did not give it to the app. The line below has the reason. Tap the notification to
-open the profile. It goes when the app can read the alerts again.
+open the profile. The app remembers the alert. When it can read the alerts again, it
+removes this notification and shows the alert if it still fires. See
+[After a push message](background-updates.md#after-a-push-message).
 
 If there is no notification at all, make sure that Android permits the notifications
 of the app.

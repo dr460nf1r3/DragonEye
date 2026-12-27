@@ -107,7 +107,10 @@ If the alerts have no label in common, the app creates nothing, because the sile
 would match every alert. Silence the alerts one by one, or group them by another
 label.
 
-If a silence matches more than 10 alerts, the app asks before it creates it.
+If a silence or an acknowledgement matches more than 10 alerts, the app asks before it
+creates it. If the [app lock](profiles.md#app-lock) is on, you must also unlock with
+your fingerprint, your face or the screen lock of the phone. If you close the prompt or
+the unlock fails, nothing is saved, and the app asks again and says why.
 
 ## Open alert
 

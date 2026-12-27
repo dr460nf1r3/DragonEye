@@ -14,6 +14,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.junit.Assert.assertEquals
@@ -105,12 +106,46 @@ class RelayServerTest {
             bodies.forEach { body -> assertUnreadable(path = HistoryQuery.PATH, header = TOKEN, body = body) }
         }
 
+    /** Only the webhook needs a large body. */
     @Test
     fun `refuses a body that is too large`() =
         relay {
-            val answer = send(HistoryQuery.PATH, header = TOKEN, body = " ".repeat(5 * 1024 * 1024 + 1))
+            val large = mapOf(WEBHOOK to (SECRET to 5 * 1024 * 1024), HistoryQuery.PATH to (TOKEN to 64 * 1024))
+            large.forEach { (path, request) ->
+                val (header, limit) = request
+                val bodies = listOf(limit, limit + 1).map(" "::repeat)
+                val answers = bodies.map { body -> send(path, header = header, body = body).status }
 
-            assertEquals(HttpStatusCode.PayloadTooLarge, answer.status)
+                assertEquals(path, listOf(HttpStatusCode.BadRequest, HttpStatusCode.PayloadTooLarge), answers)
+            }
+        }
+
+    /** The body never ends, so a relay that reads it first does not answer. */
+    @Test
+    fun `refuses a wrong login before it reads the body`() =
+        relay {
+            listOf(WEBHOOK to TOKEN, HistoryQuery.PATH to SECRET).forEach { (path, header) ->
+                assertRefusedUnread { endless ->
+                    client.post(path) {
+                        header(key = HttpHeaders.Authorization, value = header)
+                        setBody(endless)
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun `refuses a query with too many matchers`() =
+        relay {
+            val matcher = LabelMatcher(name = "alertname", value = "Disk")
+            val answers =
+                listOf(50, 51).map { count ->
+                    val large = Json.encodeToString(LAST_DAY.copy(matchers = List(count) { matcher }))
+                    send(HistoryQuery.PATH, header = TOKEN, body = large)
+                }
+
+            assertEquals(listOf(HttpStatusCode.OK, HttpStatusCode.BadRequest), answers.map { answer -> answer.status })
+            assertEquals("""{"message":"The query has more than 50 matchers"}""", answers.last().bodyAsText())
         }
 
     @Test
@@ -190,7 +225,7 @@ class RelayServerTest {
                         secrets = secrets,
                         clock = clock,
                         logger = logger,
-                        statusAtStart = status,
+                        status = { status },
                         onAlerts = pushed::plusAssign,
                     ).install(this)
                 }

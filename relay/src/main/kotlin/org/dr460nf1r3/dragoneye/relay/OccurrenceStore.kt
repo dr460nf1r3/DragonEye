@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.relay
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertOccurrence
@@ -16,13 +17,17 @@ import java.time.Instant
 
 /**
  * The history in one SQLite file. An occurrence is an alert and the time of its start, so a repeated notification
- * changes the entry and adds none. One connection does all the work, so the [dispatcher] must have only one thread.
+ * changes the entry and adds none. A connection must have only one thread, so each
+ * dispatcher has one. The queries have their own one, so a slow
+ * query does not delay a notification.
  */
 class OccurrenceStore(
     file: Path,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    private val readDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
 ) : AutoCloseable {
     private val connection: Connection = openDatabase(file)
+    private val reader: Connection = openDatabase(file)
 
     suspend fun save(
         alerts: List<WebhookMessage.Alert>,
@@ -48,13 +53,15 @@ class OccurrenceStore(
         }
     }
 
+    /** Stops at the next row after a cancellation. */
     suspend fun find(query: HistoryQuery): HistoryPage =
-        withContext(dispatcher) {
+        withContext(readDispatcher) {
             val limit = query.limit.coerceIn(1..HistoryQuery.MAX_LIMIT)
-            connection.prepareStatement(FIND).use { statement ->
+            reader.prepareStatement(FIND).use { statement ->
                 val (start, end) = query.range
                 statement.setAll(end.toEpochMilli(), start.toEpochMilli(), query.fingerprint?.value, query.before)
-                val found = statement.executeQuery().use { rows -> rows.takeMatching(query, limit + 1) }
+                val found =
+                    statement.executeQuery().use { rows -> rows.takeMatching(query, limit + 1) { ensureActive() } }
                 val page = found.take(limit)
                 HistoryPage(page, next = page.lastOrNull()?.id.takeIf { found.size > limit })
             }
@@ -96,6 +103,7 @@ class OccurrenceStore(
     }
 
     override fun close() {
+        reader.close()
         connection.close()
     }
 
@@ -133,9 +141,12 @@ class OccurrenceStore(
         fun ResultSet.takeMatching(
             query: HistoryQuery,
             count: Int,
+            beforeRow: () -> Unit,
         ): List<AlertOccurrence> =
-            generateSequence { if (next()) toOccurrence() else null }
-                .filter { occurrence -> query.matchers.all { it.matches(occurrence.labels) } }
+            generateSequence {
+                beforeRow()
+                if (next()) toOccurrence() else null
+            }.filter { occurrence -> query.matchers.all { it.matches(occurrence.labels) } }
                 .take(count)
                 .toList()
 

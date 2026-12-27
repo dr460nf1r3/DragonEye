@@ -85,6 +85,17 @@ class WireFormatTest {
         listOf("", "a/b", "a".repeat(201)).forEach { assertFalse(it, PushEndpoint.Fcm(it).isValid) }
     }
 
+    /** The HTTP client of the relay fails with an error of its own for a port that does not exist. */
+    @Test
+    fun `an endpoint needs a port that exists`() {
+        listOf("", ":", ":1", ":65535").forEach { port ->
+            assertTrue(port, unifiedPush.copy(url = "https://push.example.org$port/up1").isValid)
+        }
+        listOf(":0", ":65536", ":99999", ":99999999999").forEach { port ->
+            assertFalse(port, unifiedPush.copy(url = "https://push.example.org$port/up1").isValid)
+        }
+    }
+
     /** Who knows an endpoint can send to the phone, so it must not be in a log. */
     @Test
     fun `an endpoint does not show its address`() {

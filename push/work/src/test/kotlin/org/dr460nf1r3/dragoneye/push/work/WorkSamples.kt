@@ -4,17 +4,14 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.notify.DeviceId
-import org.dr460nf1r3.dragoneye.core.notify.PushMessage
+import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
 
-private val DEVICE = DeviceId("8d8ac610-566d-4ef0-9c22-186b2a5ed793")
 internal val WITH_RELAY = SAMPLE_PROFILE.copy(alertmanagerUid = "alertmanager", relayUrl = "https://relay.example.org")
 internal val WITHOUT_RELAY = WITH_RELAY.copy(relayUrl = null)
 
-internal fun messageOf(vararg alerts: String) =
-    PushMessage(DEVICE, firing = alerts.map(::Fingerprint), resolved = emptyList())
+internal fun scopeOf(vararg alerts: String) = RefreshScope.naming(alerts.map(::Fingerprint).toSet())
 
 /** The name is also the fingerprint. */
 internal fun groupOf(name: String): AlertGroup {

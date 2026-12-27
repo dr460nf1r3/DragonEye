@@ -212,8 +212,45 @@ class PushRegistrarTest {
             inbox.onMessage(message.toJson())
             inbox.onMessage("not a message")
 
-            assertEquals(listOf(work.id to message), queue.refreshes)
+            assertEquals(listOf(work.id to RefreshScope.Alerts(message.firing.toSet())), queue.refreshes)
             assertEquals("The push service can be wrong or hostile", 1, logger.lines.size)
+        }
+
+    @Test
+    fun `a message that cannot name all alerts reads all of them`() =
+        runTest {
+            registrar.sync()
+            val device = checkNotNull(state().device)
+
+            inbox.onMessage(
+                PushMessage(
+                    device = device,
+                    firing = listOf(Fingerprint("a")),
+                    resolved = emptyList(),
+                    isComplete = false,
+                ).toJson(),
+            )
+
+            assertEquals(listOf(home.id to RefreshScope.Everything(isAnnounced = true)), queue.refreshes)
+        }
+
+    /** The old device stays in the state, so two relays would find out that they have the same phone. */
+    @Test
+    fun `another relay does not get the old device when the disk is full`() =
+        runTest {
+            registrar.sync()
+            val old = state().device
+            fcm.registered.clear()
+            profiles.save(home.copy(relayUrl = "https://other.example.org"))
+
+            store.error = StackError.StorageFailed
+            registrar.sync()
+            assertEquals(emptySet<ProfileId>(), fcm.registered.keys)
+
+            store.error = null
+            registrar.sync()
+            assertNotEquals(old, state().device)
+            assertEquals(setOf(home.id, work.id), fcm.registered.keys)
         }
 
     /** FCM drops all messages of a phone that was off for a long time, and does not say of which relay they were. */
@@ -225,7 +262,7 @@ class PushRegistrarTest {
 
             inbox.onMessagesLost(PushWay.FCM)
 
-            assertEquals(listOf(home.id to null), queue.refreshes)
+            assertEquals(listOf(home.id to RefreshScope.Everything()), queue.refreshes)
         }
 
     private suspend fun choose(

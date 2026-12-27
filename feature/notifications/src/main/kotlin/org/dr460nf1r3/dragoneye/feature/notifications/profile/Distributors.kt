@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
 
-data class Distributors(
+internal data class Distributors(
     val installed: List<PushDistributor>,
     val current: PushDistributor?,
 )
