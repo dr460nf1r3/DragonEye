@@ -10,6 +10,8 @@ private const val ARROW = "──▶"
 private const val SPECIFICATION = "docs/spec.md"
 private val DECLARATION = Regex("""^\s*"?(?!test)(?:api|\w*[iI]mplementation|runtimeOnly)"?\(project\("([^"]+)"\)\)""")
 
+private val PARTS_OF_NO_APP = setOf(":", ":architecture-tests", ":lint-rules")
+
 /** The graph in section 4.3 of the specification is the rule, so it always shows the real modules. */
 class ModuleGraphTest {
     private val permitted = Konsist.projectRootPath.let { root -> graphIn(File(root, SPECIFICATION).readText()) }
@@ -29,7 +31,9 @@ class ModuleGraphTest {
     @Test
     fun `the graph of the specification has each module`() {
         val known = permitted.keys + permitted.values.flatten()
-        assertEquals("Add the module to the graph in $SPECIFICATION", emptySet<String>(), modules.keys - known)
+        val libraries = buildScripts.keys.filterNot { it.startsWith(":testing:") } - PARTS_OF_NO_APP
+        val correction = "Add the module to the graph in $SPECIFICATION"
+        assertEquals(correction, emptySet<String>(), modules.keys + libraries - known)
     }
 
     /** Hilt puts the classes of a `data` module into the app without an import, so the build scripts count too. */
@@ -57,7 +61,8 @@ class ModuleGraphTest {
         val block = text.split("```").first { "app  " in it && ARROW in it }
         return block.trim().replace(Regex(""",\s*\n\s+"""), ", ").lines().associate { line ->
             val (module, others) = line.split(ARROW)
-            ":${module.trim()}" to others.split(",").mapTo(mutableSetOf()) { ":${it.trim()}" }
+            ":${module.trim()}" to
+                others.split(",").filter(String::isNotBlank).mapTo(mutableSetOf()) { ":${it.trim()}" }
         }
     }
 }

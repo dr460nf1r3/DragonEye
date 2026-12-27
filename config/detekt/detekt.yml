@@ -103,7 +103,7 @@ style:
     excludes: ["**/*.kts", "**/test/**", "**/testing/fakes/contract/**"] # The number is the sample of a test or a build setting.
     ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
   UnusedPrivateFunction:
-    ignoreAnnotated: ["PreviewLightDark"] # The IDE calls a preview.
+    ignoreAnnotated: ["Preview", "PreviewLightDark"] # The IDE calls a preview.
 
 standard-library:
   MultilineRawStringIndentation:

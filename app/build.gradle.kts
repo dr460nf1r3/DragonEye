@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":core:dashboard"))
     implementation(project(":core:device"))
     implementation(project(":core:health"))
+    implementation(project(":core:look"))
     implementation(project(":core:model"))
     implementation(project(":core:notify"))
     implementation(project(":core:query"))
@@ -91,6 +92,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     "fullImplementation"(project(":push:fcm"))
+    "fullImplementation"(project(":wear:phone"))
 
     baselineProfile(project(":testing:baselineprofile"))
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DragonEye</string>
+    <string name="proof_title">Proof build</string>
+    <string name="proof_sample">Sample alerts</string>
+    <string name="proof_counts">Critical %1$d, warning %2$d</string>
+    <string name="proof_item">Data item</string>
+    <string name="proof_item_missing">Nothing from the phone</string>
+    <string name="proof_written">No. %1$d at %2$s</string>
+    <string name="proof_answer">Last answer</string>
+    <string name="proof_answer_missing">Not asked</string>
+    <string name="proof_asking">Waiting</string>
+    <string name="proof_no_phone">No phone with the app</string>
+    <string name="proof_failed">No answer, code %1$s</string>
+    <string name="proof_ask">Ask phone</string>
+</resources>

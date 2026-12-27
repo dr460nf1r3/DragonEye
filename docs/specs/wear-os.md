@@ -25,14 +25,14 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 3. Modules
 
-| Module       | Type    | Content                                                                           |
-| ------------ | ------- | --------------------------------------------------------------------------------- |
-| `core:wear`  | JVM     | The messages between phone and watch, their versions and their encoding.          |
-| `core:look`  | Android | Colours, type and spacing roles without a Material library, split from `core:ui`. |
-| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.      |
-| `wear:watch` | Android | The watch side of the Data Layer.                                                 |
-| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                    |
-| `wear:tile`  | Android | The tile and the complication.                                                    |
+| Module       | Type    | Content                                                                                                    |
+| ------------ | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `core:wear`  | JVM     | The messages between phone and watch, their versions and their encoding.                                   |
+| `core:look`  | Android | Launcher icon, colours, type and spacing roles without a Material library, split from `core:ui` and `app`. |
+| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                               |
+| `wear:watch` | Android | The watch side of the Data Layer.                                                                          |
+| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                             |
+| `wear:tile`  | Android | The tile and the complication.                                                                             |
 
 - `wear:phone` and `wear:watch` are the only modules of the feature with a Google library. One shared module
   would put both services into both APKs.
@@ -40,7 +40,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - `build-logic` gets the plugin `dragoneye.wear.application`, and the Compose plugin gets a Wear variant.
 - The watch application has the application ID of the phone app and is signed with the same key, which the Data Layer needs.
 - The first work package is a proof build: a Wear application that builds with the SDK of nix, and a tile image
-  from a JVM test. When the tile image is not possible, the tile has layout tests only, and this file says so.
+  from a JVM test. Section 12 has its results.
 
 ## 4. Data from the phone
 
@@ -101,8 +101,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - Unit tests: encoding and versions of `core:wear`, the 50 alert limit, the stale rule, each refusal reason, the app lock rule.
 - Robolectric tests of both sides against a fake Data Layer in `testing:fakes`, with a contract test.
 - Screen images of the watch screens on a round device, small and large, and of the tile.
-- The nix development shell gets a Wear OS system image (`android-wear-signed`) in its own SDK composition, for
-  `nix run .#emulator -- wear`. A pairing test of two emulators is not possible, because the phone image has no Play Store.
+- `nix run .#emulator -- wear` starts a watch with a Wear OS system image (`android-wear-signed`) in its own SDK
+  composition. A pairing test of two emulators is not possible, because the phone image has no Play Store.
 - The sync, the actions and the tile need a test on a real watch before the follow-up is done.
 - User documentation: a page "Watch" with images.
 
@@ -116,5 +116,49 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - Whether the Data Layer syncs between two sideloaded apps. No source says so. The owner has a watch with Wear OS 6,
   and the proof build is tested on it before the other work packages start.
+- Whether the watch emulator starts. The machine of the proof build has no KVM, so only the download of the image and
+  the creation of the device were tested.
 
 The owner accepts the transport through servers of Google for `full`.
+
+## 12. Proof build
+
+Decisions of the proof build:
+
+- `dragoneye.application.base` has what both applications share: SDK levels, R8, version code and Hilt.
+  `dragoneye.android.application` adds the flavor check and the baseline profile, and `dragoneye.wear.application` adds
+  the Wear variant of the Compose plugin.
+- The watch application has no application ID and no version of its own. Its plugin reads both from
+  `app/build.gradle.kts`, which `scripts/release.sh` already writes, so the two APKs cannot differ.
+- The launcher icon is the first content of `core:look`, because both applications show it and `DrawableTest` refuses a
+  copy.
+- The backup rules are in `core:look` too. Both applications exclude the same files, and one file keeps them equal.
+- `wear/phone/lint.xml` has the only exception of Android Lint. Google Play services starts `WatchRequestService` and
+  has no permission for it, so `ExportedService` cannot be satisfied. The base class of the service refuses each other
+  caller.
+- `wear:tile` has no edge to another module as of December 2026. The graph in section 4.3 of the base specification
+  permits an empty right side, and `ModuleGraphTest` also finds a module that has no source yet.
+- The watch finds the phone by the capability `dragoneye_phone` and not by its connection, because a connected phone can
+  be without the app. A keep file protects the capability from the resource shrinker.
+- `kotlinx-coroutines-play-services` connects the tasks of Google with coroutines, so no module needs its own code for it.
+- The emulator has the API level of the phone (37.2, Wear OS 7.1), so both images change with one version. The real
+  watch covers Wear OS 6. `avdmanager` describes each display as a square, and `scripts/emulator.sh` corrects this.
+- One command starts both emulators. It thus downloads both system images, about 1.3 GB more for a person who only
+  wants the phone.
+
+A tile image from a JVM test is possible. `TileRenderer` of `tiles-renderer` draws the layout into a view under
+Robolectric with native graphics, and Roborazzi compares this view. The preview tooling (`TileServiceViewAdapter`) is not
+necessary. The renderer is the one of the library, so an image does not show what the system of a watch adds, for example
+the font of the watch maker.
+
+The `DeviceParameters` of such a test must have the font scale. Without it the scale is 0, and the renderer draws a large
+number of `Typography.NUMERAL_LARGE` with an infinite size, so the number is missing from the image without an error.
+
+The scroll bar of a watch list fades with time, so an image of the first frame changes between two runs. `watchPicture`
+moves the clock of the test by 5 seconds before it takes the image, and the scroll bar is thus never in it.
+
+These parts only test the sync, and the real data replaces them:
+
+- `SyncProof` and its paths in `core:wear`, with `PhoneLink.proof`.
+- `ProofWriter` and `ProofAtOpening` in `wear:phone`. The phone writes one urgent item each time the user opens the app.
+- `ProofScreen` and `ProofViewModel` in `wear:app`, and `countLayout` in `wear:tile`.

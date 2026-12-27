@@ -152,6 +152,8 @@ The app supports more than one profile. A feature is hidden when its data source
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                           |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                             |
+| `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon and the backup rules          |
+| `core:wear`               | JVM     | What the phone and the watch send to each other, and the port of the watch to the phone                                                   |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                |
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                |
@@ -170,6 +172,10 @@ The app supports more than one profile. A feature is hidden when its data source
 | `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                             |
 | `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                      |
 | `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                    |
+| `wear:phone`              | Android | The phone side of the Wearable Data Layer, only for the flavor `full`                                                                     |
+| `wear:watch`              | Android | The watch side of the Wearable Data Layer                                                                                                 |
+| `wear:app`                | Android | The application of the watch, with the application ID and the version of `app`                                                            |
+| `wear:tile`               | Android | The tile of the watch                                                                                                                     |
 | `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                         |
 | `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                  |
 | `testing:screens`         | Android | Window sizes and the comparison with a reference image for the tests of the screens                                                       |
@@ -178,15 +184,15 @@ The app supports more than one profile. A feature is hidden when its data source
 | `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                          |
 | `relay`                   | JVM     | Relay service (section 4.6)                                                                                                               |
 
-The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too:
+The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too. A module without an edge has an empty right side:
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
-                       surface, push:notifications, push:work, push:unifiedpush, push:fcm,
+                       surface, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:ui, core:model
+                       core:surface, core:look, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
@@ -200,6 +206,10 @@ push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
+wear:app           ──▶ wear:watch, core:look, core:wear
+wear:phone         ──▶ core:wear
+wear:watch         ──▶ core:wear
+wear:tile          ──▶
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
@@ -211,6 +221,7 @@ data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
+core:wear          ──▶ core:model
 core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
 core:auth          ──▶ core:model
@@ -235,6 +246,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `surface_shortcuts.xml`, because Android reads them without the app.
 - The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
+- `wear:app` is an application of its own and has no flavor. It does not use `core:ui`, because Compose for Wear OS has its own Material library and one APK must not have both. What the two applications share is in `core:look`. [specs/wear-os.md](specs/wear-os.md) has the reasons for the modules of the watch.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
 ### 4.4 Technology
@@ -281,6 +293,10 @@ Versions as of 2026-12-27, from the Maven metadata of each project. Milestone 0 
 | Firebase Messaging     | 26.0.3                        |
 | WorkManager            | 2.12.0                        |
 | Glance                 | 1.2.0                         |
+| Wear Compose           | 1.7.2                         |
+| Wear Tiles             | 1.6.2                         |
+| ProtoLayout            | 1.4.2                         |
+| Play services Wearable | 20.0.1                        |
 | App Startup            | 1.2.0                         |
 | Tink Web Push          | 1.15.0, only in `stackTest`   |
 
@@ -290,6 +306,7 @@ Known conflicts:
 - Kotlin 2.5.0 lists Gradle 9.8.1 and AGP 9.4.1 as the newest fully supported versions. The development shell has Gradle 9.9.4. Deprecation warnings are possible, and section 8 makes warnings errors.
 - Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler. New Kotlin 2.5 syntax possibly does not parse.
 - The UnifiedPush connector 3.3.6 brings `com.google.crypto.tink:tink`, and the app has `tink-android` with the same classes. The build then fails with `Duplicate class com.google.crypto.tink`. `push:unifiedpush` must exclude `tink` and add `tink-android` as `runtimeOnly`. A build of both flavors with the connector, Firebase and WorkManager proved this on 2026-12-27.
+- Roborazzi 1.84.0 brings Espresso 3.5.1, which calls a method that Android 17 removed. The image of a view then fails with `NoSuchMethodException: android.hardware.input.InputManager.getInstance()`. A module without the test library of Compose needs a constraint on Espresso 3.7.0, as `wear:tile` has it.
 - Kover with AGP 9.5 and Robolectric with API 37.2 are not confirmed.
 
 #### Material 3 Expressive in version 1.5.0
@@ -1036,12 +1053,12 @@ Limits:
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
-- Only `push:fcm` uses a library of Firebase or Google Play services, and only `fullImplementation` in `app` names this module. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
+- Only `push:fcm`, `wear:phone` and `wear:watch` use a library of Firebase or Google Play services. Only `fullImplementation` in `app` names the first two, and only the watch app `wear:app` names the last one. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
 - The app does not depend on a `testing` module.
 - The packages `math` and `format` of `core:chart` use neither Compose nor Android.
 - Each ViewModel and each parser has a test file.
 - Each destination of the navigation shows a composable with the suffix `Screen`.
-- Each screen composable has a preview and a screenshot test.
+- Each screen composable of a feature, of `app` and of `wear:app` has a preview and a screenshot test.
 - Each sheet and each dialog that is not private has a screenshot test of itself or of its content. It is found by the suffix `Sheet` or `Dialog` or by the window that it opens. It needs no preview, because the preview of Android Studio does not draw a window. A private composable belongs to the one that calls it, and `core:ui` and `core:chart` show their shared parts in images of their own. `architecture-tests/screens-without-image` has the exceptions, each with a reason and a date after which it fails.
 - A class has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
 - The app has a baseline profile of its own (section 7.6).

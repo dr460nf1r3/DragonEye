@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye
+package org.dr460nf1r3.dragoneye.core.look
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

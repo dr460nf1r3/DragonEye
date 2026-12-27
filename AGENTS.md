@@ -14,8 +14,8 @@ and the shortcuts. Section 12 of the specification has the open items.
   connects the push with the login, and `link` opens what a notification or a surface links to.
 - `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its
   implementation can be in another one. Section 4.3 of the specification has the
-  module graph and the content of each module.
-- `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
+  module graph and the content of each module. Only `push:fcm`, `wear:phone` and `wear:watch` can use a Google library.
+- `push/`: the push services and notifications. `wear/`: the watch app and its link to the phone app.
 - `surface/`: the widgets, the Quick Settings tile and the shortcuts. `core:surface` has their decisions.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
@@ -32,7 +32,7 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
 - `config/detekt/`, `.editorconfig`, `renovate.json`: the limits and the exceptions of
-  detekt and ktlint, and the updates of Renovate. Android Lint has no exception.
+  detekt and ktlint, and the updates of Renovate. `wear/phone/lint.xml` has the one of Android Lint.
 - `flake.nix`: inputs, development shell, packages, apps and checks. The parts
   are in `nix/`. The `chaotic` input provides jscpd and does not follow our
   nixpkgs, because its binary cache only has builds with its own nixpkgs.
@@ -76,7 +76,7 @@ nix flake check         # formatting, file sizes, duplicated code, secrets, Reno
 gradle check            # compiler, detekt, ktlint, Android Lint, tests, coverage, dependencies
 gradle :app:assembleFullDebug :app:assembleFossDebug
 gradle recordRoborazziFullDebug     # accept screenshots of app, recordRoborazziDebug for a library
-nix run .#emulator      # start Android with a device in .dev/avd
+nix run .#emulator      # start Android with a device in .dev/avd, or a watch with `-- wear`
 nix run .#stack         # start the test stack
 nix run .#stack-test    # start the test stack, run the smoke test, stop it
 with-stack gradle stackTest         # the same for the integration tests, in the shell
