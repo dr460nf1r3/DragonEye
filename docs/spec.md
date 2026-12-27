@@ -319,24 +319,27 @@ The relay reads environment variables and has no configuration file. If a value 
 | `DRAGONEYE_RELAY_PORT`                | `9095`      | Port to listen on                                                    |
 | `DRAGONEYE_RELAY_RETENTION_DAYS`      | `30`        | Days until an entry is deleted, from 1 to 36500                      |
 | `DRAGONEYE_RELAY_ALERTMANAGER_URL`    | not set     | Alertmanager without a login, for the comparison of the open entries |
+| `DRAGONEYE_RELAY_MAX_DEVICES`         | `100`       | Devices that can register, from 1 to 1000                            |
 
 The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in front of Grafana.
 
 #### API
 
-| Request                             | Login          | Purpose                                                                |
-| ----------------------------------- | -------------- | ---------------------------------------------------------------------- |
-| `GET /api/v1/health`                | none           | 200 if the relay runs                                                  |
-| `POST /api/v1/webhook/alertmanager` | webhook secret | Receives the webhook of Alertmanager, version 4. Answers 204.          |
-| `POST /api/v1/history/query`        | access token   | Answers a `HistoryQuery` with a `HistoryPage`, the newest start first  |
-| `GET /api/v1/push`                  | access token   | Gives the `PushOffer`: the public key of the relay and the FCM project |
-| `PUT /api/v1/devices/{id}`          | access token   | Registers or replaces the `PushEndpoint` of a device. Answers 204.     |
-| `DELETE /api/v1/devices/{id}`       | access token   | Removes a device. Answers 204, also for one that it does not know.     |
-| `GET /api/v1/status`                | access token   | Answers a `RelayStatus`: version, `startedAt`, `lastWebhookAt`         |
+| Request                             | Login          | Purpose                                                                                   |
+| ----------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| `GET /api/v1/health`                | none           | 200 if the relay runs                                                                     |
+| `POST /api/v1/webhook/alertmanager` | webhook secret | Receives the webhook of Alertmanager, version 4. Answers 204.                             |
+| `POST /api/v1/history/query`        | access token   | Answers a `HistoryQuery` with a `HistoryPage`, the newest start first                     |
+| `GET /api/v1/push`                  | access token   | Gives the `PushOffer`: the public key of the relay and the FCM project                    |
+| `PUT /api/v1/devices/{id}`          | access token   | Registers or replaces the `PushEndpoint` of a device. Answers 204.                        |
+| `DELETE /api/v1/devices/{id}`       | access token   | Removes a device. Answers 204, also for one that it does not know.                        |
+| `GET /api/v1/status`                | access token   | Answers a `RelayStatus`: version, `startedAt`, `lastWebhookAt`, `devices`, `failingTasks` |
 
-- An error has the JSON body `{"message": "..."}`, as in Grafana. The relay answers 400 for a body that it cannot read, 401 for a wrong secret or token and 413 for a body of more than 5 MiB. Alertmanager repeats a webhook after a 5xx answer and does not repeat it after a 4xx answer.
+- An error has the JSON body `{"message": "..."}`, as in Grafana. The relay answers 400 for a body that it cannot read, 401 for a wrong secret or token and 413 for a webhook of more than 5 MiB or another body of more than 64 KiB. It checks the login before it reads the body. Alertmanager repeats a webhook after a 5xx answer and does not repeat it after a 4xx answer.
 - The query is a `POST` with JSON, so the labels are not in the URL and not in the access log of a proxy. The matchers have the same type as in a silence.
 - A page has 100 entries by default and 500 at most. `next` is the value for `before` in the next request, and it is null on the last page. The position is an entry and not a number of entries, so a new alert does not move the pages.
+- A query has at most 50 matchers, and the relay answers 400 for more. The filter of the app has one for each label that the user touches. A query ends when the client closes the connection, and after 20 seconds with 503, because the app waits for 30 seconds.
+- The relay answers 403 for a new device above `DRAGONEYE_RELAY_MAX_DEVICES`. A known device can always change its endpoint.
 - The app and the relay have separate releases, so a change to these types must stay compatible: a new field needs a default. An incompatible change gets the path `/api/v2`.
 
 #### Logins
@@ -344,7 +347,7 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 - **Webhook**: Alertmanager sends the secret as `Authorization: Bearer`, from `http_config.authorization.credentials_file`.
 - **App**: the user enters the access token of the relay in the profile, and the app sends it as `Authorization: Bearer`. All users of a relay have the same token, and each of them can read the whole history.
 
-The operator generates both values, for example with `openssl rand -hex 32`. The relay reads them only from files and compares them in constant time. It does not start if a value is too short, if both are the same or if each user of the machine can read or write the file. It does not log them, and it writes a line without the header and the body for each request that it refuses. To replace the token, change the file, restart the relay and enter the new token in each app.
+The operator generates both values, for example with `openssl rand -hex 32`. The relay reads them only from files and compares them in constant time, which an architecture test checks in the source. It does not start if a value is too short, if both are the same or if each user of the machine can read or write the file. It does not log them, and it writes a line without the header and the body for each request that it refuses. To replace the token, change the file, restart the relay and enter the new token in each app.
 
 The relay does not accept a login of Grafana. The app would have to send a password or a token of Grafana to a second host for this, and a wrong or hostile relay URL could collect it.
 
@@ -373,27 +376,32 @@ If `DRAGONEYE_RELAY_ALERTMANAGER_URL` is set, the relay thus reads `/api/v2/aler
 
 - The database stores the number of its last migration in `user_version`. A relay does not open the database of a newer relay. A migration never changes, and a new one is added after it.
 - The relay creates the file for its owner only and takes the access from other users of the machine when it opens an old file. The endpoints and the signing key in the file are enough to wake each phone.
-- The history and the devices have one connection each, so a slow query of the history does not stop a registration.
+- The writes of the history, its queries and the devices have one connection each, so a slow query stops neither the webhook nor a registration.
+- Each hour the relay also deletes the devices that did not register for 30 days. The app registers once a day.
+- An error of the comparison or of the cleanup, for example of a full disk, does not end it. The status names the task in `failingTasks` until a run succeeds. `GET /api/v1/health` has no login and does not show it.
 
 #### Push
 
 The relay sends the alerts of each accepted webhook to all devices. It answers Alertmanager first, so a slow push service does not cause a repeated webhook.
 
 - `PushSender` is the interface to one push service and sends one message one time. `AlertFanOut` has the rules for all of them. The sender for UnifiedPush exists. The sender for FCM is a package of [plan-milestone-4.md](plan-milestone-4.md).
+- Each device has one delivery at a time. The alerts that come in the meantime become one message, so the memory does not grow with the webhooks. A new alert ends the pause before the next attempt. At most 50 requests run at the same time.
+- A failure of one device never reaches another one. An unexpected error of a sender counts as a refusal, and the log gets no text of it.
+- A request to a push service, Google or Alertmanager ends after 10 seconds, with its body, and blocks no thread. `HttpRequest.timeout` of Java ends with the headers. The relay does not read the body of a UnifiedPush server.
 - **UnifiedPush**: a Web Push message to the endpoint of the device, encrypted with RFC 8291 and signed with VAPID (RFC 8292). The relay makes the signing key at its first start and keeps it in the database, because a new key ends all registrations. The time to live is one day. The code uses only the JDK, because the Web Push libraries for Java have more dependencies than the two RFCs have steps. A unit test compares it with the example of RFC 8291, and a `stackTest` decrypts a message with Tink.
 - The signature has no contact address (`sub`), because RFC 8292 makes it optional and the relay does not know one. It is not verified that each push service accepts this.
-- An endpoint must use HTTPS, has no user name, and the relay follows no redirect. A private address is permitted, because a self-hosted ntfy often has one. Everybody with the access token can thus make the relay send a `POST` with an encrypted body to a host of its network, and gets no answer from there.
+- An endpoint must use HTTPS and a port that exists, has no user name, and the relay follows no redirect. A private address is permitted, because a self-hosted ntfy often has one. Everybody with the access token can thus make the relay send a `POST` with an encrypted body to a host of its network, and gets no answer from there.
 - For a push server with a private certificate authority, the operator gives the JVM a trust store in `JAVA_OPTS`.
 
 | Answer of the push service       | What the relay does                                                                      |
 | -------------------------------- | ---------------------------------------------------------------------------------------- |
 | 2xx                              | Nothing more                                                                             |
 | 404, 410                         | Deletes the device, but not if the app registered a new endpoint in the meantime         |
-| 429, 5xx, no connection          | Tries again after 10, 20, 40, 80, 160 and 320 seconds, or later if `Retry-After` says so |
+| 429, 5xx, no complete answer     | Tries again after 10, 20, 40, 80, 160 and 320 seconds, or later if `Retry-After` says so |
 | 429, 5xx with more than one hour | Drops the message                                                                        |
 | Other                            | Drops the message and keeps the device, because the error can be in the relay            |
 
-A message that waits for another attempt is lost at a restart. The next notification of Alertmanager or the next start of the app brings the alert. Each failure writes one line to the log, without the endpoint, the device or the alert.
+A message that is on its way or waits for another attempt is lost when the relay stops, because a stop does not wait for the push services. The next notification of Alertmanager or the next start of the app brings the alert. Each failure writes one line to the log, without the endpoint, the device or the alert.
 
 The operator of an own relay also needs an own Firebase project for FCM, because a key that can send to all installations cannot be public. The app gets the public values of the project from `GET /api/v1/push` and not from a file in the build. The package of the sender adds two variables: `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` for the key, with the same rules as the other secret files, and `DRAGONEYE_RELAY_FCM_APP_FILE` for `google-services.json`. Without them the relay offers no FCM.
 
@@ -650,7 +658,7 @@ The values come from these places. Admin, Editor and Viewer can read all of them
 - Prometheus gives its version, start time, reload state and retention in `/api/v1/status/buildinfo` and `/api/v1/status/runtimeinfo`.
 - The size of the storage is only in the metrics of Prometheus. The app reads `/metrics` through the data source proxy, so it also works if Prometheus does not scrape itself.
 - The proxy refuses `/metrics` of Alertmanager for each role. The app asks Prometheus for these metrics instead, so Prometheus must scrape Alertmanager.
-- The relay answers `GET /api/v1/status` with its access token. `RelayStatus` in `core:health` is the format, and the app and the relay both use it. The number of devices is missing until the push exists (section 6.4).
+- The relay answers `GET /api/v1/status` with its access token. `RelayStatus` in `core:health` is the format, and the app and the relay both use it. An older relay does not give the number of devices.
 
 ### 6.4 Push (milestone 4)
 
