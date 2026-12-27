@@ -1,6 +1,11 @@
 package org.dr460nf1r3.dragoneye.relay
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.dr460nf1r3.dragoneye.core.alerts.AlertOccurrence
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
@@ -8,10 +13,13 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class OccurrenceStoreTest {
     @get:Rule
@@ -126,6 +134,23 @@ class OccurrenceStoreTest {
             assertEquals(listOf(HistoryQuery.MAX_LIMIT, 1, 1), sizes)
         }
 
+    /** Somebody with the access token must not be able to stop the webhook. */
+    @Test
+    fun `a slow query does not delay a notification and ends when nobody waits`() =
+        runBlocking {
+            OccurrenceStore(file()).use { store ->
+                store.saveSlowRows()
+                val search = async { store.find(SLOW) }
+                delay(300.milliseconds)
+
+                withTimeout(2.seconds) { store.save(listOf(disk), now = NOW) }
+                assertTrue("The query must still run", search.isActive)
+                withTimeout(2.seconds) { search.cancelAndJoin() }
+                val page = withTimeout(2.seconds) { store.find(LAST_DAY.copy(limit = 1)) }
+                assertEquals(1, page.occurrences.size)
+            }
+        }
+
     @Test
     fun `deletes only what is over or forgotten`() =
         history {
@@ -147,7 +172,9 @@ class OccurrenceStoreTest {
     }
 
     private fun history(test: suspend OccurrenceStore.() -> Unit) =
-        runTest { OccurrenceStore(folder.root.toPath().resolve("relay.db")).use { it.test() } }
+        runTest { OccurrenceStore(file()).use { it.test() } }
+
+    private fun file() = folder.root.toPath().resolve("relay.db")
 
     private suspend fun OccurrenceStore.names(query: HistoryQuery) =
         find(query).occurrences.map { it.labels["alertname"] }

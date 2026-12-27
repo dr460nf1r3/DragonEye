@@ -18,7 +18,7 @@ class RelayStatusTest {
     fun `reads all properties`() {
         val text =
             """{"version":"0.4.0","startedAt":"1970-01-01T00:00:01Z",""" +
-                """"lastWebhookAt":"1970-01-01T00:00:02Z","devices":2}"""
+                """"lastWebhookAt":"1970-01-01T00:00:02Z","devices":2,"failingTasks":["cleanup"]}"""
 
         val expected =
             RelayStatus(
@@ -26,6 +26,7 @@ class RelayStatusTest {
                 startedAt = Instant.ofEpochSecond(1),
                 lastWebhookAt = Instant.ofEpochSecond(2),
                 devices = 2,
+                failingTasks = listOf("cleanup"),
             )
         assertEquals(expected, Json.decodeFromString<RelayStatus>(text))
         assertEquals(text, Json.encodeToString(expected))

@@ -18,12 +18,15 @@ data class RelaySettings(
     val alertmanager: URI?,
     /** Null without both variables, and the relay then offers only UnifiedPush. One without the other is an error. */
     val fcm: FcmFiles?,
+    /** The relay refuses a new device above it, because each one costs memory and a message for each webhook. */
+    val maxDevices: Int,
 ) {
     companion object {
         private const val PORT = 9095
         private const val LAST_PORT = 65_535
         private const val MONTH = 30
         private const val CENTURY = 36_500
+        private const val THOUSAND = 1_000
 
         /** Fails with a message for the operator if a value is missing or wrong. */
         fun parse(environment: Map<String, String>): RelaySettings {
@@ -38,6 +41,8 @@ data class RelaySettings(
                     Duration.ofDays(values.number(name = "RETENTION_DAYS", default = MONTH, limit = CENTURY).toLong()),
                 alertmanager = values.address("ALERTMANAGER_URL"),
                 fcm = values.fcmFiles(),
+                maxDevices =
+                    values.number(name = "MAX_DEVICES", default = DeviceStore.DEFAULT_LIMIT, limit = THOUSAND),
             )
         }
 

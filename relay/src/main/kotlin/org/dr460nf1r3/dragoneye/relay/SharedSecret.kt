@@ -11,7 +11,10 @@ class SharedSecret(
         require(value.length >= MINIMUM) { "A secret of the relay needs $MINIMUM characters or more" }
     }
 
-    /** Takes the same time for each wrong secret, so the time does not tell how much of it is correct. */
+    /**
+     * Takes the same time for each wrong secret, so the time does not tell how much of it is correct. This is the only
+     * comparison of the [value], and `SecretComparisonTest` refuses another one.
+     */
     fun accepts(header: String?): Boolean =
         MessageDigest.isEqual("Bearer $value".encodeToByteArray(), header.orEmpty().encodeToByteArray())
 

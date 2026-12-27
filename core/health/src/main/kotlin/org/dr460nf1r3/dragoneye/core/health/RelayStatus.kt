@@ -18,6 +18,8 @@ public data class RelayStatus(
     val lastWebhookAt: Instant? = null,
     /** Null if the relay cannot register devices, which it learns with the push. */
     val devices: Int? = null,
+    /** The names of the background tasks of the relay that failed in their last run. A newer relay can have others. */
+    val failingTasks: List<String> = emptyList(),
 ) {
     public companion object {
         public const val PATH: String = "/api/v1/status"
