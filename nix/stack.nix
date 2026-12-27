@@ -1,5 +1,5 @@
-# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter, ntfy and the
-# relay.
+# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, Loki, node_exporter, ntfy
+# and the relay.
 { pkgs, src }:
 let
   inherit (pkgs) lib;
@@ -23,7 +23,7 @@ let
   oneLine = lib.concatStringsSep " ";
 
   # Grafana downloads its data source plugins at startup, which needs a network and has no fixed version.
-  grafanaPlugins = pkgs.linkFarm "grafana-plugins" { inherit (pkgs.grafanaPlugins) prometheus; };
+  grafanaPlugins = pkgs.linkFarm "grafana-plugins" { inherit (pkgs.grafanaPlugins) loki prometheus; };
 
   processCompose = (pkgs.formats.yaml { }).generate "process-compose.yaml" {
     version = "0.5";
@@ -47,6 +47,18 @@ let
           ''--web.external-url="https://alertmanager.$DRAGONEYE_DOMAIN:8443"''
         ];
         readiness_probe = ready 9093 "/-/ready";
+      };
+      loki = {
+        # The known lines are new at each start, so the ones of an earlier start must not stay.
+        command = oneLine [
+          ''rm -rf -- "$DRAGONEYE_STATE/loki" &&''
+          "exec loki -config.file=${src}/loki.yml -config.expand-env=true"
+        ];
+        readiness_probe = ready 3100 "/ready";
+      };
+      loki-lines = {
+        command = lib.getExe stack-logs;
+        depends_on.loki.condition = "process_healthy";
       };
       relay = {
         command = lib.getExe stack-relay;
@@ -83,8 +95,10 @@ let
       };
       caddy = {
         command = "caddy run --config ${src}/Caddyfile --adapter caddyfile";
-        # A process without a probe counts as ready while it runs, so the stack waits for the accounts here.
+        # A process without a probe counts as ready while it runs, so the stack waits for the accounts and
+        # the log lines here.
         depends_on.grafana-accounts.condition = "process_completed_successfully";
+        depends_on.loki-lines.condition = "process_completed_successfully";
         readiness_probe = probeTiming // {
           exec.command = oneLine [
             "curl --silent --fail --noproxy '*' --output /dev/null --connect-to ::127.0.0.1:8443"
@@ -107,6 +121,15 @@ let
     text = builtins.readFile ../scripts/stack-accounts.sh;
   };
 
+  stack-logs = pkgs.writeShellApplication {
+    name = "stack-logs";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = builtins.readFile ../scripts/stack-logs.sh;
+  };
+
   stack-relay = pkgs.writeShellApplication {
     name = "stack-relay";
     runtimeInputs = [ jdk ];
@@ -120,6 +143,7 @@ let
     pkgs.curl
     pkgs.git
     pkgs.grafana
+    pkgs.grafana-loki
     gradle
     pkgs.jq
     pkgs.ntfy-sh
@@ -174,6 +198,7 @@ let
     ../scripts/stack-run-lib.sh
     ../scripts/stack-test-lib.sh
     ../scripts/stack-test-push.sh
+    ../scripts/stack-test-logs.sh
     ../scripts/stack-test.sh
   ];
 
