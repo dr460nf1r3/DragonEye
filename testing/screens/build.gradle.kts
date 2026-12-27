@@ -17,4 +17,6 @@ dependencies {
     // Lint refuses its classes for the JVM in a library, so each module with images has it at runtime.
     compileOnly(libs.roborazzi.compose)
     compileOnly(libs.roborazzi.core)
+    compileOnly(libs.roborazzi.espresso)
+    compileOnly(libs.androidx.compose.ui.test.junit4)
 }

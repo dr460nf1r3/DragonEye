@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
 import org.dr460nf1r3.dragoneye.testing.screens.picture
+import org.dr460nf1r3.dragoneye.testing.screens.pictureWithText
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -115,7 +116,10 @@ class QueryLogScreenScreenshotTest {
     @Test
     fun deleted() {
         val deletion = Deletion(HOME.id, FULL.past.first())
-        screen("deleted", FULL.copy(past = FULL.past.drop(1), deletion = deletion))
+        val state = FULL.copy(past = FULL.past.drop(1), deletion = deletion)
+        pictureWithText(name = "Query_log_deleted", text = "Query deleted") {
+            QueryLogScreen(state = state, shown = ShownList.PAST, zone = ZoneOffset.UTC, actions = QueryLogActions())
+        }
     }
 
     @Test
