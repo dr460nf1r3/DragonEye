@@ -12,7 +12,7 @@ class StoredFormatTest {
         val stored =
             """
             {
-              "id": "a1", "name": "Home", "issuer": "https://auth.example.org", "clientId": "dragoneye",
+              "id": "a1", "name": "Home", "login": {"type": "oidc", "issuer": "https://auth.example.org", "clientId": "dragoneye"},
               "grafanaUrl": "https://grafana.example.org", "prometheusUid": "prometheus",
               "alertmanagerUid": "alertmanager", "relayUrl": null, "areUserCertificatesTrusted": true
             }
@@ -22,8 +22,7 @@ class StoredFormatTest {
             Profile(
                 id = ProfileId("a1"),
                 name = "Home",
-                issuer = "https://auth.example.org",
-                clientId = "dragoneye",
+                login = LoginMethod.Oidc(issuer = "https://auth.example.org", clientId = "dragoneye"),
                 grafanaUrl = "https://grafana.example.org",
                 prometheusUid = "prometheus",
                 alertmanagerUid = "alertmanager",
@@ -32,6 +31,30 @@ class StoredFormatTest {
             )
 
         assertEquals(profile, Json.decodeFromString<Profile>(stored))
+    }
+
+    @Test
+    fun `keeps each login method`() {
+        val oidc =
+            LoginMethod.Oidc(
+                issuer = "https://auth.example.org",
+                clientId = "app",
+                scopes = listOf("openid"),
+                parameters = mapOf("audience" to "grafana"),
+                bearer = BearerToken.ID,
+            )
+        val stored =
+            mapOf(
+                """{"type":"oidc","issuer":"https://auth.example.org","clientId":"app","scopes":["openid"],""" +
+                    """"parameters":{"audience":"grafana"},"bearer":"id"}""" to oidc,
+                """{"type":"password"}""" to LoginMethod.Password,
+                """{"type":"serviceAccount"}""" to LoginMethod.ServiceAccount,
+            )
+
+        stored.forEach { (text, method) ->
+            assertEquals(method, Json.decodeFromString<LoginMethod>(text))
+            assertEquals(text, Json.encodeToString<LoginMethod>(method))
+        }
     }
 
     @Test

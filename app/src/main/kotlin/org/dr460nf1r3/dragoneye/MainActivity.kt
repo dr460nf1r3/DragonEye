@@ -1,23 +1,68 @@
 package org.dr460nf1r3.dragoneye
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
-import javax.inject.Inject
+import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
+import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
+import org.dr460nf1r3.dragoneye.login.BrowserEnd
+import org.dr460nf1r3.dragoneye.login.LoginBrowser
+import org.dr460nf1r3.dragoneye.login.loginRedirect
 
+/** Gets the end of a login also while the app is locked, because the lock only covers the screens. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject
-    lateinit var motionPreference: MotionPreference
+    private val login: LoginViewModel by viewModels()
+    private val appLock: AppLockViewModel by viewModels()
+    private val browser = LoginBrowser(this, ::finishBrowserStep)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) finishLogin(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { login.requests.collect(browser::open) }
+        }
+        lifecycleScope.launch {
+            appLock.enabled.collect { isEnabled -> setRecentsScreenshotEnabled(isEnabled == false) }
+        }
         setContent {
-            DragonEyeTheme(isMotionRemoved = motionPreference.isMotionRemoved()) { StartScreen() }
+            val isMotionRemoved = rememberIsMotionRemoved()
+            DragonEyeTheme(isMotionRemoved = isMotionRemoved) {
+                DragonEyeApp(isMotionRemoved = isMotionRemoved, login = login, appLock = appLock)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        finishLogin(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) appLock.lock()
+    }
+
+    private fun finishLogin(intent: Intent) {
+        intent.loginRedirect()?.let(login::complete)
+    }
+
+    private fun finishBrowserStep(end: BrowserEnd) {
+        when (end) {
+            is BrowserEnd.Redirect -> login.complete(end.address)
+            BrowserEnd.Closed -> login.cancel()
+            BrowserEnd.Missing -> login.reportMissingBrowser()
         }
     }
 }

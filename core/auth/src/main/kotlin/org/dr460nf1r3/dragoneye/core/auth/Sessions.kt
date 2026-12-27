@@ -8,11 +8,31 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 public interface Sessions {
     public fun state(profile: ProfileId): Flow<SessionState>
 
-    /** Stores the pending login before it returns, so the login survives the end of the process. */
+    /**
+     * Only for a profile with an OIDC login. Stores the pending login before it returns, so the login survives the end
+     * of the process.
+     */
     public suspend fun beginLogin(profile: Profile): Outcome<LoginRequest>
 
     /** Takes the complete redirect URI. Two calls with the same URI give the same result. */
     public suspend fun completeLogin(callback: String): LoginResult
 
+    /** Only for a profile with a password login. Grafana checks the password before the app stores it. */
+    public suspend fun signIn(
+        profile: Profile,
+        userName: String,
+        password: String,
+    ): LoginResult
+
+    /** Only for a profile with a service account. Grafana checks the token before the app stores it. */
+    public suspend fun signInWithToken(
+        profile: Profile,
+        token: String,
+    ): LoginResult
+
+    /**
+     * Deletes what the app stored and revokes the tokens of an OIDC login. A password or the token of a service
+     * account stays valid. The user deletes such a token in Grafana.
+     */
     public suspend fun signOut(profile: ProfileId)
 }

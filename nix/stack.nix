@@ -61,8 +61,14 @@ let
         ];
         readiness_probe = ready 3000 "/api/health";
       };
+      grafana-accounts = {
+        command = lib.getExe stack-accounts;
+        depends_on.grafana.condition = "process_healthy";
+      };
       caddy = {
         command = "caddy run --config ${src}/Caddyfile --adapter caddyfile";
+        # A process without a probe counts as ready while it runs, so the stack waits for the accounts here.
+        depends_on.grafana-accounts.condition = "process_completed_successfully";
         readiness_probe = probeTiming // {
           exec.command = oneLine [
             "curl --silent --fail --noproxy '*' --output /dev/null --connect-to ::127.0.0.1:8443"
@@ -72,6 +78,17 @@ let
         };
       };
     };
+  };
+
+  # Grafana creates a user and a token only through its API, so this runs after Grafana starts.
+  stack-accounts = pkgs.writeShellApplication {
+    name = "stack-accounts";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = builtins.readFile ../scripts/stack-accounts.sh;
   };
 
   runtimeInputs = [

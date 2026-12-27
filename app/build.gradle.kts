@@ -17,23 +17,66 @@ android {
     }
 }
 
+kotlin.compilerOptions.optIn.add("androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi")
+
 tasks.check {
     // AGP lints one variant only.
     dependsOn("lintFullDebug", "lintFossDebug")
 }
 
 dependencies {
+    constraints {
+        // An older core-ktx contains classes that core has since 1.20, so both must have the same version.
+        implementation(libs.androidx.core.ktx)
+    }
+
+    implementation(project(":core:auth"))
+    implementation(project(":core:dashboard"))
+    implementation(project(":core:device"))
+    implementation(project(":core:model"))
     implementation(project(":core:ui"))
+    implementation(project(":data:grafana"))
+    implementation(project(":data:prometheus"))
+    implementation(project(":feature:dashboards"))
+    implementation(project(":feature:settings"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.adaptive)
+    implementation(libs.androidx.adaptive.layout)
+    implementation(libs.androidx.adaptive.navigation3)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.biometric.compose)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.runtime.annotation)
+    implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.core)
+    implementation(libs.androidx.graphics.shapes)
+    implementation(libs.androidx.hilt.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.common)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.savedstate)
+    implementation(libs.androidx.window.core)
+    implementation(libs.jspecify)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.core)
 
+    testImplementation(project(":testing:fakes"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.core)

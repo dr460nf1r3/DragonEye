@@ -13,4 +13,5 @@ public data class Dashboard(
     val variables: List<Variable>,
     val rows: List<Row>,
     val isStarred: Boolean,
+    val links: List<DashboardLink> = emptyList(),
 )

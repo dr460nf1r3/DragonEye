@@ -58,6 +58,26 @@ endpoint GET "$GRAFANA_URL" /api/user/stars 200 'index("dragoneye-node") != null
 endpoint DELETE "$GRAFANA_URL" "$star" 200 true
 endpoint GET "$GRAFANA_URL" /api/annotations 200 'type == "array"'
 
+# A profile without OIDC signs in with a password that Grafana knows, or with the token of a service account.
+check "password: Grafana accepts the local user" local_answers 200 '.login == "local"' dragon:eye "$GRAFANA_URL/api/user"
+check "password: the local user has the role Editor" \
+	local_answers 200 '.[0].role == "Editor"' dragon:eye "$GRAFANA_URL/api/user/orgs"
+check "password: the local user reads a dashboard" \
+	local_answers 200 '.dashboard.uid == "dragoneye-node"' dragon:eye "$GRAFANA_URL/api/dashboards/uid/dragoneye-node"
+check "password: Grafana refuses a wrong password" \
+	local_answers 401 '.message | length > 0' dragon "$GRAFANA_URL/api/user"
+service_token=$(<"$DRAGONEYE_STATE/grafana-viewer-token")
+check "service account: only the owner can read the file of the token" \
+	test "$(stat --format %a "$DRAGONEYE_STATE/grafana-viewer-token")" = 600
+check "service account: Grafana gives its name" \
+	answers 200 '.login | test("dragoneye-viewer")' "$service_token" "$GRAFANA_URL/api/user"
+check "service account: the token reads a dashboard" \
+	answers 200 '.dashboard.uid == "dragoneye-node"' "$service_token" "$GRAFANA_URL/api/dashboards/uid/dragoneye-node"
+check "service account: a Viewer cannot write a dashboard" answers 403 '.message | length > 0' "$service_token" \
+	--json '{"dashboard": {"title": "Not permitted"}}' "$GRAFANA_URL/api/dashboards/db"
+check "service account: Grafana refuses another token" \
+	answers 401 '.message | length > 0' "${service_token}0" "$GRAFANA_URL/api/user"
+
 check "bearer: dragon gets a token for the hosts as resource" api_flow api dragon resource
 opaque=$(token api access_token)
 check "bearer: Prometheus answers the query up" retry has_samples "$opaque" "$PROMETHEUS_URL"

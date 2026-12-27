@@ -12,7 +12,20 @@
     "editable": false,
     "liveNow": false,
     "preload": false,
-    "links": [],
+    "links": [
+      {
+        "title": "Prometheus query of ${job}",
+        "type": "link",
+        "url": "https://prometheus.io/docs/prometheus/latest/querying/basics/",
+        "tooltip": "",
+        "icon": "doc",
+        "tags": [],
+        "asDropdown": false,
+        "includeVars": false,
+        "keepTime": false,
+        "targetBlank": true
+      }
+    ],
     "annotations": [],
     "timeSettings": {
       "timezone": "browser",
@@ -49,7 +62,20 @@
           "id": 1,
           "title": "Targets up",
           "description": "",
-          "links": [],
+          "links": [
+            {
+              "title": "Prometheus query of ${job}",
+              "type": "link",
+              "url": "https://prometheus.io/docs/prometheus/latest/querying/basics/",
+              "tooltip": "",
+              "icon": "doc",
+              "tags": [],
+              "asDropdown": false,
+              "includeVars": false,
+              "keepTime": false,
+              "targetBlank": true
+            }
+          ],
           "data": {
             "kind": "QueryGroup",
             "spec": {

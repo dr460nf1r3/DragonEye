@@ -2,10 +2,14 @@ package org.dr460nf1r3.dragoneye.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.provider.KoNameProvider
+import com.lemonappdev.konsist.api.provider.KoReturnProvider
 import com.lemonappdev.konsist.api.provider.modifier.KoVisibilityModifierProvider
 import org.junit.Test
 
-/** The tokens never leave `core:auth`. The other modules use `AuthenticatedHttp`, which adds the token itself. */
+/**
+ * The tokens and passwords never leave `core:auth`. The other modules use `AuthenticatedHttp`, which adds the token
+ * itself.
+ */
 class TokenAccessTest {
     @Test
     fun `only core auth reads or writes tokens`() {
@@ -14,15 +18,17 @@ class TokenAccessTest {
         }
     }
 
+    /** A function that takes a token and gives the result of the login is the way in, not a way out. */
     @Test
-    fun `core auth has no public token`() {
+    fun `core auth has no public token or password`() {
         filesIn(":core:auth")
             .flatMap { it.declarations(includeNested = true) }
             .filterIsInstance<KoNameProvider>()
-            .assertNone("Make the token internal") { declaration ->
+            .assertNone("Make the secret internal") { declaration ->
                 declaration is KoVisibilityModifierProvider &&
                     declaration.hasPublicModifier &&
-                    declaration.name.endsWith("token", ignoreCase = true)
+                    SECRET.containsMatchIn(declaration.name) &&
+                    (declaration as? KoReturnProvider)?.returnType?.name != "LoginResult"
             }
     }
 
@@ -38,9 +44,12 @@ class TokenAccessTest {
 
     private companion object {
         val SEALED_STORAGE_USERS = setOf(":core:auth", ":core:device", ":testing:fakes")
+        val SECRET = Regex("(token|password|credential|secret)$", RegexOption.IGNORE_CASE)
+
+        /** The type `BearerToken` of a profile only says which token Grafana gets. */
         val TOKEN =
             Regex(
-                """\b(access|refresh|id|bearer)_?[tT]oken|(Access|Refresh|Id|Bearer)Token""" +
+                """\b(access|refresh|id|bearer)_?[tT]oken|(Access|Refresh|Id|[a-z]Bearer)Token""" +
                     """|"([aA]uthorization|Bearer)\b""",
             )
     }

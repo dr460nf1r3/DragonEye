@@ -1,0 +1,61 @@
+package org.dr460nf1r3.dragoneye.core.device.sealed
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.serializer
+import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** The encrypted files of a phone, whose app the test can end and start again. */
+internal class SealedFilesRule : TemporaryFolder() {
+    val masterKey = MemoryMasterKey()
+    val logger = FakeLogger()
+    private var process = Job()
+    private var storage: SealedStorage? = null
+
+    fun key() = KeySetFile(File(root, "keys"), masterKey, logger)
+
+    suspend fun restart() {
+        process.cancelAndJoin()
+        process = Job()
+        storage = null
+    }
+
+    suspend fun save(
+        text: String,
+        name: String = "sessions",
+    ) {
+        open(name).updateData { text }
+    }
+
+    suspend fun load(name: String = "sessions"): String = open(name).data.first()
+
+    fun storage(): SealedStorage {
+        val opened = storage ?: openStorage()
+        storage = opened
+        return opened
+    }
+
+    private fun open(name: String) = storage().open(name, JsonDataSerializer(serializer<String>(), "empty"))
+
+    private fun openStorage() =
+        EncryptedStorage(
+            directory = File(root, "sealed"),
+            key = key(),
+            scope = CoroutineScope(process),
+            logger = logger,
+        )
+
+    /** The name and the content of each file. */
+    fun content(): List<String> =
+        root
+            .walk()
+            .filter { it.isFile }
+            .map { it.readBytes().decodeToString() + it.path }
+            .toList()
+}

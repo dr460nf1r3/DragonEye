@@ -1,0 +1,81 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import java.time.ZoneId
+
+/** The [result] is null if the panel was not queried yet. A panel in a snapshot can stay without a result. */
+@Composable
+internal fun PanelCard(
+    panel: Panel,
+    result: PanelResult?,
+    isSnapshot: Boolean,
+    zone: ZoneId,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val openLabel = stringResource(R.string.dashboards_open_panel)
+    Surface(
+        onClick = onOpen,
+        shape = panel.content.shape(),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.semantics { onClick(label = openLabel, action = null) },
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            if (panel.title.isNotBlank()) {
+                Text(
+                    text = panel.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            StaleMark(result, zone)
+            Box(Modifier.fillMaxWidth()) {
+                PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone)
+            }
+        }
+    }
+}
+
+// The values are the hero of the screen, so they have a rounder shape than the charts.
+@Composable
+@ReadOnlyComposable
+private fun PanelContent.shape(): Shape =
+    when (this) {
+        is PanelContent.Stat, is PanelContent.Gauge, is PanelContent.BarGauge -> {
+            MaterialTheme.shapes.extraLarge
+        }
+
+        is PanelContent.TimeSeries,
+        is PanelContent.Table,
+        is PanelContent.StateTimeline,
+        is PanelContent.Text,
+        is PanelContent.Unsupported,
+        -> {
+            MaterialTheme.shapes.large
+        }
+    }

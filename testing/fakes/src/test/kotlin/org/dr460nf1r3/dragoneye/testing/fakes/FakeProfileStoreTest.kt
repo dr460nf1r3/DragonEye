@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,16 +43,5 @@ class FakeProfileStoreTest {
             assertNull(store.active.first())
         }
 
-    private fun profile(name: String) =
-        Profile(
-            id = ProfileId(name),
-            name = name,
-            issuer = "https://auth.example.org",
-            clientId = "dragoneye",
-            grafanaUrl = "https://grafana.example.org",
-            prometheusUid = "prometheus",
-            alertmanagerUid = null,
-            relayUrl = null,
-            areUserCertificatesTrusted = false,
-        )
+    private fun profile(name: String) = SAMPLE_PROFILE.copy(id = ProfileId(name), name = name)
 }

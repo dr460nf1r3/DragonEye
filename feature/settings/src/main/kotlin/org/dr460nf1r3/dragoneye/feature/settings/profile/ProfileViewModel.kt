@@ -1,0 +1,181 @@
+package org.dr460nf1r3.dragoneye.feature.settings.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+
+private const val PROMETHEUS = "prometheus"
+private const val ALERTMANAGER = "alertmanager"
+private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
+
+@HiltViewModel(assistedFactory = ProfileViewModel.Factory::class)
+class ProfileViewModel
+    @AssistedInject
+    constructor(
+        @Assisted id: String,
+        private val profiles: ProfileStore,
+        private val sessions: Sessions,
+        private val catalog: DashboardCatalog,
+    ) : ViewModel() {
+        private val id = ProfileId(id)
+        private val profile = profiles.profiles.map { list -> list.find { it.id == this.id } }
+        private val attempt = MutableStateFlow(0)
+        private val busy = MutableStateFlow(false)
+
+        val state: StateFlow<ProfileState> =
+            combine(
+                flow = profile,
+                flow2 = profiles.active,
+                flow3 = sessions.state(this.id),
+                flow4 = sources(),
+                flow5 = busy,
+            ) { profile, active, session, sources, isBusy ->
+                when {
+                    profile == null -> {
+                        ProfileState.Deleted
+                    }
+
+                    isBusy -> {
+                        ProfileState.Loading
+                    }
+
+                    else -> {
+                        ProfileState.Content(
+                            profile = profile,
+                            isActive = active?.id == profile.id,
+                            session = session,
+                            sources = sources,
+                        )
+                    }
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS), ProfileState.Loading)
+
+        fun activate() {
+            viewModelScope.launch { profiles.activate(id) }
+        }
+
+        fun signOut() {
+            whileBusy { sessions.signOut(id) }
+        }
+
+        fun delete() {
+            whileBusy {
+                sessions.signOut(id)
+                profiles.delete(id)
+            }
+        }
+
+        fun reloadSources() {
+            attempt.update { it + 1 }
+        }
+
+        fun choosePrometheus(uid: String) {
+            viewModelScope.launch { change { it.copy(prometheusUid = uid) } }
+        }
+
+        /** Null hides the alerts of this profile. */
+        fun chooseAlertmanager(uid: String?) {
+            viewModelScope.launch { change { it.copy(alertmanagerUid = uid) } }
+        }
+
+        private fun whileBusy(action: suspend () -> Unit) {
+            viewModelScope.launch {
+                busy.value = true
+                action()
+                busy.value = false
+            }
+        }
+
+        private suspend fun change(edit: (Profile) -> Profile) {
+            profile.first()?.let { profiles.save(edit(it)) }
+        }
+
+        // Loads again when the session or the server changes, but not when the user chooses a data source.
+        private fun sources(): Flow<SourcesState> {
+            val readable =
+                combine(
+                    profile
+                        .filterNotNull()
+                        .distinctUntilChangedBy { it.copy(prometheusUid = "", alertmanagerUid = null) },
+                    sessions.state(id).map { it is SessionState.SignedIn }.distinctUntilChanged(),
+                    attempt,
+                ) { profile, isSignedIn, _ -> profile.takeIf { isSignedIn } }
+            return flow {
+                emit(SourcesState.Loading)
+                emitAll(
+                    readable.transformLatest { profile ->
+                        if (profile == null) {
+                            emit(SourcesState.SignedOut)
+                        } else {
+                            emit(SourcesState.Loading)
+                            emit(load(profile))
+                        }
+                    },
+                )
+            }
+        }
+
+        private suspend fun load(profile: Profile): SourcesState =
+            when (val answer = catalog.dataSources(profile)) {
+                is Outcome.Failure -> SourcesState.Failed(answer.error)
+                is Outcome.Success -> answer.value.toChoice().also { propose(it) }
+            }
+
+        // A profile without a Prometheus data source is new, so the user did not choose anything yet.
+        private suspend fun propose(sources: SourcesState.Loaded) {
+            change { profile ->
+                if (profile.prometheusUid.isEmpty()) {
+                    profile.copy(
+                        prometheusUid =
+                            sources.prometheus
+                                .proposal()
+                                ?.uid
+                                .orEmpty(),
+                        alertmanagerUid = sources.alertmanager.proposal()?.uid,
+                    )
+                } else {
+                    profile
+                }
+            }
+        }
+
+        @AssistedFactory
+        fun interface Factory {
+            fun create(id: String): ProfileViewModel
+        }
+    }
+
+internal fun List<DataSource>.toChoice(): SourcesState.Loaded =
+    SourcesState.Loaded(
+        prometheus = filter { it.type == PROMETHEUS },
+        alertmanager = filter { it.type == ALERTMANAGER },
+    )
+
+internal fun List<DataSource>.proposal(): DataSource? = find { it.isDefault } ?: firstOrNull()

@@ -1,0 +1,20 @@
+package org.dr460nf1r3.dragoneye.core.chart.data
+
+import org.dr460nf1r3.dragoneye.core.chart.format.FieldDisplay
+import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+
+/** A column of the result with everything that the dashboard says about it. The [index] tells it from the others. */
+internal data class PanelField(
+    val field: Field,
+    val frame: Frame,
+    val name: String,
+    val index: Int,
+    val display: FieldDisplay,
+)
+
+internal val PanelField.options: FieldOptions get() = display.options
+
+internal val PanelField.range: Bounds get() = display.range

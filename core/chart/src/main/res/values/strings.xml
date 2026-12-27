@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_no_data">No data</string>
+    <string name="chart_unsupported">The app cannot show panels of the type %1$s</string>
+    <string name="chart_transformations">Shows the data without the transformations of Grafana</string>
+    <string name="chart_query_failed">Query %1$s failed: %2$s</string>
+    <plurals name="chart_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="chart_mean">Mean</string>
+    <string name="chart_min">Min</string>
+    <string name="chart_max">Max</string>
+    <string name="chart_last">Last</string>
+    <string name="chart_last_not_null">Last *</string>
+    <string name="chart_sum">Total</string>
+    <string name="chart_name">Name</string>
+    <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>
+    <string name="chart_series_value">%1$s: %2$s</string>
+    <string name="chart_zoom_in">Zoom in</string>
+    <string name="chart_zoom_out">Zoom out</string>
+    <string name="chart_earlier">Show earlier time</string>
+    <string name="chart_later">Show later time</string>
+</resources>

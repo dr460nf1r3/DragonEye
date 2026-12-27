@@ -1,0 +1,55 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+
+import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardChoices
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.intervalFor
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.toZoneId
+import java.time.Instant
+
+/** The [recent] period stands in for the one of the results until a panel has one. */
+internal fun LoadedDashboard.Ready.toContent(
+    choices: DashboardChoices,
+    panels: PanelResults,
+    now: Instant?,
+    recent: TimeRange,
+): DashboardState.Content {
+    val source = resolved.dashboard
+    val results = if (panels.subject == subject) panels.shown else emptyMap()
+    return DashboardState.Content(
+        title = source.title,
+        isStarred = source.isStarred,
+        window = window,
+        period = snapshot?.range ?: results.values.firstNotNullOfOrNull { it.answer?.range } ?: recent,
+        refresh = choices.refresh.intervalFor(source),
+        zone = source.timeZone.toZoneId(),
+        variables = resolved.variables.filterNot { it.variable.isHidden || it.variable is Variable.Constant },
+        links = resolved.links,
+        rows = resolved.rows.mapIndexed { index, row -> row.toPanelRow(index, choices) },
+        results = results,
+        snapshot = snapshot?.let { SnapshotAge(takenAt = it.takenAt, now = now ?: it.takenAt) },
+        problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError),
+        isRefreshing = isLoading || panels.awaited.isNotEmpty(),
+    )
+}
+
+private fun PanelResult.stackWideError() = error?.takeIf { it.isStackWide }
+
+private fun Row.toPanelRow(
+    index: Int,
+    choices: DashboardChoices,
+): PanelRow {
+    val key = "$index ${title.orEmpty()}"
+    return PanelRow(
+        key = key,
+        title = title,
+        isCollapsed = title != null && isCollapsed xor (key in choices.toggledRows),
+        panels = panels,
+    )
+}

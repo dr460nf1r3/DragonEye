@@ -1,5 +1,6 @@
 plugins {
-    id("dragoneye.jvm.library")
+    id("dragoneye.stack.test")
+    id("dragoneye.hilt.jvm")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
@@ -9,5 +10,13 @@ dependencies {
     api(libs.kotlinx.serialization.core)
     api(libs.kotlinx.serialization.json)
 
+    testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+
+    "stackTestImplementation"(project(":core:auth"))
+    "stackTestImplementation"(project(":data:grafana"))
+    "stackTestImplementation"(project(":data:prometheus"))
+    "stackTestImplementation"(project(":testing:fakes"))
+    "stackTestImplementation"(libs.okhttp)
 }

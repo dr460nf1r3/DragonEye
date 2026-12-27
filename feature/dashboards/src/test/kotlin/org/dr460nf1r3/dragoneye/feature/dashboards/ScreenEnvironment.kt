@@ -1,0 +1,89 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards
+
+import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
+import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import java.time.Clock
+import java.time.ZoneOffset
+
+/** The view models of one run of the app, on top of the fakes. */
+internal class ScreenEnvironment(
+    val profiles: FakeProfileStore = FakeProfileStore(SAMPLE_PROFILE),
+) {
+    val viewer = FakeDashboardViewer()
+    val catalog = FakeDashboardCatalog()
+    val snapshots = FakeSnapshotStore()
+    val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
+    private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
+    private val feed = PanelFeed(viewer)
+    private var open = OpenDashboards()
+    private var stars = StarredDashboards(catalog, snapshots)
+
+    fun serve(dashboard: Dashboard) {
+        viewer.opened = Outcome.Success(OpenDashboard.Live(dashboard))
+    }
+
+    /** Android ended the process, so only the saved state is left. */
+    fun endProcess() {
+        open = OpenDashboards()
+        stars = StarredDashboards(catalog, snapshots)
+    }
+
+    fun list() =
+        DashboardListViewModel(
+            profiles = profiles,
+            sessions = sessions,
+            catalog = catalog,
+            kept = KeptDashboards(snapshots, clock),
+            stars = stars,
+        )
+
+    fun dashboard(
+        saved: SavedStateHandle = SavedStateHandle(),
+        start: DashboardStart = DashboardStart(),
+    ) = DashboardViewModel(
+        key = DashboardKey(UID, start),
+        saved = saved,
+        connections = connections(),
+        feed = feed,
+        stars = stars,
+        links = LinkSearch(catalog),
+    )
+
+    fun panel(
+        key: String,
+        saved: SavedStateHandle = SavedStateHandle(),
+    ) = FullScreenPanelViewModel(uid = UID, panel = key, saved = saved, connections = connections(), feed = feed)
+
+    private fun connections() =
+        DashboardConnections(
+            open = open,
+            loader = DashboardLoader(viewer, profiles, sessions),
+            stars = stars,
+            clock = clock,
+        )
+}
+
+/** The dashboard of the last query. */
+internal val FakeDashboardViewer.lastDashboard: ResolvedDashboard
+    get() = views.last().resolved

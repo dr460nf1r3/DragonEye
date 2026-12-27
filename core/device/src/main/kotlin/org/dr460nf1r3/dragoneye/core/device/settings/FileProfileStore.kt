@@ -1,0 +1,43 @@
+package org.dr460nf1r3.dragoneye.core.device.settings
+
+import androidx.datastore.core.DataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+
+/** Deletes the snapshots before the profile, so a delete that the system interrupts can be repeated. */
+internal class FileProfileStore(
+    private val file: DataStore<StoredProfiles>,
+    private val snapshots: SnapshotStore,
+) : ProfileStore {
+    override val profiles: Flow<List<Profile>> = file.data.map { it.profiles }.distinctUntilChanged()
+
+    override val active: Flow<Profile?> =
+        file.data.map { stored -> stored.profiles.find { it.id == stored.active } }.distinctUntilChanged()
+
+    override suspend fun save(profile: Profile) {
+        file.updateData { stored ->
+            val position = stored.profiles.indexOfFirst { it.id == profile.id }
+            val profiles = stored.profiles.toMutableList()
+            if (position < 0) profiles += profile else profiles[position] = profile
+            StoredProfiles(profiles.toList(), active = stored.active ?: profile.id)
+        }
+    }
+
+    override suspend fun activate(id: ProfileId) {
+        file.updateData { stored -> if (stored.profiles.any { it.id == id }) stored.copy(active = id) else stored }
+    }
+
+    override suspend fun delete(id: ProfileId) {
+        snapshots.deleteAll(id)
+        file.updateData { stored ->
+            val remaining = stored.profiles.filter { it.id != id }
+            val active = if (stored.active == id) remaining.firstOrNull()?.id else stored.active
+            StoredProfiles(remaining, active)
+        }
+    }
+}

@@ -11,6 +11,32 @@
   },
   "refresh": "",
   "timezone": "utc",
+  "links": [
+    {
+      "title": "Nodes",
+      "type": "link",
+      "url": "/d/dragoneye-node",
+      "tooltip": "The dashboard with the values of all nodes",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Test dashboards",
+      "type": "dashboards",
+      "url": "",
+      "tooltip": "",
+      "icon": "external link",
+      "tags": ["dragoneye", "test"],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
   "templating": {
     "list": [
       {

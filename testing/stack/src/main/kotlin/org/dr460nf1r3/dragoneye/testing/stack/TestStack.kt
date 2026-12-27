@@ -1,19 +1,27 @@
 package org.dr460nf1r3.dragoneye.testing.stack
 
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.decodeCertificatePem
+import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Proxy
+import java.net.UnknownHostException
 import javax.net.ssl.X509TrustManager
 
 /** The addresses and the certificate authority of the stack that `nix run .#stack` starts. */
 object TestStack {
+    internal const val CLIENT_ID = "dragoneye"
+
+    /** A user that only Grafana knows. It has the role Editor. */
+    const val LOCAL_USER = "local"
+    const val LOCAL_PASSWORD = "dragon:eye"
     private const val START = "Start it with `nix run .#stack`."
     private val domain = setting("DRAGONEYE_DOMAIN")
 
@@ -24,14 +32,20 @@ object TestStack {
         Profile(
             id = ProfileId("test-stack"),
             name = "Test stack",
-            issuer = issuer,
-            clientId = "dragoneye",
+            login = LoginMethod.Oidc(issuer, CLIENT_ID),
             grafanaUrl = grafanaUrl,
             prometheusUid = "prometheus",
             alertmanagerUid = "alertmanager",
             relayUrl = null,
             areUserCertificatesTrusted = false,
         )
+
+    /** The token of a service account with the role Viewer, which Grafana makes when the stack starts. */
+    val serviceToken: String by lazy {
+        val file = File(setting("DRAGONEYE_STATE"), "grafana-viewer-token")
+        check(file.isFile) { "The test stack has no token, because $file is missing. $START" }
+        file.readText().trim()
+    }
 
     private val certificates: HandshakeCertificates by lazy {
         val file = File(setting("DRAGONEYE_STATE"), "caddy/pki/authorities/local/root.crt")
@@ -58,6 +72,14 @@ object TestStack {
 
     /** Fails if the stack does not run. It connects each host to this machine, where Caddy listens. */
     fun client(): OkHttpClient = connected
+
+    /** The same client on a device that lost its connection. */
+    fun disconnectedClient(): OkHttpClient =
+        client()
+            .newBuilder()
+            .connectionPool(ConnectionPool())
+            .dns { host -> throw UnknownHostException(host) }
+            .build()
 
     private fun requireAnswer(client: OkHttpClient) {
         val request = Request.Builder().url("$issuer/api/health").build()

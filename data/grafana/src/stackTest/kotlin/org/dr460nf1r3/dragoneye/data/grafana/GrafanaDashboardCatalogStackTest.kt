@@ -1,0 +1,116 @@
+package org.dr460nf1r3.dragoneye.data.grafana
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
+import org.dr460nf1r3.dragoneye.testing.stack.StackUser
+import org.dr460nf1r3.dragoneye.testing.stack.TestStack
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class GrafanaDashboardCatalogStackTest {
+    private val profile = TestStack.profile
+    private val viewer = catalogOf(StackUser.VIEWER)
+
+    @Test
+    fun `a Viewer finds the dashboards`() =
+        runTest {
+            val all = viewer.search(profile, "").value().associateBy { it.uid }
+            val found = viewer.search(profile, "OVERVIEW").value()
+
+            assertEquals(setOf("dragoneye-node", "dragoneye-panels", "dragoneye-v2"), all.keys)
+            assertEquals(listOf("dragoneye-node"), found.map { it.uid })
+            assertEquals("DragonEye", found.single().folder)
+        }
+
+    @Test
+    fun `a Viewer loads each dashboard`() =
+        runTest {
+            val node = viewer.load(profile, "dragoneye-node").value()
+            val panels = viewer.load(profile, "dragoneye-panels").value()
+            val converted = viewer.load(profile, "dragoneye-v2").value()
+
+            assertEquals(emptyList<String>(), node.unsupported())
+            assertEquals(listOf("geomap"), panels.unsupported())
+            assertEquals(listOf("Graphs", "Values", "Faults", "Collapsed"), panels.rows.map { it.title })
+            assertEquals(listOf("Targets up"), converted.panels().map { it.title })
+        }
+
+    /** The star belongs to the user and not to the dashboard, so also a user that cannot edit has it. */
+    @Test
+    fun `each role sets its own star`() =
+        runTest {
+            val catalogs = StackUser.entries.associateWith(::catalogOf)
+            catalogs.values.forEach { it.setStarred(profile, STARRED, isStarred = false).value() }
+
+            StackUser.entries.forEach { user ->
+                val catalog = catalogs.getValue(user)
+                catalog.setStarred(profile, STARRED, isStarred = true).value()
+                assertEquals(setOf(user), catalogs.filterValues { it.hasStar() }.keys)
+                catalog.setStarred(profile, STARRED, isStarred = false).value()
+                assertEquals(emptySet<StackUser>(), catalogs.filterValues { it.hasStar() }.keys)
+            }
+        }
+
+    @Test
+    fun `each role reads the data sources`() =
+        runTest {
+            val expected =
+                setOf(
+                    DataSource(uid = "prometheus", name = "Prometheus", type = "prometheus", isDefault = true),
+                    DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
+                )
+
+            StackUser.entries.forEach { user ->
+                assertEquals(user.name, expected, catalogOf(user).dataSources(profile).value().toSet())
+            }
+        }
+
+    @Test
+    fun `an unknown dashboard is not found`() =
+        runTest {
+            assertEquals(Outcome.Failure(StackError.NotFound), viewer.load(profile, "unknown"))
+        }
+
+    // A Viewer can read a new dashboard only after Grafana has renewed the cached permissions.
+    @Test
+    fun `Grafana converts an old dashboard`() =
+        runTest {
+            val admin = StackHttp(StackUser.DRAGON)
+            val panel = """{"id": 1, "type": "text", "title": "Hello", "span": 6}"""
+            val old = """{"uid": "$OLD", "title": "Old", "schemaVersion": 14, "rows": [{"panels": [$panel]}]}"""
+            val body = RequestContent.Json("""{"overwrite": true, "dashboard": $old}""")
+            admin.send(profile, ApiRequest(Method.POST, "/api/dashboards/db", body = body)).value()
+
+            val loaded = catalogOf(StackUser.DRAGON).load(profile, OLD)
+            admin.send(profile, ApiRequest(Method.DELETE, "/api/dashboards/uid/$OLD")).value()
+
+            val dashboard = loaded.value()
+            assertEquals(OLD to listOf("Hello"), dashboard.uid to dashboard.panels().map { it.title })
+        }
+
+    private fun catalogOf(user: StackUser) = GrafanaDashboardCatalog(StackHttp(user), ParserThreads())
+
+    // The list and the dashboard must agree, because they get the star from different answers.
+    private suspend fun GrafanaDashboardCatalog.hasStar(): Boolean {
+        val isListed = search(profile, "").value().single { it.uid == STARRED }.isStarred
+        assertEquals(isListed, load(profile, STARRED).value().isStarred)
+        return isListed
+    }
+
+    private fun Dashboard.panels() = rows.flatMap { it.panels }
+
+    private fun Dashboard.unsupported() = panels().mapNotNull { (it.content as? PanelContent.Unsupported)?.typeName }
+
+    private companion object {
+        const val OLD = "dragoneye-old"
+        const val STARRED = "dragoneye-panels"
+    }
+}

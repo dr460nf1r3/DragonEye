@@ -12,7 +12,7 @@ tasks.test {
     inputs
         .files(
             isolated.rootProject.projectDirectory.asFileTree.matching {
-                include("**/src/**/*.kt")
+                include("**/src/**/*.kt", "NOTICE.md")
                 exclude("**/build/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)

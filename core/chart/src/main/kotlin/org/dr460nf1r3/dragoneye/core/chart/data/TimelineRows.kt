@@ -1,0 +1,77 @@
+package org.dr460nf1r3.dragoneye.core.chart.data
+
+import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
+import org.dr460nf1r3.dragoneye.core.chart.format.Region
+import org.dr460nf1r3.dragoneye.core.chart.format.activeStep
+import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
+import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
+import org.dr460nf1r3.dragoneye.core.chart.math.stateSpans
+import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+
+private const val THRESHOLD_COLORS = "thresholds"
+
+/**
+ * One row for each field. Numbers become the ranges of their thresholds if equal values are merged.
+ * Ported from public/app/core/components/TimelineChart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only).
+ */
+internal fun timelineRows(
+    fields: List<PanelField>,
+    window: LongRange,
+    isMergingEqualValues: Boolean,
+    region: Region,
+): List<TimelineRow> {
+    val slots = mutableMapOf<String, Int>()
+    return fields.filter { it.field.column !is Column.Times && it.frame.times() != null }.map { field ->
+        val states = field.states(isMergingEqualValues, region)
+        val samples =
+            field
+                .timedCells()
+                .withMissingSamples(window.last)
+                .map { (time, cell) -> TimedValue(time, cell?.let(states)) }
+        TimelineRow(
+            field = field,
+            spans =
+                stateSpans(samples, window.last, isMergingEqualValues).map { span ->
+                    span.withOwnColor { text -> slots.getOrPut(text) { slots.size } }
+                },
+        )
+    }
+}
+
+private fun StateSpan<TimelineState>.withOwnColor(slotOf: (String) -> Int): StateSpan<TimelineState> =
+    if (value.color is ChartColor.Slot) copy(value = value.copy(color = ChartColor.Slot(slotOf(value.text)))) else this
+
+private fun PanelField.states(
+    isMerging: Boolean,
+    region: Region,
+): (CellValue) -> TimelineState? {
+    val isRanged = isMerging && options.color?.mode == THRESHOLD_COLORS && field.column is Column.Numbers
+    val ranges = if (isRanged) thresholdRanges(options, region) else emptyList()
+    return if (ranges.isEmpty()) ::stateOf else { cell -> rangeOf(cell, ranges) }
+}
+
+private fun PanelField.rangeOf(
+    cell: CellValue,
+    ranges: List<TimelineState>,
+): TimelineState? {
+    val number = (cell as? CellValue.Number)?.run { value.takeUnless(Double::isNaN) }
+    val thresholds = options.thresholds
+    return if (number == null || thresholds == null) {
+        null
+    } else {
+        ranges
+            .getOrNull(
+                thresholds.steps.indexOf(thresholds.activeStep(value = number, share = display.show(cell).share)),
+            )
+    }
+}
+
+private fun PanelField.stateOf(cell: CellValue): TimelineState {
+    val display = display.show(cell)
+    return TimelineState(
+        text = display.text,
+        color = display.severity?.let { ChartColor.Meaning(it) } ?: ownColor(),
+    )
+}

@@ -1,0 +1,101 @@
+package org.dr460nf1r3.dragoneye.core.chart.draw
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
+import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
+import org.dr460nf1r3.dragoneye.core.chart.format.Region
+import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
+
+private val GAP = 6.dp
+private val POINT_BASE = 3.dp
+private val POINT_LINE_FACTOR = 2.dp
+private val MAX_BAR_WIDTH = 200.dp
+private val TICK_DISTANCE = 30.dp
+private val SMALL_TICK_DISTANCE = 15.dp
+private val SMALL_PLOT = 150.dp
+
+/** Everything about a time series plot that depends on its size. */
+internal data class PlotLayout(
+    val frame: PlotFrame,
+    val axes: List<AxisLayout>,
+    val timeLabels: List<Pair<Float, TextLayoutResult>>,
+    val shapes: List<SeriesShape>,
+)
+
+internal fun plotLayout(
+    model: TimeSeriesModel,
+    size: Size,
+    region: Region,
+    text: PlotText,
+): PlotLayout {
+    val top = text.lineHeight / 2
+    val height = (size.height - top - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
+    val axes = axisLayouts(model, height, text)
+    val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
+    val right = axes.filter { it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
+    val frame =
+        PlotFrame(
+            area =
+                Rect(
+                    left = left,
+                    top = top,
+                    right = (size.width - right).coerceAtLeast(left + 1),
+                    bottom = top + height,
+                ),
+            window = model.window,
+        )
+    return PlotLayout(
+        frame = frame,
+        axes = axes,
+        timeLabels = timeLabelsOf(frame = frame, region = region, text = text, width = size.width),
+        shapes =
+            axes.flatMap { layout ->
+                layout.axis.series.map { series ->
+                    val diameter = POINT_BASE + POINT_LINE_FACTOR * series.style.lineWidth
+                    val sizes =
+                        ShapeSizes(pointDiameter = text.pixels(diameter), maxBarWidth = text.pixels(MAX_BAR_WIDTH))
+                    seriesShape(series = series, frame = frame, scale = layout.values.scale, sizes = sizes)
+                }
+            },
+    )
+}
+
+/** The place of the title is next to the labels, on the outer side. */
+internal fun AxisLayout.space(text: PlotText): Float {
+    val labels = if (width > 0) width + text.pixels(GAP) else 0f
+    return labels + if (title == null) 0f else text.lineHeight + text.pixels(GAP)
+}
+
+// A phone has space for one axis on each side. More axes only have the values in the legend.
+private fun axisLayouts(
+    model: TimeSeriesModel,
+    height: Float,
+    text: PlotText,
+): List<AxisLayout> {
+    val distance = if (height <= text.pixels(SMALL_PLOT)) SMALL_TICK_DISTANCE else TICK_DISTANCE
+    val length =
+        AxisLength(
+            length = height.toDouble(),
+            minimumDistance = maxOf(a = text.pixels(distance), b = text.lineHeight).toDouble(),
+        )
+    val shown = model.axes.filter { !it.isHidden }
+    val left = shown.firstOrNull { it.key.style.placement != Placement.RIGHT }
+    val right = shown.firstOrNull { it !== left }
+    return model.axes.map { axis ->
+        val values = axis.valueAxis(model.window, length)
+        val isLabelled = axis === left || axis === right
+        AxisLayout(
+            axis = axis,
+            values = values,
+            ticks = if (isLabelled) values.ticks.zip(axis.labels(values).map { text.measure(it) }) else emptyList(),
+            title = axis.title()?.takeIf { isLabelled }?.let { text.measure(it, maxWidth = height) },
+            isRight = axis === right,
+        )
+    }
+}
+
+private fun ChartAxis.title(): String? = key.style.label?.ifEmpty { null }

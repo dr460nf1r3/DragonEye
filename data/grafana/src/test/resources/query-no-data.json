@@ -1,0 +1,25 @@
+{
+  "results": {
+    "A": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "A",
+            "meta": {
+              "typeVersion": [0, 0],
+              "custom": {
+                "calculatedMinStep": 15000
+              },
+              "executedQueryString": "Expr: metric_that_does_not_exist\nStep: 15s"
+            },
+            "fields": []
+          },
+          "data": {
+            "values": []
+          }
+        }
+      ]
+    }
+  }
+}

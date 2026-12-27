@@ -1,7 +1,7 @@
 .direnv/
 .dev/
-result
-result-*
+/result
+/result-*
 .idea/
 .vscode/
 .pre-commit-config.yaml

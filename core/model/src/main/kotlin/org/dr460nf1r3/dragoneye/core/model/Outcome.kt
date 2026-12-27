@@ -10,3 +10,10 @@ public sealed interface Outcome<out T> {
         val error: StackError,
     ) : Outcome<Nothing>
 }
+
+/** Continues with the value of a success. A failure stays as it is. */
+public inline fun <T, R> Outcome<T>.then(next: (T) -> Outcome<R>): Outcome<R> =
+    when (this) {
+        is Outcome.Success -> next(value)
+        is Outcome.Failure -> this
+    }

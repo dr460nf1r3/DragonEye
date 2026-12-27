@@ -8,7 +8,7 @@ public sealed interface StackError {
 
     public data object UntrustedCertificate : StackError
 
-    /** There is no refresh token that the server accepts, so the user must sign in again. */
+    /** The profile has no login that the server accepts, so the user must sign in again. */
     public data object SignedOut : StackError
 
     /** A reverse proxy with forward-auth is in front of [host], so the token never reaches the service. */
@@ -26,6 +26,14 @@ public sealed interface StackError {
         val status: Int,
         val message: String?,
     ) : StackError
+
+    /** The server runs, but it cannot calculate this query. The [message] says what is wrong with the query. */
+    public data class QueryFailed(
+        val message: String,
+    ) : StackError
+
+    /** This device cannot write a file, for example because it has no free storage. */
+    public data object StorageFailed : StackError
 
     /** The answer is not what the API promises. */
     public data class Malformed(

@@ -1,0 +1,3 @@
+package org.dr460nf1r3.dragoneye.feature.settings.form
+
+enum class FormProblem { MISSING, NOT_HTTPS, NOT_AN_ADDRESS, NO_OPENID, NO_NAME, SAME_NAME }

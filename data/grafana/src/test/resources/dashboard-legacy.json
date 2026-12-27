@@ -1,0 +1,202 @@
+{
+  "meta": {
+    "type": "db",
+    "canSave": true,
+    "canEdit": true,
+    "canAdmin": true,
+    "canStar": true,
+    "canDelete": true,
+    "slug": "legacy-references",
+    "url": "/d/legacy/legacy-references",
+    "expires": "0001-01-01T00:00:00Z",
+    "created": "2026-12-27T01:13:50Z",
+    "updated": "2026-12-27T01:13:50Z",
+    "updatedBy": "dragon",
+    "createdBy": "dragon",
+    "version": 1,
+    "hasAcl": false,
+    "isFolder": false,
+    "apiVersion": "v0alpha1",
+    "folderId": 0,
+    "folderUid": "",
+    "folderTitle": "General",
+    "folderUrl": "",
+    "provisioned": false,
+    "provisionedExternalId": "",
+    "annotationsPermissions": {
+      "dashboard": {
+        "canAdd": true,
+        "canEdit": true,
+        "canDelete": true
+      }
+    }
+  },
+  "dashboard": {
+    "id": 2287705087602688,
+    "panels": [
+      {
+        "datasource": null,
+        "gridPos": {
+          "h": 4,
+          "w": 12,
+          "x": 0,
+          "y": 0
+        },
+        "id": 1,
+        "targets": [
+          {
+            "expr": "up"
+          }
+        ],
+        "title": "g",
+        "type": "graph",
+        "yaxes": [
+          {
+            "format": "s"
+          }
+        ]
+      },
+      {
+        "datasource": "Prometheus",
+        "gridPos": {
+          "h": 4,
+          "w": 12,
+          "x": 12,
+          "y": 0
+        },
+        "id": 2,
+        "targets": [
+          {
+            "expr": "up",
+            "refId": "A"
+          }
+        ],
+        "title": "s",
+        "type": "singlestat"
+      },
+      {
+        "gridPos": {
+          "h": 4,
+          "w": 12,
+          "x": 0,
+          "y": 4
+        },
+        "id": 3,
+        "targets": [
+          {
+            "expr": "up",
+            "refId": "A"
+          }
+        ],
+        "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "uid": "-- Mixed --"
+        },
+        "gridPos": {
+          "h": 4,
+          "w": 12,
+          "x": 0,
+          "y": 4
+        },
+        "id": 4,
+        "targets": [
+          {
+            "datasource": "Prometheus",
+            "expr": "up",
+            "refId": "A"
+          },
+          {
+            "expr": "up",
+            "hide": true,
+            "refId": "B"
+          },
+          {
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "$A + $B",
+            "refId": "C",
+            "type": "math"
+          }
+        ],
+        "title": "mixed",
+        "type": "timeseries"
+      },
+      {
+        "gridPos": {
+          "h": 4,
+          "w": 12,
+          "x": 0,
+          "y": 9
+        },
+        "id": 3,
+        "libraryPanel": {
+          "name": "Lib",
+          "uid": "abc"
+        },
+        "title": "Library"
+      }
+    ],
+    "refresh": false,
+    "schemaVersion": 16,
+    "templating": {
+      "list": [
+        {
+          "current": {},
+          "datasource": "Prometheus",
+          "name": "q",
+          "query": "label_values(up, job)",
+          "type": "query"
+        },
+        {
+          "current": {
+            "text": ["a", "b"],
+            "value": ["a", "b"]
+          },
+          "datasource": null,
+          "name": "q2",
+          "query": {
+            "qryType": 1,
+            "query": "label_values(job)",
+            "refId": "x"
+          },
+          "type": "query"
+        },
+        {
+          "datasource": null,
+          "filters": [],
+          "name": "ad",
+          "type": "adhoc"
+        },
+        {
+          "auto": true,
+          "auto_count": 30,
+          "auto_min": "10s",
+          "current": {
+            "text": "auto",
+            "value": "$__auto_interval_iv"
+          },
+          "name": "iv",
+          "query": "1m,5m",
+          "type": "interval"
+        },
+        {
+          "current": {},
+          "name": "cu",
+          "query": "One : 1, two,a\\,b",
+          "type": "custom"
+        }
+      ]
+    },
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "title": "Legacy references",
+    "uid": "legacy",
+    "version": 1
+  }
+}

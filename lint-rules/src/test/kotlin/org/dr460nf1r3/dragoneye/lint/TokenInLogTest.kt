@@ -27,6 +27,28 @@ class TokenInLogTest {
     }
 
     @Test
+    fun `finds a password or a credential in a log call`() {
+        rule.assertFinds(
+            "fun report() = logger.info(password)",
+            $$"""fun report() = logger.warn("Refused $userPassword")""",
+            $$"""fun report() = logger.info("Refused ${login.password.value}")""",
+            "fun report() = logger.info(credential)",
+            $$"""fun report() = logger.info("Refused ${session.credentials}")""",
+            "fun report() = logger.info(clientSecret)",
+            correction = "Log the token state, not its value",
+        )
+    }
+
+    @Test
+    fun `accepts the state of a password`() {
+        rule.assertAccepts(
+            $$"""fun report() = logger.info("The password was refused")""",
+            $$"""fun report() = logger.info("Checked: $passwordState")""",
+            "fun check() = sessions.signIn(profile, userName, password)",
+        )
+    }
+
+    @Test
     fun `accepts the state of a token`() {
         rule.assertAccepts(
             $$"""fun report() = logger.info("The access token expired")""",

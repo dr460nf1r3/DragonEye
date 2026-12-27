@@ -48,6 +48,8 @@ DragonEye test stack
   Prometheus    https://prometheus.$DRAGONEYE_DOMAIN:8443
   Alertmanager  https://alertmanager.$DRAGONEYE_DOMAIN:8443
   Users         dragon (group admins), editor (group editors), viewer (group viewers). Password: dragoneye
+  Local user    local (Grafana role Editor). Password: dragon:eye
+  Token         $state/grafana-viewer-token (Grafana service account with the role Viewer)
   CA            $state/caddy/pki/authorities/local/root.crt
   OIDC clients  dragoneye (identity, Grafana), dragoneye-api (Prometheus, Alertmanager)
 INFO

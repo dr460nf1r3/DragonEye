@@ -1,4 +1,5 @@
 {
+  "//": "ignorePattern: ktlint refuses wildcard imports, and the dependency analysis decides the lines of each dependency list. Two modules with the same libraries thus have equal lines that nobody can extract.",
   "threshold": 0,
   "minLines": 5,
   "minTokens": 40,
@@ -11,6 +12,9 @@
     "**/*.lock",
     "dev/stack/grafana/dashboards/**"
   ],
-  "ignorePattern": ["(?m)^import [\\w.*]+"],
+  "ignorePattern": [
+    "(?m)^import [\\w.*]+",
+    "(?m)^    \\w*([aA]pi|[iI]mplementation|[rR]untimeOnly)\\(.*\\)$"
+  ],
   "reporters": ["console"]
 }

@@ -1,6 +1,8 @@
 # DragonEye
 
-DragonEye will be an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 the app only shows its name. This repository contains the app, the specification, the development environment and a local test stack.
+DragonEye is an Android app for a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 it signs in to Grafana and shows dashboards with native panels. Alerts, silences, the query console and push notifications are planned. There is no release yet, so you must build the app yourself.
+
+This repository contains the app, the specification, the development environment and a local test stack.
 
 ## Quick start
 
@@ -28,7 +30,7 @@ The other commands do not need the development shell:
 | `nix run .#stack`      | Start the test stack.                                                                                      |
 | `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.                                          |
 
-The test stack runs on Linux only. See [Development environment and test stack](docs/src/development.md) for the service URLs and the test users.
+The test stack runs on Linux only. To run the integration tests against it, use `with-stack gradle stackTest` in the development shell. See [Development environment and test stack](docs/src/development.md) for the service URLs and the test users.
 
 Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes updates for the versions in the catalog. The GitHub workflows start only manually until the repository is public.
 
@@ -41,3 +43,5 @@ Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes upda
 ## License
 
 DragonEye is licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE) for the text.
+
+Some files are ported from Grafana and uPlot and stay under their own licenses. [NOTICE.md](NOTICE.md) lists them. Because a part of this code is under the AGPL-3.0-only, the app as a whole is distributed under the terms of the GNU Affero General Public License, version 3.

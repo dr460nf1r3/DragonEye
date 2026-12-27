@@ -1,0 +1,79 @@
+{
+  "results": {
+    "Broken": {
+      "error": "bad_data: invalid parameter \"query\": 1:5: parse error: unclosed left parenthesis",
+      "errorSource": "downstream",
+      "status": 400,
+      "frames": [
+        {
+          "schema": {
+            "refId": "Broken",
+            "meta": {
+              "typeVersion": [0, 0],
+              "custom": {
+                "calculatedMinStep": 15000
+              },
+              "executedQueryString": "Expr: sum(\nStep: 15s"
+            },
+            "fields": []
+          },
+          "data": {
+            "values": []
+          }
+        }
+      ]
+    },
+    "Good": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "Good",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: up{job=\"node\"}\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "up",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "__name__": "up",
+                  "instance": "127.0.0.1:9100",
+                  "job": "node"
+                },
+                "config": {
+                  "displayNameFromDS": "node"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [1, 1, 1, 1]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,84 @@
+package org.dr460nf1r3.dragoneye.core.auth.http
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.DeserializationStrategy
+import okhttp3.ConnectionSpec
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.coroutines.executeAsync
+import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
+import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
+import java.io.IOException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLPeerUnverifiedException
+
+/**
+ * Connects to a server with HTTPS only, and with the certificates that the profile trusts.
+ * It checks the permission for the local network only after a failure, because a VPN can reach a private address
+ * without it.
+ */
+public class Transport(
+    private val client: OkHttpClient,
+    private val trust: TransportTrust,
+    private val localNetwork: LocalNetworkAccess,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    private val systemClient by lazy { clientFor(includesUserStore = false) }
+    private val userClient by lazy { clientFor(includesUserStore = true) }
+
+    /** Runs on the [dispatcher] because the body still arrives when the call returns. */
+    internal suspend fun call(
+        profile: Profile,
+        request: Request,
+    ): Outcome<Answer> =
+        withContext(dispatcher) {
+            try {
+                val connected = if (profile.areUserCertificatesTrusted) userClient else systemClient
+                connected.newCall(request).executeAsync().use { response ->
+                    Outcome.Success(Answer(request.url, response.code, response.body.string()))
+                }
+            } catch (exception: IOException) {
+                Outcome.Failure(errorOf(exception, request.url.host))
+            }
+        }
+
+    internal suspend fun <T> read(
+        profile: Profile,
+        request: Request,
+        format: DeserializationStrategy<T>,
+    ): Outcome<T> =
+        call(profile, request).then { answer -> if (answer.isSuccess) answer.parse(format) else answer.toFailure() }
+
+    private fun clientFor(includesUserStore: Boolean): OkHttpClient {
+        val trustManager = trust.trustManager(includesUserStore)
+        val context = SSLContext.getInstance("TLS")
+        context.init(null, arrayOf(trustManager), null)
+        return client
+            .newBuilder()
+            .sslSocketFactory(context.socketFactory, trustManager)
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
+            .followRedirects(false)
+            .build()
+    }
+
+    private fun errorOf(
+        exception: IOException,
+        host: String,
+    ): StackError =
+        when {
+            exception.isAboutCertificate() -> StackError.UntrustedCertificate
+            localNetwork.isBlocked(host) -> StackError.LocalNetworkBlocked
+            else -> StackError.Unreachable
+        }
+
+    private fun IOException.isAboutCertificate(): Boolean =
+        generateSequence<Throwable>(this) { it.cause }
+            .any { it is CertificateException || it is SSLPeerUnverifiedException }
+}

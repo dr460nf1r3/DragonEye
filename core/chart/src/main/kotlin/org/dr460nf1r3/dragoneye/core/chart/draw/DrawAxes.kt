@@ -1,0 +1,61 @@
+package org.dr460nf1r3.dragoneye.core.chart.draw
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
+
+private val GRID_WIDTH = 1.dp
+private val LABEL_GAP = 6.dp
+private const val QUARTER_TURN = 90f
+
+/** The lines behind the data. Only the first axis with labels has them, because two grids are not readable. */
+internal fun DrawScope.drawGrid(
+    layout: PlotLayout,
+    colors: ChartColors,
+) {
+    val area = layout.frame.area
+    val axis = layout.axes.firstOrNull { it.ticks.isNotEmpty() }
+    axis?.run { ticks.map { (value, _) -> layout.frame.yOf(value, values.scale) } }.orEmpty().forEach { y ->
+        drawLine(
+            color = colors.grid,
+            start = Offset(x = area.left, y = y),
+            end = Offset(x = area.right, y = y),
+            strokeWidth = GRID_WIDTH.toPx(),
+        )
+    }
+}
+
+internal fun DrawScope.drawLabels(
+    layout: PlotLayout,
+    colors: ChartColors,
+) {
+    val area = layout.frame.area
+    layout.timeLabels.forEach { (middle, label) ->
+        drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = area.bottom + LABEL_GAP.toPx()))
+    }
+    layout.axes.forEach { axis ->
+        axis.ticks.forEach { (value, label) ->
+            val y = layout.frame.yOf(value, axis.values.scale) - label.size.height / 2
+            val x = if (axis.isRight) area.right + LABEL_GAP.toPx() else area.left - LABEL_GAP.toPx() - label.size.width
+            drawText(label, colors.quietText, Offset(x = x, y = y))
+        }
+        axis.title?.let { title -> drawTitle(title = title, isRight = axis.isRight, layout = layout, colors = colors) }
+    }
+}
+
+private fun DrawScope.drawTitle(
+    title: TextLayoutResult,
+    isRight: Boolean,
+    layout: PlotLayout,
+    colors: ChartColors,
+) {
+    val height = title.size.height
+    val center = Offset(x = if (isRight) size.width - height / 2 else height / 2f, y = layout.frame.area.center.y)
+    rotate(if (isRight) QUARTER_TURN else -QUARTER_TURN, center) {
+        drawText(title, colors.quietText, center - Offset(x = title.size.width / 2f, y = height / 2f))
+    }
+}

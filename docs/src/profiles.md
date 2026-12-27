@@ -1,0 +1,159 @@
+# Profiles and login
+
+A profile contains the address of one Grafana server, how you sign in to it, and
+the data sources that the app uses. You can have several profiles, for example
+one for each stack. The app shows the data of the active profile.
+
+On the first start, the app opens the form for a new profile. You can leave the
+form and add the profile later with _Add profile_ in the settings.
+
+## Add a profile
+
+Enter a name and the Grafana URL, choose a login method and tap _Save and sign
+in_. If Grafana is below a path, include it in the Grafana URL, for example
+`https://example.org/grafana`. The app only connects over HTTPS, and it adds
+`https://` if you leave it out.
+
+After the first login, the app reads the data sources of Grafana. It chooses the
+default Prometheus data source and the default Alertmanager data source, or the
+first one if none is the default. To use another one, open the profile and select
+it. The list only contains data sources that your Grafana account can read. The
+Alertmanager data source can also be _None_.
+
+If you change the Grafana URL later, the app chooses the data sources again after
+the next login, because another server has other data sources.
+
+## Login methods
+
+It is recommended to use an OIDC provider, because the app then never sees your
+password.
+
+### OIDC provider
+
+The login is in the browser, at the provider. The app stores the access token
+and the refresh token encrypted on the phone. The refresh token is the only one
+of them that is valid for a long time.
+
+This method needs the most configuration on the server. The login follows the
+OpenID Connect standard, so it works with a provider that supports the following:
+
+- A public client, which has no client secret, with PKCE and the method `S256`.
+- The redirect URI `org.dr460nf1r3.dragoneye:/oauth2redirect`. It has only one
+  slash.
+- Refresh tokens. Without them, you must sign in again each time the access token
+  expires.
+
+The app is tested with Authelia only.
+
+Grafana must accept the token of the provider as a JWT. Enable `[auth.jwt]` in the
+configuration of Grafana, set `header_name` to `Authorization`, and use
+`expect_claims` to only accept tokens that are meant for Grafana. See the
+[Grafana documentation](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/jwt/)
+for the other options.
+
+In the profile, set the issuer URL to the address that the provider has in the
+`issuer` field of its `/.well-known/openid-configuration`, and set the client ID.
+Tap _Advanced_ if the provider needs one of these settings:
+
+- _Scopes_ are what the app asks for. The default is
+  `openid profile email groups offline_access`. The `openid` scope is required. A
+  provider that does not know one of the others may refuse the login, so remove
+  that scope in this case.
+- _Token for Grafana_ is the access token by default. Some providers give an
+  access token that is not a JWT, and Grafana refuses it. Use the ID token for
+  them.
+- _More parameters of the login_ are added to the address of the login page. For
+  example, some providers need `audience` to give an access token for Grafana.
+  Parameters that the app sets itself, such as `state` or `redirect_uri`, are
+  refused.
+
+### User and password
+
+The app sends the user name and the password of a Grafana user with each request.
+Grafana does not need any other configuration, unless basic authentication is
+disabled in `[auth.basic]`.
+
+The password is stored encrypted on the phone, because Grafana needs it with each
+request. The app can do everything that the role of this user permits. If you
+change the password in Grafana, the session ends and you must sign in again.
+
+### Token of a service account
+
+Create a service account in Grafana, add a token and paste it into the app. The
+app stores the token encrypted on the phone and has the role of the service
+account, which is the same for everyone who uses the token.
+
+Changes that are made with the token have the name of the service account in
+Grafana, not the name of a person. If you lose the phone, revoke the token in
+Grafana. A token with an expiration date must be replaced when it expires.
+
+## Sign out
+
+_Sign out_ in the profile deletes the stored tokens or the password from the
+phone. With OIDC, the app also asks the provider to revoke the refresh token, if
+the provider supports this. Sign-out does not change the password and does not
+revoke the token of a service account in Grafana.
+
+You are also signed out if you change the login method or one of its settings in
+the profile. With a password or a token this also happens when you change the
+Grafana URL, so that they are never sent to another server.
+
+## If the login fails
+
+- _Login refused_ shows the error code of the OIDC provider. `access_denied`
+  usually means that the provider does not permit your account to use the client.
+  `invalid_scope` means that it does not know one of the scopes.
+- _Login not accepted_ means that the answer in the browser belongs to an older
+  login. Start the login again.
+- _Wrong user name or password_ and _Token not accepted_ come from Grafana. The
+  text fields are empty afterwards, because the app does not keep a password that
+  it cannot use.
+- After 5 wrong passwords, Grafana blocks the user for a time and also refuses the
+  correct password. The app cannot see the difference, so it shows _Wrong user
+  name or password_ in this case as well. If you are already signed in, the
+  session ends. Wait some minutes before you sign in again.
+- _Login page instead of data_ means that the reverse proxy sends the app to its
+  own login page. Exclude Grafana from the forward authentication of the reverse
+  proxy.
+- With Authelia, the app can show _Server error_ with the status 500 instead of
+  _Sign in_ after the session was ended on the server, because Authelia 4.39
+  answers the old refresh token in this way. Sign out in the profile and sign in
+  again.
+- _No browser_ appears if no browser is installed or enabled.
+
+## Your own certificate authority
+
+By default the app only trusts the certificate authorities that are part of
+Android. If your servers have certificates from your own certificate authority:
+
+1. Install the certificate of the authority in the security settings of Android.
+2. Enable _Trust user certificates_ in the profile.
+
+The app then trusts every certificate authority that is installed on the phone,
+not only yours. Each of them can read the connections of this profile, including
+the password or the tokens. Android also does not check these connections for
+certificate transparency. The switch only affects its own profile, and it does
+not affect the browser.
+
+## Server in the local network
+
+Android 17 asks for a permission before an app can connect to an address in the
+local network. If a server has such an address, the app shows _Local network
+blocked_. Tap _Allow access_ and confirm the dialog of Android.
+
+Android does not show the dialog again after you refused it two times. In this
+case, tap _Open app settings_ and allow the local network there.
+
+## App lock
+
+Enable _App lock_ in the settings to protect the app with your fingerprint, your
+face or the screen lock of the phone. The switch is only available if the phone
+has a screen lock.
+
+The app locks each time you leave it, also when you open a password manager or
+the browser for a login. There is no grace period. While the app is locked, its
+content is not shown in the recent apps. A text that you typed is kept, but a
+password or a token is not.
+
+If you remove the screen lock of the phone, the app cannot be unlocked until you
+set up a new one.

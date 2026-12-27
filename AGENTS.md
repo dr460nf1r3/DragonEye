@@ -1,26 +1,27 @@
 # DragonEye: notes for agents
 
-DragonEye will be an Android app (Kotlin, Jetpack Compose) that shows and
-operates a self-hosted Prometheus, Grafana and Alertmanager stack.
+DragonEye is an Android app (Kotlin, Jetpack Compose) that shows and operates a
+self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 the app is empty: one activity that shows the name of the
-app. The repository also contains the contracts of milestone 1, the specification,
-the development environment and the test stack.
+As of December 2026 milestone 1 exists: profiles, three login methods, app lock and
+dashboards with native panels. Milestones 2 to 5 do not exist yet.
 
 ## Layout
 
-- `app/`: the Android app with the flavors `full` and `foss`.
-- `core/`, `data/`, `feature/`: the modules of milestone 1. As of December 2026 most
-  only have contracts: interfaces and data types without an implementation. Section
-  4.3 of the specification has the module graph and says what is in which module.
+- `app/`: navigation, Hilt wiring, app lock, the flavors `full` and `foss`.
+- `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its
+  implementation can be in another one. Section 4.3 of the specification has the
+  module graph and says what is in which module.
 - `testing/fakes/`: a fake for each contract of a JVM module. `testing/stack/`:
   the login and the HTTP client for the `stackTest` suites. Only tests use these
   two modules.
 - `lint-rules/`: the custom detekt rules of section 8.3 of the specification.
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source
-  of all modules.
+  of all modules and `NOTICE.md`.
+- `NOTICE.md`: the files that are ported from Grafana and uPlot. Section 9.5 of the
+  specification has the rules. A ported declaration needs an origin line in its KDoc.
 - `build-logic/`: the convention plugins `dragoneye.*`. All shared build
   configuration is here, and a module only has its dependencies and namespace.
   `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the
@@ -46,7 +47,7 @@ the development environment and the test stack.
   not plain YAML.
 - `scripts/`: `check-file-size.sh`, `release.sh` and the scripts that
   `nix/stack.nix` reads.
-- `.jscpd.json`: the limits and excludes of the duplication scan.
+- `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
 - `docs/`: `spec.md` and an mdBook project with the user documentation in
   `docs/src/`. The specification is not part of the book.
 - `.github/workflows/`: `ci.yml` runs the flake checks, the smoke test of the
@@ -73,7 +74,7 @@ nix fmt                 # treefmt: nix, kotlin, shell, actions, prettier
 nix flake check         # formatting, file sizes, duplicated code, secrets, Renovate, book
 gradle check            # compiler, detekt, ktlint, Android Lint, tests, coverage, dependencies
 gradle :app:assembleFullDebug :app:assembleFossDebug
-gradle recordRoborazziFullDebug     # accept changed screenshots
+gradle recordRoborazziFullDebug     # accept screenshots of app, recordRoborazziDebug for a library
 nix run .#stack         # start the test stack
 nix run .#stack-test    # start the test stack, run the smoke test, stop it
 with-stack gradle stackTest         # the same for the integration tests, in the shell

@@ -55,12 +55,19 @@ class SnapshotFormatTest {
                 variables = EACH_VARIABLE,
                 rows = listOf(Row(title = null, isCollapsed = false, repeat = "job", panels = EACH_PANEL)),
                 isStarred = true,
+                links = LINKS,
             )
         val options = listOf(VariableOption(text = "node", value = "node"))
         val variables = listOf(ResolvedVariable(EACH_VARIABLE.first(), options, VariableValue.Chosen(options)))
         return DashboardSnapshot(
             takenAt = takenAt,
-            resolved = ResolvedDashboard(dashboard, variables, dashboard.rows),
+            resolved =
+                ResolvedDashboard(
+                    dashboard = dashboard,
+                    variables = variables,
+                    rows = dashboard.rows,
+                    links = RESOLVED_LINKS,
+                ),
             range = TimeRange(start = takenAt.minusSeconds(900), end = takenAt),
             panels = mapOf(PanelKey("1") to result),
         )

@@ -1,0 +1,62 @@
+package org.dr460nf1r3.dragoneye.core.dashboard
+
+import org.dr460nf1r3.dragoneye.core.auth.Authentication
+import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.grafana.ParserThreads
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
+import org.dr460nf1r3.dragoneye.testing.stack.TestStack
+import java.time.Clock
+
+/**
+ * The real login, data sources and dashboard engine, wired like Hilt does it in the app. Only what needs Android is a
+ * fake: the encrypted files, the certificate store, the permission for the local network and the log.
+ */
+internal class WiredApp private constructor(
+    private val storage: FakeSealedStorage,
+    val snapshots: FakeSnapshotStore,
+    isConnected: Boolean,
+) {
+    private val clock = Clock.systemDefaultZone()
+    private val logger = FakeLogger()
+    private val transport =
+        Transport(
+            if (isConnected) TestStack.client() else TestStack.disconnectedClient(),
+            FakeTransportTrust(TestStack.trustManager),
+            FakeLocalNetworkAccess(),
+        )
+    private val authentication =
+        Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
+    private val threads = ParserThreads()
+    val sessions = authentication.sessions
+    val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
+    val viewer: DashboardViewer =
+        LiveDashboardViewer(
+            catalog = catalog,
+            snapshots = snapshots,
+            variables = VariableResolution(ProxyLabelQueries(authentication.http), catalog, logger),
+            execution =
+                PanelExecution(
+                    queries = GrafanaPanelQueries(authentication.http, threads),
+                    snapshots = snapshots,
+                    results = PanelResults(),
+                    clock = clock,
+                ),
+            clock = clock,
+            threads = CalculationThreads(),
+        )
+
+    constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
+
+    /** The next start of the app, on the same phone but without a connection. */
+    fun restartedWithoutConnection(): WiredApp = WiredApp(storage, snapshots, isConnected = false)
+}

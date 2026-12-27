@@ -1,0 +1,162 @@
+package org.dr460nf1r3.dragoneye.data.grafana
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GrafanaDashboardCatalogTest {
+    private val answers =
+        mutableMapOf<String, Outcome<ApiResponse>>(
+            "/api/search" to answer(recorded("search")),
+            "/api/datasources" to answer(recorded("data-sources")),
+            "/api/user/stars" to answer("""["dragoneye-node"]"""),
+            "/api/dashboards/uid/dragoneye-node" to answer(recorded("dashboard-node")),
+            "/api/dashboards/uid/dragoneye-panels" to answer(recorded("dashboard-panels")),
+            "/api/dashboards/uid/legacy" to answer(recorded("dashboard-legacy")),
+            "/api/frontend/settings" to answer("""{"namespace": "org-2", "appUrl": "https://grafana.example.org"}"""),
+            CONVERTED to answer(recorded("dashboard-legacy-converted")),
+        )
+    private val http = FakeAuthenticatedHttp { answers[it.path] ?: Outcome.Failure(StackError.NotFound) }
+    private val catalog = GrafanaDashboardCatalog(http, ParserThreads())
+
+    @Test
+    fun `lets Grafana convert an old dashboard`() =
+        runTest {
+            answers["/api/datasources"] = answer("[]")
+
+            val dashboard = catalog.load(SAMPLE_PROFILE, "legacy").value()
+
+            val targets = dashboard.rows.flatMap { row -> row.panels.flatMap { it.targets } }
+            assertEquals(
+                "legacy" to setOf("prometheus", "__expr__"),
+                dashboard.uid to targets.map { it.sourceUid }.toSet(),
+            )
+            http.requests.clear()
+            catalog.load(SAMPLE_PROFILE, "dragoneye-node").value()
+            assertFalse("A new dashboard needs no conversion", http.requests.any { "/apis/" in it.path })
+        }
+
+    @Test
+    fun `reads an old dashboard as it is when Grafana has no conversion`() =
+        runTest {
+            answers["/api/frontend/settings"] = answer("{}")
+            assertEquals("Legacy references", catalog.load(SAMPLE_PROFILE, "legacy").value().title)
+
+            answers["/api/frontend/settings"] = Outcome.Failure(StackError.Unreachable)
+            assertEquals(StackError.Unreachable, loadError("legacy"))
+        }
+
+    @Test
+    fun `searches the dashboards by their title`() =
+        runTest {
+            val found = catalog.search(SAMPLE_PROFILE, "node & co").value()
+
+            val expected =
+                DashboardSummary(
+                    uid = "dragoneye-node",
+                    title = "Node overview",
+                    folder = "DragonEye",
+                    tags = listOf("dragoneye", "test"),
+                    isStarred = false,
+                )
+            assertEquals(expected, found.first())
+            assertTrue("query" to "node & co" in http.requests.single().query)
+        }
+
+    @Test
+    fun `asks for all dashboards without a text`() =
+        runTest {
+            assertEquals(3, catalog.search(SAMPLE_PROFILE, " ").value().size)
+
+            val names = http.requests.single().query
+            assertFalse(names.any { (name, _) -> name == "query" })
+            assertTrue("Grafana gives only 1000 dashboards without a limit", "limit" to "5000" in names)
+        }
+
+    /** The answer for one dashboard does not say it, unlike the answer of the search. */
+    @Test
+    fun `a loaded dashboard knows if the user starred it`() =
+        runTest {
+            assertTrue(catalog.load(SAMPLE_PROFILE, "dragoneye-node").value().isStarred)
+            assertFalse(catalog.load(SAMPLE_PROFILE, "dragoneye-panels").value().isStarred)
+        }
+
+    @Test
+    fun `loads a dashboard when the user cannot read the data sources`() =
+        runTest {
+            answers["/api/datasources"] = Outcome.Failure(StackError.Forbidden("datasources:read"))
+            answers -= CONVERTED
+
+            val dashboard = catalog.load(SAMPLE_PROFILE, "legacy").value()
+
+            val targets =
+                dashboard.rows
+                    .single()
+                    .panels
+                    .flatMap { it.targets }
+            assertEquals(setOf("", "Prometheus", "__expr__"), targets.map { it.sourceUid }.toSet())
+        }
+
+    @Test
+    fun `gives the error of each call that a dashboard needs`() =
+        runTest {
+            assertEquals(StackError.NotFound, loadError("unknown"))
+            answers["/api/datasources"] = Outcome.Failure(StackError.Unreachable)
+            assertEquals(StackError.Unreachable, loadError("dragoneye-node"))
+            answers["/api/user/stars"] = Outcome.Failure(StackError.SignedOut)
+            assertEquals(StackError.SignedOut, loadError("dragoneye-node"))
+        }
+
+    @Test
+    fun `sets and removes a star`() =
+        runTest {
+            answers["/api/user/stars/dashboard/uid/a%2Fb%20c"] = answer("""{"message": "Dashboard starred!"}""")
+
+            catalog.setStarred(SAMPLE_PROFILE, "a/b c", isStarred = true).value()
+            catalog.setStarred(SAMPLE_PROFILE, "a/b c", isStarred = false).value()
+
+            val path = "/api/user/stars/dashboard/uid/a%2Fb%20c"
+            assertEquals(listOf(ApiRequest(Method.POST, path), ApiRequest(Method.DELETE, path)), http.requests)
+        }
+
+    @Test
+    fun `lists the data sources`() =
+        runTest {
+            val expected =
+                listOf(
+                    source(uid = "alertmanager", name = "Alertmanager", type = "alertmanager"),
+                    source(uid = "prometheus", name = "Prometheus", type = "prometheus", isDefault = true),
+                )
+
+            assertEquals(expected, catalog.dataSources(SAMPLE_PROFILE).value())
+        }
+
+    @Test
+    fun `an answer that is not a result is an error`() =
+        runTest {
+            answers["/api/datasources"] = answer("""{"message": "Bad request"}""", status = 400)
+            answers["/api/search"] = answer("<html>")
+
+            val refused = catalog.dataSources(SAMPLE_PROFILE) as Outcome.Failure
+            val page = catalog.search(SAMPLE_PROFILE, "") as Outcome.Failure
+
+            assertEquals(StackError.Server(400, "Bad request"), refused.error)
+            assertTrue("/api/search" in (page.error as StackError.Malformed).detail)
+        }
+
+    private suspend fun loadError(uid: String) = (catalog.load(SAMPLE_PROFILE, uid) as Outcome.Failure).error
+
+    private companion object {
+        const val CONVERTED = "/apis/dashboard.grafana.app/v1/namespaces/org-2/dashboards/legacy"
+    }
+}

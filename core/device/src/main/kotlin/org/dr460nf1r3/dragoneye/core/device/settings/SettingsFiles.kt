@@ -1,0 +1,52 @@
+package org.dr460nf1r3.dragoneye.core.device.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.serializer
+import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.model.Logger
+import java.io.File
+
+/** The settings that are not secret. */
+internal class SettingsFiles(
+    private val directory: File,
+    private val scope: CoroutineScope,
+    private val logger: Logger,
+) {
+    fun profiles(): DataStore<StoredProfiles> =
+        open(
+            name = "profiles.json",
+            format = serializer<StoredProfiles>(),
+            initial = StoredProfiles(),
+            unreadable = StoredProfiles(),
+        )
+
+    /** Only a user who used the setting has the file. If it is damaged, the app must not open without a question. */
+    fun appLock(): DataStore<StoredAppLock> =
+        open(
+            name = "app-lock.json",
+            format = serializer<StoredAppLock>(),
+            initial = StoredAppLock(isEnabled = false),
+            unreadable = StoredAppLock(isEnabled = true),
+        )
+
+    private fun <T> open(
+        name: String,
+        format: KSerializer<T>,
+        initial: T,
+        unreadable: T,
+    ): DataStore<T> =
+        DataStoreFactory.create(
+            serializer = JsonDataSerializer(format, initial),
+            corruptionHandler =
+                ReplaceFileCorruptionHandler { exception ->
+                    logger.warn("The settings file $name cannot be read", exception)
+                    unreadable
+                },
+            scope = scope,
+            produceFile = { File(directory, name) },
+        )
+}

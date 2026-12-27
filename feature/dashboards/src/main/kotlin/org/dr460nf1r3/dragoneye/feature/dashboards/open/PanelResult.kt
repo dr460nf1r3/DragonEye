@@ -1,0 +1,24 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.open
+
+import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+
+/**
+ * What a panel shows. An [answer] together with an [error] is stale: the last refresh failed, and the answer is the one
+ * before it.
+ */
+@Immutable
+internal data class PanelResult(
+    val answer: PanelState.Ready? = null,
+    val error: StackError? = null,
+    val isLoading: Boolean = false,
+)
+
+/** The viewer can repeat the answer before a failed refresh, which does not make it a new one. */
+internal fun PanelResult.after(state: PanelState): PanelResult =
+    when (state) {
+        PanelState.Loading -> copy(isLoading = true)
+        is PanelState.Ready -> if (state === answer) copy(isLoading = false) else PanelResult(answer = state)
+        is PanelState.Failed -> PanelResult(answer = answer, error = state.error)
+    }

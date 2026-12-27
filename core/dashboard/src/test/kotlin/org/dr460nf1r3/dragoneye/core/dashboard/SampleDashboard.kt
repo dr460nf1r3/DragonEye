@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
@@ -166,3 +169,21 @@ private fun sampleTarget() =
         minStep = null,
         model = buildJsonObject { put("expr", JsonPrimitive("up")) },
     )
+
+internal val LINKS: List<DashboardLink> =
+    listOf(DashboardLink.Target.Address("/d/disk"), DashboardLink.Target.Tagged(listOf("os"))).map { target ->
+        DashboardLink(title = "Disk", target = target, hasTime = true, hasVariables = false)
+    }
+
+private val LINK_START =
+    DashboardStart(
+        LAST_HOUR,
+        VariableSelection(mapOf("job" to VariableValue.All, "top" to VariableValue.Chosen(OPTIONS))),
+    )
+
+internal val RESOLVED_LINKS: List<ResolvedLink> =
+    listOf(
+        ResolvedLink.Target.Browser("https://docs.example/"),
+        ResolvedLink.Target.OneDashboard("disk", LINK_START),
+        ResolvedLink.Target.Dashboards(listOf("os"), LINK_START),
+    ).map { ResolvedLink(title = "Disk", target = it) }

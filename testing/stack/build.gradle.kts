@@ -11,6 +11,5 @@ dependencies {
     implementation(libs.okhttp.coroutines)
     implementation(libs.okhttp.tls)
 
-    "stackTestImplementation"(libs.kotlinx.coroutines.test)
     "stackTestImplementation"(libs.kotlinx.serialization.json)
 }

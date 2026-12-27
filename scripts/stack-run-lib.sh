@@ -16,6 +16,7 @@ trap 'exit 130' INT TERM
 
 redact() {
 	sed -E -e 's/authelia_(at|rt|ac)_[A-Za-z0-9_.~-]+/<redacted>/g' -e 's/eyJ[A-Za-z0-9_.-]+/<redacted>/g' \
+		-e 's/glsa_[A-Za-z0-9_]+/<redacted>/g' \
 		-e 's/((request_uri|consent_id|flow_id|state|nonce|code_challenge)(=|%3D))[^&" ]+/\1<redacted>/g'
 }
 
@@ -44,9 +45,21 @@ print_evidence() {
 	tail --lines=4 "$work/evidence" | sed 's/^/      /'
 }
 
+# Prometheus answers before its first scrape. A rate needs two samples, and the last point of a chart is up to one step of
+# 15 seconds old, because Prometheus and Grafana align the points to the step.
+has_metrics() {
+	curl --silent --fail --noproxy '*' --get http://127.0.0.1:9090/api/v1/query \
+		--data-urlencode 'query=count_over_time(node_uname_info[15s] offset 15s) >= 2' |
+		jq --exit-status '.data.result | length > 0' >/dev/null
+}
+
 stack_ready() {
 	# process-compose writes debug lines to stderr, which would hide the evidence.
-	retry process-compose --use-uds project is-ready 2>/dev/null && return
+	if retry process-compose --use-uds project is-ready 2>/dev/null; then
+		retry has_metrics && return
+		note "Prometheus has no metrics of node_exporter"
+		return 1
+	fi
 	note "$(process-compose --use-uds list --output json 2>/dev/null |
 		jq --raw-output '.[] | select(.is_ready != "Ready") | "\(.name): \(.status), exit code \(.exit_code)"')"
 	return 1

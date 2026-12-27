@@ -74,6 +74,16 @@ api() {
 	http --header "Authorization: Bearer $token" "$@"
 }
 
+# as_local <password> <curl arguments...> calls Grafana as the local user of scripts/stack-accounts.sh.
+as_local() { http --user "local:$1" "${@:2}"; }
+
+# local_answers <status> <jq filter> <password> <curl arguments...>
+local_answers() {
+	local expected=$1 filter=$2
+	shift 2
+	json "$filter" as_local "$@" && expect_status "$expected"
+}
+
 # json <jq filter> <command...> is true if the output of the command matches the filter.
 json() {
 	local filter=$1 output

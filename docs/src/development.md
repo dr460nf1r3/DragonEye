@@ -70,16 +70,16 @@ To run the tests and all checks of the Kotlin code, run:
 gradle check
 ```
 
-| Check               | Fails if                                                                      |
-| ------------------- | ----------------------------------------------------------------------------- |
-| Kotlin compiler     | There is a warning.                                                           |
-| detekt              | detekt, compose-rules or a rule of the `lint-rules` module has a finding.     |
-| ktlint              | A file is not formatted. `nix fmt` formats it.                                |
-| Android Lint        | There is a warning.                                                           |
-| Unit tests          | A test fails, or a screen looks different from its reference image.           |
-| Architecture tests  | A module uses a module or library that it must not use, or a test is missing. |
-| Kover               | The tests of a module cover less than 70 % of its lines.                      |
-| Dependency analysis | A dependency is unused, or it is used but not declared.                       |
+| Check               | Fails if                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kotlin compiler     | There is a warning.                                                                                                                              |
+| detekt              | detekt, compose-rules or a rule of the `lint-rules` module has a finding.                                                                        |
+| ktlint              | A file is not formatted. `nix fmt` formats it.                                                                                                   |
+| Android Lint        | There is a warning.                                                                                                                              |
+| Unit tests          | A test fails, or a screen looks different from its reference image.                                                                              |
+| Architecture tests  | A module uses a module or library that it must not use, a test is missing, or a file that is ported from Grafana or uPlot is not in `NOTICE.md`. |
+| Kover               | The tests of a module cover less than 70 % of its lines.                                                                                         |
+| Dependency analysis | A dependency is unused, or it is used but not declared.                                                                                          |
 
 The first run downloads the dependencies from Google and Maven Central. Maven
 Central limits the downloads from one address and then answers as if the file did
@@ -100,14 +100,19 @@ is not in `nix/android-sdk.nix`, it fails.
 
 ### Screenshots
 
-The reference images are in `app/src/test/screenshots/`. If a screen looks
-different from its image, the test fails and writes a comparison image to
-`app/build/outputs/roborazzi/`. If the change is correct, record the images again
-and commit them:
+The reference images are in `src/test/screenshots/` of each module with a user
+interface. If a screen looks different from its image, the test fails and writes a
+comparison image to `build/outputs/roborazzi/` of the module. If the change is
+correct, record the images again and commit them. The libraries have no flavors, so
+the task has another name there:
 
 ```sh
-gradle recordRoborazziFullDebug
+gradle :feature:dashboards:recordRoborazziDebug
+gradle :app:recordRoborazziFullDebug
 ```
+
+Look at each changed image before you commit it, because the command also records
+a defect.
 
 ### Dependency updates
 
@@ -146,7 +151,9 @@ node_exporter. In the development shell, the same command is available as
 ### Integration tests
 
 The tests in `src/stackTest/` of a module run against the test stack, with real
-logins through Authelia. `gradle check` compiles them and runs detekt on them, but
+logins. The suite of `core:dashboard` wires the real login, data sources and
+dashboard engine, and goes the way of a user from each login method to the saved
+data without a connection. `gradle check` compiles them and runs detekt on them, but
 does not run them. To start the stack, run all of these tests and stop the stack,
 run the following command in the development shell:
 
@@ -164,13 +171,17 @@ They are never skipped. The host names need no DNS, because the tests connect ea
 host to `127.0.0.1`. The tests only trust the CA of the stack.
 
 To add the suite to a JVM module, apply the plugin `dragoneye.stack.test` in its
-`build.gradle.kts`. The module `testing:stack` has the parts that these tests need:
+`build.gradle.kts`. The suite can use the `internal` declarations of its module.
 
-| Class             | Purpose                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| `TestStack`       | The URLs, the profile, the CA and an HTTP client for the stack.                    |
-| `StackHttp`       | Calls Grafana with the token of a test user.                                       |
-| `ScriptedBrowser` | Does the browser part of a login and gives the redirect URI that the app receives. |
+If the stack is not running, `with-stack` starts it and waits until Prometheus has
+enough metrics for a chart. With an empty state directory this takes about 30
+seconds. The module `testing:stack` has the parts that these tests need:
+
+| Class             | Purpose                                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TestStack`       | The URLs, the profile, the CA and an HTTP client for the stack. `TestStack.LOCAL_USER`, `TestStack.LOCAL_PASSWORD` and `TestStack.serviceToken` are the login data without OIDC. |
+| `StackHttp`       | Calls Grafana with the token of a test user.                                                                                                                                     |
+| `ScriptedBrowser` | Does the browser part of a login and gives the redirect URI that the app receives.                                                                                               |
 
 ### Service URLs
 
@@ -203,6 +214,16 @@ ports, the stack does not start completely:
 | `dragon` | `admins`  | `dragoneye` |
 | `editor` | `editors` | `dragoneye` |
 | `viewer` | `viewers` | `dragoneye` |
+
+These users belong to Authelia. When the stack starts, it also creates two accounts
+in Grafana, for the login methods without OIDC:
+
+- The user `local` with the password `dragon:eye` and the role Editor. Authelia
+  does not know this user. The colon in the password is there on purpose, because
+  the basic login separates the user and the password with a colon.
+- The service account `dragoneye-viewer` with the role Viewer. Its token is in the
+  file `.dev/stack/grafana-viewer-token`, and `TestStack.serviceToken` reads it from
+  there. If the file is missing, start the stack once.
 
 ### Certificate
 

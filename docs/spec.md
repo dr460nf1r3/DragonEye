@@ -13,7 +13,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana OSS dashboards, read-only, drawn with native panels.
 - Alertmanager alerts and silences, read and write.
 - Prometheus query console, targets and rules.
-- Login through Authelia with OpenID Connect.
+- Login through an OpenID Connect provider, or with a Grafana user or a service account token (section 4.1).
 - Push notifications through Firebase Cloud Messaging (FCM) or UnifiedPush.
 - A relay service that connects Alertmanager to the push services.
 - A Nix development shell and a local test stack.
@@ -28,23 +28,23 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 
 ## 3. Decisions
 
-| Topic               | Decision                                                                   |
-| ------------------- | -------------------------------------------------------------------------- |
-| Target              | Self-hosted Grafana OSS                                                    |
-| Dashboard rendering | Native Compose panels. No WebView.                                         |
-| Login               | Authelia OIDC, authorization code flow with PKCE, public client            |
-| Grafana API access  | JWT bearer token, accepted by Grafana `[auth.jwt]`                         |
-| Prometheus access   | Through the Grafana data source proxy. Direct access is a later option.    |
-| Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.    |
-| Push                | Relay service in this repository. FCM and UnifiedPush.                     |
-| Distribution        | APK files on GitHub releases                                               |
-| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code) |
-| Order of work       | Development shell, dashboards, alerts, query console, push                 |
+| Topic               | Decision                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Target              | Self-hosted Grafana OSS                                                                                                         |
+| Dashboard rendering | Native Compose panels. No WebView.                                                                                              |
+| Login               | Any OIDC provider, authorization code flow with PKCE, public client. A Grafana user or a service account token as alternatives. |
+| Grafana API access  | JWT bearer token, accepted by Grafana `[auth.jwt]`, or the secret of the other login methods                                    |
+| Prometheus access   | Through the Grafana data source proxy. Direct access is a later option.                                                         |
+| Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.                                                         |
+| Push                | Relay service in this repository. FCM and UnifiedPush.                                                                          |
+| Distribution        | APK files on GitHub releases                                                                                                    |
+| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code)                                                      |
+| Order of work       | Development shell, dashboards, alerts, query console, push                                                                      |
 
 ## 4. Architecture
 
 ```
-Android app ──OIDC──▶ Authelia
+Android app ──OIDC──▶ OIDC provider (Authelia in the test stack)
      │
      ├──Bearer JWT──▶ Grafana ──▶ dashboards, queries      (/api)
      │                   ├─────▶ Prometheus    (/api/datasources/proxy/uid/<uid>/api/v1)
@@ -59,13 +59,15 @@ The app talks to Grafana and to the relay only. Grafana forwards the Prometheus 
 
 ### 4.1 Authentication
 
-1. The user enters the Authelia issuer URL. The app reads `/.well-known/openid-configuration`.
+These steps are the login with OIDC. The other login methods are at the end of this section.
+
+1. The user enters the issuer URL of the OIDC provider. The app reads `/.well-known/openid-configuration`.
 2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is the custom scheme `org.dr460nf1r3.dragoneye:/oauth2redirect`.
-3. Authelia shows its consent page at each new login. A token refresh needs no consent.
-4. The app stores the refresh token encrypted with a key from the Android Keystore. Authelia rotates the refresh token at each use, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
+3. The provider can show a consent page. Authelia shows it at each new login. A token refresh needs no consent.
+4. The app stores the refresh token encrypted with a key from the Android Keystore. A provider can rotate the refresh token at each use, as Authelia does, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
 5. The app sends the access token as `Authorization: Bearer` to Grafana and to the relay.
 6. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
-7. The relay validates the same token against the Authelia JWKS. It does not use forward-auth.
+7. The relay validates the same token against the key set (JWKS) of the provider. It does not use forward-auth.
 
 The app does not follow redirects on API calls. A reverse proxy with forward-auth answers a request that it does not accept with a redirect to the login page, and the app must read this as "not authenticated".
 
@@ -73,8 +75,8 @@ The app does not follow redirects on API calls. A reverse proxy with forward-aut
 
 The test stack in `dev/stack/` is the reference configuration. `nix run .#stack-test` proves each point below.
 
-- Authelia: a public client with PKCE, the scopes `openid offline_access profile email groups`, and `access_token_signed_response_alg: RS256`. A claims policy puts `preferred_username`, `email`, `name` and `groups` into the access token. The Grafana URL is in `audience`.
-- Grafana: `[auth.jwt]` enabled, with the Authelia key set, `username_claim = preferred_username`, a `role_attribute_path` over `groups`, and `expect_claims` for `iss` and `aud`. Without the `aud` check, Grafana also accepts tokens that Authelia issued for other clients.
+- OIDC provider: a public client with PKCE and an access token that is a signed JWT with the audience that Grafana expects. For Authelia this means the scopes `openid offline_access profile email groups`, and `access_token_signed_response_alg: RS256`. A claims policy puts `preferred_username`, `email`, `name` and `groups` into the access token. The Grafana URL is in `audience`.
+- Grafana: `[auth.jwt]` enabled, with the key set of the provider, `username_claim = preferred_username`, a `role_attribute_path` over `groups`, and `expect_claims` for `iss` and `aud`. Without the `aud` check, Grafana also accepts tokens that the provider issued for other clients.
 - Grafana: a Prometheus data source and an Alertmanager data source. The profile holds their UIDs.
 - The Grafana host must not be behind forward-auth, or the bearer token never reaches Grafana.
 
@@ -104,12 +106,29 @@ The test stack keeps this client (`dragoneye-api`) and its checks, so the option
 
 **Verify**: the Custom Tab flow with the custom scheme on a real device or emulator. The test stack proves the flow with curl only.
 
+#### Login methods
+
+A profile has one of three login methods. OIDC is the recommended one.
+
+The OIDC login follows the standards (OIDC Core, PKCE, RFC 8414 discovery) and is not tied to one provider. Authelia is the reference implementation: it is the only provider in the test stack, and unit tests cover the variations that Authelia does not show. A profile can set the scopes, more parameters of the authorization request, and whether Grafana gets the access token or the ID token.
+
+| Method                | The app stores                 | Request to Grafana              | A later 401                     |
+| --------------------- | ------------------------------ | ------------------------------- | ------------------------------- |
+| OIDC                  | Access token and refresh token | `Authorization: Bearer` (JWT)   | One refresh, then a new request |
+| User and password     | User name and password         | `Authorization: Basic`          | The session ends                |
+| Service account token | The token                      | `Authorization: Bearer` (token) | The session ends                |
+
+- The app verifies a password or a token with a call to Grafana before it stores it.
+- All three are stored only in the encrypted file of `core:auth`. A password or token is never part of the profile, a log or an error message.
+- A password acts with the role of its user. A service account token has a fixed role, and an action such as a silence has the name of the service account, not of a person.
+- Sign-out deletes the stored secret. The app cannot revoke a password or a service account token on the server.
+
 ### 4.2 Instance profiles
 
 A profile holds one stack:
 
 - name
-- OIDC issuer URL and client ID
+- login method. For OIDC it has the issuer URL, the client ID, the scopes, more parameters of the authorization request and the token that Grafana gets.
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
@@ -122,10 +141,10 @@ The app supports more than one profile. A feature is hidden when its data source
 | Module               | Type    | Content                                                                                                  |
 | -------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
 | `app`                | Android | Navigation, theme, dependency wiring, flavors                                                            |
-| `core:model`         | JVM     | Profile, time range, errors, alert model, the ports for settings and the log                             |
-| `core:auth`          | JVM     | OIDC flow, tokens, authenticated HTTP client, the ports that `core:device` implements                    |
+| `core:model`         | JVM     | Profile, time range, errors, the ports for settings and the log. The alert model follows in milestone 2. |
+| `core:auth`          | JVM     | The three login methods, tokens, authenticated HTTP client, the ports that `core:device` implements      |
 | `core:device`        | Android | Keystore, encrypted files, profiles, snapshots, certificate trust, local network permission, Android log |
-| `core:dashboard`     | JVM     | Dashboard model, template variables, execution of the panel queries                                      |
+| `core:dashboard`     | JVM     | Dashboard model, template variables, links, execution of the panel queries                               |
 | `core:chart`         | Android | Scales, axes, gestures and the drawing of all panels                                                     |
 | `core:ui`            | Android | Theme, common components, navigation interface                                                           |
 | `data:grafana`       | JVM     | Grafana API client, dashboard JSON model                                                                 |
@@ -148,10 +167,10 @@ The modules of milestone 1 may only have these dependencies on each other:
 
 ```
 app                ──▶ feature:dashboards, feature:settings, data:grafana, data:prometheus,
-                       core:auth, core:device, core:ui, core:model
+                       core:auth, core:dashboard, core:device, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:dashboard, core:auth, core:ui, core:model
-core:chart         ──▶ core:dashboard, core:ui
+core:chart         ──▶ core:dashboard, core:ui, core:model
 core:device        ──▶ core:auth, core:dashboard, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:model
@@ -162,7 +181,7 @@ core:dashboard     ──▶ core:model
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
 - `core:auth`, `core:dashboard` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
-- `testing:fakes` and `testing:stack` are only permitted in tests.
+- `testing:fakes` and `testing:stack` are only permitted in tests. The suite `stackTest` of `core:dashboard` also uses `core:auth` and the `data` modules, because it wires the real classes of the app.
 
 ### 4.4 Technology
 
@@ -521,18 +540,18 @@ The automerge of Renovate depends on this pipeline. Before the pipeline exists, 
 
 ### 8.2 Tools
 
-| Layer           | Tool                                    | Setting                                                          |
-| --------------- | --------------------------------------- | ---------------------------------------------------------------- |
-| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`. |
-| Format          | ktlint                                  | No disabled rules. The hook formats automatically.               |
-| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                       |
-| Compose         | compose-rules and Slack compose-lints   | All rules on                                                     |
-| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                           |
-| Architecture    | Konsist tests                           | The rules of section 8.4                                         |
-| Duplication     | jscpd                                   | Threshold 0. Each clone fails the hook and the flake check.      |
-| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build         |
-| Coverage        | Kover                                   | Minimum line coverage of 70 %, except in the `testing` modules.  |
-| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                         |
+| Layer           | Tool                                    | Setting                                                                                                   |
+| --------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Compiler        | Kotlin                                  | All warnings are errors. Explicit API mode in `core` and `data`.                                          |
+| Format          | ktlint                                  | No disabled rules. The hook formats automatically.                                                        |
+| Static analysis | detekt 2, pinned version                | All rule sets on. Zero findings permitted.                                                                |
+| Compose         | compose-rules and Slack compose-lints   | All rules on                                                                                              |
+| Android         | Android Lint                            | `warningsAsErrors`, `checkAllWarnings`                                                                    |
+| Architecture    | Konsist tests                           | The rules of section 8.4                                                                                  |
+| Duplication     | jscpd                                   | Threshold 0. Each clone fails the hook and the flake check. Import lines and dependency lines are exempt. |
+| Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build                                                  |
+| Coverage        | Kover                                   | Minimum line coverage of 70 %, except in the `testing` modules.                                           |
+| Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                                                                  |
 
 An exception to a rule is permitted only in the configuration file, with a comment that gives the reason. Known cases are Compose function names and numbers in previews.
 
@@ -586,6 +605,7 @@ Limits:
 - The packages `math` and `format` of `core:chart` use neither Compose nor Android.
 - Each ViewModel and each parser has a test file.
 - Each screen composable has a preview and a screenshot test.
+- `NOTICE.md` lists each ported file under its licence (section 9.5).
 
 ### 8.5 Risks
 
@@ -645,9 +665,20 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 - A subagent does not inherit the skills of the agent that started it. The brief of each subagent names the skills that it must invoke.
 - The report of a subagent names the skills that it invoked. A report without this is not accepted.
 
+### 9.5 Grafana as the reference
+
+The app must behave like Grafana. Chart math, drawing logic, value formats, variables and the supported panel options are thus not designed from scratch. The source of the Grafana version of the test stack and of uPlot is the reference.
+
+- Grafana and uPlot code can be ported to Kotlin. A ported declaration names its origin and the licence of the origin in its KDoc, and `NOTICE.md` lists the ported files. The upstream tests are ported with the code.
+- Grafana has two licences: Apache-2.0 for `packages/grafana-data`, `packages/grafana-ui`, `packages/grafana-runtime` and `kinds`, and AGPL-3.0-only for all other code. uPlot is MIT. A file with code that is ported from an AGPL part stays under AGPL-3.0-only, and such code is kept in files of its own. The app as a whole is thus distributed under the terms of the AGPL-3.0.
+- For each panel type, the user documentation lists the Grafana options that the app supports. An option that changes the meaning of a value is not dropped silently.
+- The look stays Material 3 Expressive. Grafana is the reference for what a value means and where a line goes, not for style.
+
 ## 10. Security
 
-- Tokens are encrypted at rest with an Android Keystore key. They are not written to logs.
+- Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
+- Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
+- The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
 - HTTPS only. Cleartext is permitted only in debug builds for the test stack.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. The app then gets the alerts from Alertmanager with its own token and builds the notification.
@@ -661,7 +692,7 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 | No. | Result                                                                                                            |
 | --- | ----------------------------------------------------------------------------------------------------------------- |
 | 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors  |
-| 1   | Profiles, OIDC login, app lock, dashboards with native panels, full-screen panel, snapshots                       |
+| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                            |
 | 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                   |
 | 3   | Query console, targets, rules, stack health, links between the three services                                     |
 | 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                           |
@@ -676,7 +707,7 @@ The owner was not available for these items, so each has the option with the bet
 3. Relay: Kotlin with Ktor (section 4.4).
 4. Gradle does not run in the Nix sandbox (section 7.5).
 5. Push payload: wake-up only (section 10).
-6. License: GPL-3.0-or-later, the same as the other projects of the owner.
+6. License: GPL-3.0-or-later for the files of the project, the same as the other projects of the owner. The app as a whole is under the AGPL-3.0 (section 9.5).
 7. Minimum line coverage: 70 % (section 8.2).
 8. `versionCode` comes from `versionName` (section 7.6).
 9. Notification actions that write are off on the lock screen by default (section 10).

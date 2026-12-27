@@ -1,0 +1,31 @@
+package org.dr460nf1r3.dragoneye.core.chart.draw
+
+import androidx.compose.ui.geometry.Rect
+import org.dr460nf1r3.dragoneye.core.chart.math.ValueScale
+
+// Points far outside keep the direction of their line, but a coordinate must stay a normal number.
+private val DRAWABLE = -100.0..100.0
+
+/** Gives times and values their place in the [area] on the screen. Time always goes from left to right. */
+internal class PlotFrame(
+    val area: Rect,
+    val window: LongRange,
+) {
+    private val length = (window.last - window.first).coerceAtLeast(1).toDouble()
+
+    fun xOf(time: Long): Float = area.left + ((time - window.first) / length).coerceIn(DRAWABLE).toFloat() * area.width
+
+    fun time(x: Float): Long =
+        window.first + ((x - area.left) / area.width * length).toLong().coerceIn(0L..length.toLong())
+
+    fun yOf(
+        value: Double,
+        scale: ValueScale,
+    ): Float {
+        val fraction = scale.fraction(value)
+        val visible = if (fraction.isNaN()) 0.0 else fraction.coerceIn(DRAWABLE)
+        return area.bottom - visible.toFloat() * area.height
+    }
+
+    fun milliseconds(pixels: Float): Long = (pixels / area.width * length).toLong()
+}

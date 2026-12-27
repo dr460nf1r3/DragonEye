@@ -13,6 +13,9 @@ public sealed interface LoginResult {
         val code: String,
     ) : LoginResult
 
+    /** Grafana refused the password or the token. */
+    public data object WrongCredentials : LoginResult
+
     /** The redirect does not belong to the login that the app started. */
     public data object StateMismatch : LoginResult
 

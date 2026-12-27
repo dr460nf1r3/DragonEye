@@ -1,0 +1,152 @@
+{
+  "results": {
+    "First": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "First",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: up{job=~\"prometheus|node\"}\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "up",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "__name__": "up",
+                  "instance": "127.0.0.1:9090",
+                  "job": "prometheus"
+                },
+                "config": {
+                  "displayNameFromDS": "prometheus"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [1, 1, 1, 1]
+            ]
+          }
+        },
+        {
+          "schema": {
+            "refId": "First",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "resultType": "matrix"
+              }
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "up",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "__name__": "up",
+                  "instance": "127.0.0.1:9100",
+                  "job": "node"
+                },
+                "config": {
+                  "displayNameFromDS": "node"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [1, 1, 1, 1]
+            ]
+          }
+        }
+      ]
+    },
+    "Second": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "Second",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: -up{job=\"prometheus\"}\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "Value",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "instance": "127.0.0.1:9090",
+                  "job": "prometheus"
+                },
+                "config": {
+                  "displayNameFromDS": "minus"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [-1, -1, -1, -1]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

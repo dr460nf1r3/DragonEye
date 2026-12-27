@@ -7,8 +7,7 @@ dependencies {
     api(project(":core:dashboard"))
     api(project(":core:model"))
     api(libs.androidx.datastore.core)
+    api(libs.junit)
     api(libs.kotlinx.coroutines.core)
-
-    testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
+    api(libs.kotlinx.coroutines.test)
 }

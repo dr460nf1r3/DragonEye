@@ -29,7 +29,7 @@ internal class StackLogin(
         val challenge = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())
         val url = "${TestStack.issuer}/api/oidc/authorization".toHttpUrl().newBuilder()
         mapOf(
-            "client_id" to TestStack.profile.clientId,
+            "client_id" to TestStack.CLIENT_ID,
             "response_type" to "code",
             "redirect_uri" to REDIRECT,
             "scope" to "openid offline_access profile email groups",
@@ -45,7 +45,7 @@ internal class StackLogin(
         val form = FormBody.Builder()
         mapOf(
             "grant_type" to "authorization_code",
-            "client_id" to TestStack.profile.clientId,
+            "client_id" to TestStack.CLIENT_ID,
             "redirect_uri" to REDIRECT,
             "code" to code,
             "code_verifier" to verifier,

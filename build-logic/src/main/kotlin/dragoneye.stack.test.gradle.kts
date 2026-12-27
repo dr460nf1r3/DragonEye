@@ -7,6 +7,7 @@ plugins {
 }
 
 val stackTest = "stackTest"
+val stackLogin = ":testing:stack"
 val defaultState = isolated.rootProject.projectDirectory.dir(".dev/stack")
 val stateDirectory = providers.environmentVariable("DRAGONEYE_STATE").orElse(defaultState.toString())
 val domain = providers.environmentVariable("DRAGONEYE_DOMAIN").orElse("127.0.0.1.sslip.io")
@@ -17,6 +18,9 @@ testing {
             useJUnit(library("junit").map { it.version.orEmpty() })
             dependencies {
                 implementation(project())
+                implementation(library("kotlinx-coroutines-test"))
+                // The login to the stack tests itself with the same suite.
+                if (path != stackLogin) implementation(project(stackLogin))
             }
             targets.configureEach {
                 testTask.configure {
@@ -37,6 +41,11 @@ testing {
             }
         }
     }
+}
+
+kotlin.target.compilations.named(stackTest) {
+    // Like a unit test, the suite can wire the classes that only Hilt creates in the app.
+    associateWith(kotlin.target.compilations["main"])
 }
 
 kover {

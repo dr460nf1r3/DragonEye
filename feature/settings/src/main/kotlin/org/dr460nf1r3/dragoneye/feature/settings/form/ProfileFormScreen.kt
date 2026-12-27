@@ -1,0 +1,131 @@
+package org.dr460nf1r3.dragoneye.feature.settings.form
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.overview.ScreenColumn
+
+@Composable
+internal fun ProfileFormRoute(
+    id: String?,
+    onBack: () -> Unit,
+    onAdd: (Profile) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileFormViewModel =
+        hiltViewModel<ProfileFormViewModel, ProfileFormViewModel.Factory> { it.create(id) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnAdd by rememberUpdatedState(onAdd)
+    SideEffect(state) {
+        (state as? ProfileFormState.Saved)?.let { if (it.isNew) currentOnAdd(it.profile) else currentOnBack() }
+    }
+    ProfileFormScreen(
+        state = state,
+        onChange = viewModel::change,
+        onSave = viewModel::save,
+        onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },
+        modifier = modifier,
+    )
+}
+
+/** The [onBack] is null when the list of the profiles is next to this screen. */
+@Composable
+internal fun ProfileFormScreen(
+    state: ProfileFormState,
+    onChange: (ProfileForm) -> Unit,
+    onSave: () -> Unit,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
+    Scaffold(
+        topBar = {
+            MediumFlexibleTopAppBar(
+                title = {
+                    Text(stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit))
+                },
+                navigationIcon = { onBack?.let { BackButton(it) } },
+            )
+        },
+        modifier = modifier.imePadding(),
+    ) { insets ->
+        when (state) {
+            ProfileFormState.Loading, is ProfileFormState.Saved -> {
+                LoadingState(Modifier.padding(insets))
+            }
+
+            is ProfileFormState.Editing -> {
+                FormContent(
+                    state = state,
+                    insets = insets,
+                    onChange = onChange,
+                    onSave = onSave,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormContent(
+    state: ProfileFormState.Editing,
+    insets: PaddingValues,
+    onChange: (ProfileForm) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ScreenColumn(insets, spacing = 8.dp, modifier = modifier) {
+        AddressFields(state, onChange)
+        CertificateSwitch(
+            isTrusted = state.form.areUserCertificatesTrusted,
+            onChange = { onChange(state.form.copy(areUserCertificatesTrusted = it)) },
+        )
+        Button(
+            onClick = onSave,
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+        ) {
+            Text(
+                text = stringResource(if (state.isNew) R.string.settings_save_new else R.string.settings_save),
+                style = MaterialTheme.typography.labelLargeEmphasized,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ProfileFormScreenPreview() {
+    DragonEyeTheme(isMotionRemoved = false) {
+        ProfileFormScreen(
+            state = ProfileFormState.Editing(ProfileForm(name = "Home"), isNew = true),
+            onChange = {},
+            onSave = {},
+            onBack = {},
+        )
+    }
+}

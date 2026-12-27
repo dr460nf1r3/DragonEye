@@ -1,0 +1,56 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.open
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import javax.inject.Inject
+
+/** Turns the states that the viewer gives for one view into the results that a screen keeps. */
+internal class PanelFeed
+    @Inject
+    constructor(
+        private val viewer: DashboardViewer,
+    ) {
+        /**
+         * Continues with the results in [start] if they are for the same subject. The flow ends when the view has no
+         * refresh interval.
+         */
+        fun follow(
+            query: PanelQuery,
+            start: PanelResults,
+            isManual: Boolean,
+        ): Flow<PanelResults> =
+            if (query.snapshot != null) {
+                flowOf(query.snapshot.toResults(query.subject))
+            } else {
+                val shown = if (start.subject == query.subject) start.shown else emptyMap()
+                val awaited = if (isManual) query.view.queriedPanels() else emptySet()
+                follow(query.view, PanelResults(query.subject, shown, awaited))
+            }
+
+        private fun follow(
+            view: DashboardView,
+            start: PanelResults,
+        ): Flow<PanelResults> =
+            flow {
+                var results = start
+                var before: Map<PanelKey, PanelState>? = null
+                emit(results)
+                viewer.panels(view).collect { states ->
+                    results = results.after(states, before)
+                    before = states
+                    emit(results)
+                }
+                emit(results.copy(awaited = emptySet()))
+            }
+
+        private fun DashboardView.queriedPanels(): Set<PanelKey> =
+            resolved.rows
+                .flatMap { it.panels }
+                .filter { panel -> panel.key in widths && panel.targets.any { it.expression.isNotBlank() } }
+                .mapTo(mutableSetOf()) { it.key }
+    }
