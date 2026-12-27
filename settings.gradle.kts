@@ -28,6 +28,7 @@ include(
     ":core:health",
     ":core:lezer",
     ":core:logs",
+    ":core:logview",
     ":core:model",
     ":core:notify",
     ":core:query",
