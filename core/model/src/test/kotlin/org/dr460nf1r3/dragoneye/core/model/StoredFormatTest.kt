@@ -1,23 +1,25 @@
 package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
 /** The app keeps these types in files. A changed name makes the file of an older version unreadable. */
 class StoredFormatTest {
-    @Test
-    fun `reads a stored profile`() {
-        val stored =
-            """
-            {
-              "id": "a1", "name": "Home", "login": {"type": "oidc", "issuer": "https://auth.example.org", "clientId": "dragoneye"},
-              "grafanaUrl": "https://grafana.example.org", "prometheusUid": "prometheus",
-              "alertmanagerUid": "alertmanager", "relayUrl": null, "areUserCertificatesTrusted": true
-            }
-            """.trimIndent()
+    private val stored =
+        """
+        {
+          "id": "a1", "name": "Home", "login": {"type": "oidc", "issuer": "https://auth.example.org", "clientId": "dragoneye"},
+          "grafanaUrl": "https://grafana.example.org", "prometheusUid": "prometheus",
+          "alertmanagerUid": "alertmanager", "relayUrl": null, "areUserCertificatesTrusted": true
+        }
+        """.trimIndent()
 
+    @Test
+    fun `reads a profile from before the logs`() {
         val profile =
             Profile(
                 id = ProfileId("a1"),
@@ -28,9 +30,20 @@ class StoredFormatTest {
                 alertmanagerUid = "alertmanager",
                 relayUrl = null,
                 areUserCertificatesTrusted = true,
+                lokiUid = null,
             )
 
         assertEquals(profile, Json.decodeFromString<Profile>(stored))
+    }
+
+    @Test
+    fun `keeps the Loki data source`() {
+        val profile = Json.decodeFromString<Profile>(stored).copy(lokiUid = "logs")
+
+        val written = Json.encodeToString(profile)
+
+        assertEquals("logs", (Json.parseToJsonElement(written) as JsonObject)["lokiUid"]?.jsonPrimitive?.content)
+        assertEquals(profile, Json.decodeFromString<Profile>(written))
     }
 
     @Test

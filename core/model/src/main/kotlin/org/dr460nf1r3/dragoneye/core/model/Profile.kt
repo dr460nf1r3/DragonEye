@@ -16,4 +16,6 @@ public data class Profile(
     val alertmanagerUid: String?,
     val relayUrl: String?,
     val areUserCertificatesTrusted: Boolean,
+    /** A profile that an older version stored has no such field, so it needs the default. */
+    val lokiUid: String? = null,
 )

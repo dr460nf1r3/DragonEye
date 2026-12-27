@@ -42,6 +42,28 @@ class FileProfileStoreTest : ProfileStoreContract() {
             assertEquals(work, store.active.first())
         }
 
+    /** A file of version 0.1, from before the logs. The app must not ask the user to sign in again. */
+    @Test
+    fun `keeps the profiles of an older version when it adds a Loki data source`() =
+        runTest {
+            val login = """{"type":"password"}"""
+            val common = """"alertmanagerUid":"alerts","relayUrl":null,"areUserCertificatesTrusted":true"""
+            val profiles =
+                listOf("home", "work").joinToString { id ->
+                    """{"id":"$id","name":"$id","login":$login,"grafanaUrl":"https://$id.example.org",""" +
+                        """"prometheusUid":"main",$common}"""
+                }
+            File(folder.root, "profiles.json").writeText("""{"profiles":[$profiles],"active":"work"}""")
+            val old = store.profiles.first()
+
+            store.save(old.first().copy(lokiUid = "logs"))
+
+            assertEquals(listOf("home" to null, "work" to null), old.map { it.name to it.lokiUid })
+            assertEquals(listOf("logs", null), store.profiles.first().map { it.lokiUid })
+            assertEquals(old.map { it.copy(lokiUid = null) }, store.profiles.first().map { it.copy(lokiUid = null) })
+            assertEquals("work", store.active.first()?.name)
+        }
+
     @Test
     fun `damaged profiles do not stop the app`() =
         runTest {
