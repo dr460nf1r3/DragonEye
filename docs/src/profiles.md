@@ -193,7 +193,8 @@ has a screen lock.
 The app locks each time you leave it, also when you open a password manager or
 the browser for a login. There is no grace period. While the app is locked, its
 content is not shown in the recent apps. A text that you typed is kept, but a
-password or a token is not.
+password or a token is not. See [Widgets, tile and shortcuts](home-screen.md#app-lock)
+for what the home screen shows.
 
 If you remove the screen lock of the phone, the app cannot be unlocked until you
 set up a new one.

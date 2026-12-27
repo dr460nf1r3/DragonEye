@@ -22,11 +22,13 @@ As of December 2026 the app can do the following:
   [Query history and saved queries](query-history.md).
 - Show the targets and the rules of Prometheus, and the state of the services. See
   [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
+- Show the number of firing alerts and the values of a panel on the home screen. See
+  [Widgets, tile and shortcuts](home-screen.md).
 - Keep the last data of starred dashboards for a time without a connection.
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 
 Push notifications are planned and do not exist yet. The app thus only shows a new
-alert while it is open.
+alert while it is open, or as a number in a widget.
 
 The app needs Android 16 or later. There is no release to install, so you must
 build the app yourself, as described in

@@ -12,6 +12,7 @@
 - [Query console](query-console.md)
 - [Query history and saved queries](query-history.md)
 - [Targets and rules](targets-and-rules.md)
+- [Widgets, tile and shortcuts](home-screen.md)
 - [Stack health](stack-health.md)
 
 # Run the relay
