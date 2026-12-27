@@ -827,6 +827,7 @@ It starts these processes with process-compose, with all state in `.dev/`:
 | Grafana       | Provisioned data sources and sample dashboards            |
 | Prometheus    | Scrapes itself and node_exporter, has sample alert rules  |
 | Alertmanager  | Sends its webhook to the relay                            |
+| Loki          | Known log lines, sent again at each start                 |
 | node_exporter | Sample metrics                                            |
 | Relay         | Alert history and push                                    |
 | ntfy          | Push server for UnifiedPush                               |
