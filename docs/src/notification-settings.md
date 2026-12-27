@@ -1,5 +1,7 @@
 # Notification settings
 
+To open this screen, tap _Alerts on this phone_ in the settings of the app.
+
 The settings have two parts. The push service, the polling and the receivers belong
 to the active profile. The rules for the severities, the quiet hours and the lock
 screen apply to all profiles. On a wide screen the two parts are next to each other.

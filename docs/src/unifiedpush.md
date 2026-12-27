@@ -60,6 +60,10 @@ read access to them.
 
 ## If no message arrives
 
+- If one notification is missing and the next ones arrive, Android can have ended the
+  app at the moment when the message came. The app stores a message before it reads the
+  alerts, but it cannot prevent this in the short time before. The notification comes
+  when Alertmanager sends the alert group again, at the latest after `repeat_interval`.
 - If ntfy has no subscription for DragonEye, the registration failed. Make sure that
   the phone has a connection and that the distributor is logged in to its server, and
   start DragonEye again.

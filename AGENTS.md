@@ -5,13 +5,15 @@ self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 milestones 1 to 3 exist: profiles, login, app lock, dashboards, alerts,
-silences, the alert history, the relay, the query console, targets, rules and the stack health.
-Milestone 4 has modules that `app` does not contain yet. Milestone 5 has the pipeline.
+As of December 2026 all milestones of the specification exist: profiles, login, app lock,
+dashboards, alerts, silences, the alert history, the relay, the query console, targets, rules, the
+stack health, the push with its notifications, and the pipeline. Section 12 of the specification
+has the open items.
 
 ## Layout
 
-- `app/`: navigation, Hilt wiring, app lock, the flavors `full` and `foss`.
+- `app/`: navigation, Hilt wiring, app lock, the flavors `full` and `foss`. Its package `push`
+  starts the push with the process and connects it with the login.
 - `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its
   implementation can be in another one. Section 4.3 of the specification has the
   module graph and says what is in which module.
@@ -22,7 +24,7 @@ Milestone 4 has modules that `app` does not contain yet. Milestone 5 has the pip
 - `lint-rules/`: the custom detekt rules of section 8.3. A gap is a role of `MaterialTheme.spacing` (section 5.2).
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source
   of all modules and `NOTICE.md`.
-- `NOTICE.md`: the files that are ported from Grafana and uPlot. Section 9.5 of the
+- `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable. Section 9.5 of the
   specification has the rules. A ported declaration needs an origin line in its KDoc.
 - `build-logic/`: the convention plugins `dragoneye.*`. All shared build
   configuration is here, and a module only has its dependencies and namespace.
@@ -56,12 +58,11 @@ Milestone 4 has modules that `app` does not contain yet. Milestone 5 has the pip
   to the signed release. `docs.yml` builds the book. Both start only manually.
   `.github/enable-triggers.patch` has the final triggers.
 
-### Planned modules
+### New modules
 
 To add a module, list it in `settings.gradle.kts` and in the graph in section 4.3, which an
 architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.feature` or
-`dragoneye.jvm.library`. Its package follows its path. `app` does not contain
-`push:*` and `feature:notifications` yet.
+`dragoneye.jvm.library`. Its package follows its path.
 
 ## Names
 

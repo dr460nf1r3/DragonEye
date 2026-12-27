@@ -22,11 +22,14 @@ As of December 2026 the app can do the following:
   [Query history and saved queries](query-history.md).
 - Show the targets and the rules of Prometheus, and the state of the services. See
   [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
+- Notify you of a new alert while the app is closed, and acknowledge or silence it
+  from the notification. See [Notifications](notifications.md).
 - Keep the last data of starred dashboards for a time without a connection.
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 
-Push notifications are planned and do not exist yet. The app thus only shows a new
-alert while it is open.
+A new alert reaches the phone within seconds if you run the relay and use a push
+service. Without the relay, the app asks Alertmanager every 15 minutes or less often.
+See [Background updates](background-updates.md).
 
 The app needs Android 16 or later. There is no release to install, so you must
 build the app yourself, as described in

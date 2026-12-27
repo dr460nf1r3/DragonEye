@@ -1,11 +1,13 @@
 # Relay
 
 Alertmanager forgets an alert soon after it ends. The relay is a small service
-that stores each alert, so the app can show the alert history. It can also send
-the alerts to phones that register with it through [UnifiedPush](https://unifiedpush.org)
-or through Firebase Cloud Messaging (FCM) of Google, but as of December 2026 the app
-does not register a phone. You only need the relay for the alert history. The other
-parts of the app work without it.
+that stores each alert, so the app can show the alert history. It also wakes the
+phones that register with it when an alert starts or ends, through
+[UnifiedPush](unifiedpush.md) or through [Firebase Cloud Messaging](fcm.md) (FCM) of
+Google. The app registers the phone when a profile has the URL and the access token
+of the relay. You do not need to run the relay for the other parts of the app. Without
+it, the app has no alert history, and it only
+[asks for new alerts at intervals](background-updates.md#polling).
 
 ## Requirements
 
@@ -213,7 +215,9 @@ Environment=DRAGONEYE_RELAY_FCM_APP_FILE=/etc/dragoneye-relay/google-services.js
 ```
 
 The relay does not start if only one of the variables is set or if the files are from
-different projects. It must be able to reach `fcm.googleapis.com` and
+different projects. It also does not start if a value in `google-services.json` cannot
+be correct, for example an API key that does not start with `A` or does not have 39
+characters. It must be able to reach `fcm.googleapis.com` and
 `oauth2.googleapis.com` over HTTPS. If you use a trust store of your own, it also needs
 the public certificates of Java.
 
@@ -243,9 +247,13 @@ curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/acce
 {
   "version": "0.1.0",
   "startedAt": "2026-12-27T06:00:00Z",
-  "lastWebhookAt": "2026-12-27T06:01:00Z"
+  "lastWebhookAt": "2026-12-27T06:01:00Z",
+  "devices": 2
 }
 ```
+
+`devices` is the number of registered devices. A phone counts once for each profile
+that uses this relay, and a profile without notifications does not count.
 
 `lastWebhookAt` is the time of the last webhook that the relay stored. The relay
 keeps this time only in memory, so `lastWebhookAt` is missing after a restart until

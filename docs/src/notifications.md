@@ -13,13 +13,17 @@ An alert that ends or is silenced leaves the notification. When the last one is
 gone, the notification goes too. If you swipe a notification away, it comes back
 when the group has a new alert or when Alertmanager repeats it.
 
-A touch on the notification opens the alerts of the group in the app.
+A touch on the notification opens the alerts of the group in the app. If the app lock is
+on, you must unlock the app first.
 
 ## Sound
 
 Android has a notification channel for each severity, in a group with the name of
 the profile. To change the sound or to turn a severity off, open the notification
-settings of the app in Android and tap the channel.
+settings of the app in Android and tap the channel. Which alerts make a sound, and the
+quiet hours, are in the [notification settings](notification-settings.md) of the app.
+
+![The settings of the app, with Alerts on this phone between the profiles and the app lock](images/notifications/settings.png)
 
 | Channel                    | Alerts                                                  | Shown at the top of the screen |
 | -------------------------- | ------------------------------------------------------- | ------------------------------ |
@@ -83,5 +87,6 @@ _New alert that the app cannot read_ means that there is a new alert, but Alertm
 did not give it to the app. The line below has the reason. Tap the notification to
 open the profile. It goes when the app can read the alerts again.
 
-If there is no notification at all, make sure that Android permits the notifications
-of the app.
+If there is no notification at all, open _Alerts on this phone_ in the settings of the
+app. It shows whether Android permits the notifications, and what is wrong with the push
+service.

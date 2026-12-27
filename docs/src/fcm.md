@@ -61,7 +61,7 @@ other one needs UnifiedPush. Relays with the same project can all use FCM, but t
 the same installation ID and can thus see that they have the same phone.
 
 If you move a relay to another Firebase project, the app first ends its registration
-at the old one. It uses the new project after the next synchronization, which runs at
+at the old one. It uses the new project after the next registration, which runs at
 the start of the app and once a day. Until then the profile uses UnifiedPush or gets no
 push messages.
 
