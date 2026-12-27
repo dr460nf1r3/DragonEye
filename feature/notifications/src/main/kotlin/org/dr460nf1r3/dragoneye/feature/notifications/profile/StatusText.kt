@@ -1,0 +1,151 @@
+package org.dr460nf1r3.dragoneye.feature.notifications.profile
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.notify.PushChoice
+import org.dr460nf1r3.dragoneye.core.notify.PushProblem
+import org.dr460nf1r3.dragoneye.core.notify.PushWay
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.feature.notifications.R
+import org.dr460nf1r3.dragoneye.feature.notifications.component.Notice
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@get:StringRes
+internal val PushWay.label: Int
+    get() =
+        when (this) {
+            PushWay.FCM -> R.string.notifications_fcm
+            PushWay.UNIFIED_PUSH -> R.string.notifications_unifiedpush
+        }
+
+@Composable
+internal fun ProfileSettings.notice(zone: ZoneId): Notice =
+    when (status) {
+        PushStatus.Off -> {
+            notice(
+                severity = Severity.NEUTRAL,
+                title = R.string.notifications_off,
+                text = R.string.notifications_off_hint,
+            )
+        }
+
+        PushStatus.NoAlertmanager -> {
+            notice(
+                severity = Severity.WARNING,
+                title = R.string.notifications_no_alertmanager,
+                text = R.string.notifications_no_alertmanager_hint,
+            )
+        }
+
+        is PushStatus.Polling -> {
+            Notice(
+                severity = Severity.INFO,
+                title = pluralStringResource(R.plurals.notifications_polling, status.minutes, status.minutes),
+                text = stringResource(R.string.notifications_polling_hint),
+            )
+        }
+
+        PushStatus.Registering -> {
+            notice(
+                severity = Severity.INFO,
+                title = R.string.notifications_registering,
+                text = R.string.notifications_registering_hint,
+            )
+        }
+
+        is PushStatus.Registered -> {
+            Notice(
+                severity = Severity.OK,
+                title = stringResource(R.string.notifications_registered),
+                text =
+                    stringResource(R.string.notifications_registered_way, stringResource(status.way.label)) +
+                        status.at.asLastRegistration(zone),
+            )
+        }
+
+        is PushStatus.Failed -> {
+            val words = problem(status.problem)
+            words.copy(text = words.text + status.lastRegistration?.asLastRegistration(zone).orEmpty())
+        }
+    }
+
+@Composable
+private fun ProfileSettings.problem(problem: PushProblem): Notice =
+    when (problem) {
+        PushProblem.NOT_AVAILABLE -> {
+            notice(severity = Severity.CRITICAL, title = R.string.notifications_unavailable, text = wayToPushService())
+        }
+
+        PushProblem.RELAY_UNREACHABLE -> {
+            notice(
+                severity = Severity.CRITICAL,
+                title = R.string.notifications_relay_unreachable,
+                text = R.string.notifications_relay_unreachable_hint,
+            )
+        }
+
+        PushProblem.RELAY_REFUSED -> {
+            notice(
+                severity = Severity.CRITICAL,
+                title = R.string.notifications_relay_refused,
+                text = R.string.notifications_relay_refused_hint,
+            )
+        }
+
+        PushProblem.SERVICE_FAILED -> {
+            notice(
+                severity = Severity.CRITICAL,
+                title = R.string.notifications_service_failed,
+                text = R.string.notifications_service_failed_hint,
+            )
+        }
+
+        PushProblem.ACTION_REQUIRED -> {
+            val name = distributors.current?.name ?: stringResource(R.string.notifications_the_distributor)
+            Notice(
+                severity = Severity.WARNING,
+                title = stringResource(R.string.notifications_action_required),
+                text = stringResource(R.string.notifications_action_required_hint, name),
+            )
+        }
+
+        PushProblem.UNREGISTERED -> {
+            notice(
+                severity = Severity.CRITICAL,
+                title = R.string.notifications_unregistered,
+                text = R.string.notifications_unregistered_hint,
+            )
+        }
+    }
+
+@StringRes
+private fun ProfileSettings.wayToPushService(): Int =
+    when {
+        choice == PushChoice.FCM -> R.string.notifications_unavailable_fcm
+        distributors.installed.isEmpty() -> R.string.notifications_unavailable_install
+        distributors.current == null -> R.string.notifications_unavailable_choose
+        else -> R.string.notifications_unavailable_retry
+    }
+
+@Composable
+private fun notice(
+    severity: Severity,
+    @StringRes title: Int,
+    @StringRes text: Int,
+): Notice = Notice(severity = severity, title = stringResource(title), text = stringResource(text))
+
+// It is a line of its own below another text.
+@Composable
+private fun Instant.asLastRegistration(zone: ZoneId): String {
+    val format =
+        DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(LocalConfiguration.current.locales[0])
+    return "\n" + stringResource(R.string.notifications_last_registration, format.format(atZone(zone)))
+}
