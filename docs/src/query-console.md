@@ -58,7 +58,7 @@ zone of the phone.
 A table has the values at the end of the period, which is usually now. If the period of
 a graph or of a link ends earlier, the table has a button for the period too.
 
-![The graph of a query with two series and the buttons for the period](images/query-console/graph.png)
+![The graph of a query with two series and the button for the period](images/query-console/graph.png)
 
 If you change the view or the period after a run, the query runs again. This does not
 happen if you changed the text in the meantime, as it may not be complete.

@@ -10,7 +10,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.CONTENT
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.SMALL_TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
-import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
