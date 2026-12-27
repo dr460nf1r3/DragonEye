@@ -1,0 +1,136 @@
+# Releases and signing
+
+A release consists of a tag, a GitHub release with one APK for each flavor, and a
+file with the SHA-256 checksums of both APKs. The workflow `ci.yml` makes the
+GitHub release from the tag. As of December 2026 there is no release and no
+signing key yet.
+
+The APKs are signed with one key. Android installs an update only if it is signed
+with the same key as the installed app. If the key is lost, nobody can update the
+app, and each user has to uninstall it first, which deletes the profiles.
+
+## Create the signing key
+
+Do this once, before the first release. You need to be an administrator of the
+repository on GitHub.
+
+1. Enter the development shell with `nix develop`.
+
+2. Create the keystore outside the repository:
+
+   ```sh
+   mkdir -m 700 ~/dragoneye-key
+   keytool -genkeypair -keystore ~/dragoneye-key/release.keystore -storetype PKCS12 \
+     -alias dragoneye -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=DragonEye"
+   ```
+
+   `keytool` asks for a password. The alias must be `dragoneye`, and the key has the
+   same password as the keystore. The name after `CN=` is public, because each APK
+   contains it.
+
+3. Write the fingerprint of the certificate to the repository and commit the file:
+
+   ```sh
+   keytool -exportcert -keystore ~/dragoneye-key/release.keystore -alias dragoneye \
+     | sha256sum | cut -d ' ' -f 1 > .github/signing-certificate.sha256
+   ```
+
+   The file has one line with 64 lowercase hexadecimal digits. The fingerprint is not
+   a secret. The pipeline refuses a release if this file is missing or if an APK has
+   another certificate. If the password was wrong, `keytool` prints an error and the
+   file contains the checksum of that error, so check the file:
+
+   ```sh
+   keytool -list -keystore ~/dragoneye-key/release.keystore -alias dragoneye
+   ```
+
+   This prints the same fingerprint in uppercase and with colons.
+
+4. Copy `release.keystore` and the password to a place outside GitHub. GitHub never
+   shows a secret again, so its copy cannot be used as a backup.
+
+## Set up the GitHub environment
+
+The workflow reads the key from an environment, which GitHub only gives to a job
+after an approval. On the free plan, an environment can only have required
+reviewers in a public repository, so make the repository public first.
+
+1. In the settings of the repository, open _Environments_ and create an environment
+   with the name `release`.
+
+2. Enable _Required reviewers_ and add yourself. Do not enable _Prevent self-review_
+   if you are the only reviewer, or nobody can approve your release. Disable _Allow
+   administrators to bypass configured protection rules_.
+
+3. Under _Deployment branches and tags_, choose _Selected branches and tags_ and add
+   a tag rule with the pattern `*.*.*`. A job on a branch or in a pull request then
+   has no access to the environment.
+
+4. Add the two secrets to the environment. Do not add them to the repository,
+   because each workflow could read them there.
+
+   ```sh
+   base64 --wrap=0 ~/dragoneye-key/release.keystore | gh secret set DRAGONEYE_KEYSTORE --env release
+   gh secret set DRAGONEYE_KEYSTORE_PASSWORD --env release
+   ```
+
+   The second command asks for the password.
+
+5. Delete `~/dragoneye-key` if the copies are in their final place.
+
+The job _Release tag_ refuses a tag if the environment does not exist or has no
+required reviewer. It cannot see the tag rule and the secrets.
+
+## Make a release
+
+Run the following on `main` with a clean working tree, in the development shell:
+
+```sh
+release --dry-run
+release
+git push origin main <version>
+```
+
+`release --dry-run` prints the next version and its changelog. `release` writes the
+version to `app/build.gradle.kts`, updates `CHANGELOG.md`, commits both and creates
+the tag. The version is calculated from the commit messages. To choose another
+one, give it as an argument, for example `release 1.0.0`. The version must be higher
+than the one before, and its minor and patch numbers must be below 100, because
+the `versionCode` has two digits for each of them.
+
+As of December 2026 a pushed tag does not start the workflow. See
+[Triggers](development.md#triggers) for how to change this. Until then, start it
+with `gh workflow run ci.yml --ref <version>`.
+
+Once all other jobs have passed, the job _Release_ waits for the approval. Approve
+it on the page of the workflow run. The job then does the following:
+
+- It signs the APKs that the job _Release build_ made and the emulator tested. No
+  Gradle plugin runs in the job that has the key.
+- It checks each signature with `apksigner` and compares the certificate with
+  `.github/signing-certificate.sha256`.
+- It creates a build provenance attestation and the GitHub release. The text of the
+  release is the changelog of the version.
+
+If the job fails, no release is created. A failure of GitHub itself can be solved by
+running the failed jobs again. If the tag is wrong, delete the tag, correct the
+problem on `main` and make a release with a new version.
+
+## Check a downloaded APK
+
+`SHA256SUMS` only shows that the download is complete. The attestation shows that
+the workflow of the repository built the APK from the tag. To check both, run the
+following in the directory with the files, where `<owner>` is the GitHub account
+that has the repository:
+
+```sh
+sha256sum --check SHA256SUMS
+gh attestation verify dragoneye-<version>-full.apk --repo <owner>/dragoneye
+```
+
+You can also check the certificate. `apksigner` is in the build tools of the Android
+SDK, and the fingerprint must be the one in `.github/signing-certificate.sha256`:
+
+```sh
+apksigner verify --print-certs dragoneye-<version>-full.apk
+```

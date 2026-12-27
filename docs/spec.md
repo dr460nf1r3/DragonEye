@@ -494,39 +494,57 @@ Gradle does not run in the Nix sandbox. A lock of all Gradle dependencies for Ni
 
 ### 7.6 Pipeline
 
-The pipeline is the last milestone. It runs on GitHub Actions and needs the public runners, so it starts when the repository is public. Until then, the commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine are the gate.
+The pipeline runs on GitHub Actions in the workflow `ci.yml`. The repository is private and has no budget for runners, so the workflow starts only manually until the repository is public. Until then, the commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine are the gate.
 
-One workflow runs for each pull request, for each push to `main` and for each tag. A later job does not start if an earlier job fails.
+The final triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, and the owner applies this patch with one command. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated.
 
-| Job        | Content                                                                                                   | Runs on         |
-| ---------- | --------------------------------------------------------------------------------------------------------- | --------------- |
-| Checks     | `nix flake check`                                                                                         | All events      |
-| Test       | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum         | All events      |
-| Coverage   | The Kover report as an artifact and as a summary of the run. A pull request shows the change in coverage. | All events      |
-| Stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                        | All events      |
-| End to end | Both flavors on an emulator against the test stack: login, a dashboard, an alert, a silence, a query      | `main` and tags |
-| Build      | Release builds of both flavors, not signed                                                                | All events      |
-| Release    | Signed APKs of both flavors, checksums, a build provenance attestation and a GitHub release               | Tags only       |
+One workflow runs for all events. A later job does not start if an earlier job fails.
+
+| Job             | Content                                                                                                                                      | Runs on         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Flake check     | `nix flake check`                                                                                                                            | All events      |
+| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only       |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events      |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events      |
+| Release build   | Release builds of both flavors, not signed                                                                                                   | All events      |
+| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
+| Pipeline result | One result for all jobs above                                                                                                                | All events      |
+| Release         | Signed APKs of both flavors, checksums, a build provenance attestation and a GitHub release                                                  | Tags only       |
+
+Rules for all jobs:
+
+- `Pipeline result` is the only required check. GitHub counts a skipped job as passed, so this job names the jobs that may be skipped for each event and fails for all others. Renovate waits for all checks.
+- The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
+- Each action is pinned to a commit digest. Each job has the minimum permissions, and only the release job can write. The flake check `pipeline` tests both.
+- All tools come from the flake. The shell `ci` has no emulator and no system image, because these need about 9 GiB and only the end-to-end job uses them.
+- The coverage is a part of the Gradle job, because another job would have to run all tests again. The numbers of `main` are in the cache of GitHub Actions, so the comparison needs no more permissions.
 
 Rules for the end-to-end job:
 
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
-- The test stack runs on the runner. The emulator reaches it through the host address, and the app trusts the CA of the test stack only in the test build.
+- `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
+- The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
+- The test does the login with a password, a new start of the app and a dashboard. A milestone that adds the alerts, the silences or the query console adds its step to the script. The login with OIDC is tested by the integration tests, because the script does not control the browser.
 - A failed run uploads the screen recording, the logcat output and the logs of the test stack.
+
+Rules for release builds:
+
+- R8 and resource shrinking are on. The APKs contain the baseline profiles of the libraries. A profile of the app needs a recording on a device and does not exist.
+- Two builds of one commit give equal APKs. The encrypted dependency list that AGP adds for Google Play is off, because nobody else can read it.
 
 Rules for the release job:
 
-- A release starts from a tag that `scripts/release.sh` creates. The job refuses a tag that does not match `versionName` or that is not on `main`.
-- The signing keystore and its passwords are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
-- The keystore is written to a temporary file for the build and deleted after it. No step prints a secret.
-- The job checks each APK with `apksigner verify` and compares the certificate fingerprint with a fingerprint that is in the repository. A wrong key fails the release.
+- A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`.
+- The signing keystore and its password are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
+- `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs have the content that the emulator tested.
+- The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
+- The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
 - The release notes come from git-cliff. The release has the two APKs and a file with their SHA-256 checksums.
-- Each action is pinned to a commit digest. Each job has the minimum permissions. Only the release job can write.
-- `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation.
+- `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 
-The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository.
+The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
 
-The automerge of Renovate depends on this pipeline. Before the pipeline exists, a Renovate pull request has no checks that prove it.
+The automerge of Renovate depends on this pipeline. Until the triggers are on, a Renovate pull request has no checks that prove it.
 
 ## 8. Code quality
 
@@ -689,14 +707,14 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 
 ## 11. Milestones
 
-| No. | Result                                                                                                            |
-| --- | ----------------------------------------------------------------------------------------------------------------- |
-| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors  |
-| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                            |
-| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                   |
-| 3   | Query console, targets, rules, stack health, links between the three services                                     |
-| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                           |
-| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Needs a public repository |
+| No. | Result                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors                                        |
+| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                                                                  |
+| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                                                         |
+| 3   | Query console, targets, rules, stack health, links between the three services                                                                           |
+| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                                                                 |
+| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. The final triggers and the signing key need a public repository |
 
 ## 12. Decisions that the owner can change
 
@@ -709,9 +727,11 @@ The owner was not available for these items, so each has the option with the bet
 5. Push payload: wake-up only (section 10).
 6. License: GPL-3.0-or-later for the files of the project, the same as the other projects of the owner. The app as a whole is under the AGPL-3.0 (section 9.5).
 7. Minimum line coverage: 70 % (section 8.2).
-8. `versionCode` comes from `versionName` (section 7.6).
+8. `versionCode` is calculated from `versionName`, not from the number of commits or of the workflow run, so a build on any machine has the same number (section 7.6).
 9. Notification actions that write are off on the lock screen by default (section 10).
-10. Renovate does not merge the `flake.lock` refresh or breaking updates automatically.
+10. Signing: `apksigner` in the release job, not Gradle (section 7.6).
+11. Triggers of the pipeline: a patch that the owner applies (section 7.6).
+12. Renovate does not merge the `flake.lock` refresh or breaking updates automatically.
 
 One item stays with the owner: the signing key and the place of its copy (section 7.6).
 
