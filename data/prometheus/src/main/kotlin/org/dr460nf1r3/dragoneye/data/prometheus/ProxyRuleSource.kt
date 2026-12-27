@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.prometheus
 
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -9,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.query.rule.RuleSource
 
 public class ProxyRuleSource(
     private val http: AuthenticatedHttp,
+    private val threads: ParserThreads,
 ) : RuleSource {
     override suspend fun rules(profile: Profile): Outcome<List<RuleGroup>> = rules(profile, emptyList())
 
@@ -20,8 +22,10 @@ public class ProxyRuleSource(
         profile: Profile,
         query: List<Pair<String, String>>,
     ): Outcome<List<RuleGroup>> =
-        PrometheusApi(http, profile)
-            .get("api/v1/rules", query)
-            .then { PrometheusAnswerParser.data(it, WireRules.serializer()) }
-            .then { answer -> Outcome.Success(answer.groups.map { it.toGroup() }) }
+        PrometheusApi(http, threads, profile)
+            .get("api/v1/rules", query) { answer ->
+                PrometheusAnswerParser.data(answer, WireRules.serializer()).then { rules ->
+                    Outcome.Success(rules.groups.map { it.toGroup() })
+                }
+            }
 }

@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -13,12 +14,13 @@ import org.dr460nf1r3.dragoneye.core.model.then
 /** Changes the silences through the data source proxy of Grafana, which refuses a write of a Viewer. */
 public class ProxySilenceControl(
     http: AuthenticatedHttp,
+    threads: ParserThreads,
 ) : SilenceControl {
-    private val api = AlertmanagerApi(http)
+    private val api = AlertmanagerApi(http, threads)
 
     override suspend fun silences(profile: Profile): Outcome<List<Silence>> =
-        api.read(profile, "silences", ListSerializer(SilenceAnswer.serializer())).then { answers ->
-            Outcome.Success(answers.map { it.toSilence() })
+        api.read(profile, "silences", ListSerializer(SilenceAnswer.serializer())) { answers ->
+            answers.map { it.toSilence() }
         }
 
     override suspend fun save(

@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -17,7 +18,7 @@ import java.time.Instant
 class ProxyLabelQueriesTest {
     private val jobs = listOf("alertmanager", "grafana", "missing", "node", "prometheus")
     private val http = FakeAuthenticatedHttp { answer("label-values") }
-    private val queries = ProxyLabelQueries(http)
+    private val queries = ProxyLabelQueries(http, ParserThreads())
 
     // A range that ends between two seconds must not lose the samples of the last one.
     private val range = TimeRange(start = Instant.ofEpochMilli(60_500), end = Instant.ofEpochMilli(120_500))

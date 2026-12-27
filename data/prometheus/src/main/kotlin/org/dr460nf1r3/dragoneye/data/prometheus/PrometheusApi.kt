@@ -4,30 +4,45 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.model.then
 import java.net.URLEncoder
 import java.time.Instant
 
-/** One Prometheus behind the data source proxy of Grafana. The [source] is the UID of the data source. */
+/**
+ * One Prometheus behind the data source proxy of Grafana. The [source] is the UID of the data source. An answer never
+ * leaves this class unread, so the caller cannot read it on its own thread.
+ */
 internal class PrometheusApi(
     private val http: AuthenticatedHttp,
+    private val threads: ParserThreads,
     private val profile: Profile,
     private val source: String = profile.prometheusUid,
 ) {
     /** The [path] is relative to the address of Prometheus. */
-    suspend fun get(
+    suspend fun <T> get(
         path: String,
         query: List<Pair<String, String>> = emptyList(),
-    ): Outcome<ApiResponse> = http.send(profile, ApiRequest(Method.GET, address(path), query))
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> = send(ApiRequest(Method.GET, address(path), query), read)
 
     /** The expression is in the body, because it can be longer than the address that a reverse proxy accepts. */
-    suspend fun query(vararg parameters: Pair<String, String>): Outcome<ApiResponse> {
+    suspend fun <T> query(
+        vararg parameters: Pair<String, String>,
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> {
         val body = RequestContent.Form(parameters.toList())
-        return http.send(profile, ApiRequest(Method.POST, address("api/v1/query"), body = body))
+        return send(ApiRequest(Method.POST, address("api/v1/query"), body = body), read)
     }
+
+    private suspend fun <T> send(
+        request: ApiRequest,
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> = http.send(profile, request).then { response -> threads.parse { read(response) } }
 
     private fun address(path: String) = "/api/datasources/proxy/uid/${segment(source)}/$path"
 

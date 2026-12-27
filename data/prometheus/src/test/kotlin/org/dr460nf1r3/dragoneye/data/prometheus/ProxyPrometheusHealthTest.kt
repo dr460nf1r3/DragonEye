@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.data.prometheus
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.health.AlertmanagerMetrics.Failures
 import org.dr460nf1r3.dragoneye.core.health.ConfigurationReload
@@ -35,7 +36,7 @@ class ProxyPrometheusHealthTest {
                 ?.let { Outcome.Success(ApiResponse(200, it)) }
                 ?: Outcome.Failure(StackError.Forbidden("No access"))
         }
-    private val source = ProxyPrometheusHealth(http)
+    private val source = ProxyPrometheusHealth(http, ParserThreads())
 
     @Test
     fun `reads the state of Prometheus`() =

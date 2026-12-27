@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
@@ -15,7 +16,7 @@ import java.time.Instant
 
 class ProxyPromqlCatalogTest {
     private val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(200, recorded("label-values"))) }
-    private val catalog = ProxyPromqlCatalog(http)
+    private val catalog = ProxyPromqlCatalog(http, ParserThreads())
     private val range = TimeRange(start = Instant.ofEpochSecond(60), end = Instant.ofEpochSecond(120))
     private val period = listOf("start" to "60", "end" to "120")
     private val limit = "limit" to "1000"

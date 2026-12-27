@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
@@ -23,8 +24,8 @@ import kotlin.time.Duration.Companion.seconds
 class PrometheusListsTest {
     private var body = ""
     private val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(200, body)) }
-    private val targets = ProxyTargetSource(http)
-    private val rules = ProxyRuleSource(http)
+    private val targets = ProxyTargetSource(http, ParserThreads())
+    private val rules = ProxyRuleSource(http, ParserThreads())
 
     @Test
     fun `reads the targets`() =

@@ -8,8 +8,8 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:model"))
-    api(libs.kotlinx.coroutines.core)
 
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
 

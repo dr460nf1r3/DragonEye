@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
@@ -71,7 +72,7 @@ public class GrafanaDashboardCatalog
             val isForbidden = listed is Outcome.Failure && listed.error is StackError.Forbidden
             val entries =
                 if (isForbidden) {
-                    http.frontendSettings(profile).then { Outcome.Success(it.datasources.values) }
+                    http.frontendSettings(profile, parserThreads).then { Outcome.Success(it.datasources.values) }
                 } else {
                     listed
                 }
@@ -94,10 +95,14 @@ public class GrafanaDashboardCatalog
         private suspend inline fun <reified T, R> readList(
             profile: Profile,
             request: ApiRequest,
-            convert: (T) -> R,
+            crossinline convert: (T) -> R,
         ): Outcome<List<R>> =
-            http.read(profile, request).then { decode<List<T>>(it, subject = request.path) }.then { entries ->
-                Outcome.Success(entries.map(convert))
+            http.read(profile, request).then { text ->
+                parserThreads.parse {
+                    decode<List<T>>(text, subject = request.path).then { entries ->
+                        Outcome.Success(entries.map { convert(it) })
+                    }
+                }
             }
 
         @Serializable

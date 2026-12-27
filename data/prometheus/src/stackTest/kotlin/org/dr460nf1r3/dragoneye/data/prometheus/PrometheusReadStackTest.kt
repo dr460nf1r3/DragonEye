@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.prometheus
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.health.Reading
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
@@ -24,7 +25,7 @@ class PrometheusReadStackTest(
 ) {
     private val http = StackHttp(user)
     private val profile = TestStack.profile
-    private val catalog = ProxyPromqlCatalog(http)
+    private val catalog = ProxyPromqlCatalog(http, ParserThreads())
     private val now = Clock.systemUTC().instant()
     private val range = TimeRange(start = now - Duration.ofMinutes(5), end = now)
 
@@ -47,8 +48,8 @@ class PrometheusReadStackTest(
     @Test
     fun `gives the targets and the rules`() =
         runTest {
-            val targets = ProxyTargetSource(http).targets(profile).expectSuccess()
-            val rules = ProxyRuleSource(http).rules(profile).expectSuccess().flatMap { it.rules }
+            val targets = ProxyTargetSource(http, ParserThreads()).targets(profile).expectSuccess()
+            val rules = ProxyRuleSource(http, ParserThreads()).rules(profile).expectSuccess().flatMap { it.rules }
 
             assertEquals(ScrapeTarget.Health.DOWN, targets.single { it.pool == "missing" }.health)
             val firing = rules.single { it.name == "AlwaysFiring" } as Rule.Alerting
@@ -58,7 +59,7 @@ class PrometheusReadStackTest(
     @Test
     fun `gives the health of Prometheus and the metrics of Alertmanager`() =
         runTest {
-            val source = ProxyPrometheusHealth(http)
+            val source = ProxyPrometheusHealth(http, ParserThreads())
             val health = source.health(profile)
             val metrics = source.alertmanager(profile)
 

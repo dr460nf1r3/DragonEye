@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.alerts
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
@@ -37,9 +38,9 @@ class AcknowledgeToHistoryStackTest {
             clock = clock,
             logger = FakeLogger(),
         )
-    private val source = ProxyAlertSource(authentication.http)
-    private val silences = ProxySilenceControl(authentication.http)
-    private val history = RelayAlertHistory(authentication.relayHttp)
+    private val source = ProxyAlertSource(authentication.http, ParserThreads())
+    private val silences = ProxySilenceControl(authentication.http, ParserThreads())
+    private val history = RelayAlertHistory(authentication.relayHttp, ParserThreads())
     private val stackAlert = StackAlert(mapOf("severity" to "critical", "job" to "test"))
 
     @After

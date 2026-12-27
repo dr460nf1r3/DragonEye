@@ -5,6 +5,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.health.AlertmanagerMetrics
 import org.dr460nf1r3.dragoneye.core.health.ConfigurationReload
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealth
@@ -25,13 +26,14 @@ import kotlin.math.roundToLong
 /** Reads the status of Prometheus from its own API, and the metrics of Alertmanager with queries. */
 public class ProxyPrometheusHealth(
     private val http: AuthenticatedHttp,
+    private val threads: ParserThreads,
 ) : PrometheusHealthSource {
-    private val targets = ProxyTargetSource(http)
-    private val rules = ProxyRuleSource(http)
+    private val targets = ProxyTargetSource(http, threads)
+    private val rules = ProxyRuleSource(http, threads)
 
     override suspend fun health(profile: Profile): PrometheusHealth =
         coroutineScope {
-            val api = PrometheusApi(http, profile)
+            val api = PrometheusApi(http, threads, profile)
             val version = async { version(api) }
             val runtime = async { runtime(api) }
             val storage = async { storage(api) }
@@ -48,7 +50,7 @@ public class ProxyPrometheusHealth(
 
     override suspend fun alertmanager(profile: Profile): AlertmanagerMetrics =
         coroutineScope {
-            val api = PrometheusApi(http, profile)
+            val api = PrometheusApi(http, threads, profile)
             val configuration = async { configuration(api) }
             val failures = async { failures(api) }
             AlertmanagerMetrics(configuration.await(), failures.await())
@@ -56,24 +58,23 @@ public class ProxyPrometheusHealth(
 
     private suspend fun version(api: PrometheusApi): Reading<String> =
         api
-            .get("api/v1/status/buildinfo")
-            .then { PrometheusAnswerParser.data(it, WireBuild.serializer()) }
+            .get("api/v1/status/buildinfo") { PrometheusAnswerParser.data(it, WireBuild.serializer()) }
             .then { Outcome.Success(it.version) }
             .toReading()
 
     private suspend fun runtime(api: PrometheusApi): Reading<Runtime> =
         api
-            .get("api/v1/status/runtimeinfo")
-            .then { PrometheusAnswerParser.data(it, WireRuntime.serializer()) }
+            .get("api/v1/status/runtimeinfo") { PrometheusAnswerParser.data(it, WireRuntime.serializer()) }
             .then { Outcome.Success(it.toRuntime()) }
             .toReading()
 
     // Only the metrics of the server itself have the size. A query could also find those of another Prometheus.
     private suspend fun storage(api: PrometheusApi): Reading<Storage> {
+        val answer = api.get("metrics") { Outcome.Success(PlainMetricsParser.parse(it.body, SIZES + SERIES)) }
         val metrics =
-            when (val answer = api.get("metrics")) {
+            when (answer) {
                 is Outcome.Failure -> return answer.toReading()
-                is Outcome.Success -> PlainMetricsParser.parse(answer.value.body, SIZES + SERIES)
+                is Outcome.Success -> answer.value
             }
         val series = metrics[SERIES]
         return if (series == null) {
@@ -136,7 +137,7 @@ public class ProxyPrometheusHealth(
     ): Reading<T> =
         when (
             val answer =
-                api.query("query" to expression).then { PrometheusAnswerParser.data(it, WireVector.serializer()) }
+                api.query("query" to expression) { PrometheusAnswerParser.data(it, WireVector.serializer()) }
         ) {
             is Outcome.Failure -> {
                 answer.toReading()
