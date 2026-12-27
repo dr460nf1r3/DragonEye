@@ -23,15 +23,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
-import org.dr460nf1r3.dragoneye.core.chart.ZoomableTimeSeries
+import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
+import org.dr460nf1r3.dragoneye.core.chart.isZoomable
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -114,8 +116,8 @@ private fun LargeChart(
     onZoom: (TimeRange) -> Unit,
 ) {
     val data = result.answer?.data ?: PanelData(frames = emptyList(), errors = emptyMap())
-    if (state.panel.content is PanelContent.TimeSeries && state.viewport != null) {
-        ZoomableTimeSeries(
+    if (state.panel.content.isZoomable && state.viewport != null) {
+        ZoomableChart(
             panel = state.panel,
             data = data,
             viewport = state.viewport,
@@ -170,13 +172,20 @@ internal fun RowScope.PanelBarActions(
         ?.takeIf { it.isNotBlank() }
         ?.let { DescriptionButton(it) }
     ConsoleButton(state, onOpen = { onAction(FullScreenPanelAction.OpenQuery(it)) })
-    if (!state.panel.isStatic) {
-        IconButton(onClick = { onAction(FullScreenPanelAction.Refresh) }) {
-            Icon(
-                painter = painterResource(R.drawable.dashboards_refresh),
-                contentDescription = stringResource(R.string.dashboards_refresh),
-            )
-        }
+    if (!state.panel.isStatic) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
+}
+
+@Composable
+private fun RefreshButton(onRefresh: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    IconButton(onClick = {
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        onRefresh()
+    }) {
+        Icon(
+            painter = painterResource(R.drawable.dashboards_refresh),
+            contentDescription = stringResource(R.string.dashboards_refresh),
+        )
     }
 }
 

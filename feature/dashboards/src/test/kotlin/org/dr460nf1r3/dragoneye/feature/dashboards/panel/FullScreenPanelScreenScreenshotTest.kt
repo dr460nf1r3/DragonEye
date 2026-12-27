@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE_ON_ITS_SIDE
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
+import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
@@ -83,6 +85,18 @@ class FullScreenPanelScreenScreenshotTest {
     fun gauge() {
         val gauge = panel(key = "disk", title = "Disk", content = GAUGE, options = PERCENT)
         screen("Panel_gauge", CONTENT.copy(panel = gauge))
+    }
+
+    @Test
+    fun timeline() {
+        val options = PERCENT.copy(color = FieldColor(mode = "thresholds", fixed = null))
+        val states = panel(key = "cpu", title = "CPU load", content = TIMELINE, options = options)
+        val frames =
+            listOf("web-1" to 60.0, "web-2" to 85.0, "db-1" to 20.0).flatMap { (name, middle) ->
+                ready(name, middle).data.frames
+            }
+        val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
+        screen("Panel_timeline", CONTENT.copy(panel = states, result = PanelResult(answer)))
     }
 
     @Test

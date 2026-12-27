@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.listItem
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sharedWith
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListRoute
@@ -40,7 +41,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseDashboard() }),
     ) {
         DashboardListRoute(
-            onOpen = { uid -> navigator.open(DashboardKey(uid)) },
+            onOpen = { uid, isRow -> navigator.open(DashboardKey(uid, isFromRow = isRow)) },
             onOpenSettings = onOpenSettings,
             onSignIn = onSignIn,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),
@@ -55,7 +56,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onOpenPanel = { panel -> navigator.open(FullScreenPanelKey(uid = key.uid, panel = panel.value)) },
             onSignIn = onSignIn,
             sharedElements = elements,
-            modifier = Modifier.sharedWith(elements.unlessNextToEachOther(), SharedKey.DashboardCard(key.uid)),
+            modifier = Modifier.sharedWith(elements.unlessNextToEachOther(), key.listItem),
         )
     }
     entry<FullScreenPanelKey> { key ->
@@ -94,7 +95,7 @@ private fun rememberSharedElements(transition: SharedTransitionScope): SharedEle
     }
 }
 
-// A card cannot become the dashboard while the list stays visible next to it.
+// An item of the list cannot become the dashboard while the list stays visible next to it.
 @Composable
 @ReadOnlyComposable
 private fun SharedElements?.unlessNextToEachOther(): SharedElements? =

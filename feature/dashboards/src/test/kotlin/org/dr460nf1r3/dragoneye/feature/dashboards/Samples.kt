@@ -67,6 +67,12 @@ internal val GAUGE =
         hasThresholdMarkers = true,
         hasThresholdLabels = false,
     )
+internal val TIMELINE =
+    PanelContent.StateTimeline(
+        isMergingEqualValues = true,
+        valueVisibility = PanelContent.StateTimeline.ValueVisibility.AUTO,
+        legend = LEGEND,
+    )
 internal val PERCENT =
     FieldOptions(
         unit = "percent",
