@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.data.relay
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -14,6 +15,7 @@ import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.dr460nf1r3.dragoneye.testing.stack.eventually
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
@@ -23,7 +25,7 @@ class RelayStackTest {
     private val clock = Clock.systemUTC()
     private val profile = TestStack.profile
     private val app = stackAuthentication()
-    private val history = RelayAlertHistory(app.relayHttp)
+    private val history = RelayAlertHistory(app.relayHttp, ParserThreads())
     private val registry = RelayDeviceRegistry(app.relayHttp)
     private val device = DeviceId.random()
     private val alert = StackAlert(mapOf("severity" to "critical"))
@@ -51,13 +53,25 @@ class RelayStackTest {
         }
 
     @Test
+    fun `gives the start of the relay`() =
+        runTest {
+            app.relayTokens.save(profile, TestStack.relayToken).expectSuccess()
+
+            val status = HttpRelayStatusSource(app.relayHttp).status(profile).expectSuccess()
+
+            assertTrue("$status", status.startedAt < clock.instant())
+            assertTrue("$status", status.version.isNotBlank())
+        }
+
+    @Test
     fun `the relay refuses a missing and a wrong token`() =
         runTest {
             val missing = history.find(profile, query)
+            val status = HttpRelayStatusSource(app.relayHttp).status(profile)
             app.relayTokens.save(profile, "wrong").expectSuccess()
             val wrong = history.find(profile, query)
 
-            listOf(missing, wrong).forEach(::assertForbidden)
+            listOf(missing, wrong, status).forEach(::assertForbidden)
         }
 
     @Test

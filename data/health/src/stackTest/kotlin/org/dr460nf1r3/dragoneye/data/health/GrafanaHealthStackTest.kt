@@ -3,12 +3,9 @@ package org.dr460nf1r3.dragoneye.data.health
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.health.GrafanaHealth
 import org.dr460nf1r3.dragoneye.core.health.Reading
-import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePrometheusHealthSource
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayStatusSource
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
@@ -27,7 +24,7 @@ class GrafanaHealthStackTest(
             grafana = GrafanaHealthSource(StackHttp(user)),
             prometheus = FakePrometheusHealthSource(),
             alerts = FakeAlertSource(),
-            relay = RelayStatusSource(FakeRelayHttp(FakeAuthenticatedHttp { Outcome.Failure(StackError.NotFound) })),
+            relay = FakeRelayStatusSource(),
         )
 
     @Test

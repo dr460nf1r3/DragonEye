@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -54,7 +55,7 @@ class RelayAlertHistoryTest {
         runTest {
             val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(200, EMPTY)) }
 
-            RelayAlertHistory(FakeRelayHttp(http)).find(profile, query)
+            RelayAlertHistory(FakeRelayHttp(http), ParserThreads()).find(profile, query)
 
             val request = http.requests.single()
             assertEquals(ApiRequest.Method.POST to "/api/v1/history/query", request.method to request.path)
@@ -94,7 +95,8 @@ class RelayAlertHistoryTest {
     fun `gives the errors of the connection`() =
         runTest {
             listOf(StackError.NotFound, StackError.Forbidden("No token"), StackError.Unreachable).forEach { error ->
-                val history = RelayAlertHistory(FakeRelayHttp(FakeAuthenticatedHttp { Outcome.Failure(error) }))
+                val history =
+                    RelayAlertHistory(FakeRelayHttp(FakeAuthenticatedHttp { Outcome.Failure(error) }), ParserThreads())
 
                 assertEquals(Outcome.Failure(error), history.find(profile, query))
             }
@@ -105,7 +107,7 @@ class RelayAlertHistoryTest {
         status: Int = 200,
     ): Outcome<HistoryPage> {
         val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(status, body)) }
-        return RelayAlertHistory(FakeRelayHttp(http)).find(profile, query)
+        return RelayAlertHistory(FakeRelayHttp(http), ParserThreads()).find(profile, query)
     }
 
     private companion object {

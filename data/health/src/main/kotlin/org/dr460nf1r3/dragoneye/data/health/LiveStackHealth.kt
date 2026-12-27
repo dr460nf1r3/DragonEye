@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.health.GrafanaHealth
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealthSource
 import org.dr460nf1r3.dragoneye.core.health.Reading
 import org.dr460nf1r3.dragoneye.core.health.RelayStatus
+import org.dr460nf1r3.dragoneye.core.health.RelayStatusSource
 import org.dr460nf1r3.dragoneye.core.health.StackHealth
 import org.dr460nf1r3.dragoneye.core.health.StackHealthSource
 import org.dr460nf1r3.dragoneye.core.health.toReading

@@ -6,8 +6,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
-import org.dr460nf1r3.dragoneye.core.auth.RelayHttp
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealthSource
+import org.dr460nf1r3.dragoneye.core.health.RelayStatusSource
 import org.dr460nf1r3.dragoneye.core.health.StackHealthSource
 
 @Module
@@ -16,14 +16,14 @@ internal object HealthModule {
     @Provides
     fun source(
         http: AuthenticatedHttp,
-        relay: RelayHttp,
         prometheus: PrometheusHealthSource,
         alerts: AlertSource,
+        relay: RelayStatusSource,
     ): StackHealthSource =
         LiveStackHealth(
             grafana = GrafanaHealthSource(http),
             prometheus = prometheus,
             alerts = alerts,
-            relay = RelayStatusSource(relay),
+            relay = relay,
         )
 }
