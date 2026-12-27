@@ -48,6 +48,7 @@ private val WRONG =
 @Config(qualifiers = TALL_DAY)
 class SilenceFormScreenScreenshotTest {
     @Test
+    @Config(qualifiers = "w400dp-h1480dp-notnight-xhdpi")
     fun count() = screen("Form_count_light", COUNTED)
 
     @Test

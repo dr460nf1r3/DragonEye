@@ -25,6 +25,8 @@ A silence with the mark _Acknowledgement_ has a comment that starts with `ACK!`.
 This means that somebody has seen the alert and works on it. karma uses the same
 prefix, so its acknowledgements also have the mark.
 
+![The list with two active silences, one of them an acknowledgement, and one pending silence](images/silences/list.png)
+
 Pull the list down to load it again. The app does not load it on its own while it
 is on the screen, so a silence that ended a minute ago can still be shown as active.
 
@@ -72,6 +74,8 @@ Below the matchers, the form shows how many alerts match now and the first three
 them. The number follows each change of the matchers. Tap an alert to open it. A
 silence can also match no alert, for example if you prepare it for planned work. The
 number contains the alerts that fired when the form was opened.
+
+![The form for a new silence with two matchers, which match 7 alerts](images/silences/form.png)
 
 ### End, comment and creator
 

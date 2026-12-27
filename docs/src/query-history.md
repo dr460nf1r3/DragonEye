@@ -7,6 +7,9 @@ metrics.
 On a phone, the buttons _History_ and _Saved_ change between the two lists. If the
 window is wide enough, the lists are next to each other.
 
+![The history with five queries and the time of their last run](images/query-history/history.png)
+![Four saved queries in the order of their names](images/query-history/saved.png)
+
 Tap a query to open it in the console. It opens as the same kind of result, a table
 or a graph. The lists do not store the period, so a query always opens with the
 default period of one hour.

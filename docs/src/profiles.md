@@ -14,11 +14,15 @@ in_. If Grafana is below a path, include it in the Grafana URL, for example
 `https://example.org/grafana`. The app only connects over HTTPS, and it adds
 `https://` if you leave it out.
 
+![The form for a new profile with OIDC, filled with a name, the issuer URL, the client ID and the Grafana URL](images/profiles/add-profile.png)
+
 After the first login, the app reads the data sources of Grafana. It chooses the
 default Prometheus data source and the default Alertmanager data source, or the
 first one if none is the default. To use another one, open the profile and select
 it. The list only contains data sources that your Grafana account can read. The
 Alertmanager data source can also be _None_.
+
+![A profile that is signed in, with the choice of the Prometheus and the Alertmanager data source](images/profiles/data-sources.png)
 
 If you change the Grafana URL later, the app chooses the data sources again after
 the next login, because another server has other data sources.
@@ -139,6 +143,9 @@ Grafana URL, so that they are never sent to another server.
 - _Wrong user name or password_ and _Token not accepted_ come from Grafana. The
   text fields are empty afterwards, because the app does not keep a password that
   it cannot use.
+
+  ![A profile with empty fields for the user name and the password, and the message Wrong user name or password](images/profiles/wrong-password.png)
+
 - After 5 wrong passwords, Grafana blocks the user for a time and also refuses the
   correct password. The app cannot see the difference, so it shows _Wrong user
   name or password_ in this case as well. If you are already signed in, the
@@ -180,6 +187,8 @@ case, tap _Open app settings_ and allow the local network there.
 Enable _App lock_ in the settings to protect the app with your fingerprint, your
 face or the screen lock of the phone. The switch is only available if the phone
 has a screen lock.
+
+![The settings with two profiles and the switch App lock turned on](images/profiles/settings.png)
 
 The app locks each time you leave it, also when you open a password manager or
 the browser for a login. There is no grace period. While the app is locked, its

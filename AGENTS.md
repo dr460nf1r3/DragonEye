@@ -124,7 +124,7 @@ See [section 9.4](docs/spec.md#94-skills) of the specification.
   can fail for a defect that a user or an operator can meet.
 - Do not skip, disable or weaken a test to make a check pass.
 - A user-visible feature is not done without a user docs page under `docs/src/`
-  that is listed in `SUMMARY.md`. Describe only what exists.
+  that is listed in `SUMMARY.md`, with a linked screenshot (section 9.3). Describe only what exists.
 
 ## Rules for every change
 

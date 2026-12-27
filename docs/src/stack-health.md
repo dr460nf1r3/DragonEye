@@ -9,6 +9,8 @@ The summary at the top has the number of problems and the time at which the app
 read the values. A service with a problem is above the others, and its problems
 have a coloured background.
 
+![The stack health with one problem. The card of Prometheus is at the top, because one of five targets is down](images/stack-health/target-down.png)
+
 The app reads the values when you open the screen, and again when you come back to
 it. To read them again, tap _Check again_ or pull the screen down. The old values
 stay until the new ones are there. The app does not check the services in the

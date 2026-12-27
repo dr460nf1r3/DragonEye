@@ -17,6 +17,8 @@ system settings_, where you can allow the notifications of the app. If you refus
 twice at an earlier time, the first tap on _Allow notifications_ only changes the
 button.
 
+![The notification settings without the permission, with the button Allow notifications above the state of the profile](images/notification-settings/permission.png)
+
 ## State of the profile
 
 The first card shows how the alerts of the active profile reach the phone:
@@ -78,6 +80,8 @@ the quiet hours and outside of them:
 - _Not shown_ shows nothing. The alert is still new for the app, so it can appear
   after the quiet hours if it still fires then.
 
+![The sheet for the severity Warning, with a choice outside the quiet hours and one in the quiet hours](images/notification-settings/rule.png)
+
 These are the default rules:
 
 | Severity | Outside the quiet hours | In the quiet hours |
@@ -114,6 +118,8 @@ applies again when you turn the app lock off.
 ## Problems
 
 _Try again_ starts a new registration for all profiles.
+
+![The notification settings after the relay refused the phone, with the buttons Try again and Open profile](images/notification-settings/problem.png)
 
 | Title                     | What to do                                                                                                                               |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

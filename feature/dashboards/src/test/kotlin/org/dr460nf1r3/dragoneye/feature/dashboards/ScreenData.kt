@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -97,4 +98,36 @@ internal val CONTENT =
         snapshot = null,
         problem = null,
         isRefreshing = false,
+    )
+
+/** All panels have data, for the images of the user documentation. */
+internal val WORKING: DashboardState.Content =
+    CONTENT.copy(
+        variables =
+            listOf(
+                customVariable("job", listOf("node")),
+                customVariable("instance", listOf("web-1:9100"), label = "Instance"),
+            ),
+        rows =
+            CONTENT.rows.map { row ->
+                val half = GridPosition(x = 0, y = 0, width = 12, height = 4)
+                val (load, disk) = TOP_PANELS
+                val network =
+                    panel(
+                        key = "network",
+                        title = "Network traffic",
+                        grid = GridPosition(x = 12, y = 4, width = 12, height = 8),
+                        options = FieldOptions(unit = "bps"),
+                    )
+                row.copy(
+                    panels = listOf(load.copy(grid = half), disk.copy(grid = half.copy(x = 12)), CPU_CHART, network),
+                )
+            },
+        results =
+            mapOf(
+                PanelKey("load") to PanelResult(ready("web-1", middle = 40.0)),
+                PanelKey("disk") to PanelResult(ready("web-1", middle = 60.0)),
+                PanelKey("cpu") to PanelResult(ready("web-1", middle = 30.0)),
+                PanelKey("network") to PanelResult(ready("web-1", middle = 48_000_000.0)),
+            ),
     )

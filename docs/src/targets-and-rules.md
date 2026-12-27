@@ -16,6 +16,8 @@ The targets are sorted into scrape pools. A pool has the name of its scrape
 configuration, and the line below the name says how many of its targets are up. The
 pools with a target that is down come first, and also such a target in its pool.
 
+![The targets of two scrape pools. The target web-2 is at the top, with the error of its last scrape](images/targets-and-rules/targets.png)
+
 | Symbol       | State   | Meaning                                  |
 | ------------ | ------- | ---------------------------------------- |
 | Green circle | Up      | The last scrape succeeded                |
@@ -48,6 +50,8 @@ state.
 If Prometheus cannot evaluate a rule, the row has a red diamond, the text
 _Evaluation failed_ and the error of Prometheus. Such a rule makes no new alerts, so
 correct its expression.
+
+![The rules of two groups, with one rule that fires, one that is pending, one that is inactive and one that Prometheus cannot evaluate](images/targets-and-rules/rules.png)
 
 Tap a rule to see its expression, its last evaluation, its labels and annotations,
 and all its alerts with their values. On a wide screen this opens next to the list.

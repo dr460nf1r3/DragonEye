@@ -13,6 +13,8 @@ The list contains every dashboard that your Grafana account can see. The starred
 dashboards are at the top. Below them are the dashboards without a folder, and
 then all folders by name. A starred dashboard is also in its folder.
 
+![The dashboard list with three starred dashboards at the top and the folders below them](images/dashboards/list.png)
+
 - To find a dashboard, enter one or more words in the search field. A dashboard
   matches if each word is in its title, its folder or one of its tags.
 - To star a dashboard or to remove the star, tap the star. If Grafana refuses the
@@ -29,6 +31,12 @@ On a phone, the panels are in one column, in the order in which Grafana has them
 from left to right and from top to bottom. A wider screen shows two columns, or
 the grid of Grafana. The app makes low charts higher and limits the height of
 tables on a phone, so the heights are not the same as in Grafana.
+
+![A dashboard on a phone, with the variables and the links above the panels and the toolbar at the bottom](images/dashboards/dashboard.png)
+
+The same dashboard on a wide screen has the grid of Grafana:
+
+![The same dashboard on a tablet, with two panels in each row](images/dashboards/dashboard-wide.png)
 
 Tap the title of a row to show or hide its panels. Tap a panel to open it in full
 screen.
@@ -106,6 +114,8 @@ affected. _Query failed_ means that Prometheus or Grafana refused the query, and
 message below it says why. If a refresh fails, the panel keeps its last data and shows the error
 with the time of the data above the chart.
 
+![A dashboard in which the panel Uptime shows a server error above its last data, and the panel Data centers has a type that the app cannot show](images/dashboards/errors.png)
+
 An error that concerns the whole server, for example an ended session, is shown
 once at the top of the dashboard.
 
@@ -127,6 +137,8 @@ are shown larger, but cannot be zoomed. A single value does not fill the whole
 screen.
 
 If the panel has a description in Grafana, the button with the _i_ shows it.
+
+![A CPU chart in full screen, with its period at the top and its legend at the bottom](images/dashboards/full-screen.png)
 
 ## Without a connection
 
