@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 
 /** Reads an answer that the Grafana of the test stack gave. */
@@ -49,3 +50,20 @@ internal object Fixtures {
             ),
         )
 }
+
+/** A Prometheus query of which only the answer is of interest. */
+internal fun target(
+    refId: String,
+    format: String = "time_series",
+    legend: String? = null,
+) = Target(
+    refId = refId,
+    sourceUid = "prometheus",
+    expression = "",
+    legend = legend,
+    isInstant = false,
+    isRange = true,
+    format = format,
+    minStep = null,
+    model = JsonObject(emptyMap()),
+)

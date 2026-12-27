@@ -203,6 +203,11 @@ that does not exist, the panel shows the error of Grafana, for example _could no
 find dependent node_. An expression can also use a query of another data source, but
 the app does not replace the variables in such a query.
 
+Prometheus counts a sample in each bucket of a histogram that has a higher limit. If
+the format of a query is _Heatmap_, the app subtracts these numbers, as Grafana does,
+so each column, bar or line has only the samples of its own bucket. The panel type
+_Heatmap_ itself is not supported.
+
 The following options work in all panels: unit, decimals, minimum and maximum,
 absolute and percentage thresholds, value mappings, display name, the text for no
 value, and overrides.

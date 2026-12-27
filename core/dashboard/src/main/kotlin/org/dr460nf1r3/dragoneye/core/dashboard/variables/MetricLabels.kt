@@ -1,12 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.LabelQueries
+import org.dr460nf1r3.dragoneye.core.dashboard.model.METRIC_NAME
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.then
-
-private const val METRIC_NAME = "__name__"
 
 /**
  * The names of the labels of all metrics that have [text] in their name, for the query `label_names(text)`.
