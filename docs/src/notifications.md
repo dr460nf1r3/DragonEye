@@ -1,0 +1,87 @@
+# Notifications
+
+The app shows one notification for each alert group of Alertmanager, that is for
+the labels in `group_by`. If two profiles have the same group, each profile has its
+own notification, with the name of the profile at the top.
+
+The title has the severity and the name of the first alert, which is the worst one.
+Below it is the annotation `summary` of this alert. Open the notification to see a
+line for each more alert, up to six. The last line counts the alerts that have no
+place.
+
+An alert that ends or is silenced leaves the notification. When the last one is
+gone, the notification goes too. If you swipe a notification away, it comes back
+when the group has a new alert or when Alertmanager repeats it.
+
+A touch on the notification opens the alerts of the group in the app.
+
+## Sound
+
+Android has a notification channel for each severity, in a group with the name of
+the profile. To change the sound or to turn a severity off, open the notification
+settings of the app in Android and tap the channel.
+
+| Channel                    | Alerts                                                  | Shown at the top of the screen |
+| -------------------------- | ------------------------------------------------------- | ------------------------------ |
+| Critical alerts            | Severity `critical`, `page` or `error`                  | Yes                            |
+| Warnings                   | Severity `warning`                                      | No                             |
+| Information                | Severity `info`                                         | No                             |
+| Other alerts               | No severity or another value                            | No                             |
+| Alerts that cannot be read | The app knows that there is an alert, but not which one | Yes                            |
+
+A silent notification uses the same channel as one with a sound. If you turn a
+channel off, Android hides all of its notifications.
+
+## Actions
+
+- _Acknowledge_ silences the alerts of the notification for 30 minutes, with a
+  comment that starts with `ACK!`. See
+  [Acknowledge an alert](alerts.md#acknowledge-an-alert).
+- _Silence for 1 hour_ does the same for one hour, with the comment
+  _Silenced with DragonEye_.
+- _Open_ opens the alerts of the group.
+
+The app reads the alerts again before it creates the silence, and uses only the
+alerts of the notification that still fire. The silence has the labels that these
+alerts have in common, see [Shared labels](alerts.md#shared-labels). If no alert
+fires any more, the app creates nothing and removes the notification.
+
+After an action the notification says _Acknowledged_ or _Silenced_ for 10 seconds.
+Tap _Undo_ in this time to end the silence. The alerts then count as new, so the
+notification can make a sound again. To end the silence later, use the list of
+[silences](silences.md).
+
+## Lock screen
+
+If Android hides sensitive content on the lock screen, the notification only has the
+number of alerts for each severity, for example _2 critical alerts, 1 warning_. If you
+permit sensitive content in the settings of Android, the lock screen shows the names
+and the summaries of the alerts too.
+
+By default, Android asks you to unlock the phone before _Acknowledge_,
+_Silence for 1 hour_ and _Undo_ run. The app checks this again when the action runs.
+If the rule is stricter than at the time of the notification, the app changes
+nothing and the notification says _Unlock the phone and try again_.
+
+## If an action fails
+
+The notification keeps its actions, so you can try again. The app does not repeat an
+action by itself.
+
+- _Not acknowledged: Not permitted_: your account has the role Viewer in Grafana.
+  Creating a silence needs the role Editor or Admin.
+- _Not acknowledged: Server not reachable_: there was no connection, or no answer
+  within 8 seconds. In the second case the silence can exist. If you try again and
+  the alerts are already silenced, the app creates no second silence and removes the
+  notification.
+- _Not acknowledged: Signed out_: the session has ended. Open the app and sign in.
+- _Nothing is changed. Open the app to confirm it._: the silence would match more
+  than 10 alerts, or the alerts have no label in common. Tap _Open_ and choose the
+  alerts in the app.
+
+_New alert that the app cannot read_ means that there is a new alert, but Alertmanager
+did not give it to the app. The line below has the reason. Tap the notification to
+open the profile. It goes when the app can read the alerts again.
+
+If there is no notification at all, make sure that Android permits the notifications
+of the app.
