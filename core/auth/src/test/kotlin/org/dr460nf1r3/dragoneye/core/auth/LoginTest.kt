@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,9 +99,24 @@ class LoginTest {
                     "",
                 )
 
-            forged.forEach { assertEquals(it, LoginResult.StateMismatch, app.sessions.completeLogin(it)) }
+            forged.forEach { redirect ->
+                assertFalse(redirect, app.sessions.isExpected(redirect))
+                assertEquals(redirect, LoginResult.StateMismatch, app.sessions.completeLogin(redirect))
+            }
 
+            assertTrue(app.sessions.isExpected(callback))
             assertEquals(LoginResult.SignedIn, app.sessions.completeLogin(callback))
+        }
+
+    @Test
+    fun `expects the redirect of the last login only until the next one starts`() =
+        runTest {
+            val first = app.callback()
+            app.sessions.completeLogin(first)
+            assertTrue("the second browser path", app.sessions.isExpected(first))
+
+            val second = app.callback()
+            assertEquals(listOf(false, true), listOf(first, second).map { app.sessions.isExpected(it) })
         }
 
     @Test
