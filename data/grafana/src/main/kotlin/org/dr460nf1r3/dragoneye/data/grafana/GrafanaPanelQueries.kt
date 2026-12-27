@@ -65,9 +65,20 @@ public class GrafanaPanelQueries
                     "intervalMs" to JsonPrimitive(request.intervalMilliseconds),
                     "maxDataPoints" to JsonPrimitive(request.maxDataPoints),
                 )
-            val resolved = if ("expr" in target.model) resolvedOptions(target, request) else emptyMap()
+            val resolved =
+                when {
+                    target.isServerExpression -> resolvedCalculation(target)
+                    "expr" in target.model -> resolvedOptions(target, request)
+                    else -> emptyMap()
+                }
             return JsonObject(target.model + common + resolved)
         }
+
+        private fun resolvedCalculation(target: Target): Map<String, JsonElement> =
+            mapOf(
+                "expression" to JsonPrimitive(target.expression),
+                "window" to JsonPrimitive(target.resampleWindow.orEmpty()),
+            )
 
         // The model still has the variables. An exemplar is not a sample, and a graph would draw it as one.
         private fun resolvedOptions(

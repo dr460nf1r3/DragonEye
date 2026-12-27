@@ -96,8 +96,8 @@ class GrafanaPanelQueriesStackTest {
             val base = panel("No data").targets.single()
             val hidden =
                 base.copy(expression = "vector(2)", model = JsonObject(base.model + ("hide" to JsonPrimitive(true))))
-            val math = mapOf("type" to JsonPrimitive("math"), "expression" to JsonPrimitive("\$A * 3"))
-            val expression = base.copy(refId = "B", sourceUid = "__expr__", model = JsonObject(math))
+            val math = JsonObject(mapOf("type" to JsonPrimitive("math")))
+            val expression = base.copy(refId = "B", sourceUid = "__expr__", expression = "\$A * 3", model = math)
 
             val data = run(listOf(hidden, expression)).value()
 

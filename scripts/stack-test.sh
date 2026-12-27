@@ -41,7 +41,7 @@ endpoint POST "$GRAFANA_URL" /api/ds/query 400 \
 	'(.results.A.frames | length > 0) and (.results.B.error | test("parse error"))' --json "$broken"
 endpoint GET "$GRAFANA_URL" /api/health 200 '.version | length > 0'
 endpoint GET "$GRAFANA_URL" /api/frontend/settings 200 \
-	'(.buildInfo.version | length > 0) and .datasources.Prometheus.uid == "prometheus"'
+	'(.buildInfo.version | length > 0) and .datasources.Prometheus.uid == "prometheus" and .datasources.Prometheus.jsonData.timeInterval == "5s"'
 endpoint GET "$GRAFANA_URL" /api/datasources 200 \
 	'map({(.uid): .type}) | add == {prometheus: "prometheus", alertmanager: "alertmanager"}'
 endpoint GET "$GRAFANA_URL" /api/datasources/uid/prometheus 200 '.type == "prometheus"'

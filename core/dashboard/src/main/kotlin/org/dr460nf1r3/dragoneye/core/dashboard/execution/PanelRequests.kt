@@ -15,10 +15,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 private const val WIDTH_STEP = 100
 private const val NO_MINIMUM = "1ms"
 
-/** Has a query, so the panel needs an answer of the stack. */
-internal val Panel.isQueried: Boolean
-    get() = targets.any { it.expression.isNotBlank() }
-
 /** The steps are coarse, so a small change of the size does not need a new query. */
 internal fun DashboardView.pointsOf(panel: Panel): Int {
     val steps = (widths.getValue(panel.key) + WIDTH_STEP - 1) / WIDTH_STEP
@@ -35,13 +31,17 @@ internal fun DashboardView.requestFor(
         Interpolation(resolved.variables, Globals.forDashboard(resolved.dashboard, shown, period.zone), panel.scope)
     val options = panel.query.interpolated(values)
     val points = pointsOf(panel)
-    val targets = panel.targets.filter { it.expression.isNotBlank() }.map { it.interpolated(values) }
+    val targets = panel.sentTargets.map { it.copy(sourceUid = values.source(it.sourceUid)) }
     val minimum = options.minInterval ?: resolved.dashboard.scrapeIntervalOf(targets)
     return period.rangeOf(window, options)?.let { range ->
+        val interval = QueryInterval.milliseconds(range, points, minimum)
         PanelRequest(
-            targets = targets,
+            targets =
+                targets.map {
+                    if (it.isServerExpression) it.calculatedWith(values, interval) else it.interpolated(values)
+                },
             range = range,
-            intervalMilliseconds = QueryInterval.milliseconds(range, points, minimum),
+            intervalMilliseconds = interval,
             maxDataPoints = points,
             zone = period.zone,
         )
@@ -50,8 +50,13 @@ internal fun DashboardView.requestFor(
 
 // Grafana also has no minimum for a panel in which each query has its own data source.
 private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
-    val sources = targets.map { it.sourceUid }.distinct()
-    return if (sources.size > 1) NO_MINIMUM else scrapeIntervals[sources.first()] ?: DEFAULT_SCRAPE_INTERVAL
+    val source =
+        targets
+            .filterNot { it.isServerExpression }
+            .distinctBy { it.sourceUid }
+            .singleOrNull()
+            ?.sourceUid
+    return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
 }
 
 private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
@@ -63,8 +68,18 @@ private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
 
 private fun Target.interpolated(values: Interpolation): Target =
     copy(
-        sourceUid = values.source(sourceUid),
         expression = values.expression(expression),
         legend = legend?.let(values::plain),
         minStep = minStep?.let(values::plain),
     )
+
+// No data source replaces the macros of an expression, so the web interface of Grafana does it before it sends one.
+private fun Target.calculatedWith(
+    values: Interpolation,
+    intervalMilliseconds: Long,
+): Target {
+    val macros =
+        mapOf("__interval" to QueryInterval.text(intervalMilliseconds), "__interval_ms" to "$intervalMilliseconds")
+    val all = values.with(macros)
+    return copy(expression = all.plain(expression), resampleWindow = resampleWindow?.let(all::plain))
+}

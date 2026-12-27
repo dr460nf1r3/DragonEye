@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
@@ -66,18 +65,20 @@ public class GrafanaDashboardCatalog
             return http.read(profile, request).then { Outcome.Success(Unit) }
         }
 
-        override suspend fun dataSources(profile: Profile): Outcome<List<DataSource>> =
-            readList<SourceEntry, _>(profile, ApiRequest(Method.GET, "/api/datasources")) { source ->
-                DataSource(
-                    uid = source.uid,
-                    name = source.name,
-                    type = source.type,
-                    isDefault = source.isDefault,
-                    scrapeInterval = source.jsonData?.filledText("timeInterval"),
-                )
-            }
+        // A user can have the right to query the data sources but not to list them. Grafana itself reads the settings.
+        override suspend fun dataSources(profile: Profile): Outcome<List<DataSource>> {
+            val listed = readList<SourceEntry, _>(profile, ApiRequest(Method.GET, "/api/datasources")) { it }
+            val isForbidden = listed is Outcome.Failure && listed.error is StackError.Forbidden
+            val entries =
+                if (isForbidden) {
+                    http.frontendSettings(profile).then { Outcome.Success(it.datasources.values) }
+                } else {
+                    listed
+                }
+            return entries.then { all -> Outcome.Success(all.mapNotNull(SourceEntry::toDataSource)) }
+        }
 
-        // Grafana can permit a user to query the data sources but not to list them.
+        // A dashboard is readable without the data sources, apart from the ones that it names in an old form.
         private suspend fun readableSources(profile: Profile): Outcome<List<DataSource>> {
             val sources = dataSources(profile)
             val isForbidden = sources is Outcome.Failure && sources.error is StackError.Forbidden
@@ -106,15 +107,6 @@ public class GrafanaDashboardCatalog
             val folderTitle: String? = null,
             val tags: List<String> = emptyList(),
             val isStarred: Boolean = false,
-        )
-
-        @Serializable
-        private data class SourceEntry(
-            val uid: String,
-            val name: String,
-            val type: String,
-            val isDefault: Boolean = false,
-            val jsonData: JsonObject? = null,
         )
 
         private companion object {

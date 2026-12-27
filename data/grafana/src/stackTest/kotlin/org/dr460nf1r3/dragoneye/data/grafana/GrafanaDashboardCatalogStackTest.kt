@@ -3,11 +3,13 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
@@ -25,7 +27,7 @@ class GrafanaDashboardCatalogStackTest {
             val all = viewer.search(profile, "").value().associateBy { it.uid }
             val found = viewer.search(profile, "OVERVIEW").value()
 
-            assertEquals(setOf("dragoneye-node", "dragoneye-panels", "dragoneye-v2"), all.keys)
+            assertEquals(setOf("dragoneye-node", "dragoneye-panels", "dragoneye-v2", "dragoneye-expressions"), all.keys)
             assertEquals(listOf("dragoneye-node"), found.map { it.uid })
             assertEquals("DragonEye", found.single().folder)
         }
@@ -62,15 +64,32 @@ class GrafanaDashboardCatalogStackTest {
     @Test
     fun `each role reads the data sources`() =
         runTest {
-            val expected =
-                setOf(
-                    DataSource(uid = "prometheus", name = "Prometheus", type = "prometheus", isDefault = true),
-                    DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
-                )
-
             StackUser.entries.forEach { user ->
-                assertEquals(user.name, expected, catalogOf(user).dataSources(profile).value().toSet())
+                assertEquals(user.name, SOURCES, catalogOf(user).dataSources(profile).value().toSet())
             }
+        }
+
+    /** A role of Grafana Enterprise can have the right to query a data source without the right to list it. */
+    @Test
+    fun `a Viewer who cannot list the data sources still has their scrape interval`() =
+        runTest {
+            val stack = StackHttp(StackUser.VIEWER)
+            val withoutList =
+                object : AuthenticatedHttp {
+                    override suspend fun send(
+                        profile: Profile,
+                        request: ApiRequest,
+                    ) = if (request.path == "/api/datasources") {
+                        Outcome.Failure(StackError.Forbidden("datasources:read"))
+                    } else {
+                        stack.send(profile, request)
+                    }
+                }
+            val catalog = GrafanaDashboardCatalog(withoutList, ParserThreads())
+
+            assertEquals(mapOf("prometheus" to "5s"), viewer.load(profile, "dragoneye-node").value().scrapeIntervals)
+            assertEquals(mapOf("prometheus" to "5s"), catalog.load(profile, "dragoneye-node").value().scrapeIntervals)
+            assertEquals(SOURCES, catalog.dataSources(profile).value().toSet())
         }
 
     @Test
@@ -110,6 +129,17 @@ class GrafanaDashboardCatalogStackTest {
     private fun Dashboard.unsupported() = panels().mapNotNull { (it.content as? PanelContent.Unsupported)?.typeName }
 
     private companion object {
+        val SOURCES =
+            setOf(
+                DataSource(
+                    uid = "prometheus",
+                    name = "Prometheus",
+                    type = "prometheus",
+                    isDefault = true,
+                    scrapeInterval = "5s",
+                ),
+                DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
+            )
         const val OLD = "dragoneye-old"
         const val STARRED = "dragoneye-panels"
     }

@@ -147,6 +147,13 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 The app queries Prometheus only. It does not apply transformations. A panel that
 has transformations shows the data without them, with a notice above the chart.
 
+The server-side expressions of Grafana are supported: math, reduce, resample,
+threshold and classic conditions. Grafana calculates them, and a hidden query that
+an expression uses does not appear in the panel. If an expression refers to a query
+that does not exist, the panel shows the error of Grafana, for example _could not
+find dependent node_. An expression can also use a query of another data source, but
+the app does not replace the variables in such a query.
+
 The following options work in all panels: unit, decimals, minimum and maximum,
 absolute and percentage thresholds, value mappings, display name, the text for no
 value, and overrides.
@@ -159,7 +166,9 @@ show all of them.
 
 The step of a query is never shorter than the scrape interval that is set in the
 data source, unless the panel or the query has its own minimum. Without a scrape
-interval in the data source, the app uses 15 seconds.
+interval in the data source, the app uses 15 seconds. If your account cannot list the
+data sources, the app reads the scrape interval from the settings that the web
+interface of Grafana uses.
 
 | Panel          | Supported                                                                                                                                                                                                                                                                                                                                                                                                | Ignored or different                                                                                                                                                                                                                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

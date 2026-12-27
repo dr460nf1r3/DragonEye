@@ -14,12 +14,13 @@ class TargetParserTest {
             $$"""
             {"targets": [{"refId": "A", "expr": ""}, {"refId": "B", "datasource": {"type": "prometheus", "uid": "x"}},
               {"refId": "C", "datasource": {"type": "loki", "uid": "loki"}}, {"refId": "D", "expr": "up"},
-              {"refId": "E", "datasource": {"type": "__expr__", "uid": "__expr__"}, "expression": "$D"}]}
+              {"refId": "E", "datasource": {"type": "__expr__", "uid": "__expr__"}, "expression": "$D"},
+              {"refId": "F", "datasource": {"uid": "__expr__"}, "type": "classic_conditions", "expr": ""}]}
             """.trimIndent()
 
         val targets = TargetParser(Fixtures.names).parse(json(panel))
 
-        assertEquals(listOf("C", "D", "E"), targets.map { it.refId })
+        assertEquals(listOf("C", "D", "E", "F"), targets.map { it.refId })
     }
 
     @Test
@@ -81,6 +82,29 @@ class TargetParserTest {
             listOf("prometheus", "prometheus", "__expr__"),
             sources(panelSource = """{"uid": "prometheus"}""", targets = "$hidden, $shown, $expression"),
         )
+    }
+
+    /** An exported dashboard has the name of an input as the UID, and very old ones have a number or a name. */
+    @Test
+    fun `finds an expression in each form of its data source`() {
+        val references =
+            listOf(
+                $$"""{"type": "__expr__", "uid": "${DS_EXPRESSION}"}""",
+                """{"uid": "__expr__"}""",
+                """{"uid": "-100"}""",
+                "\"Expression\"",
+            )
+
+        references.forEach { reference ->
+            val query = """{"refId": "A", "datasource": $reference, "expression": "A", "expr": "", "window": "1m"}"""
+            val target = parse("""{"datasource": {"uid": "prometheus"}, "targets": [$query]}""").single()
+
+            assertEquals(
+                reference,
+                listOf("__expr__", "A", "1m"),
+                target.run { listOf(sourceUid, expression, resampleWindow) },
+            )
+        }
     }
 
     @Test

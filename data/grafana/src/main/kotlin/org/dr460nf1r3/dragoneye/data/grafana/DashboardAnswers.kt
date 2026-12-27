@@ -35,28 +35,20 @@ internal class DashboardAnswers(
         uid: String,
         classic: String,
     ): Outcome<String> =
-        http.read(profile, ApiRequest(Method.GET, "/api/frontend/settings")).then { text ->
-            decode<Settings>(text, subject = "The settings").then { settings ->
-                if (settings.namespace == null) {
-                    Outcome.Success(classic)
-                } else {
-                    val folder = "/apis/dashboard.grafana.app/v1/namespaces/${pathSegment(settings.namespace)}"
-                    val answer = http.read(profile, ApiRequest(Method.GET, "$folder/dashboards/${pathSegment(uid)}"))
-                    val isMissing = answer is Outcome.Failure && answer.error == StackError.NotFound
-                    if (isMissing) Outcome.Success(classic) else answer
-                }
+        http.frontendSettings(profile).then { settings ->
+            if (settings.namespace == null) {
+                Outcome.Success(classic)
+            } else {
+                val folder = "/apis/dashboard.grafana.app/v1/namespaces/${pathSegment(settings.namespace)}"
+                val answer = http.read(profile, ApiRequest(Method.GET, "$folder/dashboards/${pathSegment(uid)}"))
+                val isMissing = answer is Outcome.Failure && answer.error == StackError.NotFound
+                if (isMissing) Outcome.Success(classic) else answer
             }
         }
 
     @Serializable
     private data class Classic(
         val dashboard: JsonObject? = null,
-    )
-
-    /** The namespace is the name of the organization in the newer API. */
-    @Serializable
-    private data class Settings(
-        val namespace: String? = null,
     )
 
     private companion object {

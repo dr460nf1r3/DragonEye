@@ -21,4 +21,11 @@ public data class Panel(
     val repeatLayout: RepeatLayout = RepeatLayout(),
     /** Null means the time zone of the dashboard. */
     val timeZone: DashboardZone? = null,
-)
+) {
+    /**
+     * The targets that Grafana gets. The app does not know the queries of other data sources and only sends them if an
+     * expression can need their result.
+     */
+    val sentTargets: List<Target>
+        get() = if (targets.any { it.isServerExpression }) targets else targets.filter { it.expression.isNotBlank() }
+}

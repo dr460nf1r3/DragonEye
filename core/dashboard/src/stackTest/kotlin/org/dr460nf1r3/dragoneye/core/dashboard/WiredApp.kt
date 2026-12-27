@@ -28,7 +28,7 @@ internal class WiredApp private constructor(
     val snapshots: FakeSnapshotStore,
     isConnected: Boolean,
 ) {
-    private val clock = Clock.systemDefaultZone()
+    private val clock = Clock.systemUTC()
     private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
     private val logger = FakeLogger()
     private val transport =

@@ -45,22 +45,37 @@ class GrafanaPanelQueriesTest {
         }
 
     @Test
-    fun `does not add Prometheus options to a query without an expression`() =
+    fun `does not add Prometheus options to a query of another data source`() =
         runTest {
-            val expression = target("B", model = $$"""{"type": "math", "expression": "$A * 2"}""")
+            val other = target("B", model = """{"type": "math", "expression": "2"}""")
 
-            queries.run(SAMPLE_PROFILE, request(expression))
+            queries.run(SAMPLE_PROFILE, request(other))
 
-            val body =
-                json(
-                    http.requests
-                        .single()
-                        .body
-                        .cast<RequestContent.Json>()
-                        .text,
-                )
             val expected = setOf("type", "expression", "refId", "datasource", "intervalMs", "maxDataPoints")
-            assertEquals(expected, body.groups("queries").single().keys)
+            assertEquals(expected, sentQuery().keys)
+        }
+
+    /** The options of an expression depend on its type, and Grafana sends all of them. */
+    @Test
+    fun `sends the resolved expression with all its options`() =
+        runTest {
+            val model =
+                $$"""
+                {"refId": "B", "type": "resample", "expression": "$A", "window": "$__interval", "upsampler": "pad",
+                                "datasource": {"type": "__expr__", "uid": "${DS_EXPRESSION}"}, "settings": {"mode": "dropNN"}}
+                """.trimIndent()
+            val target =
+                target("B", model = model).copy(sourceUid = "__expr__", expression = "A", resampleWindow = "15s")
+
+            queries.run(SAMPLE_PROFILE, request(target))
+
+            val expected =
+                """
+                {"refId": "B", "type": "resample", "expression": "A", "window": "15s", "upsampler": "pad",
+                                "datasource": {"uid": "__expr__"}, "settings": {"mode": "dropNN"}, "intervalMs": 15000,
+                                "maxDataPoints": 300}
+                """.trimIndent()
+            assertEquals(json(expected), sentQuery())
         }
 
     @Test
@@ -89,6 +104,15 @@ class GrafanaPanelQueriesTest {
 
             assertEquals(Outcome.Failure(StackError.Unreachable), outcome)
         }
+
+    private fun sentQuery() =
+        json(
+            http.requests
+                .single()
+                .body
+                .cast<RequestContent.Json>()
+                .text,
+        ).groups("queries").single()
 
     private fun request(vararg targets: Target) =
         PanelRequest(

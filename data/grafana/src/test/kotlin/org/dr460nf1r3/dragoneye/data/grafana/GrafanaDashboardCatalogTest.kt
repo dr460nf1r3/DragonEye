@@ -141,6 +141,30 @@ class GrafanaDashboardCatalogTest {
             assertEquals(expected, catalog.dataSources(SAMPLE_PROFILE).value())
         }
 
+    /** The settings also have the data sources that are a part of Grafana, and some of them have no UID. */
+    @Test
+    fun `uses the settings when the user cannot list the data sources`() =
+        runTest {
+            answers["/api/datasources"] = Outcome.Failure(StackError.Forbidden("datasources:read"))
+            answers["/api/frontend/settings"] =
+                answer(
+                    """
+                    {"datasources": {
+                      "Metrics": {"uid": "prom", "name": "Metrics", "type": "prometheus", "isDefault": true,
+                        "jsonData": {"timeInterval": "1m"}},
+                      "-- Mixed --": {"name": "-- Mixed --", "type": "datasource", "jsonData": {}},
+                      "-- Grafana --": {"uid": "grafana", "name": "-- Grafana --", "type": "datasource"}}}
+                    """.trimIndent(),
+                )
+
+            val sources = catalog.dataSources(SAMPLE_PROFILE).value()
+            val dashboard = catalog.load(SAMPLE_PROFILE, "dragoneye-node").value()
+
+            val expected = source(uid = "prom", name = "Metrics", type = "prometheus", isDefault = true)
+            assertEquals(listOf(expected.copy(scrapeInterval = "1m")), sources)
+            assertEquals(mapOf("prom" to "1m"), dashboard.scrapeIntervals)
+        }
+
     @Test
     fun `reads the scrape interval of the data sources`() =
         runTest {

@@ -40,7 +40,7 @@ internal class PanelExecution
                     view.resolved.rows
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
-                val queried = panels.filter { it.isQueried }
+                val queried = panels.filter { it.sentTargets.isNotEmpty() }
                 var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it, periods.now()) }
                 emit(states)
@@ -62,7 +62,7 @@ internal class PanelExecution
         ): PanelState {
             val range = periodOf(view).rangeOf(view.window)
             return when {
-                panel.isQueried -> session.results[panel.key]?.state ?: PanelState.Loading
+                panel.sentTargets.isNotEmpty() -> session.results[panel.key]?.state ?: PanelState.Loading
                 range == null -> PanelState.Failed(invalidPeriod(view.window))
                 else -> PanelState.Ready(NO_DATA, range)
             }

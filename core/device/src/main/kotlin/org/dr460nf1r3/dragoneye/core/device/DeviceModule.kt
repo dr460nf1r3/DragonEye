@@ -23,8 +23,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DeviceModule {
+    /** Only for the current moment. The zone of the phone can change, so a screen asks for it when it shows a time. */
     @Provides
-    fun clock(): Clock = Clock.systemDefaultZone()
+    fun clock(): Clock = Clock.systemUTC()
 
     @Provides
     fun logger(): Logger = AndroidLogger
