@@ -26,6 +26,43 @@ class QueryLogTest {
     }
 
     @Test
+    fun `one history has the queries of both languages`() {
+        val log = QueryLog().withRun(up, second(1)).withLogRun(" up ", second(2)).withLogRun("up", second(3))
+
+        assertEquals(
+            listOf(QueryLanguage.LOGQL to second(3), QueryLanguage.PROMQL to second(1)),
+            log.past.map { it.language to it.ranAt },
+        )
+        assertEquals(listOf(null, Mode.TABLE), log.past.map { it.mode })
+    }
+
+    @Test
+    fun `one name is one saved query in both languages`() {
+        val log = QueryLog().withSaved("a", up).withSavedLogs("b", LOGS).withSavedLogs(" a ", LOGS)
+
+        assertEquals(
+            listOf("a" to QueryLanguage.LOGQL, "b" to QueryLanguage.LOGQL),
+            log.saved.map { it.name to it.language },
+        )
+    }
+
+    @Test
+    fun `an entry that comes back keeps its place and its language`() {
+        val log = QueryLog().withRun(up, second(1)).withLogRun(LOGS, second(2)).withRun(down, second(3))
+        val deleted = log.past[1]
+
+        assertEquals(log, log.withoutPast(deleted).withPast(deleted))
+    }
+
+    @Test
+    fun `an entry that comes back does not replace a newer run`() {
+        val old = QueryLog().withLogRun(LOGS, second(1)).past.first()
+        val log = QueryLog().withLogRun(LOGS, second(2))
+
+        assertEquals(log, log.withPast(old))
+    }
+
+    @Test
     fun `an empty query is not in the history`() {
         assertEquals(QueryLog(), QueryLog().withRun(ConsoleQuery("  "), second(1)))
     }
@@ -79,6 +116,23 @@ class QueryLogTest {
 
         assertEquals(text, Json.encodeToString(log))
         assertEquals(log, Json.decodeFromString<QueryLog>(text))
+    }
+
+    /** The default is not written, so an older version of the app can also read a file without log queries. */
+    @Test
+    fun `the file has the language of a log query`() {
+        val text =
+            """{"past":[{"expression":"{app=\"a\"}","mode":null,"ranAt":"1970-01-01T00:00:01Z",""" +
+                """"language":"LOGQL"}],""" +
+                """"saved":[{"name":"a","expression":"{app=\"a\"}","mode":null,"language":"LOGQL"}]}"""
+        val log = QueryLog().withLogRun(LOGS, second(1)).withSavedLogs("a", LOGS)
+
+        assertEquals(text, Json.encodeToString(log))
+        assertEquals(log, Json.decodeFromString<QueryLog>(text))
+    }
+
+    private companion object {
+        const val LOGS = """{app="a"}"""
     }
 
     private fun second(number: Int): Instant = Instant.ofEpochSecond(number.toLong())
