@@ -28,6 +28,9 @@ application_id() {
 	esac
 }
 
+# release_page <version> prints the address of the GitHub release, which has the whole changelog.
+release_page() { echo "https://github.com/dr460nf1r3/dragoneye/releases/tag/$1"; }
+
 # Where Gradle writes the files of a release.
 unsigned_apk() { echo "app/build/outputs/apk/$1/release/app-$1-release-unsigned.apk"; }
 relay_archive() { echo relay/build/distributions/dragoneye-relay.tar.gz; }

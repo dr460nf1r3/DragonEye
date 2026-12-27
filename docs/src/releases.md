@@ -125,6 +125,12 @@ one, give it as an argument, for example `release 1.0.0`. The version must be hi
 than the one before, and its minor and patch numbers must be below 100, because
 the `versionCode` has two digits for each of them.
 
+`CHANGELOG.md` is the one source of what changed. The GitHub release, the F-Droid
+repository and the app all show the section of the version, so users read your commit
+messages. The section has the commits of the types `feat`, `fix` and `perf`, without
+merges. A release that has none of them gets the line _Updates of the libraries and
+internal changes_. If the section is missing, `release` and the job _Release tag_ stop.
+
 As of December 2026 a pushed tag does not start the workflow, because the triggers
 are off. See [Turn on the pipeline](#turn-on-the-pipeline). Until then, start it with
 `gh workflow run ci.yml --ref <version>`.
@@ -140,7 +146,7 @@ it on the page of the workflow run. The job then does the following:
 - It checks each signature with `apksigner` and compares the certificate with
   `.github/signing-certificate.sha256`.
 - It creates a build provenance attestation and the GitHub release. The text of the
-  release is the changelog of the version. It fails if the tag on GitHub moved after
+  release is the section of the version in `CHANGELOG.md`. It fails if the tag on GitHub moved after
   the workflow started.
 
 If the job fails, no release is created. A failure of GitHub itself can be solved by

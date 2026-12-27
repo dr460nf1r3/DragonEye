@@ -17,5 +17,5 @@ expected=("$signed/SHA256SUMS" "$signed/dragoneye-$tag-foss.apk" "$signed/dragon
 commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq .sha)
 [ "$commit" = "$(git rev-parse HEAD)" ] || fail "the tag $tag on GitHub is not the commit that was built and signed"
 
-notes=$(git cliff --current --strip header)
+notes=$("$(dirname "$0")/changelog-section.sh" CHANGELOG.md "$tag")
 gh release create "$tag" "${files[@]}" --verify-tag --title "$tag" --notes "$notes"

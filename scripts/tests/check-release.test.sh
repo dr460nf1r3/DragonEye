@@ -8,6 +8,7 @@ protected='{"protection_rules": [{"type": "required_reviewers", "reviewers": [{"
 tagged() {
 	new_repository "$1"
 	echo "$fingerprint" >.github/signing-certificate.sha256
+	printf '## [%s] - 2026-12-27\n\n- New\n' "$1" >CHANGELOG.md
 	git add .
 	git commit --quiet -m "chore(release): $1"
 	git tag -a "$2" -m "$2"
@@ -36,6 +37,10 @@ rm .github/signing-certificate.sha256
 refuses "check-release: refuses a missing fingerprint" "does not exist" check_release 1.2.3
 echo "AA:BB" >.github/signing-certificate.sha256
 refuses "check-release: refuses a fingerprint in another format" "64 lowercase" check_release 1.2.3
+
+tagged 1.2.3 1.2.3
+rm CHANGELOG.md
+refuses "check-release: refuses a version without a changelog" "has no section for 1.2.3" check_release 1.2.3
 
 tagged 1.2.3 1.2.3
 echo '{"protection_rules": []}' >"$work/environment.json"

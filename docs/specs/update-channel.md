@@ -17,6 +17,9 @@ Follow-up 8. Users get each release through an own F-Droid repository, and the a
 - Genuine release: The app opens a fixed page. Android checks the signature of the APK.
 - Changelog: The app shows the changes of a new version in the notice, and the changes of the installed version
   after an update. `CHANGELOG.md` is the one source for the app, the GitHub release and the F-Droid repository.
+  `scripts/changelog-section.sh` is the only code that reads a section of it.
+- Content of the changelog: Only `feat`, `fix` and `perf`, with the features first and without merges, because users
+  read it in the app and F-Droid shows only its start. A release without such a commit has one fixed line.
 
 ## 2. Reference sources
 

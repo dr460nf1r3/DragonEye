@@ -15,6 +15,7 @@ commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}") || fail "the 
 git merge-base --is-ancestor "$commit" refs/remotes/origin/main || fail "the tag $tag is not on main"
 
 expected_certificate >/dev/null
+"$(dirname "$0")/changelog-section.sh" CHANGELOG.md "$tag" >/dev/null
 
 jq --exit-status 'any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length > 0))' \
 	"$environment" >/dev/null ||

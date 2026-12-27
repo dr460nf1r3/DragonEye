@@ -15,7 +15,7 @@ export PATH=$work/bin:$PATH GITHUB_REPOSITORY=example/app TAG_COMMIT CREATED=$wo
 
 ready() {
 	new_repository 1.2.3
-	cp "$scripts/../cliff.toml" .
+	printf '## [1.2.3] - 2026-12-27\n\n- A new screen\n\n## [1.2.2] - 2026-12-26\n\n- Older\n' >CHANGELOG.md
 	git add .
 	git commit --quiet -m "feat: a new screen"
 	git tag -a 1.2.3 -m 1.2.3
@@ -36,7 +36,8 @@ for text in 1.2.3 --verify-tag signed/dragoneye-1.2.3-full.apk signed/dragoneye-
 	signed/dragoneye-relay-1.2.3.tar.gz signed/SHA256SUMS; do
 	passes "publish-release: gives $text to GitHub" grep --quiet --line-regexp --fixed-strings -e "$text" "$CREATED"
 done
-passes "publish-release: gives the changelog to GitHub" grep --quiet "A new screen" "$CREATED"
+passes "publish-release: gives the changelog of the version to GitHub" \
+	diff <(echo "- A new screen") <(sed '1,/^--notes$/d' "$CREATED")
 
 ready
 echo more >signed/other.apk
@@ -53,4 +54,7 @@ refuses "publish-release: refuses an APK that changed after the signing" "SHA256
 ready
 TAG_COMMIT=$(git rev-parse HEAD~1)
 refuses "publish-release: refuses a tag that moved" "is not the commit" publish
+ready
+echo "# Changelog" >CHANGELOG.md
+refuses "publish-release: refuses a version without a changelog" "has no section for 1.2.3" publish
 passes "publish-release: creates no release after a failure" no_release
