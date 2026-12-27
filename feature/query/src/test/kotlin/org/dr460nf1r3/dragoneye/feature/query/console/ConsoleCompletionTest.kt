@@ -1,0 +1,222 @@
+package org.dr460nf1r3.dragoneye.feature.query.console
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
+import org.dr460nf1r3.dragoneye.core.query.completion.Completion
+import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/** The suggestions of the view model. */
+class ConsoleCompletionTest {
+    @get:Rule
+    val main = MainDispatcher()
+
+    private val environment = ConsoleEnvironment()
+
+    @Test
+    fun `an entry replaces the word at the cursor and closes the list`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.edit("sum(node_l) + 1", cursor = 10)
+            runCurrent()
+            assertEquals(listOf("node_load1", "node_load5"), viewModel.labels())
+
+            val edit = viewModel.take(viewModel.entry("node_load5"))
+            runCurrent()
+
+            assertEquals(CompletionList.Edit("sum(node_load5) + 1", cursor = 14), edit)
+            assertEquals("sum(node_load5) + 1", viewModel.expression)
+            assertNull(viewModel.suggestions())
+        }
+
+    @Test
+    fun `the field that repeats an entry does not open the list again`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.type("node_l")
+            runCurrent()
+            val edit = viewModel.take(viewModel.entry("node_load5"))
+            edit?.let { viewModel.edit(it.query, it.cursor) }
+            runCurrent()
+
+            assertNull(viewModel.suggestions())
+        }
+
+    @Test
+    fun `the name of a label is followed by its values`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.edit("up{jo}", cursor = 5)
+            runCurrent()
+            viewModel.take(viewModel.entry("job"))
+            runCurrent()
+
+            assertEquals("up{job=}", viewModel.expression)
+            assertEquals(listOf("node", "prometheus"), viewModel.labels())
+        }
+
+    @Test
+    fun `the names for an old text do not arrive`() =
+        runTest {
+            val names = SlowCatalog(environment.catalog)
+            val viewModel = shown(names)
+            viewModel.type("node")
+            runCurrent()
+            viewModel.type("node_load")
+            runCurrent()
+            assertEquals(listOf("node", "node_load"), names.pending.keys.toList())
+
+            names.pending.getValue("node").complete(listOf("node_old_answer"))
+            runCurrent()
+            assertNull(viewModel.suggestions())
+
+            names.pending.getValue("node_load").complete(listOf("node_load1"))
+            runCurrent()
+            assertEquals(listOf("node_load1"), viewModel.labels())
+        }
+
+    @Test
+    fun `while the stack answers, the list only has what still fits`() =
+        runTest {
+            val names = SlowCatalog(environment.catalog)
+            val viewModel = shown(names)
+            viewModel.type("nod")
+            runCurrent()
+            names.pending.getValue("nod").complete(listOf("node_load1", "node_load5", "nodata"))
+            runCurrent()
+            viewModel.type("node_l")
+            runCurrent()
+
+            assertEquals(listOf("node_load1", "node_load5"), viewModel.labels())
+            assertEquals("node_load5", viewModel.take(viewModel.entry("node_load5"))?.query)
+        }
+
+    @Test
+    fun `a move of the cursor closes the list, because its place is another one`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.type("node_l")
+            runCurrent()
+            viewModel.edit("node_l", cursor = 0)
+            runCurrent()
+
+            assertNull(viewModel.suggestions())
+        }
+
+    @Test
+    fun `a short word gives metrics only after the button`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.type("no")
+            runCurrent()
+            assertFalse("node_load1" in viewModel.labels())
+
+            viewModel.suggest()
+            runCurrent()
+            assertTrue("node_load1" in viewModel.labels())
+
+            viewModel.closeSuggestions()
+            runCurrent()
+            assertNull(viewModel.suggestions())
+        }
+
+    @Test
+    fun `the button also opens a list without entries, and typing does not`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.edit("up{nothing}", cursor = 10)
+            runCurrent()
+            assertEquals(false, viewModel.suggestions()?.isVisible)
+
+            viewModel.suggest()
+            runCurrent()
+            assertEquals(true, viewModel.suggestions()?.isVisible)
+        }
+
+    @Test
+    fun `without the stack the functions are there with the error`() =
+        runTest {
+            environment.catalog.error = StackError.Unreachable
+            val viewModel = shown()
+            viewModel.type("rat")
+            runCurrent()
+
+            assertTrue("rate" in viewModel.labels())
+            assertEquals(StackError.Unreachable, viewModel.suggestions()?.run { list.error })
+        }
+
+    @Test
+    fun `an empty editor offers the last queries`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.type("up == 0")
+            viewModel.run()
+            runCurrent()
+            viewModel.show(mode = ConsoleQuery.Mode.GRAPH)
+            runCurrent()
+            viewModel.type("")
+            runCurrent()
+
+            val history = viewModel.entries().filter { it.kind == Completion.Kind.HISTORY }
+            assertEquals(listOf("up == 0"), history.map { it.label })
+        }
+
+    @Test
+    fun `a run closes the list and stops the request for it`() =
+        runTest {
+            val names = SlowCatalog(environment.catalog)
+            val viewModel = shown(names)
+            viewModel.type("node_load1")
+            runCurrent()
+            viewModel.run()
+            names.pending.getValue("node_load1").complete(listOf("node_load1"))
+            runCurrent()
+
+            assertNull(viewModel.suggestions())
+        }
+
+    private fun TestScope.shown(names: PromqlCatalog = environment.catalog): ConsoleViewModel {
+        val viewModel = environment.open(names = names)
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+        return viewModel
+    }
+
+    private fun ConsoleViewModel.type(text: String) = edit(text, text.length)
+
+    private fun ConsoleViewModel.suggestions() = (state.value as ConsoleState.Open).suggestions
+
+    private fun ConsoleViewModel.entries() = suggestions()?.run { list.entries }.orEmpty()
+
+    private fun ConsoleViewModel.labels() = entries().map { it.label }
+
+    private fun ConsoleViewModel.entry(label: String) = entries().first { it.label == label }
+
+    /** Answers a search for metrics when the test completes it. */
+    private class SlowCatalog(
+        private val fast: PromqlCatalog,
+    ) : PromqlCatalog by fast {
+        val pending = mutableMapOf<String, CompletableDeferred<List<String>>>()
+
+        override suspend fun metrics(
+            profile: Profile,
+            range: TimeRange,
+            search: String,
+        ): Outcome<List<String>> = Outcome.Success(pending.getOrPut(search) { CompletableDeferred() }.await())
+    }
+}
