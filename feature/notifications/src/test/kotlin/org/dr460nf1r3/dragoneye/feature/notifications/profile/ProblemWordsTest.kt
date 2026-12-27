@@ -69,7 +69,9 @@ class ProblemWordsTest {
         compose.onNodeWithText("Choose another push service", substring = true).assertIsDisplayed()
 
         shown = missing.copy(distributors = Distributors(listOf(NTFY), current = null))
-        compose.onNodeWithText("Choose the distributor below", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Choose a distributor").assertIsDisplayed()
+        compose.onNodeWithText("Choose the one below", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
 
         shown = missing.copy(distributors = Distributors(listOf(NTFY), current = NTFY))
         compose.onNodeWithText("was not ready", substring = true).assertIsDisplayed()

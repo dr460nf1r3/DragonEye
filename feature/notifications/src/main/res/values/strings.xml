@@ -30,7 +30,8 @@
     <string name="notifications_unavailable">No push service</string>
     <string name="notifications_unavailable_fcm">The relay or this phone does not have Firebase. Choose another push service.</string>
     <string name="notifications_unavailable_install">Install an app that receives messages for UnifiedPush, for example ntfy. Then try again.</string>
-    <string name="notifications_unavailable_choose">Choose the distributor below that receives the messages. The app does not use one that you did not choose.</string>
+    <string name="notifications_choose_distributor">Choose a distributor</string>
+    <string name="notifications_choose_distributor_hint">Choose the one below that receives the messages. No alert reaches this phone before that.</string>
     <string name="notifications_unavailable_retry">The push service was not ready at the last attempt.</string>
     <string name="notifications_relay_unreachable">Relay not reachable</string>
     <string name="notifications_relay_unreachable_hint">Check the network connection, the VPN and the relay URL in the profile.</string>

@@ -83,7 +83,19 @@ internal fun ProfileSettings.notice(zone: ZoneId): Notice =
 private fun ProfileSettings.problem(problem: PushProblem): Notice =
     when (problem) {
         PushProblem.NOT_AVAILABLE -> {
-            notice(severity = Severity.CRITICAL, title = R.string.notifications_unavailable, text = wayToPushService())
+            if (isDistributorMissing) {
+                notice(
+                    severity = Severity.WARNING,
+                    title = R.string.notifications_choose_distributor,
+                    text = R.string.notifications_choose_distributor_hint,
+                )
+            } else {
+                notice(
+                    severity = Severity.CRITICAL,
+                    title = R.string.notifications_unavailable,
+                    text = wayToPushService(),
+                )
+            }
         }
 
         PushProblem.RELAY_UNREACHABLE -> {
@@ -128,12 +140,20 @@ private fun ProfileSettings.problem(problem: PushProblem): Notice =
         }
     }
 
+/** Only the choice of the user is missing, so another attempt changes nothing. */
+internal val ProfileSettings.isDistributorMissing: Boolean
+    get() =
+        status is PushStatus.Failed &&
+            status.problem == PushProblem.NOT_AVAILABLE &&
+            choice != PushChoice.FCM &&
+            distributors.installed.isNotEmpty() &&
+            distributors.current == null
+
 @StringRes
 private fun ProfileSettings.wayToPushService(): Int =
     when {
         choice == PushChoice.FCM -> R.string.notifications_unavailable_fcm
         distributors.installed.isEmpty() -> R.string.notifications_unavailable_install
-        distributors.current == null -> R.string.notifications_unavailable_choose
         else -> R.string.notifications_unavailable_retry
     }
 
