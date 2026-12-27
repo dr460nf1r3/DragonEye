@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
+import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
@@ -36,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 class PanelChartTest {
@@ -59,6 +61,22 @@ class PanelChartTest {
         show(samplePanel(sampleStat(), title = "Up"), sampleData(sampleSeries("web", listOf(3.0))))
 
         compose.onNodeWithContentDescription("Up. web: 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a value with a threshold says its state`() {
+        show(samplePanel(sampleGauge(), SAMPLE_LOAD, title = "Disk"), sampleData(sampleSeries("web", listOf(95.0))))
+
+        compose.onNodeWithContentDescription("Disk. web: 95%, state critical").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a state timeline says its states with their times`() {
+        show(OUTAGE.panel, OUTAGE.data)
+
+        compose
+            .onNodeWithContentDescription("Jobs. backup: Up since 11:00. Before: Down from 10:00, Up from 09:00")
+            .assertIsDisplayed()
     }
 
     @Test
@@ -141,7 +159,12 @@ class PanelChartTest {
             DragonEyeTheme(isMotionRemoved = true) {
                 CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        PanelChart(panel, data, Modifier.testTag("panel"))
+                        PanelChart(
+                            panel = panel,
+                            data = data,
+                            modifier = Modifier.testTag("panel"),
+                            zone = ZoneOffset.UTC,
+                        )
                     }
                 }
             }

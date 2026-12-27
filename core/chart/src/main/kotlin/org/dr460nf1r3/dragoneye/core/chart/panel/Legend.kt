@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -28,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawSeverityMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.hasDashes
+import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -132,39 +134,44 @@ private fun MoreItems(count: Int) {
     if (count > 0) LegendText(pluralStringResource(R.plurals.chart_more, count = count, count))
 }
 
-/** The same line, block or shape as in the plot. */
+/** The same line, block or shape as in the plot. Without an [item] only its space. */
 @Composable
 internal fun LegendMark(
-    item: LegendItem,
+    item: LegendItem?,
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
-    Canvas(modifier.size(width = LINE_LENGTH, height = 10.dp)) {
-        val color = colors.colorOf(item.color)
-        val meaning = item.color as? ChartColor.Meaning
-        val inset = LINE_WIDTH.toPx() / 2
-        when {
-            meaning != null -> {
-                drawSeverityMark(severity = meaning.severity, color = color, center = center, diameter = size.height)
-            }
+    Canvas(modifier.size(width = LINE_LENGTH, height = 10.dp)) { item?.let { drawMark(it, colors) } }
+}
 
-            item.isFilled -> {
-                drawRoundRect(color, cornerRadius = CornerRadius(CORNER.toPx()))
-            }
+private fun DrawScope.drawMark(
+    item: LegendItem,
+    colors: ChartColors,
+) {
+    val color = colors.colorOf(item.color)
+    val meaning = item.color as? ChartColor.Meaning
+    val inset = LINE_WIDTH.toPx() / 2
+    when {
+        meaning != null -> {
+            drawSeverityMark(severity = meaning.severity, color = color, center = center, diameter = size.height)
+        }
 
-            else -> {
-                drawLine(
-                    color = color,
-                    start = Offset(x = inset, y = center.y),
-                    end = Offset(x = size.width - inset, y = center.y),
-                    strokeWidth = LINE_WIDTH.toPx(),
-                    cap = StrokeCap.Round,
-                    pathEffect =
-                        PathEffect
-                            .dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx()))
-                            .takeIf { item.color.hasDashes() },
-                )
-            }
+        item.isFilled -> {
+            drawRoundRect(color, cornerRadius = CornerRadius(CORNER.toPx()))
+        }
+
+        else -> {
+            drawLine(
+                color = color,
+                start = Offset(x = inset, y = center.y),
+                end = Offset(x = size.width - inset, y = center.y),
+                strokeWidth = LINE_WIDTH.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect =
+                    PathEffect
+                        .dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx()))
+                        .takeIf { item.color.hasDashes() },
+            )
         }
     }
 }
