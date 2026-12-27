@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
@@ -32,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ProfileFormFlowTest {
@@ -120,6 +122,20 @@ class ProfileFormFlowTest {
 
         val profile = compose.runOnIdle { added.single() }
         assertEquals("https://relay.lab.example" to "new", profile.relayUrl to tokens.tokenOf(profile.id))
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h500dp")
+    fun `the form scrolls back to a relay that refuses the token`() {
+        openForm(RelaySetup(FakeRelayTokens(), FakeAlertHistory { answer }))
+        fillIn()
+        type(label = "Relay URL", text = "relay.lab.example")
+        type(label = "Relay token", text = "old")
+        compose.onNodeWithText("Acknowledgement").performScrollTo().performTextReplacement("20")
+
+        save()
+
+        compose.onNodeWithText("Relay not ready").assertIsDisplayed()
     }
 
     @Test
