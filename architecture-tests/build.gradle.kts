@@ -12,7 +12,13 @@ tasks.test {
     inputs
         .files(
             isolated.rootProject.projectDirectory.asFileTree.matching {
-                include("**/src/**/*.kt", "**/build.gradle.kts", "NOTICE.md", "docs/spec.md")
+                include(
+                    "**/src/**/*.kt",
+                    "**/src/main/res/values*/*.xml",
+                    "**/build.gradle.kts",
+                    "NOTICE.md",
+                    "docs/spec.md",
+                )
                 exclude("**/build/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)

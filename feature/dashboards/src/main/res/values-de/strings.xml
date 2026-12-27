@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboards_title">Dashboards</string>
+    <string name="dashboards_settings">Einstellungen</string>
+    <string name="dashboards_search">Dashboards suchen</string>
+    <string name="dashboards_clear_search">Suche löschen</string>
+    <string name="dashboards_starred">Favoriten</string>
+    <string name="dashboards_no_folder">Nicht in einem Ordner</string>
+    <string name="dashboards_star">%1$s als Favorit markieren</string>
+    <string name="dashboards_no_profile">Kein Profil</string>
+    <string name="dashboards_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>
+    <string name="dashboards_empty">Keine Dashboards</string>
+    <string name="dashboards_empty_hint">Grafana hat kein Dashboard, das dein Konto sehen kann.</string>
+    <string name="dashboards_no_match">Kein Treffer</string>
+    <string name="dashboards_no_match_hint">Kein Titel, Ordner oder Tag enthält alle diese Wörter.</string>
+    <string name="dashboards_offline">Auf diesem Gerät gespeichert</string>
+    <string name="dashboards_choose">Wähle ein Dashboard</string>
+    <string name="dashboards_choose_hint">Es öffnet sich hier, neben der Liste.</string>
+
+    <string name="dashboards_snapshot">Gespeicherte Daten</string>
+    <string name="dashboards_snapshot_age">Server nicht erreichbar. Letzte Aktualisierung: %1$s</string>
+    <string name="dashboards_no_panels">Keine Panels</string>
+    <string name="dashboards_no_panels_hint">Dieses Dashboard ist leer. Füge in Grafana Panels hinzu.</string>
+    <string name="dashboards_expand_row">Panels einblenden</string>
+    <string name="dashboards_collapse_row">Panels ausblenden</string>
+    <string name="dashboards_row_collapsed">Eingeklappt</string>
+    <string name="dashboards_row_expanded">Ausgeklappt</string>
+    <string name="dashboards_unnamed_row">Zeile ohne Titel</string>
+    <plurals name="dashboards_panel_count">
+        <item quantity="one">%1$d Panel</item>
+        <item quantity="other">%1$d Panels</item>
+    </plurals>
+    <string name="dashboards_unnamed_panel">Panel ohne Titel</string>
+    <string name="dashboards_open_panel">Im Vollbild öffnen</string>
+    <string name="dashboards_panel_loading">Panel wird geladen</string>
+    <string name="dashboards_panel_stale">%1$s. Daten von %2$s</string>
+    <string name="dashboards_panel_not_saved">Nicht in den gespeicherten Daten</string>
+
+    <string name="dashboards_apply">Anwenden</string>
+    <string name="dashboards_refresh">Aktualisieren</string>
+    <string name="dashboards_refresh_interval">Aktualisierungsintervall</string>
+    <string name="dashboards_refresh_off">Aus</string>
+
+    <string name="dashboards_all">Alle</string>
+    <string name="dashboards_none">Keine</string>
+    <string name="dashboards_variable_unsupported">%1$s: nicht unterstützt</string>
+    <string name="dashboards_value">Wert</string>
+    <string name="dashboards_search_values">Werte suchen</string>
+    <string name="dashboards_no_values">Es gibt keine Werte.</string>
+
+    <string name="dashboards_link_browser">Öffnet sich im Browser:</string>
+    <string name="dashboards_link_nothing">Es gibt kein anderes Dashboard mit diesen Tags.</string>
+
+    <string name="dashboards_description">Beschreibung des Panels</string>
+    <string name="dashboards_console">In der Abfragekonsole öffnen</string>
+    <string name="dashboards_apply_range">Für das Dashboard verwenden</string>
+    <string name="dashboards_reset_zoom">Zoom zurücksetzen</string>
+</resources>

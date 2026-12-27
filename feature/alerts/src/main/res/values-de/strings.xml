@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_settings">Einstellungen</string>
+    <string name="alerts_stack_health">Zustand des Stacks</string>
+    <string name="alerts_history">Alert-Verlauf</string>
+    <string name="alerts_no_profile">Kein Profil</string>
+    <string name="alerts_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>
+    <string name="alerts_no_alertmanager">Kein Alertmanager</string>
+    <string name="alerts_no_alertmanager_hint">Dieses Profil hat keine Datenquelle für den Alertmanager. Wähle eine in den Einstellungen des Profils.</string>
+    <string name="alerts_stale">%1$s Die Alerts sind von %2$s.</string>
+
+    <string name="alerts_none">Keine Alerts</string>
+    <string name="alerts_none_hint">Im Alertmanager feuert kein Alert.</string>
+    <string name="alerts_no_match">Kein Treffer</string>
+    <string name="alerts_no_match_hint">Die Filter blenden alle Alerts aus.</string>
+    <string name="alerts_clear_filters">Filter löschen</string>
+    <string name="alerts_none_active">Keine aktiven Alerts</string>
+    <string name="alerts_none_active_hint">Alle Alerts sind stummgeschaltet oder unterdrückt.</string>
+
+
+    <string name="alerts_active">Aktiv</string>
+    <string name="alerts_silenced">Stumm</string>
+    <string name="alerts_inhibited">Unterdrückt</string>
+    <string name="alerts_inhibited_by">Von einem anderen Alert unterdrückt</string>
+    <string name="alerts_muted">Von einem Zeitintervall stummgeschaltet</string>
+    <string name="alerts_acknowledged_by">Quittiert von %1$s bis %2$s</string>
+    <string name="alerts_silenced_by">Stummgeschaltet von %1$s bis %2$s</string>
+
+    <string name="alerts_filter">Gruppierung und Filter</string>
+    <string name="alerts_group_by">Gruppieren nach</string>
+    <string name="alerts_receiver">Empfänger</string>
+    <string name="alerts_label">Label</string>
+    <string name="alerts_label_hint">Zum Beispiel instance=~web-.*</string>
+    <string name="alerts_label_wrong">Gib einen Namen, eines von = != =~ !~ und einen Wert ein.</string>
+    <string name="alerts_add_filter">Label-Filter hinzufügen</string>
+    <string name="alerts_remove_filter">Filter %1$s entfernen</string>
+    <string name="alerts_all">Alle Alerts</string>
+    <string name="alerts_without">Ohne %1$s</string>
+
+    <string name="alerts_acknowledge">Quittieren</string>
+    <string name="alerts_silence">Stummschalten</string>
+    <plurals name="alerts_acknowledge_group">
+        <item quantity="one">%1$d Alert von %2$s quittieren</item>
+        <item quantity="other">%1$d Alerts von %2$s quittieren</item>
+    </plurals>
+    <plurals name="alerts_silence_group">
+        <item quantity="one">%1$d Alert von %2$s stummschalten</item>
+        <item quantity="other">%1$d Alerts von %2$s stummschalten</item>
+    </plurals>
+    <string name="alerts_running">Der Alertmanager speichert die Stummschaltung</string>
+
+    <plurals name="alerts_acknowledged">
+        <item quantity="one">%1$d Alert quittiert bis %2$s</item>
+        <item quantity="other">%1$d Alerts quittiert bis %2$s</item>
+    </plurals>
+    <plurals name="alerts_silenced_done">
+        <item quantity="one">%1$d Alert stummgeschaltet bis %2$s</item>
+        <item quantity="other">%1$d Alerts stummgeschaltet bis %2$s</item>
+    </plurals>
+    <string name="alerts_extended">Stummschaltung verlängert bis %1$s</string>
+    <string name="alerts_ended">Stummschaltung beendet</string>
+    <string name="alerts_undo">Rückgängig</string>
+    <string name="alerts_undone">Rückgängig gemacht</string>
+    <string name="alerts_undo_failed">Nicht rückgängig gemacht. %1$s: %2$s</string>
+    <string name="alerts_failed">Nichts geändert. %1$s: %2$s</string>
+    <string name="alerts_retry">Erneut versuchen</string>
+    <string name="alerts_sign_in">Anmelden</string>
+    <string name="alerts_no_common_label">Diese Alerts haben kein gemeinsames Label, deshalb kann eine Stummschaltung nicht nur sie treffen. Schalte sie einzeln stumm.</string>
+    <string name="alerts_ends_too_early">Nichts geändert. Das Ende der Stummschaltung liegt nicht in der Zukunft.</string>
+
+    <string name="alerts_cancel">Abbrechen</string>
+    <string name="alerts_ok">OK</string>
+
+    <plurals name="alerts_sheet_title">
+        <item quantity="one">%1$d Alert stummschalten</item>
+        <item quantity="other">%1$d Alerts stummschalten</item>
+    </plurals>
+    <string name="alerts_sheet_hint">Die Stummschaltung trifft jeden Alert mit diesen Labels:</string>
+    <string name="alerts_until_time">Bis %1$s</string>
+    <string name="alerts_silence_until">Stummschalten bis %1$s</string>
+    <string name="alerts_choose_time">Bis zu einer Uhrzeit</string>
+    <string name="alerts_one_hour">1 Stunde</string>
+    <string name="alerts_four_hours">4 Stunden</string>
+    <string name="alerts_one_day">1 Tag</string>
+    <string name="alerts_comment">Kommentar</string>
+    <string name="alerts_default_comment">Mit DragonEye stummgeschaltet</string>
+    <string name="alerts_edit">Alle Felder bearbeiten</string>
+    <string name="alerts_periods">Dauer wählen</string>
+
+    <string name="alerts_choose">Wähle einen Alert</string>
+    <string name="alerts_choose_hint">Er öffnet sich hier, neben der Liste.</string>
+    <string name="alerts_detail">Alert</string>
+    <string name="alerts_since">Seit %1$s, %2$s</string>
+    <string name="alerts_gone">Dieser Alert feuert nicht</string>
+    <string name="alerts_gone_hint">Er ist behoben, oder seine Labels haben sich geändert.</string>
+    <string name="alerts_silences">Stummschaltungen</string>
+    <string name="alerts_extend">Um 1 Stunde verlängern</string>
+    <string name="alerts_end">Jetzt beenden</string>
+    <string name="alerts_labels">Labels</string>
+    <string name="alerts_annotations">Annotationen</string>
+    <string name="alerts_generator">In Prometheus öffnen</string>
+    <string name="alerts_show_rule">Regel anzeigen</string>
+    <string name="alerts_no_browser">Keine App kann diesen Link öffnen.</string>
+    <string name="alerts_earlier">Frühere Vorkommen</string>
+    <string name="alerts_no_earlier">Keine in den letzten 30 Tagen.</string>
+    <string name="alerts_all_occurrences">Verlauf anzeigen</string>
+    <string name="alerts_lasted">%1$s, Dauer %2$s</string>
+    <string name="alerts_no_end">%1$s, Ende nicht aufgezeichnet</string>
+</resources>

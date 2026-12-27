@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_back">Zurück</string>
+    <string name="ui_more">Mehr</string>
+    <string name="ui_loading">Wird geladen</string>
+    <string name="ui_retry">Erneut versuchen</string>
+    <string name="ui_sign_in">Anmelden</string>
+    <string name="ui_unreachable">Server nicht erreichbar</string>
+    <string name="ui_unreachable_hint">Prüfe die Netzwerkverbindung, das VPN und die Adresse im Profil.</string>
+    <string name="ui_local_network">Lokales Netzwerk blockiert</string>
+    <string name="ui_local_network_hint">Der Server steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis mit ihm.</string>
+    <string name="ui_local_network_allow">Zugriff erlauben</string>
+    <string name="ui_local_network_refused">Der Zugriff wurde abgelehnt. Wenn Android nicht noch einmal fragt, erlaube das lokale Netzwerk in den Einstellungen der App und versuche es erneut.</string>
+    <string name="ui_open_settings">Einstellungen öffnen</string>
+    <string name="ui_app_settings">App-Einstellungen öffnen</string>
+    <string name="ui_certificate">Zertifikat nicht vertrauenswürdig</string>
+    <string name="ui_certificate_hint">Android vertraut dem Zertifikat des Servers nicht. Wenn es von deiner eigenen Zertifizierungsstelle kommt, installiere sie auf dem Gerät und vertraue im Profil den Benutzerzertifikaten.</string>
+    <string name="ui_signed_out">Abgemeldet</string>
+    <string name="ui_signed_out_hint">Die Sitzung ist beendet. Melde dich wieder an, um deine Daten zu sehen.</string>
+    <string name="ui_redirected">Login-Seite statt Daten</string>
+    <string name="ui_redirected_hint">%1$s leitet auf eine Login-Seite um. Nimm die Adresse von der Forward-Authentifizierung des Reverse Proxys aus.</string>
+    <string name="ui_forbidden">Nicht erlaubt</string>
+    <string name="ui_forbidden_hint">Dein Konto hat nicht die Rolle dafür.</string>
+    <string name="ui_not_found">Nicht gefunden</string>
+    <string name="ui_not_found_hint">Der Server hat dieses Element nicht. Es wurde vielleicht gelöscht, oder die Adresse im Profil ist falsch.</string>
+    <string name="ui_server">Serverfehler</string>
+    <string name="ui_server_hint">Der Server hat mit dem Status %1$d geantwortet. %2$s</string>
+    <string name="ui_query">Abfrage fehlgeschlagen</string>
+    <string name="ui_storage">Nicht gespeichert</string>
+    <string name="ui_storage_hint">Die App kann nicht in den Speicher dieses Geräts schreiben. Gib Speicherplatz frei und versuche es erneut.</string>
+    <string name="ui_malformed">Unerwartete Antwort</string>
+    <string name="ui_malformed_hint">Der Server hat etwas gesendet, das die App nicht lesen kann: %1$s</string>
+    <string name="ui_critical">Kritisch</string>
+    <string name="ui_warning">Warnung</string>
+    <string name="ui_info">Info</string>
+    <string name="ui_other">Andere</string>
+    <string name="ui_unnamed_alert">Alert ohne Namen</string>
+    <plurals name="ui_many_alerts">
+        <item quantity="one">%1$d Alert stummschalten?</item>
+        <item quantity="other">%1$d Alerts stummschalten?</item>
+    </plurals>
+    <string name="ui_many_alerts_hint">Die Stummschaltung trifft mehr Alerts als üblich. Neue Alerts mit denselben Labels bleiben auch stumm.</string>
+    <string name="ui_unlock_dismissed">Es ist noch nichts gespeichert. Die App-Sperre ist an, deshalb musst du zum Bestätigen entsperren.</string>
+    <string name="ui_unlock_no_screen_lock">Es ist noch nichts gespeichert. Die App-Sperre ist an, und dieses Gerät hat keine Displaysperre zum Bestätigen. Richte in den Android-Einstellungen eine ein.</string>
+    <string name="ui_unlock_no_prompt">Es ist noch nichts gespeichert. Die App-Sperre ist an, und die App kann das Entsperren gerade nicht anzeigen.</string>
+    <string name="ui_unlock_failed">Es ist noch nichts gespeichert. Das Entsperren hat nicht funktioniert: %1$s</string>
+    <string name="ui_silence">Stummschalten</string>
+    <string name="ui_cancel">Abbrechen</string>
+    <string name="ui_less_than_minute">&lt; 1 Min.</string>
+    <string name="ui_no_profile">Kein Profil</string>
+</resources>

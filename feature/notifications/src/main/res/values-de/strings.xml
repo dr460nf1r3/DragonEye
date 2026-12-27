@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Benachrichtigungen</string>
+    <string name="notifications_no_profile">Es gibt noch kein Profil. Lege eines an, um Benachrichtigungen zu erhalten.</string>
+    <string name="notifications_open_profile">Profil öffnen</string>
+    <string name="notifications_not_saved">Nicht gespeichert. %1$s</string>
+    <string name="notifications_try_again">Erneut versuchen</string>
+
+    <string name="notifications_blocked">Benachrichtigungen sind blockiert</string>
+    <string name="notifications_blocked_hint">Android zeigt ohne deine Erlaubnis keinen Alert der App an.</string>
+    <string name="notifications_refused_hint">Android fragt nach einer zweiten Ablehnung nicht mehr. Erlaube die Benachrichtigungen in den Systemeinstellungen.</string>
+    <string name="notifications_allow">Benachrichtigungen erlauben</string>
+    <string name="notifications_system_settings">Systemeinstellungen öffnen</string>
+
+    <string name="notifications_off">Benachrichtigungen sind aus</string>
+    <string name="notifications_off_hint">Die App informiert dich nicht über die Alerts dieses Profils.</string>
+    <string name="notifications_no_alertmanager">Kein Alertmanager</string>
+    <string name="notifications_no_alertmanager_hint">Das Profil hat keine Datenquelle für die Alerts, deshalb gibt es keine Benachrichtigungen.</string>
+    <plurals name="notifications_polling">
+        <item quantity="one">Wird jede Minute geprüft</item>
+        <item quantity="other">Wird alle %1$d Minuten geprüft</item>
+    </plurals>
+    <string name="notifications_polling_hint">Das Profil hat kein Relay, deshalb fragt die App den Alertmanager ab. Android kann das verzögern, um Energie zu sparen.</string>
+    <string name="notifications_registering">Noch nicht registriert</string>
+    <string name="notifications_registering_hint">Der Push-Dienst oder das Relay hat noch nicht geantwortet.</string>
+    <string name="notifications_registered">Für Push registriert</string>
+    <string name="notifications_registered_way">Nachrichten kommen über %1$s.</string>
+    <string name="notifications_last_registration">Letzte Registrierung: %1$s</string>
+
+    <string name="notifications_unavailable">Kein Push-Dienst</string>
+    <string name="notifications_unavailable_fcm">Das Relay oder dieses Gerät hat kein Firebase. Wähle einen anderen Push-Dienst.</string>
+    <string name="notifications_unavailable_install">Installiere eine App, die Nachrichten für UnifiedPush empfängt, zum Beispiel ntfy. Versuche es dann erneut.</string>
+    <string name="notifications_choose_distributor">Wähle einen Distributor</string>
+    <string name="notifications_choose_distributor_hint">Wähle unten den, der die Nachrichten empfängt. Vorher erreicht kein Alert dieses Gerät.</string>
+    <string name="notifications_unavailable_retry">Der Push-Dienst war beim letzten Versuch nicht bereit.</string>
+    <string name="notifications_relay_unreachable">Relay nicht erreichbar</string>
+    <string name="notifications_relay_unreachable_hint">Prüfe die Netzwerkverbindung, das VPN und die Relay-URL im Profil.</string>
+    <string name="notifications_relay_refused">Das Relay hat das Gerät abgelehnt</string>
+    <string name="notifications_relay_refused_hint">Gib das Zugriffstoken des Relays im Profil noch einmal ein. Wenn das Token richtig ist, ist das Relay möglicherweise zu alt für Push.</string>
+    <string name="notifications_service_failed">Registrierung fehlgeschlagen</string>
+    <string name="notifications_service_failed_hint">Der Push-Dienst konnte die App nicht registrieren. Die App versucht es einmal am Tag erneut.</string>
+    <string name="notifications_action_required">Der Distributor braucht dich</string>
+    <string name="notifications_action_required_hint">Öffne %1$s und erledige, was dort verlangt wird, zum Beispiel eine Anmeldung. Versuche es dann erneut.</string>
+    <string name="notifications_the_distributor">den Distributor</string>
+    <string name="notifications_unregistered">Registrierung beendet</string>
+    <string name="notifications_unregistered_hint">Der Distributor hat die App entfernt. Versuche es erneut, um sie zu registrieren.</string>
+
+    <string name="notifications_service">Push-Dienst</string>
+    <string name="notifications_automatic">Automatisch</string>
+    <string name="notifications_automatic_hint">Firebase, wenn das Relay und dieses Gerät es haben, sonst UnifiedPush</string>
+    <string name="notifications_automatic_only">Diese Version der App hat nur UnifiedPush</string>
+    <string name="notifications_fcm_hint">Google sieht die Zeit und einen Hash jedes Alerts, nicht seinen Inhalt</string>
+    <string name="notifications_unifiedpush_hint">Über einen Distributor auf diesem Gerät, zum Beispiel ntfy</string>
+    <string name="notifications_choice_off">Aus</string>
+    <string name="notifications_delivery">Auf Alerts prüfen</string>
+    <plurals name="notifications_minutes">
+        <item quantity="one">Jede Minute</item>
+        <item quantity="other">Alle %1$d Minuten</item>
+    </plurals>
+
+    <string name="notifications_distributor">Distributor für alle Profile</string>
+    <string name="notifications_receivers">Empfänger</string>
+    <string name="notifications_receivers_loading">Empfänger werden geladen</string>
+    <string name="notifications_receivers_all">Alle Empfänger</string>
+    <string name="notifications_receivers_all_hint">Auch die, die später hinzukommen</string>
+    <string name="notifications_receiver_gone">Nicht mehr im Alertmanager</string>
+
+    <string name="notifications_severities">Schweregrade, für alle Profile</string>
+    <string name="notifications_rule">%1$s, in den Ruhezeiten: %2$s</string>
+    <string name="notifications_usual">Außerhalb der Ruhezeiten</string>
+    <string name="notifications_quiet">In den Ruhezeiten</string>
+    <string name="notifications_sound">Ton</string>
+    <string name="notifications_silent">Lautlos</string>
+    <string name="notifications_none">Nicht angezeigt</string>
+
+    <string name="notifications_quiet_hours">Ruhezeiten, für alle Profile</string>
+    <string name="notifications_quiet_hours_use">Ruhezeiten verwenden</string>
+    <string name="notifications_quiet_hours_hint">Jeder Schweregrad hat dafür eine eigene Regel</string>
+    <string name="notifications_start">Beginn</string>
+    <string name="notifications_end">Ende</string>
+    <string name="notifications_next_day">Am nächsten Tag</string>
+    <string name="notifications_days">Tage, an denen sie beginnen</string>
+    <string name="notifications_no_day">Ohne einen Tag beginnen die Ruhezeiten nie</string>
+    <string name="notifications_ok">OK</string>
+    <string name="notifications_cancel">Abbrechen</string>
+
+    <string name="notifications_lock_screen">Sperrbildschirm, für alle Profile</string>
+    <string name="notifications_lock_screen_actions">Aktionen ohne Entsperren</string>
+    <string name="notifications_lock_screen_actions_hint">Jede Person mit diesem Gerät kann dann Alerts quittieren und stummschalten</string>
+    <string name="notifications_lock_screen_app_lock">Nicht möglich, solange die App-Sperre an ist</string>
+</resources>

@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
 import org.dr460nf1r3.dragoneye.testing.screens.highContrastPicture
@@ -16,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** High enough for the last row above the button. */
+// High enough for the last row above the button.
 private const val TALL = "w400dp-h1000dp-notnight-xhdpi"
 private const val TALL_DARK = "w400dp-h1000dp-night-xhdpi"
 
@@ -40,6 +41,10 @@ class SettingsScreenScreenshotTest {
     @Test
     @Config(qualifiers = TALL_DARK)
     fun dark() = capture("Settings_dark", filled)
+
+    @Test
+    @Config(qualifiers = GERMAN + TALL)
+    fun german() = capture("Settings_german", filled)
 
     @Test
     @Config(qualifiers = PHONE)

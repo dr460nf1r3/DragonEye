@@ -17,9 +17,11 @@ import org.dr460nf1r3.dragoneye.feature.alerts.loaded
 import org.dr460nf1r3.dragoneye.feature.alerts.matcher
 import org.dr460nf1r3.dragoneye.feature.alerts.screenPicture
 import org.dr460nf1r3.dragoneye.feature.alerts.show
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
+import org.dr460nf1r3.dragoneye.testing.screens.highContrastPicture
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +53,13 @@ class AlertListScreenScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun wide() = screen("List_wide")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("List_german")
+
+    @Test
+    fun `high contrast`() = highContrastPicture("List_high_contrast") { Content() }
 
     @Test
     fun grouped() =
@@ -154,7 +163,6 @@ private fun Content(
         state = state,
         running = running,
         actions = AlertListActions(),
-        hasHistory = true,
         zone = ZoneOffset.UTC,
     )
 }

@@ -15,6 +15,12 @@ android {
         create("full") { dimension = "distribution" }
         create("foss") { dimension = "distribution" }
     }
+
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries of Google have more languages, and a screen would mix them.
+        localeFilters += listOf("en", "de")
+    }
 }
 
 kotlin.compilerOptions.optIn.add("androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi")

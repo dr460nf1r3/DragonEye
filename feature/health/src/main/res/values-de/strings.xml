@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_title">Zustand des Stacks</string>
+    <string name="health_no_profile_hint">Lege in den Einstellungen ein Profil an, um den Zustand seiner Dienste zu sehen.</string>
+    <string name="health_good">Keine Probleme gefunden</string>
+    <plurals name="health_problems">
+        <item quantity="one">%1$d Problem</item>
+        <item quantity="other">%1$d Probleme</item>
+    </plurals>
+    <string name="health_incomplete">Die App konnte nicht alle Werte lesen.</string>
+    <string name="health_read_at">Gelesen um %1$s</string>
+    <string name="health_check_again">Erneut prüfen</string>
+    <string name="health_relay">Relay</string>
+    <string name="health_mark_ok">Kein Problem</string>
+    <string name="health_mark_info">Information</string>
+    <string name="health_mark_warning">Warnung</string>
+    <string name="health_mark_critical">Kritisch</string>
+    <string name="health_mark_unknown">Nicht bekannt</string>
+    <string name="health_status">Status</string>
+    <string name="health_version">Version</string>
+    <string name="health_version_hidden">Von Grafana verborgen</string>
+    <string name="health_runtime">Laufzeit und Konfiguration</string>
+    <string name="health_database">Datenbank</string>
+    <string name="health_database_good">Funktioniert</string>
+    <string name="health_database_broken">Grafana kann sie nicht verwenden</string>
+    <string name="health_uptime">Laufzeit</string>
+    <string name="health_targets">Targets</string>
+    <string name="health_targets_down">%1$s von %2$s nicht erreichbar</string>
+    <string name="health_targets_up">Alle %1$s erreichbar</string>
+    <string name="health_show_targets">Targets anzeigen</string>
+    <string name="health_rules">Regeln</string>
+    <string name="health_rules_fail">%1$s von %2$s fehlgeschlagen</string>
+    <string name="health_rules_work">Keine von %1$s fehlgeschlagen</string>
+    <string name="health_show_rules">Regeln anzeigen</string>
+    <string name="health_none">Keine</string>
+    <string name="health_configuration">Konfiguration</string>
+    <string name="health_configuration_loaded">Geladen: %1$s</string>
+    <string name="health_configuration_refused">Das letzte Neuladen ist fehlgeschlagen. Der Dienst verwendet noch die Konfiguration von %1$s.</string>
+    <string name="health_series">Aktive Zeitreihen</string>
+    <string name="health_storage">Speicher</string>
+    <string name="health_retention">Aufbewahrung</string>
+    <string name="health_corruptions">Beschädigter Speicher</string>
+    <plurals name="health_corruptions_count">
+        <item quantity="one">%1$d Mal seit dem Start</item>
+        <item quantity="other">%1$d Mal seit dem Start</item>
+    </plurals>
+    <string name="health_cluster">Cluster</string>
+    <plurals name="health_cluster_ready">
+        <item quantity="one">Bereit, %1$d Mitglied</item>
+        <item quantity="other">Bereit, %1$d Mitglieder</item>
+    </plurals>
+    <string name="health_cluster_settling">Nicht bereit, die Mitglieder verbinden sich noch</string>
+    <string name="health_cluster_disabled">Nicht verwendet</string>
+    <string name="health_cluster_members">Mitglieder des Clusters</string>
+    <string name="health_notifications">Fehlgeschlagene Benachrichtigungen</string>
+    <string name="health_notifications_period">Fehlgeschlagene Benachrichtigungen in %1$s Stunden</string>
+    <string name="health_integration">%1$s: etwa %2$s</string>
+    <string name="health_webhook">Letzter Webhook</string>
+    <string name="health_webhook_none">Keiner seit dem Start</string>
+    <string name="health_devices">Geräte</string>
+    <string name="health_tasks">Fehlgeschlagene Hintergrundaufgaben</string>
+    <string name="health_not_permitted">Nicht erlaubt</string>
+    <string name="health_not_permitted_hint">Dein Konto hat nicht die Rolle dafür.</string>
+    <string name="health_relay_refused">Das Relay hat das Zugriffstoken abgelehnt</string>
+    <string name="health_relay_token">%1$s. Gib das Zugriffstoken des Relays im Profil ein.</string>
+    <string name="health_not_available">Nicht verfügbar</string>
+    <string name="health_not_scraped">Prometheus fragt den Alertmanager nicht ab. Trage ihn in die Scrape-Konfiguration ein, um diese Werte zu sehen.</string>
+    <string name="health_relay_old">Das Relay ist älter als diese App und gibt seinen Status nicht an. Aktualisiere das Relay.</string>
+    <string name="health_not_given">Der Dienst gibt diesen Wert nicht an.</string>
+</resources>

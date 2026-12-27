@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_title">Alert-Verlauf</string>
+    <string name="history_last_day">1 Tag</string>
+    <string name="history_last_week">7 Tage</string>
+    <string name="history_last_month">30 Tage</string>
+    <string name="history_dates">Datum</string>
+    <string name="history_choose_dates">Tage wählen</string>
+    <string name="history_ok">OK</string>
+    <string name="history_cancel">Abbrechen</string>
+    <string name="history_label">Label-Filter</string>
+    <string name="history_label_add">Label-Filter hinzufügen</string>
+    <string name="history_label_remove">Label-Filter %1$s entfernen</string>
+    <string name="history_label_wrong">Schreibe ein Label, eines von = != =~ !~ und einen Wert, zum Beispiel severity=critical. Ein Wert nach =~ oder !~ muss ein regulärer Ausdruck sein.</string>
+    <string name="history_today">Heute</string>
+    <string name="history_yesterday">Gestern</string>
+    <string name="history_resolved">Behoben nach %1$s</string>
+    <string name="history_firing">Feuert seit %1$s</string>
+    <string name="history_missed">Ende nicht bekannt</string>
+    <string name="history_unchecked">Kein Ende empfangen</string>
+    <string name="history_missed_hint">Der Alert feuert nicht, aber das Relay hat kein Ende empfangen. Das ist normal, wenn der Alert während einer Stummschaltung geendet hat.</string>
+    <string name="history_unchecked_hint">Das Relay hat kein Ende empfangen, und der Alertmanager hat nicht geantwortet. Der Alert feuert vielleicht noch.</string>
+    <string name="history_fired_at">Beginn</string>
+    <string name="history_resolved_at">Behoben</string>
+    <string name="history_notified_at">Letzte Benachrichtigung</string>
+    <string name="history_annotations">Annotationen</string>
+    <string name="history_labels">Labels</string>
+    <string name="history_labels_hint">Tippe auf ein Label, um den Verlauf danach zu filtern.</string>
+    <string name="history_open_alert">Alert öffnen</string>
+    <string name="history_all_times">Alle Zeiten dieses Alerts</string>
+    <string name="history_choose">Wähle einen Alert</string>
+    <string name="history_choose_hint">Seine Labels, Annotationen und Zeiten öffnen sich hier.</string>
+    <string name="history_empty">Keine Alerts in diesem Zeitraum</string>
+    <string name="history_empty_hint">Wähle einen längeren Zeitraum oder entferne einen Label-Filter. Der Verlauf beginnt mit der Installation des Relays.</string>
+    <string name="history_no_profile">Kein Profil</string>
+    <string name="history_no_profile_hint">Lege in den Einstellungen ein Profil an, um den Verlauf seiner Alerts zu sehen.</string>
+    <string name="history_no_relay">Kein Relay</string>
+    <string name="history_no_relay_hint">Der Alertmanager speichert keinen Verlauf. Ein DragonEye-Relay speichert die Alerts. Gib seine Adresse im Profil ein.</string>
+    <string name="history_relay_refused">Das Relay hat das Zugriffstoken abgelehnt, oder das Profil hat keines. Gib das Token des Relays im Profil ein.</string>
+</resources>
