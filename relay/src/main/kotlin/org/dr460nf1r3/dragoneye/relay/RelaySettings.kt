@@ -16,6 +16,8 @@ data class RelaySettings(
     val retention: Duration,
     /** Without it the relay does not see the end of an alert during a silence. */
     val alertmanager: URI?,
+    /** Null without both variables, and the relay then offers only UnifiedPush. One without the other is an error. */
+    val fcm: FcmFiles?,
 ) {
     companion object {
         private const val PORT = 9095
@@ -35,11 +37,19 @@ data class RelaySettings(
                 retention =
                     Duration.ofDays(values.number(name = "RETENTION_DAYS", default = MONTH, limit = CENTURY).toLong()),
                 alertmanager = values.address("ALERTMANAGER_URL"),
+                fcm = values.fcmFiles(),
             )
         }
 
         private fun Map<String, String>.require(name: String): String =
             requireNotNull(this[PREFIX + name]) { "$PREFIX$name is not set" }
+
+        private fun Map<String, String>.fcmFiles(): FcmFiles? {
+            val names = listOf("FCM_SERVICE_ACCOUNT_FILE", "FCM_APP_FILE")
+            if (names.none { PREFIX + it in this }) return null
+            val (serviceAccount, app) = names.map { Path.of(require(it)) }
+            return FcmFiles(serviceAccount = serviceAccount, app = app)
+        }
 
         private fun Map<String, String>.address(name: String): URI? =
             this[PREFIX + name]?.let { text ->

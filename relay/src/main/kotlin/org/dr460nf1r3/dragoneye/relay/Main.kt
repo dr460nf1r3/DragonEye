@@ -17,12 +17,13 @@ private val CLOCK = Clock.systemUTC()
 fun main() {
     val settings = RelaySettings.parse(System.getenv())
     val secrets = RelaySecrets.read(settings)
+    val fcm = settings.fcm?.let(FcmProject::read)
     OccurrenceStore(settings.database).use { store ->
         DeviceStore(settings.database).use { devices ->
             val key = devices.signingKey
             embeddedServer(CIO, host = settings.host, port = settings.port) {
                 val logger = RelayLogger(log)
-                val fanOut = startPush(devices = devices, key = key, secrets = secrets, logger = logger)
+                val fanOut = startPush(devices = devices, key = key, secrets = secrets, fcm = fcm, logger = logger)
                 RelayServer(store = store, secrets = secrets, clock = CLOCK, logger = logger, onAlerts = fanOut::send)
                     .install(this)
                 keepHistory(store, settings, logger)
@@ -31,16 +32,21 @@ fun main() {
     }
 }
 
-private fun Application.startPush(
+internal fun Application.startPush(
     devices: DeviceStore,
     key: SigningKey,
     secrets: RelaySecrets,
+    fcm: FcmProject?,
     logger: Logger,
 ): AlertFanOut {
-    val senders = listOf<PushSender>(UnifiedPushSender(key, CLOCK))
+    val senders =
+        listOfNotNull(
+            UnifiedPushSender(key, CLOCK),
+            fcm?.let { FcmSender(account = it.account, clock = CLOCK, logger = logger) },
+        )
     PushRoutes(
         devices = devices,
-        offer = PushOffer(key.publicKey),
+        offer = PushOffer(vapidKey = key.publicKey, fcm = fcm?.app),
         ways = senders.map(PushSender::way).toSet(),
         secrets = secrets,
         clock = CLOCK,

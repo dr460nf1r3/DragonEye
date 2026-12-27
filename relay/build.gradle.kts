@@ -32,6 +32,7 @@ dependencies {
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.okhttp)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okio)
 
     "stackTestImplementation"(libs.okhttp)
     "stackTestImplementation"(libs.tink.webpush)
