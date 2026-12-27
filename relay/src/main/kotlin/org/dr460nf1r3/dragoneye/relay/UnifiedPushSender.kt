@@ -67,8 +67,5 @@ class UnifiedPushSender(
 
         /** RFC 8292 permits 24 hours, and the clock of the other server can be different. */
         val SIGNATURE_LIFE: Duration = Duration.ofHours(12)
-
-        /** How long the service keeps the message for a phone that is off. */
-        val MESSAGE_LIFE: Duration = Duration.ofDays(1)
     }
 }
