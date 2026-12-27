@@ -29,7 +29,8 @@ for flavor in full foss; do
 	[ -f "$source" ] || fail "$source does not exist"
 	zipalign -c -P 16 4 "$source" >/dev/null || fail "$name is not aligned"
 	apksigner sign --ks "$work/release.p12" --ks-type PKCS12 --ks-key-alias dragoneye \
-		--ks-pass env:DRAGONEYE_KEYSTORE_PASSWORD --v4-signing-enabled false --out "$target" "$source" ||
+		--ks-pass env:DRAGONEYE_KEYSTORE_PASSWORD --v1-signing-enabled false --v4-signing-enabled false \
+		--out "$target" "$source" ||
 		fail "apksigner did not sign $name"
 	certificates=$(apksigner verify --print-certs "$target") || fail "the signature of $flavor is not valid"
 	actual=$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' <<<"$certificates" | sort --unique)
