@@ -20,4 +20,23 @@ class HardcodedMotionTest {
     fun `accepts the motion scheme`() {
         rule.assertAccepts("val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()")
     }
+
+    @Test
+    fun `finds an item of a list that moves without the motion scheme`() {
+        rule.assertFinds(
+            "val item = Modifier.animateItem()",
+            "val item = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec())",
+            "val item = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec())",
+            correction = "Use Modifier.itemMotion of core:ui",
+        )
+    }
+
+    @Test
+    fun `accepts an item of a list with a spec for each change`() {
+        rule.assertAccepts(
+            "val item = Modifier.itemMotion(this)",
+            "val item = Modifier.animateItem(effects, spatial, effects)",
+            "val item = Modifier.animateItem(fadeInSpec = null, placementSpec = spatial, fadeOutSpec = null)",
+        )
+    }
 }
