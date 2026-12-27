@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.push
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
@@ -32,7 +32,7 @@ class SignOutTest {
             val work = ProfileId("work")
             listOf(HOME.id, work).forEach { snapshots.write(it, snapshot(uid = "node", title = "Node")) }
 
-            signOut()
+            signOut(backgroundScope)
 
             assertEquals(emptyList<SnapshotSummary>(), snapshots.list(HOME.id))
             assertEquals(1, snapshots.list(work).size)
@@ -42,26 +42,37 @@ class SignOutTest {
     @Test
     fun `a snapshot that is written during the sign-out does not stay`() =
         runTest {
-            signOut { snapshots.write(HOME.id, snapshot(uid = "late", title = "Late")) }
+            signOut(backgroundScope) { snapshots.write(HOME.id, snapshot(uid = "late", title = "Late")) }
 
             assertEquals(emptyList<SnapshotSummary>(), snapshots.list(HOME.id))
         }
 
-    private suspend fun TestScope.signOut(meanwhile: suspend () -> Unit = {}) {
-        val bench = PushBench(backgroundScope)
+    private suspend fun signOut(
+        scope: CoroutineScope,
+        meanwhile: suspend () -> Unit = {},
+    ) {
+        val bench = PushBench(scope)
         val profiles =
             object : ProfileStore by bench.profiles {
                 override val profiles: Flow<List<Profile>> = bench.profiles.profiles.onStart { meanwhile() }
             }
         val transport = Transport(OkHttpClient(), NoServer, FakeLocalNetworkAccess())
-        PushModule
-            .sessions(
-                authentication = Authentication(transport, FakeSealedStorage(), Clock.systemUTC(), FakeLogger()),
+        val authentication =
+            Authentication(
+                transport = transport,
+                storage = FakeSealedStorage(),
+                clock = Clock.systemUTC(),
+                logger = FakeLogger(),
+            )
+        val sessions =
+            PushModule.sessions(
+                authentication = authentication,
                 profiles = profiles,
                 snapshots = snapshots,
                 registrar = bench.registrar,
-                scope = backgroundScope,
-            ).signOut(HOME.id)
+                scope = scope,
+            )
+        sessions.signOut(HOME.id)
     }
 
     /** A sign-out without a login sends nothing. */

@@ -28,28 +28,31 @@ class FakeSilenceControl(
         profile: Profile,
         draft: SilenceDraft,
     ): Outcome<SilenceId> =
-        error
-            .orElse {
-                saved += draft
-                val silence = draft.toSilence(draft.id ?: SilenceId("silence-${saved.size}"))
-                silences.removeAll { it.id == silence.id }
-                silences += silence
-                silence.id
-            }.orLost()
+        write(error) {
+            saved += draft
+            val silence = draft.toSilence(draft.id ?: SilenceId("silence-${saved.size}"))
+            silences.removeAll { it.id == silence.id }
+            silences += silence
+            silence.id
+        }
 
     override suspend fun expire(
         profile: Profile,
         id: SilenceId,
     ): Outcome<Unit> {
         val isUnknown = silences.none { it.id == id }
-        return (error ?: StackError.NotFound.takeIf { isUnknown })
-            .orElse {
-                silences.replaceAll { if (it.id == id) it.copy(state = SilenceState.EXPIRED) else it }
-            }.orLost()
+        return write(error ?: StackError.NotFound.takeIf { isUnknown }) {
+            silences.replaceAll { if (it.id == id) it.copy(state = SilenceState.EXPIRED) else it }
+        }
     }
 
-    private fun <T> Outcome<T>.orLost(): Outcome<T> =
-        if (areAnswersLost && this is Outcome.Success) Outcome.Failure(StackError.AnswerLost) else this
+    private fun <T> write(
+        error: StackError?,
+        change: () -> T,
+    ): Outcome<T> {
+        val answer = error.orElse(change)
+        return if (areAnswersLost && answer is Outcome.Success) Outcome.Failure(StackError.AnswerLost) else answer
+    }
 
     private fun SilenceDraft.toSilence(id: SilenceId) =
         Silence(

@@ -64,8 +64,7 @@ public fun StackError.message(): StackErrorMessage =
 @ReadOnlyComposable
 private fun StackError.explanation(): String =
     when (this) {
-        StackError.Unreachable -> stringResource(R.string.ui_unreachable_hint)
-        StackError.AnswerLost -> stringResource(R.string.ui_answer_lost_hint)
+        StackError.Unreachable, StackError.AnswerLost -> noAnswer(isWrite = this == StackError.AnswerLost)
         StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
         StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
         StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
@@ -77,6 +76,11 @@ private fun StackError.explanation(): String =
         StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
         is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
     }
+
+@Composable
+@ReadOnlyComposable
+private fun noAnswer(isWrite: Boolean): String =
+    stringResource(if (isWrite) R.string.ui_answer_lost_hint else R.string.ui_unreachable_hint)
 
 @Composable
 @ReadOnlyComposable

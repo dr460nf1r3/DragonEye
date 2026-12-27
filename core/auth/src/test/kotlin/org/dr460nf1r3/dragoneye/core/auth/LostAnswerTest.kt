@@ -80,7 +80,7 @@ class LostAnswerTest(
     fun `a read without an answer is unreachable`() =
         runTest {
             connect()
-            val query = ApiRequest(Method.POST, "/api/ds/query", body = JSON, isRead = true)
+            val query = ApiRequest(method = Method.POST, path = "/api/ds/query", body = JSON, isRead = true)
 
             listOf(ApiRequest(Method.GET, "/api/user/stars"), query).forEach { read ->
                 assertEquals(Outcome.Failure(StackError.Unreachable), toGrafana(read, LOST_ANSWER))

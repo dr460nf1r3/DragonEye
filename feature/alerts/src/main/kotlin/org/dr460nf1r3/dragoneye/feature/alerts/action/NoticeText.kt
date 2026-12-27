@@ -72,8 +72,8 @@ internal fun ActionNotice.button(): String? =
 // Another attempt cannot give the user a role, and it can add a second silence after a lost answer.
 private val StackError.solution: Int?
     get() =
-        when (this) {
-            StackError.SignedOut -> R.string.alerts_sign_in
-            StackError.AnswerLost, is StackError.Forbidden -> null
-            else -> R.string.alerts_retry
+        if (this == StackError.SignedOut) {
+            R.string.alerts_sign_in
+        } else {
+            R.string.alerts_retry.takeIf { this != StackError.AnswerLost && this !is StackError.Forbidden }
         }

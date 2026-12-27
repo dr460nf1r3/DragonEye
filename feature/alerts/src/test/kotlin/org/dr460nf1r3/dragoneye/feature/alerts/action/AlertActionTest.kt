@@ -296,7 +296,9 @@ class AlertActionTest {
 
     private fun AlertListViewModel.shownSilence(): SilenceState? =
         (state.value as AlertListState.Content)
-            .loaded.silences.values
+            .loaded
+            .silences
+            .values
             .singleOrNull()
             ?.state
 

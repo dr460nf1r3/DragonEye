@@ -68,7 +68,8 @@ class ProxyLabelQueriesTest {
             val texts = result("up")
 
             val body = RequestContent.Form(listOf("query" to "up", "time" to "61"))
-            assertEquals(ApiRequest(Method.POST, "$API/query", body = body, isRead = true), http.requests.single())
+            val request = ApiRequest(method = Method.POST, path = "$API/query", body = body, isRead = true)
+            assertEquals(request, http.requests.single())
             assertEquals(
                 jobs.toSet(),
                 (texts as Outcome.Success).value.map { it.substringAfter("job=\"").substringBefore('"') }.toSet(),

@@ -109,8 +109,8 @@ class DeviceFilesTest {
     @Test
     fun `another Grafana does not get the snapshots of the old one`() =
         runTest {
-            val logins =
-                listOf(LoginMethod.Password, LoginMethod.ServiceAccount, LoginMethod.Oidc("https://auth.lab", "app"))
+            val oidc = LoginMethod.Oidc(issuer = "https://auth.lab", clientId = "app")
+            val logins = listOf(LoginMethod.Password, LoginMethod.ServiceAccount, oidc)
             val profiles = logins.mapIndexed { index, login -> SAMPLE_PROFILE.copy(ProfileId("$index"), login = login) }
             profiles.forEach { profile ->
                 files.profiles.save(profile)

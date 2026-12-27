@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import java.time.Duration
 import java.time.Instant
 
 val SNAPSHOT_TIME: Instant = Instant.parse("2026-12-27T10:00:00Z")
@@ -29,7 +30,7 @@ fun snapshot(
     return DashboardSnapshot(
         takenAt = SNAPSHOT_TIME,
         resolved = ResolvedDashboard(dashboard, variables = emptyList(), rows = emptyList()),
-        range = TimeRange(start = SNAPSHOT_TIME.minusSeconds(3600), end = SNAPSHOT_TIME),
+        range = TimeRange(start = SNAPSHOT_TIME - Duration.ofHours(1), end = SNAPSHOT_TIME),
         panels = emptyMap(),
     )
 }

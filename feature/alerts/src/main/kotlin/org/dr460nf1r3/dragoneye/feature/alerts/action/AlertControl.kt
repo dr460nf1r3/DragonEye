@@ -19,7 +19,6 @@ import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import java.time.Clock
@@ -104,7 +103,7 @@ internal class AlertControl
                     val firing = attempt.firing.count(undo.draft::matches)
                     when (val answer = silences.expire(attempt.profile, action.silence.id)) {
                         is Outcome.Success -> done(attempt, firing, undo)
-                        is Outcome.Failure -> failed(attempt, answer.error)
+                        is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, answer.error))
                     }
                 }
 
@@ -137,7 +136,7 @@ internal class AlertControl
         ): End =
             when (val user = sessions.userName(attempt.profile.id)) {
                 is Outcome.Success -> next(user.value)
-                is Outcome.Failure -> failed(attempt, user.error)
+                is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, user.error))
             }
 
         private suspend fun submit(
@@ -151,7 +150,7 @@ internal class AlertControl
                 End.Tell(ActionNotice.Refused(ActionNotice.Reason.ENDS_TOO_EARLY))
             } else {
                 when (val answer = remote.submit(attempt.profile, draft, isConfirmed)) {
-                    is Outcome.Failure -> failed(attempt, answer.error)
+                    is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, answer.error))
                     is Outcome.Success -> answer.value.toEnd(attempt, draft)
                 }
             }
@@ -182,23 +181,7 @@ internal class AlertControl
             alerts: Int,
             undo: Undo,
             draft: SilenceDraft? = null,
-        ): End {
-            changes.add()
-            return End.Tell(ActionNotice.Done(attempt = attempt, alerts = alerts, end = draft?.end, undo = undo))
-        }
-
-        private fun failed(
-            attempt: Attempt,
-            error: StackError,
-        ): End {
-            showStateAfter(error)
-            return End.Tell(ActionNotice.Failed(attempt, error))
-        }
-
-        /** Without an answer, only the lists of the server can tell what the write did. */
-        private fun showStateAfter(error: StackError) {
-            if (error == StackError.AnswerLost) changes.add()
-        }
+        ): End = End.Tell(ActionNotice.Done(attempt = attempt, alerts = alerts, end = draft?.end, undo = undo))
 
         private suspend fun takeBack(notice: ActionNotice) {
             when (notice) {
@@ -219,18 +202,17 @@ internal class AlertControl
                 }
             when (answer) {
                 is Outcome.Failure -> {
-                    showStateAfter(answer.error)
                     show(ActionNotice.UndoFailed(profile, undo, answer.error))
                 }
 
                 is Outcome.Success -> {
-                    changes.add()
                     show(ActionNotice.Undone)
                 }
             }
         }
 
         private fun show(notice: ActionNotice) {
+            if (notice.isChangePossible) changes.add()
             states.update { it.copy(notice = notice, count = it.count + 1) }
         }
 
