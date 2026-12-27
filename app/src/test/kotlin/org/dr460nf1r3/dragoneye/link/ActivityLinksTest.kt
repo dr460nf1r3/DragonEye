@@ -23,13 +23,15 @@ class ActivityLinksTest {
     private val nodes = SurfaceDestination.Dashboard(home, "nodes")
     private val destinations =
         listOf(nodes, SurfaceDestination.NewSilence, SurfaceDestination.Alerts(home), SurfaceDestination.Alerts(null))
+    private val notifications = listOf(links.open(home, node), links.open(home, null), links.openSilences(home))
     private val PendingIntent.intent: Intent get() = shadowOf(this).savedIntent
 
     @Test
-    fun `a notification leads to its group, and an error to the profile`() {
+    fun `a notification leads to its group, an error to the profile, and a silence to the silences`() {
         assertEquals(Link.Group(home, node), links.open(home, node).intent.link())
         assertEquals("a group without labels", Link.Group(home, emptyMap()), links.open(home, emptyMap()).intent.link())
         assertEquals(Link.Problem(home), links.open(home, labels = null).intent.link())
+        assertEquals(Link.Silences(home), links.openSilences(home).intent.link())
     }
 
     @Test
@@ -49,6 +51,8 @@ class ActivityLinksTest {
                 links.open(home, labels = null),
                 links.open(home, emptyMap()),
                 links.open(ProfileId("office"), node),
+                links.openSilences(home),
+                links.openSilences(ProfileId("office")),
             )
 
         assertEquals(all.size, all.toSet().size)
@@ -66,21 +70,21 @@ class ActivityLinksTest {
 
     @Test
     fun `each link opens the activity with the lock`() {
-        val all = destinations.map(links::open) + links.open(null) + links.open(home, node).intent
+        val all = destinations.map(links::open) + links.open(null) + notifications.map { it.intent }
 
         assertEquals(setOf(MainActivity::class.java.name), all.map { it.component?.className }.toSet())
     }
 
     @Test
     fun `a start from the recent apps does not repeat a link`() {
-        val all = destinations.map(links::open) + links.open(home, node).intent + links.open(home, null).intent
+        val all = destinations.map(links::open) + notifications.map { it.intent }
 
         all.forEach { assertNull(Intent(it).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).link()) }
     }
 
     @Test
     fun `an intent of another app without the profile opens nothing`() {
-        listOf(links.open(nodes), links.open(home, node).intent, links.open(home, null).intent).forEach {
+        (notifications.map { it.intent } + links.open(nodes)).forEach {
             assertNull(Intent(it).apply { removeExtra("org.dr460nf1r3.dragoneye.link.profile") }.link())
         }
         assertNull(Intent(links.open(home, node).intent).setAction(Intent.ACTION_MAIN).link())

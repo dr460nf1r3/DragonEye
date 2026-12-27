@@ -47,6 +47,10 @@ the same matchers, comment and end.
 _Extend_ and _Silence again_ ask before they save if the silence matches more than 10
 alerts, in the same way as the [form](#save). The undo does not ask.
 
+15 minutes before a silence that you created ends, a notification offers to extend it or to
+end it without opening the app. See
+[Silence that ends soon](notifications.md#silence-that-ends-soon).
+
 If the server is not reachable, the action fails with a message. The app does not
 repeat it later.
 

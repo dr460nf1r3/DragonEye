@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Clock
+import java.time.Instant
 
 /** Runs an action of a notification with the same rules as the screens of the app. It does not repeat a write. */
 public class NotificationActions(
@@ -27,6 +28,7 @@ public class NotificationActions(
 ) {
     private val control = RemoteControl(source, silences)
     private val drafts = SilenceDrafts(clock)
+    private val changes = SilenceChanges(silences = silences, control = control, drafts = drafts, clock = clock)
 
     /** Reads the [alerts] again, because the notification can be old. */
     public suspend fun run(
@@ -52,6 +54,20 @@ public class NotificationActions(
             is Outcome.Success -> ActionResult.TakenBack
             is Outcome.Failure -> ActionResult.Failed(end.error)
         }
+
+    /** Reads the [silence] again, because another person can have changed or ended it. */
+    public suspend fun change(
+        profile: Profile,
+        silence: SilenceId,
+        action: SilenceAction,
+    ): ActionResult = changes.change(profile, silence, action)
+
+    /** Takes a [change] back, so that the silence has the [end] of before. */
+    public suspend fun restore(
+        profile: Profile,
+        silence: SilenceId,
+        end: Instant,
+    ): ActionResult = changes.restore(profile, silence, end)
 
     private suspend fun write(
         profile: Profile,

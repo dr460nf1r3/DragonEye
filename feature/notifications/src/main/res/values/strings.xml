@@ -84,8 +84,20 @@
     <string name="notifications_days">Days on which they start</string>
     <string name="notifications_no_day">Without a day the quiet hours never start</string>
 
+    <string name="notifications_silences">Silences, for all profiles</string>
+    <string name="notifications_silences_use">Tell me before the end</string>
+    <string name="notifications_silences_hint">You can extend or end the silence in the notification</string>
+    <string name="notifications_lead">Time before the end</string>
+    <string name="notifications_lead_minutes">%1$d min</string>
+    <plurals name="notifications_lead_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="notifications_silences_all">Silences of other people</string>
+    <string name="notifications_silences_all_hint">Without this, only the ones that you created</string>
+
     <string name="notifications_lock_screen">Lock screen, for all profiles</string>
     <string name="notifications_lock_screen_actions">Actions without unlock</string>
-    <string name="notifications_lock_screen_actions_hint">Each person with this phone can then acknowledge and silence alerts</string>
+    <string name="notifications_lock_screen_actions_hint">Each person with this phone can then silence alerts, and extend or end silences</string>
     <string name="notifications_lock_screen_app_lock">Not possible while the app lock is on</string>
 </resources>

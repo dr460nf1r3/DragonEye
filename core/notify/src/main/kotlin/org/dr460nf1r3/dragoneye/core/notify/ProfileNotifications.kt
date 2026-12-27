@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import java.time.Instant
 
@@ -24,6 +25,12 @@ public data class ProfileNotifications(
     val shown: ShownAlerts = emptyMap(),
     /** What a refresh could not show yet, because it failed or the user wants to see it later. */
     val waiting: RefreshScope = RefreshScope.Alerts(emptySet()),
+    /** The silences for which the user saw a notification, with the end that it had. */
+    val silences: Map<
+        SilenceId,
+        @Serializable(InstantSerializer::class)
+        Instant,
+    > = emptyMap(),
 )
 
 internal fun ProfileNotifications.withoutDevice(): ProfileNotifications =

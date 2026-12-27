@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
 import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
+import org.dr460nf1r3.dragoneye.core.notify.SilencePlan
 
 /** Records what the user would see. */
 class FakeNotificationDisplay(
@@ -12,6 +13,7 @@ class FakeNotificationDisplay(
     var isPermitted: Boolean = true,
 ) : NotificationDisplay {
     val plans = mutableListOf<NotificationPlan>()
+    val silencePlans = mutableListOf<SilencePlan>()
 
     /** Not null while the notification is there that says that the app cannot read the alerts. */
     var unreadable: Pair<StackError, Delivery>? = null
@@ -24,6 +26,13 @@ class FakeNotificationDisplay(
     ) {
         plans += plan
         unreadable = null
+    }
+
+    override suspend fun showSilences(
+        profile: Profile,
+        plan: SilencePlan,
+    ) {
+        silencePlans += plan
     }
 
     override suspend fun showUnreadable(

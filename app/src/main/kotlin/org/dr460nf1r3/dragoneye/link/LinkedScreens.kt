@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 
 /** The [screens] of a link, the visible one last. */
 internal data class LinkedScreens(
@@ -20,6 +21,7 @@ internal fun Link.toScreens(): LinkedScreens =
     when (this) {
         is Link.Group -> above(AlertListKey(labels.map { (name, value) -> LabelMatcher(name = name, value = value) }))
         is Link.Problem -> above(ProfileKey(profile.value))
+        is Link.Silences -> above(SilenceListKey)
         is Link.Surface -> LinkedScreens(destination.screens(), isAbove = false)
     }
 

@@ -6,16 +6,14 @@ import androidx.work.Data
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 
 /**
- * Makes the notifications of one profile equal to its alerts. The user can delete the profile or turn its notifications
- * off while the work waits, and then it does nothing. WorkManager stores the name of the class, so a new name
- * breaks the work that an older version of the app has left.
+ * Makes the notifications of one profile equal to its alerts and its silences. WorkManager stores the name of the
+ * class, so a new name breaks the work that an older version of the app has left.
  */
 internal class RefreshWorker(
     context: Context,
@@ -29,19 +27,20 @@ internal class RefreshWorker(
 
     private suspend fun refresh(): Outcome<Unit> {
         val app = EntryPointAccessors.fromApplication<NotificationWork>(applicationContext)
-        val id = inputData.getString(PROFILE)
         val scope = RefreshScope.parse(inputData.getString(SCOPE).orEmpty())
-        val profiles = app.profiles().profiles.first()
-        val profile = profiles.find { it.id.value == id } ?: return NOTHING_TO_DO
-        val state = app.store().state(profile.id).first()
-        return if (state.choice == PushChoice.OFF) NOTHING_TO_DO else app.notifier().refresh(profile, scope)
+        val profile = app.wantedProfile(inputData.getString(PROFILE)) ?: return Outcome.Success(Unit)
+        return app.notifier().refresh(profile, scope).also { if (it is Outcome.Success) app.refreshSilences(profile) }
+    }
+
+    // Another attempt of this work would repeat the sound of the alerts, so the silences get their own one.
+    private suspend fun NotificationWork.refreshSilences(profile: Profile) {
+        if (silences().refresh(profile) is Outcome.Failure) queue().refreshSilences(profile.id)
     }
 
     companion object {
         private const val PROFILE = "profile"
         private const val SCOPE = "scope"
         private const val ATTEMPTS = "attempts"
-        private val NOTHING_TO_DO = Outcome.Success(Unit)
 
         fun inputOf(
             profile: ProfileId,
