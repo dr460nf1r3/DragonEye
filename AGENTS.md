@@ -5,9 +5,9 @@ self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 milestones 1 and 2 exist: profiles, three login methods, app lock,
-dashboards with native panels, alerts, silences, the alert history and the relay.
-Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
+As of December 2026 milestones 1 to 3 exist: profiles, three login methods, app lock,
+dashboards with native panels, alerts, silences, the alert history, the relay, the query
+console, targets, rules and the stack health. Milestones 4 and 5 do not exist yet.
 
 ## Layout
 
@@ -61,7 +61,7 @@ Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
 To add a module, list it in `settings.gradle.kts` and in the graph in section 4.3, which an
 architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.feature` or
 `dragoneye.jvm.library`. Its package follows its path. `push` does
-not exist yet. `feature:query` and `feature:health` only have navigation keys.
+not exist yet.
 
 ## Names
 

@@ -1,14 +1,19 @@
 # Query console
 
 The console runs a PromQL query against the Prometheus of the active profile. The
-query goes through Grafana, so it needs no other login than the dashboards.
+query goes through Grafana, so it needs no other login than the dashboards. To open it,
+tap _Query_ in the navigation.
 
 Write the query into the field at the top and tap _Run_. The action key of the
 keyboard also runs it. While the query runs, the button changes to _Stop_, which
 ends the request and keeps the last result.
 
-If a link opened the console, for example a query of the history, the query runs
-at once.
+The console also opens from a query of the [history](query-history.md), from a rule,
+from an alert and from a panel in full screen. The query then runs at once.
+
+The menu at the end of the top bar opens the
+[targets and the rules](targets-and-rules.md), the [stack health](stack-health.md) and
+the settings.
 
 ## Suggestions
 
@@ -33,8 +38,7 @@ A word with fewer than three letters does not give metrics. To get them anyway, 
 the arrow in the field. The same arrow closes the list.
 
 The stack gives up to 1000 names for each request. If you do not see a metric, type
-more of its name. The list only has names with samples in the chosen period. If a link
-opened the console with another period, it has the names of the last hour.
+more of its name. The list only has names with samples in the chosen period.
 
 The editor closes brackets and quotes, because the suggestions need a complete
 selector. If you type the closing bracket yourself, the cursor steps over it.
@@ -44,9 +48,13 @@ selector. If you type the closing bracket yourself, the cursor steps over it.
 _Table_ shows one row for each series, with the value in the first column. Swipe the
 table to the side to see all labels.
 
-_Graph_ shows the values of a period, which ends now: 15 minutes, 1 hour, 6 hours, 24
-hours or 7 days. A link can have another period. It is then written below the buttons
-until you choose one of them.
+_Graph_ shows the values of a period. The button below the view shows the period, which
+is the last hour by default. Tap it to choose another one, in the same way as the time
+range of a [dashboard](dashboards.md#time-range-and-refresh). All times are in the time
+zone of the phone.
+
+A table has the values at the end of the period, which is usually now. If the period of
+a graph or of a link ends earlier, the table has a button for the period too.
 
 If you change the view or the period after a run, the query runs again. This does not
 happen if you changed the text in the meantime, as it may not be complete.

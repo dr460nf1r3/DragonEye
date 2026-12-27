@@ -14,11 +14,16 @@ As of December 2026 the app can do the following:
   [Silences](silences.md).
 - Show when an alert fired in the past, if you run the relay. See
   [Alert history](alert-history.md) and [Relay](relay.md).
+- Run PromQL queries, and keep the ones that you need again. See
+  [Query console](query-console.md) and
+  [Query history and saved queries](query-history.md).
+- Show the targets and the rules of Prometheus, and the state of the services. See
+  [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
 - Keep the last data of starred dashboards for a time without a connection.
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 
-The query console and push notifications are planned and do not exist yet. The app
-thus only shows a new alert while it is open.
+Push notifications are planned and do not exist yet. The app thus only shows a new
+alert while it is open.
 
 The app needs Android 16 or later. There is no release to install, so you must
 build the app yourself, as described in

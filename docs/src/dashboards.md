@@ -128,6 +128,12 @@ screen.
 
 If the panel has a description in Grafana, the button with the _i_ shows it.
 
+The button next to it, with the prompt of a terminal, opens the query of the panel in
+the [query console](query-console.md). If the panel has several queries, choose one
+from the menu. The query has the values of the variables that are set in the
+dashboard, and the visible time. The button is not there if the panel has no query for
+the Prometheus of the profile.
+
 ## Without a connection
 
 The app keeps the last data of a starred dashboard on the phone, encrypted. If the
