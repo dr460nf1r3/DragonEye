@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="health_title">Stack health</string>
-    <string name="health_no_profile">No profile</string>
     <string name="health_no_profile_hint">Add a profile in the settings to see the state of its services.</string>
     <string name="health_good">No problems found</string>
     <plurals name="health_problems">

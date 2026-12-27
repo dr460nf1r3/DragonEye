@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -26,10 +25,9 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import javax.inject.Inject
-
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 @HiltViewModel
 internal class DashboardListViewModel
@@ -58,7 +56,7 @@ internal class DashboardListViewModel
                 listing.toState(text, problem, changes)
             }.stateIn(
                 scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                started = KEEP_FOR_ROTATION,
                 initialValue = DashboardListState.Loading,
             )
 

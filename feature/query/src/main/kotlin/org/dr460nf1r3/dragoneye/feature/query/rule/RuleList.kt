@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleCounts
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
@@ -30,7 +31,6 @@ import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.CountChip
 import org.dr460nf1r3.dragoneye.feature.query.listing.FilterBar
 import org.dr460nf1r3.dragoneye.feature.query.listing.GroupTitle
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingColumn
 import org.dr460nf1r3.dragoneye.feature.query.listing.NoMatch
 import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
@@ -39,7 +39,7 @@ private const val ERROR_LINES = 3
 
 @Composable
 internal fun RuleList(
-    loaded: Listing.Loaded<RuleOverview>,
+    loaded: FeedState.Loaded<RuleOverview>,
     time: ShownTime,
     chosen: String?,
     onChoose: (String) -> Unit,

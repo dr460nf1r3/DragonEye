@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
@@ -23,7 +24,7 @@ import org.dr460nf1r3.dragoneye.feature.query.R
  */
 @Composable
 internal fun ListingColumn(
-    loaded: Listing.Loaded<*>,
+    loaded: FeedState.Loaded<*>,
     time: ShownTime,
     actions: ListingActions,
     insets: PaddingValues,

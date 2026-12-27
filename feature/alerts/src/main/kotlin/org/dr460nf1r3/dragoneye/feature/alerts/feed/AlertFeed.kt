@@ -30,9 +30,6 @@ import kotlin.time.Duration.Companion.seconds
 
 private val INTERVAL = 30.seconds
 
-/** A screen that rotates must not load again. */
-internal const val KEEP_FOR_ROTATION_MILLIS = 5_000L
-
 /** The alerts and the silences of the active profile. It loads them again while a screen collects them. */
 internal class AlertFeed
     @Inject

@@ -12,12 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingScaffold
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -26,7 +26,7 @@ private val EXPANDED = 840.dp
 
 @Composable
 internal fun RulesScreen(
-    state: Listing<RuleOverview>,
+    state: FeedState<RuleOverview>,
     zone: ZoneId,
     actions: RuleActions,
     modifier: Modifier = Modifier,
@@ -52,7 +52,7 @@ internal fun RulesScreen(
 // An expanded window has a place for the rule next to the list. A smaller one shows it in a sheet.
 @Composable
 internal fun RulePanes(
-    loaded: Listing.Loaded<RuleOverview>,
+    loaded: FeedState.Loaded<RuleOverview>,
     time: ShownTime,
     chosen: String?,
     onChoose: (String?) -> Unit,
@@ -112,6 +112,6 @@ private fun ChooseRule() {
 @Composable
 private fun RulesScreenPreview() {
     DragonEyeTheme(isMotionRemoved = false) {
-        RulesScreen(Listing.NoProfile, zone = ZoneOffset.UTC, actions = RuleActions())
+        RulesScreen(FeedState.NoProfile, zone = ZoneOffset.UTC, actions = RuleActions())
     }
 }

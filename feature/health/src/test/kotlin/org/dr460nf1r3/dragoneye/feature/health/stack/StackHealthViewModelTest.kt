@@ -12,10 +12,10 @@ import org.dr460nf1r3.dragoneye.core.health.StackHealth
 import org.dr460nf1r3.dragoneye.core.health.StackHealthSource
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.NOW
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
-import org.dr460nf1r3.dragoneye.feature.health.stack.StackHealthState.Loaded
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -50,11 +50,11 @@ class StackHealthViewModelTest {
         runTest {
             gate = CompletableDeferred()
             val viewModel = shown()
-            assertEquals(StackHealthState.Loading, viewModel.state.value)
+            assertEquals(FeedState.Loading, viewModel.state.value)
 
             gate.complete(Unit)
             runCurrent()
-            assertEquals(Loaded(SAMPLE_PROFILE.name, HEALTHY, readAt = NOW), viewModel.state.value)
+            assertEquals(loaded(SAMPLE_PROFILE, HEALTHY), viewModel.state.value)
         }
 
     @Test
@@ -62,7 +62,7 @@ class StackHealthViewModelTest {
         runTest {
             val viewModel = shown(FakeProfileStore())
 
-            assertEquals(StackHealthState.NoProfile, viewModel.state.value)
+            assertEquals(FeedState.NoProfile, viewModel.state.value)
             assertEquals(0, fake.reads)
         }
 
@@ -70,7 +70,7 @@ class StackHealthViewModelTest {
     fun `a refresh keeps the old values until the new ones are there`() =
         runTest {
             val viewModel = shown()
-            val before = Loaded(SAMPLE_PROFILE.name, HEALTHY, NOW)
+            val before = loaded(SAMPLE_PROFILE, HEALTHY)
             gate = CompletableDeferred()
             fake.health = PROBLEMS
             viewModel.refresh()
@@ -79,7 +79,7 @@ class StackHealthViewModelTest {
 
             gate.complete(Unit)
             runCurrent()
-            assertEquals(Loaded(SAMPLE_PROFILE.name, PROBLEMS, NOW), viewModel.state.value)
+            assertEquals(loaded(SAMPLE_PROFILE, PROBLEMS), viewModel.state.value)
         }
 
     @Test
@@ -89,11 +89,11 @@ class StackHealthViewModelTest {
             gate = CompletableDeferred()
             profiles.activate(office.id)
             runCurrent()
-            assertEquals(StackHealthState.Loading, viewModel.state.value)
+            assertEquals(FeedState.Loading, viewModel.state.value)
 
             gate.complete(Unit)
             runCurrent()
-            assertEquals(Loaded(office.name, HEALTHY, NOW), viewModel.state.value)
+            assertEquals(loaded(office, HEALTHY), viewModel.state.value)
         }
 
     @Test
@@ -106,6 +106,11 @@ class StackHealthViewModelTest {
             leaveFor(10.seconds)
             assertEquals(2, fake.reads)
         }
+
+    private fun loaded(
+        profile: Profile,
+        health: StackHealth,
+    ) = FeedState.Loaded(ProfileHealth(profile.name, health), loadedAt = NOW)
 
     private fun TestScope.leaveFor(time: Duration) {
         visible.value = false

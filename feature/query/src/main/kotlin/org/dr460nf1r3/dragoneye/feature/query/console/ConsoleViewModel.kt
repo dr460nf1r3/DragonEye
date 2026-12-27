@@ -9,7 +9,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,9 +23,8 @@ import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
-
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 @HiltViewModel(assistedFactory = ConsoleViewModel.Factory::class)
 internal class ConsoleViewModel
@@ -49,7 +47,7 @@ internal class ConsoleViewModel
         val state: StateFlow<ConsoleState> =
             session.flatMapLatest(::statesOf).stateIn(
                 scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                started = KEEP_FOR_ROTATION,
                 initialValue = ConsoleState.Loading,
             )
 

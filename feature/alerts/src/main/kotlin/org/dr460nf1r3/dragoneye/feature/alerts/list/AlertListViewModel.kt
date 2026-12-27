@@ -7,7 +7,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -17,11 +16,11 @@ import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.KEEP_FOR_ROTATION_MILLIS
 
 private const val CHOICE = "choice"
 
@@ -46,7 +45,7 @@ internal class AlertListViewModel
             combine(feed.states(), choice.map { Json.decodeFromString<ListChoice>(it) }, AlertFeed.State::toListState)
                 .stateIn(
                     scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                    started = KEEP_FOR_ROTATION,
                     initialValue = AlertListState.Loading,
                 )
 
@@ -58,7 +57,7 @@ internal class AlertListViewModel
                 .map { it?.relayUrl != null }
                 .stateIn(
                     scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                    started = KEEP_FOR_ROTATION,
                     initialValue = false,
                 )
 

@@ -8,7 +8,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -30,10 +29,10 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 
 private const val PROMETHEUS = "prometheus"
 private const val ALERTMANAGER = "alertmanager"
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 @HiltViewModel(assistedFactory = ProfileViewModel.Factory::class)
 class ProfileViewModel
@@ -75,7 +74,7 @@ class ProfileViewModel
                         )
                     }
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS), ProfileState.Loading)
+            }.stateIn(viewModelScope, KEEP_FOR_ROTATION, ProfileState.Loading)
 
         fun activate() {
             viewModelScope.launch { profiles.activate(id) }

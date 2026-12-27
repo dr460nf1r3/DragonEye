@@ -5,9 +5,9 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -90,7 +90,7 @@ class RulesScreenScreenshotTest {
     fun empty() = screen("Rules_empty", listing(emptyList()))
 
     @Test
-    fun error() = screen("Rules_error", Listing.Failed(StackError.Forbidden(reason = null)))
+    fun error() = screen("Rules_error", FeedState.Failed(StackError.Forbidden(reason = null)))
 
     @Test
     fun firing() = detail("Rule_firing", firing)
@@ -117,11 +117,11 @@ class RulesScreenScreenshotTest {
     private fun listing(
         of: List<RuleGroup> = groups,
         filter: RuleFilter = RuleFilter(),
-    ) = Listing.Loaded(of.overview(filter), LISTED_AT)
+    ) = FeedState.Loaded(of.overview(filter), LISTED_AT)
 
     private fun screen(
         name: String,
-        state: Listing<RuleOverview>,
+        state: FeedState<RuleOverview>,
     ) = picture(name) { RulesScreen(state, ZoneOffset.UTC, RuleActions()) }
 
     private fun detail(
