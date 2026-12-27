@@ -15,8 +15,10 @@ import kotlin.io.path.writeText
 internal const val PROJECT = "dragoneye-alerts"
 internal const val EMAIL = "relay@dragoneye-alerts.iam.gserviceaccount.com"
 
+/** Only the format is real. The Firebase SDK ends the app for another one. */
+internal val PUBLIC_KEY = "A" + "x".repeat(38)
 internal val FCM_APP =
-    FcmApp(projectId = PROJECT, applicationId = "1:42:android:1f", apiKey = "public-key", senderId = "42")
+    FcmApp(projectId = PROJECT, applicationId = "1:42:android:1f", apiKey = PUBLIC_KEY, senderId = "42")
 
 internal val RSA_KEYS: KeyPair by lazy {
     KeyPairGenerator.getInstance("RSA").run {
@@ -62,11 +64,13 @@ internal fun serviceAccountJson(vararg changes: Pair<String, String?>): String {
 internal fun googleServicesJson(
     project: String = PROJECT,
     application: String = "org.dr460nf1r3.dragoneye",
-    keys: String = """[{ "current_key": "public-key" }]""",
+    keys: String = """[{ "current_key": "$PUBLIC_KEY" }]""",
+    number: String = "42",
+    applicationId: String = "1:42:android:1f",
 ): String =
     """
     {
-      "project_info": { "project_number": "42", "project_id": "$project", "storage_bucket": "bucket" },
+      "project_info": { "project_number": "$number", "project_id": "$project", "storage_bucket": "bucket" },
       "client": [
         {
           "client_info": {
@@ -78,7 +82,7 @@ internal fun googleServicesJson(
         },
         {
           "client_info": {
-            "mobilesdk_app_id": "1:42:android:1f",
+            "mobilesdk_app_id": "$applicationId",
             "android_client_info": { "package_name": "$application" }
           },
           "oauth_client": [],

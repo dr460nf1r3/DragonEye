@@ -31,7 +31,7 @@ class RelayServer(
     private val secrets: RelaySecrets,
     private val clock: Clock,
     private val logger: Logger,
-    private val statusAtStart: RelayStatus,
+    private val status: suspend () -> RelayStatus,
     private val onAlerts: (List<WebhookMessage.Alert>) -> Unit = {},
 ) {
     private val lastWebhookAt = AtomicReference<Instant>()
@@ -63,8 +63,8 @@ class RelayServer(
 
     private suspend fun answerStatus(call: RoutingCall) {
         if (hasAccess(call, secrets.access, logger)) {
-            val status = statusAtStart.copy(lastWebhookAt = lastWebhookAt.get())
-            call.respondText(Json.encodeToString(status), ContentType.Application.Json)
+            val answer = status().copy(lastWebhookAt = lastWebhookAt.get())
+            call.respondText(Json.encodeToString(answer), ContentType.Application.Json)
         }
     }
 

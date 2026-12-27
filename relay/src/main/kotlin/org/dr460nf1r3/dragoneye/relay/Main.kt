@@ -31,7 +31,7 @@ fun main() {
                     secrets = secrets,
                     clock = CLOCK,
                     logger = logger,
-                    statusAtStart = status,
+                    status = { status.copy(devices = devices.count()) },
                     onAlerts = fanOut::send,
                 ).install(this)
                 keepHistory(store, settings, logger)

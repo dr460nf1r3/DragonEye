@@ -66,6 +66,27 @@ class FcmProjectTest {
         broken.forEach { assertRefused(reason = "org.dr460nf1r3.dragoneye") { read(app = it) } }
     }
 
+    /** The app ignores such values, so the operator would wait for a notification that never comes. */
+    @Test
+    fun `refuses the values that the Firebase SDK does not accept`() {
+        val broken =
+            listOf(
+                googleServicesJson(project = ""),
+                googleServicesJson(number = " "),
+                googleServicesJson(applicationId = "1-42-android-1f"),
+                googleServicesJson(keys = """[{ "current_key": "${PUBLIC_KEY.drop(1)}" }]"""),
+            )
+
+        broken.forEach { assertRefused(reason = "org.dr460nf1r3.dragoneye") { read(app = it) } }
+    }
+
+    @Test
+    fun `takes the first key that the Firebase SDK accepts`() {
+        val keys = """[{ "current_key": "old" }, { "current_key": "$PUBLIC_KEY" }]"""
+
+        assertEquals(FCM_APP, read(app = googleServicesJson(keys = keys)).app)
+    }
+
     /** The phone would register with one project, and the relay would send with the other one. */
     @Test
     fun `both files need the same project`() {

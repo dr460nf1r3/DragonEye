@@ -43,6 +43,7 @@ class RelayServerTest {
     private val logger = FakeLogger()
     private val clock = SettableClock()
     private val pushed = mutableListOf<List<WebhookMessage.Alert>>()
+    private var devices: Int? = null
     private val query = Json.encodeToString(LAST_DAY)
 
     @Test
@@ -127,6 +128,16 @@ class RelayServerTest {
         }
 
     @Test
+    fun `the status counts the devices for each answer`() =
+        relay {
+            devices = 0
+            assertEquals(0, Json.decodeFromString<RelayStatus>(status(TOKEN).bodyAsText()).devices)
+
+            devices = 2
+            assertEquals(2, Json.decodeFromString<RelayStatus>(status(TOKEN).bodyAsText()).devices)
+        }
+
+    @Test
     fun `a webhook that the relay does not store is not in the status`() =
         relay { store ->
             send(WEBHOOK, header = TOKEN, body = recorded("webhook"))
@@ -190,7 +201,7 @@ class RelayServerTest {
                         secrets = secrets,
                         clock = clock,
                         logger = logger,
-                        statusAtStart = status,
+                        status = { status.copy(devices = devices) },
                         onAlerts = pushed::plusAssign,
                     ).install(this)
                 }
