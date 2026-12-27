@@ -424,8 +424,8 @@ in Grafana, for the login methods without OIDC:
 ### Alert history
 
 Alertmanager sends each alert to the relay, which keeps it in
-`.dev/stack/relay/history.db`. The relay has its own access token in
-`.dev/stack/relay/access-token` and does not accept a login of Grafana. The relay
+`.dev/stack/relay/history.db`. The relay has a shared token in
+`.dev/stack/relay/access-token`, the group `db` for the alerts with `team="db"`, and does not accept a login of Grafana. The relay
 also compares its history with Alertmanager every 15 seconds, so it has the alerts
 that a silence hides. To read the alerts of the last hour, run:
 

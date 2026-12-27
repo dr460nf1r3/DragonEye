@@ -48,8 +48,8 @@ the project. Keep it on the relay only, and make sure that other users of the ma
 cannot read it. The app never gets this key. If it leaks, delete it in the Google
 Cloud console and generate a new one.
 
-The relay gives the values of `google-services.json` to each app that has its access
-token. The API key in it only identifies the project. If you restrict this key in the
+The relay gives the values of `google-services.json` to each app that has the
+token of a user. The API key in it only identifies the project. If you restrict this key in the
 Google Cloud console, keep the Firebase Installations API and the FCM Registration
 API on its list, or the phones cannot register.
 
