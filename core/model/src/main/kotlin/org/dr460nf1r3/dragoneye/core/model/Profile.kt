@@ -18,4 +18,6 @@ public data class Profile(
     val areUserCertificatesTrusted: Boolean,
     /** A profile that an older version stored has no such field, so it needs the default. */
     val lokiUid: String? = null,
+    /** The user chose to have no Loki data source, so the app does not propose one again. */
+    val isLokiDeclined: Boolean = false,
 )

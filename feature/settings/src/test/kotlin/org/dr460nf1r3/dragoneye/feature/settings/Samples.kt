@@ -20,6 +20,7 @@ internal val HOME =
         alertmanagerUid = "alerts",
         relayUrl = null,
         areUserCertificatesTrusted = false,
+        lokiUid = "logs",
     )
 internal val WORK = HOME.copy(id = ProfileId("work"), name = "Work")
 internal val DRAGON = SessionState.SignedIn(UserIdentity(login = "dragon", displayName = "Dragon", email = null))
@@ -33,3 +34,4 @@ internal val MAIN_PROMETHEUS = DataSource(uid = "main", name = "Prometheus", typ
 internal val OLD_PROMETHEUS = DataSource(uid = "old", name = "Old Prometheus", type = "prometheus", isDefault = false)
 internal val ALERTS = DataSource(uid = "alerts", name = "Alertmanager", type = "alertmanager", isDefault = false)
 internal val LOGS = DataSource(uid = "logs", name = "Loki", type = "loki", isDefault = false)
+internal val OLD_LOGS = DataSource(uid = "old-logs", name = "Old Loki", type = "loki", isDefault = false)
