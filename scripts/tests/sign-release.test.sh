@@ -9,6 +9,7 @@ export DRAGONEYE_KEYSTORE_PASSWORD=$password DRAGONEYE_KEYSTORE DRAGONEYE_SIGNIN
 # Another directory for temporary files shows what the script leaves behind.
 export TMPDIR=$work/tmp
 mkdir "$TMPDIR"
+new_repository 1.2.3
 
 use_key() { DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/$1.p12"); }
 for key in right wrong; do
@@ -29,10 +30,13 @@ for flavor in full foss; do
 	"${build_tools[0]}/zipalign" -P 16 4 "$work/unaligned.apk" \
 		"$work/apks/$flavor/release/app-$flavor-release-unsigned.apk"
 done
-sign() {
+APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/apks")
+export APK_CHECKSUMS
+sign_version() {
 	rm -rf -- "${work:?}/signed"
-	"$scripts/sign-release.sh" 1.2.3 "$work/apks" "$work/signed"
+	"$scripts/sign-release.sh" "$1" "$work/apks" "$work/signed"
 }
+sign() { sign_version 1.2.3; }
 is_clean() { [ -z "$(ls -A "$TMPDIR")" ]; }
 has_checksums() (cd "$work/signed" && sha256sum --check --strict SHA256SUMS && [ "$(wc -l <SHA256SUMS)" = 2 ])
 
@@ -52,6 +56,10 @@ passes "sign-release: deletes the keystore after a failure" is_clean
 
 use_key right
 DRAGONEYE_KEYSTORE_PASSWORD=another-password refuses "sign-release: refuses a wrong password" "sign-release:" sign
+refuses "sign-release: refuses a version that is not the version of the app" "versionName is 1.2.3" sign_version 1.2.4
+APK_CHECKSUMS='' refuses "sign-release: needs the checksums of the build" "are not the APKs" sign
+APK_CHECKSUMS=${APK_CHECKSUMS//a/b} refuses "sign-release: refuses an APK of another build" "are not the APKs" sign
+passes "sign-release: leaves no APK of another build to publish" test ! -e "$work/signed"
 DRAGONEYE_KEYSTORE='' refuses "sign-release: names a missing secret" "DRAGONEYE_KEYSTORE is empty" sign
 rm "$work/apks/foss/release/app-foss-release-unsigned.apk"
 refuses "sign-release: refuses a missing flavor" "app-foss-release-unsigned.apk" sign

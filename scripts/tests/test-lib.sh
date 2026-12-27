@@ -47,3 +47,19 @@ new_repository() {
 	git add .
 	git commit --quiet -m "feat: add the app"
 }
+
+# defect <file> <sed expression> <paths...> makes $work/copy with these paths of the repository and one defect.
+defect() {
+	local path
+	rm -rf -- "${work:?}/copy"
+	for path in "${@:3}"; do
+		mkdir -p "$work/copy/$(dirname "$path")"
+		cp -r "$scripts/../$path" "$work/copy/$path"
+	done
+	chmod -R u+w "$work/copy"
+	sed --in-place "$2" "$work/copy/$1"
+	! cmp --silent "$scripts/../$1" "$work/copy/$1" || {
+		echo "the defect did not change $1"
+		return 1
+	}
+}

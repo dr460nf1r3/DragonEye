@@ -12,13 +12,15 @@ fail() {
 	exit 1
 }
 
-# rule <message> <jq filter> <JSON file> [jq arguments...]
+# rule <message> <jq filter> <JSON files...>
 rule() {
-	jq --exit-status "${@:4}" "$2" "$3" >/dev/null || fail "$1"
+	jq --exit-status "${@:2}" >/dev/null || fail "$1"
 }
 
-read_workflow() {
-	yq --output-format json . "$work/.github/workflows/$1.yml" >"$work/$1.json"
+# read_yaml <file> writes the file to json/<file>.json.
+read_yaml() {
+	mkdir -p "json/${1%/*}"
+	yq --output-format json . "$1" >"json/$1.json"
 }
 
 cp -r "$root/.github" "$work/.github"
@@ -27,46 +29,111 @@ cd "$work"
 # git apply ignores a file that is not in the repository around it, so there must be none.
 export GIT_CEILING_DIRECTORIES=${work%/*}
 patch=.github/enable-triggers.patch
+ci=json/.github/workflows/ci.yml.json
+docs=json/.github/workflows/docs.yml.json
 manual='.on == {workflow_dispatch: null}'
 final='.on == {workflow_dispatch: null, pull_request: null,
 	push: {branches: ["main"], tags: ["[0-9]+.[0-9]+.[0-9]+"]}}'
 
-read_workflow docs
-rule "docs.yml must start only manually" "$manual" docs.json
-
 if git apply --check --reverse "$patch" 2>/dev/null; then
 	echo "The triggers are on"
 else
-	read_workflow ci
-	rule "ci.yml must start only manually, or have the complete $patch" "$manual" ci.json
+	read_yaml .github/workflows/ci.yml
+	rule "ci.yml must start only manually, or have the complete $patch" "$manual" "$ci"
+	cp "$ci" before.json
+	changed=$(git apply --numstat "$patch" | cut -f 3)
 	git apply "$patch" || fail "$patch does not fit ci.yml any more. Make the patch again"
+	read_yaml .github/workflows/ci.yml
+	# The rules below thus also hold for the workflow before the patch.
+	only_triggers="$patch must only change the triggers of ci.yml"
+	[ "$changed" = .github/workflows/ci.yml ] || fail "$only_triggers"
+	rule "$only_triggers" 'del(.on) == (input | del(.on))' "$ci" before.json
 	echo "The triggers are off, and the patch turns them on"
 fi
-read_workflow ci
-rule "$patch must add the triggers of section 7.6 of the specification" "$final" ci.json
+
+# A new file has rules of its own, so somebody has to add it here on purpose.
+workflows=(.github/workflows/ci.yml .github/workflows/docs.yml)
+actions=(.github/actions/gradle-cache/action.yml .github/actions/setup-nix/action.yml)
+unknown=$(find .github/workflows .github/actions ! -type d | grep --invert-match --line-regexp --fixed-strings \
+	--file <(printf '%s\n' "${workflows[@]}" "${actions[@]}") || true)
+[ -z "$unknown" ] || fail "$unknown is not a known file. Add it to scripts/check-pipeline.sh and check its rules"
+
+for file in "${workflows[@]}" "${actions[@]}"; do
+	read_yaml "$file"
+	json=json/$file.json
+	rule "$file must pin each action to a commit, or use an action of .github/actions" \
+		'[.. | objects | .uses? | strings]
+		| all(test("^\\./\\.github/actions/(gradle-cache|setup-nix)$|^[^.].*@[0-9a-f]{40}$"))' "$json"
+	rule "$file must have persist-credentials: false at each checkout, or the token stays in .git/config" \
+		'[.. | objects | select(.uses? | strings | test("^actions/checkout@"; "i"))]
+		| all(.with["persist-credentials"] == false)' "$json"
+	rule "$file must give a value to a shell script through env, because an expression becomes a part of the script" \
+		'[.. | objects | .run? | strings] | all(contains("{{") | not)' "$json"
+	rule "only the signing step of the job release may read secrets, and $file does it too" \
+		'del(.jobs.release.steps[]? | select(.run // "" | contains("scripts/sign-release.sh")))
+		| tostring | test("\\bsecrets\\b"; "i") | not' "$json"
+done
+for file in "${workflows[@]}"; do
+	json=json/$file.json
+	rule "$file must only have the permission contents: read" '.permissions == {contents: "read"}' "$json"
+	rule "$file must not have environment variables or defaults for all jobs" \
+		'has("env") or has("defaults") | not' "$json"
+done
+trace='\bset +-[a-z]*x|-o +xtrace|\bbash +-[a-z]*x'
+! grep --recursive --line-number --extended-regexp "$trace" .github/workflows .github/actions "$root"/scripts/*.sh >&2 ||
+	fail "a script of the pipeline must not trace its commands, because a trace prints secrets"
+
+rule "docs.yml must start only manually" "$manual" "$docs"
+rule "$patch must add the triggers of section 7.6 of the specification" "$final" "$ci"
 actionlint .github/workflows/*.yml || fail "actionlint refuses the workflows with the final triggers"
 
 rule "only the job release may use an environment" \
-	'[.jobs | to_entries[] | select(.value.environment) | [.key, .value.environment]] == [["release", "release"]]' ci.json
-rule "the job release must run for a tag only" ".jobs.release.if == \"github.ref_type == 'tag'\"" ci.json
-rule "the job release must need the job pipeline-result" '.jobs.release.needs == "pipeline-result"' ci.json
-rule "only the job release may read secrets" 'del(.jobs.release) | tostring | test("\\bsecrets\\b") | not' ci.json
-rule "the workflow must only have the permission contents: read" '.permissions == {contents: "read"}' ci.json
-rule "only the job release may have a write permission" \
-	'[.jobs | del(.release)[] | .permissions // {} | if type == "string" then . else .[] end] | all(. == "read")' ci.json
-rule "the job pipeline-result must need all jobs except release" \
-	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.release, .["pipeline-result"]) | keys)' ci.json
-rule "the job pipeline-result must run after a failed job" '.jobs["pipeline-result"].if == "always()"' ci.json
+	'[.jobs | to_entries[] | select(.value.environment) | [.key, .value.environment]] == [["release", "release"]]' "$ci"
+permissions='[.jobs | to_entries[] | select(.value | has("permissions")) | {key, value: .value.permissions}] | from_entries'
+rule "the permissions of the jobs in ci.yml must be the ones in scripts/check-pipeline.sh" "$permissions == {
+	\"release-tag\": {contents: \"read\", actions: \"read\"},
+	release: {contents: \"write\", \"id-token\": \"write\", attestations: \"write\"}}" "$ci"
+rule "the permissions of the jobs in docs.yml must be the ones in scripts/check-pipeline.sh" "$permissions == {}" "$docs"
+rule "nothing may stop a release, and only a newer push may stop the run of a pull request" \
+	".concurrency == {group: \"pipeline-\${{ github.ref }}\",
+	\"cancel-in-progress\": \"\${{ github.event_name == 'pull_request' }}\"}" "$ci"
 
-for file in .github/workflows/*.yml .github/actions/*/action.yml; do
-	yq --output-format json . "$file" >uses.json
-	rule "$file must pin each action to a commit" \
-		'[.. | objects | .uses? | strings] | all(startswith("./") or test("@[0-9a-f]{40}$"))' uses.json
-done
+rule "the job release must run for a tag only" ".jobs.release.if == \"github.ref_type == 'tag'\"" "$ci"
+rule "the job release must need the jobs pipeline-result and release-build" \
+	'.jobs.release.needs == ["pipeline-result", "release-build"]' "$ci"
+rule "the job release must not have environment variables, defaults or a container for all steps" \
+	'.jobs.release | has("env") or has("defaults") or has("container") or has("services") | not' "$ci"
+# A list of all steps also refuses a cache, the binary cache of the flake and an action that nobody has examined.
+cat >steps.json <<'JSON'
+[
+	{"uses": "actions/checkout"},
+	{"uses": "cachix/install-nix-action"},
+	{"uses": "actions/download-artifact"},
+	{"run": "nix develop .#release -c true"},
+	{"run": "nix develop .#release -c scripts/sign-release.sh \"$TAG\" unsigned-apks signed"},
+	{"uses": "actions/attest"},
+	{"run": "nix develop .#release -c scripts/publish-release.sh \"$TAG\" signed"}
+]
+JSON
+rule "the job release may only have the steps in scripts/check-pipeline.sh, because it has the signing key" \
+	'[.jobs.release.steps[] | del(.name, .with, .env) | if .uses then .uses |= split("@")[0] else . end] == input' \
+	"$ci" steps.json
+rule "the job release must install Nix without a binary cache, a trusted user or the token of the job" \
+	'.jobs.release.steps[1].with == {set_as_trusted_user: false, github_access_token: "none"}' "$ci"
+rule "the signing step must get the checksums of the job release-build" \
+	".jobs.release.steps[4].env.APK_CHECKSUMS == \"\${{ needs.release-build.outputs.checksums }}\"" "$ci"
+rule "the job release must attest each file that it publishes" \
+	'.jobs.release.steps[5].with == {"subject-path": "signed/*"}' "$ci"
+rule "only the last step of the job release may read the token" \
+	'.jobs.release | del(.steps[-1]) | tostring | test("github\\.token"; "i") | not' "$ci"
+
+rule "the job pipeline-result must need all jobs except release" \
+	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.release, .["pipeline-result"]) | keys)' "$ci"
+rule "the job pipeline-result must run after a failed job" '.jobs["pipeline-result"].if == "always()"' "$ci"
 
 page=docs/src/development.md
 documented=$(awk '/^#/ { inside = /^### Jobs$/ } inside && /^\| `/ { print }' "$root/$page" | cut -d '`' -f 2 | sort)
-names=$(jq --raw-output '.jobs[].name' ci.json | sort)
+names=$(jq --raw-output '.jobs[].name' "$ci" | sort)
 [ "$documented" = "$names" ] || {
 	diff <(echo "$documented") <(echo "$names") >&2 || true
 	fail "the table of jobs in $page must have the names of all jobs, because branch rules and Renovate use them"
