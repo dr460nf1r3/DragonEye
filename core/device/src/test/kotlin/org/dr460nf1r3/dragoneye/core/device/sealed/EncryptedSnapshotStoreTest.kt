@@ -4,6 +4,8 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.testing.fakes.SNAPSHOT_TIME
+import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

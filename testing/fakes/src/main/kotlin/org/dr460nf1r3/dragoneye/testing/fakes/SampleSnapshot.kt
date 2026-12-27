@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.device.sealed
+package org.dr460nf1r3.dragoneye.testing.fakes
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -8,9 +8,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Instant
 
-internal val SNAPSHOT_TIME: Instant = Instant.parse("2026-12-27T10:00:00Z")
+val SNAPSHOT_TIME: Instant = Instant.parse("2026-12-27T10:00:00Z")
 
-internal fun snapshot(
+/** A starred dashboard without panels. */
+fun snapshot(
     uid: String,
     title: String,
 ): DashboardSnapshot {
