@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers.Companion.headersOf
+import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.LOST_ANSWER
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
@@ -53,6 +54,17 @@ class AuthenticatedHttpTest {
             assertEquals(listOf("POST", "POST", "POST", "DELETE"), received.map { it.method })
             val types = received.map { it.headers["Content-Type"].orEmpty().substringBefore(';') }
             assertEquals(listOf("application/json", "application/x-www-form-urlencoded"), types.take(2))
+        }
+
+    @Test
+    fun `sends a query again if its answer is lost`() =
+        runTest {
+            app.signIn()
+            assertTrue(app.get() is Outcome.Success)
+            stack.override = { LOST_ANSWER.takeIf { stack.requestsTo("/grafana/api/ds/query").size == 1 } }
+
+            val query = ApiRequest(ApiRequest.Method.POST, "/api/ds/query", isRead = true)
+            assertTrue(app.http.send(stack.profile, query) is Outcome.Success)
         }
 
     @Test
