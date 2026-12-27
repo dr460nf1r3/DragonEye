@@ -10,6 +10,8 @@ private val LICENCE = Regex("""\b(AGPL-3\.0-only|Apache-2\.0|MIT)\b""")
 
 private val ORIGIN = Regex("""\bported from [^()]*(?:\(([^()]*)\))?""", RegexOption.IGNORE_CASE)
 private val LINE_START = Regex("""\n\s*(\*|//)?\s*""")
+private val LISTED_ICON = Regex("""^- `([^`]+/res/drawable/[^`]+\.xml)`""")
+private val OWN_DRAWING = Regex("""^\| `([^`]+/res/drawable/[^`]+\.xml)`""")
 private val LISTED_FILE = Regex("""^\| `([^`]+\.kt)`""")
 
 /**
@@ -31,6 +33,27 @@ class NoticeTest {
     fun `NOTICE lists no other file`() {
         val stale = listed - portedFiles()
         assertEquals("Remove these files from NOTICE.md, or correct their KDoc", emptySet<Any>(), stale)
+    }
+
+    /** A drawable has no KDoc, so NOTICE says of each one whether it is from Material Symbols or drawn for this app. */
+    @Test
+    fun `NOTICE lists each drawable one time`() {
+        val lines = File(Konsist.projectRootPath, "NOTICE.md").readLines()
+        val icons = lines.mapNotNull { LISTED_ICON.find(it)?.run { groupValues[1] } }
+        val drawings = lines.mapNotNull { OWN_DRAWING.find(it)?.run { groupValues[1] } }
+
+        assertEquals("The drawables in the modules and in NOTICE.md", drawables(), (icons + drawings).sorted())
+    }
+
+    private fun drawables(): List<String> {
+        val root = File(Konsist.projectRootPath)
+        return root
+            .walk()
+            .onEnter { it.name != "build" && !it.name.startsWith(".") }
+            .filter { it.isFile && it.parentFile.endsWith("src/main/res/drawable") }
+            .map { it.toRelativeString(root) }
+            .sorted()
+            .toList()
     }
 
     private fun portedFiles(): Set<Pair<String, String>> =
