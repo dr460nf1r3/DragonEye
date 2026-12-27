@@ -35,21 +35,24 @@ class EarlierResolutionTest {
 
     @Test
     fun `another time loads only the variables that Grafana loads with the time`() =
-        change(window = LAST_DAY) { queries, resolved ->
+        resolveAgain(window = LAST_DAY) { queries, resolved ->
             assertEquals(listOf("label_values(pod)"), queries)
             assertEquals(listOf("east", "a", "p1", "u1"), resolved.values())
         }
 
     @Test
     fun `another time also loads the variables that use a value that changed with it`() =
-        change(window = LAST_DAY, prepare = { answers["label_values(pod)"] = listOf("p2") }) { queries, resolved ->
+        resolveAgain(window = LAST_DAY, prepare = { answers["label_values(pod)"] = listOf("p2") }) {
+            queries,
+            resolved,
+            ->
             assertEquals(listOf("label_values(pod)", "label_values(up{pod=\"p2\"}, user)"), queries)
             assertEquals(listOf("east", "a", "p2", "u2"), resolved.values())
         }
 
     @Test
     fun `another value loads only the variables that use it`() =
-        change(selection = selecting("cluster" to chosen("west"))) { queries, resolved ->
+        resolveAgain(selection = selecting("cluster" to chosen("west"))) { queries, resolved ->
             assertEquals(listOf("label_values(up{cluster=\"west\"}, host)"), queries)
             assertEquals(listOf("west", "b", "p1", "u1"), resolved.values())
         }
@@ -94,8 +97,7 @@ class EarlierResolutionTest {
             assertEquals(listOf("typed"), after.values())
         }
 
-    /** Resolves the dashboard, and then again with one difference. */
-    private fun change(
+    private fun resolveAgain(
         selection: VariableSelection = VariableSelection(),
         window: TimeWindow = LAST_HOUR,
         prepare: () -> Unit = {},
@@ -106,7 +108,13 @@ class EarlierResolutionTest {
         bench.labels.queries.clear()
         prepare()
 
-        val after = bench.resolve(dashboard, selection, window, before.asEarlier())
+        val after =
+            bench.resolve(
+                dashboard = dashboard,
+                selection = selection,
+                window = window,
+                earlier = before.asEarlier(),
+            )
 
         check(bench.labels.queries.toList(), after)
     }

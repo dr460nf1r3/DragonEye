@@ -58,7 +58,10 @@ internal class EngineBench(
         selection: VariableSelection = VariableSelection(),
         window: TimeWindow = LAST_HOUR,
         earlier: EarlierResolution? = null,
-    ): ResolvedDashboard = (resolution(dashboard, selection, window, earlier) as Outcome.Success).value
+    ): ResolvedDashboard =
+        resolution(dashboard = dashboard, selection = selection, window = window, earlier = earlier)
+            .let { it as Outcome.Success }
+            .value
 
     suspend fun resolution(
         dashboard: Dashboard,

@@ -6,7 +6,10 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Instant
 
-/** Records each query as the text that a variable has in Grafana, or as `series(...)`, and gives the [answer] of the test for it. */
+/**
+ * Records each query as the text that a variable has in Grafana, or as `series(...)`, and gives the [answer] of the
+ * test for it.
+ */
 class FakeLabelQueries(
     var answer: suspend (String) -> Outcome<List<String>>,
 ) : LabelQueries {

@@ -37,17 +37,8 @@ internal class VariableResolution
             val names = variables.mapTo(mutableSetOf()) { it.name }
             var error: StackError? = null
             while (error == null && resolved.size < names.size) {
-                val values = Interpolation(resolved.values.toList(), scope.globals)
                 val next = nextOf(variables, resolved.keys)
-                val outcomes =
-                    coroutineScope {
-                        next
-                            .map { variable ->
-                                val used = (usedBy(variable) - variable.name).associateWith(resolved::get)
-                                val kept = scope.kept.find(variable, used)
-                                async { kept?.let { Outcome.Success(it) } ?: resolve(variable, values, scope) }
-                            }.awaitAll()
-                    }
+                val outcomes = coroutineScope { next.map { async { keepOrResolve(it, resolved, scope) } }.awaitAll() }
                 outcomes.forEach { outcome ->
                     when (outcome) {
                         is Outcome.Failure -> error = outcome.error
@@ -56,6 +47,16 @@ internal class VariableResolution
                 }
             }
             return error?.let { Outcome.Failure(it) } ?: Outcome.Success(variables.map { resolved.getValue(it.name) })
+        }
+
+        private suspend fun keepOrResolve(
+            variable: Variable,
+            resolved: Map<String, ResolvedVariable>,
+            scope: Scope,
+        ): Outcome<ResolvedVariable> {
+            val used = (usedBy(variable) - variable.name).associateWith(resolved::get)
+            return scope.kept.find(variable, used)?.let { Outcome.Success(it) }
+                ?: resolve(variable, Interpolation(resolved.values.toList(), scope.globals), scope)
         }
 
         // Two variables can use each other by mistake. The first one then has a query with an open reference.

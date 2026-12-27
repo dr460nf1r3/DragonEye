@@ -107,7 +107,8 @@ class GivenValueTest {
             selection: VariableSelection,
             window: TimeWindow = LAST_HOUR,
         ): VariableValue {
-            val resolved = bench.resolve(dashboard, selection, window, earlier)
+            val resolved =
+                bench.resolve(dashboard = dashboard, selection = selection, window = window, earlier = earlier)
             earlier = EarlierResolution(resolved, selection, window)
             return resolved.variables.first().value
         }

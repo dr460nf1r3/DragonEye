@@ -89,9 +89,6 @@ internal object PrometheusAnswerParser {
         return "${seriesText(labelsOf(sample?.get("metric")))} $value $timestamp"
     }
 
-    private fun labelsOf(metric: JsonElement?): Map<String, String> =
-        (metric as? JsonObject).orEmpty().mapValues { textOf(it.value).orEmpty() }
-
     private inline fun <T> read(
         response: ApiResponse,
         convert: (JsonElement) -> Outcome<T>,
@@ -116,7 +113,10 @@ internal object PrometheusAnswerParser {
             null
         }
 
-    private fun textOf(element: JsonElement?): String? = (element as? JsonPrimitive)?.contentOrNull
-
     private fun malformed(detail: String) = Outcome.Failure(StackError.Malformed(detail))
 }
+
+private fun labelsOf(metric: JsonElement?): Map<String, String> =
+    (metric as? JsonObject).orEmpty().mapValues { textOf(it.value).orEmpty() }
+
+private fun textOf(element: JsonElement?): String? = (element as? JsonPrimitive)?.contentOrNull

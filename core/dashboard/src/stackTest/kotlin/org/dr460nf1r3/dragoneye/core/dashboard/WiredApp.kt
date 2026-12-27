@@ -78,13 +78,14 @@ internal class WiredApp private constructor(
         assertEquals(LoginResult.SignedIn, sessions.signInWithToken(profile, TestStack.serviceToken))
         val live = viewer.open(profile, uid).expectSuccess() as OpenDashboard.Live
         val dashboard = live.dashboard
-        return viewer
-            .resolve(
+        val resolved =
+            viewer.resolve(
                 profile = profile,
                 dashboard = dashboard,
                 selection = selection,
                 window = window ?: dashboard.window,
-            ).expectSuccess()
+            )
+        return resolved.expectSuccess()
     }
 
     /** The next start of the app, on the same phone but without a connection. */

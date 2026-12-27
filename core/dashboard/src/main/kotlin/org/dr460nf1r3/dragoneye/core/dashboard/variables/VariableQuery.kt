@@ -34,8 +34,12 @@ internal class VariableQuery(
         source: String,
         query: String,
     ) = LABEL_NAMES.matchEntire(query)?.let { match ->
-        match.argument(1)?.let { labels.labelsOfMetricsWith(it, profile, source, range) }
-            ?: labels.names(profile = profile, source = source, match = null, range = range)
+        val text = match.argument(1)
+        if (text == null) {
+            labels.names(profile = profile, source = source, match = null, range = range)
+        } else {
+            labels.labelsOfMetricsWith(text = text, profile = profile, source = source, range = range)
+        }
     }
 
     private suspend fun values(
@@ -61,11 +65,11 @@ internal class VariableQuery(
     private suspend fun result(
         source: String,
         query: String,
-    ) = QUERY_RESULT.matchEntire(query)?.let {
+    ) = QUERY_RESULT.matchEntire(query)?.let { match ->
         labels.result(
             profile = profile,
             source = source,
-            expression = it.argument(1).orEmpty(),
+            expression = match.argument(1).orEmpty(),
             at = range.end,
         )
     }

@@ -17,12 +17,8 @@ internal class KeptVariables(
     private val selection: VariableSelection,
     private val window: TimeWindow,
 ) {
-    private val before =
-        earlier
-            ?.resolved
-            ?.variables
-            .orEmpty()
-            .associateBy { it.variable.name }
+    private val before = earlier?.run { resolved.variables.associateBy { it.variable.name } }.orEmpty()
+    private val chosenBefore = earlier?.run { selection.values }.orEmpty()
 
     /** The value that a link or the saved choices give to the [variable] when the dashboard opens. */
     fun firstChoice(variable: Variable): VariableValue? = if (earlier == null) selection.values[variable.name] else null
@@ -44,7 +40,7 @@ internal class KeptVariables(
     private fun withSelection(kept: ResolvedVariable): ResolvedVariable? {
         val name = kept.variable.name
         val chosen = selection.values[name]
-        return if (chosen == earlier?.selection?.values?.get(name)) {
+        return if (chosen == chosenBefore[name]) {
             kept
         } else {
             chosen?.let { kept.copy(value = Offer(kept.options).accept(kept.variable, it)) }
