@@ -92,6 +92,18 @@ class UnifiedPushSenderTest {
             assertEquals(listOf(Duration.ofMinutes(2), null, null).map(PushResult::Later), waits)
         }
 
+    /** `HttpRequest.timeout` ends with the headers, so it does not end this answer. */
+    @Test
+    fun `does not wait for the body of an answer`() =
+        server { endpoint ->
+            enqueue(stalledAnswer(code = 201))
+            enqueue(stalledAnswer(code = 503, headers = headersOf("Retry-After", "30")))
+
+            val results = List(2) { sender.send(endpoint, message) }
+
+            assertEquals(listOf(PushResult.Delivered, PushResult.Later(Duration.ofSeconds(30))), results)
+        }
+
     @Test
     fun `tries again later without a connection`() =
         server { endpoint ->

@@ -73,6 +73,7 @@ not start, and the message names the variable.
 | `DRAGONEYE_RELAY_PORT`                     | `9095`      | Port to listen on                                         |
 | `DRAGONEYE_RELAY_RETENTION_DAYS`           | `30`        | Days until an alert is deleted after its end              |
 | `DRAGONEYE_RELAY_ALERTMANAGER_URL`         | not set     | URL of Alertmanager, for example `http://127.0.0.1:9093`  |
+| `DRAGONEYE_RELAY_MAX_DEVICES`              | `100`       | Devices that can register for push messages, up to 1000   |
 | `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` | not set     | File with the key of the service account, see [FCM](#fcm) |
 | `DRAGONEYE_RELAY_FCM_APP_FILE`             | not set     | The `google-services.json` of your Firebase project       |
 
@@ -134,6 +135,11 @@ Alertmanager must be able to read the file, so give it a copy of the webhook sec
 with its own owner. An alert that no route sends to this receiver only gets into
 the history if you set `DRAGONEYE_RELAY_ALERTMANAGER_URL`.
 
+The relay refuses a webhook of more than 5 MiB, which is several thousand alerts in one
+group, and Alertmanager does not send it again. If your groups are that large, add more
+labels to `group_by`. Do not set `max_alerts` in the webhook, because the relay does not
+know about the alerts that Alertmanager then leaves out.
+
 ### Reverse proxy
 
 Forward the host name of the relay to its port. For example, in Caddy:
@@ -152,8 +158,19 @@ cannot use a login page.
 The relay sends a push message to each registered device when Alertmanager sends an
 alert. The message has the fingerprints of the alerts and no label. If a push server
 or Google says that a device is gone, the relay removes the device. If there is no
-answer, the relay tries again for about 10 minutes. The messages that wait are lost
-when you restart the relay.
+answer, the relay tries again for about 10 minutes. The alerts that come in the meantime
+wait in the same message, and a new alert starts the next try at once.
+
+When you stop the relay, it does not finish the messages that it is sending or that wait
+for another try, and they are lost. Alertmanager already has its answer for them, so the
+phone only hears of such an alert when Alertmanager repeats it after `repeat_interval` or
+when the alert ends.
+
+A device is a profile on a phone. If the relay already has
+`DRAGONEYE_RELAY_MAX_DEVICES` devices, it refuses a new one, and the app shows
+_Relay refused the phone_. The app registers once a day, and the relay deletes a device
+that did not register for 30 days. A phone that was off for longer registers again when
+you open the app.
 
 #### UnifiedPush
 
@@ -243,7 +260,8 @@ curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/acce
 {
   "version": "0.1.0",
   "startedAt": "2026-12-27T06:00:00Z",
-  "lastWebhookAt": "2026-12-27T06:01:00Z"
+  "lastWebhookAt": "2026-12-27T06:01:00Z",
+  "devices": 2
 }
 ```
 
@@ -254,6 +272,13 @@ comparison with Alertmanager does not change it either. If no alert starts or en
 Alertmanager only sends a webhook after `repeat_interval`, so an old time alone is
 not an error.
 
+`devices` is the number of registered devices. If a background task of the relay fails,
+the status also has `failingTasks` with the names of the tasks. `comparison` is the
+comparison with Alertmanager, and `cleanup` deletes old alerts and devices. The relay
+tries the comparison again after 15 seconds and the cleanup after one hour. An
+Alertmanager that does not answer is only in the log. `/api/v1/health` does not show a
+task that fails.
+
 If `lastWebhookAt` is missing or the history stays empty, look at the log of the
 relay:
 
@@ -263,8 +288,21 @@ relay:
   access token in the app again.
 - `Alertmanager does not give its alerts`: the relay cannot reach
   `DRAGONEYE_RELAY_ALERTMANAGER_URL`, or the address needs a login.
+- `The task cleanup fails` or `The task comparison fails`: the text after it is the error
+  of SQLite, for example because the disk is full.
 
-If the phones get no message through FCM, look for these lines:
+If the app or `curl` gets the status 503 with `The query takes too long`, the relay did
+not find enough entries within 20 seconds. Use a shorter time range. A query can have at
+most 50 matchers.
+
+If the phones get no push message, look for these lines:
+
+- `Refused a new device`: the relay has `DRAGONEYE_RELAY_MAX_DEVICES` devices.
+- `A push service refused a message, status unknown`: the relay could not send the message
+  at all, for example because it stored a wrong address of the push server. Register the
+  phone again.
+
+These lines are about FCM:
 
 - `Google gives no access to the FCM service account`: Google does not know the key any
   more, for example because you deleted it, or the clock of the server is wrong.

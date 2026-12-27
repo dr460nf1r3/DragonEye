@@ -60,6 +60,16 @@ class AlertmanagerSyncTest {
         }
 
     @Test
+    fun `an answer that stalls is a failure`() =
+        sync(isStalled = true) { server ->
+            server.enqueue(stalledAnswer())
+
+            run()
+
+            assertEquals(1, logger.lines.size)
+        }
+
+    @Test
     fun `reports each new failure`() =
         sync { server ->
             listOf(500, 200, 500).forEach { server.enqueue(MockResponse(code = it, body = "[]")) }
@@ -69,17 +79,26 @@ class AlertmanagerSyncTest {
             assertEquals(3, logger.lines.size)
         }
 
-    private fun sync(test: suspend Scene.(MockWebServer) -> Unit) =
-        runTest {
-            MockWebServer().use { server ->
-                server.start()
-                OccurrenceStore(folder.root.toPath().resolve("relay.db")).use { store ->
-                    val address = URI("http://localhost:${server.port}/alertmanager/")
-                    Scene(store, AlertmanagerSync(address = address, store = store, clock = CLOCK, logger = logger))
-                        .test(server)
-                }
+    private fun sync(
+        isStalled: Boolean = false,
+        test: suspend Scene.(MockWebServer) -> Unit,
+    ) = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            OccurrenceStore(folder.root.toPath().resolve("relay.db")).use { store ->
+                val address = URI("http://localhost:${server.port}/alertmanager/")
+                val sync =
+                    AlertmanagerSync(
+                        address = address,
+                        store = store,
+                        clock = CLOCK,
+                        logger = logger,
+                        dispatcher = dispatcherFor(isStalled),
+                    )
+                Scene(store, sync).test(server)
             }
         }
+    }
 
     private class Scene(
         val store: OccurrenceStore,
