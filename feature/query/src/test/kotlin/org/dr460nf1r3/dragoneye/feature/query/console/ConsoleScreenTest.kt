@@ -90,10 +90,8 @@ class ConsoleScreenTest {
         show()
         val heights =
             listOf("Table", "Graph", "Run").map { name ->
-                compose
-                    .onNodeWithText(name)
-                    .getUnclippedBoundsInRoot()
-                    .height.value
+                val bounds = compose.onNodeWithText(name).getUnclippedBoundsInRoot()
+                bounds.height.value
             }
 
         assertEquals(List(heights.size) { heights.first() }, heights)
