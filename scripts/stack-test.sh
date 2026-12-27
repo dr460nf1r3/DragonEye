@@ -121,6 +121,7 @@ check "proxy: alertmanager: dragon creates and expires a silence, viewer only re
 
 # Alertmanager sends each alert to the relay. The relay knows only its two secrets and no login of Grafana.
 relay_webhook=$RELAY_URL/api/v1/webhook/alertmanager
+relay_status=$RELAY_URL/api/v1/status
 relay_token=$(<"$DRAGONEYE_STATE/relay/access-token")
 webhook_secret=$(<"$DRAGONEYE_STATE/alertmanager/webhook-secret")
 any_history=$(history_query none)
@@ -137,13 +138,25 @@ check "relay: the history refuses a wrong token" \
 check "relay: the history refuses the secret of the webhook" \
 	refused_with_401 api "$webhook_secret" "$RELAY_HISTORY" --json "$any_history"
 check "relay: the history refuses a login of Grafana" refused_with_401 api "$admin" "$RELAY_HISTORY" --json "$any_history"
+check "relay: the status refuses a request without a token" refused_with_401 http "$relay_status"
+check "relay: the status refuses a wrong token" refused_with_401 api "${relay_token}0" "$relay_status"
+check "relay: the status refuses the secret of the webhook" refused_with_401 api "$webhook_secret" "$relay_status"
+check "relay: the status refuses a login of Grafana" refused_with_401 api "$admin" "$relay_status"
+app_version=$(sed -nE 's/^ *versionName = "(.*)"$/\1/p' "${root:?}/app/build.gradle.kts")
+check "relay: the status has the version of the build and a start in the past" \
+	answers 200 ".version == \"$app_version\" and (.startedAt[:19] + \"Z\" | fromdate) <= now" \
+	"$relay_token" "$relay_status"
 is_open='.occurrences | length == 1 and .[0].resolvedAt == null'
 is_closed='.occurrences | length == 1 and .[0].resolvedAt != null'
 alert=stack-test-$(openssl rand -hex 8)
+# A running stack can already have the time of an older webhook.
+before_alert=$(date --utc +%FT%T)
 check "relay: Alertmanager accepts the alert of the test" send_alert "$alert" 600
 check "relay: the history has the alert that fires" retry json "$is_open" read_history "$relay_token" "$alert"
 check "relay: Alertmanager accepts the end of the alert" send_alert "$alert" 0
 check "relay: the history has the same alert with its end" retry json "$is_closed" read_history "$relay_token" "$alert"
+check "relay: the status has the time of the webhook" \
+	retry answers 200 ".lastWebhookAt[:19] >= \"$before_alert\"" "$relay_token" "$relay_status"
 silenced=$alert-silenced
 check "relay: Alertmanager silences the second alert" silence_alert "$silenced"
 check "relay: Alertmanager accepts the silenced alert" send_alert "$silenced" 600

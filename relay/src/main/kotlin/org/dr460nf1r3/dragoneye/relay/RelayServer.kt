@@ -18,9 +18,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
+import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
 import java.time.DateTimeException
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicReference
 
 private const val BODY_LIMIT = 5L * 1024 * 1024
 private val JSON = Json { ignoreUnknownKeys = true }
@@ -34,13 +37,17 @@ class RelayServer(
     private val secrets: RelaySecrets,
     private val clock: Clock,
     private val logger: Logger,
+    private val statusAtStart: RelayStatus,
 ) {
+    private val lastWebhookAt = AtomicReference<Instant>()
+
     fun install(application: Application) {
         application.install(RequestBodyLimit) { bodyLimit { BODY_LIMIT } }
         application.routing {
             get("/api/v1/health") { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
             post("/api/v1/webhook/alertmanager") { receiveWebhook(call) }
             post(HistoryQuery.PATH) { answerHistory(call) }
+            get(RelayStatus.PATH) { answerStatus(call) }
         }
     }
 
@@ -51,20 +58,35 @@ class RelayServer(
             return
         }
         readOrRefuse(call, WebhookMessage.serializer())?.let { message ->
-            store.save(message.alerts, clock.instant())
+            val now = clock.instant()
+            store.save(message.alerts, now)
+            lastWebhookAt.set(now)
             call.respond(HttpStatusCode.NoContent)
         }
     }
 
     private suspend fun answerHistory(call: RoutingCall) {
-        if (!secrets.access.accepts(call.request.headers[HttpHeaders.Authorization])) {
+        if (isAppOrRefused(call)) {
+            readOrRefuse(call, HistoryQuery.serializer())?.let { query ->
+                call.respondText(JSON.encodeToString(store.find(query)), ContentType.Application.Json)
+            }
+        }
+    }
+
+    private suspend fun answerStatus(call: RoutingCall) {
+        if (isAppOrRefused(call)) {
+            val status = statusAtStart.copy(lastWebhookAt = lastWebhookAt.get())
+            call.respondText(JSON.encodeToString(status), ContentType.Application.Json)
+        }
+    }
+
+    private suspend fun isAppOrRefused(call: RoutingCall): Boolean {
+        val isApp = secrets.access.accepts(call.request.headers[HttpHeaders.Authorization])
+        if (!isApp) {
             logger.warn("Refused a request of the app, because the token is missing or wrong")
             fail(call, HttpStatusCode.Unauthorized, "This is not the token of the relay")
-            return
         }
-        readOrRefuse(call, HistoryQuery.serializer())?.let { query ->
-            call.respondText(JSON.encodeToString(store.find(query)), ContentType.Application.Json)
-        }
+        return isApp
     }
 
     private suspend fun <T> readOrRefuse(

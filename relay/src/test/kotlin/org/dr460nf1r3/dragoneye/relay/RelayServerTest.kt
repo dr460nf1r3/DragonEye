@@ -5,21 +5,29 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
+import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.Duration
 
 private const val WEBHOOK = "/api/v1/webhook/alertmanager"
+private const val STATUS = "/api/v1/status"
+private const val UNTOUCHED = """{"version":"1.2.3","startedAt":"2026-12-27T06:00:00Z"}"""
+private const val AFTER_WEBHOOK =
+    """{"version":"1.2.3","startedAt":"2026-12-27T06:00:00Z","lastWebhookAt":"2026-12-27T06:01:00Z"}"""
 private const val SECRET = "Bearer 0123456789abcdef0123456789abcdef"
 private const val TOKEN = "Bearer fedcba9876543210fedcba9876543210"
 
@@ -33,6 +41,7 @@ class RelayServerTest {
     val folder = TemporaryFolder()
 
     private val logger = FakeLogger()
+    private val clock = SettableClock()
     private val query = Json.encodeToString(LAST_DAY)
 
     @Test
@@ -93,10 +102,60 @@ class RelayServerTest {
         }
 
     @Test
+    fun `the status has the version, the start and the last webhook`() =
+        relay {
+            assertStatus(UNTOUCHED)
+
+            clock.time = NOW + Duration.ofMinutes(1)
+            send(WEBHOOK, header = SECRET, body = recorded("webhook"))
+            clock.time = NOW + Duration.ofMinutes(2)
+
+            assertStatus(AFTER_WEBHOOK)
+            assertEquals(emptyList<String>(), logger.lines)
+        }
+
+    @Test
+    fun `a webhook that the relay does not store is not in the status`() =
+        relay { store ->
+            send(WEBHOOK, header = TOKEN, body = recorded("webhook"))
+            send(WEBHOOK, header = SECRET, body = "[]")
+            assertStatus(UNTOUCHED)
+
+            store.close()
+            val answer = send(WEBHOOK, header = SECRET, body = recorded("webhook"))
+            assertEquals(HttpStatusCode.InternalServerError, answer.status)
+            assertStatus(UNTOUCHED)
+        }
+
+    @Test
+    fun `the status needs the token of the relay`() =
+        relay {
+            listOf(null, SECRET, TOKEN + "0").forEach { header ->
+                val answer = status(header)
+                assertEquals(HttpStatusCode.Unauthorized, answer.status)
+                assertEquals("""{"message":"This is not the token of the relay"}""", answer.bodyAsText())
+            }
+            assertEquals(
+                List(3) { "Refused a request of the app, because the token is missing or wrong" },
+                logger.lines,
+            )
+        }
+
+    @Test
     fun `everybody can ask if the relay runs`() =
         relay {
             assertEquals(HttpStatusCode.OK, client.get("/api/v1/health").status)
         }
+
+    private suspend fun ApplicationTestBuilder.assertStatus(expected: String) {
+        val answer = status(TOKEN)
+        assertEquals(HttpStatusCode.OK, answer.status)
+        assertEquals(ContentType.Application.Json, answer.contentType()?.withoutParameters())
+        assertEquals(expected, answer.bodyAsText())
+    }
+
+    private suspend fun ApplicationTestBuilder.status(header: String?) =
+        client.get(STATUS) { header?.let { header(key = HttpHeaders.Authorization, value = it) } }
 
     private suspend fun ApplicationTestBuilder.assertUnreadable(
         path: String,
@@ -112,8 +171,15 @@ class RelayServerTest {
         testApplication {
             OccurrenceStore(folder.root.toPath().resolve("relay.db")).use { store ->
                 val secrets = RelaySecrets(webhook = secretOf(SECRET), access = secretOf(TOKEN))
+                val status = RelayStatus(version = "1.2.3", startedAt = NOW)
                 application {
-                    RelayServer(store = store, secrets = secrets, clock = CLOCK, logger = logger).install(this)
+                    RelayServer(
+                        store = store,
+                        secrets = secrets,
+                        clock = clock,
+                        logger = logger,
+                        statusAtStart = status,
+                    ).install(this)
                 }
                 test(store)
             }
