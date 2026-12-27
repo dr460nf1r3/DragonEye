@@ -13,4 +13,4 @@ unset JAVA_TOOL_OPTIONS
 export JAVA_OPTS="-Djavax.net.ssl.trustStore=$state/trust.p12 -Djavax.net.ssl.trustStorePassword=dragoneye"
 # The names of the stack need a DNS server only here, because each other client connects to Caddy directly.
 JAVA_OPTS+=" -Djdk.net.hosts.file=$state/hosts"
-exec "$DRAGONEYE_RELAY/bin/relay"
+exec "$DRAGONEYE_RELAY/bin/dragoneye-relay"

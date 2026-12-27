@@ -76,3 +76,9 @@ in
     diff --recursive ${src}/docs/src/images $out/images
   '';
 }
+// pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+  relay = import ./relay-test.nix {
+    inherit pkgs;
+    relayModule = self.nixosModules.relay;
+  };
+}

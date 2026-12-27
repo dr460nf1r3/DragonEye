@@ -95,6 +95,8 @@ style:
         value: "android.view.View.performHapticFeedback"
       - reason: "Use LocalHapticFeedback, which a test can replace and which obeys the system setting."
         value: "android.os.Vibrator.vibrate"
+      - reason: "Use collectAsStateWithLifecycle, which stops while nobody sees the screen."
+        value: "androidx.compose.runtime.collectAsState"
   MagicNumber:
     excludes: ["**/*.kts", "**/test/**", "**/testing/fakes/contract/**"] # The number is the sample of a test or a build setting.
     ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.

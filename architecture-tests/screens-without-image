@@ -1,0 +1,6 @@
+# The screens, sheets and dialogs that no screenshot test shows. ScreenTest reads this file. Each line has the form
+# Name # until YYYY-MM-DD, reason
+# After the date the test fails. This list may only shrink.
+DeleteDialog # until 2027-03-31, feature:settings has no image of the question before a profile is deleted
+EndPicker # until 2027-03-31, feature:silences has no image of the two steps for the end of a silence
+TimeDialog # until 2027-03-31, feature:notifications has no image of the clock for the quiet hours

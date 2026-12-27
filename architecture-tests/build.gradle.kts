@@ -8,11 +8,18 @@ dependencies {
 }
 
 tasks.test {
-    // The tests read the source of the other modules and two documents, which Gradle does not know as an input.
+    // The tests read the source of the other modules and some documents, which Gradle does not know as an input.
     inputs
         .files(
             isolated.rootProject.projectDirectory.asFileTree.matching {
-                include("**/src/**/*.kt", "**/build.gradle.kts", "NOTICE.md", "docs/spec.md")
+                include(
+                    "**/src/**/*.kt",
+                    "**/build.gradle.kts",
+                    "NOTICE.md",
+                    "docs/spec.md",
+                    "architecture-tests/screens-without-image",
+                    "app/src/main/generated/baselineProfiles/*",
+                )
                 exclude("**/build/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)

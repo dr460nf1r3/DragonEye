@@ -5,6 +5,8 @@ plugins {
 }
 
 application {
+    // The name of the start script, of the archive of a release and of the directory in it.
+    applicationName = "dragoneye-relay"
     mainClass = "org.dr460nf1r3.dragoneye.relay.MainKt"
     applicationDefaultJvmArgs = listOf("-Xmx128m")
 }
@@ -47,3 +49,8 @@ val versionFile =
     }
 
 tasks.processResources { from(versionFile) }
+
+tasks.distTar {
+    compression = Compression.GZIP
+    archiveExtension = "tar.gz"
+}

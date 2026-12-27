@@ -131,11 +131,12 @@ let
   ];
 
   env = ''
+    built_relay=relay/build/install/dragoneye-relay
     root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
     export DRAGONEYE_STATE=''${DRAGONEYE_STATE:-$root/.dev/stack}
     export DRAGONEYE_DOMAIN=''${DRAGONEYE_DOMAIN:-127.0.0.1.sslip.io}
     export DRAGONEYE_STACK_SRC=${src}
-    export DRAGONEYE_RELAY=$root/relay/build/install/relay
+    export DRAGONEYE_RELAY=''${DRAGONEYE_RELAY:-$root/$built_relay}
     export PC_SOCKET_PATH=$DRAGONEYE_STATE/process-compose.sock
   '';
 
@@ -167,7 +168,9 @@ let
     pkgs.writeShellApplication {
       inherit name;
       runtimeInputs = runtimeInputs ++ [ stack ];
-      text = lib.concatStringsSep "\n" ([ env ] ++ map builtins.readFile scripts);
+      text = lib.concatStringsSep "\n" (
+        [ env ] ++ map builtins.readFile ([ ../scripts/redact-lib.sh ] ++ scripts)
+      );
     };
 
   stack-test = stackCommand "stack-test" [

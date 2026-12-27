@@ -71,6 +71,8 @@
               src = ./dev/stack;
             }
           );
+          emulator = import ./nix/emulator.nix { inherit pkgs android; };
+          relay = import ./nix/relay.nix { inherit pkgs; };
           inherit (chaotic.legacyPackages.${system}) jscpd;
           secrets = import ./nix/secrets.nix { inherit pkgs; };
           duplication = import ./nix/duplication.nix { inherit pkgs jscpd; };
@@ -102,7 +104,10 @@
             pkgs
             treefmt
             stack
+            relay
+            emulator
             ;
+          inherit (android) withEmulator;
           devshells = {
             default = devshellWith android preCommit.shellHook;
             # The jobs of the pipeline that need no emulator and make no commit.
@@ -130,11 +135,32 @@
 
       devShells = forAllSystems ({ devshells, ... }: devshells);
 
-      packages = forAllSystems ({ stack, ... }: stack);
+      packages = forAllSystems ({ stack, relay, ... }: stack // { inherit relay; });
+
+      nixosModules.relay =
+        { pkgs, ... }:
+        {
+          imports = [ ./nix/relay-module.nix ];
+          services.dragoneye-relay.package =
+            lib.mkDefault
+              self.packages.${pkgs.stdenv.hostPlatform.system}.relay;
+        };
 
       apps = forAllSystems (
-        { stack, ... }:
-        lib.optionalAttrs (stack != { }) {
+        {
+          stack,
+          emulator,
+          withEmulator,
+          ...
+        }:
+        lib.optionalAttrs withEmulator {
+          emulator = {
+            type = "app";
+            program = lib.getExe emulator;
+            meta.description = "Start Android in the emulator";
+          };
+        }
+        // lib.optionalAttrs (stack != { }) {
           stack = {
             type = "app";
             program = lib.getExe stack.stack;

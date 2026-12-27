@@ -89,6 +89,8 @@ dependencies {
 
     "fullImplementation"(project(":push:fcm"))
 
+    baselineProfile(project(":testing:baselineprofile"))
+
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)

@@ -8,6 +8,7 @@ import java.io.File
 
 private const val ARROW = "──▶"
 private const val SPECIFICATION = "docs/spec.md"
+private val DECLARATION = Regex("""^\s*"?(?!test)(?:api|\w*[iI]mplementation|runtimeOnly)"?\(project\("([^"]+)"\)\)""")
 
 /** The graph in section 4.3 of the specification is the rule, so it always shows the real modules. */
 class ModuleGraphTest {
@@ -30,6 +31,22 @@ class ModuleGraphTest {
         val known = permitted.keys + permitted.values.flatten()
         assertEquals("Add the module to the graph in $SPECIFICATION", emptySet<String>(), modules.keys - known)
     }
+
+    /** Hilt puts the classes of a `data` module into the app without an import, so the build scripts count too. */
+    @Test
+    fun `each permitted dependency is in use`() {
+        val imported = files.groupBy({ it.gradlePath }) { it.usedModules() }.mapValues { (_, uses) -> uses.flatten() }
+        val unused =
+            permitted.flatMap { (module, others) ->
+                (others - imported[module].orEmpty().toSet() - declaredBy(module)).map { "$module $ARROW $it" }
+            }
+        assertEquals("Remove the dependency from the graph in $SPECIFICATION", emptyList<String>(), unused)
+    }
+
+    private fun declaredBy(module: String): Set<String> =
+        buildScripts[module].orEmpty().flatMapTo(mutableSetOf()) { line ->
+            DECLARATION.findAll(line).map { it.groupValues[1] }
+        }
 
     private fun KoFileDeclaration.usedModules(): Set<String> =
         imports.mapNotNullTo(mutableSetOf()) { import ->

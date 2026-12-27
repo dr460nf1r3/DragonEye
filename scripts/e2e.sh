@@ -15,6 +15,8 @@ unsigned=$1 evidence=$2
 ui_timeout=${DRAGONEYE_E2E_TIMEOUT:-60}
 # shellcheck source=scripts/e2e-ui-lib.sh
 source "$scripts/e2e-ui-lib.sh"
+# shellcheck source=scripts/redact-lib.sh
+source "$scripts/redact-lib.sh"
 app=org.dr460nf1r3.dragoneye
 grafana_url=https://grafana.${DRAGONEYE_DOMAIN:?run it with with-stack}:8443
 ca=${DRAGONEYE_STATE:?run it with with-stack}/caddy/pki/authorities/local/root.crt
@@ -159,8 +161,8 @@ allow_notifications() {
 save_evidence() {
 	local service
 	adb exec-out screencap -p >"$evidence/$1.png" || true
-	for service in authelia caddy grafana prometheus alertmanager; do
-		process-compose --use-uds process logs "$service" --tail 500 >"$evidence/$service.log" 2>&1 || true
+	for service in $(process-compose --use-uds process list 2>/dev/null); do
+		process-compose --use-uds process logs "$service" --tail 500 2>&1 | redact >"$evidence/$service.log" || true
 	done
 }
 

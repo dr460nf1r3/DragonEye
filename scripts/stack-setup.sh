@@ -50,9 +50,11 @@ export DRAGONEYE_RELAY_ACCESS_TOKEN_FILE=$state/relay/access-token
 export DRAGONEYE_RELAY_ALERTMANAGER_URL=http://127.0.0.1:9093
 export DRAGONEYE_RELAY_DATABASE=$state/relay/history.db
 
-# The build sandbox of nix has no network for Gradle, so the stack builds the relay from the checkout.
+# Gradle builds only what changed in the checkout, and the nix package starts from nothing after each change. With another
+# directory in DRAGONEYE_RELAY, for example the one of the package, the stack does not build the relay.
 # Without the daemon, the memory is free again for the stack.
 build_relay() {
+	[ "$DRAGONEYE_RELAY" = "${root:?}/${built_relay:?}" ] || return 0
 	gradle --project-dir "${root:?}" --no-daemon --quiet --configure-on-demand :relay:installDist
 }
 

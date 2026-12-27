@@ -19,17 +19,28 @@ it, the app has no alert history, and it only
 The relay needs its own host name or port. The app refuses a relay URL with the
 same host and port as Grafana, also if the path is different.
 
-## Build
+On NixOS you do not need the steps below, see [NixOS](#nixos).
 
-There is no release of the relay yet. Build it in the
-[development shell](development.md):
+## Installation
+
+Each release has the archive `dragoneye-relay-<version>.tar.gz`, which contains the
+relay and all libraries. As of December 2026 there is no release yet, so you have to
+build the archive yourself in the [development shell](development.md):
 
 ```sh
-gradle :relay:installDist
+gradle :relay:distTar
 ```
 
-This creates the directory `relay/build/install/relay`, which contains all
-libraries. Copy it to the server, for example to `/opt/dragoneye-relay`.
+This creates `relay/build/distributions/dragoneye-relay.tar.gz`. If you use the archive
+of a release, compare its checksum with the file `SHA256SUMS` of the release first.
+Then extract the archive on the server:
+
+```sh
+tar -xzf dragoneye-relay.tar.gz -C /opt
+```
+
+The relay is now in the directory `/opt/dragoneye-relay`. To update the relay, stop it,
+delete this directory and extract the new archive. The history is in another directory.
 
 ## Secrets
 
@@ -43,7 +54,7 @@ The relay has two secrets:
 Create a system user and generate both files:
 
 ```sh
-useradd --system dragoneye-relay
+useradd --system --user-group dragoneye-relay
 install -d -m 750 -g dragoneye-relay /etc/dragoneye-relay
 umask 027
 openssl rand -hex 32 >/etc/dragoneye-relay/webhook-secret
@@ -103,8 +114,9 @@ Description=DragonEye relay
 After=network.target
 
 [Service]
-ExecStart=/opt/dragoneye-relay/bin/relay
+ExecStart=/opt/dragoneye-relay/bin/dragoneye-relay
 User=dragoneye-relay
+Group=dragoneye-relay
 StateDirectory=dragoneye-relay
 UMask=0077
 Restart=on-failure
@@ -116,6 +128,23 @@ Environment=DRAGONEYE_RELAY_ALERTMANAGER_URL=http://127.0.0.1:9093
 [Install]
 WantedBy=multi-user.target
 ```
+
+Save it as `/etc/systemd/system/dragoneye-relay.service` and start it:
+
+```sh
+systemctl daemon-reload
+systemctl enable --now dragoneye-relay
+```
+
+The start script looks for `java` in the `PATH`. If the log has the line
+`ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH`, add
+the directory of the Java runtime to the unit, for example with
+`Environment=JAVA_HOME=/usr/lib/jvm/java-21-openjdk`.
+
+The unit, the commands for the secrets, the Caddy example and the restore of a backup
+on this page are tested on NixOS, with a certificate that Caddy signs itself. As of
+December 2026 they have not been tried on another distribution, where the path of the
+Java runtime and the options of `useradd` can be different.
 
 ### Alertmanager
 
@@ -241,6 +270,61 @@ the public certificates of Java.
 To replace the key, generate a new one, replace the file, restart the relay and delete
 the old key in the Google Cloud console.
 
+## NixOS
+
+The flake of DragonEye has a package and a module for the relay. The package contains
+its own Java runtime. Add the flake to the inputs of your system and import the module:
+
+```nix
+{
+  inputs.dragoneye.url = "github:dr460nf1r3/dragoneye";
+
+  outputs = { nixpkgs, dragoneye, ... }: {
+    nixosConfigurations.server = nixpkgs.lib.nixosSystem {
+      modules = [
+        dragoneye.nixosModules.relay
+        {
+          services.dragoneye-relay = {
+            enable = true;
+            webhookSecretFile = "/etc/dragoneye-relay/webhook-secret";
+            accessTokenFile = "/etc/dragoneye-relay/access-token";
+            alertmanagerUrl = "http://127.0.0.1:9093";
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+The module creates the user, starts the service `dragoneye-relay` and keeps the database
+in `/var/lib/dragoneye-relay`. It does not create the secrets, the reverse proxy or the
+receiver of Alertmanager.
+
+| Option                   | Default                               | Variable                                   |
+| ------------------------ | ------------------------------------- | ------------------------------------------ |
+| `webhookSecretFile`      | required                              | `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE`      |
+| `accessTokenFile`        | required                              | `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        |
+| `database`               | `/var/lib/dragoneye-relay/history.db` | `DRAGONEYE_RELAY_DATABASE`                 |
+| `host`                   | `127.0.0.1`                           | `DRAGONEYE_RELAY_HOST`                     |
+| `port`                   | `9095`                                | `DRAGONEYE_RELAY_PORT`                     |
+| `retentionDays`          | `30`                                  | `DRAGONEYE_RELAY_RETENTION_DAYS`           |
+| `maxDevices`             | `100`                                 | `DRAGONEYE_RELAY_MAX_DEVICES`              |
+| `alertmanagerUrl`        | not set                               | `DRAGONEYE_RELAY_ALERTMANAGER_URL`         |
+| `fcm.serviceAccountFile` | not set                               | `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` |
+| `fcm.appFile`            | not set                               | `DRAGONEYE_RELAY_FCM_APP_FILE`             |
+| `jvmOptions`             | none                                  | `JAVA_OPTS`                                |
+
+The options for files take a path as a string. Do not write the content of a secret into
+the configuration, because each user of the machine can read the Nix store. systemd reads
+the files as root and gives a copy to the relay, so the files can belong to root and have
+the mode 600. If a file does not exist, the service does not start, and
+`systemctl status dragoneye-relay` shows `status=243/CREDENTIALS`. After you replace a
+secret, restart the service.
+
+A trust store for [UnifiedPush](#unifiedpush) is an entry of `jvmOptions`. The service
+cannot read files in `/home` and `/root`.
+
 ## Check the installation
 
 The first command shows that the relay runs, the second one reads the alerts of the
@@ -330,5 +414,13 @@ because the newest entries can be in a second file. Use SQLite instead:
 sqlite3 /var/lib/dragoneye-relay/history.db ".backup /root/history.db"
 ```
 
-To restore it, stop the relay, replace the file, delete `history.db-wal` and
-`history.db-shm` and start the relay again.
+To restore it, stop the relay, replace the file and delete the two files that belong to
+the old database:
+
+```sh
+install -m 600 -o dragoneye-relay -g dragoneye-relay /root/history.db /var/lib/dragoneye-relay/history.db
+rm -f /var/lib/dragoneye-relay/history.db-wal /var/lib/dragoneye-relay/history.db-shm
+```
+
+Then start the relay again. The alerts since the backup are missing. If
+`DRAGONEYE_RELAY_ALERTMANAGER_URL` is set, the alerts that still fire come back.

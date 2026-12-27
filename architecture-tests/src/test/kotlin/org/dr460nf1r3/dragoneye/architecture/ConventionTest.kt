@@ -1,0 +1,37 @@
+package org.dr460nf1r3.dragoneye.architecture
+
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
+import org.junit.Test
+
+/** The conventions of section 4.5 of the specification that detekt cannot see. */
+class ConventionTest {
+    @Test
+    fun `a view model does not expose a flow that others can change`() {
+        productionFiles
+            .asSequence()
+            .flatMap { it.classes() }
+            .filter { it.name.endsWith("ViewModel") }
+            .flatMap { it.properties() }
+            .filterNot { it.hasPrivateModifier }
+            .toList()
+            .assertNone("Expose a StateFlow, and keep the MutableStateFlow in a private property") { property ->
+                MUTABLE_FLOW.containsMatchIn(property.text.substringBefore("get()"))
+            }
+    }
+
+    @Test
+    fun `core and data report an error as a value`() {
+        (filesIn(":core:") + filesIn(":data:"))
+            .flatMap { it.functions(includeNested = true) }
+            .filter { it.hasPublicModifier }
+            .assertNone("Return Outcome or a sealed type, so the caller must handle the error") { it.hidesError() }
+    }
+
+    private fun KoFunctionDeclaration.hidesError(): Boolean =
+        annotations.any { it.name == "Throws" } || returnType?.text.orEmpty().startsWith("Result<")
+
+    private companion object {
+        val MUTABLE_FLOW =
+            Regex("""\b(MutableStateFlow|MutableSharedFlow|getMutableStateFlow)\b(?!.*\.as(State|Shared)Flow)""")
+    }
+}
