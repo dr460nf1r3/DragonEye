@@ -13,13 +13,7 @@ public data class LabelMatcher(
     val operation: Operation = Operation.EQUALS,
 ) {
     /** This library has the syntax of Alertmanager. A regular expression of Java accepts more, and can take minutes. */
-    internal val pattern: Pattern? by lazy {
-        try {
-            Pattern.compile(value)
-        } catch (_: PatternSyntaxException) {
-            null
-        }
-    }
+    internal val pattern: Pattern? by lazy { patternOf(value) }
 
     /** False if Alertmanager refuses the name or cannot read the value as a regular expression. */
     val isValid: Boolean
@@ -31,14 +25,7 @@ public data class LabelMatcher(
                 }
 
     /** The notation of Alertmanager and PromQL. */
-    override fun toString(): String {
-        val escaped =
-            value
-                .replace(oldValue = "\\", newValue = "\\\\")
-                .replace(oldValue = "\"", newValue = "\\\"")
-                .replace(oldValue = "\n", newValue = "\\n")
-        return "$name${operation.symbol}\"$escaped\""
-    }
+    override fun toString(): String = name + operation.symbol + literalOf(value)
 
     @Serializable
     public enum class Operation(
@@ -59,6 +46,9 @@ public data class LabelMatcher(
     }
 }
 
+/** Whether Prometheus, Alertmanager and Loki can read the [text] as a regular expression. */
+public fun isRegex(text: String): Boolean = patternOf(text) != null
+
 /** A missing label counts as an empty value. A matcher that is not valid matches nothing. */
 public fun LabelMatcher.matches(labels: Map<String, String>): Boolean {
     val label = labels[name].orEmpty()
@@ -69,3 +59,10 @@ public fun LabelMatcher.matches(labels: Map<String, String>): Boolean {
         LabelMatcher.Operation.NOT_MATCHES -> pattern?.matches(label) == false
     }
 }
+
+private fun patternOf(text: String): Pattern? =
+    try {
+        Pattern.compile(text)
+    } catch (_: PatternSyntaxException) {
+        null
+    }

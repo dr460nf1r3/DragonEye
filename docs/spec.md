@@ -221,7 +221,7 @@ core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
 core:lezer
-core:logs
+core:logs          ──▶ core:alerts, core:lezer, core:model
 core:auth          ──▶ core:model
 core:dashboard     ──▶ core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model

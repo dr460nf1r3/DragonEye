@@ -1,0 +1,15 @@
+package org.dr460nf1r3.dragoneye.core.logs
+
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+
+/** Asks for the newest lines of a range. */
+public data class LogQuery(
+    /** The UID of the data source. A panel can have another one than the profile. */
+    val source: String,
+    /** LogQL that gives lines and not samples. */
+    val expression: String,
+    /** A line at the start is in the range, and a line at the end is not. */
+    val range: TimeRange,
+    /** The server can permit fewer lines, see [LogPage.limit]. */
+    val limit: Int,
+)
