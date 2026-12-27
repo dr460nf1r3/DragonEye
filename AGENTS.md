@@ -64,7 +64,8 @@ architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.f
 
 ## Names
 
-- The app is **DragonEye**. The application ID is `org.dr460nf1r3.dragoneye`.
+- The app is **DragonEye**. The application ID is `org.dr460nf1r3.dragoneye` for the flavor `full`, and the
+  flavor `foss` has the suffix `.foss`.
 - Environment variables are `DRAGONEYE_*`.
 
 ## Commands

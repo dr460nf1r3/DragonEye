@@ -61,11 +61,13 @@ unsigned_release() {
 
 # installable_release <directory> makes the same files with real APKs, because only these can be signed.
 installable_release() {
-	local flavor platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
+	local flavor suffix platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
 	unsigned_release "$1"
 	for flavor in full foss; do
+		suffix=''
+		[ "$flavor" = full ] || suffix=.$flavor
 		cat >"$work/AndroidManifest.xml" <<-XML
-			<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.example.$flavor">
+			<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.dr460nf1r3.dragoneye$suffix">
 				<uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
 				<application android:hasCode="false" />
 			</manifest>

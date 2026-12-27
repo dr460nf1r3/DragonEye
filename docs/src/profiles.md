@@ -43,11 +43,16 @@ OpenID Connect standard, so it works with a provider that supports the following
 
 - A public client, which has no client secret, with PKCE and the method `S256`.
 - The redirect URI `org.dr460nf1r3.dragoneye:/oauth2redirect`. It has only one
-  slash.
+  slash. Both flavors of the app use it.
 - Refresh tokens. Without them, you must sign in again each time the access token
   expires.
 
 The app is tested with Authelia only.
+
+If the flavors `full` and `foss` are both on the phone and the browser does not support
+Auth Tab, Android asks which app should open the redirect. Choose the app in which you
+started the login. The other app ignores the redirect, because it did not start this
+login. If you chose the wrong app, start the login again.
 
 Grafana must accept the token of the provider as a JWT. Enable `[auth.jwt]` in the
 configuration of Grafana, set `header_name` to `Authorization`, and use

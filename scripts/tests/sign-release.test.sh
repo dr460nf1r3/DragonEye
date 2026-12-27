@@ -49,6 +49,13 @@ refuses "sign-release: refuses a version that is not the version of the app" "ve
 APK_CHECKSUMS='' refuses "sign-release: needs the checksums of the build" "are not the files" sign
 APK_CHECKSUMS=${APK_CHECKSUMS//a/b} refuses "sign-release: refuses an APK of another build" "are not the files" sign
 passes "sign-release: leaves no APK of another build to publish" test ! -e "$work/signed"
+
+cp "$apks/full/release/app-full-release-unsigned.apk" "$apks/foss/release/app-foss-release-unsigned.apk"
+APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/unsigned")
+refuses "sign-release: refuses the APK of the other flavor" \
+	"the application ID of foss is org.dr460nf1r3.dragoneye, not org.dr460nf1r3.dragoneye.foss" sign
+passes "sign-release: leaves no APK of the other flavor to publish" test ! -e "$work/signed"
+
 DRAGONEYE_KEYSTORE='' refuses "sign-release: names a missing secret" "DRAGONEYE_KEYSTORE is empty" sign
 rm "$apks/foss/release/app-foss-release-unsigned.apk"
 refuses "sign-release: refuses a missing flavor" "app-foss-release-unsigned.apk" sign

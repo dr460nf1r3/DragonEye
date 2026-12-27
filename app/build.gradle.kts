@@ -13,7 +13,10 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("full") { dimension = "distribution" }
-        create("foss") { dimension = "distribution" }
+        create("foss") {
+            dimension = "distribution"
+            applicationIdSuffix = ".foss"
+        }
     }
 }
 

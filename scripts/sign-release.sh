@@ -32,6 +32,9 @@ for flavor in full foss; do
 	target=$work/signed/dragoneye-$version-$flavor.apk
 	[ -f "$source" ] || fail "$source does not exist"
 	zipalign -c -P 16 4 "$source" >/dev/null || fail "$name is not aligned"
+	id=$(aapt2 dump packagename "$source") || fail "$name is not an APK"
+	[ "$id" = "$(application_id "$flavor")" ] ||
+		fail "the application ID of $flavor is $id, not $(application_id "$flavor")"
 	apksigner sign --ks "$work/release.p12" --ks-type PKCS12 --ks-key-alias dragoneye \
 		--ks-pass env:DRAGONEYE_KEYSTORE_PASSWORD --v1-signing-enabled false --v4-signing-enabled false \
 		--out "$target" "$source" ||

@@ -38,7 +38,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 | Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.                                                         |
 | Push                | Relay service in this repository. FCM and UnifiedPush.                                                                          |
 | Distribution        | APK files on GitHub releases                                                                                                    |
-| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code)                                                      |
+| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code, application ID with the suffix `.foss`)              |
 | Order of work       | Development shell, dashboards, alerts, query console, push                                                                      |
 
 ## 4. Architecture
@@ -232,7 +232,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
 - `app` binds the `SetupGate` of `surface`, which puts the setup of a widget behind the app lock.
-- `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `surface_shortcuts.xml`, because Android reads them without the app.
+- `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `app/src/main/app_shortcuts.xml`, because Android reads them without the app. A Gradle task writes the application ID of the flavor into them.
 - The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.

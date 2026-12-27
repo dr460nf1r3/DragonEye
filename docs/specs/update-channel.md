@@ -39,7 +39,13 @@ the code of Google.
   needs one entry only.
 - With both apps on one phone, a browser without Auth Tab lets the user choose the app for the redirect. The wrong app
   refuses it, because it has no login with that state. The user then starts the login again.
-- The static shortcuts have the application ID in `surface_shortcuts.xml`. It becomes a string resource per flavor.
+- The static shortcuts have the application ID in their intents. Android resolves the intent of a static shortcut with
+  the resources of the system (`com.android.server.pm.ShortcutParser` of Android 17), so a string resource of the app
+  does not work. The Gradle task `StaticShortcuts` writes the ID into `app/src/main/app_shortcuts.xml` for each flavor.
+- The Gradle check `checkFlavorsSideBySide` reads the merged release manifests of both flavors. It compares the
+  application IDs and refuses a provider, a permission or a scheme that both have. The scheme of the login is the only
+  exception. Android 16 keeps processes, task affinities, notification channels, widgets and jobs apart by
+  application.
 - `scripts/e2e.sh` and the recording of the baseline profile get the ID of the flavor that they start.
 - `scripts/sign-release.sh` compares the ID of each APK with its flavor, with `aapt2 dump packagename`.
 
@@ -264,8 +270,7 @@ App:
   switch is off, the channel, a tap that opens the fixed address, a phone without the notification permission.
 - `ProcessStartTest` proves that WorkManager still starts only one time.
 - Screen images: the question, the switch, the notice, a failed check, light and dark.
-- A Gradle check reads the merged manifest of both flavors. It refuses `REQUEST_INSTALL_PACKAGES`, and it compares the
-  application ID. A small end-to-end step installs both flavors at the same time.
+- The Gradle check `checkFlavorsSideBySide` refuses `REQUEST_INSTALL_PACKAGES` in a merged manifest. A small end-to-end step installs both flavors at the same time.
 
 The test stack needs no change. The app calls no server of the stack for this feature.
 
@@ -311,8 +316,6 @@ The rules "Done means" of `AGENTS.md` apply. Also:
   verify installations from a list of app stores. Google plans the check for all apps worldwide in 2027. The owner
   decides whether to register. A registration needs both application IDs. Without one, a user needs the advanced flow
   of Android or `adb`.
-- Whether Android reads the application ID of a static shortcut from a string resource. A test in the first work
-  package proves it. Without it, each flavor gets its own file.
 
 ## Decisions that the owner can change
 

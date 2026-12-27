@@ -19,6 +19,15 @@ app_version() {
 	echo "${versions[0]}"
 }
 
+# application_id <flavor> prints the ID that Android and F-Droid know the flavor by.
+application_id() {
+	case $1 in
+	full) echo org.dr460nf1r3.dragoneye ;;
+	foss) echo org.dr460nf1r3.dragoneye.foss ;;
+	*) fail "there is no flavor $1" ;;
+	esac
+}
+
 # Where Gradle writes the files of a release.
 unsigned_apk() { echo "app/build/outputs/apk/$1/release/app-$1-release-unsigned.apk"; }
 relay_archive() { echo relay/build/distributions/dragoneye-relay.tar.gz; }
