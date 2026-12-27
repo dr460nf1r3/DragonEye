@@ -64,7 +64,9 @@ version. The text of the licence is at
 
 Copyright 2014-2021 Grafana Labs. The files come from the packages of
 [Grafana 13.4.0](https://github.com/grafana/grafana/tree/v13.4.0) that Grafana
-licenses under the Apache-2.0. They were changed: the code is Kotlin instead of
+licenses under the Apache-2.0. The ones with the mark ² come from
+[Grafana Scenes 9.3.0](https://github.com/grafana/scenes/tree/v9.3.0), the library
+that the dashboards of that version use. They were changed: the code is Kotlin instead of
 TypeScript, and only the parts that DragonEye needs were ported. The text of the
 licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
@@ -130,6 +132,7 @@ Kibana: Copyright 2012-2013 Elasticsearch BV".
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/time/TextRange.kt`                    | `packages/grafana-data/src/datetime/rangeutil.ts`                                                                                                                                                                                | `GrafanaRangeTest`                                                                     |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/time/TimeMath.kt`                     | `packages/grafana-data/src/datetime/datemath.ts`                                                                                                                                                                                 | `GrafanaDateMathTest`                                                                  |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/DashboardRegex.kt`          | `packages/grafana-data/src/text/string.ts`                                                                                                                                                                                       | `GrafanaRegexTest`                                                                     |
+| `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/KeptVariables.kt`           | `packages/scenes/src/variables/sets/SceneVariableSet.ts` ²                                                                                                                                                                       | `EarlierResolutionTest`, the upstream test `SceneVariableSet.test.tsx` is not ported   |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/time/FiscalTimeTest.kt`               | `packages/grafana-data/src/datetime/datemath.test.ts`                                                                                                                                                                            |                                                                                        |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/time/GrafanaDateMathTest.kt`          | `packages/grafana-data/src/datetime/datemath.test.ts`                                                                                                                                                                            |                                                                                        |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/time/GrafanaRangeTest.kt`             | `packages/grafana-data/src/datetime/rangeutil.test.ts`                                                                                                                                                                           |                                                                                        |

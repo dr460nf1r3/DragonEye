@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
@@ -56,14 +57,22 @@ internal class EngineBench(
         dashboard: Dashboard,
         selection: VariableSelection = VariableSelection(),
         window: TimeWindow = LAST_HOUR,
-    ): ResolvedDashboard = (resolution(dashboard, selection, window) as Outcome.Success).value
+        earlier: EarlierResolution? = null,
+    ): ResolvedDashboard = (resolution(dashboard, selection, window, earlier) as Outcome.Success).value
 
     suspend fun resolution(
         dashboard: Dashboard,
         selection: VariableSelection = VariableSelection(),
         window: TimeWindow = LAST_HOUR,
+        earlier: EarlierResolution? = null,
     ): Outcome<ResolvedDashboard> =
-        viewer.resolve(profile = SAMPLE_PROFILE, dashboard = dashboard, selection = selection, window = window)
+        viewer.resolve(
+            profile = SAMPLE_PROFILE,
+            dashboard = dashboard,
+            selection = selection,
+            window = window,
+            earlier = earlier,
+        )
 }
 
 internal fun dashboard(

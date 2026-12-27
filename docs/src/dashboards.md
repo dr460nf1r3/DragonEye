@@ -86,7 +86,9 @@ Grafana. The direction is only visible on a screen that shows the grid. If the
 variable has no value, there is one copy with the value _None_.
 
 If another variable depends on the one that you change, its values are loaded
-again. Variables of a type that the app does not support have a button without a
+again. Another time range only loads the values of the variables that have
+_Refresh_ set to _On time range change_ in Grafana, and of the variables that depend
+on them if their value changes. Variables of a type that the app does not support have a button without a
 function.
 
 ### Links

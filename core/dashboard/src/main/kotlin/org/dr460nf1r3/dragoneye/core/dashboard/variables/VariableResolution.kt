@@ -39,7 +39,16 @@ internal class VariableResolution
             while (error == null && resolved.size < names.size) {
                 val values = Interpolation(resolved.values.toList(), scope.globals)
                 val next = nextOf(variables, resolved.keys)
-                coroutineScope { next.map { async { resolve(it, values, scope) } }.awaitAll() }.forEach { outcome ->
+                val outcomes =
+                    coroutineScope {
+                        next
+                            .map { variable ->
+                                val used = (usedBy(variable) - variable.name).associateWith(resolved::get)
+                                val kept = scope.kept.find(variable, used)
+                                async { kept?.let { Outcome.Success(it) } ?: resolve(variable, values, scope) }
+                            }.awaitAll()
+                    }
+                outcomes.forEach { outcome ->
                     when (outcome) {
                         is Outcome.Failure -> error = outcome.error
                         is Outcome.Success -> resolved[outcome.value.variable.name] = outcome.value
@@ -125,5 +134,6 @@ internal class VariableResolution
             val selection: VariableSelection,
             val globals: Globals,
             val scrapeIntervals: Map<String, String>,
+            val kept: KeptVariables,
         )
     }
