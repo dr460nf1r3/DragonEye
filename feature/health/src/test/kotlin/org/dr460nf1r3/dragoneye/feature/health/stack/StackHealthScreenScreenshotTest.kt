@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.health.PrometheusHealth
 import org.dr460nf1r3.dragoneye.core.health.Reading
 import org.dr460nf1r3.dragoneye.core.health.StackHealth
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.NOW
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
@@ -97,15 +98,15 @@ class StackHealthScreenScreenshotTest {
     }
 
     @Test
-    fun noProfile() = picture("No_profile") { Screen(StackHealthState.NoProfile) }
+    fun noProfile() = picture("No_profile") { Screen(FeedState.NoProfile) }
 
     private fun screen(
         name: String,
         health: StackHealth,
-    ) = picture(name) { Screen(StackHealthState.Loaded("Home", health, readAt = NOW)) }
+    ) = picture(name) { Screen(FeedState.Loaded(ProfileHealth("Home", health), loadedAt = NOW)) }
 }
 
 @Composable
-private fun Screen(state: StackHealthState) {
+private fun Screen(state: FeedState<ProfileHealth>) {
     StackHealthScreen(state = state, zone = ZoneOffset.UTC, actions = StackHealthActions())
 }

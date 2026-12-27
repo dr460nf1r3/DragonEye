@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -21,15 +22,21 @@ import java.net.HttpURLConnection
 import java.net.URLEncoder
 import java.time.format.DateTimeParseException
 
-/** The API v2 of Alertmanager behind the data source proxy of Grafana. */
+/** The API v2 of Alertmanager behind the data source proxy of Grafana. It reads each answer on the [threads]. */
 internal class AlertmanagerApi(
     private val http: AuthenticatedHttp,
+    private val threads: ParserThreads,
 ) {
-    suspend fun <T> read(
+    /** The [convert] makes the model from the answer, on the same thread as the parser. */
+    suspend fun <T, R> read(
         profile: Profile,
         endpoint: String,
         format: DeserializationStrategy<T>,
-    ): Outcome<T> = send(profile, Method.GET, endpoint).then { it.parse(format) }
+        convert: (T) -> R,
+    ): Outcome<R> =
+        send(profile, Method.GET, endpoint).then { response ->
+            threads.parse { response.parse(format).then { Outcome.Success(convert(it)) } }
+        }
 
     suspend fun <T> post(
         profile: Profile,
@@ -38,7 +45,7 @@ internal class AlertmanagerApi(
         format: DeserializationStrategy<T>,
     ): Outcome<T> =
         send(profile = profile, method = Method.POST, endpoint = endpoint, body = RequestContent.Json(json)).then {
-            it.parse(format)
+            threads.parse { it.parse(format) }
         }
 
     suspend fun delete(

@@ -45,4 +45,7 @@ internal object AuthenticationModule {
 
     @Provides
     fun relayHttp(authentication: Authentication): RelayHttp = authentication.relayHttp
+
+    @Provides
+    fun parserThreads(): ParserThreads = ParserThreads()
 }

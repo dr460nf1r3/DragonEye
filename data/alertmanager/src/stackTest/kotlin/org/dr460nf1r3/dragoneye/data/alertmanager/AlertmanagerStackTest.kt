@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
@@ -38,7 +39,7 @@ class AlertmanagerStackTest {
         runTest {
             alert.fire()
             StackUser.entries.forEach { user ->
-                val source = ProxyAlertSource(StackHttp(user))
+                val source = ProxyAlertSource(StackHttp(user), ParserThreads())
 
                 val found = eventually(read = { source.find() }) { it.state == AlertState.ACTIVE }
                 val group = eventually(read = { source.findGroup() }) { it.receiver == "default" }
@@ -57,8 +58,8 @@ class AlertmanagerStackTest {
         runTest {
             alert.fire()
             listOf(StackUser.DRAGON, StackUser.EDITOR).forEach { user ->
-                val source = ProxyAlertSource(StackHttp(user))
-                val silences = ProxySilenceControl(StackHttp(user))
+                val source = ProxyAlertSource(StackHttp(user), ParserThreads())
+                val silences = ProxySilenceControl(StackHttp(user), ParserThreads())
                 val firing = eventually(read = { source.find() }) { it.state == AlertState.ACTIVE }
 
                 val draft = checkNotNull(drafts.acknowledge(listOf(firing), creator = "Dragön"))
@@ -85,7 +86,7 @@ class AlertmanagerStackTest {
     @Test
     fun `a Viewer cannot write and gets a typed error`() =
         runTest {
-            val control = ProxySilenceControl(StackHttp(StackUser.VIEWER))
+            val control = ProxySilenceControl(StackHttp(StackUser.VIEWER), ParserThreads())
 
             val save = control.save(profile, draft("a"))
             val expire = control.expire(profile, SilenceId("3b0a1b0e-0000-0000-0000-000000000000"))
@@ -99,7 +100,7 @@ class AlertmanagerStackTest {
     @Test
     fun `an operator sees why the server refuses a silence`() =
         runTest {
-            val control = ProxySilenceControl(StackHttp(StackUser.EDITOR))
+            val control = ProxySilenceControl(StackHttp(StackUser.EDITOR), ParserThreads())
 
             val past = control.save(profile, draft("a").copy(end = clock.instant() - Duration.ofHours(1)))
             val unknown = control.expire(profile, SilenceId("3b0a1b0e-0000-0000-0000-000000000000"))
@@ -114,8 +115,8 @@ class AlertmanagerStackTest {
     fun `counts a pattern as Alertmanager does`() =
         runTest {
             alert.fire()
-            val source = ProxyAlertSource(StackHttp(StackUser.EDITOR))
-            val silences = ProxySilenceControl(StackHttp(StackUser.EDITOR))
+            val source = ProxyAlertSource(StackHttp(StackUser.EDITOR), ParserThreads())
+            val silences = ProxySilenceControl(StackHttp(StackUser.EDITOR), ParserThreads())
             eventually(read = { source.find() }) { it.state == AlertState.ACTIVE }
             val matcher = LabelMatcher(name = "alertname", value = "x|${alert.name.dropLast(1)}.", LIKE)
             val absent = LabelMatcher(name = "zone", value = ".+", LabelMatcher.Operation.NOT_MATCHES)

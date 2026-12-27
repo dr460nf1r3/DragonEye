@@ -11,7 +11,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryFilter
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryPeriod
 import org.dr460nf1r3.dragoneye.feature.history.filter.rangeAt
@@ -36,7 +36,6 @@ import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import java.time.Clock
 import java.time.Duration
 
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 private const val FILTER = "filter"
 
 // A shorter visit to another app does not take the user back to the first page.
@@ -73,7 +72,7 @@ internal class HistoryViewModel
         val state: StateFlow<HistoryState> =
             histories.stateIn(
                 scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                started = KEEP_FOR_ROTATION,
                 initialValue = HistoryState.Loading,
             )
 

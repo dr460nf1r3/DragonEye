@@ -9,13 +9,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.query.listing.StayAtTop
 import java.time.ZoneId
 
 @Composable
@@ -54,19 +54,6 @@ internal fun QueryList(
                     modifier = Modifier.animateItem(),
                 )
             }
-        }
-    }
-}
-
-// The list keeps its place when a row comes in above it. The first row that comes back would thus not be visible.
-@Composable
-private fun StayAtTop(
-    scroll: LazyListState,
-    firstKey: String,
-) {
-    SideEffect(firstKey) {
-        if (scroll.firstVisibleItemIndex == 0 && scroll.firstVisibleItemScrollOffset == 0) {
-            scroll.requestScrollToItem(0)
         }
     }
 }

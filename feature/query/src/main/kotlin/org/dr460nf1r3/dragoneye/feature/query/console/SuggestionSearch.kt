@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.query.console
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,11 @@ import org.dr460nf1r3.dragoneye.core.query.completion.CompletionRequest
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
+/** One word that is typed at a normal speed is one request to the stack. */
+internal val TYPING_PAUSE: Duration = 250.milliseconds
 
 /** The suggestions for the place of the cursor. A new search stops the one before it. */
 internal class SuggestionSearch
@@ -30,11 +36,12 @@ internal class SuggestionSearch
             scope: CoroutineScope,
             profile: Profile,
             draft: QueryDraft,
-            isManual: Boolean,
+            cause: Cause,
         ) {
             asking?.cancel()
             asking =
                 scope.launch {
+                    if (cause == Cause.TYPING) delay(TYPING_PAUSE)
                     val past = logs.log(profile.id).first().past
                     val request =
                         CompletionRequest(
@@ -42,9 +49,9 @@ internal class SuggestionSearch
                             cursor = draft.cursor,
                             range = periods.rangeOf(draft.query.value.window),
                             history = past.map { it.expression }.distinct(),
-                            isManual = isManual,
+                            isManual = cause == Cause.BUTTON,
                         )
-                    current.value = Suggestions(completion.complete(profile, request), isManual)
+                    current.value = Suggestions(completion.complete(profile, request), isManual = cause == Cause.BUTTON)
                 }
         }
 
@@ -61,4 +68,7 @@ internal class SuggestionSearch
             asking?.cancel()
             current.value = null
         }
+
+        /** Only a typed text waits for a pause. The user expects the other lists at once. */
+        enum class Cause { TYPING, ENTRY, BUTTON }
     }

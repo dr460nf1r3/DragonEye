@@ -39,6 +39,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
@@ -52,16 +53,14 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChips
 
-private val MEDIUM = 600.dp
-private val EXPANDED = 840.dp
 private const val CLOSED_ARROW = -90f
 private const val EMPTY_SHARE = 0.7f
 
 // The width is the one of the pane, because a list can be next to the dashboard.
 private fun arrangementFor(width: Dp): PanelArrangement =
     when {
-        width < MEDIUM -> PanelArrangement.ONE_COLUMN
-        width < EXPANDED -> PanelArrangement.TWO_COLUMNS
+        width < WindowWidth.Medium -> PanelArrangement.ONE_COLUMN
+        width < WindowWidth.Expanded -> PanelArrangement.TWO_COLUMNS
         else -> PanelArrangement.GRID
     }
 

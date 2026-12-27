@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
@@ -20,12 +19,11 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
-
-private val TWO_LISTS = 840.dp
 
 /** A wide window has space for both lists, so it does not need [shown]. */
 @Composable
@@ -46,7 +44,7 @@ internal fun QueryLogScreen(
         actions = actions,
     )
     BoxWithConstraints(modifier) {
-        val isWide = maxWidth >= TWO_LISTS
+        val isWide = maxWidth >= WindowWidth.Expanded
         val isHistoryVisible = isWide || shown == ShownList.PAST
         val hasHistory = content != null && content.past.isNotEmpty()
         Scaffold(

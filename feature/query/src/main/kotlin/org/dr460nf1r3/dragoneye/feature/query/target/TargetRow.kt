@@ -26,11 +26,12 @@ import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.listing.ago
-import org.dr460nf1r3.dragoneye.feature.query.listing.rowColors
+import org.dr460nf1r3.dragoneye.feature.query.listing.markedRowColors
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
+import java.time.temporal.ChronoUnit
 
 private const val SHORT_LINES = 3
 private const val HALF_TURN = 180f
@@ -39,7 +40,7 @@ private const val HALF_TURN = 180f
 @Composable
 internal fun TargetRow(
     target: ScrapeTarget,
-    time: ListTime,
+    time: ShownTime,
     shapes: ListItemShapes,
     isExpanded: Boolean,
     onToggle: () -> Unit,
@@ -54,7 +55,7 @@ internal fun TargetRow(
     SegmentedListItem(
         onClick = onToggle,
         shapes = shapes,
-        colors = rowColors(target.health.mark),
+        colors = markedRowColors(target.health.mark),
         leadingContent = {
             StatusMark(target.health.mark, contentDescription = stringResource(target.health.label))
         },
@@ -75,7 +76,7 @@ internal fun TargetRow(
 @Composable
 private fun TargetDetails(
     target: ScrapeTarget,
-    time: ListTime,
+    time: ShownTime,
     isExpanded: Boolean,
 ) {
     val lines = if (isExpanded) Int.MAX_VALUE else SHORT_LINES
@@ -103,6 +104,8 @@ private fun TargetDetails(
 
 @Composable
 @ReadOnlyComposable
-private fun ScrapeTarget.scrapeText(time: ListTime): String =
-    lastScrape?.let { stringResource(R.string.targets_scraped, time.ago(it), scrapeDuration.text()) }
+private fun ScrapeTarget.scrapeText(time: ShownTime): String =
+    lastScrape?.let {
+        stringResource(R.string.targets_scraped, time.age(it, ChronoUnit.SECONDS), scrapeDuration.text())
+    }
         ?: stringResource(R.string.targets_not_scraped)

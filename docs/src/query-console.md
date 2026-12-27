@@ -20,7 +20,8 @@ the settings.
 While you type, a list below the cursor offers what fits there: metrics, functions,
 labels, label values, durations and keywords. Tap an entry to put it into the query.
 After the name of a label, the list continues with the values of this label. In an
-empty field, it has your last queries.
+empty field, it has your last queries. The app asks the stack for the names when you stop
+typing for a quarter of a second.
 
 ![The list of suggestions below the word node, with metrics, a function, a label, a label value and a last query](images/query-console/suggestions.png)
 
@@ -37,7 +38,7 @@ The mark in front of an entry is its kind:
 | `H`  | Last query  |
 
 A word with fewer than three letters does not give metrics. To get them anyway, tap
-the arrow in the field. The same arrow closes the list.
+the arrow in the field. The same arrow closes the list, and so does the gesture for back.
 
 The stack gives up to 1000 names for each request. If you do not see a metric, type
 more of its name. The list only has names with samples in the chosen period.

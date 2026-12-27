@@ -6,5 +6,5 @@ import androidx.compose.runtime.Immutable
 @Immutable
 internal data class ServiceContent(
     val report: ServiceReport,
-    val facts: List<Fact>,
+    val facts: List<HealthFact>,
 )

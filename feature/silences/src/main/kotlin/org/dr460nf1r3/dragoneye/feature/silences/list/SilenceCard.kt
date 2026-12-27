@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -26,9 +27,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.component.PeriodMenu
-import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
 import java.time.ZoneId
 
 /** A tap on the card opens the silence. */
@@ -98,12 +99,13 @@ private fun Actions(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun Silence.period(zone: ZoneId): String {
-    val format = rememberMomentFormat(zone)
-    val end = format.format(end)
+    val time = timeText(zone)
+    val end = time.moment(end)
     return when (state) {
         SilenceState.ACTIVE -> stringResource(R.string.silences_until, end)
-        SilenceState.PENDING -> stringResource(R.string.silences_from_until, format.format(start), end)
+        SilenceState.PENDING -> stringResource(R.string.silences_from_until, time.moment(start), end)
         SilenceState.EXPIRED -> stringResource(R.string.silences_ended, end)
     }
 }

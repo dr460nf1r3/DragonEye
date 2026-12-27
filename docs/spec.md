@@ -138,42 +138,42 @@ The app supports more than one profile. A feature is hidden when its data source
 
 ### 4.3 Android modules
 
-| Module                  | Type    | Content                                                                                                                      |
-| ----------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `app`                   | Android | Navigation, theme, dependency wiring, flavors                                                                                |
-| `core:model`            | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                  |
-| `core:auth`             | JVM     | The three login methods, tokens, authenticated HTTP client, the name of the user, the ports that `core:device` implements    |
-| `core:device`           | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, unlock, Android log |
-| `core:dashboard`        | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                   |
-| `core:alerts`           | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                         |
-| `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                        |
-| `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                       |
-| `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                          |
-| `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                  |
-| `core:ui`               | Android | Theme, common components, navigation interface                                                                               |
-| `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                     |
-| `data:prometheus`       | JVM     | Prometheus HTTP API client                                                                                                   |
-| `data:alertmanager`     | JVM     | Alertmanager v2 API client                                                                                                   |
-| `data:relay`            | JVM     | Client of the relay                                                                                                          |
-| `data:health`           | JVM     | Status of Grafana and of the relay, and the state of all services                                                            |
-| `feature:dashboards`    | Android | Dashboard list, dashboard screen, panels                                                                                     |
-| `feature:alerts`        | Android | Alert list, alert detail, the actions on an alert                                                                            |
-| `feature:silences`      | Android | Silence list, silence form                                                                                                   |
-| `feature:history`       | Android | Timeline of fired and resolved alerts                                                                                        |
-| `feature:query`         | Android | Query console, history and saved queries, targets, rules                                                                     |
-| `feature:health`        | Android | Stack health                                                                                                                 |
-| `feature:settings`      | Android | Profiles, login, app lock                                                                                                    |
-| `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                              |
-| `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                   |
-| `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                     |
-| `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                                |
-| `push:fcm`              | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                         |
-| `testing:fakes`         | JVM     | A fake for each contract of a JVM module                                                                                     |
-| `testing:screens`       | Android | Window sizes and the comparison with a reference image for the tests of the screens                                          |
-| `testing:stack`         | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                             |
-| `lint-rules`            | JVM     | The custom detekt rules of section 8.3                                                                                       |
-| `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                             |
-| `relay`                 | JVM     | Relay service (section 4.6)                                                                                                  |
+| Module                  | Type    | Content                                                                                                                                   |
+| ----------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                   | Android | Navigation, theme, dependency wiring, flavors                                                                                             |
+| `core:model`            | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                               |
+| `core:auth`             | JVM     | The three login methods, tokens, authenticated HTTP client, parser threads, the name of the user, the ports that `core:device` implements |
+| `core:device`           | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, unlock, Android log              |
+| `core:dashboard`        | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                |
+| `core:alerts`           | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                      |
+| `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                     |
+| `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                                    |
+| `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                       |
+| `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                               |
+| `core:ui`               | Android | Theme, common components, navigation interface                                                                                            |
+| `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                                  |
+| `data:prometheus`       | JVM     | Prometheus HTTP API client                                                                                                                |
+| `data:alertmanager`     | JVM     | Alertmanager v2 API client                                                                                                                |
+| `data:relay`            | JVM     | Client of the relay: history, devices, status                                                                                             |
+| `data:health`           | JVM     | Status of Grafana, and the state of all services                                                                                          |
+| `feature:dashboards`    | Android | Dashboard list, dashboard screen, panels                                                                                                  |
+| `feature:alerts`        | Android | Alert list, alert detail, the actions on an alert                                                                                         |
+| `feature:silences`      | Android | Silence list, silence form                                                                                                                |
+| `feature:history`       | Android | Timeline of fired and resolved alerts                                                                                                     |
+| `feature:query`         | Android | Query console, history and saved queries, targets, rules                                                                                  |
+| `feature:health`        | Android | Stack health                                                                                                                              |
+| `feature:settings`      | Android | Profiles, login, app lock                                                                                                                 |
+| `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                                           |
+| `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                                |
+| `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                  |
+| `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                                             |
+| `push:fcm`              | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                      |
+| `testing:fakes`         | JVM     | A fake for each contract of a JVM module                                                                                                  |
+| `testing:screens`       | Android | Window sizes and the comparison with a reference image for the tests of the screens                                                       |
+| `testing:stack`         | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                                          |
+| `lint-rules`            | JVM     | The custom detekt rules of section 8.3                                                                                                    |
+| `architecture-tests`    | JVM     | The Konsist tests of section 8.4                                                                                                          |
+| `relay`                 | JVM     | Relay service (section 4.6)                                                                                                               |
 
 As of December 2026 `app` does not contain `feature:notifications` and the four `push` modules, so the user cannot reach the notification settings and gets no notification.
 
@@ -204,7 +204,7 @@ core:device        ──▶ core:auth, core:dashboard, core:notify, core:query,
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
-data:relay         ──▶ core:alerts, core:auth, core:notify, core:model
+data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
@@ -219,7 +219,9 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
-- `data:health` puts the state of the services together. It gets the part of Prometheus and of Alertmanager through ports, because no `data` module depends on another one.
+- `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
+- `core:ui` has the behaviour that all screens share. `ProfileFeed` loads the content of the active profile again and keeps the last content while it loads or if this fails. `TimeText` writes each time and age, and `deviceZone()` gives a time zone that follows the setting of the phone.
+- A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
@@ -463,7 +465,7 @@ All values are on a grid of 4 dp. `core:ui` defines them next to the shapes and 
 | `iconGap`      | 8 dp                    | Between an icon and its text                                                                        |
 | `lineGap`      | 4 dp                    | Between two lines of text that belong together                                                      |
 
-A window is wide from 600 dp, which is the medium window size class. Sections are three times as far from each other as the elements in them, so the groups are visible without lines.
+A window is wide from 600 dp, which is the medium window size class. `WindowWidth` has this width, and the 840 dp from which a list has its detail next to it. Sections are three times as far from each other as the elements in them, so the groups are visible without lines.
 
 - The visible gap decides, not the gap between the touch targets. Material reserves 48 dp of space for a chip of 32 dp, and this makes the gap between two rows three times as large as the gap in a row. `ChipRow` removes this space, and Compose still extends the touch area of a small element to 48 dp. Two rows are 40 dp apart, so the areas of two rows meet between the chips. A touch on a chip always reaches this chip.
 - Connected buttons are at least 48 dp high and 48 dp wide, because Material adds space around a narrower one. The gap between them is the 2 dp of Material, in both directions. The segments of a list have the same gap, and both values come from Material and not from a role.
@@ -475,7 +477,7 @@ A window is wide from 600 dp, which is the medium window size class. Sections ar
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `SpreadRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 

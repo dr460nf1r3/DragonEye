@@ -36,6 +36,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 
 private const val ZOOM_STEP = 2.0
@@ -55,7 +56,7 @@ public fun ZoomableTimeSeries(
     viewport: TimeRange,
     onViewportChange: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId = deviceZone(),
 ) {
     val region = rememberRegion(zone)
     val model =

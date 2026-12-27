@@ -12,8 +12,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
 import java.time.ZoneId
 
 /** Shows the [notice] in a snackbar until the user reads or undoes it. */
@@ -48,7 +48,7 @@ internal fun NoticeEffect(
 private fun SilenceNotice.text(zone: ZoneId): String =
     when (this) {
         is SilenceNotice.Extended -> {
-            stringResource(R.string.silences_extended, rememberMomentFormat(zone).format(end))
+            stringResource(R.string.silences_extended, timeText(zone).moment(end))
         }
 
         is SilenceNotice.Ended -> {

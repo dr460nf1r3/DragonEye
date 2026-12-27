@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
@@ -8,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
-import org.dr460nf1r3.dragoneye.data.grafana.ParserThreads
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
@@ -46,7 +46,7 @@ internal class WiredApp private constructor(
         LiveDashboardViewer(
             catalog = catalog,
             snapshots = snapshots,
-            variables = VariableResolution(ProxyLabelQueries(authentication.http), catalog, logger),
+            variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
                 PanelExecution(
                     queries = GrafanaPanelQueries(authentication.http, threads),

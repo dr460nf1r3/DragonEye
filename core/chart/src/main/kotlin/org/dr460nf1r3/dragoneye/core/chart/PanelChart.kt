@@ -36,6 +36,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 
 private val DEFAULT_HEIGHT = 200.dp
@@ -50,7 +51,7 @@ public fun PanelChart(
     data: PanelData,
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId = deviceZone(),
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text

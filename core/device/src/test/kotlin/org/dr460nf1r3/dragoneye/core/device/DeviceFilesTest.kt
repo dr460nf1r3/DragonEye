@@ -6,7 +6,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
+import org.dr460nf1r3.dragoneye.core.device.sealed.snapshot
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +33,48 @@ class DeviceFilesTest {
             assertEquals(setOf("keys", "sealed/sessions"), filesIn(application.noBackupFilesDir))
             assertEquals(setOf("settings/app-lock.json"), filesIn(application.filesDir))
             assertEquals(null, files.profiles.active.first())
+        }
+
+    @Test
+    fun `a deleted profile takes its snapshots, queries and notifications with it`() =
+        runTest {
+            val profiles = listOf(ProfileId("home"), ProfileId("work"))
+            profiles.forEach { id ->
+                files.profiles.save(SAMPLE_PROFILE.copy(id = id))
+                files.snapshots.write(id, snapshot(uid = "node", title = "Node"))
+                files.queryLogs.update(id) { it.withSaved("Up", ConsoleQuery("up")) }
+                files.notifications.updateState(id) { it.copy(receivers = setOf("phone")) }
+            }
+
+            files.profiles.delete(profiles.first())
+
+            assertEquals(
+                profiles.drop(1),
+                files.profiles.profiles
+                    .first()
+                    .map { it.id },
+            )
+            assertEquals(listOf(0, 1), profiles.map { files.snapshots.list(it).size })
+            assertEquals(
+                listOf(0, 1),
+                profiles.map { id ->
+                    files.queryLogs
+                        .log(id)
+                        .first()
+                        .saved
+                        .size
+                },
+            )
+            assertEquals(
+                listOf(0, 1),
+                profiles.map { id ->
+                    files.notifications
+                        .state(id)
+                        .first()
+                        .receivers
+                        .size
+                },
+            )
         }
 
     private fun filesIn(directory: File): Set<String> =

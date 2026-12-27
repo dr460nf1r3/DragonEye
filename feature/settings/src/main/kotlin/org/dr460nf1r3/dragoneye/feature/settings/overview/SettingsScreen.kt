@@ -1,7 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
@@ -21,11 +23,12 @@ import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
-import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenList
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
+import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
+import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.R
@@ -97,7 +100,10 @@ private fun SettingsList(
     onAppLockChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ScreenList(insets, modifier, buttonHeight = AddButtonHeight) {
+    LazyColumn(
+        contentPadding = screenPadding(insets, buttonHeight = AddButtonHeight),
+        modifier = modifier.padding(top = insets.calculateTopPadding()).readableWidth().fillMaxSize(),
+    ) {
         item { SectionHeading(stringResource(R.string.settings_profiles), Modifier.headingItem(isFirst = true)) }
         if (state.profiles.isEmpty()) {
             item { Text(stringResource(R.string.settings_no_profile)) }

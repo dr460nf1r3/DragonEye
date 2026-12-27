@@ -16,20 +16,20 @@ internal class FactWriter(
         @StringRes label: Int,
         value: String,
         problem: HealthProblem? = null,
-    ): Fact = write(text.string(label), value, problem)
+    ): HealthFact = write(text.string(label), value, problem)
 
     fun write(
         label: String,
         value: String,
         problem: HealthProblem?,
-    ): Fact = Fact(label, value, problem.takeIf { it in problems })
+    ): HealthFact = HealthFact(label, value, problem.takeIf { it in problems })
 
-    fun uptime(startedAt: Instant): Fact = write(R.string.health_uptime, text.uptime(startedAt))
+    fun uptime(startedAt: Instant): HealthFact = write(R.string.health_uptime, text.uptime(startedAt))
 
     fun configuration(
         reload: ConfigurationReload,
         problem: HealthProblem,
-    ): Fact {
+    ): HealthFact {
         val sentence =
             if (reload.isSuccessful) R.string.health_configuration_loaded else R.string.health_configuration_refused
         return write(R.string.health_configuration, text.string(sentence, text.age(reload.loadedAt)), problem)
@@ -37,5 +37,5 @@ internal class FactWriter(
 }
 
 /** A value that is not known has no fact. The gaps of the [ServiceReport] say why. */
-internal fun <T> Reading<T>.facts(write: (T) -> List<Fact>): List<Fact> =
+internal fun <T> Reading<T>.facts(write: (T) -> List<HealthFact>): List<HealthFact> =
     if (this is Reading.Known) write(value) else emptyList()

@@ -1,21 +1,20 @@
 package org.dr460nf1r3.dragoneye.core.query.rule
 
+/** The number of the rules. The maps have each state and each health, also with the number zero. */
 public data class RuleCounts(
-    val firing: Int,
-    val pending: Int,
-    val inactive: Int,
+    val states: Map<Rule.State, Int>,
+    val health: Map<Rule.Health, Int>,
     val recording: Int,
-    val errors: Int,
-)
+) {
+    public val alerting: Int get() = states.values.sum()
+}
 
 public fun List<RuleGroup>.counts(): RuleCounts {
     val rules = flatMap { it.rules }
-    val states = rules.filterIsInstance<Rule.Alerting>().groupingBy { it.state }.eachCount()
+    val alerting = rules.filterIsInstance<Rule.Alerting>()
     return RuleCounts(
-        firing = states[Rule.State.FIRING] ?: 0,
-        pending = states[Rule.State.PENDING] ?: 0,
-        inactive = states[Rule.State.INACTIVE] ?: 0,
-        recording = rules.count { it is Rule.Recording },
-        errors = rules.count { it.evaluation.health == Rule.Health.ERROR },
+        states = Rule.State.entries.associateWith { state -> alerting.count { it.state == state } },
+        health = Rule.Health.entries.associateWith { health -> rules.count { it.evaluation.health == health } },
+        recording = rules.size - alerting.size,
     )
 }

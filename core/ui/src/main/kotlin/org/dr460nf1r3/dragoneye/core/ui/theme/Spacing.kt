@@ -8,8 +8,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val WIDE_WINDOW = 600.dp
-
 /** The space between elements and around them. Section 5.2 of the specification says when to use which role. */
 @Immutable
 @ConsistentCopyVisibility
@@ -52,4 +50,4 @@ public data class Spacing internal constructor(
 /** The spacing of the app, which only depends on the width of the window. */
 public val MaterialTheme.spacing: Spacing
     @Composable @ReadOnlyComposable
-    get() = if (LocalWindowInfo.current.containerDpSize.width < WIDE_WINDOW) Spacing.Compact else Spacing.Wide
+    get() = if (LocalWindowInfo.current.containerDpSize.width < WindowWidth.Medium) Spacing.Compact else Spacing.Wide

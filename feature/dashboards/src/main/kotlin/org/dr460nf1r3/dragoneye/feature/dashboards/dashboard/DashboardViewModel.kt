@@ -9,7 +9,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -27,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
@@ -39,8 +39,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import kotlin.time.Duration
-
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 // A fast scroll passes many panels that the user does not look at.
 private const val SCROLL_REST_MILLIS = 100L
@@ -98,7 +96,7 @@ internal class DashboardViewModel
                 }
             }.stateIn(
                 scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                started = KEEP_FOR_ROTATION,
                 initialValue = DashboardState.Loading,
             )
 

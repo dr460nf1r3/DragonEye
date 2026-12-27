@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,21 +41,25 @@ import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.age
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.listing.ago
-import org.dr460nf1r3.dragoneye.feature.query.listing.date
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
+import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
+import java.time.temporal.ChronoUnit
 
 /** Everything that Prometheus knows about a rule. A rule can have thousands of alerts, so the list is lazy. */
 @Composable
 internal fun RuleDetail(
     item: RuleOverview.Item,
-    time: ListTime,
+    time: ShownTime,
     actions: RuleActions,
     modifier: Modifier = Modifier,
 ) {
     val rule = item.rule
+    val alerts = (rule as? Rule.Alerting)?.alerts.orEmpty()
+    val alertIds = remember(alerts) { alerts.uniqueIds { it.labels.toString() } }
     val spacing = MaterialTheme.spacing
     val part = Modifier.padding(top = spacing.partGap)
     val section = Modifier.padding(top = spacing.sectionGap)
@@ -82,7 +87,7 @@ internal fun RuleDetail(
         if (rule.labels.isNotEmpty()) {
             item { Section(stringResource(R.string.rules_labels), section) { LabelChips(Labels(rule.labels)) } }
         }
-        if (rule is Rule.Alerting) alerts(rule.alerts, time, spacing)
+        alerts(alerts = alerts, ids = alertIds, time = time, spacing = spacing)
     }
 }
 
@@ -165,14 +170,16 @@ private fun Expression(
 @Composable
 private fun EvaluationFacts(
     item: RuleOverview.Item,
-    time: ListTime,
+    time: ShownTime,
     modifier: Modifier = Modifier,
 ) {
     val evaluation = item.rule.evaluation
     Section(stringResource(R.string.rules_evaluation), modifier) {
         Fact(
             name = stringResource(R.string.rules_last_evaluation),
-            value = evaluation.lastAt?.let { time.ago(it) } ?: stringResource(R.string.rules_not_evaluated),
+            value =
+                evaluation.lastAt?.let { time.age(it, ChronoUnit.SECONDS) }
+                    ?: stringResource(R.string.rules_not_evaluated),
         )
         if (evaluation.lastAt != null) {
             Fact(name = stringResource(R.string.query_duration), value = evaluation.duration.text())
@@ -188,12 +195,15 @@ private fun EvaluationFacts(
 
 private fun LazyListScope.alerts(
     alerts: List<Rule.ActiveAlert>,
-    time: ListTime,
+    ids: List<String>,
+    time: ShownTime,
     spacing: Spacing,
 ) {
     if (alerts.isNotEmpty()) {
         item { SectionHeading(stringResource(R.string.rules_alerts), Modifier.headingItem(isFirst = false)) }
-        itemsIndexed(alerts) { index, alert -> AlertCard(alert, time, Modifier.gapAbove(index, spacing.cardGap)) }
+        itemsIndexed(alerts, key = { index, _ -> ids[index] }) { index, alert ->
+            AlertCard(alert, time, Modifier.gapAbove(index, spacing.cardGap))
+        }
     }
 }
 
@@ -201,11 +211,12 @@ private fun LazyListScope.alerts(
 @Composable
 private fun AlertCard(
     alert: Rule.ActiveAlert,
-    time: ListTime,
+    time: ShownTime,
     modifier: Modifier = Modifier,
 ) {
     val state = stringResource(alert.state.label)
-    val title = alert.since?.let { stringResource(R.string.rules_since, state, time.date(it)) } ?: state
+    val title =
+        alert.since?.let { stringResource(R.string.rules_since, state, timeText(time.zone).moment(it)) } ?: state
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,

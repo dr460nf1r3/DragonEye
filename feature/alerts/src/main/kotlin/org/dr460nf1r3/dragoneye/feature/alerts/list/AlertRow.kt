@@ -40,10 +40,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.NAME_LABEL
-import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
-import org.dr460nf1r3.dragoneye.feature.alerts.component.age
 import org.dr460nf1r3.dragoneye.feature.alerts.component.look
 import org.dr460nf1r3.dragoneye.feature.alerts.component.name
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ownLabels

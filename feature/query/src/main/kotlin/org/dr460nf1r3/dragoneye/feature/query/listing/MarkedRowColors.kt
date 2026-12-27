@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 
 /** Only a row that needs attention has a strong colour. */
 @Composable
-internal fun rowColors(mark: Severity): ListItemColors {
+internal fun markedRowColors(mark: Severity): ListItemColors {
     if (mark != Severity.CRITICAL) {
         return ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     }

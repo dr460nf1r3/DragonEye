@@ -97,6 +97,22 @@ class StackReportTest {
     }
 
     @Test
+    fun `only the version says if Prometheus runs`() {
+        val versionOnly = allAre(hidden).prometheus.copy(version = HEALTHY.prometheus.version)
+        val noVersion = HEALTHY.prometheus.copy(version = hidden)
+
+        val severities =
+            listOf(versionOnly, noVersion).map { prometheus ->
+                HEALTHY
+                    .copy(prometheus = prometheus)
+                    .report()
+                    .reportOf(Service.PROMETHEUS)
+                    .severity
+            }
+        assertEquals(listOf(Severity.OK, Severity.NEUTRAL), severities)
+    }
+
+    @Test
     fun `an ended session is solvable one time and is not critical`() {
         val report = allAre(Reading.Failed(StackError.SignedOut)).copy(relay = unreachable).report()
 

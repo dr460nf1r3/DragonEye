@@ -26,8 +26,8 @@ import java.util.Locale
 public fun chartDescription(
     panel: Panel,
     data: PanelData,
-    locale: Locale = Locale.getDefault(),
-    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale,
+    zone: ZoneId,
 ): ChartDescription {
     val region = Region(locale, zone)
     val fields = panelFields(panel, data, region)

@@ -40,4 +40,6 @@
     <string name="ui_unlock_failed">Nothing is saved yet. The unlock did not work: %1$s</string>
     <string name="ui_silence">Silence</string>
     <string name="ui_cancel">Cancel</string>
+    <string name="ui_less_than_minute">&lt; 1 min</string>
+    <string name="ui_no_profile">No profile</string>
 </resources>

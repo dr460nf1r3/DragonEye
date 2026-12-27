@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.query.console
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -33,7 +34,7 @@ class ConsoleCompletionTest {
         runTest {
             val viewModel = shown()
             viewModel.edit("sum(node_l) + 1", cursor = 10)
-            runCurrent()
+            pause()
             assertEquals(listOf("node_load1", "node_load5"), viewModel.labels())
 
             val edit = viewModel.take(viewModel.entry("node_load5"))
@@ -49,7 +50,7 @@ class ConsoleCompletionTest {
         runTest {
             val viewModel = shown()
             viewModel.type("node_l")
-            runCurrent()
+            pause()
             val edit = viewModel.take(viewModel.entry("node_load5"))
             edit?.let { viewModel.edit(it.query, it.cursor) }
             runCurrent()
@@ -62,7 +63,7 @@ class ConsoleCompletionTest {
         runTest {
             val viewModel = shown()
             viewModel.edit("up{jo}", cursor = 5)
-            runCurrent()
+            pause()
             viewModel.take(viewModel.entry("job"))
             runCurrent()
 
@@ -76,9 +77,9 @@ class ConsoleCompletionTest {
             val names = SlowCatalog(environment.catalog)
             val viewModel = shown(names)
             viewModel.type("node")
-            runCurrent()
+            pause()
             viewModel.type("node_load")
-            runCurrent()
+            pause()
             assertEquals(listOf("node", "node_load"), names.pending.keys.toList())
 
             names.pending.getValue("node").complete(listOf("node_old_answer"))
@@ -91,16 +92,42 @@ class ConsoleCompletionTest {
         }
 
     @Test
+    fun `a word that is typed without a pause is one request`() =
+        runTest {
+            val names = SlowCatalog(environment.catalog)
+            val viewModel = shown(names)
+            listOf("nod", "node", "node_").forEach { text ->
+                viewModel.type(text)
+                advanceTimeBy(TYPING_PAUSE / 2)
+            }
+            assertEquals(emptySet<String>(), names.pending.keys)
+
+            pause()
+            assertEquals(setOf("node_"), names.pending.keys)
+        }
+
+    @Test
+    fun `the button does not wait for a pause`() =
+        runTest {
+            val viewModel = shown()
+            viewModel.type("node_l")
+            viewModel.suggest()
+            runCurrent()
+
+            assertEquals(listOf("node_load1", "node_load5"), viewModel.labels())
+        }
+
+    @Test
     fun `while the stack answers, the list only has what still fits`() =
         runTest {
             val names = SlowCatalog(environment.catalog)
             val viewModel = shown(names)
             viewModel.type("nod")
-            runCurrent()
+            pause()
             names.pending.getValue("nod").complete(listOf("node_load1", "node_load5", "nodata"))
             runCurrent()
             viewModel.type("node_l")
-            runCurrent()
+            pause()
 
             assertEquals(listOf("node_load1", "node_load5"), viewModel.labels())
             assertEquals("node_load5", viewModel.take(viewModel.entry("node_load5"))?.query)
@@ -111,9 +138,9 @@ class ConsoleCompletionTest {
         runTest {
             val viewModel = shown()
             viewModel.type("node_l")
-            runCurrent()
+            pause()
             viewModel.edit("node_l", cursor = 0)
-            runCurrent()
+            pause()
 
             assertNull(viewModel.suggestions())
         }
@@ -123,7 +150,7 @@ class ConsoleCompletionTest {
         runTest {
             val viewModel = shown()
             viewModel.type("no")
-            runCurrent()
+            pause()
             assertFalse("node_load1" in viewModel.labels())
 
             viewModel.suggest()
@@ -140,7 +167,7 @@ class ConsoleCompletionTest {
         runTest {
             val viewModel = shown()
             viewModel.edit("up{nothing}", cursor = 10)
-            runCurrent()
+            pause()
             assertEquals(false, viewModel.suggestions()?.isVisible)
 
             viewModel.suggest()
@@ -154,7 +181,7 @@ class ConsoleCompletionTest {
             environment.catalog.error = StackError.Unreachable
             val viewModel = shown()
             viewModel.type("rat")
-            runCurrent()
+            pause()
 
             assertTrue("rate" in viewModel.labels())
             assertEquals(StackError.Unreachable, viewModel.suggestions()?.run { list.error })
@@ -170,7 +197,7 @@ class ConsoleCompletionTest {
             viewModel.show(mode = ConsoleQuery.Mode.GRAPH)
             runCurrent()
             viewModel.type("")
-            runCurrent()
+            pause()
 
             val history = viewModel.entries().filter { it.kind == Completion.Kind.HISTORY }
             assertEquals(listOf("up == 0"), history.map { it.label })
@@ -182,7 +209,7 @@ class ConsoleCompletionTest {
             val names = SlowCatalog(environment.catalog)
             val viewModel = shown(names)
             viewModel.type("node_load1")
-            runCurrent()
+            pause()
             viewModel.run()
             names.pending.getValue("node_load1").complete(listOf("node_load1"))
             runCurrent()
@@ -195,6 +222,11 @@ class ConsoleCompletionTest {
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
         return viewModel
+    }
+
+    private fun TestScope.pause() {
+        advanceTimeBy(TYPING_PAUSE)
+        runCurrent()
     }
 
     private fun ConsoleViewModel.type(text: String) = edit(text, text.length)

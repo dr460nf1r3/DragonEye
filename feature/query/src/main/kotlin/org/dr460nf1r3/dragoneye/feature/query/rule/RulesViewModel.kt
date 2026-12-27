@@ -14,8 +14,8 @@ import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleSource
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListingFeed
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.feed.ProfileFeed
 import org.dr460nf1r3.dragoneye.feature.query.listing.RefreshableModel
 import org.dr460nf1r3.dragoneye.feature.query.listing.SavedChoice
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -35,7 +35,7 @@ internal class RulesViewModel
         source: RuleSource,
         clock: Clock,
     ) : RefreshableModel() {
-        override val feed = ListingFeed(profiles, clock, source::rules)
+        override val feed = ProfileFeed(profiles, clock, source::rules)
         private val states = SavedChoice(saved, STATES)
         private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
         private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = key.search)
@@ -48,7 +48,7 @@ internal class RulesViewModel
                 )
             }
 
-        val state: StateFlow<Listing<RuleOverview>> =
+        val state: StateFlow<FeedState<RuleOverview>> =
             feed.filtered(viewModelScope, filter, List<RuleGroup>::overview)
 
         fun search(text: String) {

@@ -63,6 +63,9 @@ class ChartDescriptionTest {
     fun `a text panel has nothing to add`() {
         val text = panelOf(PanelContent.Text(Format.MARKDOWN, "# Hi"))
 
-        assertEquals(emptyList<ChartDescription.Series>(), chartDescription(text, memory).series)
+        assertEquals(
+            emptyList<ChartDescription.Series>(),
+            chartDescription(panel = text, data = memory, locale = Locale.US, zone = ZoneOffset.UTC).series,
+        )
     }
 }

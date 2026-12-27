@@ -6,9 +6,9 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingActions
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
-import java.time.ZoneId
 
 @Composable
 internal fun TargetsRoute(
@@ -25,7 +25,7 @@ internal fun TargetsRoute(
     }
     TargetsScreen(
         state = state,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             TargetActions(
                 list =

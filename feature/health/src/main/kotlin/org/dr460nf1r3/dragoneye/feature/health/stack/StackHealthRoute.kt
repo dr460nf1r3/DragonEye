@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.ZoneId
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 
 @Composable
 internal fun StackHealthRoute(
@@ -19,7 +19,7 @@ internal fun StackHealthRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     StackHealthScreen(
         state = state,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             StackHealthActions(
                 onBack = onBack,

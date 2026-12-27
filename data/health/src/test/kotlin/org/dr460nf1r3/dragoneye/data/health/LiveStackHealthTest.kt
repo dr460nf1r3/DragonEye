@@ -5,18 +5,17 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.health.GrafanaHealth
 import org.dr460nf1r3.dragoneye.core.health.Reading
-import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePrometheusHealthSource
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayStatusSource
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 /** To record the answer of Grafana again, run `curl http://127.0.0.1:3000/api/health` while the test stack runs. */
 class LiveStackHealthTest {
@@ -24,16 +23,13 @@ class LiveStackHealthTest {
     private val alerts = FakeAlertSource()
     private val prometheus = FakePrometheusHealthSource()
     private val grafana = FakeAuthenticatedHttp { answer("""{"database":"ok","version":"13.4.0","commit":"NA"}""") }
-    private val relay =
-        FakeAuthenticatedHttp {
-            answer("""{"version":"0.3.0","startedAt":"2026-12-27T08:00:00Z","new":1}""")
-        }
+    private val relay = FakeRelayStatusSource()
     private val source =
         LiveStackHealth(
             grafana = GrafanaHealthSource(grafana),
             prometheus = prometheus,
             alerts = alerts,
-            relay = RelayStatusSource(FakeRelayHttp(relay)),
+            relay = relay,
         )
 
     @Test
@@ -45,10 +41,8 @@ class LiveStackHealthTest {
             assertEquals(prometheus.health, health.prometheus)
             assertEquals(Reading.Known(alerts.status), health.alertmanager.status)
             assertEquals(prometheus.alertmanager, health.alertmanager.metrics)
-            val started = Instant.parse("2026-12-27T08:00:00Z")
-            assertEquals(Reading.Known(RelayStatus("0.3.0", started)), health.relay)
+            assertEquals(Reading.Known(relay.answer.expectSuccess()), health.relay)
             assertEquals(ApiRequest(ApiRequest.Method.GET, "/api/health"), grafana.requests.single())
-            assertEquals(ApiRequest(ApiRequest.Method.GET, "/api/v1/status"), relay.requests.single())
         }
 
     @Test
@@ -69,7 +63,7 @@ class LiveStackHealthTest {
             assertEquals(Reading.NotConfigured, health.alertmanager.status)
             assertEquals(Reading.NotConfigured, health.alertmanager.metrics.failures)
             assertEquals(Reading.NotConfigured, health.relay)
-            assertEquals(emptyList<ApiRequest>(), relay.requests)
+            assertEquals(0, relay.reads)
         }
 
     @Test
@@ -77,7 +71,7 @@ class LiveStackHealthTest {
         runTest {
             grafana.answer = { Outcome.Failure(StackError.Server(503, message = null)) }
             alerts.error = StackError.Forbidden("Needs Editor")
-            relay.answer = { Outcome.Failure(StackError.Unreachable) }
+            relay.answer = Outcome.Failure(StackError.Unreachable)
 
             val health = source.read(profile)
 
@@ -90,7 +84,7 @@ class LiveStackHealthTest {
     @Test
     fun `an older relay has no status`() =
         runTest {
-            relay.answer = { Outcome.Failure(StackError.NotFound) }
+            relay.answer = Outcome.Failure(StackError.NotFound)
 
             assertEquals(Reading.NotAvailable, source.read(profile).relay)
         }
@@ -98,10 +92,10 @@ class LiveStackHealthTest {
     @Test
     fun `an answer that is not a status is malformed`() =
         runTest {
-            listOf("<html>", """{"version":"1","startedAt":"yesterday"}""", "{}").forEach { body ->
-                relay.answer = { answer(body) }
+            listOf("<html>", "{}").forEach { body ->
+                grafana.answer = { answer(body) }
 
-                val error = (source.read(profile).relay as Reading.Failed).error
+                val error = (source.read(profile).grafana as Reading.Failed).error
                 assertTrue("$body: $error", error is StackError.Malformed)
             }
         }

@@ -22,7 +22,10 @@ class RuleOverviewTest {
     fun `groups with the same name in two files stay apart`() {
         val overview = groups.overview(RuleFilter())
 
-        assertEquals(listOf("/etc/prometheus/web.yml", "/etc/prometheus/db.yml"), overview.groups.map { it.file })
+        assertEquals(
+            listOf("/etc/prometheus/web.yml", "/etc/prometheus/db.yml"),
+            overview.groups.map { it.source.file },
+        )
         assertEquals(4, overview.rules.size)
         assertEquals(overview.rules.values.toList(), overview.groups.flatMap { it.items })
     }

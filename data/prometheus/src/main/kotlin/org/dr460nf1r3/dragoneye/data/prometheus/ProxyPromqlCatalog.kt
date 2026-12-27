@@ -5,6 +5,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -15,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
 /** Asks the Prometheus of a profile for the names that a query can have. */
 public class ProxyPromqlCatalog(
     private val http: AuthenticatedHttp,
+    private val threads: ParserThreads,
 ) : PromqlCatalog {
     override suspend fun metrics(
         profile: Profile,
@@ -30,7 +32,8 @@ public class ProxyPromqlCatalog(
         profile: Profile,
         range: TimeRange,
         selector: String?,
-    ): Outcome<List<String>> = names(PrometheusApi(http, profile), "labels", PrometheusApi.filterOf(selector, range))
+    ): Outcome<List<String>> =
+        names(PrometheusApi(http, threads, profile), "labels", PrometheusApi.filterOf(selector, range))
 
     override suspend fun labelValues(
         profile: Profile,
@@ -39,16 +42,18 @@ public class ProxyPromqlCatalog(
         selector: String?,
     ): Outcome<List<String>> =
         names(
-            PrometheusApi(http, profile),
+            PrometheusApi(http, threads, profile),
             "label/${PrometheusApi.segment(label)}/values",
             PrometheusApi.filterOf(selector, range),
         )
 
     override suspend fun metadata(profile: Profile): Outcome<Map<String, MetricMetadata>> =
-        PrometheusApi(http, profile)
-            .get("api/v1/metadata", listOf("limit_per_metric" to "1"))
-            .then { PrometheusAnswerParser.data(it, metadataFormat) }
-            .then { metrics -> Outcome.Success(metrics.mapNotNull(::entryOf).toMap()) }
+        PrometheusApi(http, threads, profile)
+            .get("api/v1/metadata", listOf("limit_per_metric" to "1")) { answer ->
+                PrometheusAnswerParser.data(answer, metadataFormat).then { metrics ->
+                    Outcome.Success(metrics.mapNotNull(::entryOf).toMap())
+                }
+            }
 
     private suspend fun names(
         api: PrometheusApi,
@@ -56,7 +61,7 @@ public class ProxyPromqlCatalog(
         filter: List<Pair<String, String>>,
     ): Outcome<List<String>> {
         val limit = "limit" to PromqlCatalog.LIMIT.toString()
-        return api.get("api/v1/$endpoint", filter + limit).then(PrometheusAnswerParser::names)
+        return api.get("api/v1/$endpoint", filter + limit, PrometheusAnswerParser::names)
     }
 
     private fun entryOf(entry: Map.Entry<String, List<WireMetadata>>): Pair<String, MetricMetadata>? =

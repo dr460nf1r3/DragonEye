@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -43,7 +44,7 @@ class ProxySilenceControlTest {
         runTest {
             val http = answering(recorded("silences"))
 
-            val silences = ProxySilenceControl(http).silences(PROFILE)
+            val silences = ProxySilenceControl(http, ParserThreads()).silences(PROFILE)
 
             val expected =
                 Silence(
@@ -72,7 +73,10 @@ class ProxySilenceControlTest {
                     text.replace(Regex(""""matchers": \[[^]]*]"""), """"matchers": [$matcherTexts]""")
                 }
 
-            val found = silences.map { ProxySilenceControl(answering(it)).silences(PROFILE).expectSuccess().single() }
+            val found =
+                silences.map {
+                    ProxySilenceControl(answering(it), ParserThreads()).silences(PROFILE).expectSuccess().single()
+                }
 
             assertEquals(SilenceState.entries, found.map { it.state })
             assertEquals(matchers, found.first().matchers)
@@ -84,7 +88,10 @@ class ProxySilenceControlTest {
         runTest {
             val http = answering("""{"silenceID": "new"}""")
 
-            assertEquals(Outcome.Success(SilenceId("new")), ProxySilenceControl(http).save(PROFILE, draft))
+            assertEquals(
+                Outcome.Success(SilenceId("new")),
+                ProxySilenceControl(http, ParserThreads()).save(PROFILE, draft),
+            )
 
             val body =
                 """{"matchers":[$matcherTexts],"startsAt":"1970-01-01T00:00:00Z","endsAt":"2026-12-27T06:30:00Z",""" +
@@ -100,7 +107,7 @@ class ProxySilenceControlTest {
             val http = answering("""{"silenceID": "a"}""")
             val start = Instant.parse("2026-12-27T06:00:00Z")
 
-            ProxySilenceControl(http)
+            ProxySilenceControl(http, ParserThreads())
                 .save(PROFILE, draft.copy(id = id, start = start, annotations = mapOf("ticket" to "T-1")))
 
             val sent = Json.parseToJsonElement(http.requests.single().json()).toString()
@@ -119,7 +126,10 @@ class ProxySilenceControlTest {
                     "[]" to null,
                 )
 
-            val errors = reasons.keys.map { ProxySilenceControl(answering(it, status = 400)).save(PROFILE, draft) }
+            val errors =
+                reasons.keys.map {
+                    ProxySilenceControl(answering(it, status = 400), ParserThreads()).save(PROFILE, draft)
+                }
 
             assertEquals(reasons.values.map { Outcome.Failure(StackError.Server(400, it)) }, errors)
         }
@@ -129,7 +139,7 @@ class ProxySilenceControlTest {
         runTest {
             val http = answering("")
 
-            assertEquals(Outcome.Success(Unit), ProxySilenceControl(http).expire(PROFILE, id))
+            assertEquals(Outcome.Success(Unit), ProxySilenceControl(http, ParserThreads()).expire(PROFILE, id))
 
             assertEquals(ApiRequest(Method.DELETE, "$API/silence/${id.value}"), http.requests.single())
         }
@@ -138,7 +148,7 @@ class ProxySilenceControlTest {
     fun `a Viewer gets a typed error`() =
         runTest {
             val refusal = Outcome.Failure(StackError.Forbidden("plugin proxy route access denied"))
-            val control = ProxySilenceControl(FakeAuthenticatedHttp { refusal })
+            val control = ProxySilenceControl(FakeAuthenticatedHttp { refusal }, ParserThreads())
 
             assertEquals(refusal, control.save(PROFILE, draft))
             assertEquals(refusal, control.expire(PROFILE, id))

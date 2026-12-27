@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.query.console
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -25,9 +26,9 @@ import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
-import org.dr460nf1r3.dragoneye.core.ui.layout.SpreadRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.ZoneId
@@ -45,7 +46,7 @@ internal fun QueryControls(
     modifier: Modifier = Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
-        SpreadRow {
+        ChipRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             ConnectedChoice(
                 options = ConsoleQuery.Mode.entries,
                 chosen = query.mode,

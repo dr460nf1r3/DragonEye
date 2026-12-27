@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -17,9 +16,8 @@ import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import javax.inject.Inject
-
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 @HiltViewModel
 class SettingsViewModel
@@ -39,7 +37,7 @@ class SettingsViewModel
                 flow3 = hasScreenLock,
             ) { summaries, isLockEnabled, hasScreenLock ->
                 SettingsState.Content(summaries, appLockOption(isLockEnabled, hasScreenLock))
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS), SettingsState.Loading)
+            }.stateIn(viewModelScope, KEEP_FOR_ROTATION, SettingsState.Loading)
 
         fun setAppLock(isEnabled: Boolean) {
             viewModelScope.launch { appLock.setEnabled(isEnabled) }

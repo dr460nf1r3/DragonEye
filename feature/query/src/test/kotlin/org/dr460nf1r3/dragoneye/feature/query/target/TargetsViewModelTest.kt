@@ -16,8 +16,8 @@ import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
 import org.dr460nf1r3.dragoneye.core.query.target.TargetSource
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -114,7 +114,7 @@ class TargetsViewModelTest {
         runTest {
             source.error = StackError.SignedOut
             val viewModel = open().also { watch(it) }
-            assertEquals(Listing.Failed(StackError.SignedOut), viewModel.state.value)
+            assertEquals(FeedState.Failed(StackError.SignedOut), viewModel.state.value)
 
             source.error = null
             viewModel.refresh()
@@ -145,7 +145,7 @@ class TargetsViewModelTest {
         runTest {
             val gate = GatedSource(source)
             val viewModel = open(from = gate).also { watch(it) }
-            assertEquals(Listing.Loading, viewModel.state.value)
+            assertEquals(FeedState.Loading, viewModel.state.value)
             gate.answer()
             runCurrent()
             assertEquals(false, viewModel.loaded().isRefreshing)
@@ -166,12 +166,12 @@ class TargetsViewModelTest {
             source.error = StackError.Unreachable
             profiles.activate(WORK.id)
             runCurrent()
-            assertEquals(Listing.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(FeedState.Failed(StackError.Unreachable), viewModel.state.value)
 
             profiles.delete(WORK.id)
             profiles.delete(SAMPLE_PROFILE.id)
             runCurrent()
-            assertEquals(Listing.NoProfile, viewModel.state.value)
+            assertEquals(FeedState.NoProfile, viewModel.state.value)
         }
 
     @Test
@@ -200,7 +200,7 @@ class TargetsViewModelTest {
     private fun TestScope.watch(viewModel: TargetsViewModel): Job =
         backgroundScope.launch { viewModel.state.collect {} }.also { runCurrent() }
 
-    private fun TargetsViewModel.loaded() = state.value as Listing.Loaded<TargetOverview>
+    private fun TargetsViewModel.loaded() = state.value as FeedState.Loaded<TargetOverview>
 
     private fun TargetsViewModel.hosts() =
         loaded().content.pools.flatMap { pool -> pool.items.map { it.target.labels["instance"] } }

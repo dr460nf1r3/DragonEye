@@ -17,15 +17,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.CountChip
 import org.dr460nf1r3.dragoneye.feature.query.listing.FilterBar
 import org.dr460nf1r3.dragoneye.feature.query.listing.GroupTitle
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingColumn
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingScaffold
 import org.dr460nf1r3.dragoneye.feature.query.listing.NoMatch
@@ -36,7 +36,7 @@ private val SHOWN_FIRST = listOf(Health.DOWN, Health.UP, Health.UNKNOWN)
 
 @Composable
 internal fun TargetsScreen(
-    state: Listing<TargetOverview>,
+    state: FeedState<TargetOverview>,
     zone: ZoneId,
     actions: TargetActions,
     modifier: Modifier = Modifier,
@@ -57,14 +57,14 @@ internal fun TargetsScreen(
 
 @Composable
 private fun NoTargets(
-    loaded: Listing.Loaded<TargetOverview>,
+    loaded: FeedState.Loaded<TargetOverview>,
     zone: ZoneId,
     actions: TargetActions,
     insets: PaddingValues,
 ) {
     TargetColumn(
         loaded = loaded,
-        time = ListTime(loaded.loadedAt, zone),
+        time = ShownTime(loaded.loadedAt, zone),
         actions = actions,
         insets = insets,
         rows = {
@@ -81,13 +81,13 @@ private fun NoTargets(
 
 @Composable
 private fun TargetList(
-    loaded: Listing.Loaded<TargetOverview>,
+    loaded: FeedState.Loaded<TargetOverview>,
     zone: ZoneId,
     actions: TargetActions,
     insets: PaddingValues,
 ) {
     val overview = loaded.content
-    val time = ListTime(loaded.loadedAt, zone)
+    val time = ShownTime(loaded.loadedAt, zone)
     val text = rememberTextFieldState(overview.filter.search)
     TargetColumn(
         loaded = loaded,
@@ -135,8 +135,8 @@ private fun TargetFilterBar(
 
 @Composable
 private fun TargetColumn(
-    loaded: Listing.Loaded<TargetOverview>,
-    time: ListTime,
+    loaded: FeedState.Loaded<TargetOverview>,
+    time: ShownTime,
     actions: TargetActions,
     insets: PaddingValues,
     rows: LazyListScope.() -> Unit,
@@ -154,7 +154,7 @@ private fun TargetColumn(
 
 private fun LazyListScope.pool(
     pool: TargetOverview.Pool,
-    time: ListTime,
+    time: ShownTime,
 ) {
     item(key = "pool/${pool.name}", contentType = "pool") {
         GroupTitle(
@@ -180,6 +180,6 @@ private fun LazyListScope.pool(
 @Composable
 private fun TargetsScreenPreview() {
     DragonEyeTheme(isMotionRemoved = false) {
-        TargetsScreen(Listing.Failed(StackError.Unreachable), zone = ZoneOffset.UTC, actions = TargetActions())
+        TargetsScreen(FeedState.Failed(StackError.Unreachable), zone = ZoneOffset.UTC, actions = TargetActions())
     }
 }

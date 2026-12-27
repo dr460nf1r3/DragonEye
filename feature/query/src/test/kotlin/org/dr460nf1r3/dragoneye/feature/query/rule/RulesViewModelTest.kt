@@ -8,7 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -119,7 +119,7 @@ class RulesViewModelTest {
         return viewModel
     }
 
-    private fun RulesViewModel.loaded() = state.value as Listing.Loaded<RuleOverview>
+    private fun RulesViewModel.loaded() = state.value as FeedState.Loaded<RuleOverview>
 
     private fun RulesViewModel.names() = loaded().content.groups.flatMap { group -> group.items.map { it.rule.name } }
 }

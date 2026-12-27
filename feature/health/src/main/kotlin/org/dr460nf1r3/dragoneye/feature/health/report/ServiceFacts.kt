@@ -16,7 +16,7 @@ internal class ServiceFacts(
 ) {
     private val text = writer.text
 
-    fun factsOf(service: Service): List<Fact> =
+    fun factsOf(service: Service): List<HealthFact> =
         when (service) {
             Service.GRAFANA -> health.grafana.facts(::grafana)
             Service.PROMETHEUS -> PrometheusFacts(writer).factsOf(health.prometheus)
@@ -24,7 +24,7 @@ internal class ServiceFacts(
             Service.RELAY -> health.relay.facts(::relay)
         }
 
-    private fun grafana(grafana: GrafanaHealth): List<Fact> {
+    private fun grafana(grafana: GrafanaHealth): List<HealthFact> {
         val database =
             if (grafana.isDatabaseWorking) R.string.health_database_good else R.string.health_database_broken
         return listOf(
@@ -33,7 +33,7 @@ internal class ServiceFacts(
         )
     }
 
-    private fun alertmanager(alertmanager: StackHealth.AlertmanagerHealth): List<Fact> {
+    private fun alertmanager(alertmanager: StackHealth.AlertmanagerHealth): List<HealthFact> {
         val (status, metrics) = alertmanager
         return status.facts(::cluster) +
             metrics.configuration.facts {
@@ -42,7 +42,7 @@ internal class ServiceFacts(
             metrics.failures.facts { listOf(notifications(it)) }
     }
 
-    private fun cluster(status: AlertmanagerStatus): List<Fact> {
+    private fun cluster(status: AlertmanagerStatus): List<HealthFact> {
         val members = status.cluster.peers.size
         val state =
             when (status.cluster.state) {
@@ -59,7 +59,7 @@ internal class ServiceFacts(
         )
     }
 
-    private fun notifications(failures: List<Failures>): Fact {
+    private fun notifications(failures: List<Failures>): HealthFact {
         val hours = text.number(AlertmanagerMetrics.FAILURE_HOURS)
         val lines =
             failures.map { text.string(R.string.health_integration, it.integration, text.number(it.count)) }
@@ -70,7 +70,7 @@ internal class ServiceFacts(
         )
     }
 
-    private fun relay(relay: RelayStatus): List<Fact> =
+    private fun relay(relay: RelayStatus): List<HealthFact> =
         listOfNotNull(
             writer.write(R.string.health_version, relay.version),
             writer.uptime(relay.startedAt),

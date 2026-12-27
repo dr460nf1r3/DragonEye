@@ -6,9 +6,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.R
-import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
-import org.dr460nf1r3.dragoneye.feature.alerts.component.moment
 
 @Composable
 internal fun ActionNotice.text(time: ShownTime): String =

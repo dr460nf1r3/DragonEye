@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,8 +15,10 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,7 +43,7 @@ internal fun ConsolePanes(
     val place = remember { CursorPlace() }
     val list = state.suggestions?.takeIf { it.isVisible }?.list
     val choice = remember(list) { SuggestionChoice(list?.entries.orEmpty(), isOpen = list != null) }
-    BackHandler(enabled = list != null, onBack = actions.onCloseSuggestions)
+    val closing by closeOnBack(isOpen = list != null, onClose = actions.onCloseSuggestions)
     val editor: @Composable () -> Unit = {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.partGap),
@@ -84,7 +85,12 @@ internal fun ConsolePanes(
         }
         if (list != null) {
             Box(Modifier.belowCursor(gap = spacing.chipPadding + spacing.itemGap) { place.below(text.selection.end) }) {
-                SuggestionList(list = list, chosen = choice.index, onTake = actions.onTake)
+                SuggestionList(
+                    list = list,
+                    chosen = choice.index,
+                    onTake = actions.onTake,
+                    modifier = Modifier.graphicsLayer { alpha = 1f - closing },
+                )
             }
         }
     }

@@ -4,9 +4,9 @@ import androidx.compose.material3.ListItemDefaults
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -62,14 +62,14 @@ class TargetsScreenScreenshotTest {
     fun noMatch() = screen("Targets_no_match", listing(TargetFilter(search = "db-1")))
 
     @Test
-    fun empty() = screen("Targets_empty", Listing.Loaded(emptyList<Nothing>().overview(TargetFilter()), LISTED_AT))
+    fun empty() = screen("Targets_empty", FeedState.Loaded(emptyList<Nothing>().overview(TargetFilter()), LISTED_AT))
 
     @Test
-    fun error() = screen("Targets_error", Listing.Failed(StackError.Unreachable))
+    fun error() = screen("Targets_error", FeedState.Failed(StackError.Unreachable))
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun errorDark() = screen("Targets_error_dark", Listing.Failed(StackError.Unreachable))
+    fun errorDark() = screen("Targets_error_dark", FeedState.Failed(StackError.Unreachable))
 
     @Test
     fun expanded() = openRow("Targets_expanded")
@@ -82,17 +82,17 @@ class TargetsScreenScreenshotTest {
         picture(name) {
             TargetRow(
                 target = targets[1],
-                time = ListTime(LISTED_AT, ZoneOffset.UTC),
+                time = ShownTime(LISTED_AT, ZoneOffset.UTC),
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                 isExpanded = true,
                 onToggle = {},
             )
         }
 
-    private fun listing(filter: TargetFilter = TargetFilter()) = Listing.Loaded(targets.overview(filter), LISTED_AT)
+    private fun listing(filter: TargetFilter = TargetFilter()) = FeedState.Loaded(targets.overview(filter), LISTED_AT)
 
     private fun screen(
         name: String,
-        state: Listing<TargetOverview>,
+        state: FeedState<TargetOverview>,
     ) = picture(name) { TargetsScreen(state, ZoneOffset.UTC, TargetActions()) }
 }

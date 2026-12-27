@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.prometheus
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -17,7 +18,7 @@ import java.time.temporal.ChronoUnit
 
 /** A Viewer has the fewest rights, and a variable must work for this role too. */
 class ProxyLabelQueriesStackTest {
-    private val queries = ProxyLabelQueries(StackHttp(StackUser.VIEWER))
+    private val queries = ProxyLabelQueries(StackHttp(StackUser.VIEWER), ParserThreads())
     private val profile = TestStack.profile
     private val source = profile.prometheusUid
     private val now = Clock.systemUTC().instant().truncatedTo(ChronoUnit.SECONDS)

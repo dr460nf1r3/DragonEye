@@ -13,8 +13,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
 import org.dr460nf1r3.dragoneye.core.query.target.TargetSource
-import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListingFeed
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.feed.ProfileFeed
 import org.dr460nf1r3.dragoneye.feature.query.listing.RefreshableModel
 import org.dr460nf1r3.dragoneye.feature.query.listing.SavedChoice
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
@@ -34,7 +34,7 @@ internal class TargetsViewModel
         source: TargetSource,
         clock: Clock,
     ) : RefreshableModel() {
-        override val feed = ListingFeed(profiles, clock, source::targets)
+        override val feed = ProfileFeed(profiles, clock, source::targets)
         private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
         private val pools = SavedChoice(saved, POOLS)
         private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = "")
@@ -43,7 +43,7 @@ internal class TargetsViewModel
                 TargetFilter(health.mapTo(mutableSetOf(), ScrapeTarget.Health::valueOf), pools, text)
             }
 
-        val state: StateFlow<Listing<TargetOverview>> =
+        val state: StateFlow<FeedState<TargetOverview>> =
             feed.filtered(viewModelScope, filter, List<ScrapeTarget>::overview)
 
         fun search(text: String) {

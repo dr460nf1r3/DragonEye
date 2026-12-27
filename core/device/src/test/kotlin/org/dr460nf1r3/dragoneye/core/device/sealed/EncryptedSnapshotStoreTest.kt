@@ -1,14 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.device.sealed
 
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,9 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
-import java.time.Instant
-
-private val TIME = Instant.parse("2026-12-27T10:00:00Z")
 
 @RunWith(RobolectricTestRunner::class)
 class EncryptedSnapshotStoreTest {
@@ -103,8 +95,8 @@ class EncryptedSnapshotStoreTest {
 
             val expected =
                 setOf(
-                    SnapshotSummary(uid = "node", title = "Node overview", takenAt = TIME),
-                    SnapshotSummary(uid = "stack", title = "Stack", takenAt = TIME),
+                    SnapshotSummary(uid = "node", title = "Node overview", takenAt = SNAPSHOT_TIME),
+                    SnapshotSummary(uid = "stack", title = "Stack", takenAt = SNAPSHOT_TIME),
                 )
             assertEquals(expected, summaries.toSet())
             assertEquals(2, summaries.size)
@@ -153,27 +145,4 @@ class EncryptedSnapshotStoreTest {
     private fun restarted() = EncryptedSnapshotStore(directory, phone.key(), phone.logger)
 
     private fun DashboardSnapshot.title() = resolved.dashboard.title
-
-    private fun snapshot(
-        uid: String,
-        title: String,
-    ): DashboardSnapshot {
-        val dashboard =
-            Dashboard(
-                uid = uid,
-                title = title,
-                window = TimeWindow(from = "now-1h", to = "now"),
-                refresh = null,
-                timeZone = DashboardZone.Device,
-                variables = emptyList(),
-                rows = emptyList(),
-                isStarred = true,
-            )
-        return DashboardSnapshot(
-            takenAt = TIME,
-            resolved = ResolvedDashboard(dashboard, variables = emptyList(), rows = emptyList()),
-            range = TimeRange(start = TIME.minusSeconds(3600), end = TIME),
-            panels = emptyMap(),
-        )
-    }
 }

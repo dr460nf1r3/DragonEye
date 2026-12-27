@@ -4,15 +4,12 @@ import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 
-/** Deletes the snapshots before the profile, so a delete that the system interrupts can be repeated. */
 internal class FileProfileStore(
     private val file: DataStore<StoredProfiles>,
-    private val snapshots: SnapshotStore,
 ) : ProfileStore {
     override val profiles: Flow<List<Profile>> = file.data.map { it.profiles }.distinctUntilChanged()
 
@@ -33,7 +30,6 @@ internal class FileProfileStore(
     }
 
     override suspend fun delete(id: ProfileId) {
-        snapshots.deleteAll(id)
         file.updateData { stored ->
             val remaining = stored.profiles.filter { it.id != id }
             val active = if (stored.active == id) remaining.firstOrNull()?.id else stored.active

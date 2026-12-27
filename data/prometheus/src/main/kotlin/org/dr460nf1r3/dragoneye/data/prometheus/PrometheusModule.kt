@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.LabelQueries
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealthSource
@@ -23,7 +24,10 @@ internal interface PrometheusModule {
 
     companion object {
         @Provides
-        fun catalog(http: AuthenticatedHttp): PromqlCatalog = ProxyPromqlCatalog(http)
+        fun catalog(
+            http: AuthenticatedHttp,
+            threads: ParserThreads,
+        ): PromqlCatalog = ProxyPromqlCatalog(http, threads)
 
         @Provides
         fun completion(catalog: PromqlCatalog): PromqlCompletion = PromqlCompletion(catalog)
@@ -32,12 +36,21 @@ internal interface PrometheusModule {
         fun console(viewer: DashboardViewer): Console = Console(viewer)
 
         @Provides
-        fun targets(http: AuthenticatedHttp): TargetSource = ProxyTargetSource(http)
+        fun targets(
+            http: AuthenticatedHttp,
+            threads: ParserThreads,
+        ): TargetSource = ProxyTargetSource(http, threads)
 
         @Provides
-        fun rules(http: AuthenticatedHttp): RuleSource = ProxyRuleSource(http)
+        fun rules(
+            http: AuthenticatedHttp,
+            threads: ParserThreads,
+        ): RuleSource = ProxyRuleSource(http, threads)
 
         @Provides
-        fun health(http: AuthenticatedHttp): PrometheusHealthSource = ProxyPrometheusHealth(http)
+        fun health(
+            http: AuthenticatedHttp,
+            threads: ParserThreads,
+        ): PrometheusHealthSource = ProxyPrometheusHealth(http, threads)
     }
 }

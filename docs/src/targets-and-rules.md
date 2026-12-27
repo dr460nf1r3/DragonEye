@@ -34,7 +34,10 @@ Targets that the relabeling of Prometheus drops are not in the list.
 ## Rules
 
 The rules are sorted into groups, in the order of Prometheus. Two files can have a
-group with the same name, so the file is below the name of the group.
+group with the same name, so the file is below the name of the group. The line below the
+file says when Prometheus evaluated the group and how long this took. If the time is
+longer than the interval of the group, Prometheus skips evaluations. Tap a rule to see
+the interval.
 
 An alerting rule is in one of these states:
 

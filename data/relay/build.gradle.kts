@@ -7,6 +7,7 @@ plugins {
 dependencies {
     api(project(":core:alerts"))
     api(project(":core:auth"))
+    api(project(":core:health"))
     api(project(":core:model"))
     api(project(":core:notify"))
 

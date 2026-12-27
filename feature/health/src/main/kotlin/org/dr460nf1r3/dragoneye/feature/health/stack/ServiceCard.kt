@@ -17,11 +17,12 @@ import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.health.HealthProblem
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.FactRow
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.health.R
-import org.dr460nf1r3.dragoneye.feature.health.report.Fact
+import org.dr460nf1r3.dragoneye.feature.health.report.HealthFact
 import org.dr460nf1r3.dragoneye.feature.health.report.ServiceContent
 import org.dr460nf1r3.dragoneye.feature.health.report.severity
 
@@ -61,7 +62,7 @@ internal fun ServiceCard(
 
 @Composable
 private fun ProblemLine(
-    fact: Fact,
+    fact: HealthFact,
     problem: HealthProblem,
     actions: StackHealthActions,
 ) {
@@ -73,7 +74,7 @@ private fun ProblemLine(
         } else {
             null
         }
-    MarkedLine(fact, problem.severity, content = action)
+    NoticeCard(severity = problem.severity, title = fact.label, explanation = fact.value, content = action)
 }
 
 @Composable

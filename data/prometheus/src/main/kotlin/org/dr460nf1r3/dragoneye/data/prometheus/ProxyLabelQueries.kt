@@ -1,11 +1,11 @@
 package org.dr460nf1r3.dragoneye.data.prometheus
 
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.LabelQueries
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Instant
 import javax.inject.Inject
 
@@ -14,14 +14,14 @@ public class ProxyLabelQueries
     @Inject
     constructor(
         private val http: AuthenticatedHttp,
+        private val threads: ParserThreads,
     ) : LabelQueries {
         override suspend fun names(
             profile: Profile,
             source: String,
             match: String?,
             range: TimeRange,
-        ): Outcome<List<String>> =
-            readNames(PrometheusApi(http, profile, source), "labels", PrometheusApi.filterOf(match, range))
+        ): Outcome<List<String>> = readNames(api(profile, source), "labels", PrometheusApi.filterOf(match, range))
 
         override suspend fun values(
             profile: Profile,
@@ -31,7 +31,7 @@ public class ProxyLabelQueries
             range: TimeRange,
         ): Outcome<List<String>> =
             readNames(
-                PrometheusApi(http, profile, source),
+                api(profile, source),
                 "label/${PrometheusApi.segment(label)}/values",
                 PrometheusApi.filterOf(match, range),
             )
@@ -57,13 +57,21 @@ public class ProxyLabelQueries
             expression: String,
             at: Instant,
         ): Outcome<List<String>> =
-            PrometheusApi(http, profile, source)
-                .query("query" to expression, "time" to PrometheusApi.roundedUp(at))
-                .then(PrometheusAnswerParser::samples)
+            api(profile, source)
+                .query(
+                    "query" to expression,
+                    "time" to PrometheusApi.roundedUp(at),
+                    read = PrometheusAnswerParser::samples,
+                )
+
+        private fun api(
+            profile: Profile,
+            source: String,
+        ) = PrometheusApi(http = http, threads = threads, profile = profile, source = source)
 
         private suspend fun readNames(
             api: PrometheusApi,
             endpoint: String,
             filter: List<Pair<String, String>>,
-        ): Outcome<List<String>> = api.get("api/v1/$endpoint", filter).then(PrometheusAnswerParser::names)
+        ): Outcome<List<String>> = api.get("api/v1/$endpoint", filter, PrometheusAnswerParser::names)
     }

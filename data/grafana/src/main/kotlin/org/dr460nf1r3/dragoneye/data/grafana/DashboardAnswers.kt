@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -35,7 +36,7 @@ internal class DashboardAnswers(
         uid: String,
         classic: String,
     ): Outcome<String> =
-        http.frontendSettings(profile).then { settings ->
+        http.frontendSettings(profile, parserThreads).then { settings ->
             if (settings.namespace == null) {
                 Outcome.Success(classic)
             } else {

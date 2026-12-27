@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
@@ -26,7 +27,7 @@ class ProxyAlertSourceTest {
         runTest {
             val http = answering(recorded("alerts"))
 
-            val alerts = ProxyAlertSource(http).alerts(PROFILE).expectSuccess()
+            val alerts = ProxyAlertSource(http, ParserThreads()).alerts(PROFILE).expectSuccess()
 
             val silenced =
                 Alert(
@@ -64,8 +65,9 @@ class ProxyAlertSourceTest {
     @Test
     fun `reads the groups and the receivers`() =
         runTest {
-            val group = ProxyAlertSource(answering(recorded("groups"))).groups(PROFILE).expectSuccess().last()
-            val receivers = ProxyAlertSource(answering(recorded("receivers"))).receivers(PROFILE)
+            val group =
+                ProxyAlertSource(answering(recorded("groups")), ParserThreads()).groups(PROFILE).expectSuccess().last()
+            val receivers = ProxyAlertSource(answering(recorded("receivers")), ParserThreads()).receivers(PROFILE)
 
             assertEquals(mapOf("alertname" to "Recorded"), group.labels)
             assertEquals("default", group.receiver)
@@ -77,7 +79,7 @@ class ProxyAlertSourceTest {
     fun `asks for each kind of data at its own path`() =
         runTest {
             val http = answering("[]")
-            val source = ProxyAlertSource(http)
+            val source = ProxyAlertSource(http, ParserThreads())
 
             source.groups(PROFILE)
             source.receivers(PROFILE)
@@ -96,7 +98,9 @@ class ProxyAlertSourceTest {
             val clustered = recorded("status").replace(Regex(""""peers": \[],\s*"status": "disabled""""), peers)
 
             val statuses =
-                listOf(recorded("status"), clustered).map { ProxyAlertSource(answering(it)).status(PROFILE) }
+                listOf(recorded("status"), clustered).map {
+                    ProxyAlertSource(answering(it), ParserThreads()).status(PROFILE)
+                }
 
             val single =
                 AlertmanagerStatus(
@@ -128,7 +132,7 @@ class ProxyAlertSourceTest {
         runTest {
             val http = answering("[]")
 
-            val answer = ProxyAlertSource(http).alerts(PROFILE.copy(alertmanagerUid = null))
+            val answer = ProxyAlertSource(http, ParserThreads()).alerts(PROFILE.copy(alertmanagerUid = null))
 
             assertEquals(Outcome.Failure(StackError.NotFound), answer)
             assertEquals(emptyList<ApiRequest>(), http.requests)
@@ -139,10 +143,13 @@ class ProxyAlertSourceTest {
         runTest {
             val http = FakeAuthenticatedHttp { Outcome.Failure(StackError.Unreachable) }
 
-            assertEquals(Outcome.Failure(StackError.Unreachable), ProxyAlertSource(http).status(PROFILE))
+            assertEquals(
+                Outcome.Failure(StackError.Unreachable),
+                ProxyAlertSource(http, ParserThreads()).status(PROFILE),
+            )
         }
 
-    private suspend fun alerts(body: String) = ProxyAlertSource(answering(body)).alerts(PROFILE)
+    private suspend fun alerts(body: String) = ProxyAlertSource(answering(body), ParserThreads()).alerts(PROFILE)
 
     private fun alertWith(status: String) =
         """[{"fingerprint": "a", "labels": {}, "annotations": {}, "receivers": [], "generatorURL": "",""" +

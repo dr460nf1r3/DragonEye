@@ -75,7 +75,10 @@ internal fun FullScreenPanel(
                 },
         )
         if (hasActionsBelow && state.isZoomed) {
-            ChipRow(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+            ChipRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap, Alignment.End),
+            ) {
                 ZoomActions(state, onAction)
             }
         }

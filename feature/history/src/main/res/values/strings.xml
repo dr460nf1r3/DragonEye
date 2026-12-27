@@ -27,7 +27,6 @@
     <string name="history_unchecked">No end received</string>
     <string name="history_missed_hint">The alert does not fire, but the relay received no end. This is normal if the alert ended during a silence.</string>
     <string name="history_unchecked_hint">The relay received no end, and Alertmanager did not answer. The alert may still fire.</string>
-    <string name="history_less_than_minute">less than a minute</string>
     <string name="history_fired_at">Fired</string>
     <string name="history_resolved_at">Resolved</string>
     <string name="history_notified_at">Last notification</string>
