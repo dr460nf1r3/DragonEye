@@ -119,24 +119,50 @@ The app supports more than one profile. A feature is hidden when its data source
 
 ### 4.3 Android modules
 
-| Module               | Content                                                |
-| -------------------- | ------------------------------------------------------ |
-| `app`                | Navigation, theme, dependency wiring, flavors          |
-| `core:auth`          | OIDC flow, token storage, authenticated HTTP client    |
-| `core:model`         | Profile, time range, series, alert model. Plain Kotlin |
-| `core:ui`            | Theme, common components                               |
-| `core:chart`         | Scales, axes, gestures and the drawing of all panels   |
-| `data:grafana`       | Grafana API client, dashboard JSON model               |
-| `data:prometheus`    | Prometheus HTTP API client                             |
-| `data:alertmanager`  | Alertmanager v2 API client                             |
-| `feature:dashboards` | Dashboard list, dashboard screen, panels               |
-| `feature:alerts`     | Alert list, alert detail, silences                     |
-| `feature:query`      | Query console, targets, rules                          |
-| `feature:settings`   | Profiles, login, notification settings                 |
-| `push`               | Push interface, FCM source set, UnifiedPush source set |
-| `lint-rules`         | The custom detekt rules of section 8.3                 |
-| `architecture-tests` | The Konsist tests of section 8.4                       |
-| `relay`              | Relay service (not an Android module)                  |
+| Module               | Type    | Content                                                                                                  |
+| -------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `app`                | Android | Navigation, theme, dependency wiring, flavors                                                            |
+| `core:model`         | JVM     | Profile, time range, errors, alert model, the ports for settings and the log                             |
+| `core:auth`          | JVM     | OIDC flow, tokens, authenticated HTTP client, the ports that `core:device` implements                    |
+| `core:device`        | Android | Keystore, encrypted files, profiles, snapshots, certificate trust, local network permission, Android log |
+| `core:dashboard`     | JVM     | Dashboard model, template variables, execution of the panel queries                                      |
+| `core:chart`         | Android | Scales, axes, gestures and the drawing of all panels                                                     |
+| `core:ui`            | Android | Theme, common components, navigation interface                                                           |
+| `data:grafana`       | JVM     | Grafana API client, dashboard JSON model                                                                 |
+| `data:prometheus`    | JVM     | Prometheus HTTP API client                                                                               |
+| `data:alertmanager`  | JVM     | Alertmanager v2 API client                                                                               |
+| `feature:dashboards` | Android | Dashboard list, dashboard screen, panels                                                                 |
+| `feature:alerts`     | Android | Alert list, alert detail, silences                                                                       |
+| `feature:query`      | Android | Query console, targets, rules                                                                            |
+| `feature:settings`   | Android | Profiles, login, app lock, notification settings                                                         |
+| `push`               | Android | Push interface, FCM source set, UnifiedPush source set                                                   |
+| `testing:fakes`      | JVM     | A fake for each contract of a JVM module                                                                 |
+| `testing:stack`      | JVM     | Scripted login and HTTP client for the tests against the test stack                                      |
+| `lint-rules`         | JVM     | The custom detekt rules of section 8.3                                                                   |
+| `architecture-tests` | JVM     | The Konsist tests of section 8.4                                                                         |
+| `relay`              | JVM     | Relay service                                                                                            |
+
+`data:alertmanager`, `feature:alerts`, `feature:query`, `push` and `relay` belong to later milestones and do not exist yet.
+
+The modules of milestone 1 may only have these dependencies on each other:
+
+```
+app                ──▶ feature:dashboards, feature:settings, data:grafana, data:prometheus,
+                       core:auth, core:device, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
+feature:settings   ──▶ core:dashboard, core:auth, core:ui, core:model
+core:chart         ──▶ core:dashboard, core:ui
+core:device        ──▶ core:auth, core:dashboard, core:model
+data:grafana       ──▶ core:auth, core:dashboard, core:model
+data:prometheus    ──▶ core:auth, core:dashboard, core:model
+core:auth          ──▶ core:model
+core:dashboard     ──▶ core:model
+```
+
+- A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
+- `core:auth`, `core:dashboard` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
+- Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
+- `testing:fakes` and `testing:stack` are only permitted in tests.
 
 ### 4.4 Technology
 
@@ -505,7 +531,7 @@ The automerge of Renovate depends on this pipeline. Before the pipeline exists, 
 | Architecture    | Konsist tests                           | The rules of section 8.4                                         |
 | Duplication     | jscpd                                   | Threshold 0. Each clone fails the hook and the flake check.      |
 | Dependencies    | dependency-analysis plugin              | An unused or wrongly declared dependency fails the build         |
-| Coverage        | Kover                                   | Minimum line coverage of 70 %.                                   |
+| Coverage        | Kover                                   | Minimum line coverage of 70 %, except in the `testing` modules.  |
 | Custom rules    | Local detekt rule module (`lint-rules`) | The rules of section 8.3                                         |
 
 An exception to a rule is permitted only in the configuration file, with a comment that gives the reason. Known cases are Compose function names and numbers in previews.
@@ -553,8 +579,11 @@ Limits:
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
-- Only `core:auth` reads or writes tokens.
+- Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
+- `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests.
+- The app does not depend on a `testing` module.
+- The packages `math` and `format` of `core:chart` use neither Compose nor Android.
 - Each ViewModel and each parser has a test file.
 - Each screen composable has a preview and a screenshot test.
 
@@ -562,7 +591,7 @@ Limits:
 
 - detekt 2 is an alpha version. Its rule names and configuration keys can change. The version is pinned and an update is a separate commit.
 - No source gives measurements that these settings decrease bad code. The method is an agreed practice, not a proven one.
-- `TokenInLog` and the Konsist rule for token access are added with `core:auth`, because they need the token type and the project logger.
+- `TokenInLog` and the rule for token access also match names, such as `accessToken` or the text `"Authorization"`. A token in a variable with another name is not found.
 - The custom rules match names, not resolved types. A rule can thus miss an aliased import.
 
 ## 9. Test strategy

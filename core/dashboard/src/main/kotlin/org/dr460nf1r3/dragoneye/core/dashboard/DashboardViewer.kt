@@ -1,0 +1,33 @@
+package org.dr460nf1r3.dragoneye.core.dashboard
+
+import kotlinx.coroutines.flow.Flow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+
+/** The only entry point of the dashboard engine for a screen. */
+public interface DashboardViewer {
+    /** Gives the snapshot of the dashboard if the stack is not reachable and there is one. */
+    public suspend fun open(
+        profile: Profile,
+        uid: String,
+    ): Outcome<OpenDashboard>
+
+    /** Runs the queries of the variables. Call it again when the selection or the window changes. */
+    public suspend fun resolve(
+        profile: Profile,
+        dashboard: Dashboard,
+        selection: VariableSelection,
+        window: TimeWindow,
+    ): Outcome<ResolvedDashboard>
+
+    /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
+    public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
+}

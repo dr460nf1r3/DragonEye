@@ -43,9 +43,27 @@ class ModuleBorderTest {
         }
     }
 
-    private fun KoFileDeclaration.isNetworkModule() = gradlePath.startsWith(":data:") || gradlePath == ":core:auth"
+    @Test
+    fun `the app does not depend on a testing module`() {
+        val appFiles = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
+        appFiles.assertNone("Use it in a test only") { it.importsAnyOf("org.dr460nf1r3.dragoneye.testing.") }
+    }
+
+    @Test
+    fun `the calculations of a chart use neither Compose nor Android`() {
+        val calculations = CHART_LOGIC.flatMap(::filesInPackage)
+        calculations.assertNone("Draw in another package of core:chart") { it.importsAnyOf("android.", "androidx.") }
+    }
+
+    private fun filesInPackage(name: String) = productionFiles.filter { file -> file.isInPackage(name) }
+
+    private fun KoFileDeclaration.isInPackage(name: String) = packagee?.name.orEmpty().startsWith(name)
+
+    private fun KoFileDeclaration.isNetworkModule() = gradlePath.startsWith(":data:") || gradlePath in LOGIN_MODULES
 
     private companion object {
         const val FEATURES = "org.dr460nf1r3.dragoneye.feature."
+        val CHART_LOGIC = listOf("math", "format").map { "org.dr460nf1r3.dragoneye.core.chart.$it" }
+        val LOGIN_MODULES = setOf(":core:auth", TEST_STACK)
     }
 }

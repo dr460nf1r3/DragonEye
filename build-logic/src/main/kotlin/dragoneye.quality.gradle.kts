@@ -1,3 +1,4 @@
+import dev.detekt.gradle.Detekt
 import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
@@ -13,6 +14,9 @@ tasks.withType<KotlinCompilationTask<*>>().configureEach {
 
 if (path.startsWith(":core:") || path.startsWith(":data:")) {
     configure<KotlinBaseExtension> { explicitApi() }
+    // detekt reads the mode from the Kotlin extension in JVM modules only, and then reports each `public`.
+    // The mode is not for tests, as in the compiler.
+    tasks.withType<Detekt>().named { "Test" !in it }.configureEach { freeCompilerArgs.add("-Xexplicit-api=strict") }
 }
 
 // The task without type resolution would analyse the same files with fewer rules.
@@ -27,10 +31,11 @@ kover {
             excludes {
                 // Hilt and the Compose compiler generate these, so no test of ours can reach their branches.
                 classes(
-                    "*_Factory",
-                    "*_Factory$*",
+                    "*_*Factory",
+                    "*_*Factory$*",
                     "*_GeneratedInjector",
                     "*_HiltComponents*",
+                    "*_HiltModules*",
                     "*_MembersInjector",
                     "*.ComposableSingletons$*",
                     "*.Dagger*",
@@ -42,10 +47,12 @@ kover {
                 annotatedBy("androidx.compose.ui.tooling.preview.Preview*")
             }
         }
-        verify {
-            rule("Line coverage of each module") {
-                minBound(70)
-            }
-        }
+    }
+}
+
+// The code of a testing module is test code, like the code in src/test of the other modules.
+if (!path.startsWith(":testing:")) {
+    kover.reports.verify.rule("Line coverage of each module") {
+        minBound(70)
     }
 }

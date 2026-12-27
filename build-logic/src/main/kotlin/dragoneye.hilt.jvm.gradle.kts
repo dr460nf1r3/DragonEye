@@ -1,0 +1,7 @@
+import org.dr460nf1r3.dragoneye.buildlogic.addHilt
+
+plugins {
+    id("com.google.devtools.ksp")
+}
+
+addHilt("hilt-core")

@@ -20,7 +20,17 @@ rootProject.name = "dragoneye"
 include(
     ":app",
     ":architecture-tests",
+    ":core:auth",
+    ":core:chart",
+    ":core:dashboard",
+    ":core:device",
     ":core:model",
     ":core:ui",
+    ":data:grafana",
+    ":data:prometheus",
+    ":feature:dashboards",
+    ":feature:settings",
     ":lint-rules",
+    ":testing:fakes",
+    ":testing:stack",
 )

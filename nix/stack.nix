@@ -115,16 +115,26 @@ let
     '';
   };
 
-  stack-test = pkgs.writeShellApplication {
-    name = "stack-test";
-    runtimeInputs = runtimeInputs ++ [ stack ];
-    text = ''
-      ${env}
-      ${builtins.readFile ../scripts/stack-test-lib.sh}
-      ${builtins.readFile ../scripts/stack-test.sh}
-    '';
-  };
+  # A command that starts the stack itself. The scripts are joined, so an earlier one is a library for the next.
+  stackCommand =
+    name: scripts:
+    pkgs.writeShellApplication {
+      inherit name;
+      runtimeInputs = runtimeInputs ++ [ stack ];
+      text = lib.concatStringsSep "\n" ([ env ] ++ map builtins.readFile scripts);
+    };
+
+  stack-test = stackCommand "stack-test" [
+    ../scripts/stack-run-lib.sh
+    ../scripts/stack-test-lib.sh
+    ../scripts/stack-test.sh
+  ];
+
+  with-stack = stackCommand "with-stack" [
+    ../scripts/stack-run-lib.sh
+    ../scripts/with-stack.sh
+  ];
 in
 {
-  inherit stack stack-test;
+  inherit stack stack-test with-stack;
 }

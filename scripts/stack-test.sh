@@ -35,6 +35,10 @@ check "grafana: viewer has the role Viewer" json '.[0].role == "Viewer"' api "$v
 query='{"from":"now-5m","to":"now","queries":[{"refId":"A","datasource":{"uid":"prometheus"},"expr":"up","instant":true}]}'
 check "grafana: the query up returns frames" \
 	retry json '.results.A.frames | length > 0' api "$admin" --json "$query" "$GRAFANA_URL/api/ds/query"
+# Grafana gives the results of the other queries in the body when one query fails.
+broken=$(jq --compact-output '.queries += [.queries[0] + {refId: "B", expr: "sum("}]' <<<"$query")
+endpoint POST "$GRAFANA_URL" /api/ds/query 400 \
+	'(.results.A.frames | length > 0) and (.results.B.error | test("parse error"))' --json "$broken"
 endpoint GET "$GRAFANA_URL" /api/health 200 '.version | length > 0'
 endpoint GET "$GRAFANA_URL" /api/frontend/settings 200 \
 	'(.buildInfo.version | length > 0) and .datasources.Prometheus.uid == "prometheus"'
@@ -43,6 +47,11 @@ endpoint GET "$GRAFANA_URL" /api/datasources 200 \
 endpoint GET "$GRAFANA_URL" /api/datasources/uid/prometheus 200 '.type == "prometheus"'
 endpoint GET "$GRAFANA_URL" '/api/search?type=dash-db' 200 'any(.[]; .uid == "dragoneye-node")'
 endpoint GET "$GRAFANA_URL" /api/dashboards/uid/dragoneye-node 200 '.dashboard.panels | length > 0'
+endpoint GET "$GRAFANA_URL" /api/dashboards/uid/dragoneye-panels 200 \
+	'.dashboard.panels | any(.[]; .repeat == "job") and any(.[]; .collapsed and (.panels | length == 1))'
+# The app reads only the classic JSON model, so Grafana must convert a dashboard that was saved in schema v2.
+endpoint GET "$GRAFANA_URL" /api/dashboards/uid/dragoneye-v2 200 \
+	'.dashboard | .panels[0].targets[0].refId == "A" and .templating.list[0].name == "job"'
 star=/api/user/stars/dashboard/uid/dragoneye-node
 endpoint POST "$GRAFANA_URL" "$star" 200 true
 endpoint GET "$GRAFANA_URL" /api/user/stars 200 'index("dragoneye-node") != null'

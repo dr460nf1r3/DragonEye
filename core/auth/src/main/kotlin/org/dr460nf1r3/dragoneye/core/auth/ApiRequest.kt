@@ -1,0 +1,19 @@
+package org.dr460nf1r3.dragoneye.core.auth
+
+/** A call to the Grafana of a profile. The [path] follows the Grafana URL and is already encoded, [query] is not. */
+public data class ApiRequest(
+    val method: Method,
+    val path: String,
+    val query: List<Pair<String, String>> = emptyList(),
+    val body: RequestContent? = null,
+) {
+    init {
+        require(PATH.matches(path)) { "The path must start with one slash, or the token can go to another host: $path" }
+    }
+
+    public enum class Method { GET, POST, DELETE }
+
+    private companion object {
+        val PATH = Regex("/([^/].*)?")
+    }
+}

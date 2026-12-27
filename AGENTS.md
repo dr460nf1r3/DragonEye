@@ -6,21 +6,28 @@ operates a self-hosted Prometheus, Grafana and Alertmanager stack.
 your task before you start.
 
 As of December 2026 the app is empty: one activity that shows the name of the
-app. The repository also contains the specification, the development environment
-and the test stack.
+app. The repository also contains the contracts of milestone 1, the specification,
+the development environment and the test stack.
 
 ## Layout
 
 - `app/`: the Android app with the flavors `full` and `foss`.
-- `core/model/`: shared types, a JVM module without Android. `core/ui/`: the theme.
+- `core/`, `data/`, `feature/`: the modules of milestone 1. As of December 2026 most
+  only have contracts: interfaces and data types without an implementation. Section
+  4.3 of the specification has the module graph and says what is in which module.
+- `testing/fakes/`: a fake for each contract of a JVM module. `testing/stack/`:
+  the login and the HTTP client for the `stackTest` suites. Only tests use these
+  two modules.
 - `lint-rules/`: the custom detekt rules of section 8.3 of the specification.
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source
   of all modules.
 - `build-logic/`: the convention plugins `dragoneye.*`. All shared build
   configuration is here, and a module only has its dependencies and namespace.
+  `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the
+  suite `stackTest`.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
-- `config/detekt/detekt.yml`, `.editorconfig`: the limits and the exceptions of
+- `config/detekt/`, `.editorconfig`: the limits and the exceptions of
   detekt and ktlint. Android Lint has no exception.
 - `renovate.json`: the configuration of Renovate.
 - `flake.nix`: inputs, development shell, packages, apps and checks. The parts
@@ -48,16 +55,10 @@ and the test stack.
 
 ### Planned modules
 
-None of these modules exist yet. See section 4.3 of the specification for their
-content. To add one, list it in `settings.gradle.kts` and apply one of the plugins
-`dragoneye.android.library`, `dragoneye.android.library.compose` or
-`dragoneye.jvm.library` in its `build.gradle.kts`. The package of a module follows
-its path, for example `org.dr460nf1r3.dragoneye.feature.alerts`.
-
-- `core:auth`, `core:chart`
-- `data:grafana`, `data:prometheus`, `data:alertmanager`
-- `feature:dashboards`, `feature:alerts`, `feature:query`, `feature:settings`
-- `push`, `relay`
+To add a module, list it in `settings.gradle.kts` and apply `dragoneye.android.library`,
+`dragoneye.android.library.compose` or `dragoneye.jvm.library`. Its package follows
+its path. `data:alertmanager`, `feature:alerts`, `feature:query`, `push` and `relay`
+do not exist yet.
 
 ## Names
 
@@ -75,6 +76,7 @@ gradle :app:assembleFullDebug :app:assembleFossDebug
 gradle recordRoborazziFullDebug     # accept changed screenshots
 nix run .#stack         # start the test stack
 nix run .#stack-test    # start the test stack, run the smoke test, stop it
+with-stack gradle stackTest         # the same for the integration tests, in the shell
 ```
 
 - Run `gradle` in the development shell. There is no Gradle wrapper, because a

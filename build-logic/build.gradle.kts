@@ -9,6 +9,7 @@ dependencies {
     implementation(libs.gradle.detekt)
     implementation(libs.gradle.hilt)
     implementation(libs.gradle.kotlin)
+    implementation(libs.gradle.kotlin.serialization)
     implementation(libs.gradle.kover)
     implementation(libs.gradle.ksp)
     implementation(libs.gradle.roborazzi)

@@ -20,6 +20,7 @@ class DragonEyeRuleSetProvider : RuleSetProvider {
                 ::HardcodedTextStyle,
                 ::NotNullAssertion,
                 { config -> SuppressionWithoutReason(config, Clock.systemDefaultZone()) },
+                ::TokenInLog,
                 ::VagueClassName,
                 ::WallClockAccess,
             ),

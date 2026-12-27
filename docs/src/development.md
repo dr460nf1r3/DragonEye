@@ -143,6 +143,35 @@ node_exporter. In the development shell, the same command is available as
 | `nix run .#stack -- down` | Stop a test stack that runs in another terminal.        |
 | `nix run .#stack-test`    | Start the stack, run the smoke test and stop the stack. |
 
+### Integration tests
+
+The tests in `src/stackTest/` of a module run against the test stack, with real
+logins through Authelia. `gradle check` compiles them and runs detekt on them, but
+does not run them. To start the stack, run all of these tests and stop the stack,
+run the following command in the development shell:
+
+```sh
+with-stack gradle stackTest
+```
+
+`with-stack` also stops the stack if a test fails. If the stack is running before,
+`with-stack` uses it and does not stop it. In that case you can also run
+`gradle stackTest` alone, or the tests of one module, for example with
+`gradle :testing:stack:stackTest`.
+
+If the stack does not run, the tests fail with `The test stack does not answer`.
+They are never skipped. The host names need no DNS, because the tests connect each
+host to `127.0.0.1`. The tests only trust the CA of the stack.
+
+To add the suite to a JVM module, apply the plugin `dragoneye.stack.test` in its
+`build.gradle.kts`. The module `testing:stack` has the parts that these tests need:
+
+| Class             | Purpose                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `TestStack`       | The URLs, the profile, the CA and an HTTP client for the stack.                    |
+| `StackHttp`       | Calls Grafana with the token of a test user.                                       |
+| `ScriptedBrowser` | Does the browser part of a login and gives the redirect URI that the app receives. |
+
 ### Service URLs
 
 | Service      | URL                                            |

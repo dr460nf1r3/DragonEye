@@ -10,6 +10,16 @@ dependencyAnalysis {
     issues {
         all {
             onAny { severity("fail") }
+            // Section 4.3 of the specification decides which module is an Android module.
+            onModuleStructure { exclude("android") }
+            // The convention plugin declares Hilt, which only a module with a public Hilt module has in its API.
+            onIncorrectConfiguration { exclude("com.google.dagger:hilt-android", "com.google.dagger:hilt-core") }
+            sourceSet("stackTest") {
+                // The convention plugin adds JUnit to each suite, also to one that has no test yet.
+                onUnusedDependencies { exclude("junit:junit") }
+                // No module uses a suite, so its dependencies are never part of an API.
+                onIncorrectConfiguration { severity("ignore") }
+            }
         }
     }
     // These libraries are split into artifacts that the project uses through one of them.
