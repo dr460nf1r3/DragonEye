@@ -18,18 +18,23 @@ import java.time.Instant
 class DeviceStore(
     file: Path,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    private val limit: Int = DEFAULT_LIMIT,
 ) : AutoCloseable {
     private val connection: Connection = openDatabase(file)
 
     /** The first start of the relay makes it. */
     val signingKey: SigningKey = connection.signingKey()
 
+    /** False for a new device if the relay already has as many as the [limit]. */
     suspend fun save(
         id: DeviceId,
         endpoint: PushEndpoint,
         now: Instant,
-    ) {
-        change(SAVE, id.value, Json.encodeToString(endpoint), now.toEpochMilli())
+    ): Boolean = change(SAVE, id.value, Json.encodeToString(endpoint), now.toEpochMilli(), limit) > 0
+
+    /** The app registers each day, so a device from before the [oldest] time is lost or has no app any more. */
+    suspend fun deleteBefore(oldest: Instant) {
+        change("DELETE FROM device WHERE registered_at < ?", oldest.toEpochMilli())
     }
 
     suspend fun all(): List<Device> =
@@ -57,14 +62,13 @@ class DeviceStore(
     private suspend fun change(
         command: String,
         vararg values: Any,
-    ) {
+    ): Int =
         withContext(dispatcher) {
             connection.prepareStatement(command).use { statement ->
                 statement.setAll(*values)
                 statement.executeUpdate()
             }
         }
-    }
 
     private suspend fun <T : Any> read(
         query: String,
@@ -82,10 +86,14 @@ class DeviceStore(
         connection.close()
     }
 
-    private companion object {
-        const val SAVE =
+    companion object {
+        const val DEFAULT_LIMIT: Int = 100
+
+        private const val SAVE =
             """
-            INSERT INTO device (id, endpoint, registered_at) VALUES (?, ?, ?)
+            INSERT INTO device (id, endpoint, registered_at)
+            SELECT ?1, ?2, ?3
+            WHERE (SELECT count(*) FROM device) < ?4 OR EXISTS (SELECT 1 FROM device WHERE id = ?1)
             ON CONFLICT (id) DO UPDATE SET endpoint = excluded.endpoint, registered_at = excluded.registered_at
             """
     }

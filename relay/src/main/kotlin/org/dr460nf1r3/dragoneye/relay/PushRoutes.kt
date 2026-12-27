@@ -50,9 +50,11 @@ class PushRoutes(
         val endpoint = readOrRefuse(call, PushEndpoint.serializer())
         if (endpoint != null && (!endpoint.isValid || endpoint.way !in ways)) {
             fail(call, HttpStatusCode.BadRequest, "The relay cannot send to this endpoint")
-        } else if (endpoint != null) {
-            devices.save(device, endpoint, clock.instant())
+        } else if (endpoint != null && devices.save(device, endpoint, clock.instant())) {
             call.respond(HttpStatusCode.NoContent)
+        } else if (endpoint != null) {
+            logger.warn("Refused a new device, because the relay has DRAGONEYE_RELAY_MAX_DEVICES devices")
+            fail(call, HttpStatusCode.Forbidden, "The relay has too many devices")
         }
     }
 

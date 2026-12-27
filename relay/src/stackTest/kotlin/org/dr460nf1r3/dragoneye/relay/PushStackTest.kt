@@ -18,7 +18,7 @@ import org.dr460nf1r3.dragoneye.testing.stack.eventually
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The phone is a real one for the relay and for ntfy. */
@@ -38,7 +38,9 @@ class PushStackTest {
         runTest {
             val body = Json.encodeToString<PushEndpoint>(phone.endpoint).toRequestBody("application/json".toMediaType())
             assertEquals(204, call("PUT", body))
-            assertNotEquals("The status does not count the phone", 0, devicesInStatus() ?: 0)
+            val status = Json.decodeFromString<RelayStatus>(answerOf(RelayStatus.PATH) { get() }.second)
+            assertTrue("$status", status.devices?.let { it >= 1 } == true)
+            assertEquals(emptyList<String>(), status.failingTasks)
 
             alert.fire()
             val print = eventually(read = { alert.fingerprint()?.let(::Fingerprint) }) { true }
@@ -50,32 +52,26 @@ class PushStackTest {
             assertFalse(alert.name in start)
         }
 
-    private fun devicesInStatus(): Int? {
-        val request =
-            Request
-                .Builder()
-                .url("${TestStack.relayUrl}${RelayStatus.PATH}")
-                .header(name = "Authorization", value = "Bearer ${TestStack.relayToken}")
-                .build()
-        val answer = TestStack.client().newCall(request).execute()
-        return Json.decodeFromString<RelayStatus>(answer.use { it.body.string() }).devices
-    }
-
     private fun call(
         method: String,
         body: RequestBody?,
-    ): Int {
+    ): Int = answerOf("${DeviceId.PATH}/${device.value}") { method(method, body) }.first
+
+    private fun answerOf(
+        path: String,
+        method: Request.Builder.() -> Request.Builder,
+    ): Pair<Int, String> {
         val request =
             Request
                 .Builder()
-                .url("${TestStack.relayUrl}${DeviceId.PATH}/${device.value}")
+                .url(TestStack.relayUrl + path)
                 .header(name = "Authorization", value = "Bearer ${TestStack.relayToken}")
-                .method(method, body)
+                .method()
                 .build()
         return TestStack
             .client()
             .newCall(request)
             .execute()
-            .use { it.code }
+            .use { it.code to it.body.string() }
     }
 }

@@ -1,51 +1,130 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/test-lib.sh"
 
-repository=$scripts/..
 ci=.github/workflows/ci.yml
+docs=.github/workflows/docs.yml
+patch=.github/enable-triggers.patch
+no_defect='$ a # a comment'
 
+changed() { defect "$1" "$2" .github docs/src scripts; }
 # broken <file> <sed expression> gives the check a copy of the repository with one defect.
 broken() {
-	rm -rf -- "${work:?}/copy"
-	mkdir -p "$work/copy/docs"
-	cp -r "$repository/.github" "$work/copy/.github"
-	cp -r "$repository/docs/src" "$work/copy/docs/src"
-	chmod -R u+w "$work/copy"
-	sed --in-place "$2" "$work/copy/$1"
-	! cmp --silent "$repository/$1" "$work/copy/$1" || {
-		echo "the defect did not change $1"
-		return 1
-	}
+	changed "$@" || return
 	"$scripts/check-pipeline.sh" "$work/copy"
 }
-# switched_on applies the change of the owner to a copy.
+# switched_on [sed expression] applies the change of the owner to a copy, and then a defect in ci.yml.
 switched_on() {
-	broken docs/src/development.md '$ a text' || return
-	(cd "$work/copy" && GIT_CEILING_DIRECTORIES=$work git apply .github/enable-triggers.patch) || return
+	changed "$docs" "$no_defect" || return
+	(cd "$work/copy" && GIT_CEILING_DIRECTORIES=$work git apply "$patch") || return
+	[ $# = 0 ] || sed --in-place "$1" "$work/copy/$ci"
 	"$scripts/check-pipeline.sh" "$work/copy"
 }
+# added <file> gives the check a new file, with the content of docs.yml.
+added() {
+	changed "$docs" "$no_defect" || return
+	mkdir -p "$work/copy/$(dirname "$1")"
+	cp "$work/copy/$docs" "$work/copy/$1"
+	"$scripts/check-pipeline.sh" "$work/copy"
+}
+# in_release <sed command> changes the job release, which is the last one.
+in_release() { broken "$ci" "/^  release:/,\$ $1"; }
 
-passes "check-pipeline: accepts the workflows" "$scripts/check-pipeline.sh" "$repository"
+passes "check-pipeline: accepts the workflows" "$scripts/check-pipeline.sh" "$scripts/.."
 prints "check-pipeline: accepts the workflows after the switch" "The triggers are on" switched_on
+refuses "check-pipeline: refuses a defect after the switch" "may read secrets" \
+	switched_on "s/run: nix run .#stack-test/&\n        env:\n          KEY: \${{ secrets.DRAGONEYE_KEYSTORE }}/"
+
 refuses "check-pipeline: refuses an early trigger" "ci.yml must start only manually" \
 	broken "$ci" 's/^  workflow_dispatch:/&\n  push:/'
 refuses "check-pipeline: refuses an early trigger of the book" "docs.yml must start only manually" \
-	broken .github/workflows/docs.yml 's/^  workflow_dispatch:/&\n  push:/'
+	broken "$docs" 's/^  workflow_dispatch:/&\n  push:/'
 refuses "check-pipeline: refuses a patch with another trigger" "must add the triggers" \
-	broken .github/enable-triggers.patch 's/pull_request:/pull_request_target:/'
+	broken "$patch" 's/pull_request:/pull_request_target:/'
 refuses "check-pipeline: refuses a patch that does not fit" "Make the patch again" \
 	broken "$ci" 's/^name: Pipeline/name: Other/'
+refuses "check-pipeline: refuses a patch that changes a second file" "must only change the triggers" \
+	broken "$patch" '$ a --- /dev/null\n+++ b/.github/dependabot.yml\n@@ -0,0 +1 @@\n+version: 2'
+refuses "check-pipeline: refuses a patch that changes more than the triggers" "must only change the triggers" \
+	broken "$patch" 's/^ name: Pipeline/-name: Pipeline\n+name: Other/'
+
+refuses "check-pipeline: refuses an unknown workflow" "is not a known file" added .github/workflows/new.yml
+refuses "check-pipeline: refuses an unknown workflow with the other extension" "is not a known file" \
+	added .github/workflows/new.yaml
+refuses "check-pipeline: refuses an unknown composite action" "is not a known file" added .github/actions/new/action.yml
+refuses "check-pipeline: refuses a local action in another place" "pin each action" \
+	broken "$docs" 's|\./.github/actions/setup-nix|./dev/setup-nix|'
+
+for file in "$docs" .github/actions/gradle-cache/action.yml; do
+	refuses "check-pipeline: refuses a secret in $file" "may read secrets" \
+		broken "$file" "s/^name: .*/name: \${{ SECRETS['KEY'] }}/"
+done
 refuses "check-pipeline: refuses a secret in another job" "may read secrets" \
 	broken "$ci" "s/run: nix run .#stack-test/&\n        env:\n          KEY: \${{ secrets.DRAGONEYE_KEYSTORE }}/"
+refuses "check-pipeline: refuses a secret in another step of the release" "may read secrets" \
+	in_release "s/^          GH_TOKEN: .*/          GH_TOKEN: \${{ secrets.OTHER }}/"
 refuses "check-pipeline: refuses the environment in another job" "may use an environment" \
 	broken "$ci" 's/^    name: Release build/&\n    environment: release/'
-refuses "check-pipeline: refuses a release without a tag" "for a tag only" \
-	broken "$ci" "/^  release:/,\$ s/^    if: .*/    if: github.ref_type == 'branch'/"
-refuses "check-pipeline: refuses a write permission in another job" "may have a write permission" \
+
+refuses "check-pipeline: refuses more permissions for a workflow" "only have the permission contents: read" \
+	broken "$docs" 's/^  contents: read/  contents: write/'
+refuses "check-pipeline: refuses a write permission in another job" "the permissions of the jobs" \
 	broken "$ci" 's/^    name: Release build/&\n    permissions: write-all/'
+refuses "check-pipeline: refuses a read permission without a reason" "the permissions of the jobs" \
+	broken "$ci" 's/^    name: Release build/&\n    permissions:\n      issues: read/'
+refuses "check-pipeline: refuses a permission of a job in the docs" "the permissions of the jobs" \
+	broken "$docs" 's/^    name: Build the book/&\n    permissions:\n      contents: write/'
+refuses "check-pipeline: refuses more permissions for the release" "the permissions of the jobs" \
+	in_release 's/^      id-token: write.*/&\n      packages: write/'
+
 refuses "check-pipeline: refuses an action without a commit" "pin each action" \
 	broken "$ci" 's/@[0-9a-f]\{40\}/@v7/'
+for file in "$ci" "$docs"; do
+	refuses "check-pipeline: refuses a checkout that keeps the token in $file" "persist-credentials: false" \
+		broken "$file" '0,/persist-credentials: false/ s//clean: true/'
+done
+refuses "check-pipeline: refuses an expression in a shell script" "through env" \
+	broken "$ci" "s/run: nix run .#stack-test/& \${{ github.ref_name }}/"
+refuses "check-pipeline: refuses a trace in a workflow" "must not trace" \
+	broken "$ci" 's/run: nix run .#stack-test/run: set -x; nix run .#stack-test/'
+refuses "check-pipeline: refuses a trace in a script" "must not trace" \
+	broken scripts/sign-release.sh 's/^set -euo pipefail/set -euxo pipefail/'
+
+refuses "check-pipeline: refuses to stop a release" "stop a release" \
+	broken "$ci" 's/^  cancel-in-progress: .*/  cancel-in-progress: true/'
+refuses "check-pipeline: refuses a release without a tag" "for a tag only" \
+	in_release "s/^    if: .*/    if: github.ref_type == 'branch'/"
+refuses "check-pipeline: refuses a release without the result" "must need the jobs" \
+	in_release 's/^    needs: .*/    needs: [release-build]/'
+refuses "check-pipeline: refuses the shared setup in the release" "may only have the steps" \
+	in_release 's|uses: cachix/install-nix-action@.*|uses: ./.github/actions/setup-nix|'
+refuses "check-pipeline: refuses a cache in the release" "may only have the steps" \
+	in_release "s|uses: actions/download-artifact@|uses: actions/cache@$(printf 'a%.0s' {1..40})\n      - &|"
+refuses "check-pipeline: refuses the settings of the flake in the release" "may only have the steps" \
+	in_release 's/nix develop .#release/nix develop --accept-flake-config .#release/'
+refuses "check-pipeline: refuses the shell with all tools in the release" "may only have the steps" \
+	in_release 's/nix develop .#release/nix develop .#ci/'
+refuses "check-pipeline: refuses to continue after a failed step of the release" "may only have the steps" \
+	in_release 's/^      - name: Attest.*/&\n        continue-on-error: true/'
+refuses "check-pipeline: refuses another binary cache in the release" "without a binary cache" \
+	in_release 's/^          set_as_trusted_user: .*/&\n          extra_nix_config: extra-substituters = https:\/\/example.org/'
+refuses "check-pipeline: refuses a trusted user in the release" "without a binary cache" \
+	in_release 's/set_as_trusted_user: false/set_as_trusted_user: true/'
+refuses "check-pipeline: refuses settings of Nix for the whole release" "environment variables" \
+	in_release 's/^    environment: release/&\n    env:\n      NIX_CONFIG: accept-flake-config = true/'
+refuses "check-pipeline: refuses environment variables for the whole workflow" "environment variables" \
+	broken "$ci" 's/^jobs:/env:\n  NIX_CONFIG: accept-flake-config = true\n&/'
+refuses "check-pipeline: refuses the token in another step of the release" "read the token" \
+	in_release "s/^          DRAGONEYE_KEYSTORE: .*/&\n          GH_TOKEN: \${{ github.token }}/"
+refuses "check-pipeline: refuses APKs without the checksums of the build" "checksums of the job release-build" \
+	in_release 's/^          APK_CHECKSUMS: .*/          APK_CHECKSUMS: ""/'
+refuses "check-pipeline: refuses an attestation of other files" "attest each file" \
+	in_release 's|subject-path: .*|subject-path: signed/*.apk|'
+
 refuses "check-pipeline: refuses a job that the result does not need" "need all jobs" \
 	broken "$ci" 's/release-tag, gradle, stack-test/release-tag, stack-test/'
 refuses "check-pipeline: refuses a new job name" "must have the names of all jobs" \
 	broken "$ci" 's/name: Gradle check/name: Tests/'
+refuses "check-pipeline: refuses a result that a failed job skips" "must run after a failed job" \
+	broken "$ci" 's/^    if: always()/    if: success()/'
+refuses "check-pipeline: refuses a workflow that GitHub does not accept" "actionlint refuses" \
+	broken "$ci" 's/^    timeout-minutes: 90/    timeout: 90/'

@@ -125,7 +125,7 @@ internal class SilenceFormViewModel
                 is Outcome.Success -> {
                     when (val submission = answer.value) {
                         is Submission.NeedsConfirmation -> {
-                            editor.edit { it.copy(isSaving = false, question = submission.alerts) }
+                            editor.edit { it.copy(isSaving = false, question = submission) }
                         }
 
                         is Submission.Saved -> {

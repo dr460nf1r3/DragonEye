@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/test-lib.sh"
+
+# A gh that answers with the commit of the tag on GitHub, and writes down which release it would create.
+mkdir "$work/bin"
+cat >"$work/bin/gh" <<'SH'
+#!/bin/sh
+case $1 in
+api) echo "$TAG_COMMIT" ;;
+release) printf '%s\n' "$@" >"$CREATED" ;;
+esac
+SH
+chmod +x "$work/bin/gh"
+export PATH=$work/bin:$PATH GITHUB_REPOSITORY=example/app TAG_COMMIT CREATED=$work/created
+
+ready() {
+	new_repository 1.2.3
+	cp "$scripts/../cliff.toml" .
+	git add .
+	git commit --quiet -m "feat: a new screen"
+	git tag -a 1.2.3 -m 1.2.3
+	TAG_COMMIT=$(git rev-parse HEAD)
+	mkdir signed
+	echo full >signed/dragoneye-1.2.3-full.apk
+	echo foss >signed/dragoneye-1.2.3-foss.apk
+	(cd signed && sha256sum ./*.apk | sed 's|\./||' >SHA256SUMS)
+	rm -f "$CREATED"
+}
+publish() { "$scripts/publish-release.sh" 1.2.3 signed; }
+no_release() { [ ! -e "$CREATED" ]; }
+
+ready
+passes "publish-release: creates the release" publish
+for text in 1.2.3 --verify-tag signed/dragoneye-1.2.3-full.apk signed/dragoneye-1.2.3-foss.apk signed/SHA256SUMS; do
+	passes "publish-release: gives $text to GitHub" grep --quiet --line-regexp --fixed-strings -e "$text" "$CREATED"
+done
+passes "publish-release: gives the changelog to GitHub" grep --quiet "A new screen" "$CREATED"
+
+ready
+echo more >signed/other.apk
+refuses "publish-release: refuses another file" "must have exactly" publish
+ready
+rm signed/dragoneye-1.2.3-foss.apk
+refuses "publish-release: refuses a missing file" "must have exactly" publish
+ready
+echo changed >signed/dragoneye-1.2.3-foss.apk
+refuses "publish-release: refuses an APK that changed after the signing" "SHA256SUMS" publish
+ready
+TAG_COMMIT=$(git rev-parse HEAD~1)
+refuses "publish-release: refuses a tag that moved" "is not the commit" publish
+passes "publish-release: creates no release after a failure" no_release

@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.Duration
 
 class DeviceStoreTest {
     @get:Rule
@@ -33,6 +34,31 @@ class DeviceStoreTest {
             save(TABLET, SUBSCRIPTION, NOW)
 
             repeat(times = 2) { remove(PHONE) }
+
+            assertEquals(listOf(TABLET), all().map(Device::id))
+        }
+
+    @Test
+    fun `refuses a new device above the limit and keeps the others`() =
+        runTest {
+            DeviceStore(folder.root.toPath().resolve("relay.db"), limit = 1).use { devices ->
+                assertEquals(listOf(true, false), listOf(PHONE, TABLET).map { devices.save(it, SUBSCRIPTION, NOW) })
+                assertTrue("A known device can change its endpoint", devices.save(PHONE, fcm, NOW))
+                assertEquals(listOf(Device(PHONE, fcm)), devices.all())
+
+                devices.remove(PHONE)
+                assertTrue(devices.save(TABLET, SUBSCRIPTION, NOW))
+            }
+        }
+
+    @Test
+    fun `forgets a device that does not register any more`() =
+        store {
+            save(PHONE, SUBSCRIPTION, NOW - Duration.ofDays(40))
+            save(TABLET, SUBSCRIPTION, NOW - Duration.ofDays(40))
+            save(TABLET, SUBSCRIPTION, NOW - Duration.ofDays(29))
+
+            deleteBefore(NOW - Duration.ofDays(30))
 
             assertEquals(listOf(TABLET), all().map(Device::id))
         }

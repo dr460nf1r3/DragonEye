@@ -27,7 +27,8 @@ internal fun ActionFeedback(
     Notice(state = state, snackbars = snackbars, time = time, onEvent = onEvent, onSignIn = onSignIn)
     state.question?.let { question ->
         ManyAlertsDialog(
-            alerts = question.alerts,
+            alerts = question.submission.alerts,
+            refusal = question.submission.refusal,
             onConfirm = { onEvent(ActionEvent.Confirm(question.attempt)) },
             onCancel = { onEvent(ActionEvent.Cancel) },
         )

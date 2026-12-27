@@ -30,6 +30,7 @@ class RelaySettingsTest {
                 retention = Duration.ofDays(30),
                 alertmanager = null,
                 fcm = null,
+                maxDevices = 100,
             )
 
         assertEquals(expected, RelaySettings.parse(required))
@@ -43,12 +44,14 @@ class RelaySettingsTest {
                 "DRAGONEYE_RELAY_PORT" to "80",
                 "DRAGONEYE_RELAY_RETENTION_DAYS" to "7",
                 "DRAGONEYE_RELAY_ALERTMANAGER_URL" to "http://alertmanager:9093/path",
+                "DRAGONEYE_RELAY_MAX_DEVICES" to "3",
             )
 
         val settings = RelaySettings.parse(required + optional)
 
         assertEquals(listOf("::1", 80, Duration.ofDays(7)), listOf(settings.host, settings.port, settings.retention))
         assertEquals(URI("http://alertmanager:9093/path"), settings.alertmanager)
+        assertEquals(3, settings.maxDevices)
     }
 
     @Test
@@ -78,6 +81,7 @@ class RelaySettingsTest {
         assertRefused(name = "DRAGONEYE_RELAY_PORT", value = "http")
         assertRefused(name = "DRAGONEYE_RELAY_PORT", value = "70000")
         assertRefused(name = "DRAGONEYE_RELAY_RETENTION_DAYS", value = "0")
+        assertRefused(name = "DRAGONEYE_RELAY_MAX_DEVICES", value = "0")
         listOf("alertmanager:9093", "ftp://host", "http://", "a b", URL_WITH_LOGIN).forEach {
             assertRefused(name = "DRAGONEYE_RELAY_ALERTMANAGER_URL", value = it)
         }

@@ -11,8 +11,7 @@ app, and each user has to uninstall it first, which deletes the profiles.
 
 ## Create the signing key
 
-Do this once, before the first release. You need to be an administrator of the
-repository on GitHub.
+Do this once, before the first release.
 
 1. Enter the development shell with `nix develop`.
 
@@ -53,7 +52,8 @@ repository on GitHub.
 
 The workflow reads the key from an environment, which GitHub only gives to a job
 after an approval. On the free plan, an environment can only have required
-reviewers in a public repository, so make the repository public first.
+reviewers in a public repository, so make the repository public first. You need to
+be an administrator of the repository on GitHub.
 
 1. In the settings of the repository, open _Environments_ and create an environment
    with the name `release`.
@@ -81,6 +81,38 @@ reviewers in a public repository, so make the repository public first.
 The job _Release tag_ refuses a tag if the environment does not exist or has no
 required reviewer. It cannot see the tag rule and the secrets.
 
+## Turn on the pipeline
+
+Until this is done, no workflow starts by itself, and Renovate has no checks that
+prove an update.
+
+1. Apply the patch with the final triggers on `main`, and push the commit:
+
+   ```sh
+   git apply .github/enable-triggers.patch
+   git commit -am "ci: start the pipeline for pull requests, main and tags"
+   git push origin main
+   ```
+
+   Keep the patch in the repository, because `nix flake check` compares the workflow
+   with it. See [Triggers](development.md#triggers).
+
+2. Add a branch rule for `main` that requires a pull request and the check
+   `Pipeline result`. GitHub only offers the check in the list after it has run once.
+   `release` commits to `main` directly, so you need to be able to bypass the rule.
+
+3. Add a tag rule that lets only you create, move and delete tags with the pattern
+   `*.*.*`. A tag starts a release, which then waits for your approval.
+
+4. Install the [Renovate app](https://github.com/apps/renovate) for this repository
+   only. It reads `renovate.json`.
+
+Renovate merges minor and patch updates of libraries when all checks are green and
+the release is at least 7 days old. All other updates wait for your review. In the
+group _code that runs in the pipeline_, look at the changes of each action between
+the two commits before you merge, because some actions run in the job that has the
+signing key.
+
 ## Make a release
 
 Run the following on `main` with a clean working tree, in the development shell:
@@ -98,19 +130,23 @@ one, give it as an argument, for example `release 1.0.0`. The version must be hi
 than the one before, and its minor and patch numbers must be below 100, because
 the `versionCode` has two digits for each of them.
 
-As of December 2026 a pushed tag does not start the workflow. See
-[Triggers](development.md#triggers) for how to change this. Until then, start it
-with `gh workflow run ci.yml --ref <version>`.
+As of December 2026 a pushed tag does not start the workflow, because the triggers
+are off. See [Turn on the pipeline](#turn-on-the-pipeline). Until then, start it with
+`gh workflow run ci.yml --ref <version>`.
 
 Once all other jobs have passed, the job _Release_ waits for the approval. Approve
 it on the page of the workflow run. The job then does the following:
 
+- It compares the version with `versionName`, and the APKs with the checksums that
+  the job _Release build_ gave for them.
 - It signs the APKs that the job _Release build_ made and the emulator tested. No
-  Gradle plugin runs in the job that has the key.
+  Gradle plugin runs in the job that has the key, and the job uses no cache of
+  another job.
 - It checks each signature with `apksigner` and compares the certificate with
   `.github/signing-certificate.sha256`.
 - It creates a build provenance attestation and the GitHub release. The text of the
-  release is the changelog of the version.
+  release is the changelog of the version. It fails if the tag on GitHub moved after
+  the workflow started.
 
 If the job fails, no release is created. A failure of GitHub itself can be solved by
 running the failed jobs again. If the tag is wrong, delete the tag, correct the

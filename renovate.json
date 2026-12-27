@@ -1,6 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "The top-level automerge is the one switch for all groups. Rules below only turn it off for updates that need a review. Renovate merges itself, and only when every check is green, so this holds without required checks on GitHub.",
+  "description": [
+    "Only the first package rule has automerge, so an update that no rule knows needs a review. Renovate merges itself, and only when every check is green, so this holds without required checks on GitHub.",
+    "A stolen package is mostly found and removed within some days, so no update is proposed before that."
+  ],
   "extends": [
     "config:recommended",
     "schedule:weekly",
@@ -8,22 +11,55 @@
     ":semanticCommits",
     ":semanticCommitTypeAll(chore)"
   ],
-  "automerge": true,
   "platformAutomerge": false,
+  "minimumReleaseAge": "7 days",
   "prConcurrentLimit": 4,
   "prHourlyLimit": 4,
   "lockFileMaintenance": {
     "enabled": true,
     "extends": ["schedule:weekly"]
   },
+  "vulnerabilityAlerts": {
+    "description": "A security update does not wait for the minimum age and the schedule, so a person examines it.",
+    "automerge": false
+  },
   "nix": {
     "enabled": true
   },
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
-      "groupName": "non-major dependencies",
-      "groupSlug": "non-major"
+      "description": "The libraries of the app and the relay, and the test libraries. The tests of the pipeline prove these updates.",
+      "matchManagers": ["gradle"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "libraries",
+      "groupSlug": "libraries",
+      "automerge": true
+    },
+    {
+      "description": "Plugins, processors and linters run in the build and can change the APK that a release signs, and no test sees that. The libraries with the same version are here too, because one line of the catalog updates both. scripts/check-renovate.sh finds a missing one.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": [
+        "com.android.tools.build:*",
+        "com.autonomousapps:*",
+        "com.google.dagger:*",
+        "com.google.devtools.ksp:*",
+        "com.slack.lint.compose:*",
+        "dev.detekt:*",
+        "io.github.takahirom.roborazzi:*",
+        "io.nlopez.compose.rules:*",
+        "org.jetbrains.kotlin:*",
+        "org.jetbrains.kotlinx:kover-gradle-plugin"
+      ],
+      "groupName": "code that runs in the pipeline",
+      "groupSlug": "pipeline",
+      "automerge": false
+    },
+    {
+      "description": "Some actions run in the job that signs a release, and there they could read the signing key.",
+      "matchManagers": ["github-actions"],
+      "groupName": "code that runs in the pipeline",
+      "groupSlug": "pipeline",
+      "automerge": false
     },
     {
       "matchUpdateTypes": ["major"],
@@ -54,12 +90,13 @@
       "enabled": false
     },
     {
-      "description": "A new nixpkgs can change Gradle, the Android SDK and each service of the test stack at once.",
+      "description": "A new nixpkgs can change Gradle, the Android SDK and each service of the test stack at once, and the flake inputs run code in the build. A refresh has no release date, so with a minimum age it would wait forever.",
       "matchManagers": ["nix"],
       "matchUpdateTypes": ["lockFileMaintenance"],
       "commitMessageAction": "refresh flake.lock",
       "groupName": "flake lock",
       "groupSlug": "flake-lock",
+      "minimumReleaseAge": null,
       "automerge": false
     }
   ]

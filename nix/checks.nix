@@ -36,11 +36,14 @@ in
     touch $out
   '';
 
-  renovate = pkgs.runCommand "check-renovate" { nativeBuildInputs = [ pkgs.renovate ]; } ''
-    cd ${src}
-    renovate-config-validator --strict
-    touch $out
-  '';
+  renovate =
+    pkgs.runCommand "check-renovate" { nativeBuildInputs = pipelineTools ++ [ pkgs.renovate ]; }
+      ''
+        cd ${src}
+        renovate-config-validator --strict
+        ${pkgs.bash}/bin/bash ${src}/scripts/check-renovate.sh .
+        touch $out
+      '';
 
   pipeline = pkgs.runCommand "check-pipeline" { nativeBuildInputs = pipelineTools; } ''
     ${pkgs.bash}/bin/bash ${src}/scripts/check-pipeline.sh ${src}

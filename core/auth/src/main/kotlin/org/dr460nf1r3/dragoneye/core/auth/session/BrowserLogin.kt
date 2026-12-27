@@ -57,6 +57,12 @@ internal class BrowserLogin(
             }
         }
 
+    suspend fun isExpected(callback: String): Boolean {
+        val logins = vault.read()
+        return logins.pending?.let { LoginRedirect.parse(callback)?.answers(it) ?: false }
+            ?: (logins.finished?.redirectDigest == Secret(callback).digest())
+    }
+
     suspend fun complete(callback: String): LoginResult {
         val digest = Secret(callback).digest()
         return completion.withLock {
