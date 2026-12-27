@@ -107,6 +107,10 @@
             default = devshellWith android preCommit.shellHook;
             # The jobs of the pipeline that need no emulator and make no commit.
             ci = devshellWith androidWithoutEmulator "";
+            release = import ./nix/release-shell.nix {
+              inherit pkgs;
+              android = androidWithoutEmulator;
+            };
           };
           checks = import ./nix/checks.nix {
             inherit

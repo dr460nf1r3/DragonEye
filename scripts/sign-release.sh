@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Signs the APKs of both flavors: sign-release.sh <version> <directory with the unsigned APKs> <new directory>
 # DRAGONEYE_KEYSTORE is a PKCS12 keystore in base64, whose key has the alias dragoneye and the password of the
-# keystore. DRAGONEYE_KEYSTORE_PASSWORD is this password.
+# keystore. DRAGONEYE_KEYSTORE_PASSWORD is this password. APK_CHECKSUMS is the output of apk-checksums.sh in the build job.
 set -euo pipefail
 source "$(dirname "$0")/release-lib.sh"
 
@@ -11,6 +11,9 @@ version=$1 unsigned=$2 signed=$3
 [ -n "${DRAGONEYE_KEYSTORE:-}" ] || fail "DRAGONEYE_KEYSTORE is empty"
 [ -n "${DRAGONEYE_KEYSTORE_PASSWORD:-}" ] || fail "DRAGONEYE_KEYSTORE_PASSWORD is empty"
 [ ! -e "$signed" ] || fail "$signed exists already"
+app=$(app_version)
+[ "$version" = "$app" ] || fail "the release is $version, but versionName is $app"
+"$(dirname "$0")/apk-checksums.sh" "$unsigned" "${APK_CHECKSUMS:-}"
 expected=$(expected_certificate)
 build_tools=("${ANDROID_HOME:?}"/build-tools/*)
 [ "${#build_tools[@]}" = 1 ] || fail "$ANDROID_HOME must have exactly one version of the build tools"
