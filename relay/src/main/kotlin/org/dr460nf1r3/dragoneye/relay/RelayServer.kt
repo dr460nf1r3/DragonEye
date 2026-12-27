@@ -6,34 +6,29 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
-import java.time.DateTimeException
 
 private const val BODY_LIMIT = 5L * 1024 * 1024
-private val JSON = Json { ignoreUnknownKeys = true }
 
 /**
- * The HTTP API of the relay. Each path checks who calls before it reads the body. An error has the text `message` as in
- * Grafana, so the app reads both in the same way.
+ * The webhook and the history. Each path checks who calls before it reads the body. The push gets the alerts with
+ * [onAlerts], which must not wait for a network.
  */
 class RelayServer(
     private val store: OccurrenceStore,
     private val secrets: RelaySecrets,
     private val clock: Clock,
     private val logger: Logger,
+    private val onAlerts: (List<WebhookMessage.Alert>) -> Unit = {},
 ) {
     fun install(application: Application) {
         application.install(RequestBodyLimit) { bodyLimit { BODY_LIMIT } }
@@ -52,39 +47,16 @@ class RelayServer(
         }
         readOrRefuse(call, WebhookMessage.serializer())?.let { message ->
             store.save(message.alerts, clock.instant())
+            onAlerts(message.alerts)
             call.respond(HttpStatusCode.NoContent)
         }
     }
 
     private suspend fun answerHistory(call: RoutingCall) {
-        if (!secrets.access.accepts(call.request.headers[HttpHeaders.Authorization])) {
-            logger.warn("Refused a request of the app, because the token is missing or wrong")
-            fail(call, HttpStatusCode.Unauthorized, "This is not the token of the relay")
-            return
+        if (hasAccess(call, secrets.access, logger)) {
+            readOrRefuse(call, HistoryQuery.serializer())?.let { query ->
+                call.respondText(Json.encodeToString(store.find(query)), ContentType.Application.Json)
+            }
         }
-        readOrRefuse(call, HistoryQuery.serializer())?.let { query ->
-            call.respondText(JSON.encodeToString(store.find(query)), ContentType.Application.Json)
-        }
-    }
-
-    private suspend fun <T> readOrRefuse(
-        call: RoutingCall,
-        format: DeserializationStrategy<T>,
-    ): T? =
-        try {
-            JSON.decodeFromString(format, call.receiveText())
-        } catch (_: IllegalArgumentException) {
-            null
-        } catch (_: DateTimeException) {
-            null
-        } ?: null.also { fail(call, HttpStatusCode.BadRequest, "The body is not the expected JSON") }
-
-    private suspend fun fail(
-        call: RoutingCall,
-        status: HttpStatusCode,
-        message: String,
-    ) {
-        val body = JsonObject(mapOf("message" to JsonPrimitive(message)))
-        call.respondText("$body", ContentType.Application.Json, status)
     }
 }

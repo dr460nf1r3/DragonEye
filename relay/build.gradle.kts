@@ -12,6 +12,7 @@ application {
 dependencies {
     implementation(project(":core:alerts"))
     implementation(project(":core:model"))
+    implementation(project(":core:notify"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
