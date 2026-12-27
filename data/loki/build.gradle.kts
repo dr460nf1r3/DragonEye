@@ -8,8 +8,8 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:logs"))
     api(project(":core:model"))
+    api(libs.kotlinx.coroutines.core)
 
-    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
 
@@ -18,4 +18,5 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 
     "stackTestImplementation"(project(":testing:fakes"))
+    "stackTestImplementation"(libs.okhttp)
 }
