@@ -3,10 +3,12 @@ package org.dr460nf1r3.dragoneye.testing.fakes.contract
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogPage
+import org.dr460nf1r3.dragoneye.core.logs.LogPaging
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.allPages
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import java.time.Duration
 import java.util.UUID
@@ -39,10 +41,9 @@ internal class LogRun(
     fun lines(
         range: TimeRange = range(),
         limit: Int = LIMIT,
-    ): Flow<Outcome<LogPage>> {
-        val query = LogQuery(source = server.uid, expression = selector, range = range, limit = limit)
-        return server.source.lines(server.profile, query)
-    }
+    ): Flow<Outcome<LogPage>> = server.source.lines(server.profile, query(range, limit))
+
+    suspend fun allPages(limit: Int): LogPaging = server.source.allPages(server.profile, query(range(), limit))
 
     suspend fun labelNames(): List<String> =
         server.source.labelNames(server.profile, source = server.uid, range = range()).expectSuccess()
@@ -58,6 +59,11 @@ internal class LogRun(
             )
         return values.expectSuccess()
     }
+
+    private fun query(
+        range: TimeRange,
+        limit: Int,
+    ) = LogQuery(source = server.uid, expression = selector, range = range, limit = limit)
 
     fun placeOf(line: LogLine): Long = Duration.between(start, line.time).toNanos()
 }

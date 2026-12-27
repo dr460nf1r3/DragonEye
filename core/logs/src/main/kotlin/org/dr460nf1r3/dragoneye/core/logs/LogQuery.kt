@@ -11,5 +11,12 @@ public data class LogQuery(
     /** A line at the start is in the range, and a line at the end is not. */
     val range: TimeRange,
     /** The server can permit fewer lines, see [LogPage.limit]. */
-    val limit: Int,
-)
+    val limit: Int = DEFAULT_LIMIT,
+) {
+    public companion object {
+        public const val DEFAULT_LIMIT: Int = 500
+
+        /** The limits that the user can choose. A query can have another one, for example to repeat a line. */
+        public val LIMITS: IntRange = 100..2_000
+    }
+}
