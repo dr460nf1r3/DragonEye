@@ -3,12 +3,12 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.list
 import androidx.compose.foundation.text.input.TextFieldState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
-import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE
-import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE_DARK
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
-import org.dr460nf1r3.dragoneye.feature.dashboards.picture
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

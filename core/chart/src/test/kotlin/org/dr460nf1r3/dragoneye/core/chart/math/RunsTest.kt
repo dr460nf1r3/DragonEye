@@ -55,6 +55,19 @@ class RunsTest {
         assertEquals(samples, samples.withMissingSamples())
     }
 
+    /** Grafana compares with the step of the dashboard, which can be shorter or longer than the one of the samples. */
+    @Test
+    fun `the dashboard can choose the longest step`() {
+        val samples = listOf(0L, 7, 31, 90).map { TimedValue(it, 1.0) }
+
+        assertEquals(
+            listOf(0L, 7, 27, 31, 51, 90, 110),
+            samples.withMissingSamples(end = 111, longest = 20).map { it.time },
+        )
+        assertEquals(samples, samples.withMissingSamples(end = 150, longest = 60))
+        assertEquals(samples, samples.withMissingSamples(longest = 0))
+    }
+
     @Test
     fun `too few samples have no invented gap`() {
         listOf(emptyList(), listOf(0L), listOf(0L, 500), listOf(5L, 5, 5)).forEach { times ->

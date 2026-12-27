@@ -2,14 +2,12 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.then
-import java.time.ZoneId
 import kotlin.time.Duration
 
 /**
@@ -17,7 +15,7 @@ import kotlin.time.Duration
  * also gives a dashboard of schema v2 in this classic form.
  */
 internal class DashboardParser(
-    names: DataSourceNames,
+    private val names: DataSourceNames,
 ) {
     private val panels = PanelParser(names)
     private val variables = VariableParser(names)
@@ -71,6 +69,8 @@ internal class DashboardParser(
             rows = rowsOf(source.groups(PANELS)),
             isStarred = isStarred,
             links = linksOf(source),
+            calendar = calendarOf(source),
+            scrapeIntervals = names.scrapeIntervals,
         )
     }
 
@@ -113,11 +113,6 @@ internal class DashboardParser(
         uid: String,
         version: String,
     ) = "The dashboard $uid has schema version $version. Save it one time in Grafana to convert it"
-
-    private fun zoneOf(name: String): DashboardZone {
-        val id = if (name == "utc") "UTC" else name
-        return if (id in ZoneId.getAvailableZoneIds()) DashboardZone.Fixed(id) else DashboardZone.Device
-    }
 
     private companion object {
         const val PANELS = "panels"

@@ -1,11 +1,13 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardCalendar
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
@@ -15,6 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Month
 import kotlin.time.Duration.Companion.seconds
 
 class DashboardParserTest {
@@ -33,6 +37,45 @@ class DashboardParserTest {
         assertNull(panels.refresh)
         assertEquals(DashboardZone.Fixed("UTC"), panels.timeZone)
         assertEquals(listOf("source", "job", "instance", "step", "env", "note"), panels.variables.map { it.name })
+    }
+
+    @Test
+    fun `reads the fiscal year and the start of the week`() {
+        val expected =
+            mapOf(
+                """"fiscalYearStartMonth": 3, "weekStart": "saturday"""" to
+                    DashboardCalendar(Month.APRIL, DayOfWeek.SATURDAY),
+                """"fiscalYearStartMonth": 12, "weekStart": "browser"""" to DashboardCalendar(),
+                """"weekStart": """"" to DashboardCalendar(),
+            )
+
+        assertEquals(
+            expected,
+            expected.mapValues { (options, _) ->
+                parser
+                    .parse("""{"dashboard": {"uid": "a", "title": "A", $options}}""", isStarred = false)
+                    .value()
+                    .calendar
+            },
+        )
+    }
+
+    @Test
+    fun `reads how a panel repeats and its own time zone`() {
+        val panels =
+            parse(
+                """
+                {"id": 1, "repeat": "job", "repeatDirection": "v"},
+                {"id": 2, "repeat": "job", "repeatDirection": "h", "maxPerRow": 6, "options": {"timezone": ["utc"]}},
+                {"id": 3, "maxPerRow": 0, "options": {"timezone": ["browser"]}}, {"id": 4, "options": {"timezone": [""]}}
+                """.trimIndent(),
+            ).rows.single().panels
+
+        val layouts =
+            listOf(RepeatLayout(isVertical = true), RepeatLayout(perRow = 6), RepeatLayout(), RepeatLayout())
+        assertEquals(layouts, panels.map { it.repeatLayout })
+        val zones = listOf(null, DashboardZone.Fixed("UTC"), DashboardZone.Device, null)
+        assertEquals(zones, panels.map { it.timeZone })
     }
 
     @Test

@@ -18,20 +18,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.gaugeRanges
+import org.dr460nf1r3.dragoneye.core.chart.data.hasName
+import org.dr460nf1r3.dragoneye.core.chart.data.hasValue
+import org.dr460nf1r3.dragoneye.core.chart.data.isNamed
 import org.dr460nf1r3.dragoneye.core.chart.data.share
 import org.dr460nf1r3.dragoneye.core.chart.draw.BarShape
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBarGauge
+import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.NamePlacement
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.ValueMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 
 private const val VALUE_WIDTH_SHARE = 0.35f
+private const val NAME_WIDTH_SHARE = 0.4f
 private const val MAX_VALUE_HEIGHT_SHARE = 0.4f
 private val VALUE_HEIGHT = 32.dp
 private val HORIZONTAL_MINIMUM = DpSize(width = 0.dp, height = 52.dp)
@@ -45,6 +54,7 @@ internal fun BarGaugePanel(
     modifier: Modifier = Modifier,
 ) {
     val texts = StableList(values.map { it.shownText() })
+    val names = content.namePlacement(values)
     BoxWithConstraints(modifier) {
         val isVertical =
             when (content.orientation) {
@@ -65,6 +75,7 @@ internal fun BarGaugePanel(
                     text = value.shownText(),
                     content = content,
                     style = style,
+                    hasName = names != NamePlacement.HIDDEN,
                     modifier = Modifier.size(size),
                 )
             } else {
@@ -73,6 +84,7 @@ internal fun BarGaugePanel(
                     text = value.shownText(),
                     content = content,
                     style = style,
+                    names = names,
                     valueWidth = space.width,
                     modifier = Modifier.size(size),
                 )
@@ -80,6 +92,21 @@ internal fun BarGaugePanel(
         }
     }
 }
+
+// The minimum height of a bar has space for the name above it.
+private fun PanelContent.BarGauge.namePlacement(values: List<ReducedValue>): NamePlacement =
+    when {
+        !textMode.hasName(values.size, isNamed = values.first().isNamed) -> NamePlacement.HIDDEN
+        namePlacement == NamePlacement.AUTO -> NamePlacement.TOP
+        else -> namePlacement
+    }
+
+private fun PanelContent.BarGauge.hasValue() = valueMode != ValueMode.HIDDEN && textMode.hasValue()
+
+private fun ChartColors.barTextColor(
+    value: ReducedValue,
+    content: PanelContent.BarGauge,
+): Color = if (content.valueMode == ValueMode.COLOR) value.severity?.let(::colorOf) ?: text else text
 
 private fun valueSpace(
     size: DpSize,
@@ -97,18 +124,26 @@ private fun VerticalBar(
     text: String,
     content: PanelContent.BarGauge,
     style: TextStyle,
+    hasName: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        ValueText(text = text, severity = value.severity, color = colors.text, style = style)
+        if (content.hasValue()) {
+            ValueText(
+                text = text,
+                severity = value.severity,
+                color = colors.barTextColor(value, content),
+                style = style,
+            )
+        }
         Bar(
             value = value,
             content = content,
             isVertical = true,
             modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 4.dp),
         )
-        ValueName(value.name, colors.quietText)
+        if (hasName) ValueName(value.name, colors.quietText)
     }
 }
 
@@ -118,25 +153,41 @@ private fun HorizontalBar(
     text: String,
     content: PanelContent.BarGauge,
     style: TextStyle,
+    names: NamePlacement,
     valueWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
     Column(modifier = modifier) {
-        ValueName(value.name, colors.quietText)
+        if (names == NamePlacement.TOP) ValueName(value.name, colors.quietText)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
+            if (names == NamePlacement.LEFT) {
+                ValueName(
+                    name = value.name,
+                    color = colors.quietText,
+                    modifier = Modifier.weight(NAME_WIDTH_SHARE),
+                    align = TextAlign.End,
+                )
+            }
             Bar(
                 value = value,
                 content = content,
                 isVertical = false,
                 modifier = Modifier.weight(1f).heightIn(max = MAX_BAR_HEIGHT).fillMaxHeight(),
             )
-            Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.widthIn(max = valueWidth)) {
-                ValueText(text = text, severity = value.severity, color = colors.text, style = style)
+            if (content.hasValue()) {
+                Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.widthIn(max = valueWidth)) {
+                    ValueText(
+                        text = text,
+                        severity = value.severity,
+                        color = colors.barTextColor(value, content),
+                        style = style,
+                    )
+                }
             }
         }
     }
@@ -151,9 +202,24 @@ private fun Bar(
     isVertical: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = rememberChartColors()
-    val share by animateFloatAsState(value.share, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "Bar")
     val bar =
-        BarShape(color = value.color, ranges = value.gaugeRanges(), mode = content.displayMode, isVertical = isVertical)
-    Canvas(modifier) { drawBarGauge(bar, share, colors) }
+        BarShape(
+            color = value.color,
+            ranges = value.field.gaugeRanges(),
+            mode = content.displayMode,
+            isVertical = isVertical,
+            hasTrack = content.hasUnfilledArea,
+        )
+    AnimatedBar(bar = bar, share = value.share, modifier = modifier)
+}
+
+@Composable
+internal fun AnimatedBar(
+    bar: BarShape,
+    share: Float,
+    modifier: Modifier = Modifier,
+) {
+    val colors = rememberChartColors()
+    val shown by animateFloatAsState(share, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "Bar")
+    Canvas(modifier) { drawBarGauge(bar, shown, colors) }
 }

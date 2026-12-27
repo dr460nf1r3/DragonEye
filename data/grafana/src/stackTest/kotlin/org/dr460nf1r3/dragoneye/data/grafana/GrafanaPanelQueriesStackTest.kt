@@ -19,6 +19,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+private const val HOUR = 3_600_000L
 
 /** Runs the queries of the fixture dashboards as a Viewer, the role with the fewest rights. */
 class GrafanaPanelQueriesStackTest {
@@ -111,6 +115,33 @@ class GrafanaPanelQueriesStackTest {
             assertTrue("The names are $names", """{instance="127.0.0.1:9100", job="node"}""" in names)
         }
 
+    /** Without the offset, the bars of a day would start at midnight in UTC. */
+    @Test
+    fun `the steps of a day start at midnight in the zone of the request`() =
+        runTest {
+            val day = Duration.ofDays(1).toMillis()
+            val target = panel("No data").targets.single().copy(expression = "vector(1)", minStep = "1d")
+            val request = requestFor(listOf(target), length = Duration.ofDays(4)).copy(intervalMilliseconds = day)
+
+            val zones = listOf("UTC", "Asia/Tokyo").map(ZoneId::of)
+            val starts =
+                zones.map { zone ->
+                    val frame =
+                        queries
+                            .run(TestStack.profile, request.copy(zone = zone))
+                            .value()
+                            .frames
+                            .single()
+                    val times = frame.fields.firstNotNullOf { it.column as? Column.Times }
+                    times.epochMilliseconds
+                        .filterNotNull()
+                        .map { Math.floorMod(it, day) / HOUR }
+                        .toSet()
+                }
+
+            assertEquals(listOf(setOf(0L), setOf(15L)), starts)
+        }
+
     private suspend fun panel(title: String) = panelsOf("dragoneye-panels").single { it.title == title }
 
     private suspend fun panelsOf(uid: String): List<Panel> =
@@ -120,15 +151,23 @@ class GrafanaPanelQueriesStackTest {
             .rows
             .flatMap { it.panels }
 
-    private suspend fun run(targets: List<Target>): Outcome<PanelData> {
+    private suspend fun run(targets: List<Target>): Outcome<PanelData> =
+        queries.run(TestStack.profile, requestFor(targets, length = Duration.ofMinutes(1)))
+
+    private fun requestFor(
+        targets: List<Target>,
+        length: Duration,
+    ): PanelRequest {
         val now = Clock.systemUTC().instant()
         val resolved = targets.map { it.copy(expression = it.expression.withValues()) }
-        val range = TimeRange(start = now - Duration.ofMinutes(1), end = now)
-        return queries
-            .run(
-                TestStack.profile,
-                PanelRequest(targets = resolved, range = range, intervalMilliseconds = 5_000, maxDataPoints = 200),
-            )
+        val range = TimeRange(start = now - length, end = now)
+        return PanelRequest(
+            targets = resolved,
+            range = range,
+            intervalMilliseconds = 5_000,
+            maxDataPoints = 200,
+            zone = ZoneOffset.UTC,
+        )
     }
 
     // The engine has the real interpolation. These are the variables of the fixtures.

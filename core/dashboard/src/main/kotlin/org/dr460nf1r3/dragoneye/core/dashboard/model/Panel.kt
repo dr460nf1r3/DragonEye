@@ -18,4 +18,7 @@ public data class Panel(
     /** True if Grafana changes the result before it draws it, which the app does not do. */
     val hasTransformations: Boolean,
     val content: PanelContent,
+    val repeatLayout: RepeatLayout = RepeatLayout(),
+    /** Null means the time zone of the dashboard. */
+    val timeZone: DashboardZone? = null,
 )

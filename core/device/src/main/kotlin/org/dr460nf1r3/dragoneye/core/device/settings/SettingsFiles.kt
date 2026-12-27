@@ -33,6 +33,14 @@ internal class SettingsFiles(
             unreadable = StoredAppLock(isEnabled = true),
         )
 
+    fun queries(): DataStore<StoredQueries> =
+        open(
+            name = "queries.json",
+            format = serializer<StoredQueries>(),
+            initial = StoredQueries(),
+            unreadable = StoredQueries(),
+        )
+
     private fun <T> open(
         name: String,
         format: KSerializer<T>,

@@ -1,0 +1,178 @@
+# Relay
+
+Alertmanager forgets an alert soon after it ends. The relay is a small service
+that stores each alert, so the app can show the alert history. You only need it
+for this screen. The other parts of the app work without a relay.
+
+## Requirements
+
+- A Java runtime, version 21 or later
+- An Alertmanager that can reach the relay over HTTP
+- A reverse proxy with TLS, because the app only connects over HTTPS and the
+  relay itself only speaks HTTP
+
+The relay needs its own host name or port. The app refuses a relay URL with the
+same host and port as Grafana, also if the path is different.
+
+## Build
+
+There is no release of the relay yet. Build it in the
+[development shell](development.md):
+
+```sh
+gradle :relay:installDist
+```
+
+This creates the directory `relay/build/install/relay`, which contains all
+libraries. Copy it to the server, for example to `/opt/dragoneye-relay`.
+
+## Secrets
+
+The relay has two secrets:
+
+- The webhook secret, which Alertmanager sends with each alert. Without it,
+  anybody who can reach the relay could write to the history.
+- The access token, which you enter in the app. Everybody who has it can read the
+  whole history.
+
+Create a system user and generate both files:
+
+```sh
+useradd --system dragoneye-relay
+install -d -m 750 -g dragoneye-relay /etc/dragoneye-relay
+umask 027
+openssl rand -hex 32 >/etc/dragoneye-relay/webhook-secret
+openssl rand -hex 32 >/etc/dragoneye-relay/access-token
+chgrp dragoneye-relay /etc/dragoneye-relay/*
+```
+
+The relay does not start if a secret has less than 32 characters, if both are the
+same, or if each user of the machine can read or write one of the files.
+
+To replace a secret, write a new file and restart the relay. After a new access
+token, enter it in each app. After a new webhook secret, also change the copy that
+Alertmanager reads.
+
+> **Warning:** Never use a Grafana password or token as the access token. The
+> relay does not need a login of Grafana, and the app never sends one to it.
+
+## Configuration
+
+The relay reads environment variables. If a value is missing or wrong, it does
+not start, and the message names the variable.
+
+| Variable                              | Default     | Content                                                  |
+| ------------------------------------- | ----------- | -------------------------------------------------------- |
+| `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE` | required    | File with the webhook secret                             |
+| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`   | required    | File with the access token                               |
+| `DRAGONEYE_RELAY_DATABASE`            | required    | Path of the SQLite file, which the relay makes           |
+| `DRAGONEYE_RELAY_HOST`                | `127.0.0.1` | Address to listen on                                     |
+| `DRAGONEYE_RELAY_PORT`                | `9095`      | Port to listen on                                        |
+| `DRAGONEYE_RELAY_RETENTION_DAYS`      | `30`        | Days until an alert is deleted after its end             |
+| `DRAGONEYE_RELAY_ALERTMANAGER_URL`    | not set     | URL of Alertmanager, for example `http://127.0.0.1:9093` |
+
+It is recommended to set `DRAGONEYE_RELAY_ALERTMANAGER_URL`. Alertmanager sends no
+notification for a silenced alert, and an acknowledged alert is silenced too.
+Without this URL, an alert that ends during a silence stays open in the history,
+and an alert that starts and ends during a silence is missing. With it, the relay
+compares its history with Alertmanager every 15 seconds. The relay cannot log in to
+Alertmanager, so the URL must work without a password.
+
+If an alert fires for longer than the retention time and you do not set the URL,
+`repeat_interval` in Alertmanager must be shorter than the retention time.
+Otherwise the relay deletes the alert while it fires.
+
+### systemd
+
+This unit starts the relay as the user `dragoneye-relay` and keeps the database in
+`/var/lib/dragoneye-relay`. The database contains the labels and annotations of
+your alerts, and `UMask` hides it from other users.
+
+```ini
+[Unit]
+Description=DragonEye relay
+After=network.target
+
+[Service]
+ExecStart=/opt/dragoneye-relay/bin/relay
+User=dragoneye-relay
+StateDirectory=dragoneye-relay
+UMask=0077
+Restart=on-failure
+Environment=DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE=/etc/dragoneye-relay/webhook-secret
+Environment=DRAGONEYE_RELAY_ACCESS_TOKEN_FILE=/etc/dragoneye-relay/access-token
+Environment=DRAGONEYE_RELAY_DATABASE=/var/lib/dragoneye-relay/history.db
+Environment=DRAGONEYE_RELAY_ALERTMANAGER_URL=http://127.0.0.1:9093
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### Alertmanager
+
+Add the relay as a webhook to the receiver that gets your alerts. Keep
+`send_resolved` on, because the relay otherwise does not get the end of an alert.
+
+```yaml
+receivers:
+  - name: default
+    webhook_configs:
+      - url: http://127.0.0.1:9095/api/v1/webhook/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            credentials_file: /etc/alertmanager/relay-webhook-secret
+```
+
+Alertmanager must be able to read the file, so give it a copy of the webhook secret
+with its own owner. An alert that no route sends to this receiver only gets into
+the history if you set `DRAGONEYE_RELAY_ALERTMANAGER_URL`.
+
+### Reverse proxy
+
+Forward the host name of the relay to its port. For example, in Caddy:
+
+```
+relay.example.org {
+	reverse_proxy 127.0.0.1:9095
+}
+```
+
+Do not put forward-auth in front of the relay. The app sends the access token and
+cannot use a login page.
+
+## Check the installation
+
+The first command shows that the relay runs, the second one reads the alerts of the
+last hour with the access token:
+
+```sh
+curl https://relay.example.org/api/v1/health
+curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/access-token)") \
+  --json "$(jq -n '{range: {start: (now - 3600 | todate), end: (now | todate)}}')" \
+  https://relay.example.org/api/v1/history/query
+```
+
+If the history stays empty, look at the log of the relay:
+
+- `Refused a webhook, because the secret is missing or wrong`: Alertmanager has
+  another secret than the relay. Alertmanager does not repeat a refused webhook.
+- `Refused a request of the app, because the token is missing or wrong`: enter the
+  access token in the app again.
+- `Alertmanager does not give its alerts`: the relay cannot reach
+  `DRAGONEYE_RELAY_ALERTMANAGER_URL`, or the address needs a login.
+
+If the log has none of these lines, look at the log of Alertmanager. It reports a
+webhook that did not reach the relay.
+
+## Backup
+
+The history is in one SQLite database. Do not copy the file while the relay runs,
+because the newest entries can be in a second file. Use SQLite instead:
+
+```sh
+sqlite3 /var/lib/dragoneye-relay/history.db ".backup /root/history.db"
+```
+
+To restore it, stop the relay, replace the file, delete `history.db-wal` and
+`history.db-shm` and start the relay again.

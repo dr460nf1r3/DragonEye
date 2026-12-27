@@ -1,0 +1,20 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "vector",
+    "result": [
+      {
+        "metric": {
+          "__name__": "alertmanager_config_last_reload_success_timestamp_seconds"
+        },
+        "value": [1798359405.855, "1798359228.348647"]
+      },
+      {
+        "metric": {
+          "__name__": "alertmanager_config_last_reload_successful"
+        },
+        "value": [1798359405.855, "1"]
+      }
+    ]
+  }
+}

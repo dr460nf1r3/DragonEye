@@ -129,14 +129,17 @@ class InterpolationTest {
     }
 
     @Test
-    fun `lets the data source choose an automatic interval`() {
+    fun `an automatic interval has the length that its variable calculated`() {
         val auto = chosen("\$__auto")
         val step =
             Variable.Interval(name = "step", label = null, isHidden = false, saved = auto, options = auto.options)
 
         assertEquals(
-            "rate(up[\$__interval])",
-            using(ResolvedVariable(step, auto.options, auto)).expression("rate(up[\$step])"),
+            "rate(up[2m])",
+            Interpolation(
+                listOf(ResolvedVariable(step, auto.options, auto)),
+                globals.with(mapOf("__auto_interval_step" to "2m")),
+            ).expression("rate(up[\$step])"),
         )
     }
 

@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 internal class PanelParser(
@@ -35,11 +36,23 @@ internal class PanelParser(
             scope = VariableSelection(),
             hasTransformations = panel.groups("transformations").any { it.flag("disabled") != true },
             content = PanelContentParser.parse(panel),
+            repeatLayout =
+                RepeatLayout(
+                    isVertical = panel.text("repeatDirection") == "v",
+                    perRow = panel.whole("maxPerRow")?.takeIf { it > 0 } ?: RepeatLayout().perRow,
+                ),
+            timeZone =
+                panel
+                    .group("options")
+                    .texts("timezone")
+                    .firstOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let(::zoneOf),
         )
 
     private fun fieldsOf(panel: JsonObject): FieldRules {
         val rules = FieldRulesParser.parse(panel.group("fieldConfig"))
-        return rules.copy(defaults = rules.defaults.withPercentLimits(panel))
+        return rules.copy(defaults = rules.defaults.withPercentLimits(panel)).withOldFooter(panel)
     }
 }
 

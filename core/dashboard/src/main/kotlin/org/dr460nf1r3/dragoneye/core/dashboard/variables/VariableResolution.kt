@@ -69,6 +69,7 @@ internal class VariableResolution
                     is Variable.Custom,
                     is Variable.Constant,
                     is Variable.Interval,
+                    is Variable.Textbox,
                     is Variable.Unsupported,
                     -> emptyList()
                 }
@@ -80,9 +81,17 @@ internal class VariableResolution
             values: Interpolation,
             scope: Scope,
         ): Outcome<ResolvedVariable> {
-            val query = VariableQuery(labels, scope.profile, scope.range)
             val wanted = scope.selection.values[variable.name] ?: variable.saved
-            return when (val offer = VariableOffers(catalog, scope.profile, query).find(variable, values)) {
+            if (variable is Variable.Textbox) return Outcome.Success(typed(variable, wanted))
+            val query = VariableQuery(labels, scope.profile, scope.range)
+            val offers =
+                VariableOffers(
+                    catalog = catalog,
+                    profile = scope.profile,
+                    query = query,
+                    scrapeIntervals = scope.scrapeIntervals,
+                )
+            return when (val offer = offers.find(variable, values)) {
                 is Outcome.Success -> {
                     val value = offer.value.choose(variable, wanted)
                     Outcome.Success(ResolvedVariable(variable, offer.value.options, value))
@@ -93,6 +102,11 @@ internal class VariableResolution
                 }
             }
         }
+
+        private fun typed(
+            variable: Variable.Textbox,
+            wanted: VariableValue?,
+        ) = ResolvedVariable(variable, emptyList(), wanted ?: VariableValue.Chosen(listOf(optionOf(""))))
 
         // Without its options, the value cannot be checked. The panels can still have data for it.
         private fun unchanged(
@@ -110,5 +124,6 @@ internal class VariableResolution
             val range: TimeRange,
             val selection: VariableSelection,
             val globals: Globals,
+            val scrapeIntervals: Map<String, String>,
         )
     }

@@ -3,10 +3,10 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 
 /** Reads the `fieldConfig` of a panel. */
@@ -45,7 +45,8 @@ internal object FieldRulesParser {
             noValue = options.filledText("noValue"),
             color = colorOf(options.group("color")),
             graph = graphStyle(options.group(CUSTOM)),
-            cell = cellOf(options.group(CUSTOM)),
+            cell = cellStyle(options.group(CUSTOM)),
+            visibility = visibilityOf(options.group(CUSTOM)),
         )
 
     private fun thresholdsOf(thresholds: JsonObject): Thresholds? {
@@ -61,16 +62,14 @@ internal object FieldRulesParser {
     private fun colorOf(color: JsonObject) =
         color.filledText("mode")?.let { FieldColor(mode = it, fixed = color.filledText("fixedColor")) }
 
-    private fun cellOf(custom: JsonObject): CellStyle? {
-        val coloring =
-            custom.group("cellOptions").text("type")?.let { type ->
-                when (type) {
-                    "color-text" -> CellStyle.Coloring.TEXT
-                    "color-background" -> CellStyle.Coloring.BACKGROUND
-                    else -> CellStyle.Coloring.NONE
-                }
-            }
-        val isHidden = custom.flag("hidden") ?: custom.group("hideFrom").flag("viz")
-        return CellStyle(isHidden, coloring).takeUnless { it == CellStyle() }
+    private fun visibilityOf(custom: JsonObject): FieldVisibility? {
+        val places = custom.group("hideFrom")
+        val visibility =
+            FieldVisibility(
+                isHidden = custom.flag("hidden") ?: places.flag("viz"),
+                isHiddenInLegend = places.flag("legend"),
+                isHiddenInTooltip = places.flag("tooltip"),
+            )
+        return visibility.takeUnless { it == FieldVisibility() }
     }
 }

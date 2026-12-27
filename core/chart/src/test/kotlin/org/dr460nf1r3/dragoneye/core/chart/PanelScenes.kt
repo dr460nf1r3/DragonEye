@@ -14,8 +14,9 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleTimes
 import org.dr460nf1r3.dragoneye.core.chart.sample.wave
 import org.dr460nf1r3.dragoneye.core.chart.sample.withoutSamples
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Coloring
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -34,7 +35,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 import java.time.Duration
 
 private val RUNBOOK =
@@ -59,6 +59,12 @@ private val LOADS =
     )
 private val FREQUENT = Duration.ofMinutes(10)
 
+internal val JOB_STATES =
+    sampleData(
+        states("backup", "idle", "running", "running", "idle", null, "failed", "idle"),
+        states("sync", "running", "idle", "idle", "idle", "running", "running", "running"),
+    )
+
 /** Each panel type with the data that an operator would see. */
 internal val SCENES: Map<String, PanelScene> =
     mapOf(
@@ -67,7 +73,11 @@ internal val SCENES: Map<String, PanelScene> =
             PanelScene(
                 samplePanel(
                     PanelContent.TimeSeries(
-                        SAMPLE_LEGEND.copy(isTable = true, calculations = listOf(Calculation.MEAN, Calculation.MAX)),
+                        SAMPLE_LEGEND
+                            .copy(
+                                isTable = true,
+                                calculations = listOf(Calculation.Standard.MEAN, Calculation.Standard.MAX),
+                            ),
                     ),
                     FieldOptions(
                         unit = "bytes",
@@ -128,10 +138,7 @@ internal val SCENES: Map<String, PanelScene> =
         "state_timeline" to
             PanelScene(
                 samplePanel(SAMPLE_TIMELINE),
-                sampleData(
-                    states("backup", "idle", "running", "running", "idle", null, "failed", "idle"),
-                    states("sync", "running", "idle", "idle", "idle", "running", "running", "running"),
-                ),
+                JOB_STATES,
             ),
         "state_timeline_thresholds" to
             PanelScene(
@@ -173,7 +180,7 @@ private fun barsAndLine(): PanelScene {
     )
 }
 
-private fun states(
+internal fun states(
     name: String,
     vararg states: String?,
 ) = Frame(
@@ -185,7 +192,11 @@ private fun states(
 
 private fun diskTable(): PanelScene {
     val used =
-        FieldOptions(unit = "percent", thresholds = SAMPLE_THRESHOLDS, cell = CellStyle(coloring = Coloring.BACKGROUND))
+        FieldOptions(
+            unit = "percent",
+            thresholds = SAMPLE_THRESHOLDS,
+            cell = CellStyle(look = Look.ColoredBackground()),
+        )
     val free = FieldOptions(unit = "bytes", thresholds = SAMPLE_THRESHOLDS)
     val names = listOf("/", "/boot", "/home", "/srv/media", "/var/lib/prometheus", "/tmp")
     val frame =

@@ -66,7 +66,10 @@ class VariableParserTest {
             recorded["env"],
         )
         assertEquals("prometheus", recorded["source"].cast<Variable.DataSource>().sourceType)
-        assertEquals("textbox", recorded["note"].cast<Variable.Unsupported>().typeName)
+        assertEquals(
+            Variable.Textbox(name = "note", label = null, isHidden = false, saved = chosen("free text")),
+            recorded["note"],
+        )
     }
 
     @Test
@@ -91,20 +94,22 @@ class VariableParserTest {
         )
     }
 
-    /** The Prometheus plugin calculates this interval, which Grafana itself does for the option "auto". */
     @Test
-    fun `the automatic interval becomes the macro of the data source`() {
-        val variable =
-            parse(
-                $$"""
-                {"type": "interval", "name": "iv", "auto": true, "query": "1m,5m",
-                                "current": {"text": "auto", "value": "$__auto_interval_iv"}}
-                """.trimIndent(),
-            ).cast<Variable.Interval>()
+    fun `reads the options of an automatic interval`() {
+        val variable = intervalWith($$""""auto": true, "auto_count": 100, "auto_min": "1m"""")
 
-        val auto = option(text = "auto", value = "\$__interval")
-        assertEquals(listOf(auto, option("1m"), option("5m")), variable.options)
-        assertEquals(VariableValue.Chosen(listOf(auto)), variable.saved)
+        assertEquals(Variable.Interval.Automatic(steps = 100, minimum = "1m"), variable.automatic)
+        assertEquals(listOf(option("1m"), option("5m")), variable.options)
+        val default = Variable.Interval.Automatic(steps = 30, minimum = "10s")
+        assertEquals(default, intervalWith(""""auto": true, "auto_count": 0""").automatic)
+        assertNull(intervalWith(""""auto": false""").automatic)
+    }
+
+    @Test
+    fun `a text variable without a current value has its default text`() {
+        val variable = parse("""{"type": "textbox", "name": "a", "query": "default", "current": {}}""")
+
+        assertEquals(chosen("default"), variable.cast<Variable.Textbox>().saved)
     }
 
     @Test
@@ -155,6 +160,9 @@ class VariableParserTest {
         assertEquals("query", variable.cast<Variable.Unsupported>().typeName)
         assertNull(parse("""{"type": "custom"}"""))
     }
+
+    private fun intervalWith(options: String) =
+        parse("""{"type": "interval", "name": "iv", "query": "1m,5m", $options}""").cast<Variable.Interval>()
 
     private fun intervalOf(query: String) =
         JsonObject(mapOf("type" to "interval", "name" to "a", "query" to query).mapValues { JsonPrimitive(it.value) })

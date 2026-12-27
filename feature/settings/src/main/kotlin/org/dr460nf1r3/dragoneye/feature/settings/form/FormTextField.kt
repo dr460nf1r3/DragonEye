@@ -49,4 +49,5 @@ internal val FormProblem.message: Int
             FormProblem.NO_OPENID -> R.string.settings_problem_openid
             FormProblem.NO_NAME -> R.string.settings_problem_no_name
             FormProblem.SAME_NAME -> R.string.settings_problem_same_name
+            FormProblem.SAME_SERVER -> R.string.settings_problem_same_server
         }

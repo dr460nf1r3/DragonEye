@@ -1,10 +1,11 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,7 +16,10 @@ class PanelContentParserTest {
     fun `reads the old names of the calculations`() {
         val names = listOf("avg", "current", "total").map(::calculationOf)
 
-        assertEquals(listOf(Calculation.MEAN, Calculation.LAST_NOT_NULL, Calculation.SUM), names)
+        assertEquals(
+            listOf(Calculation.Standard.MEAN, Calculation.Standard.LAST_NOT_NULL, Calculation.Standard.SUM),
+            names,
+        )
     }
 
     @Test
@@ -57,28 +61,29 @@ class PanelContentParserTest {
                         LegendOptions(
                             isVisible = true,
                             isTable = true,
-                            calculations = listOf(Calculation.LAST_NOT_NULL, Calculation.MAX),
+                            calculations = listOf(Calculation.Standard.LAST_NOT_NULL, Calculation.Standard.MAX),
                         ),
                     ),
                 3 to PanelContent.TimeSeries(defaultLegend),
                 5 to
                     PanelContent.Stat(
-                        reduce = reduceBy(Calculation.LAST_NOT_NULL),
+                        reduce = reduceBy(Calculation.Standard.LAST_NOT_NULL),
                         orientation = Orientation.AUTO,
-                        textMode = PanelContent.Stat.TextMode.AUTO,
+                        textMode = PanelContent.TextMode.AUTO,
                         colorMode = PanelContent.Stat.ColorMode.BACKGROUND,
                         hasSparkline = false,
                     ),
                 6 to
                     PanelContent.Gauge(
-                        reduce = reduceBy(Calculation.MEAN),
+                        reduce = reduceBy(Calculation.Standard.MEAN),
                         orientation = Orientation.AUTO,
                         hasThresholdMarkers = false,
                         hasThresholdLabels = true,
+                        bar = GaugeBar(hasGradient = false),
                     ),
                 7 to
                     PanelContent.BarGauge(
-                        reduce = reduceBy(Calculation.LAST_NOT_NULL),
+                        reduce = reduceBy(Calculation.Standard.LAST_NOT_NULL),
                         orientation = Orientation.HORIZONTAL,
                         PanelContent.BarGauge.DisplayMode.LCD,
                     ),
@@ -99,9 +104,9 @@ class PanelContentParserTest {
     fun `a panel without options has the defaults of Grafana`() {
         val stat =
             PanelContent.Stat(
-                reduce = reduceBy(Calculation.LAST_NOT_NULL),
+                reduce = reduceBy(Calculation.Standard.LAST_NOT_NULL),
                 orientation = Orientation.AUTO,
-                textMode = PanelContent.Stat.TextMode.AUTO,
+                textMode = PanelContent.TextMode.AUTO,
                 colorMode = PanelContent.Stat.ColorMode.VALUE,
                 hasSparkline = true,
             )
@@ -110,21 +115,13 @@ class PanelContentParserTest {
         assertEquals(PanelContent.Text(PanelContent.Text.Format.MARKDOWN, ""), parse("""{"type": "text"}"""))
     }
 
-    /** The last value in place of the real calculation would be a wrong number on the screen. */
-    @Test
-    fun `a calculation that the app does not have makes the panel unsupported`() {
-        val panel = """{"type": "stat", "options": {"reduceOptions": {"calcs": ["delta"]}}}"""
-
-        assertEquals(PanelContent.Unsupported("stat (delta)"), parse(panel))
-    }
-
     @Test
     fun `reads all values and the hidden legend`() {
         val reduce = """{"calcs": [], "values": true, "limit": 5, "fields": "/^job$/"}"""
         val gauge = parse("""{"type": "gauge", "options": {"reduceOptions": $reduce}}""") as PanelContent.Gauge
         val expected =
             ReduceOptions(
-                calculation = Calculation.LAST,
+                calculation = Calculation.Standard.LAST,
                 isShowingAllValues = true,
                 limit = 5,
                 fields = "/^job$/",

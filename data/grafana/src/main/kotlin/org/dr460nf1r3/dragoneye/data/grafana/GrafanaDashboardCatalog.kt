@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
@@ -67,7 +68,13 @@ public class GrafanaDashboardCatalog
 
         override suspend fun dataSources(profile: Profile): Outcome<List<DataSource>> =
             readList<SourceEntry, _>(profile, ApiRequest(Method.GET, "/api/datasources")) { source ->
-                DataSource(uid = source.uid, name = source.name, type = source.type, isDefault = source.isDefault)
+                DataSource(
+                    uid = source.uid,
+                    name = source.name,
+                    type = source.type,
+                    isDefault = source.isDefault,
+                    scrapeInterval = source.jsonData?.filledText("timeInterval"),
+                )
             }
 
         // Grafana can permit a user to query the data sources but not to list them.
@@ -107,6 +114,7 @@ public class GrafanaDashboardCatalog
             val name: String,
             val type: String,
             val isDefault: Boolean = false,
+            val jsonData: JsonObject? = null,
         )
 
         private companion object {

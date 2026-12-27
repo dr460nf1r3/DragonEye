@@ -3,7 +3,9 @@ package org.dr460nf1r3.dragoneye.core.chart
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
+import org.dr460nf1r3.dragoneye.core.chart.data.percentChange
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
+import org.dr460nf1r3.dragoneye.core.chart.data.shownText
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineRows
 import org.dr460nf1r3.dragoneye.core.chart.data.times
@@ -14,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import java.time.ZoneId
@@ -37,7 +40,7 @@ public fun chartDescription(
             }
 
             is PanelContent.Stat -> {
-                describe(fields, content.reduce)
+                describe(fields, content.reduce, content.percentChange)
             }
 
             is PanelContent.Gauge -> {
@@ -81,9 +84,12 @@ private fun PanelField.textOf(value: Double?): String =
 private fun describe(
     fields: List<PanelField>,
     options: ReduceOptions,
+    percentChange: PercentChangeColor? = null,
 ): List<ChartDescription.Series> =
     reducedValues(fields, options).map { value: ReducedValue ->
-        describe(value.field, value.samples, shown = value.display.text).copy(name = value.name)
+        val change = percentChange?.let { value.percentChange(it) }?.shownText
+        describe(value.field, value.samples, shown = listOfNotNull(value.display.text, change).joinToString(" "))
+            .copy(name = value.name)
     }
 
 private fun describeStates(

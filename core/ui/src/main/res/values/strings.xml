@@ -28,4 +28,11 @@
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
     <string name="ui_malformed">Unexpected answer</string>
     <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
+    <plurals name="ui_many_alerts">
+        <item quantity="one">Silence %1$d alert?</item>
+        <item quantity="other">Silence %1$d alerts?</item>
+    </plurals>
+    <string name="ui_many_alerts_hint">The silence matches more alerts than usual. New alerts with the same labels are silent too.</string>
+    <string name="ui_silence">Silence</string>
+    <string name="ui_cancel">Cancel</string>
 </resources>

@@ -9,4 +9,5 @@ internal data class BarShape(
     val ranges: List<GaugeRange>,
     val mode: DisplayMode,
     val isVertical: Boolean,
+    val hasTrack: Boolean = true,
 )

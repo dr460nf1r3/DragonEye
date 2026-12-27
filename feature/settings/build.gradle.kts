@@ -1,7 +1,6 @@
 plugins {
-    id("dragoneye.android.library.compose")
+    id("dragoneye.android.feature")
     id("dragoneye.hilt")
-    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -14,6 +13,7 @@ kotlin.compilerOptions.optIn.addAll(
 )
 
 dependencies {
+    api(project(":core:alerts"))
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:model"))
@@ -22,9 +22,7 @@ dependencies {
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
-    api(libs.androidx.navigation3.runtime)
     api(libs.kotlinx.coroutines.core)
-    api(libs.kotlinx.serialization.core)
 
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation)

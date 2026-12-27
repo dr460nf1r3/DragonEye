@@ -13,10 +13,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
@@ -37,15 +39,16 @@ internal class EngineBench(
     val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
     val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
-    val clock = SchedulerClock(test)
+    val zone = FakeDeviceZone()
+    private val periods = DashboardPeriods(SchedulerClock(test), zone)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
             snapshots = snapshots,
             variables = VariableResolution(labels, catalog, logger),
             execution =
-                PanelExecution(queries = panels, snapshots = snapshots, results = PanelResults(), clock = clock),
-            clock = clock,
+                PanelExecution(queries = panels, snapshots = snapshots, results = PanelResults(), periods = periods),
+            periods = periods,
             threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
         )
 

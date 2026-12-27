@@ -1,15 +1,22 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
+import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.math.Extent
+import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Points
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.ThresholdStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Transform
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Step
@@ -132,7 +139,8 @@ class TimeSeriesModelTest {
 
     @Test
     fun `a logarithmic axis starts at a positive value`() {
-        val options = FieldOptions(graph = GraphStyle(axis = Axis(logarithmBase = 10)))
+        val options =
+            FieldOptions(graph = GraphStyle(axis = Axis(scale = GraphStyle.Axis.Scale.Logarithmic(base = 10))))
         val axis = modelOf(seriesOf("a", listOf(0.0, 3.0, 4000.0)), options = options).axes.single()
 
         assertEquals(
@@ -147,6 +155,95 @@ class TimeSeriesModelTest {
         assertEquals(0L..20L, modelOf(seriesOf("a", listOf(1.0, 2.0, 3.0)), window = null).window)
         assertEquals(-1_800_000L..1_800_000L, modelOf(seriesOf("a", listOf(1.0)), window = null).window)
     }
+
+    @Test
+    fun `an axis can be logarithmic on both sides of zero`() {
+        val scale = Axis.Scale.SymmetricLogarithmic(base = 10, linearThreshold = 1.0)
+        val options = FieldOptions(unit = "s", graph = GraphStyle(axis = Axis(scale = scale)))
+        val axis = modelOf(seriesOf("a", listOf(-90.0, 0.0, 4000.0)), options = options).axes.single()
+
+        assertEquals(Bounds(min = -100.0, max = 10_000.0), axis.boundsIn(WINDOW))
+        val large = axis.valueAxis(WINDOW, AxisLength(length = 400.0, minimumDistance = 15.0))
+        assertTrue(axis.labels(large).toString(), "0 s" in axis.labels(large) && "10 s" in axis.labels(large))
+    }
+
+    @Test
+    fun `an axis can have zero in its middle`() {
+        val options = FieldOptions(graph = GraphStyle(axis = Axis(hasCenteredZero = true)))
+
+        val axis = modelOf(seriesOf("a", listOf(3.0, 4.0)), options = options).axes.single()
+
+        assertEquals(Bounds(min = -4.8, max = 4.8), axis.boundsIn(WINDOW))
+    }
+
+    @Test
+    fun `a negative series goes down but keeps its value`() {
+        val options =
+            FieldOptions(
+                graph =
+                    GraphStyle(transform = Transform.NEGATIVE_Y, stacking = Stacking(Stacking.Mode.NORMAL, "A")),
+            )
+        val model = modelOf(seriesOf("a", listOf(1.0)), seriesOf("b", listOf(2.0)), options = options)
+
+        val last = model.series.last()
+        assertEquals(Extent(base = -1.0, top = -3.0), last.extents.single().value)
+        assertEquals(2.0, last.samples.single().value)
+    }
+
+    @Test
+    fun `a constant series has its first value in the whole window`() {
+        val options = FieldOptions(graph = GraphStyle(transform = Transform.CONSTANT))
+
+        val series = modelOf(seriesOf("a", listOf(null, 5.0, 9.0)), options = options).series.single()
+
+        val line = listOf(0L to Extent(base = 0.0, top = 5.0), 100L to Extent(base = 0.0, top = 5.0))
+        assertEquals(line, series.extents.map { it.time to it.value })
+        assertEquals(Points.NEVER, series.style.points)
+        val empty = modelOf(seriesOf("a", listOf(null)), options = options).series.single()
+        assertEquals(emptyList<Double>(), empty.extents.mapNotNull { it.value })
+    }
+
+    @Test
+    fun `the dashboard chooses the longest step of a line`() {
+        val options = FieldOptions(graph = GraphStyle(longestStepMilliseconds = 15))
+
+        val samples = modelOf(seriesOf("a", listOf(1.0, 2.0), step = 40), options = options).series.single().extents
+
+        assertEquals(listOf(0L, 15, 40, 55), samples.map { it.time })
+        assertEquals(listOf(true, false, true, false), samples.map { it.value != null })
+    }
+
+    @Test
+    fun `a hidden series has no line and no place on an axis`() {
+        val hide = FieldRules.Override(FieldRules.Matcher.ByName("b"), hidden(FieldVisibility(isHidden = true)))
+        val panel = panelOf(overrides = listOf(hide))
+        val frames = arrayOf(seriesOf("a", listOf(1.0)), seriesOf("b", listOf(900.0)))
+
+        val model = timeSeriesModel(fieldsOf(*frames, panel = panel), WINDOW)
+
+        assertEquals(listOf("a"), model.series.map { it.field.name })
+    }
+
+    @Test
+    fun `a series can be absent from the legend or from the values at the cursor`() {
+        val legend = modelOf(seriesOf("a", listOf(1.0)), options = hidden(FieldVisibility(isHiddenInLegend = true)))
+        val tooltip = modelOf(seriesOf("a", listOf(1.0)), options = hidden(FieldVisibility(isHiddenInTooltip = true)))
+
+        assertEquals(listOf(0, 1), listOf(legend, tooltip).map { legendItems(it.series, emptyList()).size })
+        assertEquals(listOf(1, 0), listOf(legend, tooltip).map { it.cursorSeries().size })
+    }
+
+    @Test
+    fun `a count and a percentage do not have the unit of the series`() {
+        val calculations = listOf(Standard.MAX, Standard.COUNT, Standard.DIFFERENCE_PERCENT, Calculation.Percentile(50))
+        val model = modelOf(seriesOf("a", listOf(1.0, 2.0, 4.0)), options = FieldOptions(unit = "s"))
+
+        val item = legendItems(model.series, calculations).single()
+
+        assertEquals(listOf("4 s", "3", "300%", "2 s"), item.values.values.toList())
+    }
+
+    private fun hidden(visibility: FieldVisibility) = FieldOptions(visibility = visibility)
 
     private fun axisWithout(options: FieldOptions): ChartAxis =
         modelOf(seriesOf("a", listOf(1.0)), options = options.copy(graph = null)).axes.single()

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
@@ -53,10 +54,14 @@ class AppShellTest {
                     state = ShellState.Ready(listOf(SettingsKey)),
                     isMotionRemoved = false,
                     screens = { navigator, _ ->
-                        entry<SettingsKey>(metadata = ListDetailSceneStrategy.listPane(sceneKey = "test")) {
+                        entry<SettingsKey>(
+                            metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = "test"),
+                        ) {
                             Button(onClick = { navigator.open(ProfileKey("home")) }) { Text("open") }
                         }
-                        entry<ProfileKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = "test")) { Note() }
+                        entry<ProfileKey>(
+                            metadata = LIST_SCREEN + ListDetailSceneStrategy.detailPane(sceneKey = "test"),
+                        ) { Note() }
                     },
                 ) { screens -> if (isLocked) Text("locked") else screens() }
             }

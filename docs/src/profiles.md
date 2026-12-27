@@ -87,11 +87,42 @@ Changes that are made with the token have the name of the service account in
 Grafana, not the name of a person. If you lose the phone, revoke the token in
 Grafana. A token with an expiration date must be replaced when it expires.
 
+## Relay
+
+The relay is an optional service that keeps the history of the alerts, because
+Alertmanager does not have one. The profile needs two values from the operator of
+the relay:
+
+- _Relay URL_ is the address of the relay. The app only connects over HTTPS. The
+  relay needs another host or another port than Grafana, because the app
+  otherwise cannot separate the two logins. A second path on the same address,
+  for example `https://example.org/relay`, does not work.
+- _Relay token_ is the access token from the configuration of the relay. The
+  field appears when you enter a relay URL. It is not the login of Grafana, and
+  the app never sends the login of Grafana to the relay.
+
+When you save a new relay URL or a new token, the app asks the relay for an empty
+part of the history. If this fails, or if there is no token, the profile is saved and the form stays open:
+
+- If the relay refuses the token, the app deletes the token. Enter it again.
+- If the relay does not answer, the token stays saved. Tap _Try again_. If the
+  address is wrong, correct it and enter the token again.
+- _Continue anyway_ closes the form although the relay does not work.
+
+The token is stored encrypted on the phone. The form does not show a saved token,
+only the note that there is one. Leave the field empty to keep it. A new token
+replaces the old one, which you need when the operator changes it.
+
+The token belongs to its relay URL. If you change the relay URL, the app deletes
+the token and asks for the token of the new relay. If you empty the relay URL, the
+app only deletes the token. The token is also deleted when you sign out or when a
+change of the profile ends your session, so you must enter it again afterwards.
+
 ## Sign out
 
 _Sign out_ in the profile deletes the stored tokens or the password from the
-phone. With OIDC, the app also asks the provider to revoke the refresh token, if
-the provider supports this. Sign-out does not change the password and does not
+phone, and also the token of the relay. With OIDC, the app also asks the provider
+to revoke the refresh token, if the provider supports this. Sign-out does not change the password and does not
 revoke the token of a service account in Grafana.
 
 You are also signed out if you change the login method or one of its settings in

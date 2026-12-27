@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.time.ordinalSuffix
 import java.math.BigDecimal
 import java.util.Locale
 import kotlin.math.abs
@@ -9,10 +10,6 @@ private const val PERCENT = 100.0
 private const val LOCALE_DECIMALS = 3
 private const val BOOLEAN = "bool"
 private const val MAX_SCIENTIFIC_DECIMALS = 20
-private const val TENS = 10
-private const val HUNDREDS = 100
-private val TEENS = 11L..13L
-private val ORDINAL_SUFFIXES = mapOf(1L to "st", 2L to "nd", 3L to "rd")
 
 /** Ported from packages/grafana-data/src/valueFormats/arithmeticFormatters.ts of Grafana 13.4.0 (Apache-2.0). */
 internal fun plainUnits(locale: Locale): Map<String, UnitFormat> =
@@ -43,9 +40,6 @@ internal fun booleanUnit(
 ): UnitFormat = UnitFormat { value, _ -> FormattedValue(if (value == 0.0 || value.isNaN()) no else yes) }
 
 internal fun isBooleanUnit(unit: String): Boolean = unit.startsWith(BOOLEAN)
-
-internal fun ordinalSuffix(value: Long): String =
-    ORDINAL_SUFFIXES[abs(value) % TENS]?.takeUnless { abs(value) % HUNDREDS in TEENS } ?: "th"
 
 private fun ordinalValue(value: Double): FormattedValue {
     val rounded = roundHalfUp(value)

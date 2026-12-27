@@ -53,6 +53,7 @@ internal class VaultSessions(
             logins.copy(
                 sessions = logins.sessions - profile,
                 pending = logins.pending?.takeIf { it.profile.id != profile },
+                relays = logins.relays - profile,
             )
         }
         val tokens = session?.credential as? OidcTokens

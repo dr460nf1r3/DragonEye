@@ -23,6 +23,7 @@ import androidx.navigation3.runtime.serialization.NavKeySerializer
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
+import org.dr460nf1r3.dragoneye.navigation.DetailNextToList
 import org.dr460nf1r3.dragoneye.navigation.screenTransitions
 
 /** Adds the screens of the features. The scope of the shared elements is the receiver of the whole app. */
@@ -60,14 +61,14 @@ internal fun AppShell(
         gate {
             NavigationFrame(
                 destinations = destinations,
-                current = backStack.lastOrNull(),
+                place = destinations.placeIn(backStack),
                 isWide = window.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
                 onSelect = navigator::switchTo,
             ) {
                 val transitions = screenTransitions(isMotionRemoved)
                 NavDisplay(
                     entries = entries,
-                    sceneStrategies = listOf(rememberListDetail(window)),
+                    sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
                     sharedTransitionScope = this,
                     transitionSpec = { transitions.forward() },
                     popTransitionSpec = { transitions.back() },

@@ -1,0 +1,20 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "vector",
+    "result": [
+      {
+        "metric": {
+          "integration": "email"
+        },
+        "value": [1798359405.819, "0"]
+      },
+      {
+        "metric": {
+          "integration": "webhook"
+        },
+        "value": [1798359405.819, "0"]
+      }
+    ]
+  }
+}

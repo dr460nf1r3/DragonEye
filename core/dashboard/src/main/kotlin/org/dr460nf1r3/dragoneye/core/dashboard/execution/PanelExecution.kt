@@ -14,10 +14,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import java.time.Clock
 import javax.inject.Inject
 
 private const val QUERIES_AT_ONCE = 4
@@ -30,7 +30,7 @@ internal class PanelExecution
         private val queries: PanelQueries,
         private val snapshots: SnapshotStore,
         private val results: PanelResults,
-        private val clock: Clock,
+        private val periods: DashboardPeriods,
     ) {
         /** A round starts after the one before it has all answers, so an old answer cannot replace a new one. */
         fun run(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
@@ -42,7 +42,7 @@ internal class PanelExecution
                         .filter { it.key in view.widths }
                 val queried = panels.filter { it.isQueried }
                 var states = panels.associate { it.key to firstState(it, view, session) }
-                var due = queried.filterNot { session.canReuse(it, clock.instant()) }
+                var due = queried.filterNot { session.canReuse(it, periods.now()) }
                 emit(states)
                 do {
                     val period = periodOf(view)
@@ -115,5 +115,5 @@ internal class PanelExecution
             return refresh != null
         }
 
-        private fun periodOf(view: DashboardView) = QueryPeriod(clock, view.resolved.dashboard.timeZone)
+        private fun periodOf(view: DashboardView) = periods.periodOf(view.resolved.dashboard)
     }

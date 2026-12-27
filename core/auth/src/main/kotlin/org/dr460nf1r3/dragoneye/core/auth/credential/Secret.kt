@@ -19,6 +19,10 @@ internal value class Secret(
     companion object {
         private const val RANDOM_BYTES = 32
         private val random = SecureRandom()
+        private val HEADER_TEXT = Regex("[!-~]+")
+
+        /** Null if [pasted] cannot be a token. OkHttp throws for a header with such a character. */
+        fun parse(pasted: String): Secret? = pasted.trim().takeIf(HEADER_TEXT::matches)?.let(::Secret)
 
         fun random(): Secret = Secret(encode(ByteArray(RANDOM_BYTES).also(random::nextBytes)))
 

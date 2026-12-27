@@ -1,0 +1,19 @@
+{
+  "occurrences": [
+    {
+      "id": 28,
+      "fingerprint": "132905c2712edc7a",
+      "labels": {
+        "alertname": "Recorded",
+        "instance": "a",
+        "severity": "critical"
+      },
+      "annotations": { "summary": "s" },
+      "startedAt": "2026-12-27T09:08:49.291Z",
+      "resolvedAt": "2026-12-27T09:09:31Z",
+      "notifiedAt": "2026-12-27T09:09:32.310Z",
+      "generatorUrl": "https://prometheus.example.org/graph?g0.expr=up"
+    }
+  ],
+  "next": null
+}

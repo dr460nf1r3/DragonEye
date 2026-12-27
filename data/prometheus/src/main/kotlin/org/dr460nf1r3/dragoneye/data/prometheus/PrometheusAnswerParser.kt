@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.prometheus
 
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -11,12 +12,36 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.math.BigDecimal
+import java.time.format.DateTimeParseException
 
 /** Reads the answers of the HTTP API of Prometheus. */
 internal object PrometheusAnswerParser {
     private const val BAD_REQUEST = 400
     private const val METRIC_NAME = "__name__"
+
+    // Prometheus writes an empty list as `null` in some answers, and then the property has its default value.
+    private val tolerant =
+        Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
+
     private val milliseconds = BigDecimal(1000)
+
+    /** The part `data` of the answer in the [format]. */
+    fun <T> data(
+        response: ApiResponse,
+        format: DeserializationStrategy<T>,
+    ): Outcome<T> =
+        read(response) { data ->
+            try {
+                Outcome.Success(tolerant.decodeFromJsonElement(format, data))
+            } catch (exception: SerializationException) {
+                malformed("The answer has other fields: $exception")
+            } catch (exception: DateTimeParseException) {
+                malformed("The answer has another time: $exception")
+            }
+        }
 
     /** The answer for labels and for the values of a label. */
     fun names(response: ApiResponse): Outcome<List<String>> =
@@ -59,10 +84,10 @@ internal object PrometheusAnswerParser {
         return "${metric[METRIC_NAME].orEmpty()}{$labels} $value $timestamp"
     }
 
-    private fun read(
+    private inline fun <T> read(
         response: ApiResponse,
-        convert: (JsonElement) -> Outcome<List<String>>,
-    ): Outcome<List<String>> {
+        convert: (JsonElement) -> Outcome<T>,
+    ): Outcome<T> {
         val answer = objectOf(response.body)
         val data = answer?.get("data")
         return when {

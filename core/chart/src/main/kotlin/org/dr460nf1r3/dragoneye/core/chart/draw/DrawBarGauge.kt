@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
@@ -30,7 +29,7 @@ internal fun DrawScope.drawBarGauge(
     if (bar.mode == DisplayMode.LCD) {
         drawCells(bar, end, colors)
     } else {
-        drawRoundRect(colors.track, cornerRadius = corner)
+        if (bar.hasTrack) drawRoundRect(colors.track, cornerRadius = corner)
         val filled = partOf(start = 0f, end = end, isVertical = bar.isVertical)
         val isGradient = bar.mode == DisplayMode.GRADIENT
         val brush = if (isGradient) gradientOf(bar, end, colors) else SolidColor(colors.colorOf(bar.color))
@@ -51,7 +50,7 @@ private fun DrawScope.drawCells(
         val cell = partOf(start = start, end = (index + 1f) / count - gap, isVertical = bar.isVertical)
         val isLit = start < share
         drawRoundRect(
-            color = colorAt(start, bar, colors),
+            color = colors.colorAt(start, bar.ranges, bar.color),
             topLeft = cell.topLeft,
             size = cell.size,
             cornerRadius = CornerRadius(CELL_GAP.toPx()),
@@ -60,37 +59,21 @@ private fun DrawScope.drawCells(
     }
 }
 
-private fun colorAt(
-    share: Float,
-    bar: BarShape,
-    colors: ChartColors,
-): Color =
-    bar.ranges
-        .lastOrNull { it.start <= share }
-        ?.let { colors.colorOf(it.severity) }
-        ?: colors.colorOf(bar.color)
-
-// The colours of the thresholds that the value has passed. The middle between two of them is at the threshold.
 private fun DrawScope.gradientOf(
     bar: BarShape,
     share: Float,
     colors: ChartColors,
-): Brush {
-    val passed = bar.ranges.filter { it.start <= share }
-    val stops = passed.map { range -> colors.colorOf(range.severity) }
-    return if (stops.size < 2) {
-        SolidColor(stops.firstOrNull() ?: colors.colorOf(bar.color))
-    } else {
+): Brush =
+    colors.passedColors(share, bar.ranges, bar.color).let { stops ->
         ShaderBrush(
             LinearGradientShader(
                 from = pointAt(share = 0f, isVertical = bar.isVertical),
                 to = pointAt(share = 1f, isVertical = bar.isVertical),
-                colors = stops,
-                colorStops = passed.map { it.start },
+                colors = stops.map { (_, color) -> color },
+                colorStops = stops.map { (start, _) -> start },
             ),
         )
     }
-}
 
 private fun DrawScope.pointAt(
     share: Float,

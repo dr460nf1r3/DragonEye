@@ -25,7 +25,12 @@ class NavigationFrameScreenshotTest {
         name: String,
         isWide: Boolean,
     ) = captureThemed(name) {
-        NavigationFrame(destinations = TWO_DESTINATIONS, current = DashboardListKey, isWide = isWide, onSelect = {}) {
+        NavigationFrame(
+            destinations = Destinations.DEFAULT,
+            place = Place(DashboardListKey, isOnTop = true),
+            isWide = isWide,
+            onSelect = {},
+        ) {
             Surface { EmptyState(title = "Content", explanation = "The screen of the destination") }
         }
     }

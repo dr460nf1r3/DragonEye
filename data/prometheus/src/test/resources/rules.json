@@ -1,0 +1,85 @@
+{
+  "status": "success",
+  "data": {
+    "groups": [
+      {
+        "name": "dragoneye-test",
+        "file": "/etc/prometheus/rules.yml",
+        "rules": [
+          {
+            "state": "firing",
+            "name": "AlwaysFiring",
+            "query": "vector(1)",
+            "duration": 0,
+            "keepFiringFor": 0,
+            "labels": {
+              "severity": "warning"
+            },
+            "annotations": {
+              "description": "The test stack uses this alert so that the alert screens always have data.",
+              "summary": "Test alert that always fires"
+            },
+            "alerts": [
+              {
+                "labels": {
+                  "alertname": "AlwaysFiring",
+                  "severity": "warning"
+                },
+                "annotations": {
+                  "description": "The test stack uses this alert so that the alert screens always have data.",
+                  "summary": "Test alert that always fires"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-27T05:23:00Z",
+                "value": "1e+00"
+              }
+            ],
+            "health": "ok",
+            "evaluationTime": 0.000382222,
+            "lastEvaluation": "2026-12-27T08:16:43.447261887Z",
+            "type": "alerting"
+          },
+          {
+            "state": "firing",
+            "name": "TargetDown",
+            "query": "up == 0",
+            "duration": 10,
+            "keepFiringFor": 0,
+            "labels": {
+              "severity": "critical"
+            },
+            "annotations": {
+              "description": "Prometheus cannot scrape {{ $labels.instance }}.",
+              "summary": "Target {{ $labels.job }} is down"
+            },
+            "alerts": [
+              {
+                "labels": {
+                  "alertname": "TargetDown",
+                  "instance": "127.0.0.1:9199",
+                  "job": "missing",
+                  "severity": "critical"
+                },
+                "annotations": {
+                  "description": "Prometheus cannot scrape 127.0.0.1:9199.",
+                  "summary": "Target missing is down"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-27T08:09:38Z",
+                "value": "0e+00"
+              }
+            ],
+            "health": "ok",
+            "evaluationTime": 0.000263048,
+            "lastEvaluation": "2026-12-27T08:16:43.447651497Z",
+            "type": "alerting"
+          }
+        ],
+        "interval": 5,
+        "limit": 0,
+        "evaluationTime": 0.003982246,
+        "lastEvaluation": "2026-12-27T08:16:43.447210595Z"
+      }
+    ]
+  }
+}

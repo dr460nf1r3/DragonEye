@@ -4,11 +4,11 @@ import org.dr460nf1r3.dragoneye.core.chart.data.dataOf
 import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
 import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.ZoneOffset
@@ -42,7 +42,7 @@ class ChartDescriptionTest {
     fun `a gauge says the value that it shows`() {
         val gauge =
             PanelContent.Gauge(
-                reduce = reduceWith(Calculation.MAX),
+                reduce = reduceWith(Calculation.Standard.MAX),
                 orientation = Orientation.AUTO,
                 hasThresholdMarkers = true,
                 hasThresholdLabels = false,

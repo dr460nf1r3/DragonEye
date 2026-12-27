@@ -1,8 +1,8 @@
 # Introduction
 
 DragonEye is an Android app that shows the dashboards of a self-hosted Grafana
-server with a Prometheus data source. It draws the panels itself and does not
-contain a web view.
+server with a Prometheus data source, and the alerts of its Alertmanager. It draws
+the panels itself and does not contain a web view.
 
 As of December 2026 the app can do the following:
 
@@ -10,12 +10,15 @@ As of December 2026 the app can do the following:
   token of a service account. See [Profiles and login](profiles.md).
 - Show dashboards, change the time range and the variables, and zoom a chart. See
   [Dashboards](dashboards.md).
+- Show the alerts, acknowledge them and silence them. See [Alerts](alerts.md) and
+  [Silences](silences.md).
+- Show when an alert fired in the past, if you run the relay. See
+  [Alert history](alert-history.md) and [Relay](relay.md).
 - Keep the last data of starred dashboards for a time without a connection.
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 
-Alerts, silences, the query console and push notifications are planned and do not
-exist yet. The app can already store the Alertmanager data source in a profile, but
-does not use it.
+The query console and push notifications are planned and do not exist yet. The app
+thus only shows a new alert while it is open.
 
 The app needs Android 16 or later. There is no release to install, so you must
 build the app yourself, as described in

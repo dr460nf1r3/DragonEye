@@ -27,6 +27,7 @@ public interface LabelQueries {
         profile: Profile,
         source: String,
         pattern: String,
+        range: TimeRange,
     ): Outcome<List<String>>
 
     /** The samples of an instant query as text, in the form that `query_result()` of Grafana has. */

@@ -7,8 +7,7 @@
   preCommitHook,
 }:
 let
-  jdk = pkgs.jdk21;
-  gradle = pkgs.gradle_9.override { java = jdk; };
+  inherit (import ./java.nix { inherit pkgs; }) jdk gradle;
 
   release = pkgs.writeShellApplication {
     name = "release";

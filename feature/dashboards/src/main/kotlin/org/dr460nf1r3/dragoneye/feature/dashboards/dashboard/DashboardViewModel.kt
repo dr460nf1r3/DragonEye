@@ -87,6 +87,7 @@ internal class DashboardViewModel
                                 choices = choices,
                                 panels = panels,
                                 now = now,
+                                device = connection.deviceZone(),
                                 recent = connection.recentPeriod(),
                             )
                         content.copy(

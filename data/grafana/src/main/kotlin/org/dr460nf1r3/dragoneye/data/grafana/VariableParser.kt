@@ -11,40 +11,22 @@ internal class VariableParser(
 ) {
     /** Null if the variable has no name, because then no query can use it. */
     fun parse(variable: JsonObject): Variable? {
-        val common =
-            Common(
-                name = variable.filledText("name") ?: return null,
-                label = variable.filledText("label"),
-                isHidden = variable.whole("hide") == HIDDEN,
-                saved = savedValue(variable),
-            )
+        val common = commonOf(variable) ?: return null
         return when (val type = variable.text("type").orEmpty()) {
             QUERY -> {
                 queryOf(variable, common) ?: common.unsupported(type)
             }
 
             "custom" -> {
-                common.run {
-                    Variable.Custom(
-                        name = name,
-                        label = label,
-                        isHidden = isHidden,
-                        saved = saved,
-                        options = customOptions(variable),
-                        choice = choiceOf(variable),
-                    )
-                }
+                customOf(variable, common)
             }
 
             "constant" -> {
-                common.run {
-                    Variable.Constant(
-                        name = name,
-                        label = label,
-                        isHidden = isHidden,
-                        saved = constantValue(variable) ?: saved,
-                    )
-                }
+                common.constant(defaultText(variable))
+            }
+
+            "textbox" -> {
+                common.textbox(defaultText(variable))
             }
 
             "interval" -> {
@@ -60,6 +42,28 @@ internal class VariableParser(
             }
         }
     }
+
+    private fun commonOf(variable: JsonObject): Common? =
+        variable.filledText("name")?.let { name ->
+            Common(
+                name = name,
+                label = variable.filledText("label"),
+                isHidden = variable.whole("hide") == HIDDEN,
+                saved = savedValue(variable),
+            )
+        }
+
+    private fun customOf(
+        variable: JsonObject,
+        common: Common,
+    ) = Variable.Custom(
+        name = common.name,
+        label = common.label,
+        isHidden = common.isHidden,
+        saved = common.saved,
+        options = customOptions(variable),
+        choice = choiceOf(variable),
+    )
 
     private fun queryOf(
         variable: JsonObject,
@@ -103,21 +107,22 @@ internal class VariableParser(
         variable: JsonObject,
         common: Common,
     ): Variable.Interval {
-        val fixed = intervalSteps(variable.text(QUERY) ?: DEFAULT_STEPS)
-        val options = if (variable.flag("auto") == true && fixed.isNotEmpty()) listOf(AUTOMATIC) + fixed else fixed
-        val isAutomatic =
-            (common.saved as? VariableValue.Chosen)?.options.orEmpty().any { it.value.startsWith("\$__auto") }
-        val saved = if (isAutomatic) VariableValue.Chosen(listOf(AUTOMATIC)) else common.saved
+        val automatic =
+            Variable.Interval.Automatic(
+                steps = variable.whole("auto_count")?.takeIf { it > 0 } ?: DEFAULT_AUTOMATIC_STEPS,
+                minimum = variable.filledText("auto_min") ?: DEFAULT_AUTOMATIC_MINIMUM,
+            )
         return Variable.Interval(
             name = common.name,
             label = common.label,
             isHidden = common.isHidden,
-            saved = saved,
-            options = options,
+            saved = common.saved,
+            options = intervalSteps(variable.text(QUERY) ?: DEFAULT_STEPS),
+            automatic = automatic.takeIf { variable.flag("auto") == true },
         )
     }
 
-    private fun constantValue(variable: JsonObject): VariableValue? =
+    private fun defaultText(variable: JsonObject): VariableValue? =
         variable.text(QUERY)?.let { VariableValue.Chosen(listOf(VariableOption(text = it, value = it))) }
 
     private fun choiceOf(variable: JsonObject) =
@@ -150,6 +155,12 @@ internal class VariableParser(
         val isHidden: Boolean,
         val saved: VariableValue?,
     ) {
+        fun constant(value: VariableValue?) =
+            Variable.Constant(name = name, label = label, isHidden = isHidden, saved = value ?: saved)
+
+        fun textbox(default: VariableValue?) =
+            Variable.Textbox(name = name, label = label, isHidden = isHidden, saved = saved ?: default)
+
         fun unsupported(type: String) =
             Variable.Unsupported(name = name, label = label, isHidden = isHidden, saved = saved, typeName = type)
     }
@@ -157,6 +168,8 @@ internal class VariableParser(
     private companion object {
         const val QUERY = "query"
         const val DEFAULT_STEPS = "1m,10m,30m,1h,6h,12h,1d,7d,14d,30d"
+        const val DEFAULT_AUTOMATIC_STEPS = 30
+        const val DEFAULT_AUTOMATIC_MINIMUM = "10s"
         const val ALL = "\$__all"
 
         /** The value of `hide` for a variable that is not above the dashboard at all. */
@@ -164,9 +177,6 @@ internal class VariableParser(
 
         /** The value of `refresh` for a variable whose options depend on the time range. */
         const val ON_TIME_CHANGE = 2
-
-        /** Grafana calculates this interval itself. The macro makes the data source do it. */
-        val AUTOMATIC = VariableOption(text = "auto", value = "\$__interval")
 
         /** The code in the dashboard counts from 1 and has an ascending and a descending number for each. */
         val ORDERS =

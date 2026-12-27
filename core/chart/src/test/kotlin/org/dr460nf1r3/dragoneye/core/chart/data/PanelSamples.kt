@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -12,7 +13,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 
 internal val NO_LEGEND = LegendOptions(isVisible = false, isTable = false, calculations = emptyList())
 internal val TIME_SERIES = PanelContent.TimeSeries(NO_LEGEND)
@@ -53,7 +53,7 @@ internal fun fieldsOf(
 ) = panelFields(panel, dataOf(*frames), ENGLISH_UTC)
 
 internal fun reduceWith(
-    calculation: Calculation = Calculation.LAST_NOT_NULL,
+    calculation: Calculation = Calculation.Standard.LAST_NOT_NULL,
     isShowingAllValues: Boolean = false,
     limit: Int? = null,
     fields: String? = null,

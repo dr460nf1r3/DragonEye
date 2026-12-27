@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.auth.oidc.OidcServer
 import org.dr460nf1r3.dragoneye.core.auth.session.BrowserLogin
 import org.dr460nf1r3.dragoneye.core.auth.session.DirectLogin
+import org.dr460nf1r3.dragoneye.core.auth.session.RelayConnection
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionCredentials
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionHttp
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionVault
@@ -23,6 +24,7 @@ public class Authentication(
     private val server = OidcServer(transport)
 
     private val grafana = GrafanaServer(transport)
+    private val relay = RelayConnection(vault, transport)
 
     public val sessions: Sessions =
         VaultSessions(
@@ -34,4 +36,6 @@ public class Authentication(
         )
     public val http: AuthenticatedHttp =
         SessionHttp(grafana, SessionCredentials(vault = vault, server = server, clock = clock, logger = logger))
+    public val relayTokens: RelayTokens = relay
+    public val relayHttp: RelayHttp = relay
 }

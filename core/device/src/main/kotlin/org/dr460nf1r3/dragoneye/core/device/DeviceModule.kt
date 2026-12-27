@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -54,4 +55,7 @@ internal object DeviceModule {
 
     @Provides
     fun appLock(files: DeviceFiles): AppLockSettings = files.appLock
+
+    @Provides
+    fun queryLogs(files: DeviceFiles): QueryLogStore = files.queryLogs
 }

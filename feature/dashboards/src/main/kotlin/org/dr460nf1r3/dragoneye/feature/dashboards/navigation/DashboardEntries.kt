@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
@@ -33,7 +34,8 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
     onSignIn: () -> Unit,
 ) {
     entry<DashboardListKey>(
-        metadata = ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseDashboard() }),
+        metadata =
+            LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseDashboard() }),
     ) {
         DashboardListRoute(
             onOpen = { uid -> navigator.open(DashboardKey(uid)) },

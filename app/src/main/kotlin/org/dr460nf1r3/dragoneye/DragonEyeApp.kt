@@ -11,12 +11,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
+import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.lock.AppLockGate
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
+import org.dr460nf1r3.dragoneye.navigation.alertLinks
+import org.dr460nf1r3.dragoneye.navigation.openAlert
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.Browser
 import org.dr460nf1r3.dragoneye.shell.Screens
@@ -66,11 +71,15 @@ internal fun screensOf(
     shell: ShellViewModel,
 ): Screens =
     { navigator, transition ->
+        val signIn = { navigator.open(shell.loginScreen) }
         dashboardEntries(
             navigator = navigator,
             transition = transition,
             onOpenSettings = { navigator.open(SettingsKey) },
-            onSignIn = { navigator.open(shell.loginScreen) },
+            onSignIn = signIn,
         )
+        alertEntries(navigator, navigator.alertLinks(login = shell::loginScreen))
+        silenceEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
+        historyEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
         settingsEntries(navigator, login)
     }

@@ -24,29 +24,29 @@ import androidx.navigation3.runtime.NavKey
 
 /**
  * Puts the navigation next to the [content]: a rail in a wide window, otherwise a bar. The bar is only on the
- * [destinations] themselves, so a screen below them has the full height.
+ * [destinations] themselves, so a screen below them has the full height. The rail stays and marks the destination
+ * that the user came from.
  *
  * A single destination needs no navigation, so there is none.
  */
 @Composable
 internal fun NavigationFrame(
     destinations: Destinations,
-    current: NavKey?,
+    place: Place,
     isWide: Boolean,
     onSelect: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val hasChoice = destinations.all.size > 1
-    val isDestination = destinations.all.any { it.key == current }
     Row(modifier.fillMaxSize()) {
-        if (hasChoice && isWide) DestinationRail(destinations, current, onSelect)
+        if (hasChoice && isWide) DestinationRail(destinations, place.destination, onSelect)
         Column(Modifier.weight(1f)) {
-            val hasBar = hasChoice && !isWide && isDestination
+            val hasBar = hasChoice && !isWide && place.isOnTop
             Box(Modifier.weight(1f).consumeWindowInsets(insetsOfNavigation(hasBar, hasRail = hasChoice && isWide))) {
                 content()
             }
-            if (hasBar) DestinationBar(destinations, current, onSelect)
+            if (hasBar) DestinationBar(destinations, place.destination, onSelect)
         }
     }
 }

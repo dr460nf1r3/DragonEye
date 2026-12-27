@@ -29,6 +29,8 @@ internal class StackDevice(
         Authentication(transport = transport, storage = storage, clock = clock, logger = FakeLogger())
     private val file = storage.open("sessions", JsonDataSerializer(serializer<JsonObject>(), JsonObject(emptyMap())))
     val sessions = authentication.sessions
+    val relayTokens = authentication.relayTokens
+    val relayHttp = authentication.relayHttp
 
     /** The same device at a time when the access token is expired. */
     fun later(by: Duration = Duration.ofHours(2)): StackDevice = StackDevice(storage, Clock.offset(clock, by), profile)

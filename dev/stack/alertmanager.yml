@@ -2,8 +2,14 @@ route:
   receiver: default
   group_by: [alertname]
   group_wait: 1s
-  group_interval: 10s
+  group_interval: 2s
   repeat_interval: 1h
 
 receivers:
   - name: default
+    webhook_configs:
+      - url: http://127.0.0.1:9095/api/v1/webhook/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            credentials_file: webhook-secret

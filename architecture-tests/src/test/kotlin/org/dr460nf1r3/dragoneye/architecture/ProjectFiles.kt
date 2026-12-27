@@ -10,6 +10,9 @@ private const val BASE_PACKAGE = "org.dr460nf1r3.dragoneye"
 /** Has its own login, so a data module can test against the stack without `core:auth`. */
 internal const val TEST_STACK = ":testing:stack"
 
+/** A service of its own, which checks its own secrets and asks Alertmanager directly. */
+internal const val RELAY = ":relay"
+
 private val BUILD_TOOLS = setOf(":build-logic", ":lint-rules")
 
 /** The source of the app. The rules of the specification are not about the build tools. */

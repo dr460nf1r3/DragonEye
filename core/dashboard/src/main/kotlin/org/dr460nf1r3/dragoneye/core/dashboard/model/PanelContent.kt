@@ -17,10 +17,16 @@ public sealed interface PanelContent {
         val textMode: TextMode,
         val colorMode: ColorMode,
         val hasSparkline: Boolean,
+        /** Null if the panel does not show how much the value changed. */
+        val percentChange: PercentChangeColor? = null,
+        val isCentered: Boolean = false,
+        /** The name is next to the value if the panel is wide enough. */
+        val hasWideLayout: Boolean = true,
     ) : PanelContent {
-        public enum class TextMode { AUTO, VALUE, VALUE_AND_NAME, NAME, NONE }
+        public enum class ColorMode { NONE, VALUE, BACKGROUND, BACKGROUND_SOLID }
 
-        public enum class ColorMode { NONE, VALUE, BACKGROUND }
+        /** An increase is green, red or has the color of the value. */
+        public enum class PercentChangeColor { STANDARD, INVERTED, SAME_AS_VALUE }
     }
 
     @Serializable
@@ -29,6 +35,12 @@ public sealed interface PanelContent {
         val orientation: Orientation,
         val hasThresholdMarkers: Boolean,
         val hasThresholdLabels: Boolean,
+        val isCircle: Boolean = false,
+        val bar: GaugeBar = GaugeBar(),
+        val textMode: TextMode = TextMode.AUTO,
+        /** The bar starts here and not at the minimum. */
+        val neutral: Double? = null,
+        val hasSparkline: Boolean = false,
     ) : PanelContent
 
     @Serializable
@@ -36,15 +48,27 @@ public sealed interface PanelContent {
         val reduce: ReduceOptions,
         val orientation: Orientation,
         val displayMode: DisplayMode,
+        val valueMode: ValueMode = ValueMode.COLOR,
+        val namePlacement: NamePlacement = NamePlacement.AUTO,
+        val hasUnfilledArea: Boolean = true,
+        val textMode: TextMode = TextMode.AUTO,
     ) : PanelContent {
         public enum class DisplayMode { BASIC, GRADIENT, LCD }
+
+        /** The text has the color of the value or the color of a normal text. */
+        public enum class ValueMode { COLOR, TEXT, HIDDEN }
+
+        public enum class NamePlacement { AUTO, TOP, LEFT, HIDDEN }
     }
 
     @Serializable
     public data class Table(
         val hasHeader: Boolean,
         val sort: List<Sort>,
+        val cellHeight: CellHeight = CellHeight.SMALL,
     ) : PanelContent {
+        public enum class CellHeight { SMALL, MEDIUM, LARGE }
+
         @Serializable
         public data class Sort(
             val column: String,
@@ -65,8 +89,13 @@ public sealed interface PanelContent {
         val isMergingEqualValues: Boolean,
         val valueVisibility: ValueVisibility,
         val legend: LegendOptions,
+        /** The part of a row that its states fill, from 0 to 1. */
+        val rowHeight: Double = 0.9,
+        val valueAlignment: ValueAlignment = ValueAlignment.LEFT,
     ) : PanelContent {
         public enum class ValueVisibility { AUTO, ALWAYS, NEVER }
+
+        public enum class ValueAlignment { LEFT, CENTER, RIGHT }
     }
 
     /** The app shows a placeholder with the name of the type. */
@@ -76,4 +105,7 @@ public sealed interface PanelContent {
     ) : PanelContent
 
     public enum class Orientation { AUTO, HORIZONTAL, VERTICAL }
+
+    /** Whether a single value has its name. The type AUTO shows the names of several values. */
+    public enum class TextMode { AUTO, VALUE, VALUE_AND_NAME, NAME, NONE }
 }

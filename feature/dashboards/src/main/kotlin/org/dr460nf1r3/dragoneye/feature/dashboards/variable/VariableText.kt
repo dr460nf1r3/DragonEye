@@ -33,5 +33,5 @@ private fun ResolvedVariable.valueText(): String =
     when {
         value == VariableValue.All -> stringResource(R.string.dashboards_all)
         chosen.isEmpty() -> stringResource(R.string.dashboards_none)
-        else -> chosen.selectionText()
+        else -> chosen.selectionText().ifEmpty { stringResource(R.string.dashboards_none) }
     }

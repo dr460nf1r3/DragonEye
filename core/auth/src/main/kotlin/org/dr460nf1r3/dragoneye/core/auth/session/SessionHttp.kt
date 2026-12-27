@@ -22,7 +22,7 @@ internal class SessionHttp(
     override suspend fun send(
         profile: Profile,
         request: ApiRequest,
-    ): Outcome<ApiResponse> = sendAs(profile, request).then(::responseOf)
+    ): Outcome<ApiResponse> = sendAs(profile, request).then { it.toResponse() }
 
     private suspend fun sendAs(
         profile: Profile,
@@ -36,12 +36,5 @@ internal class SessionHttp(
                     Outcome.Success(answer)
                 }
             }
-        }
-
-    private fun responseOf(answer: Answer): Outcome<ApiResponse> =
-        if (answer.isSuccess || answer.status == HttpURLConnection.HTTP_BAD_REQUEST) {
-            Outcome.Success(ApiResponse(answer.status, answer.body))
-        } else {
-            answer.toFailure()
         }
 }

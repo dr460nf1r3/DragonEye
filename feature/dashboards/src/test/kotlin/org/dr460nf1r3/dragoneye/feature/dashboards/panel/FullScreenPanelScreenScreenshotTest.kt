@@ -7,8 +7,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.GAUGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.PERCENT
-import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE
-import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE_DARK
 import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE_ON_ITS_SIDE
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
@@ -17,8 +15,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
-import org.dr460nf1r3.dragoneye.feature.dashboards.picture
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

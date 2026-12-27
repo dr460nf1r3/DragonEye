@@ -4,22 +4,25 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
+import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.toZoneId
 import java.time.Instant
+import java.time.ZoneId
 
 internal fun LoadedDashboard.Ready.find(key: PanelKey): Panel? =
     resolved.rows.firstNotNullOfOrNull { row -> row.panels.find { it.key == key } }
 
-/** The [now] is only necessary for the age of a snapshot. */
+/** The [device] is the zone of the phone. The [now] is only necessary for the age of a snapshot. */
 internal fun LoadedDashboard.Ready.toContent(
     panel: Panel,
     result: PanelResult,
     zoom: TimeRange?,
     now: Instant?,
+    device: ZoneId,
 ): FullScreenPanelState.Content =
     FullScreenPanelState.Content(
         panel = panel,
@@ -27,7 +30,7 @@ internal fun LoadedDashboard.Ready.toContent(
         viewport = zoom ?: result.answer?.range,
         isZoomed = zoom != null,
         isRangeApplicable = zoom != null && snapshot == null && panel.query.timeShift == null,
-        zone = resolved.dashboard.timeZone.toZoneId(),
+        zone = resolved.dashboard.zoneOf(panel).toZoneId(device),
         snapshot = snapshot?.let { SnapshotAge(takenAt = it.takenAt, now = now ?: it.takenAt) },
         problem = problem ?: result.error,
     )

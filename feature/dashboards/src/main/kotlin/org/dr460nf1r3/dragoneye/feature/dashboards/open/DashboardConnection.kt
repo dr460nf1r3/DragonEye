@@ -17,11 +17,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
+import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.minutes
 
 private val RECENT = Duration.ofHours(6)
@@ -30,6 +32,7 @@ private val RECENT = Duration.ofHours(6)
 internal class DashboardConnection(
     val dashboard: OpenDashboard,
     private val clock: Clock,
+    private val device: DeviceZone,
     scope: CoroutineScope,
     stars: (ProfileId) -> Flow<Boolean?>,
     load: (Flow<Int>) -> Flow<LoadedDashboard>,
@@ -73,6 +76,9 @@ internal class DashboardConnection(
             manualRefreshes.update { it + 1 }
         }
     }
+
+    /** The user can travel while the dashboard is open, so each state asks for it again. */
+    fun deviceZone(): ZoneId = device.current()
 
     fun recentPeriod(): TimeRange = clock.instant().let { now -> TimeRange(start = now - RECENT, end = now) }
 

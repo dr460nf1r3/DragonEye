@@ -1,0 +1,57 @@
+package org.dr460nf1r3.dragoneye.feature.alerts
+
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
+import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
+import org.dr460nf1r3.dragoneye.feature.alerts.action.Attempt
+import org.dr460nf1r3.dragoneye.feature.alerts.action.Undo
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListState
+import org.dr460nf1r3.dragoneye.feature.alerts.list.ListChoice
+import org.dr460nf1r3.dragoneye.feature.alerts.list.toListState
+import java.time.Duration
+
+internal val ALERTS =
+    listOf(
+        alert(instance = "web-1:9100"),
+        alert(instance = "web-2:9100", minutes = 95).silencedBy(silence()),
+        alert(
+            name = "FilesystemAlmostFull",
+            instance = "db-1:9100",
+            severity = "warning",
+            minutes = 300,
+            summary = "Less than 5 % is free on /var/lib/postgresql of db-1, and it is full in about 3 hours",
+        ),
+        alert(name = "CertificateExpires", instance = "proxy", severity = "info", summary = "12 days left"),
+        alert(
+            name = "BackupMissing",
+            instance = "nas",
+            severity = null,
+            state = AlertState.INHIBITED,
+            summary = "No backup",
+        ),
+    )
+
+internal fun loaded(alerts: List<Alert> = ALERTS) =
+    AlertFeed.State.Loaded(
+        profile = PROFILE,
+        alerts = alerts,
+        updatedAt = NOW,
+        now = NOW,
+        silences = mapOf(silence().id to silence()),
+    )
+
+internal fun listState(
+    loaded: AlertFeed.State = loaded(),
+    choice: ListChoice = ListChoice(),
+): AlertListState = loaded.toListState(choice)
+
+internal val ACKNOWLEDGED =
+    ActionNotice.Done(
+        attempt = Attempt(PROFILE, ALERTS, AlertAction.Acknowledge(ALERTS.take(1))),
+        alerts = 1,
+        end = NOW + Duration.ofMinutes(30),
+        undo = Undo.Expire(SilenceId("s2")),
+    )

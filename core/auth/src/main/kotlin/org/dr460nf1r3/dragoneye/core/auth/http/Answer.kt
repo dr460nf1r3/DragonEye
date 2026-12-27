@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.serializer
 import okhttp3.HttpUrl
+import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.net.HttpURLConnection
@@ -18,6 +19,14 @@ internal class Answer(
 ) {
     val isSuccess: Boolean
         get() = status in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE
+
+    /** The error of a query in the body of a 400 is for the caller. */
+    fun toResponse(): Outcome<ApiResponse> =
+        if (isSuccess || status == HttpURLConnection.HTTP_BAD_REQUEST) {
+            Outcome.Success(ApiResponse(status, body))
+        } else {
+            toFailure()
+        }
 
     fun toFailure(): Outcome.Failure =
         Outcome.Failure(

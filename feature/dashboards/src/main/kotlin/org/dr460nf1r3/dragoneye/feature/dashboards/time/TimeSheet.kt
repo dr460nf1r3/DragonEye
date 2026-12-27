@@ -138,7 +138,8 @@ private enum class QuickGroup(
     val windows: List<TimeWindow>,
 ) {
     UNTIL_NOW(R.string.dashboards_until_now, LAST_WINDOWS),
-    CALENDAR(R.string.dashboards_calendar, CalendarWindow.entries.map { it.window }),
+    CALENDAR(R.string.dashboards_calendar, CalendarWindow.entries.filterNot { it.isFiscal }.map { it.window }),
+    FISCAL(R.string.dashboards_fiscal, CalendarWindow.entries.filter { it.isFiscal }.map { it.window }),
 }
 
 @Composable

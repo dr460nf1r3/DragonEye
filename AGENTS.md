@@ -5,8 +5,9 @@ self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 milestone 1 exists: profiles, three login methods, app lock and
-dashboards with native panels. Milestones 2 to 5 do not exist yet.
+As of December 2026 milestones 1 and 2 exist: profiles, three login methods, app lock,
+dashboards with native panels, alerts, silences, the alert history and the relay.
+Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
 
 ## Layout
 
@@ -14,9 +15,10 @@ dashboards with native panels. Milestones 2 to 5 do not exist yet.
 - `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its
   implementation can be in another one. Section 4.3 of the specification has the
   module graph and says what is in which module.
+- `relay/`: the relay service of section 4.6. It shares `core:alerts` with the app.
 - `testing/fakes/`: a fake for each contract of a JVM module. `testing/stack/`:
-  the login and the HTTP client for the `stackTest` suites. Only tests use these
-  two modules.
+  the login and the HTTP client for the `stackTest` suites. `testing/screens/`: the
+  reference images of the screens. Only tests use these modules.
 - `lint-rules/`: the custom detekt rules of section 8.3 of the specification.
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source
   of all modules and `NOTICE.md`.
@@ -42,7 +44,7 @@ dashboards with native panels. Milestones 2 to 5 do not exist yet.
     `secrets`, `renovate` and `docs`.
   - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans that the
     hooks and the checks run.
-  - `stack.nix`: the processes of the test stack, on Linux only.
+  - `java.nix`, `stack.nix`: JDK and Gradle, the processes of the test stack (Linux only).
 - `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template,
   not plain YAML.
 - `scripts/`: `check-file-size.sh`, `release.sh` and the scripts that
@@ -56,10 +58,10 @@ dashboards with native panels. Milestones 2 to 5 do not exist yet.
 
 ### Planned modules
 
-To add a module, list it in `settings.gradle.kts` and apply `dragoneye.android.library`,
-`dragoneye.android.library.compose` or `dragoneye.jvm.library`. Its package follows
-its path. `data:alertmanager`, `feature:alerts`, `feature:query`, `push` and `relay`
-do not exist yet.
+To add a module, list it in `settings.gradle.kts` and in the graph in section 4.3, which an
+architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.feature` or
+`dragoneye.jvm.library`. Its package follows its path. `push` does
+not exist yet. `feature:query` and `feature:health` only have navigation keys.
 
 ## Names
 

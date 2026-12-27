@@ -136,7 +136,7 @@ internal class BrowserLogin(
             vault.update { logins ->
                 if (logins.pending == login) {
                     val added = listOfNotNull(session).associateBy { it.profile.id }
-                    StoredLogins(logins.sessions + added, pending = null, end)
+                    logins.copy(sessions = logins.sessions + added, pending = null, finished = end)
                 } else {
                     logins
                 }

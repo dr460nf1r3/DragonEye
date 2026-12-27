@@ -33,12 +33,13 @@ internal fun panel(
     title: String = "Panel",
     repeat: String? = null,
     query: QueryOptions = NO_OPTIONS,
+    grid: GridPosition = GridPosition(x = 0, y = 0, width = 12, height = 6),
 ): Panel =
     Panel(
         key = PanelKey(key),
         title = title,
         description = null,
-        grid = GridPosition(x = 0, y = 0, width = 12, height = 6),
+        grid = grid,
         targets = listOf(target(expression)),
         query = query,
         fields = FieldRules(FieldOptions(), overrides = emptyList()),

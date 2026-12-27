@@ -1,7 +1,8 @@
-# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager and node_exporter.
+# One command starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter and the relay.
 { pkgs, src }:
 let
   inherit (pkgs) lib;
+  inherit (import ./java.nix { inherit pkgs; }) jdk gradle;
 
   probeTiming = {
     initial_delay_seconds = 1;
@@ -40,11 +41,15 @@ let
       };
       alertmanager = {
         command = oneLine [
-          ''alertmanager --config.file=${src}/alertmanager.yml --storage.path="$DRAGONEYE_STATE/alertmanager"''
+          ''alertmanager --config.file="$DRAGONEYE_STATE/alertmanager/alertmanager.yml" --storage.path="$DRAGONEYE_STATE/alertmanager"''
           "--web.listen-address=127.0.0.1:9093 --cluster.listen-address="
           ''--web.external-url="https://alertmanager.$DRAGONEYE_DOMAIN:8443"''
         ];
         readiness_probe = ready 9093 "/-/ready";
+      };
+      relay = {
+        command = ''"$DRAGONEYE_RELAY/bin/relay"'';
+        readiness_probe = ready 9095 "/api/v1/health";
       };
       node-exporter = {
         command = "node_exporter --web.listen-address=127.0.0.1:9100";
@@ -98,6 +103,7 @@ let
     pkgs.curl
     pkgs.git
     pkgs.grafana
+    gradle
     pkgs.jq
     pkgs.openssl
     pkgs.process-compose
@@ -111,6 +117,7 @@ let
     export DRAGONEYE_STATE=''${DRAGONEYE_STATE:-$root/.dev/stack}
     export DRAGONEYE_DOMAIN=''${DRAGONEYE_DOMAIN:-127.0.0.1.sslip.io}
     export DRAGONEYE_STACK_SRC=${src}
+    export DRAGONEYE_RELAY=$root/relay/build/install/relay
     export PC_SOCKET_PATH=$DRAGONEYE_STATE/process-compose.sock
   '';
 
@@ -119,9 +126,13 @@ let
     inherit runtimeInputs;
     text = ''
       ${env}
+      export JAVA_HOME=${jdk.home}
       ${builtins.readFile ../scripts/stack-setup.sh}
       case "''${1:-up}" in
-      up) exec process-compose --use-uds -f ${processCompose} up --keep-project "''${@:2}" ;;
+      up)
+        build_relay
+        exec process-compose --use-uds -f ${processCompose} up --keep-project "''${@:2}"
+        ;;
       down) exec process-compose --use-uds down ;;
       info) stack_info ;;
       *)

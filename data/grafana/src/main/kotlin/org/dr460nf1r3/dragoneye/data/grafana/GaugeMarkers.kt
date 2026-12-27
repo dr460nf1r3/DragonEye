@@ -10,13 +10,16 @@ private const val NEW_GAUGE_VERSION = 13.0
  */
 internal fun hasThresholdMarkers(panel: JsonObject): Boolean {
     val options = panel.group("options")
-    val isOld = options.filledText("shape") == null && panel.pluginVersion(default = 8.0) < NEW_GAUGE_VERSION
     val colorMode =
         panel
             .group("fieldConfig")
             .group("defaults")
             .group("color")
             .text("mode")
-    val isIgnored = isOld && colorMode != "thresholds"
+    val isIgnored = panel.isOldGauge && colorMode != "thresholds"
     return options.flag("showThresholdMarkers")?.let { it && !isIgnored } ?: true
 }
+
+/** The new gauge has more effects, which Grafana does not add to a panel of an older version. */
+internal val JsonObject.isOldGauge: Boolean
+    get() = group("options").filledText("shape") == null && pluginVersion(default = 8.0) < NEW_GAUGE_VERSION

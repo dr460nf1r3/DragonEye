@@ -52,10 +52,10 @@ class ProxyLabelQueriesTest {
     @Test
     fun `finds the metrics with a regular expression`() =
         runTest {
-            assertEquals(Outcome.Success(jobs), queries.metrics(SAMPLE_PROFILE, source = SOURCE, pattern = "node_.*"))
+            assertEquals(Outcome.Success(jobs), metrics(SOURCE, pattern = "node_.*"))
 
-            val match = listOf("match[]" to "{__name__=~\"node_.*\"}")
-            assertEquals(ApiRequest(Method.GET, "$API/label/__name__/values", match), http.requests.single())
+            val query = period + ("match[]" to "{__name__=~\"node_.*\"}")
+            assertEquals(ApiRequest(Method.GET, "$API/label/__name__/values", query), http.requests.single())
         }
 
     /** An expression that names many targets can be longer than the address that a reverse proxy accepts. */
@@ -86,12 +86,17 @@ class ProxyLabelQueriesTest {
             http.answer = { Outcome.Failure(StackError.NotFound) }
             assertEquals(
                 Outcome.Failure(StackError.NotFound),
-                queries.metrics(SAMPLE_PROFILE, source = "nope", pattern = ".*"),
+                metrics("nope", pattern = ".*"),
             )
         }
 
     private suspend fun names(match: String?) =
         queries.names(profile = SAMPLE_PROFILE, source = SOURCE, match = match, range = range)
+
+    private suspend fun metrics(
+        source: String,
+        pattern: String,
+    ) = queries.metrics(profile = SAMPLE_PROFILE, source = source, pattern = pattern, range = range)
 
     private suspend fun result(expression: String) =
         queries

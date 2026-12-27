@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.format
 
 import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
 import org.dr460nf1r3.dragoneye.core.chart.math.TimeTicks
+import org.dr460nf1r3.dragoneye.core.dashboard.time.momentText
 import java.time.Instant
 
 /** The labels of a time axis. */
@@ -15,7 +16,7 @@ internal fun timeLabel(
     epochMilliseconds: Long,
     detail: TimeDetail,
     region: Region,
-): String = Instant.ofEpochMilli(epochMilliseconds).atZone(region.zone).momentText(detail.pattern(), region)
+): String = Instant.ofEpochMilli(epochMilliseconds).atZone(region.zone).momentText(detail.pattern(), region.locale)
 
 private fun TimeDetail.pattern(): String =
     when (this) {

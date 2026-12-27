@@ -5,8 +5,41 @@ import kotlinx.serialization.Serializable
 /** How a table shows one column. See [FieldOptions] for null. */
 @Serializable
 public data class CellStyle(
-    val isHidden: Boolean? = null,
-    val coloring: Coloring? = null,
+    val look: Look? = null,
+    val alignment: Alignment? = null,
+    /** The width of the column in the pixels of a browser. */
+    val width: Int? = null,
+    val minWidth: Int? = null,
+    val isHeaderHidden: Boolean? = null,
+    val isWrapped: Boolean? = null,
+    /** The calculations below the column. */
+    val footer: List<Calculation>? = null,
 ) {
-    public enum class Coloring { NONE, TEXT, BACKGROUND }
+    public enum class Alignment { AUTO, LEFT, CENTER, RIGHT }
+
+    @Serializable
+    public sealed interface Look {
+        @Serializable
+        public data object Plain : Look
+
+        @Serializable
+        public data object ColoredText : Look
+
+        /** The cell, or all cells of its row, have the color of the value behind their text. */
+        @Serializable
+        public data class ColoredBackground(
+            val isGradient: Boolean = false,
+            val isWholeRow: Boolean = false,
+        ) : Look
+
+        @Serializable
+        public data class Gauge(
+            val displayMode: PanelContent.BarGauge.DisplayMode,
+            val valueMode: PanelContent.BarGauge.ValueMode,
+        ) : Look
+
+        /** Each value of the cell is in a colored pill. */
+        @Serializable
+        public data object Pill : Look
+    }
 }

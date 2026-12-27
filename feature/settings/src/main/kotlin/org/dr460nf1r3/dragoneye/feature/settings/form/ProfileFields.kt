@@ -51,7 +51,7 @@ internal fun AddressFields(
             label = R.string.settings_grafana,
             hint = R.string.settings_grafana_hint,
             problem = state.problems[FormField.GRAFANA_URL],
-            keyboard = ADDRESS.copy(imeAction = ImeAction.Done),
+            keyboard = ADDRESS,
         )
     }
 }

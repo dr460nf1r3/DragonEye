@@ -23,7 +23,7 @@ internal fun timelineRows(
     region: Region,
 ): List<TimelineRow> {
     val slots = mutableMapOf<String, Int>()
-    return fields.filter { it.field.column !is Column.Times && it.frame.times() != null }.map { field ->
+    return fields.filter { !it.isHidden && it.field.column !is Column.Times && it.frame.times() != null }.map { field ->
         val states = field.states(isMergingEqualValues, region)
         val samples =
             field

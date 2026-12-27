@@ -14,12 +14,18 @@ public data class GraphStyle(
     val stacking: Stacking? = null,
     val axis: Axis? = null,
     val thresholds: ThresholdStyle? = null,
+    val transform: Transform? = null,
+    /** A longer distance between two samples is a gap. Zero means the distance that the data source gives. */
+    val longestStepMilliseconds: Long? = null,
 ) {
     public enum class Drawing { LINE, BARS, POINTS }
 
     public enum class Interpolation { LINEAR, SMOOTH, STEP_BEFORE, STEP_AFTER }
 
     public enum class Points { AUTO, ALWAYS, NEVER }
+
+    /** Changes the values before the panel draws them. The legend has the values without the change. */
+    public enum class Transform { NONE, CONSTANT, NEGATIVE_Y }
 
     public enum class ThresholdStyle { OFF, LINE, AREA, LINE_AND_AREA }
 
@@ -52,8 +58,28 @@ public data class GraphStyle(
         val label: String? = null,
         val softMin: Double? = null,
         val softMax: Double? = null,
-        val logarithmBase: Int? = null,
+        val scale: Scale? = null,
+        /** The zero line is in the middle of the axis. */
+        val hasCenteredZero: Boolean? = null,
     ) {
         public enum class Placement { AUTO, LEFT, RIGHT, HIDDEN }
+
+        @Serializable
+        public sealed interface Scale {
+            @Serializable
+            public data object Linear : Scale
+
+            @Serializable
+            public data class Logarithmic(
+                val base: Int,
+            ) : Scale
+
+            /** Linear from zero to [linearThreshold] and logarithmic above it, for both signs. */
+            @Serializable
+            public data class SymmetricLogarithmic(
+                val base: Int,
+                val linearThreshold: Double,
+            ) : Scale
+        }
     }
 }

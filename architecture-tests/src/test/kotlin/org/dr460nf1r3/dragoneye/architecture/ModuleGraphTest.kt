@@ -1,0 +1,46 @@
+package org.dr460nf1r3.dragoneye.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+private const val ARROW = "──▶"
+private const val SPECIFICATION = "docs/spec.md"
+
+/** The graph in section 4.3 of the specification is the rule, so it always shows the real modules. */
+class ModuleGraphTest {
+    private val permitted = Konsist.projectRootPath.let { root -> graphIn(File(root, SPECIFICATION).readText()) }
+    private val files = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
+    private val modules = files.associate { it.gradlePath to it.modulePackage }
+
+    @Test
+    fun `a module uses only the modules that the specification permits`() {
+        val forbidden =
+            files.flatMapTo(sortedSetOf()) { file ->
+                val module = file.gradlePath
+                (file.usedModules() - module - permitted[module].orEmpty()).map { "$module $ARROW $it in ${file.name}" }
+            }
+        assertEquals("Use a port of a core module, or change section 4.3 first", emptySet<String>(), forbidden)
+    }
+
+    @Test
+    fun `the graph of the specification has each module`() {
+        val known = permitted.keys + permitted.values.flatten()
+        assertEquals("Add the module to the graph in $SPECIFICATION", emptySet<String>(), modules.keys - known)
+    }
+
+    private fun KoFileDeclaration.usedModules(): Set<String> =
+        imports.mapNotNullTo(mutableSetOf()) { import ->
+            modules.filterValues { import.name.startsWith("$it.") }.maxByOrNull { it.value.length }?.key
+        }
+
+    private fun graphIn(text: String): Map<String, Set<String>> {
+        val block = text.split("```").first { "app  " in it && ARROW in it }
+        return block.trim().replace(Regex(""",\s*\n\s+"""), ", ").lines().associate { line ->
+            val (module, others) = line.split(ARROW)
+            ":${module.trim()}" to others.split(",").mapTo(mutableSetOf()) { ":${it.trim()}" }
+        }
+    }
+}

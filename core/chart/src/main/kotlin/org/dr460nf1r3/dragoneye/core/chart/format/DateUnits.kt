@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.time.momentText
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -42,14 +43,14 @@ private fun dateText(
                 .atZone(region.zone)
                 .toLocalDate()
     return when (unit) {
-        "dateTimeAsIso", "dateTimeAsSystem" -> time.momentText(FULL_DATE, region)
-        "dateTimeAsIsoNoDateIfToday" -> time.momentText(if (isToday) ISO_CLOCK else FULL_DATE, region)
-        "dateTimeAsUS" -> time.momentText(US_DATE, region)
-        "dateTimeAsUSNoDateIfToday" -> time.momentText(if (isToday) US_CLOCK else US_DATE, region)
+        "dateTimeAsIso", "dateTimeAsSystem" -> time.momentText(FULL_DATE, region.locale)
+        "dateTimeAsIsoNoDateIfToday" -> time.momentText(if (isToday) ISO_CLOCK else FULL_DATE, region.locale)
+        "dateTimeAsUS" -> time.momentText(US_DATE, region.locale)
+        "dateTimeAsUSNoDateIfToday" -> time.momentText(if (isToday) US_CLOCK else US_DATE, region.locale)
         "dateTimeAsLocal" -> time.localText(region, hasDate = true)
         "dateTimeAsLocalNoDateIfToday" -> time.localText(region, hasDate = !isToday)
         "dateTimeFromNow" -> relativeText(region.clock.millis() - epochMilliseconds)
-        else -> time.momentText(unit.removePrefix(DATE_PREFIX), region)
+        else -> time.momentText(unit.removePrefix(DATE_PREFIX), region.locale)
     }
 }
 
@@ -71,4 +72,4 @@ internal fun dateTimeText(
     Instant
         .ofEpochMilli(epochMilliseconds)
         .atZone(region.zone)
-        .momentText(if (hasMilliseconds) FULL_DATE_MILLISECONDS else FULL_DATE, region)
+        .momentText(if (hasMilliseconds) FULL_DATE_MILLISECONDS else FULL_DATE, region.locale)

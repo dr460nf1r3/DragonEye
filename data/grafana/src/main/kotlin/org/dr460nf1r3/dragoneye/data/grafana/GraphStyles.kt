@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 
 private const val DEFAULT_LOGARITHM_BASE = 2
 
@@ -42,6 +43,9 @@ private val PLACEMENTS =
         "hidden" to GraphStyle.Axis.Placement.HIDDEN,
     )
 
+private val TRANSFORMS =
+    mapOf("constant" to GraphStyle.Transform.CONSTANT, "negative-Y" to GraphStyle.Transform.NEGATIVE_Y)
+
 private val THRESHOLD_STYLES =
     mapOf(
         "off" to GraphStyle.ThresholdStyle.OFF,
@@ -65,10 +69,16 @@ internal fun graphStyle(custom: JsonObject): GraphStyle? {
             gaps = gapsOf(custom),
             stacking = STACKING[stacking.text("mode")]?.let { GraphStyle.Stacking(it, stacking.filledText("group")) },
             axis = axisOf(custom),
+            transform = TRANSFORMS[custom.text("transform")],
+            longestStepMilliseconds = longestStep(custom),
             thresholds = THRESHOLD_STYLES[custom.group("thresholdsStyle").text("mode")],
         )
     return style.takeUnless { it == GraphStyle() }
 }
+
+// Grafana stores false for a graph that does not add gaps itself.
+private fun longestStep(custom: JsonObject): Long? =
+    custom.number("insertNulls")?.toLong() ?: 0L.takeIf { custom.flag("insertNulls") == false }
 
 private fun gapsOf(custom: JsonObject): GraphStyle.Gaps? {
     val limit = custom.number("spanNulls")
@@ -77,15 +87,24 @@ private fun gapsOf(custom: JsonObject): GraphStyle.Gaps? {
 }
 
 private fun axisOf(custom: JsonObject): GraphStyle.Axis? {
-    val scale = custom.group("scaleDistribution")
-    val isLogarithmic = scale.text("type") in setOf("log", "symlog")
     val axis =
         GraphStyle.Axis(
             placement = PLACEMENTS[custom.text("axisPlacement")],
             label = custom.filledText("axisLabel"),
             softMin = custom.number("axisSoftMin"),
             softMax = custom.number("axisSoftMax"),
-            logarithmBase = if (isLogarithmic) scale.whole("log") ?: DEFAULT_LOGARITHM_BASE else null,
+            scale = scaleOf(custom.group("scaleDistribution")),
+            hasCenteredZero = custom.flag("axisCenteredZero"),
         )
     return axis.takeUnless { it == GraphStyle.Axis() }
+}
+
+private fun scaleOf(distribution: JsonObject): Scale? {
+    val base = distribution.whole("log") ?: DEFAULT_LOGARITHM_BASE
+    return when (distribution.text("type")) {
+        "linear" -> Scale.Linear
+        "log" -> Scale.Logarithmic(base)
+        "symlog" -> Scale.SymmetricLogarithmic(base, distribution.number("linearThreshold") ?: 1.0)
+        else -> null
+    }
 }

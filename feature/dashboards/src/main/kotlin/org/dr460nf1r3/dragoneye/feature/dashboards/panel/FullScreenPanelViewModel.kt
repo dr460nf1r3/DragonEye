@@ -115,8 +115,10 @@ internal class FullScreenPanelViewModel
             zoom: TimeRange?,
             now: Instant?,
         ): FullScreenPanelState =
-            ready.find(key)?.let { panel -> ready.toContent(panel = panel, result = result, zoom = zoom, now = now) }
-                ?: FullScreenPanelState.Failed(StackError.NotFound)
+            ready.find(key)?.let { panel ->
+                val device = connection.deviceZone()
+                ready.toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
+            } ?: FullScreenPanelState.Failed(StackError.NotFound)
 
         private fun results(): Flow<PanelResult> {
             var followed = connection.refreshes.value

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormRoute
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
@@ -18,7 +19,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     navigator: Navigator,
     login: LoginViewModel,
 ) {
-    entry<SettingsKey>(metadata = ListDetailSceneStrategy.listPane(sceneKey = SCENE)) {
+    entry<SettingsKey>(metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE)) {
         SettingsRoute(
             onBack = navigator::back,
             onOpenProfile = { id -> navigator.open(ProfileKey(id.value)) },

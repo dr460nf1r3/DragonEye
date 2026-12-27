@@ -29,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawSeverityMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.hasDashes
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 
 private val LINE_LENGTH = 16.dp
 private val LINE_WIDTH = 3.dp
@@ -79,7 +78,7 @@ internal fun LegendTable(
         LegendRow {
             LegendText(stringResource(R.string.chart_name), Modifier.weight(1f))
             items.firstOrNull()?.run { values.keys }.orEmpty().forEach { calculation ->
-                LegendText(stringResource(calculation.label()), Modifier.width(VALUE_WIDTH), TextAlign.End)
+                LegendText(calculation.label(), Modifier.width(VALUE_WIDTH), TextAlign.End)
             }
         }
         items.take(limit).forEach { item ->
@@ -165,13 +164,3 @@ internal fun LegendMark(
         }
     }
 }
-
-private fun Calculation.label(): Int =
-    when (this) {
-        Calculation.LAST -> R.string.chart_last
-        Calculation.LAST_NOT_NULL -> R.string.chart_last_not_null
-        Calculation.MEAN -> R.string.chart_mean
-        Calculation.MIN -> R.string.chart_min
-        Calculation.MAX -> R.string.chart_max
-        Calculation.SUM -> R.string.chart_sum
-    }

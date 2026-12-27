@@ -9,6 +9,9 @@ enum class StackUser(
     VIEWER("viewer"),
     ;
 
+    /** Signs in and gives the value of the header `Authorization`. */
+    fun authorization(): String = "Bearer ${StackLogin(this).accessToken()}"
+
     internal companion object {
         const val PASSWORD = "dragoneye"
     }

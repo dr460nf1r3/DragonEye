@@ -15,13 +15,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.RepeatExpansion
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import java.time.Clock
 import javax.inject.Inject
 
 internal class LiveDashboardViewer
@@ -31,7 +30,7 @@ internal class LiveDashboardViewer
         private val snapshots: SnapshotStore,
         private val variables: VariableResolution,
         private val execution: PanelExecution,
-        private val clock: Clock,
+        private val periods: DashboardPeriods,
         private val threads: CalculationThreads,
     ) : DashboardViewer {
         override suspend fun open(
@@ -56,17 +55,19 @@ internal class LiveDashboardViewer
             window: TimeWindow,
         ): Outcome<ResolvedDashboard> =
             threads.calculate {
-                val range = QueryPeriod(clock, dashboard.timeZone).rangeOf(window)
+                val period = periods.periodOf(dashboard)
+                val range = period.rangeOf(window)
                 if (range == null) {
                     Outcome.Failure(invalidPeriod(window))
                 } else {
-                    val globals = Globals.forDashboard(dashboard, range)
+                    val globals = Globals.forDashboard(dashboard, range, period.zone)
                     val scope =
                         VariableResolution.Scope(
                             profile = profile,
                             range = range,
                             selection = selection,
-                            globals = globals.withMacros(range),
+                            globals = globals.withRange(range),
+                            scrapeIntervals = dashboard.scrapeIntervals,
                         )
                     when (val resolved = variables.resolve(dashboard.variables, scope)) {
                         is Outcome.Failure -> {

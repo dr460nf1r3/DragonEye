@@ -1,15 +1,16 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.TextMode
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TextMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Step
@@ -50,8 +51,49 @@ class ReducedValuesTest {
     fun `the calculation is the one of the dashboard`() {
         assertEquals(
             listOf("a" to "2"),
-            valuesOf(seriesOf("a", listOf(1.0, 3.0)), options = reduceWith(Calculation.MEAN)),
+            valuesOf(seriesOf("a", listOf(1.0, 3.0)), options = reduceWith(Calculation.Standard.MEAN)),
         )
+    }
+
+    @Test
+    fun `a text has a first and a last value and a count`() {
+        val texts =
+            seriesOf("a", emptyList()).copy(fields = listOf(columnOf("a", Column.Texts(listOf("x", null, "x", "y")))))
+        val expected =
+            mapOf(
+                Calculation.Standard.FIRST to "x",
+                Calculation.Standard.LAST_NOT_NULL to "y",
+                Calculation.Standard.COUNT to "3",
+                Calculation.Standard.COUNT_ALL to "4",
+                Calculation.Standard.DISTINCT_COUNT to "2",
+                Calculation.Standard.CHANGE_COUNT to "1",
+                Calculation.Standard.MAX to "",
+            )
+
+        assertEquals(
+            expected,
+            expected.mapValues { (calculation, _) ->
+                valuesOf(texts, options = reduceWith(calculation, fields = "a")).single().second
+            },
+        )
+    }
+
+    @Test
+    fun `leaves out a hidden field`() {
+        val panel = statOf(FieldOptions(visibility = FieldVisibility(isHidden = true)))
+
+        assertEquals(emptyList<ReducedValue>(), reducedValues(fieldsOf(table, panel = panel), reduceWith()))
+    }
+
+    @Test
+    fun `a single value has a name only if the dashboard wants it`() {
+        assertEquals(listOf(false, true, true), listOf(1, 0, 2).map { TextMode.AUTO.hasName(it, isNamed = false) })
+        assertEquals(true, TextMode.AUTO.hasName(count = 1, isNamed = true))
+        assertEquals(
+            listOf(TextMode.VALUE_AND_NAME, TextMode.NAME),
+            (TextMode.entries - TextMode.AUTO).filter { it.hasName(count = 1, isNamed = false) },
+        )
+        assertEquals(listOf(TextMode.NAME, TextMode.NONE), TextMode.entries.filterNot { it.hasValue() })
     }
 
     @Test

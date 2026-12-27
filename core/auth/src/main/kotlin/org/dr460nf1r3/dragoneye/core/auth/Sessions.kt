@@ -31,8 +31,8 @@ public interface Sessions {
     ): LoginResult
 
     /**
-     * Deletes what the app stored and revokes the tokens of an OIDC login. A password or the token of a service
-     * account stays valid. The user deletes such a token in Grafana.
+     * Deletes what the app stored, also the token of the relay, and revokes the tokens of an OIDC login. A password or
+     * the token of a service account stays valid. The user deletes such a token in Grafana.
      */
     public suspend fun signOut(profile: ProfileId)
 }

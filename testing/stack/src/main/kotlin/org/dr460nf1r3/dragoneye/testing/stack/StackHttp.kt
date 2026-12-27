@@ -22,7 +22,7 @@ import java.net.HttpURLConnection
 class StackHttp(
     private val user: StackUser,
 ) : AuthenticatedHttp {
-    private val authorization by lazy { "Bearer ${StackLogin(user).accessToken()}" }
+    private val authorization by lazy { user.authorization() }
 
     override suspend fun send(
         profile: Profile,

@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
@@ -16,6 +17,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import java.time.Clock
+import java.time.ZoneId
 
 /**
  * The real login, data sources and dashboard engine, wired like Hilt does it in the app. Only what needs Android is a
@@ -27,6 +29,7 @@ internal class WiredApp private constructor(
     isConnected: Boolean,
 ) {
     private val clock = Clock.systemDefaultZone()
+    private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
     private val logger = FakeLogger()
     private val transport =
         Transport(
@@ -49,9 +52,9 @@ internal class WiredApp private constructor(
                     queries = GrafanaPanelQueries(authentication.http, threads),
                     snapshots = snapshots,
                     results = PanelResults(),
-                    clock = clock,
+                    periods = periods,
                 ),
-            clock = clock,
+            periods = periods,
             threads = CalculationThreads(),
         )
 

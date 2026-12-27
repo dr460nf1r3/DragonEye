@@ -13,10 +13,12 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import java.io.File
 
 /**
@@ -38,6 +40,8 @@ internal class DeviceFiles(
         EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
     val snapshots: SnapshotStore =
         EncryptedSnapshotStore(directory = File(sealed, "snapshots"), key = key, logger = logger, disk = disk)
-    val profiles: ProfileStore = FileProfileStore(settings.profiles(), snapshots)
+    private val queries = FileQueryLogStore(settings.queries())
+    val queryLogs: QueryLogStore = queries
+    val profiles: ProfileStore = queries.deletedWith(FileProfileStore(settings.profiles(), snapshots))
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
 }

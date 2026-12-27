@@ -137,9 +137,10 @@ To start the test stack, run:
 nix run .#stack
 ```
 
-This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager and
-node_exporter. In the development shell, the same command is available as
-`stack`.
+This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter and
+the relay. In the development shell, the same command is available as `stack`. The
+command first builds the relay from the repository with Gradle. If this build fails,
+the stack does not start.
 
 | Command                   | Purpose                                                 |
 | ------------------------- | ------------------------------------------------------- |
@@ -180,6 +181,8 @@ seconds. The module `testing:stack` has the parts that these tests need:
 | Class             | Purpose                                                                                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TestStack`       | The URLs, the profile, the CA and an HTTP client for the stack. `TestStack.LOCAL_USER`, `TestStack.LOCAL_PASSWORD` and `TestStack.serviceToken` are the login data without OIDC. |
+| `StackAlert`      | An alert with a unique name that a test fires and resolves.                                                                                                                      |
+| `eventually`      | Repeats a read until the answer has the expected state.                                                                                                                          |
 | `StackHttp`       | Calls Grafana with the token of a test user.                                                                                                                                     |
 | `ScriptedBrowser` | Does the browser part of a login and gives the redirect URI that the app receives.                                                                                               |
 
@@ -191,6 +194,7 @@ seconds. The module `testing:stack` has the parts that these tests need:
 | Grafana      | `https://grafana.127.0.0.1.sslip.io:8443`      |
 | Prometheus   | `https://prometheus.127.0.0.1.sslip.io:8443`   |
 | Alertmanager | `https://alertmanager.127.0.0.1.sslip.io:8443` |
+| Relay        | `https://relay.127.0.0.1.sslip.io:8443`        |
 
 To use a domain other than `127.0.0.1.sslip.io`, set the `DRAGONEYE_DOMAIN`
 environment variable before you start the stack.
@@ -205,6 +209,7 @@ ports, the stack does not start completely:
 | Prometheus    | 9090 |
 | Authelia      | 9091 |
 | Alertmanager  | 9093 |
+| Relay         | 9095 |
 | node_exporter | 9100 |
 
 ### Users
@@ -224,6 +229,24 @@ in Grafana, for the login methods without OIDC:
 - The service account `dragoneye-viewer` with the role Viewer. Its token is in the
   file `.dev/stack/grafana-viewer-token`, and `TestStack.serviceToken` reads it from
   there. If the file is missing, start the stack once.
+
+### Alert history
+
+Alertmanager sends each alert to the relay, which keeps it in
+`.dev/stack/relay/history.db`. The relay has its own access token in
+`.dev/stack/relay/access-token` and does not accept a login of Grafana. The relay
+also compares its history with Alertmanager every 15 seconds, so it has the alerts
+that a silence hides. To read the alerts of the last hour, run:
+
+```sh
+curl --cacert .dev/stack/caddy/pki/authorities/local/root.crt \
+  --header @<(printf 'Authorization: Bearer %s' "$(<.dev/stack/relay/access-token)") \
+  --json "$(jq -n '{range: {start: (now - 3600 | todate), end: (now | todate)}}')" \
+  https://relay.127.0.0.1.sslip.io:8443/api/v1/history/query
+```
+
+The secret of the webhook is in `.dev/stack/alertmanager/webhook-secret`. If you
+delete one of these two files, the stack creates a new one at the next start.
 
 ### Certificate
 

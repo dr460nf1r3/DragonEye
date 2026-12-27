@@ -24,7 +24,7 @@ internal fun logAxis(
     size: AxisLength,
     base: Int,
 ): ValueAxis {
-    val radix = (if (base == BINARY_BASE) base else DECIMAL_BASE).toDouble()
+    val radix = radixOf(base)
     val positive = values.filter { it > 0 && it.isFinite() }.toList()
     val low = limits.min?.takeIf { it > 0 } ?: positive.minOrNull()
     val high = limits.max?.takeIf { it > 0 } ?: positive.maxOrNull()
@@ -73,12 +73,14 @@ private fun logTicks(
         .toList()
 }
 
-private fun exponent(
+internal fun radixOf(base: Int): Double = (if (base == BINARY_BASE) base else DECIMAL_BASE).toDouble()
+
+internal fun exponent(
     value: Double,
     base: Double,
 ): Double = if (base == BINARY_BASE.toDouble()) log2(value) else log10(value)
 
-private fun powerOf(
+internal fun powerOf(
     base: Double,
     exponent: Double,
 ): Double = clean(base.pow(exponent))

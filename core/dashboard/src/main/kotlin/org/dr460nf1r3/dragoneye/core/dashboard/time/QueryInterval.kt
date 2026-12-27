@@ -3,6 +3,9 @@ package org.dr460nf1r3.dragoneye.core.dashboard.time
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 
+/** What a Prometheus data source has when its settings do not name an interval. */
+internal const val DEFAULT_SCRAPE_INTERVAL = "15s"
+
 private const val DEFAULT_MINIMUM = 15_000L
 private val INTERVAL = Regex("""(\d+)(?:\.\d+)?(ms|[smhdwMy])?""")
 
@@ -60,17 +63,27 @@ internal object QueryInterval {
             "y" to LONGEST,
         )
 
-    /** Without a [minimum] of the panel, the default scrape interval of the data source is the minimum. */
+    private val TEXT_UNITS = listOf("y", "d", "h", "m", "s", "ms").map { it to UNITS.getValue(it) }
+
+    /** Prometheus has a default scrape interval, which replaces a [minimum] that is not an interval. */
     fun milliseconds(
         range: TimeRange,
         points: Int,
-        minimum: String?,
+        minimum: String,
     ): Long {
         val exact = Duration.between(range.start, range.end).toMillis().toDouble() / points
-        return round(exact).coerceAtLeast(minimum?.let(::parse) ?: DEFAULT_MINIMUM)
+        return round(exact).coerceAtLeast(millisecondsOf(minimum))
     }
 
     fun round(milliseconds: Double): Long = STEPS.firstOrNull { (limit, _) -> milliseconds < limit }?.second ?: LONGEST
+
+    fun millisecondsOf(scrapeInterval: String): Long = parse(scrapeInterval) ?: DEFAULT_MINIMUM
+
+    /** The largest unit that is not zero, so 90 seconds are `1m`. */
+    fun text(milliseconds: Long): String {
+        val (unit, length) = TEXT_UNITS.first { (_, length) -> milliseconds >= length }
+        return "${milliseconds / length}$unit"
+    }
 
     /**
      * A number without a unit is in seconds. Grafana drops the part after the decimal point. The sign ">" is from old

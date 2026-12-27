@@ -25,6 +25,8 @@ internal class TestApp(
     private val authentication = authenticate()
     val sessions = authentication.sessions
     val http = authentication.http
+    val relayTokens = authentication.relayTokens
+    val relayHttp = authentication.relayHttp
 
     fun restarted() = TestApp(stack, trust, storage)
 

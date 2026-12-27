@@ -34,8 +34,9 @@ private fun boundsOf(
 ): Bounds {
     val fixedMin = limits.min?.takeIf { limits.softMin == null }
     val fixedMax = limits.max?.takeIf { limits.softMax == null }
-    val low = fixedMin ?: values.minOrNull() ?: 0.0
-    val high = fixedMax ?: values.maxOrNull() ?: maxOf(a = low, b = DEFAULT_MAX)
+    val range = limits.rangeOf(values)
+    val low = fixedMin ?: range?.start ?: 0.0
+    val high = fixedMax ?: range?.endInclusive ?: maxOf(a = low, b = DEFAULT_MAX)
     val padded = paddedRange(low, high, limits).let { if (limits.isWhole) it.toWhole() else it }
     return usableBounds(min = fixedMin ?: padded.start, max = fixedMax ?: padded.endInclusive)
 }

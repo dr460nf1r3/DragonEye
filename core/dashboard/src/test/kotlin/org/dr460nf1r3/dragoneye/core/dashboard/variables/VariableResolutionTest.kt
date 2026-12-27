@@ -170,6 +170,36 @@ class VariableResolutionTest {
         }
 
     @Test
+    fun `keeps each text that the user typed`() =
+        runTest {
+            val note = Variable.Textbox(name = "note", label = null, isHidden = false, saved = chosen("text"))
+            val bench = EngineBench(this)
+            val dashboard = dashboard(variables = listOf(note))
+
+            assertEquals(chosen("text"), bench.resolve(dashboard).valueOf("note"))
+            assertEquals(
+                chosen("a b"),
+                bench.resolve(dashboard, selecting("note" to chosen("a b"))).valueOf("note"),
+            )
+            val empty = bench.resolve(dashboard(variables = listOf(note.copy(saved = null))))
+            assertEquals(chosen(""), empty.valueOf("note"))
+        }
+
+    @Test
+    fun `the interval in a query is the scrape interval of its data source`() =
+        runTest {
+            val query = "query_result(rate(up[\$__interval]) > \$__interval_ms)"
+            val variables =
+                listOf("prom", "other").map { queryVariable(it, query = query, source = it) }
+            val bench = EngineBench(this)
+
+            bench.resolve(dashboard(variables = variables).copy(scrapeIntervals = mapOf("prom" to "1m")))
+
+            val expected = listOf("rate(up[1m]) > 60000", "rate(up[15s]) > 15000").map { "query_result($it)" }
+            assertEquals(expected, bench.labels.queries)
+        }
+
+    @Test
     fun `keeps the automatic interval that is not in the list`() =
         runTest {
             val auto = VariableValue.Chosen(listOf(VariableOption(text = "auto", value = "\$__auto")))

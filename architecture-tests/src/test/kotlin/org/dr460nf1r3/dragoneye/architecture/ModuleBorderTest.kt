@@ -43,6 +43,14 @@ class ModuleBorderTest {
         }
     }
 
+    /** The app shares only the types of `core:alerts` with the relay. */
+    @Test
+    fun `only the relay uses the server and the database`() {
+        productionFiles.filterNot { it.gradlePath == RELAY }.assertNone("Move the code to the relay") {
+            it.importsAnyOf("io.ktor.", "java.sql.")
+        }
+    }
+
     @Test
     fun `the app does not depend on a testing module`() {
         val appFiles = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
@@ -64,6 +72,6 @@ class ModuleBorderTest {
     private companion object {
         const val FEATURES = "org.dr460nf1r3.dragoneye.feature."
         val CHART_LOGIC = listOf("math", "format").map { "org.dr460nf1r3.dragoneye.core.chart.$it" }
-        val LOGIN_MODULES = setOf(":core:auth", TEST_STACK)
+        val LOGIN_MODULES = setOf(":core:auth", RELAY, TEST_STACK)
     }
 }

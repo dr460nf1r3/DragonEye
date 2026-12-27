@@ -12,6 +12,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:model"))
+    api(project(":core:query"))
 
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.tink)

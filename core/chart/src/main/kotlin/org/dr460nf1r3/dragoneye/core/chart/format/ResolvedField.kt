@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.ColumnType
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
@@ -65,10 +66,26 @@ private fun FieldOptions.changedBy(override: FieldOptions) =
         color = override.color ?: color,
         graph = merged(base = graph, override = override.graph) { style, change -> style.changedBy(change) },
         cell = merged(base = cell, override = override.cell) { style, change -> style.changedBy(change) },
+        visibility = merged(base = visibility, override = override.visibility) { all, change -> all.changedBy(change) },
     )
 
 private fun CellStyle.changedBy(override: CellStyle) =
-    CellStyle(isHidden = override.isHidden ?: isHidden, coloring = override.coloring ?: coloring)
+    CellStyle(
+        look = override.look ?: look,
+        alignment = override.alignment ?: alignment,
+        width = override.width ?: width,
+        minWidth = override.minWidth ?: minWidth,
+        isHeaderHidden = override.isHeaderHidden ?: isHeaderHidden,
+        isWrapped = override.isWrapped ?: isWrapped,
+        footer = override.footer ?: footer,
+    )
+
+private fun FieldVisibility.changedBy(override: FieldVisibility) =
+    FieldVisibility(
+        isHidden = override.isHidden ?: isHidden,
+        isHiddenInLegend = override.isHiddenInLegend ?: isHiddenInLegend,
+        isHiddenInTooltip = override.isHiddenInTooltip ?: isHiddenInTooltip,
+    )
 
 private fun GraphStyle.changedBy(override: GraphStyle) =
     GraphStyle(
@@ -81,6 +98,8 @@ private fun GraphStyle.changedBy(override: GraphStyle) =
         stacking = override.stacking ?: stacking,
         axis = merged(base = axis, override = override.axis) { style, change -> style.changedBy(change) },
         thresholds = override.thresholds ?: thresholds,
+        transform = override.transform ?: transform,
+        longestStepMilliseconds = override.longestStepMilliseconds ?: longestStepMilliseconds,
     )
 
 private fun GraphStyle.Axis.changedBy(override: GraphStyle.Axis) =
@@ -89,7 +108,8 @@ private fun GraphStyle.Axis.changedBy(override: GraphStyle.Axis) =
         label = override.label ?: label,
         softMin = override.softMin ?: softMin,
         softMax = override.softMax ?: softMax,
-        logarithmBase = override.logarithmBase ?: logarithmBase,
+        scale = override.scale ?: scale,
+        hasCenteredZero = override.hasCenteredZero ?: hasCenteredZero,
     )
 
 private fun <T : Any> merged(

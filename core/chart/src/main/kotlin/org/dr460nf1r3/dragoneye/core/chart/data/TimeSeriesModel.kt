@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.stack
 import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Transform
 import kotlin.math.abs
 
 private val VALUE_COLORS = setOf("thresholds")
@@ -24,9 +25,10 @@ internal fun timeSeriesModel(
     fields: List<PanelField>,
     window: LongRange?,
 ): TimeSeriesModel {
-    val drawn = fields.filter { it.isDrawable() && it.frame.times() != null }.map { it to it.timedNumbers() }
+    val drawn =
+        fields.filter { it.isDrawable() && !it.isHidden && it.frame.times() != null }.map { it to it.timedNumbers() }
     val period = windowOf(window, drawn.flatMap { (_, samples) -> samples.map { it.time } })
-    val gapless = drawn.map { (field, samples) -> field to samples.withMissingSamples(period.last) }
+    val gapless = drawn.map { (field, samples) -> field to field.changed(samples, period) }
     val normal = gapless.extents(Mode.NORMAL)
     val percent = gapless.extents(Mode.PERCENT)
     val series =
@@ -48,9 +50,37 @@ internal fun timeSeriesModel(
     )
 }
 
+// The legend and the cursor still have the values from before the change.
+private fun PanelField.changed(
+    samples: List<TimedValue<Double>>,
+    window: LongRange,
+): List<TimedValue<Double>> =
+    when (options.graph?.transform) {
+        Transform.CONSTANT -> {
+            val first = samples.firstNotNullOfOrNull { it.value }
+            listOf(window.first, window.last).map { TimedValue(it, first) }
+        }
+
+        Transform.NEGATIVE_Y -> {
+            samples.withGaps(this, window).map { (time, value) -> TimedValue(time, value?.unaryMinus()) }
+        }
+
+        Transform.NONE, null -> {
+            samples.withGaps(this, window)
+        }
+    }
+
+private fun List<TimedValue<Double>>.withGaps(
+    field: PanelField,
+    window: LongRange,
+) = withMissingSamples(window.last, longest = field.options.graph?.longestStepMilliseconds ?: 0)
+
 private fun PanelField.isDrawable(): Boolean = field.column is Column.Numbers || field.column is Column.Booleans
 
-private fun PanelField.stackingMode(): Mode = options.graph?.stacking?.mode ?: Mode.NONE
+private fun PanelField.stackingMode(): Mode {
+    val graph = options.graph
+    return if (graph?.transform == Transform.CONSTANT) Mode.NONE else graph?.stacking?.mode ?: Mode.NONE
+}
 
 private fun List<Pair<PanelField, List<TimedValue<Double>>>>.extents(mode: Mode): List<List<TimedValue<Extent>>> =
     stack(
@@ -73,13 +103,14 @@ private fun PanelField.stackKey(): StackKey {
 
 // Such a mode gives each value a colour, and the last value is the one that matters now.
 private fun PanelField.seriesColor(samples: List<TimedValue<Double>>): ChartColor {
-    val last = samples.lastOrNull { it.value != null }?.value
-    val severity =
-        last
-            ?.takeIf { options.color?.mode in VALUE_COLORS }
-            ?.let { display.show(CellValue.Number(it)).severity }
+    val last = samples.lastOrNull { it.value != null }?.value?.let(CellValue::Number)
+    val hasMeaning = last != null && options.color?.mode in VALUE_COLORS
+    val severity = if (hasMeaning) display.show(last).severity else null
     return severity?.let { ChartColor.Meaning(it) } ?: ownColor()
 }
+
+/** The series that have a value at the cursor. */
+internal fun TimeSeriesModel.cursorSeries(): List<ChartSeries> = series.filterNot { it.field.isHiddenInTooltip }
 
 /** The time of the sample that is the closest to the finger, or null without one in the window. */
 internal fun TimeSeriesModel.nearestTime(time: Long): Long? =

@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
@@ -34,6 +35,7 @@ internal class ScreenEnvironment(
     val catalog = FakeDashboardCatalog()
     val snapshots = FakeSnapshotStore()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
+    val device = FakeDeviceZone(UTC)
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
@@ -81,6 +83,7 @@ internal class ScreenEnvironment(
             loader = DashboardLoader(viewer, profiles, sessions),
             stars = stars,
             clock = clock,
+            device = device,
         )
 }
 

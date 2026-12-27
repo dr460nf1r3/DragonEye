@@ -18,3 +18,7 @@ internal data class PanelField(
 internal val PanelField.options: FieldOptions get() = display.options
 
 internal val PanelField.range: Bounds get() = display.range
+
+internal val PanelField.isHidden: Boolean get() = options.visibility?.isHidden == true
+
+internal val PanelField.isHiddenInTooltip: Boolean get() = options.visibility?.isHiddenInTooltip == true

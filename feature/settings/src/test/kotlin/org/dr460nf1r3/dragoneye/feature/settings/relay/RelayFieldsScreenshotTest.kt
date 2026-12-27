@@ -1,0 +1,64 @@
+package org.dr460nf1r3.dragoneye.feature.settings.relay
+
+import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.feature.settings.RELAY_URL
+import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
+import org.dr460nf1r3.dragoneye.feature.settings.form.captureForm
+import org.dr460nf1r3.dragoneye.feature.settings.form.problems
+import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val LONG = "w400dp-h1350dp-notnight"
+private const val LONG_AT_NIGHT = "w400dp-h1350dp-night"
+
+/** The height shows the whole form without scrolling. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RelayFieldsScreenshotTest {
+    private val withoutRelay = HOME.copy(login = LoginMethod.Password).toForm()
+    private val withRelay = withoutRelay.copy(relayUrl = RELAY_URL)
+    private val saved = ProfileFormState.Editing(withRelay, isNew = false, isRelayTokenSaved = true)
+    private val refused = ProfileFormState.Editing(withRelay, isNew = false, relayProblem = RelayProblem.RefusedToken)
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `no relay`() = captureForm("Relay_empty_light", ProfileFormState.Editing(withoutRelay, isNew = false))
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `saved token`() = captureForm("Relay_saved_light", saved)
+
+    @Test
+    @Config(qualifiers = LONG_AT_NIGHT)
+    fun `saved token at night`() = captureForm("Relay_saved_dark", saved)
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `address of Grafana`() {
+        val form = withoutRelay.copy(relayUrl = withoutRelay.grafanaUrl)
+        captureForm("Relay_wrong_url_light", ProfileFormState.Editing(form, isNew = false, form.problems()))
+    }
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `refused token`() = captureForm("Relay_refused_light", refused)
+
+    @Test
+    @Config(qualifiers = LONG_AT_NIGHT)
+    fun `refused token at night`() = captureForm("Relay_refused_dark", refused)
+
+    @Test
+    @Config(qualifiers = "w400dp-h2300dp-notnight", fontScale = 2f)
+    fun `refused token with large text`() = captureForm("Relay_refused_large_text", refused)
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `relay without an answer`() =
+        captureForm("Relay_unreachable_light", saved.copy(relayProblem = RelayProblem.Failed(StackError.Unreachable)))
+}

@@ -39,9 +39,18 @@ when you scroll to it.
 ### Time range and refresh
 
 The toolbar at the bottom shows the time range. Tap it to choose another one.
-_Quick_ has the ranges of the time picker in Grafana, except the ones of the
-fiscal year. _Absolute_ takes a start and an end, in the time zone that is shown
-below them.
+_Quick_ has the ranges of the time picker in Grafana. _Absolute_ takes a start and
+an end, in the time zone that is shown below them.
+
+The start of the week and the first month of the fiscal year come from the settings
+of the dashboard. If the dashboard has no start of the week, the app uses the one
+of the language of the phone.
+
+All times are in the time zone of the dashboard. A panel with its own time zone
+uses that one. If the dashboard uses the browser time, or if the phone does not
+know the time zone, the app uses the time zone of the phone. After you change the
+time zone of the phone, a dashboard that is already open uses the new one after the
+next refresh.
 
 The round arrow loads all visible panels again. The button next to it sets the
 refresh interval, from 5 seconds to 1 day, or _Off_. The app only refreshes while
@@ -57,6 +66,16 @@ Each variable has a button above the panels. Tap it to choose a value. If the
 variable allows several values, select them and tap _Apply_. _All_ is available if
 it is enabled for the variable in Grafana. A search field appears if there are
 many values.
+
+A text box variable has a text field instead of a list. Enter the value and tap
+_Apply_. The value can be empty, and the button then shows _None_. The _auto_ option
+of an interval variable is available if it is enabled for the variable in Grafana.
+It depends on the time range.
+
+If a panel or a row is repeated for a variable, the app shows one copy for each
+selected value. The copies are next to each other or below each other, as set in
+Grafana. The direction is only visible on a screen that shows the grid. If the
+variable has no value, there is one copy with the value _None_.
 
 If another variable depends on the one that you change, its values are loaded
 again. Variables of a type that the app does not support have a button without a
@@ -132,16 +151,26 @@ The following options work in all panels: unit, decimals, minimum and maximum,
 absolute and percentage thresholds, value mappings, display name, the text for no
 value, and overrides.
 
-| Panel          | Supported                                                                                                                                                                                                                          | Ignored or different                                                                                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All            | The options above, and query errors as a notice                                                                                                                                                                                    | A fixed colour only keeps its hue. The continuous colour modes use the colours of the series. A missing value has no threshold colour.                                |
-| Time series    | Lines, bars and points, line interpolation, line width, fill, gaps, stacking (normal, percent, groups), side and label of the axis, soft limits, logarithmic scale (2 and 10), threshold lines and areas, legend with calculations | At most two axes have labels. In the dashboard, the legend has at most 6 items or 3 table rows. Full screen shows all. A tap on the legend does not isolate a series. |
-| Stat           | Calculation, orientation, text mode, colour mode, sparkline                                                                                                                                                                        | The wide layout and the percent change are ignored.                                                                                                                   |
-| Gauge          | Calculation, orientation, threshold markers and labels                                                                                                                                                                             | The gauge is always an arc. The sparkline is ignored.                                                                                                                 |
-| Bar gauge      | Basic, gradient and LCD mode, orientation                                                                                                                                                                                          | Name and value are always visible.                                                                                                                                    |
-| Table          | Header, sort order, coloured cells, choice of the result                                                                                                                                                                           | No filter, no pages, and a tap on a column does not sort. The cell height is ignored.                                                                                 |
-| State timeline | Merging of equal values, visibility of values, thresholds, value mappings, legend                                                                                                                                                  | The legend has at most 8 items. Pages, row height, alignment of values and fill opacity are ignored.                                                                  |
-| Text           | Markdown, HTML, code                                                                                                                                                                                                               | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                             |
+The calculations of Grafana that give a number are supported, including the
+percentiles. A stat, gauge or bar gauge that uses _All Zeros_, _All Nulls_, _All
+values_ or _All unique values_ is shown as not supported. If such a panel has
+several calculations, the app uses the first one. A legend and the footer of a table
+show all of them.
+
+The step of a query is never shorter than the scrape interval that is set in the
+data source, unless the panel or the query has its own minimum. Without a scrape
+interval in the data source, the app uses 15 seconds.
+
+| Panel          | Supported                                                                                                                                                                                                                                                                                                                                                                                                | Ignored or different                                                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All            | The options above, and query errors as a notice                                                                                                                                                                                                                                                                                                                                                          | A fixed colour only keeps its hue. The continuous colour modes use the colours of the series. A missing value has no threshold colour.                                                                                                                                                                                    |
+| Time series    | Lines, bars and points, line interpolation, line width, fill, gaps, longest step before a gap, stacking (normal, percent, groups), constant and negative-Y transform, side and label of the axis, soft limits, centred zero, logarithmic and symmetric logarithmic scale (2 and 10), threshold lines and areas, legend with calculations, series that are hidden in the graph, the legend or the tooltip | At most two axes have labels. In the dashboard, the legend has at most 6 items or 3 table rows. Full screen shows all. A tap on the legend does not isolate a series. Grid lines, border, colour and width of the axis are ignored, and so are gradients, _Fill below to_, additional time zones and the time comparison. |
+| Stat           | Calculation, orientation, text mode, colour mode, sparkline, alignment, wide layout, percent change and its colour                                                                                                                                                                                                                                                                                       | The text sizes are ignored, because the app chooses the largest text that fits.                                                                                                                                                                                                                                           |
+| Gauge          | Calculation, orientation, text mode, threshold markers and labels, arc or circle, width of the bar, rounded ends, segments, end marker, gradient, sparkline, neutral value                                                                                                                                                                                                                               | The glow of the bar and of the centre, the minimum size and the text sizes are ignored.                                                                                                                                                                                                                                   |
+| Bar gauge      | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
+| Table          | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer. The cell types are coloured text, coloured background (also for the whole row), gauge and pill.                                                                                                                                                      | No filter, no pages, and a tap on a column does not sort. The other cell types, such as sparkline, image and JSON, show the value as text. Frozen columns, row numbers, stripes and the maximum row height are ignored.                                                                                                   |
+| State timeline | Merging of equal values, visibility and alignment of values, row height, thresholds, value mappings, legend                                                                                                                                                                                                                                                                                              | The legend has at most 8 items. Pages, line width and fill opacity are ignored.                                                                                                                                                                                                                                           |
+| Text           | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
 A panel of another type shows _The app cannot show panels of the type_ and the
 name of the type.

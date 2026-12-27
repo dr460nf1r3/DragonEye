@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
+import org.dr460nf1r3.dragoneye.core.dashboard.time.withAutomaticInterval
 
 /** What the user can select, and the option that the variable has if nothing is selected. */
 internal class Offer(
@@ -29,5 +30,5 @@ internal class Offer(
         if (wanted is VariableValue.Chosen) wanted.options.mapNotNull(::find).distinct() else emptyList()
 
     private fun find(wanted: VariableOption): VariableOption? =
-        options.find { it.value == wanted.value } ?: options.find { it.text == wanted.text }
+        options.find { it.value == wanted.withAutomaticInterval().value } ?: options.find { it.text == wanted.text }
 }

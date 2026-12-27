@@ -115,6 +115,13 @@ class LinearAxisTest {
         assertEquals(listOf(0.0, 2.0, 4.0, 6.0, 8.0), axis.ticks.map { it / gibibyte })
     }
 
+    @Test
+    fun `zero can be in the middle`() {
+        assertEquals(listOf(-4.8, 4.8), axisOf(listOf(3.0, 4.0), AxisLimits(isCentered = true)).ends())
+        assertEquals(listOf(-100.0, 100.0), axisOf(listOf(0.0), AxisLimits(isCentered = true)).ends())
+        assertEquals(axisOf(emptyList()), axisOf(emptyList(), AxisLimits(isCentered = true)))
+    }
+
     private fun ValueAxis.ends() = listOf(scale.bounds.min, scale.bounds.max)
 
     private fun axisOf(

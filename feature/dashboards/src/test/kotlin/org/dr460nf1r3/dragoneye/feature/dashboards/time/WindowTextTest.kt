@@ -23,6 +23,8 @@ class WindowTextTest {
         assertEquals("Last 6 months", text(from = "now-6M", to = "now"))
         assertEquals("Last 45 minutes", text(from = "now-45m", to = "now"))
         assertEquals("Yesterday", text(from = "now-1d/d", to = "now-1d/d"))
+        assertEquals("Previous fiscal quarter", text(from = "now-1Q/fQ", to = "now-1Q/fQ"))
+        assertEquals("This fiscal year so far", text(from = "now/fy", to = "now"))
         assertEquals("This week so far", text(from = "now/w", to = "now"))
     }
 

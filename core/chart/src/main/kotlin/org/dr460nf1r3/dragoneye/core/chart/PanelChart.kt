@@ -120,7 +120,7 @@ private fun PanelBody(
 
         is PanelContent.Gauge -> {
             Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
-                GaugePanel(values, content, inner)
+                GaugePanel(values = values, content = content, window = window, modifier = inner)
             }
         }
 

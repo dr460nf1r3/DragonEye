@@ -1,13 +1,22 @@
 package org.dr460nf1r3.dragoneye.core.chart.theme
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
+import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
 
-/** The colours of a single value and the area around it. */
+private const val QUIET_SHARE = 0.55f
+private const val GRADIENT_WIDTH = 0.577f
+
+/** The colours of a single value and the area around it. The [background] has two colours if it is a gradient. */
 internal data class StatColors(
-    val background: Color,
+    val background: List<Color>,
     val name: Color,
     val value: Color,
     val line: Color,
@@ -17,20 +26,42 @@ internal fun ChartColors.statColors(
     value: ReducedValue,
     mode: ColorMode,
 ): StatColors {
-    val (container, onContainer) = containerOf(value.color)
+    val container = containerOf(value.color)
     val mark = colorOf(value.color)
     return when (mode) {
         ColorMode.BACKGROUND -> {
-            StatColors(background = container, name = onContainer, value = onContainer, line = onContainer)
+            filled(gradientOf(container), container.onColor)
+        }
+
+        ColorMode.BACKGROUND_SOLID -> {
+            filled(listOf(container.color, container.color), container.onColor)
         }
 
         ColorMode.VALUE -> {
             val text = if (value.color is ChartColor.Meaning) mark else text
-            StatColors(background = Color.Transparent, name = quietText, value = text, line = mark)
+            StatColors(background = NO_BACKGROUND, name = quietText, value = text, line = mark)
         }
 
         ColorMode.NONE -> {
-            StatColors(background = Color.Transparent, name = quietText, value = text, line = mark)
+            StatColors(background = NO_BACKGROUND, name = quietText, value = text, line = mark)
         }
     }
 }
+
+private val NO_BACKGROUND = listOf(Color.Transparent, Color.Transparent)
+
+private fun filled(
+    background: List<Color>,
+    text: Color,
+) = StatColors(background = background, name = text, value = text, line = text)
+
+/** From a quiet colour to the one of the container. The text of the container is readable on both. */
+internal fun ChartColors.gradientOf(container: SeverityContainer): List<Color> =
+    listOf(lerp(start = container.color, stop = surface, fraction = QUIET_SHARE), container.color)
+
+/** A gradient with an angle of 120 degrees, as in Grafana. */
+internal fun Modifier.gradientBackground(colors: List<Color>): Modifier =
+    drawBehind {
+        val end = Offset(x = size.width, y = minOf(a = size.height, b = size.width * GRADIENT_WIDTH))
+        drawRect(Brush.linearGradient(colors, start = Offset.Zero, end = end))
+    }

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -32,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Duration
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
 
 private val CPU = PanelKey("cpu")
@@ -178,6 +180,15 @@ class FullScreenPanelViewModelTest {
             assertEquals(data(), result.answer?.data)
             assertTrue(viewer.views.isEmpty())
             assertFalse(viewModel.content().isRangeApplicable)
+        }
+
+    @Test
+    fun `the panel keeps its own time zone`() =
+        runTest {
+            screens.device.zone = ZoneId.of("Asia/Tokyo")
+            screens.serve(dashboard(row(cpu.copy(timeZone = DashboardZone.Device))))
+
+            assertEquals(ZoneId.of("Asia/Tokyo"), open().content().zone)
         }
 
     @Test

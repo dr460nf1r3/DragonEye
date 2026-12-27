@@ -52,6 +52,24 @@ public sealed interface Variable {
         override val isHidden: Boolean,
         override val saved: VariableValue?,
         val options: List<VariableOption>,
+        /** Null if the user cannot select the automatic interval. */
+        val automatic: Automatic? = null,
+    ) : Variable {
+        /** Divides the time range into [steps] intervals. An interval is not shorter than [minimum]. */
+        @Serializable
+        public data class Automatic(
+            val steps: Int,
+            val minimum: String,
+        )
+    }
+
+    /** The user types the value. */
+    @Serializable
+    public data class Textbox(
+        override val name: String,
+        override val label: String?,
+        override val isHidden: Boolean,
+        override val saved: VariableValue?,
     ) : Variable
 
     /** The options are the data sources of one type. */

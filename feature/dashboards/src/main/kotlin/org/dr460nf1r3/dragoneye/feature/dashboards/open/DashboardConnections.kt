@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
 import javax.inject.Inject
@@ -16,6 +17,7 @@ internal class DashboardConnections
         private val loader: DashboardLoader,
         private val stars: StarredDashboards,
         private val clock: Clock,
+        private val device: DeviceZone,
     ) {
         /** Connects the screen of the dashboard itself, which must call [close] at its end. */
         fun open(
@@ -38,6 +40,7 @@ internal class DashboardConnections
             return DashboardConnection(
                 dashboard = dashboard,
                 clock = clock,
+                device = device,
                 scope = scope,
                 stars = { profile -> stars.changes(profile).map { it[uid] } },
                 load = { attempts -> loader.load(uid, dashboard, attempts) },

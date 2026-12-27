@@ -2,12 +2,15 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
@@ -17,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
@@ -28,10 +32,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 
 private val OPTIONS = listOf(VariableOption(text = "Five", value = "5"))
 private val CHOICE = Variable.Choice(isMulti = true, hasAll = true, allValue = ".*")
-private val LEGEND = LegendOptions(true, isTable = false, calculations = listOf(ReduceOptions.Calculation.MAX))
+private val LEGEND = LegendOptions(true, isTable = false, calculations = listOf(Calculation.Standard.MAX))
 private val REDUCE =
     ReduceOptions(
-        calculation = ReduceOptions.Calculation.LAST_NOT_NULL,
+        calculation = Calculation.Standard.LAST_NOT_NULL,
         isShowingAllValues = false,
         limit = 5,
         fields = null,
@@ -61,7 +65,15 @@ internal val EACH_VARIABLE: List<Variable> =
             choice = CHOICE,
         ),
         Variable.Constant(name = "env", label = null, isHidden = true, saved = VariableValue.Chosen(OPTIONS)),
-        Variable.Interval(name = "step", label = null, isHidden = false, saved = null, options = OPTIONS),
+        Variable.Interval(
+            name = "step",
+            label = null,
+            isHidden = false,
+            saved = null,
+            options = OPTIONS,
+            automatic = Variable.Interval.Automatic(steps = 30, minimum = "10s"),
+        ),
+        Variable.Textbox(name = "note", label = null, isHidden = false, saved = VariableValue.Chosen(OPTIONS)),
         Variable.DataSource(
             name = "source",
             label = null,
@@ -82,14 +94,38 @@ private val MAPPINGS =
         ValueMapping.Special(ValueMapping.Special.Match.NULL_OR_NAN, DISPLAY),
     )
 
+private val SAMPLE_CELLS =
+    listOf(
+        CellStyle.Look.Plain,
+        CellStyle.Look.ColoredText,
+        CellStyle.Look.ColoredBackground(isGradient = true, isWholeRow = true),
+        CellStyle.Look.Gauge(PanelContent.BarGauge.DisplayMode.LCD, PanelContent.BarGauge.ValueMode.TEXT),
+        CellStyle.Look.Pill,
+    ).map { look ->
+        CellStyle(
+            look = look,
+            alignment = CellStyle.Alignment.CENTER,
+            width = 120,
+            footer = listOf(Calculation.Standard.SUM, Calculation.Percentile(percent = 95)),
+        )
+    }
+
+private val SCALES =
+    listOf(
+        GraphStyle.Axis.Scale.Linear,
+        GraphStyle.Axis.Scale.Logarithmic(base = 10),
+        GraphStyle.Axis.Scale.SymmetricLogarithmic(base = 2, linearThreshold = 0.5),
+    )
+
 private val STYLES =
     listOf(GraphStyle.Gaps.Open, GraphStyle.Gaps.Connected, GraphStyle.Gaps.ConnectedBelow(milliseconds = 60_000))
-        .map { gaps ->
+        .zip(SCALES) { gaps, scale ->
             GraphStyle(
                 drawing = GraphStyle.Drawing.BARS,
                 gaps = gaps,
                 stacking = GraphStyle.Stacking(GraphStyle.Stacking.Mode.PERCENT, group = "A"),
-                axis = GraphStyle.Axis(GraphStyle.Axis.Placement.RIGHT, logarithmBase = 10),
+                axis = GraphStyle.Axis(GraphStyle.Axis.Placement.RIGHT, scale = scale),
+                transform = GraphStyle.Transform.NEGATIVE_Y,
             )
         }
 
@@ -103,7 +139,8 @@ private val OPTIONS_OF_FIELDS =
             ),
         mappings = MAPPINGS,
         color = FieldColor(mode = "thresholds", fixed = null),
-        cell = CellStyle(isHidden = true, CellStyle.Coloring.TEXT),
+        cell = SAMPLE_CELLS.last(),
+        visibility = FieldVisibility(isHidden = true, isHiddenInLegend = false),
     )
 
 private val RULES =
@@ -115,8 +152,8 @@ private val RULES =
                 FieldRules.Matcher.ByRegexp("/load.*/"),
                 FieldRules.Matcher.ByType(FieldRules.ColumnType.TIME),
                 FieldRules.Matcher.ByFrameRefId("A"),
-            ).zip(STYLES + GraphStyle()) { matcher, style ->
-                FieldRules.Override(matcher, FieldOptions(graph = style))
+            ).zip(STYLES + GraphStyle()).zip(SAMPLE_CELLS) { (matcher, style), cell ->
+                FieldRules.Override(matcher, FieldOptions(graph = style, cell = cell))
             },
     )
 
@@ -126,7 +163,7 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Stat(
             reduce = REDUCE,
             orientation = Orientation.AUTO,
-            textMode = PanelContent.Stat.TextMode.VALUE,
+            textMode = PanelContent.TextMode.VALUE,
             colorMode = PanelContent.Stat.ColorMode.BACKGROUND,
             hasSparkline = true,
         ),
@@ -151,6 +188,8 @@ internal val EACH_PANEL: List<Panel> =
             query = QueryOptions(maxDataPoints = 100, minInterval = "10s", relativeTime = null, timeShift = "1d"),
             fields = RULES,
             repeat = "job",
+            repeatLayout = RepeatLayout(isVertical = true, perRow = 3),
+            timeZone = DashboardZone.Fixed("Asia/Tokyo"),
             scope = VariableSelection(mapOf("job" to VariableValue.Chosen(OPTIONS))),
             hasTransformations = false,
             content = content,

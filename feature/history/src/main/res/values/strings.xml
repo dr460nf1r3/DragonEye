@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_title">Alert history</string>
+    <string name="history_last_day">1 day</string>
+    <string name="history_last_week">7 days</string>
+    <string name="history_last_month">30 days</string>
+    <string name="history_dates">Dates</string>
+    <string name="history_choose_dates">Choose the days</string>
+    <string name="history_ok">OK</string>
+    <string name="history_cancel">Cancel</string>
+    <string name="history_from_to">%1$s – %2$s</string>
+    <string name="history_label">Label filter</string>
+    <string name="history_label_sample">severity=critical</string>
+    <string name="history_label_add">Add the label filter</string>
+    <string name="history_label_remove">Remove the label filter %1$s</string>
+    <string name="history_label_wrong">Write a label, one of = != =~ !~ and a value, for example severity=critical. A value after =~ or !~ must be a regular expression.</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_unnamed">Alert without a name</string>
+    <string name="history_critical">Critical</string>
+    <string name="history_warning">Warning</string>
+    <string name="history_info">Info</string>
+    <string name="history_other">No known severity</string>
+    <string name="history_resolved">Resolved after %1$s</string>
+    <string name="history_firing">Fires for %1$s</string>
+    <string name="history_missed">End not known</string>
+    <string name="history_unchecked">No end received</string>
+    <string name="history_missed_hint">The alert does not fire, but the relay received no end. This is normal if the alert ended during a silence.</string>
+    <string name="history_unchecked_hint">The relay received no end, and Alertmanager did not answer. The alert may still fire.</string>
+    <string name="history_less_than_minute">less than a minute</string>
+    <string name="history_fired_at">Fired</string>
+    <string name="history_resolved_at">Resolved</string>
+    <string name="history_notified_at">Last notification</string>
+    <string name="history_annotations">Annotations</string>
+    <string name="history_labels">Labels</string>
+    <string name="history_labels_hint">Tap a label to filter the history with it.</string>
+    <string name="history_open_alert">Open alert</string>
+    <string name="history_all_times">All times of this alert</string>
+    <string name="history_choose">Choose an alert</string>
+    <string name="history_choose_hint">Its labels, annotations and times open here.</string>
+    <string name="history_empty">No alerts in this period</string>
+    <string name="history_empty_hint">Choose a longer period or remove a label filter. The history starts with the installation of the relay.</string>
+    <string name="history_no_profile">No profile</string>
+    <string name="history_no_profile_hint">Add a profile in the settings to see the history of its alerts.</string>
+    <string name="history_no_relay">No relay</string>
+    <string name="history_no_relay_hint">Alertmanager keeps no history. A DragonEye relay stores the alerts. Enter its address in the profile.</string>
+    <string name="history_relay_refused">The relay refused the access token, or the profile has none. Enter the token of the relay in the profile.</string>
+</resources>

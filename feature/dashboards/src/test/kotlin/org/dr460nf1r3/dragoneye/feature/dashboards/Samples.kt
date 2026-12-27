@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -46,7 +47,7 @@ internal val SIGNED_IN = SessionState.SignedIn(UserIdentity(login = "dragon", di
 internal val LEGEND = LegendOptions(isVisible = true, isTable = false, calculations = emptyList())
 internal val LAST_VALUE =
     ReduceOptions(
-        calculation = ReduceOptions.Calculation.LAST_NOT_NULL,
+        calculation = Calculation.Standard.LAST_NOT_NULL,
         isShowingAllValues = false,
         limit = null,
         fields = null,
@@ -55,7 +56,7 @@ internal val STAT =
     PanelContent.Stat(
         reduce = LAST_VALUE,
         orientation = PanelContent.Orientation.AUTO,
-        textMode = PanelContent.Stat.TextMode.AUTO,
+        textMode = PanelContent.TextMode.AUTO,
         colorMode = PanelContent.Stat.ColorMode.VALUE,
         hasSparkline = true,
     )

@@ -5,9 +5,9 @@ import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.cells
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.reduce
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
 private const val DEFAULT_LIMIT = 25
@@ -21,7 +21,7 @@ internal fun reducedValues(
     options: ReduceOptions,
 ): List<ReducedValue> {
     val limit = options.limit?.takeIf { it > 0 } ?: DEFAULT_LIMIT
-    val chosen = fields.filter { it.isChosenBy(options.fields) }
+    val chosen = fields.filter { !it.isHidden && it.isChosenBy(options.fields) }
     val values =
         if (options.isShowingAllValues) {
             chosen.asSequence().flatMap { it.rows(fields) }.withRowColors()
@@ -49,19 +49,33 @@ private fun PanelField.reduced(calculation: Calculation): ReducedValue {
     )
 }
 
-private fun reducedCell(
+internal fun reducedCell(
     column: Column,
     calculation: Calculation,
 ): CellValue =
     if (column is Column.Numbers) {
         reduce(column.values, calculation)?.let(CellValue::Number) ?: CellValue.Missing
     } else {
-        when (calculation) {
-            Calculation.LAST -> column.cells().lastOrNull()
-            Calculation.LAST_NOT_NULL -> column.cells().lastOrNull { it != CellValue.Missing }
-            Calculation.MEAN, Calculation.MIN, Calculation.MAX, Calculation.SUM -> null
-        } ?: CellValue.Missing
+        CELL_REDUCERS[calculation]?.invoke(column.cells()) ?: CellValue.Missing
     }
+
+// A text has a place in the column, but it is not a number.
+private val CELL_REDUCERS: Map<Calculation, List<CellValue>.() -> CellValue?> =
+    mapOf(
+        Calculation.Standard.LAST to { lastOrNull() },
+        Calculation.Standard.LAST_NOT_NULL to { present().lastOrNull() },
+        Calculation.Standard.FIRST to { firstOrNull() },
+        Calculation.Standard.FIRST_NOT_NULL to { present().firstOrNull() },
+        Calculation.Standard.COUNT to { present().size.asCell() },
+        Calculation.Standard.COUNT_ALL to { size.asCell() },
+        Calculation.Standard.DISTINCT_COUNT to { present().toSet().size.asCell() },
+        Calculation.Standard.CHANGE_COUNT to
+            { present().zipWithNext().count { (cell, next) -> cell != next }.asCell() },
+    )
+
+private fun List<CellValue>.present() = filter { it != CellValue.Missing }
+
+private fun Int.asCell() = CellValue.Number(toDouble())
 
 private fun PanelField.rows(allFields: List<PanelField>): Sequence<ReducedValue> {
     val others = allFields.filter { it.frame === frame && it !== this }

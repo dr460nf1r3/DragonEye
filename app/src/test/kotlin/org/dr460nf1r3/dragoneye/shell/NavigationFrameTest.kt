@@ -2,14 +2,15 @@ package org.dr460nf1r3.dragoneye.shell
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
-import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
-import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +26,7 @@ class NavigationFrameTest {
 
     @Test
     fun `a single destination has no navigation`() {
-        show(Destinations.DEFAULT, DashboardListKey)
+        show(Destinations(Destinations.DEFAULT.all.take(1)), DashboardListKey)
 
         compose.onNodeWithText("content").assertIsDisplayed()
         compose.onNodeWithText("Dashboards").assertDoesNotExist()
@@ -33,29 +34,38 @@ class NavigationFrameTest {
 
     @Test
     fun `the bar marks the current destination and opens the other one`() {
-        show(TWO_DESTINATIONS, DashboardListKey)
+        show(Destinations.DEFAULT, DashboardListKey)
 
         compose.onNodeWithText("Dashboards").assertIsSelected()
-        compose.onNodeWithText("Unlock").performClick()
+        compose.onNodeWithText("Alerts").performClick()
 
-        compose.runOnIdle { assertEquals(SettingsKey, selected) }
+        compose.runOnIdle { assertEquals(AlertListKey, selected) }
     }
 
     @Test
     fun `a screen below a destination has no bar`() {
-        show(TWO_DESTINATIONS, ProfileKey("home"))
+        show(Destinations.DEFAULT, AlertListKey, AlertKey("1"))
 
         compose.onNodeWithText("Dashboards").assertDoesNotExist()
     }
 
+    @Test
+    fun `the rail marks the destination of the open screen`() {
+        show(Destinations.DEFAULT, DashboardListKey, AlertListKey, AlertKey("1"), isWide = true)
+
+        compose.onNodeWithText("Alerts").assertIsSelected()
+        compose.onNodeWithText("Dashboards").assertIsNotSelected()
+    }
+
     private fun show(
         destinations: Destinations,
-        current: NavKey,
+        vararg backStack: NavKey,
+        isWide: Boolean = false,
     ) = compose.setContent {
         NavigationFrame(
             destinations = destinations,
-            current = current,
-            isWide = false,
+            place = destinations.placeIn(backStack.toList()),
+            isWide = isWide,
             onSelect = { selected = it },
         ) { Text("content") }
     }

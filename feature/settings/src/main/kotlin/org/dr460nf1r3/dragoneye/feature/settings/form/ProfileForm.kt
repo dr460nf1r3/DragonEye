@@ -8,6 +8,8 @@ import java.net.URI
 import java.net.URISyntaxException
 
 private const val HTTPS = "https://"
+private const val HTTPS_PORT = 443
+private const val NO_PORT = -1
 
 /** What the user typed. The [oidc] part only counts for [FormMethod.OIDC]. */
 @Serializable
@@ -16,6 +18,7 @@ data class ProfileForm(
     val method: FormMethod = FormMethod.OIDC,
     val oidc: OidcForm = OidcForm(),
     val grafanaUrl: String = "",
+    val relayUrl: String = "",
     val areUserCertificatesTrusted: Boolean = false,
 )
 
@@ -25,6 +28,7 @@ internal fun Profile.toForm(): ProfileForm =
         method = login.formMethod,
         oidc = (login as? LoginMethod.Oidc)?.toForm() ?: OidcForm(),
         grafanaUrl = grafanaUrl,
+        relayUrl = relayUrl.orEmpty(),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
     )
 
@@ -47,7 +51,15 @@ internal fun ProfileForm.problems(): Map<FormField, FormProblem> =
     listOfNotNull(
         problemOfText(name)?.let { FormField.NAME to it },
         problemOfAddress(grafanaUrl)?.let { FormField.GRAFANA_URL to it },
+        problemOfRelay()?.let { FormField.RELAY_URL to it },
     ).toMap() + if (method == FormMethod.OIDC) oidc.problems() else emptyMap()
+
+private fun ProfileForm.problemOfRelay(): FormProblem? =
+    if (relayUrl.isBlank()) {
+        null
+    } else {
+        problemOfAddress(relayUrl) ?: FormProblem.SAME_SERVER.takeIf { serverOf(relayUrl) == serverOf(grafanaUrl) }
+    }
 
 /** The data sources of the [earlier] profile stay only for the same Grafana, because another one has other UIDs. */
 internal fun ProfileForm.toProfile(
@@ -63,7 +75,7 @@ internal fun ProfileForm.toProfile(
         grafanaUrl = grafana,
         prometheusUid = known?.prometheusUid.orEmpty(),
         alertmanagerUid = known?.alertmanagerUid,
-        relayUrl = earlier?.relayUrl,
+        relayUrl = relayUrl.ifBlank { null }?.let(::address),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
     )
 }
@@ -84,9 +96,15 @@ internal fun problemOfAddress(text: String): FormProblem? {
 }
 
 private fun isServer(address: String): Boolean =
+    uriOf(address)?.let { it.userInfo == null && it.query == null && it.fragment == null } ?: false
+
+// The host and the port decide who gets a credential.
+private fun serverOf(text: String): Pair<String, Int>? =
+    uriOf(address(text))?.let { it.host.lowercase() to if (it.port == NO_PORT) HTTPS_PORT else it.port }
+
+private fun uriOf(address: String): URI? =
     try {
-        val uri = URI(address)
-        !uri.host.isNullOrEmpty() && uri.userInfo == null && uri.query == null && uri.fragment == null
+        URI(address).takeIf { !it.host.isNullOrEmpty() }
     } catch (_: URISyntaxException) {
-        false
+        null
     }

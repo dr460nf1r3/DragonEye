@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 public data class LegendOptions(
     val isVisible: Boolean,
     val isTable: Boolean,
-    val calculations: List<ReduceOptions.Calculation>,
+    val calculations: List<Calculation>,
 )

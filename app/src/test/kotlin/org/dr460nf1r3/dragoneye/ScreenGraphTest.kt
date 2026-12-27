@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.key
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -13,10 +14,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
+import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
@@ -63,6 +69,36 @@ class ScreenGraphTest {
         }
 
         waitFor(hasText("No profile"), "the way back does not end at the list")
+    }
+
+    @Test
+    fun `the alerts, the silences and the history open with the real parts`() {
+        addProfile()
+        waitFor(LOGIN, "a new profile does not open the login")
+        repeat(2) { goBack() }
+
+        compose.onNodeWithText("Alerts").performClick()
+        waitFor(hasText("No Alertmanager"), "the bar does not open the alerts")
+
+        show(AlertKey("1"))
+        waitFor(hasText("Not found"), "an alert does not open")
+        show(SilenceListKey)
+        waitFor(hasText("Not found"), "the silences do not open")
+        show(SilenceFormKey(fingerprint = "1"))
+        waitFor(SIGNED_OUT, "the form of a silence does not open")
+        show(HistoryKey())
+        waitFor(hasText("No relay"), "the history does not open")
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h800dp")
+    fun `a screen that opens without its list has a way back in a wide window`() {
+        addProfile()
+        waitFor(LOGIN, "a new profile does not open the login")
+        listOf(HistoryKey() to AlertKey("1"), AlertListKey to SilenceFormKey(fingerprint = "1")).forEach { (from, to) ->
+            show(from, to)
+            waitFor(hasContentDescription("Back"), "$to has no way back")
+        }
     }
 
     private fun addProfile() {

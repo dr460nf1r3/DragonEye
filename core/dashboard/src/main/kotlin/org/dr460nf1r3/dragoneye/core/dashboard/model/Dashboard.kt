@@ -14,4 +14,7 @@ public data class Dashboard(
     val rows: List<Row>,
     val isStarred: Boolean,
     val links: List<DashboardLink> = emptyList(),
+    val calendar: DashboardCalendar = DashboardCalendar(),
+    /** The scrape interval of each data source that has one, by the UID of the data source. */
+    val scrapeIntervals: Map<String, String> = emptyMap(),
 )

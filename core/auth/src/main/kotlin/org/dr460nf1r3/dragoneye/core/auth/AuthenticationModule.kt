@@ -39,4 +39,10 @@ internal object AuthenticationModule {
 
     @Provides
     fun http(authentication: Authentication): AuthenticatedHttp = authentication.http
+
+    @Provides
+    fun relayTokens(authentication: Authentication): RelayTokens = authentication.relayTokens
+
+    @Provides
+    fun relayHttp(authentication: Authentication): RelayHttp = authentication.relayHttp
 }

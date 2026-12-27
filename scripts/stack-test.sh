@@ -119,6 +119,39 @@ check "proxy: alertmanager: editor creates and expires a silence" silence_cycle 
 check "proxy: alertmanager: dragon creates and expires a silence, viewer only reads it" \
 	silence_cycle "$admin" "$proxy/alertmanager" "$viewer"
 
+# Alertmanager sends each alert to the relay. The relay knows only its two secrets and no login of Grafana.
+relay_webhook=$RELAY_URL/api/v1/webhook/alertmanager
+relay_token=$(<"$DRAGONEYE_STATE/relay/access-token")
+webhook_secret=$(<"$DRAGONEYE_STATE/alertmanager/webhook-secret")
+any_history=$(history_query none)
+check "relay: Caddy gives a valid certificate for its host" health "$RELAY_URL/api/v1/health"
+check "relay: only the owner can read the secret of the webhook" \
+	test "$(stat --format %a "$DRAGONEYE_STATE/alertmanager/webhook-secret")" = 600
+check "relay: only the owner can read the access token" \
+	test "$(stat --format %a "$DRAGONEYE_STATE/relay/access-token")" = 600
+check "relay: the webhook refuses a request without the secret" refused_with_401 http "$relay_webhook" --json '{"alerts":[]}'
+check "relay: the webhook refuses the access token" refused_with_401 api "$relay_token" "$relay_webhook" --json '{"alerts":[]}'
+check "relay: the history refuses a request without a token" refused_with_401 http "$RELAY_HISTORY" --json "$any_history"
+check "relay: the history refuses a wrong token" \
+	refused_with_401 api "${relay_token}0" "$RELAY_HISTORY" --json "$any_history"
+check "relay: the history refuses the secret of the webhook" \
+	refused_with_401 api "$webhook_secret" "$RELAY_HISTORY" --json "$any_history"
+check "relay: the history refuses a login of Grafana" refused_with_401 api "$admin" "$RELAY_HISTORY" --json "$any_history"
+is_open='.occurrences | length == 1 and .[0].resolvedAt == null'
+is_closed='.occurrences | length == 1 and .[0].resolvedAt != null'
+alert=stack-test-$(openssl rand -hex 8)
+check "relay: Alertmanager accepts the alert of the test" send_alert "$alert" 600
+check "relay: the history has the alert that fires" retry json "$is_open" read_history "$relay_token" "$alert"
+check "relay: Alertmanager accepts the end of the alert" send_alert "$alert" 0
+check "relay: the history has the same alert with its end" retry json "$is_closed" read_history "$relay_token" "$alert"
+silenced=$alert-silenced
+check "relay: Alertmanager silences the second alert" silence_alert "$silenced"
+check "relay: Alertmanager accepts the silenced alert" send_alert "$silenced" 600
+check "relay: the history has the silenced alert" retry json "$is_open" read_history "$relay_token" "$silenced"
+check "relay: Alertmanager accepts the end of the silenced alert" send_alert "$silenced" 0
+check "relay: the history has the end of the silenced alert" \
+	retry json "$is_closed" read_history "$relay_token" "$silenced"
+
 check "refresh: dragoneye gets a new access token" refresh dragon2 dragon dragoneye
 check "refresh: Grafana accepts the new token" \
 	json '.login == "dragon"' api "$(token dragon2 access_token)" "$GRAFANA_URL/api/user"

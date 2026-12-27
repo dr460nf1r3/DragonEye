@@ -1,0 +1,113 @@
+package org.dr460nf1r3.dragoneye.feature.silences.action
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
+import org.dr460nf1r3.dragoneye.feature.silences.HOUR
+import org.dr460nf1r3.dragoneye.feature.silences.NODES
+import org.dr460nf1r3.dragoneye.feature.silences.NOW
+import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
+import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.silences.silence
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SilenceActionsTest {
+    private val silences = FakeSilenceControl()
+    private val actions = ScreenEnvironment(silences = silences, server = ReplacingControl(silences)).actions
+
+    @Test
+    fun `the undo of a new silence ends it`() =
+        runTest {
+            val draft = EXPIRED.toDraft().copy(id = null, start = null, end = NOW + HOUR)
+
+            undo(SilenceChange(SAMPLE_PROFILE, saved = submit(draft), before = null))
+
+            assertEquals(listOf(SilenceState.EXPIRED), silences.silences.map { it.state })
+        }
+
+    @Test
+    fun `the undo of an extension gives the silence its earlier end`() =
+        runTest {
+            val before = silence("one")
+            silences.silences += before
+
+            val saved = submit(before.toDraft().copy(end = NOW + HOUR.multipliedBy(5)))
+            undo(SilenceChange(SAMPLE_PROFILE, saved, before))
+
+            assertEquals(listOf(before), silences.silences)
+        }
+
+    @Test
+    fun `the undo of new matchers restores the old ones and ends the new silence`() =
+        runTest {
+            val before = silence("one")
+            silences.silences += before
+
+            val saved = submit(before.toDraft().copy(matchers = listOf(NODES)))
+            undo(SilenceChange(SAMPLE_PROFILE, saved, before))
+
+            val active = silences.silences.single { it.state == SilenceState.ACTIVE }
+            assertEquals(before.matchers to before.end, active.matchers to active.end)
+        }
+
+    @Test
+    fun `the undo of a repeated silence does not bring back the expired one`() =
+        runTest {
+            silences.silences += EXPIRED
+            val saved = submit(EXPIRED.toDraft().copy(id = null, start = null, end = NOW + HOUR))
+
+            undo(SilenceChange(SAMPLE_PROFILE, saved, EXPIRED))
+
+            assertEquals(List(2) { SilenceState.EXPIRED }, silences.silences.map { it.state })
+        }
+
+    @Test
+    fun `the undo of an end keeps the start of a silence that did not start`() =
+        runTest {
+            val pending =
+                silence(id = "one", state = SilenceState.PENDING, start = NOW + HOUR, end = NOW + HOUR.multipliedBy(2))
+            silences.silences += pending
+
+            val change = (actions.expire(SAMPLE_PROFILE, pending) as Outcome.Success).value
+            undo(change)
+
+            assertEquals(listOf(pending.toDraft().copy(id = null)), silences.saved)
+        }
+
+    @Test
+    fun `the undo of an extension ends the silence if its earlier end is over`() =
+        runTest {
+            val before = silence("one", end = NOW)
+            silences.silences += before.copy(end = NOW + HOUR)
+
+            undo(SilenceChange(SAMPLE_PROFILE, saved = before.id, before = before))
+
+            assertEquals(listOf(SilenceState.EXPIRED), silences.silences.map { it.state })
+        }
+
+    @Test
+    fun `a failed undo ends nothing`() =
+        runTest {
+            silences.silences += silence("new")
+            silences.error = StackError.Unreachable
+            val change = SilenceChange(SAMPLE_PROFILE, saved = SilenceId("new"), before = silence("one"))
+
+            assertEquals(Outcome.Failure(StackError.Unreachable), actions.undo(change))
+            assertEquals(listOf(SilenceState.ACTIVE), silences.silences.map { it.state })
+        }
+
+    private suspend fun submit(draft: SilenceDraft): SilenceId {
+        val answer = actions.submit(SAMPLE_PROFILE, draft, isConfirmed = false) as Outcome.Success
+        return (answer.value as Submission.Saved).id
+    }
+
+    private suspend fun undo(change: SilenceChange) = assertEquals(Outcome.Success(Unit), actions.undo(change))
+}

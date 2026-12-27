@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DragonEye</string>
+    <string name="app_alerts">Alerts</string>
     <string name="app_dashboards">Dashboards</string>
     <string name="app_no_browser">No app on this phone can open the link</string>
     <string name="app_locked">DragonEye is locked</string>

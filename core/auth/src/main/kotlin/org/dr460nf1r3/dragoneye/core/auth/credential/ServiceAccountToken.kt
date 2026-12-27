@@ -15,10 +15,7 @@ internal data class ServiceAccountToken(
     override fun isFor(method: LoginMethod): Boolean = method == LoginMethod.ServiceAccount
 
     companion object {
-        private val HEADER_TEXT = Regex("[!-~]+")
-
-        /** Null if [pasted] cannot be a token. OkHttp throws for a header with such a character. */
-        fun parse(pasted: String): ServiceAccountToken? =
-            pasted.trim().takeIf(HEADER_TEXT::matches)?.let { ServiceAccountToken(Secret(it)) }
+        /** Null if [pasted] cannot be a token. */
+        fun parse(pasted: String): ServiceAccountToken? = Secret.parse(pasted)?.let(::ServiceAccountToken)
     }
 }

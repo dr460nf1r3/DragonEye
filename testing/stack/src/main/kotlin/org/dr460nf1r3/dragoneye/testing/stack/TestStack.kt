@@ -27,6 +27,7 @@ object TestStack {
 
     val issuer: String = "https://auth.$domain:8443"
     val grafanaUrl: String = "https://grafana.$domain:8443"
+    val relayUrl: String = "https://relay.$domain:8443"
 
     val profile: Profile =
         Profile(
@@ -36,16 +37,15 @@ object TestStack {
             grafanaUrl = grafanaUrl,
             prometheusUid = "prometheus",
             alertmanagerUid = "alertmanager",
-            relayUrl = null,
+            relayUrl = relayUrl,
             areUserCertificatesTrusted = false,
         )
 
     /** The token of a service account with the role Viewer, which Grafana makes when the stack starts. */
-    val serviceToken: String by lazy {
-        val file = File(setting("DRAGONEYE_STATE"), "grafana-viewer-token")
-        check(file.isFile) { "The test stack has no token, because $file is missing. $START" }
-        file.readText().trim()
-    }
+    val serviceToken: String by lazy { read("grafana-viewer-token") }
+
+    /** The access token of the relay, which `scripts/stack-setup.sh` makes. */
+    val relayToken: String by lazy { read("relay/access-token") }
 
     private val certificates: HandshakeCertificates by lazy {
         val file = File(setting("DRAGONEYE_STATE"), "caddy/pki/authorities/local/root.crt")
@@ -88,6 +88,12 @@ object TestStack {
         } catch (exception: IOException) {
             throw IllegalStateException("The test stack does not answer at ${request.url}. $START", exception)
         }
+    }
+
+    private fun read(name: String): String {
+        val file = File(setting("DRAGONEYE_STATE"), name)
+        check(file.isFile) { "The test stack has no token, because $file is missing. $START" }
+        return file.readText().trim()
     }
 
     private fun setting(name: String): String =

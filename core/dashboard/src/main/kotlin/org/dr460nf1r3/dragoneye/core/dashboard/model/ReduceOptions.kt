@@ -9,6 +9,4 @@ public data class ReduceOptions(
     val isShowingAllValues: Boolean,
     val limit: Int?,
     val fields: String?,
-) {
-    public enum class Calculation { LAST_NOT_NULL, LAST, MEAN, MIN, MAX, SUM }
-}
+)

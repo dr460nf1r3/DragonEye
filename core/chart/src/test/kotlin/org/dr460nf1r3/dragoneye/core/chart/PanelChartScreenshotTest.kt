@@ -7,12 +7,14 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private val ALL = SCENES + OPTION_SCENES
+
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PanelChartScreenshotTest(
     private val name: String,
 ) {
-    private val scene = SCENES.getValue(name)
+    private val scene = ALL.getValue(name)
 
     @Test
     @Config(qualifiers = "w480dp-h900dp-notnight")
@@ -35,6 +37,6 @@ class PanelChartScreenshotTest(
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
-        fun names(): List<Array<Any>> = SCENES.keys.map { arrayOf(it) }
+        fun names(): List<Array<Any>> = ALL.keys.map { arrayOf(it) }
     }
 }

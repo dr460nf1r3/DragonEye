@@ -5,7 +5,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Display
@@ -32,7 +34,7 @@ class FieldRulesParserTest {
         val expected =
             listOf(Matcher.ByName("a"), Matcher.ByName("b"), Matcher.ByRegexp("/c.*/"), Matcher.ByName("d"))
         assertEquals(expected, matchers.dropLast(1))
-        assertEquals(setOf(CellStyle(isHidden = true)), rules.overrides.map { it.options.cell }.toSet())
+        assertEquals(setOf(FieldVisibility(isHidden = true)), rules.overrides.map { it.options.visibility }.toSet())
         val pattern =
             Regex(
                 matchers
@@ -109,9 +111,9 @@ class FieldRulesParserTest {
     fun `reads the options of a table column`() {
         val rules = recordedRules(8)
 
-        assertEquals(CellStyle(coloring = CellStyle.Coloring.NONE), rules.defaults.cell)
-        assertEquals(CellStyle(coloring = CellStyle.Coloring.TEXT), rules.overrides[0].options.cell)
-        assertEquals(CellStyle(isHidden = true), rules.overrides[1].options.cell)
+        assertEquals(CellStyle(look = CellStyle.Look.Plain), rules.defaults.cell)
+        assertEquals(CellStyle(look = CellStyle.Look.ColoredText), rules.overrides[0].options.cell)
+        assertEquals(FieldVisibility(isHidden = true), rules.overrides[1].options.visibility)
         assertEquals(Matcher.ByType(FieldRules.ColumnType.TIME), rules.overrides[2].matcher)
     }
 
@@ -127,10 +129,44 @@ class FieldRulesParserTest {
             GraphStyle(
                 lineWidth = 2,
                 gaps = GraphStyle.Gaps.Connected,
-                axis = GraphStyle.Axis(logarithmBase = 10),
+                axis = GraphStyle.Axis(scale = GraphStyle.Axis.Scale.Logarithmic(base = 10)),
                 thresholds = GraphStyle.ThresholdStyle.LINE_AND_AREA,
             )
         assertEquals(expected, parse("""{"defaults": {"custom": $custom}}""").defaults.graph)
+    }
+
+    @Test
+    fun `reads each scale of an axis`() {
+        val expected =
+            mapOf(
+                """{"type": "linear"}""" to Scale.Linear,
+                """{"type": "log"}""" to Scale.Logarithmic(base = 2),
+                """{"type": "symlog", "log": 10, "linearThreshold": 0.1}""" to Scale.SymmetricLogarithmic(10, 0.1),
+                """{"type": "symlog", "log": 2}""" to Scale.SymmetricLogarithmic(base = 2, linearThreshold = 1.0),
+            )
+
+        assertEquals(
+            expected,
+            expected.mapValues { (scale, _) -> graph("""{"scaleDistribution": $scale}""")?.axis?.scale },
+        )
+        assertEquals(true, graph("""{"axisCenteredZero": true}""")?.axis?.hasCenteredZero)
+    }
+
+    @Test
+    fun `reads the changes of the values before the panel draws them`() {
+        assertEquals(GraphStyle.Transform.CONSTANT, graph("""{"transform": "constant"}""")?.transform)
+        assertEquals(GraphStyle.Transform.NEGATIVE_Y, graph("""{"transform": "negative-Y"}""")?.transform)
+        assertEquals(60_000L, graph("""{"insertNulls": 60000}""")?.longestStepMilliseconds)
+        assertEquals(0L, graph("""{"insertNulls": false}""")?.longestStepMilliseconds)
+    }
+
+    @Test
+    fun `reads where a field is hidden`() {
+        val hidden =
+            parse("""{"defaults": {"custom": {"hideFrom": {"viz": false, "legend": true, "tooltip": true}}}}""")
+
+        val expected = FieldVisibility(isHidden = false, isHiddenInLegend = true, isHiddenInTooltip = true)
+        assertEquals(expected, hidden.defaults.visibility)
     }
 
     @Test
@@ -149,6 +185,8 @@ class FieldRulesParserTest {
     }
 
     private fun recordedRules(panel: Int) = FieldRulesParser.parse(recordedPanel(panel).group("fieldConfig"))
+
+    private fun graph(custom: String) = parse("""{"defaults": {"custom": $custom}}""").defaults.graph
 
     private fun parse(fieldConfig: String) = FieldRulesParser.parse(json(fieldConfig))
 }

@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
 
 class GrafanaPanelQueriesTest {
     private val http = FakeAuthenticatedHttp { answer(recorded("query-one-broken"), status = 400) }
@@ -35,7 +36,7 @@ class GrafanaPanelQueriesTest {
                 """
                 {"queries": [{"refId": "Good", "expr": "up", "legendFormat": "", "exemplar": false,
                                 "datasource": {"uid": "prometheus"}, "editorMode": "code", "interval": "1m", "instant": false,
-                                "range": true, "format": "time_series", "intervalMs": 15000, "maxDataPoints": 300}],
+                                "range": true, "format": "time_series", "intervalMs": 15000, "maxDataPoints": 300, "utcOffsetSec": 32400}],
                                 "from": "1000", "to": "61000"}
                 """.trimIndent()
             val sent = http.requests.single()
@@ -95,6 +96,7 @@ class GrafanaPanelQueriesTest {
             range = TimeRange(start = Instant.ofEpochSecond(1), end = Instant.ofEpochSecond(61)),
             intervalMilliseconds = 15_000,
             maxDataPoints = 300,
+            zone = ZoneId.of("Asia/Tokyo"),
         )
 
     private fun target(

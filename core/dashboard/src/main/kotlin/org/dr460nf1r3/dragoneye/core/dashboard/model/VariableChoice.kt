@@ -7,9 +7,16 @@ public val Variable.offeredChoice: Variable.Choice
     get() =
         when (this) {
             is Variable.Query -> choice
+
             is Variable.Custom -> choice
+
             is Variable.DataSource -> choice
-            is Variable.Constant, is Variable.Interval, is Variable.Unsupported -> NO_CHOICE
+
+            is Variable.Constant,
+            is Variable.Interval,
+            is Variable.Textbox,
+            is Variable.Unsupported,
+            -> NO_CHOICE
         }
 
 /** The options that the user chose. They are empty for "All", whose text depends on the language. */

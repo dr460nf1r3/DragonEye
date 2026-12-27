@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,7 @@ import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,7 +29,9 @@ import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
 import org.dr460nf1r3.dragoneye.feature.settings.overview.ScreenColumn
+import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayFields
 
 @Composable
 internal fun ProfileFormRoute(
@@ -48,17 +52,22 @@ internal fun ProfileFormRoute(
         state = state,
         onChange = viewModel::change,
         onSave = viewModel::save,
+        onSkipRelay = viewModel::skipRelay,
         onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },
         modifier = modifier,
     )
 }
 
-/** The [onBack] is null when the list of the profiles is next to this screen. */
+/**
+ * [onSave] gets the token of the relay that the user typed. The [onBack] is null when the list of the profiles is next
+ * to this screen.
+ */
 @Composable
 internal fun ProfileFormScreen(
     state: ProfileFormState,
     onChange: (ProfileForm) -> Unit,
-    onSave: () -> Unit,
+    onSave: (String) -> Unit,
+    onSkipRelay: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -85,28 +94,41 @@ internal fun ProfileFormScreen(
                     insets = insets,
                     onChange = onChange,
                     onSave = onSave,
+                    onSkipRelay = onSkipRelay,
                 )
             }
         }
     }
 }
 
+// The token of the relay is not saveable, so Android never writes it to the saved state. The field forgets it when the
+// app saves the profile.
 @Composable
 private fun FormContent(
     state: ProfileFormState.Editing,
     insets: PaddingValues,
     onChange: (ProfileForm) -> Unit,
-    onSave: () -> Unit,
+    onSave: (String) -> Unit,
+    onSkipRelay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val relayToken = remember { TextFieldState() }
+    val save = { onSave(if (state.form.problems().isEmpty()) relayToken.takeSecret() else "") }
     ScreenColumn(insets, spacing = 8.dp, modifier = modifier) {
         AddressFields(state, onChange)
+        RelayFields(
+            state = state,
+            token = relayToken,
+            onChangeUrl = { onChange(state.form.copy(relayUrl = it)) },
+            onSave = save,
+            onSkip = onSkipRelay,
+        )
         CertificateSwitch(
             isTrusted = state.form.areUserCertificatesTrusted,
             onChange = { onChange(state.form.copy(areUserCertificatesTrusted = it)) },
         )
         Button(
-            onClick = onSave,
+            onClick = save,
             modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
         ) {
             Text(
@@ -125,6 +147,7 @@ private fun ProfileFormScreenPreview() {
             state = ProfileFormState.Editing(ProfileForm(name = "Home"), isNew = true),
             onChange = {},
             onSave = {},
+            onSkipRelay = {},
             onBack = {},
         )
     }

@@ -12,6 +12,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 internal class RepeatExpansion(
     private val values: Interpolation,
 ) {
+    private val Panel.isRepeated: Boolean get() = repeat != null && values.choicesOf(repeat) != null
+
     fun expand(rows: List<Row>): List<Row> =
         rows.flatMap { row -> copiesOf(row.repeat, RepeatCopy()).map { copyOf(row, it) } }
 
@@ -21,8 +23,22 @@ internal class RepeatExpansion(
     ): Row =
         row.copy(
             title = row.title?.let(values.within(copy.scope)::label),
-            panels = row.panels.flatMap { panel -> copiesOf(panel.repeat, copy).map { copyOf(panel, it) } },
+            panels = placed(row.panels.associateWith { copiesOf(it.repeat, copy) }),
         )
+
+    private fun placed(copies: Map<Panel, List<RepeatCopy>>): List<Panel> {
+        val positions =
+            copies.mapValues { (panel, own) ->
+                if (panel.isRepeated) panel.positionsOf(own.size) else listOf(panel.grid)
+            }
+        return copies.flatMap { (panel, own) ->
+            val offset =
+                positions.filterKeys { it.grid.y < panel.grid.y }.entries.sumOf { it.key.addedHeight(it.value) }
+            own.zip(positions.getValue(panel)) { copy, position ->
+                copyOf(panel, copy).copy(grid = position.copy(y = position.y + offset))
+            }
+        }
+    }
 
     private fun copyOf(
         panel: Panel,
@@ -39,15 +55,14 @@ internal class RepeatExpansion(
         )
     }
 
-    // Grafana also shows a panel one time if its variable does not exist or has no value.
+    // Grafana also shows a panel one time if its variable does not exist.
     private fun copiesOf(
         repeat: String?,
         parent: RepeatCopy,
     ): List<RepeatCopy> =
         repeat
-            ?.let { name -> values.within(parent.scope).optionsOf(name).map { parent.with(name, it) } }
-            .orEmpty()
-            .ifEmpty { listOf(parent) }
+            ?.let { name -> values.within(parent.scope).choicesOf(name)?.map { parent.with(name, it) } }
+            ?: listOf(parent)
 
     private fun labelled(
         fields: FieldRules,

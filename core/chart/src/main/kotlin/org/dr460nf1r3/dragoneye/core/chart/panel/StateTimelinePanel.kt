@@ -92,7 +92,7 @@ private fun Timeline(
                     drawTimelineRow(
                         row = row,
                         frame = PlotFrame(area, window),
-                        visibility = content.valueVisibility,
+                        content = content,
                         text = text,
                         colors = colors,
                     )

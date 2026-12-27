@@ -43,6 +43,7 @@
     <string name="dashboards_absolute">Absolute</string>
     <string name="dashboards_until_now">Until now</string>
     <string name="dashboards_calendar">Calendar</string>
+    <string name="dashboards_fiscal">Fiscal year</string>
     <string name="dashboards_from">From</string>
     <string name="dashboards_to">To</string>
     <string name="dashboards_zone">Times are in %1$s</string>
@@ -59,6 +60,7 @@
     <string name="dashboards_none">None</string>
     <string name="dashboards_variable">%1$s: %2$s</string>
     <string name="dashboards_variable_unsupported">%1$s: not supported</string>
+    <string name="dashboards_value">Value</string>
     <string name="dashboards_search_values">Search values</string>
     <string name="dashboards_no_values">There are no values.</string>
 
@@ -83,6 +85,12 @@
     <string name="dashboards_this_month_so_far">This month so far</string>
     <string name="dashboards_this_year">This year</string>
     <string name="dashboards_this_year_so_far">This year so far</string>
+    <string name="dashboards_previous_fiscal_quarter">Previous fiscal quarter</string>
+    <string name="dashboards_previous_fiscal_year">Previous fiscal year</string>
+    <string name="dashboards_this_fiscal_quarter">This fiscal quarter</string>
+    <string name="dashboards_this_fiscal_quarter_so_far">This fiscal quarter so far</string>
+    <string name="dashboards_this_fiscal_year">This fiscal year</string>
+    <string name="dashboards_this_fiscal_year_so_far">This fiscal year so far</string>
     <plurals name="dashboards_last_seconds">
         <item quantity="one">Last %1$d second</item>
         <item quantity="other">Last %1$d seconds</item>

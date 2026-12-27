@@ -25,13 +25,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.X509TrustManager
 
 /**
- * An OIDC provider and Grafana on one port. The provider rotates the refresh tokens and accepts each one only once, and
- * a test changes what it supports.
+ * An OIDC provider and Grafana on one port, and on another one a relay that only accepts [RELAY_TOKEN]. The provider
+ * rotates the refresh tokens and accepts each one only once, and a test changes what it supports.
  */
 internal class SimulatedStack : ExternalResource() {
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
     private val server = MockWebServer()
+    private val relay = MockWebServer()
     private val answers = Answers()
+    private val relayAnswers = RelayAnswers()
     private val counter = AtomicInteger()
     private val codes = mutableMapOf<String, HttpUrl>()
     private val refreshTokens = CopyOnWriteArrayList<String>()
@@ -41,6 +43,9 @@ internal class SimulatedStack : ExternalResource() {
     /** Who has which `Authorization` header, as the answer of Grafana for that user. */
     val grafanaUsers = mutableMapOf<String, String>()
     val requests = CopyOnWriteArrayList<RecordedRequest>()
+
+    val relayRequests = CopyOnWriteArrayList<RecordedRequest>()
+    var relayOverride: MockResponse? = null
 
     /** What the test changes: the answer for a path, before the simulated one. */
     var override: (RecordedRequest) -> MockResponse? = { null }
@@ -56,6 +61,7 @@ internal class SimulatedStack : ExternalResource() {
     var isIdentityRenewed = false
 
     val base get() = "https://localhost:${server.port}"
+    val relayUrl get() = "https://localhost:${relay.port}/relay"
     val trustManager = trustIn(certificate)
 
     /** Knows a certificate authority, but not the one of the server. */
@@ -64,23 +70,28 @@ internal class SimulatedStack : ExternalResource() {
         SAMPLE_PROFILE.copy(
             login = LoginMethod.Oidc(issuer = base, clientId = "dragoneye"),
             grafanaUrl = "$base/grafana",
+            relayUrl = relayUrl,
         )
 
     override fun before() {
-        server.useHttps(
-            HandshakeCertificates
-                .Builder()
-                .heldCertificate(certificate)
-                .build()
-                .sslSocketFactory(),
-        )
-        server.protocols = listOf(Protocol.HTTP_1_1)
-        server.dispatcher = answers
-        server.start()
+        start(server, answers)
+        start(relay, relayAnswers)
     }
 
     override fun after() {
         server.close()
+        relay.close()
+    }
+
+    private fun start(
+        server: MockWebServer,
+        dispatcher: Dispatcher,
+    ) {
+        val identity = HandshakeCertificates.Builder().heldCertificate(certificate).build()
+        server.useHttps(identity.sslSocketFactory())
+        server.protocols = listOf(Protocol.HTTP_1_1)
+        server.dispatcher = dispatcher
+        server.start()
     }
 
     /** What the browser does: the user signs in, and the server redirects to the app. */
@@ -183,7 +194,17 @@ internal class SimulatedStack : ExternalResource() {
         }
     }
 
+    private inner class RelayAnswers : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+            relayRequests += request
+            val isAccepted = request.headers["Authorization"] == "Bearer $RELAY_TOKEN"
+            return relayOverride ?: if (isAccepted) json("{}") else MockResponse(code = 401, body = REFUSAL)
+        }
+    }
+
     companion object {
+        const val RELAY_TOKEN = "relay-secret"
+        private const val REFUSAL = """{"message":"Not the token of the relay"}"""
         const val TOKEN_PATH = "/token"
         const val REVOCATION_PATH = "/revoke"
         const val IDENTITY_LIFETIME = 600

@@ -54,7 +54,9 @@ internal class VariableQuery(
     private suspend fun metrics(
         source: String,
         query: String,
-    ) = METRICS.matchEntire(query)?.let { labels.metrics(profile, source, it.argument(1).orEmpty()) }
+    ) = METRICS.matchEntire(query)?.let {
+        labels.metrics(profile = profile, source = source, pattern = it.argument(1).orEmpty(), range = range)
+    }
 
     private suspend fun result(
         source: String,

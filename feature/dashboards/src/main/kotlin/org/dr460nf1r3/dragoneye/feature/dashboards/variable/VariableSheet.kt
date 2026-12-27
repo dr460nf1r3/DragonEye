@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -20,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -28,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
+import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.Choice
@@ -55,7 +60,36 @@ internal fun VariableChoice(
     modifier: Modifier = Modifier,
 ) {
     Choice(title = variable.variable.title, modifier = modifier) {
-        if (variable.variable.offeredChoice.isMulti) SeveralValues(variable, onChoose) else OneValue(variable, onChoose)
+        when {
+            variable.variable is Variable.Textbox -> TypedValue(variable, onChoose)
+            variable.variable.offeredChoice.isMulti -> SeveralValues(variable, onChoose)
+            else -> OneValue(variable, onChoose)
+        }
+    }
+}
+
+@Composable
+private fun TypedValue(
+    variable: ResolvedVariable,
+    onChoose: (VariableValue) -> Unit,
+) {
+    val text = rememberTextFieldState(variable.chosen.selectionText())
+    val apply = {
+        val typed = text.text.toString()
+        onChoose(VariableValue.Chosen(listOf(VariableOption(text = typed, value = typed))))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            state = text,
+            label = { Text(stringResource(R.string.dashboards_value)) },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onKeyboardAction = { apply() },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(onClick = apply, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.dashboards_apply))
+        }
     }
 }
 

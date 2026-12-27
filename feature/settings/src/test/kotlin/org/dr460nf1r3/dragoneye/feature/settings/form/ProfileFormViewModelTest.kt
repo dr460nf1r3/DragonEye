@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -45,7 +46,7 @@ class ProfileFormViewModelTest {
                     grafanaUrl = "https://lab.example/grafana",
                 ),
             )
-            viewModel.save()
+            viewModel.save(relayToken = "")
 
             val saved = viewModel.state.value as ProfileFormState.Saved
             val expected =
@@ -69,7 +70,7 @@ class ProfileFormViewModelTest {
             val form = ProfileForm(name = " ", oidc = oidc, grafanaUrl = "https://a b")
 
             viewModel.change(form)
-            viewModel.save()
+            viewModel.save(relayToken = "")
 
             val problems =
                 mapOf(
@@ -165,12 +166,19 @@ class ProfileFormViewModelTest {
                 id = HOME.id.value,
                 profiles = profiles,
                 sessions = sessions,
+                relay = NO_RELAY,
                 savedState = SavedStateHandle(),
             )
         viewModel.change(change((viewModel.state.value as ProfileFormState.Editing).form))
-        viewModel.save()
+        viewModel.save(relayToken = "")
     }
 
     private fun viewModel(id: ProfileId?) =
-        ProfileFormViewModel(id = id?.value, profiles = profiles, sessions = sessions, savedState = savedState)
+        ProfileFormViewModel(
+            id = id?.value,
+            profiles = profiles,
+            sessions = sessions,
+            relay = NO_RELAY,
+            savedState = savedState,
+        )
 }

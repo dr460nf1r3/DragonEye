@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="silences_title">Silences</string>
+    <string name="silences_new">New silence</string>
+    <string name="silences_edit">Edit silence</string>
+    <string name="silences_choose">Choose a silence</string>
+    <string name="silences_choose_hint">It opens here, next to the list.</string>
+    <string name="silences_no_profile">No profile</string>
+    <string name="silences_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
+    <string name="silences_empty">No silences</string>
+    <string name="silences_empty_hint">Alertmanager sends the notifications of all alerts.</string>
+
+    <string name="silences_active">Active</string>
+    <string name="silences_pending">Pending</string>
+    <string name="silences_expired">Expired</string>
+    <string name="silences_acknowledgement">Acknowledgement</string>
+    <string name="silences_until">Until %1$s</string>
+    <string name="silences_from_until">From %1$s until %2$s</string>
+    <string name="silences_ended">Ended %1$s</string>
+    <string name="silences_by">By %1$s</string>
+    <string name="silences_extend">Extend</string>
+    <string name="silences_repeat">Silence again</string>
+    <string name="silences_expire">End now</string>
+    <string name="silences_one_hour">1 hour</string>
+    <string name="silences_four_hours">4 hours</string>
+    <string name="silences_one_day">1 day</string>
+
+    <string name="silences_extended">Silenced until %1$s</string>
+    <string name="silences_was_ended">Silence ended</string>
+    <string name="silences_undo">Undo</string>
+    <string name="silences_failed">%1$s. %2$s</string>
+
+    <string name="silences_silence">Silence</string>
+    <string name="silences_cancel">Cancel</string>
+    <string name="silences_ok">OK</string>
+
+    <string name="silences_gone">No longer available</string>
+    <string name="silences_gone_hint">The alert does not fire any more, or Alertmanager deleted the silence.</string>
+    <string name="silences_matchers">Matchers</string>
+    <string name="silences_label">Label</string>
+    <string name="silences_value">Value</string>
+    <string name="silences_operator">Operator %1$s</string>
+    <string name="silences_equals">is</string>
+    <string name="silences_not_equals">is not</string>
+    <string name="silences_matches">matches the regular expression</string>
+    <string name="silences_not_matches">does not match the regular expression</string>
+    <string name="silences_operation">%1$s %2$s</string>
+    <string name="silences_add_matcher">Add matcher</string>
+    <string name="silences_remove_matcher">Remove matcher %1$s</string>
+    <string name="silences_no_label">Enter the name of a label</string>
+    <string name="silences_wrong_regex">Not a valid regular expression</string>
+    <string name="silences_matches_everything">Add a matcher that needs a value. The silence would otherwise match all alerts.</string>
+
+    <plurals name="silences_matched">
+        <item quantity="one">Matches %1$d alert</item>
+        <item quantity="other">Matches %1$d alerts</item>
+    </plurals>
+    <string name="silences_matches_none">Matches no alert</string>
+    <string name="silences_matches_none_hint">Nothing fires now that has these labels.</string>
+    <string name="silences_matched_loading">Counting the alerts</string>
+    <string name="silences_matched_incomplete">Complete the matchers to see the alerts</string>
+    <plurals name="silences_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <string name="silences_unnamed">Alert without a name</string>
+
+    <string name="silences_end">End</string>
+    <string name="silences_starts">Starts %1$s</string>
+    <string name="silences_other_end">Other time</string>
+    <string name="silences_end_time">End time</string>
+    <string name="silences_too_early">The end must be in the future and after the start</string>
+    <string name="silences_comment">Comment</string>
+    <string name="silences_comment_hint">The reason, for the other operators</string>
+    <string name="silences_no_comment">Enter a reason</string>
+    <string name="silences_creator">Creator</string>
+    <string name="silences_no_creator">Enter a name</string>
+    <string name="silences_save">Save changes</string>
+    <string name="silences_saving">Saving</string>
+
+    <string name="silences_saved">Silence saved</string>
+    <string name="silences_done">Done</string>
+</resources>

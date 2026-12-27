@@ -7,26 +7,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalAutofillManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -97,11 +88,8 @@ private fun SecretForm(
     val autofill = LocalAutofillManager.current
     val isReady = isEnabled && isComplete && secret.text.isNotBlank()
     val submit = {
-        val text = secret.text.toString()
         autofill?.commit()
-        secret.clearText()
-        secret.undoState.clearHistory()
-        onSubmit(text)
+        onSubmit(secret.takeSecret())
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
         content()
@@ -120,31 +108,4 @@ private fun SecretForm(
             Text(stringResource(R.string.settings_sign_in), style = MaterialTheme.typography.labelLargeEmphasized)
         }
     }
-}
-
-@Composable
-private fun SecretField(
-    state: TextFieldState,
-    label: String,
-    isEnabled: Boolean,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isVisible by remember { mutableStateOf(false) }
-    OutlinedSecureTextField(
-        state = state,
-        enabled = isEnabled,
-        label = { Text(label) },
-        textObfuscationMode = if (isVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-        onKeyboardAction = { onDone() },
-        trailingIcon = {
-            IconButton(onClick = { isVisible = !isVisible }) {
-                Icon(
-                    painterResource(if (isVisible) R.drawable.settings_hide else R.drawable.settings_show),
-                    stringResource(if (isVisible) R.string.settings_hide else R.string.settings_show),
-                )
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
-    )
 }

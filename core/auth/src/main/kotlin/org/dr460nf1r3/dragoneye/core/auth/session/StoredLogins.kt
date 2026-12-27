@@ -10,4 +10,5 @@ internal data class StoredLogins(
     val sessions: Map<ProfileId, StoredSession> = emptyMap(),
     val pending: PendingLogin? = null,
     val finished: FinishedLogin? = null,
+    val relays: Map<ProfileId, StoredRelay> = emptyMap(),
 )

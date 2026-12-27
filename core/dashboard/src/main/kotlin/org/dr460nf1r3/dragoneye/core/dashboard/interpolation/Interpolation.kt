@@ -1,8 +1,15 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
+import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
+import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
+
+private const val ALL = "All"
+private const val NONE = "None"
 
 /**
  * Puts the values of the variables into the texts of a dashboard. A name that is neither a variable nor one of the
@@ -33,9 +40,20 @@ internal class Interpolation(
 
     fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
 
-    /** The options that the value of [name] stands for, or an empty list if there is no such variable. */
-    fun optionsOf(name: String): List<VariableOption> =
-        variables[name]?.let { it.optionsOf(currentValue(it)) }.orEmpty()
+    fun with(more: Map<String, String>): Interpolation =
+        Interpolation(variables.values.toList(), globals.with(more), scope)
+
+    /**
+     * The options that the value of [name] stands for, or null if there is no such variable. A variable without a value
+     * has one option without a value, so a repeated panel does not disappear.
+     */
+    fun choicesOf(name: String): List<VariableOption>? =
+        variables[name]?.let { variable ->
+            variable.optionsOf(currentValue(variable)).ifEmpty {
+                val text = if (variable.variable.offeredChoice.hasAll) ALL else NONE
+                listOf(VariableOption(text = text, value = ""))
+            }
+        }
 
     private fun replace(
         text: String,
@@ -53,7 +71,18 @@ internal class Interpolation(
     private fun valueOf(reference: Reference): ReferencedValue? =
         variables[reference.name]
             ?.takeIf { reference.path == null }
-            ?.let { it.reference(currentValue(it)) }
+            ?.let { it.withInterval(it.reference(currentValue(it)), globals) }
 
     private fun currentValue(variable: ResolvedVariable) = scope.values[variable.variable.name] ?: variable.value
 }
+
+private fun ResolvedVariable.withInterval(
+    value: ReferencedValue,
+    globals: Globals,
+): ReferencedValue =
+    if (variable is Variable.Interval && value.values == listOf(AUTOMATIC_OPTION.value)) {
+        val interval = globals.valueOf(automaticIntervalOf(variable))
+        value.copy(options = value.options.map { it.copy(value = interval ?: it.value) })
+    } else {
+        value
+    }

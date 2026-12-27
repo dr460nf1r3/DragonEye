@@ -46,6 +46,12 @@ dependencyAnalysis {
             includeDependency("androidx.lifecycle:lifecycle-viewmodel")
             includeDependency("androidx.lifecycle:lifecycle-viewmodel-savedstate")
         }
+        // An inline function of the server puts calls to the other artifacts into our code.
+        bundle("ktor") {
+            primary("io.ktor:ktor-server-core")
+            includeGroup("io.ktor")
+            includeDependency("org.jetbrains.kotlinx:kotlinx-io-core")
+        }
         bundle("robolectric") {
             primary("org.robolectric:robolectric")
             includeGroup("org.robolectric")

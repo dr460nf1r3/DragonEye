@@ -6,4 +6,6 @@ public data class DataSource(
     val name: String,
     val type: String,
     val isDefault: Boolean,
+    /** The time between two samples, for example `30s`. Null if Grafana does not know it. */
+    val scrapeInterval: String? = null,
 )

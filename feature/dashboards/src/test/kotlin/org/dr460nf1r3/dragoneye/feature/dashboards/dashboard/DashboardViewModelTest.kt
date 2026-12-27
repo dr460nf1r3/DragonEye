@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -43,6 +44,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Duration
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
 
 private val CPU = PanelKey("cpu")
@@ -138,6 +140,39 @@ class DashboardViewModelTest {
 
             val later = seen.filterIsInstance<DashboardState.Content>().filter { it.window == YESTERDAY }
             assertEquals(emptyMap<PanelKey, PanelResult>(), later.first().results)
+        }
+
+    @Test
+    fun `each panel has its own time zone or the one of the dashboard`() =
+        runTest {
+            val kathmandu = panel("kathmandu").copy(timeZone = DashboardZone.Fixed("Asia/Kathmandu"))
+            val phone = panel("phone").copy(timeZone = DashboardZone.Device)
+            screens.device.zone = ZoneId.of("Asia/Tokyo")
+            screens.serve(dashboard(row(panel("cpu"), kathmandu, phone)))
+
+            val viewModel = screens.dashboard()
+            show(viewModel.state)
+            val content = viewModel.content()
+
+            assertEquals(
+                listOf("UTC", "Asia/Kathmandu", "Asia/Tokyo").map(ZoneId::of),
+                listOf(CPU, kathmandu.key, phone.key).map(content::zoneOf),
+            )
+        }
+
+    @Test
+    fun `the times follow the zone of the phone`() =
+        runTest {
+            screens.serve(dashboard(row(panel("cpu"))).copy(timeZone = DashboardZone.Device))
+            val viewModel = screens.dashboard()
+            show(viewModel.state)
+            viewModel.showPanel(CPU, width = 300)
+            settle()
+            screens.device.zone = ZoneId.of("Asia/Tokyo")
+            viewer.panelStates.value = mapOf(CPU to ready())
+            settle()
+
+            assertEquals(ZoneId.of("Asia/Tokyo"), viewModel.content().zoneOf(CPU))
         }
 
     @Test

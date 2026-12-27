@@ -17,6 +17,10 @@ internal class DataSourceNames(
     /** Empty if there is no default data source, or if the user cannot read the list. */
     val default: String = sources.find { it.isDefault }?.uid.orEmpty()
 
+    /** Only the data sources that have an interval in their settings. */
+    val scrapeIntervals: Map<String, String> =
+        sources.mapNotNull { source -> source.scrapeInterval?.let { source.uid to it } }.toMap()
+
     /** Null if [reference] does not name a data source. A reference that is not in the list stays as it is. */
     fun uidOf(reference: JsonElement?): String? =
         when (reference) {

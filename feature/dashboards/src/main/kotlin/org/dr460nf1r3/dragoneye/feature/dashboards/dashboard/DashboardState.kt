@@ -28,6 +28,8 @@ internal sealed interface DashboardState {
         val period: TimeRange,
         val refresh: Duration?,
         val zone: ZoneId,
+        /** Only the panels that do not have the zone of the dashboard. */
+        val panelZones: Map<PanelKey, ZoneId> = emptyMap(),
         val variables: List<ResolvedVariable>,
         val links: List<ResolvedLink>,
         val rows: List<PanelRow>,
@@ -39,3 +41,5 @@ internal sealed interface DashboardState {
         val isRefreshing: Boolean,
     ) : DashboardState
 }
+
+internal fun DashboardState.Content.zoneOf(panel: PanelKey): ZoneId = panelZones[panel] ?: zone

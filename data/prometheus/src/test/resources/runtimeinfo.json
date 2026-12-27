@@ -1,0 +1,18 @@
+{
+  "status": "success",
+  "data": {
+    "startTime": "2026-12-27T08:13:48.457246078Z",
+    "CWD": "/",
+    "hostname": "vm",
+    "serverTime": "2026-12-27T08:16:45.534189134Z",
+    "reloadConfigSuccess": true,
+    "lastConfigTime": "2026-12-27T08:13:49Z",
+    "corruptionCount": 0,
+    "goroutineCount": 50,
+    "GOMAXPROCS": 4,
+    "GOMEMLIMIT": 12904457011,
+    "GOGC": "75",
+    "GODEBUG": "",
+    "storageRetention": "15d"
+  }
+}

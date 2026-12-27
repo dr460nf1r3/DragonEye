@@ -1,0 +1,135 @@
+package org.dr460nf1r3.dragoneye.relay
+
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.Json
+import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
+import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+private const val WEBHOOK = "/api/v1/webhook/alertmanager"
+private const val SECRET = "Bearer 0123456789abcdef0123456789abcdef"
+private const val TOKEN = "Bearer fedcba9876543210fedcba9876543210"
+
+/**
+ * `webhook.json` is the message that Alertmanager 0.35.1 sent for two alerts of one group, of which one ended. To
+ * record it again, set the `url` in `dev/stack/alertmanager.yml` to a program that saves the body of a request, and
+ * post the alerts as `StackAlert` does.
+ */
+class RelayServerTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val logger = FakeLogger()
+    private val query = Json.encodeToString(LAST_DAY)
+
+    @Test
+    fun `an alert of the webhook is in the history`() =
+        relay {
+            assertEquals(HttpStatusCode.NoContent, send(WEBHOOK, header = SECRET, body = recorded("webhook")).status)
+
+            val answer = send(HistoryQuery.PATH, header = TOKEN, body = query)
+
+            assertEquals(HttpStatusCode.OK, answer.status)
+            val page = Json.decodeFromString<HistoryPage>(answer.bodyAsText())
+            assertEquals(listOf("Recorded", "Recorded"), page.occurrences.map { alert -> alert.labels["alertname"] })
+            assertEquals(listOf(false, true), page.occurrences.map { alert -> alert.resolvedAt == null })
+        }
+
+    @Test
+    fun `the webhook needs its secret`() =
+        relay { store ->
+            listOf(null, TOKEN, "").forEach { header ->
+                val answer = send(WEBHOOK, header = header, body = recorded("webhook"))
+                assertEquals(HttpStatusCode.Unauthorized, answer.status)
+            }
+
+            assertEquals(emptyList<Any>(), store.find(LAST_DAY).occurrences)
+            assertEquals(List(3) { "Refused a webhook, because the secret is missing or wrong" }, logger.lines)
+        }
+
+    @Test
+    fun `the history needs the token of the relay`() =
+        relay {
+            listOf(null, SECRET, "", TOKEN.removePrefix("Bearer "), TOKEN + "0").forEach { header ->
+                val answer = send(HistoryQuery.PATH, header = header, body = query)
+                assertEquals(HttpStatusCode.Unauthorized, answer.status)
+                assertTrue(answer.bodyAsText(), "token of the relay" in answer.bodyAsText())
+            }
+            assertEquals(
+                List(5) { "Refused a request of the app, because the token is missing or wrong" },
+                logger.lines,
+            )
+        }
+
+    @Test
+    fun `names the problem of a body that it cannot read`() =
+        relay {
+            val wrongTime = query.replace(oldValue = "06:00", newValue = "x")
+            val bodies = listOf("", "[]", """{"alerts": [{}]}""", wrongTime)
+
+            bodies.forEach { body -> assertUnreadable(path = WEBHOOK, header = SECRET, body = body) }
+            bodies.forEach { body -> assertUnreadable(path = HistoryQuery.PATH, header = TOKEN, body = body) }
+        }
+
+    @Test
+    fun `refuses a body that is too large`() =
+        relay {
+            val answer = send(HistoryQuery.PATH, header = TOKEN, body = " ".repeat(5 * 1024 * 1024 + 1))
+
+            assertEquals(HttpStatusCode.PayloadTooLarge, answer.status)
+        }
+
+    @Test
+    fun `everybody can ask if the relay runs`() =
+        relay {
+            assertEquals(HttpStatusCode.OK, client.get("/api/v1/health").status)
+        }
+
+    private suspend fun ApplicationTestBuilder.assertUnreadable(
+        path: String,
+        header: String,
+        body: String,
+    ) {
+        val answer = send(path = path, header = header, body = body)
+        assertEquals("$path $body", HttpStatusCode.BadRequest, answer.status)
+        assertTrue(answer.bodyAsText(), answer.bodyAsText().startsWith("""{"message":"""))
+    }
+
+    private fun relay(test: suspend ApplicationTestBuilder.(OccurrenceStore) -> Unit) =
+        testApplication {
+            OccurrenceStore(folder.root.toPath().resolve("relay.db")).use { store ->
+                val secrets = RelaySecrets(webhook = secretOf(SECRET), access = secretOf(TOKEN))
+                application {
+                    RelayServer(store = store, secrets = secrets, clock = CLOCK, logger = logger).install(this)
+                }
+                test(store)
+            }
+        }
+
+    private fun secretOf(header: String) = SharedSecret(header.removePrefix("Bearer "))
+
+    private suspend fun ApplicationTestBuilder.send(
+        path: String,
+        header: String?,
+        body: String,
+    ) = client.post(path) {
+        header?.let { header(key = HttpHeaders.Authorization, value = it) }
+        setBody(body)
+    }
+
+    private fun recorded(name: String) =
+        checkNotNull(javaClass.getResource("/$name.json")) { "There is no message $name" }.readText()
+}

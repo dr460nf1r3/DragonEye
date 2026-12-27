@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -24,6 +26,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -131,6 +135,30 @@ class DashboardScreenTest {
         compose.settle()
 
         assertEquals(VariableValue.All, chosen.last())
+    }
+
+    @Test
+    fun `the user types the value of a text box`() {
+        val old = VariableValue.Chosen(listOf(VariableOption(text = "node", value = "node")))
+        val job = Variable.Textbox(name = "job", label = null, isHidden = false, saved = null)
+        val chosen = valuesAfterOpening(ResolvedVariable(job, emptyList(), old))
+        compose.onNode(hasSetTextAction()).performTextReplacement("api")
+        compose.onNodeWithText("Apply").performClick()
+        compose.settle()
+
+        assertEquals(VariableValue.Chosen(listOf(VariableOption(text = "api", value = "api"))), chosen.last())
+    }
+
+    @Test
+    fun `a text box can be empty`() {
+        val empty = VariableValue.Chosen(listOf(VariableOption(text = "", value = "")))
+        val note = Variable.Textbox(name = "note", label = null, isHidden = false, saved = null)
+        viewer.resolution = { dashboard, _ ->
+            Outcome.Success(resolved(dashboard, ResolvedVariable(note, emptyList(), empty)))
+        }
+        show()
+
+        compose.onNodeWithText("note: None").assertIsDisplayed()
     }
 
     @Test

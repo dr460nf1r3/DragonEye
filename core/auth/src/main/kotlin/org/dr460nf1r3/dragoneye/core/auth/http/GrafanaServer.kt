@@ -4,7 +4,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.credential.Credential
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 
 /** Sends each credential only to the Grafana of its profile. */
 internal class GrafanaServer(
@@ -14,12 +14,8 @@ internal class GrafanaServer(
         profile: Profile,
         request: ApiRequest,
         credential: Credential,
-    ): Outcome<Answer> {
-        val address = request.addressAt(profile.grafanaUrl)
-        return if (address == null) {
-            Outcome.Failure(StackError.Malformed("The address of Grafana is not a URL"))
-        } else {
-            transport.call(profile, request.signedFor(address, credential))
+    ): Outcome<Answer> =
+        request.addressAt(profile.grafanaUrl, otherUrl = profile.relayUrl).then { address ->
+            transport.call(profile, request.signedFor(address, credential::sign))
         }
-    }
 }

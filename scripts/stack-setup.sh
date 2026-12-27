@@ -1,15 +1,20 @@
 # shellcheck shell=bash
 # Sourced into the `stack` command by nix/stack.nix. It creates the state that must not be in git.
 state=$DRAGONEYE_STATE
-mkdir -p "$state"/{authelia,caddy,grafana,prometheus,alertmanager}
+mkdir -p "$state"/{authelia,caddy,grafana,prometheus,alertmanager,relay}
 
+# secret <path> makes a random text that only the owner can read.
 secret() {
-	[ -s "$state/authelia/$1" ] || openssl rand -hex 32 >"$state/authelia/$1"
+	[ -s "$state/$1" ] || (umask 077 && openssl rand -hex 32 >"$state/$1")
 }
-secret jwt
-secret session
-secret storage
-secret hmac
+secret authelia/jwt
+secret authelia/session
+secret authelia/storage
+secret authelia/hmac
+secret alertmanager/webhook-secret
+secret relay/access-token
+# Alertmanager looks for the file of the secret in the directory of its configuration.
+install -m 600 "$DRAGONEYE_STACK_SRC/alertmanager.yml" "$state/alertmanager/alertmanager.yml"
 [ -s "$state/authelia/oidc.key" ] || openssl genrsa -out "$state/authelia/oidc.key" 2048 2>/dev/null
 # Grafana accepts a key URL only with https, so the test stack gives it the public key as a file.
 openssl rsa -in "$state/authelia/oidc.key" -pubout -out "$state/authelia/oidc.pub" 2>/dev/null
@@ -40,6 +45,17 @@ export AUTHELIA_SESSION_SECRET_FILE=$state/authelia/session
 export AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=$state/authelia/storage
 export AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE=$state/authelia/hmac
 
+export DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE=$state/alertmanager/webhook-secret
+export DRAGONEYE_RELAY_ACCESS_TOKEN_FILE=$state/relay/access-token
+export DRAGONEYE_RELAY_ALERTMANAGER_URL=http://127.0.0.1:9093
+export DRAGONEYE_RELAY_DATABASE=$state/relay/history.db
+
+# The build sandbox of nix has no network for Gradle, so the stack builds the relay from the checkout.
+# Without the daemon, the memory is free again for the stack.
+build_relay() {
+	gradle --project-dir "${root:?}" --no-daemon --quiet --configure-on-demand :relay:installDist
+}
+
 stack_info() {
 	cat <<INFO
 DragonEye test stack
@@ -47,9 +63,11 @@ DragonEye test stack
   Grafana       https://grafana.$DRAGONEYE_DOMAIN:8443
   Prometheus    https://prometheus.$DRAGONEYE_DOMAIN:8443
   Alertmanager  https://alertmanager.$DRAGONEYE_DOMAIN:8443
+  Relay         https://relay.$DRAGONEYE_DOMAIN:8443
   Users         dragon (group admins), editor (group editors), viewer (group viewers). Password: dragoneye
   Local user    local (Grafana role Editor). Password: dragon:eye
   Token         $state/grafana-viewer-token (Grafana service account with the role Viewer)
+  Relay token   $state/relay/access-token
   CA            $state/caddy/pki/authorities/local/root.crt
   OIDC clients  dragoneye (identity, Grafana), dragoneye-api (Prometheus, Alertmanager)
 INFO

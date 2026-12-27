@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
+import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
@@ -10,14 +12,18 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.intervalFor
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.toZoneId
 import java.time.Instant
+import java.time.ZoneId
 
-/** The [recent] period stands in for the one of the results until a panel has one. */
+/**
+ * The [device] is the zone of the phone. The [recent] period stands in for the one of the results until a panel has
+ * one.
+ */
 internal fun LoadedDashboard.Ready.toContent(
     choices: DashboardChoices,
     panels: PanelResults,
     now: Instant?,
+    device: ZoneId,
     recent: TimeRange,
 ): DashboardState.Content {
     val source = resolved.dashboard
@@ -28,7 +34,12 @@ internal fun LoadedDashboard.Ready.toContent(
         window = window,
         period = snapshot?.range ?: results.values.firstNotNullOfOrNull { it.answer?.range } ?: recent,
         refresh = choices.refresh.intervalFor(source),
-        zone = source.timeZone.toZoneId(),
+        zone = source.timeZone.toZoneId(device),
+        panelZones =
+            resolved.rows
+                .flatMap { it.panels }
+                .filter { it.timeZone != null }
+                .associate { it.key to source.zoneOf(it).toZoneId(device) },
         variables = resolved.variables.filterNot { it.variable.isHidden || it.variable is Variable.Constant },
         links = resolved.links,
         rows = resolved.rows.mapIndexed { index, row -> row.toPanelRow(index, choices) },

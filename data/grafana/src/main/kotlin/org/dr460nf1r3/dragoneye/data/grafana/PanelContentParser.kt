@@ -3,53 +3,23 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions.Calculation
 
 /** Reads the type of a panel and its `options`. An option that is not set has the default of Grafana. */
 internal object PanelContentParser {
     private const val OPTIONS = "options"
     private const val TYPE = "type"
     private const val CALCULATIONS = "calcs"
+    private const val DEFAULT_ROW_HEIGHT = 0.9
 
-    // Grafana still accepts the names that the old graph had for some calculations.
-    private val calculations =
-        mapOf(
-            "current" to Calculation.LAST_NOT_NULL,
-            "avg" to Calculation.MEAN,
-            "total" to Calculation.SUM,
-            "lastNotNull" to Calculation.LAST_NOT_NULL,
-            "last" to Calculation.LAST,
-            "mean" to Calculation.MEAN,
-            "min" to Calculation.MIN,
-            "max" to Calculation.MAX,
-            "sum" to Calculation.SUM,
-        )
-    private val orientations =
-        mapOf("horizontal" to Orientation.HORIZONTAL, "vertical" to Orientation.VERTICAL)
-    private val textModes =
-        mapOf(
-            "value" to Stat.TextMode.VALUE,
-            "value_and_name" to Stat.TextMode.VALUE_AND_NAME,
-            "name" to Stat.TextMode.NAME,
-            "none" to Stat.TextMode.NONE,
-        )
-    private val colorModes =
-        mapOf(
-            "none" to Stat.ColorMode.NONE,
-            "background" to Stat.ColorMode.BACKGROUND,
-            "background_solid" to Stat.ColorMode.BACKGROUND,
-        )
-    private val displayModes =
-        mapOf("basic" to BarGauge.DisplayMode.BASIC, "lcd" to BarGauge.DisplayMode.LCD)
     private val valueVisibilities =
         mapOf("always" to StateTimeline.ValueVisibility.ALWAYS, "never" to StateTimeline.ValueVisibility.NEVER)
+    private val valueAlignments =
+        mapOf("center" to StateTimeline.ValueAlignment.CENTER, "right" to StateTimeline.ValueAlignment.RIGHT)
+    private val cellHeights = mapOf("md" to Table.CellHeight.MEDIUM, "lg" to Table.CellHeight.LARGE)
     private val textFormats = mapOf("html" to Text.Format.HTML, "code" to Text.Format.CODE)
 
     fun parse(panel: JsonObject): PanelContent {
@@ -87,7 +57,7 @@ internal object PanelContentParser {
     ): PanelContent {
         val reduce = options.group("reduceOptions")
         val name = if (CALCULATIONS in reduce) reduce.texts(CALCULATIONS).firstOrNull() ?: "last" else "lastNotNull"
-        val calculation = calculations[name] ?: return PanelContent.Unsupported("$type ($name)")
+        val calculation = calculationOf(name) ?: return PanelContent.Unsupported("$type ($name)")
         return content(
             ReduceOptions(
                 calculation = calculation,
@@ -98,36 +68,6 @@ internal object PanelContentParser {
         )
     }
 
-    private fun statOf(
-        reduce: ReduceOptions,
-        options: JsonObject,
-    ) = Stat(
-        reduce = reduce,
-        orientation = orientationOf(options),
-        textMode = textModes[options.text("textMode")] ?: Stat.TextMode.AUTO,
-        colorMode = colorModes[options.text("colorMode")] ?: Stat.ColorMode.VALUE,
-        hasSparkline = options.text("graphMode") != "none",
-    )
-
-    private fun gaugeOf(
-        reduce: ReduceOptions,
-        panel: JsonObject,
-    ) = PanelContent.Gauge(
-        reduce = reduce,
-        orientation = orientationOf(panel.group(OPTIONS)),
-        hasThresholdMarkers = hasThresholdMarkers(panel),
-        hasThresholdLabels = panel.group(OPTIONS).flag("showThresholdLabels") == true,
-    )
-
-    private fun barGaugeOf(
-        reduce: ReduceOptions,
-        options: JsonObject,
-    ) = BarGauge(
-        reduce = reduce,
-        orientation = orientationOf(options),
-        displayMode = displayModes[options.text("displayMode")] ?: BarGauge.DisplayMode.GRADIENT,
-    )
-
     private fun tableOf(options: JsonObject) =
         Table(
             hasHeader = options.flag("showHeader") != false,
@@ -135,6 +75,7 @@ internal object PanelContentParser {
                 options.groups("sortBy").mapNotNull { sort ->
                     sort.filledText("displayName")?.let { Table.Sort(it, isDescending = sort.flag("desc") == true) }
                 },
+            cellHeight = cellHeights[options.text("cellHeight")] ?: Table.CellHeight.SMALL,
         )
 
     private fun textOf(options: JsonObject) =
@@ -148,9 +89,11 @@ internal object PanelContentParser {
             isMergingEqualValues = options.flag("mergeValues") != false,
             valueVisibility = valueVisibilities[options.text("showValue")] ?: StateTimeline.ValueVisibility.AUTO,
             legend = legendOf(options),
+            rowHeight =
+                (options.number("rowHeight") ?: DEFAULT_ROW_HEIGHT)
+                    .coerceIn(minimumValue = 0.0, maximumValue = 1.0),
+            valueAlignment = valueAlignments[options.text("alignValue")] ?: StateTimeline.ValueAlignment.LEFT,
         )
-
-    private fun orientationOf(options: JsonObject) = orientations[options.text("orientation")] ?: Orientation.AUTO
 
     private fun legendOf(options: JsonObject): LegendOptions {
         val legend = options.group("legend")
@@ -158,7 +101,7 @@ internal object PanelContentParser {
         return LegendOptions(
             isVisible = legend.flag("showLegend") != false && mode != "hidden",
             isTable = mode == "table",
-            calculations = legend.texts(CALCULATIONS).mapNotNull(calculations::get),
+            calculations = legend.texts(CALCULATIONS).mapNotNull(::calculationOf),
         )
     }
 }

@@ -31,6 +31,7 @@ class FakeLabelQueries(
         profile: Profile,
         source: String,
         pattern: String,
+        range: TimeRange,
     ): Outcome<List<String>> = ask("metrics($pattern)")
 
     override suspend fun result(

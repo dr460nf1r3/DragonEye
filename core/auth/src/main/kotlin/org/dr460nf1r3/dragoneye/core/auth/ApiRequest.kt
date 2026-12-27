@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.auth
 
-/** A call to the Grafana of a profile. The [path] follows the Grafana URL and is already encoded, [query] is not. */
+/**
+ * A call to the Grafana or the relay of a profile. The [path] follows the URL of the server and is already encoded,
+ * [query] is not.
+ */
 public data class ApiRequest(
     val method: Method,
     val path: String,

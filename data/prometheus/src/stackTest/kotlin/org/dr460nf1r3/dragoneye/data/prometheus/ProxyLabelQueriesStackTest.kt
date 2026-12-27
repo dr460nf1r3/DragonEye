@@ -22,6 +22,7 @@ class ProxyLabelQueriesStackTest {
     private val source = profile.prometheusUid
     private val now = Clock.systemUTC().instant().truncatedTo(ChronoUnit.SECONDS)
     private val range = TimeRange(start = now - Duration.ofMinutes(5), end = now)
+    private val past = TimeRange(start = Instant.ofEpochSecond(1_000), end = Instant.ofEpochSecond(2_000))
 
     @Test
     fun `gives the names of the labels of a series`() =
@@ -46,8 +47,6 @@ class ProxyLabelQueriesStackTest {
     @Test
     fun `a label has no values in a period without samples`() =
         runTest {
-            val past = TimeRange(start = Instant.ofEpochSecond(1_000), end = Instant.ofEpochSecond(2_000))
-
             assertEquals(emptyList<String>(), jobs(match = null, range = past).value())
         }
 
@@ -56,8 +55,14 @@ class ProxyLabelQueriesStackTest {
         runTest {
             assertEquals(
                 listOf("node_load1", "node_load5"),
-                queries.metrics(profile, source = source, pattern = "node_load[15]").value(),
+                metrics("node_load[15]").value(),
             )
+        }
+
+    @Test
+    fun `gives only the metrics that have samples in the period`() =
+        runTest {
+            assertEquals(emptyList<String>(), metrics("node_load[15]", range = past).value())
         }
 
     @Test
@@ -80,11 +85,17 @@ class ProxyLabelQueriesStackTest {
     @Test
     fun `an unknown data source is not found`() =
         runTest {
-            assertEquals(StackError.NotFound, queries.metrics(profile, source = "unknown", pattern = ".*").error())
+            assertEquals(StackError.NotFound, metrics(".*", source = "unknown").error())
         }
 
     private suspend fun names(match: String?) =
         queries.names(profile = profile, source = source, match = match, range = range)
+
+    private suspend fun metrics(
+        pattern: String,
+        source: String = this.source,
+        range: TimeRange = this.range,
+    ) = queries.metrics(profile = profile, source = source, pattern = pattern, range = range)
 
     private suspend fun jobs(
         match: String?,

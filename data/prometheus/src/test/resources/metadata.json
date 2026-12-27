@@ -1,0 +1,24 @@
+{
+  "status": "success",
+  "data": {
+    "go_sched_goroutines_not_in_go_goroutines": [
+      {
+        "type": "gauge",
+        "unit": "",
+        "help": "Approximate count of goroutines running or blocked in a system call or cgo call. Not guaranteed to add up to /sched/goroutines:goroutines with other goroutine metrics. Sourced from /sched/goroutines/not-in-go:goroutines."
+      },
+      {
+        "type": "gauge",
+        "unit": "goroutines",
+        "help": "Approximate count of goroutines running or blocked in a system call or cgo call. Not guaranteed to add up to /sched/goroutines:goroutines with other goroutine metrics. Sourced from /sched/goroutines/not-in-go:goroutines."
+      }
+    ],
+    "node_network_dormant": [
+      {
+        "type": "gauge",
+        "unit": "",
+        "help": "Network device property: dormant"
+      }
+    ]
+  }
+}

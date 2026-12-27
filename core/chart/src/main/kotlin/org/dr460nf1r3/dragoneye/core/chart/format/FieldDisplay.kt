@@ -40,6 +40,15 @@ internal class FieldDisplay(
         )
     }
 
+    /** The same options with another unit, for a number that a calculation gives. */
+    fun withUnit(unit: String): FieldDisplay =
+        FieldDisplay(
+            options = options.copy(unit = unit),
+            range = range,
+            region = region,
+            hasMilliseconds = hasMilliseconds,
+        )
+
     private fun numberOf(cell: CellValue): Double =
         when (cell) {
             is CellValue.Number -> cell.value

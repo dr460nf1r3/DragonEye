@@ -20,9 +20,8 @@ internal data class GaugeRange(
  * The thresholds as parts of the range of the value. A step outside the range has no part.
  * Ported from packages/grafana-ui/src/components/RadialGauge/ThresholdsBar.tsx of Grafana 13.4.0 (Apache-2.0).
  */
-internal fun ReducedValue.gaugeRanges(): List<GaugeRange> {
-    val range = field.range
-    val thresholds = field.options.thresholds
+internal fun PanelField.gaugeRanges(): List<GaugeRange> {
+    val thresholds = options.thresholds
     val steps = thresholds?.absoluteSteps(range).orEmpty()
     val starts = steps.map { step -> shareOf(step.start) }
     val ranges =
@@ -40,23 +39,23 @@ internal fun ReducedValue.gaugeRanges(): List<GaugeRange> {
     return ranges.filter { it.start < it.end }
 }
 
-private fun ReducedValue.startLabel(
+private fun PanelField.startLabel(
     start: Double,
     mode: Thresholds.Mode?,
 ): String =
     if (mode == Thresholds.Mode.PERCENTAGE) {
-        numberText((start - field.range.min) / (field.range.max - field.range.min) * PERCENT) + "%"
+        numberText((start - range.min) / (range.max - range.min) * PERCENT) + "%"
     } else {
-        field.display.show(CellValue.Number(start)).text
+        display.show(CellValue.Number(start)).text
     }
 
 private const val PERCENT = 100
 
-private fun ReducedValue.shareOf(value: Double?): Float =
+internal fun PanelField.shareOf(value: Double?): Float =
     if (value == null) {
         0f
     } else {
-        ((value - field.range.min) / (field.range.max - field.range.min))
+        ((value - range.min) / (range.max - range.min))
             .coerceIn(minimumValue = 0.0, maximumValue = 1.0)
             .toFloat()
     }

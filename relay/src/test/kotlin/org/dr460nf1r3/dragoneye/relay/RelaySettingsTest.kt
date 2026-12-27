@@ -1,0 +1,72 @@
+package org.dr460nf1r3.dragoneye.relay
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.URI
+import java.nio.file.Path
+import java.time.Duration
+
+private const val URL_WITH_LOGIN = "http://user:word@host" // trufflehog:ignore
+
+class RelaySettingsTest {
+    private val required =
+        mapOf(
+            "DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE" to "/run/secret",
+            "DRAGONEYE_RELAY_ACCESS_TOKEN_FILE" to "/run/token",
+            "DRAGONEYE_RELAY_DATABASE" to "/var/lib/relay.db",
+        )
+
+    @Test
+    fun `needs three values and listens only on this machine`() {
+        val expected =
+            RelaySettings(
+                webhookSecretFile = Path.of("/run/secret"),
+                accessTokenFile = Path.of("/run/token"),
+                database = Path.of("/var/lib/relay.db"),
+                host = "127.0.0.1",
+                port = 9095,
+                retention = Duration.ofDays(30),
+                alertmanager = null,
+            )
+
+        assertEquals(expected, RelaySettings.parse(required))
+    }
+
+    @Test
+    fun `reads the optional values`() {
+        val optional =
+            mapOf(
+                "DRAGONEYE_RELAY_HOST" to "::1",
+                "DRAGONEYE_RELAY_PORT" to "80",
+                "DRAGONEYE_RELAY_RETENTION_DAYS" to "7",
+                "DRAGONEYE_RELAY_ALERTMANAGER_URL" to "http://alertmanager:9093/path",
+            )
+
+        val settings = RelaySettings.parse(required + optional)
+
+        assertEquals(listOf("::1", 80, Duration.ofDays(7)), listOf(settings.host, settings.port, settings.retention))
+        assertEquals(URI("http://alertmanager:9093/path"), settings.alertmanager)
+    }
+
+    @Test
+    fun `names the value that is missing or wrong`() {
+        required.keys.forEach { assertRefused(name = it, value = null) }
+        assertRefused(name = "DRAGONEYE_RELAY_PORT", value = "http")
+        assertRefused(name = "DRAGONEYE_RELAY_PORT", value = "70000")
+        assertRefused(name = "DRAGONEYE_RELAY_RETENTION_DAYS", value = "0")
+        listOf("alertmanager:9093", "ftp://host", "http://", "a b", URL_WITH_LOGIN).forEach {
+            assertRefused(name = "DRAGONEYE_RELAY_ALERTMANAGER_URL", value = it)
+        }
+    }
+
+    private fun assertRefused(
+        name: String,
+        value: String?,
+    ) {
+        val environment = if (value == null) required - name else required + (name to value)
+        val error = assertThrows(IllegalArgumentException::class.java) { RelaySettings.parse(environment) }
+        assertTrue(error.message, name in error.message.orEmpty())
+    }
+}

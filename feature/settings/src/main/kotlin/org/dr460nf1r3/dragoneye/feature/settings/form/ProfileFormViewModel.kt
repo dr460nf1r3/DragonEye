@@ -20,9 +20,11 @@ import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import java.util.UUID
 
 private const val DRAFT = "draft"
+private const val STORED_PROFILE = "stored profile"
 
 /** The [id] is null for a new profile. */
 @HiltViewModel(assistedFactory = ProfileFormViewModel.Factory::class)
@@ -32,18 +34,29 @@ class ProfileFormViewModel
         @Assisted private val id: String?,
         private val profiles: ProfileStore,
         private val sessions: Sessions,
+        private val relay: RelaySetup,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow<ProfileFormState>(ProfileFormState.Loading)
         private var earlier: Profile? = null
+        private var hasRelayToken = false
+        private var isRelayRetry = false
 
         val state: StateFlow<ProfileFormState> = mutableState.asStateFlow()
 
         init {
             viewModelScope.launch {
-                earlier = profiles.profiles.first().find { it.id.value == id }
-                val form = draft() ?: earlier?.toForm() ?: ProfileForm()
-                mutableState.value = ProfileFormState.Editing(form, isNew = earlier == null)
+                val stored = profiles.profiles.first()
+                val opened = stored.find { it.id.value == id }
+                val known = opened ?: stored.find { it.id.value == savedState.get<String>(STORED_PROFILE) }
+                known?.let { remember(it) }
+                val form = draft() ?: known?.toForm() ?: ProfileForm()
+                mutableState.value =
+                    ProfileFormState.Editing(
+                        form = form,
+                        isNew = opened == null,
+                        isRelayTokenSaved = keepsRelayToken(form),
+                    )
             }
         }
 
@@ -51,29 +64,66 @@ class ProfileFormViewModel
             val editing = state.value as? ProfileFormState.Editing ?: return
             savedState[DRAFT] = encodeToSavedState(form)
             val problems = if (editing.problems.isEmpty()) emptyMap() else form.problems()
-            mutableState.value = editing.copy(form = form, problems = problems)
+            mutableState.value =
+                editing.copy(
+                    form = form,
+                    problems = problems,
+                    isRelayTokenSaved = keepsRelayToken(form),
+                    relayProblem = null,
+                )
         }
 
-        fun save() {
+        /** The [relayToken] is what the user pasted, or empty to keep the saved one. It only lives in this call. */
+        fun save(relayToken: String) {
             val editing = state.value as? ProfileFormState.Editing ?: return
             val problems = editing.form.problems()
             if (problems.isEmpty()) {
                 mutableState.value = ProfileFormState.Loading
-                viewModelScope.launch { mutableState.value = ProfileFormState.Saved(store(editing), editing.isNew) }
+                viewModelScope.launch { mutableState.value = store(editing, relayToken) }
             } else {
                 mutableState.value = editing.copy(problems = problems)
             }
         }
 
+        /** Leaves the form although the relay does not work. The profile is stored since the last [save]. */
+        fun skipRelay() {
+            val editing = state.value as? ProfileFormState.Editing ?: return
+            val stored = earlier.takeIf { editing.relayProblem != null } ?: return
+            mutableState.value = ProfileFormState.Saved(stored, editing.isNew)
+        }
+
         // Android can end the app while the user copies an address from another one.
         private fun draft(): ProfileForm? = savedState.get<SavedState>(DRAFT)?.let { decodeFromSavedState(it) }
 
-        private suspend fun store(editing: ProfileFormState.Editing): Profile {
+        // The token belongs to the stored profile, so the profile comes first.
+        private suspend fun store(
+            editing: ProfileFormState.Editing,
+            relayToken: String,
+        ): ProfileFormState {
             val old = earlier
             val profile = editing.form.toProfile(old?.id ?: ProfileId(UUID.randomUUID().toString()), old)
             if (old != null && !old.keepsSession(profile)) sessions.signOut(old.id)
             profiles.save(profile)
-            return profile
+            savedState[STORED_PROFILE] = profile.id.value
+            val problem = relay.connect(profile = profile, earlier = old, pasted = relayToken, isRetry = isRelayRetry)
+            isRelayRetry = problem != null
+            remember(profile)
+            return if (problem == null) {
+                ProfileFormState.Saved(profile, editing.isNew)
+            } else {
+                editing.copy(problems = emptyMap(), isRelayTokenSaved = hasRelayToken, relayProblem = problem)
+            }
+        }
+
+        private suspend fun remember(profile: Profile) {
+            earlier = profile
+            hasRelayToken = relay.hasToken(profile)
+        }
+
+        // The end of a session also deletes the token of the relay.
+        private fun keepsRelayToken(form: ProfileForm): Boolean {
+            val changed = earlier.takeIf { hasRelayToken }?.let { form.toProfile(it.id, it) }
+            return changed != null && changed.relayUrl == earlier?.relayUrl && earlier?.keepsSession(changed) == true
         }
 
         @AssistedFactory

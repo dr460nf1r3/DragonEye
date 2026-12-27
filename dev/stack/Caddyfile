@@ -33,3 +33,9 @@ alertmanager.{$DRAGONEYE_DOMAIN}:8443 {
 	import authelia
 	reverse_proxy 127.0.0.1:9093
 }
+
+# The relay checks its access token itself.
+relay.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:9095
+}

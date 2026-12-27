@@ -142,6 +142,25 @@ class GrafanaDashboardCatalogTest {
         }
 
     @Test
+    fun `reads the scrape interval of the data sources`() =
+        runTest {
+            answers["/api/datasources"] =
+                answer(
+                    """
+                    [{"uid": "slow", "name": "Slow", "type": "prometheus", "jsonData": {"timeInterval": "1m"}},
+                     {"uid": "empty", "name": "Empty", "type": "prometheus", "jsonData": {"timeInterval": ""}},
+                     {"uid": "odd", "name": "Odd", "type": "prometheus", "jsonData": null}]
+                    """.trimIndent(),
+                )
+
+            val sources = catalog.dataSources(SAMPLE_PROFILE).value()
+            val dashboard = catalog.load(SAMPLE_PROFILE, "dragoneye-node").value()
+
+            assertEquals(listOf("1m", null, null), sources.map { it.scrapeInterval })
+            assertEquals(mapOf("slow" to "1m"), dashboard.scrapeIntervals)
+        }
+
+    @Test
     fun `an answer that is not a result is an error`() =
         runTest {
             answers["/api/datasources"] = answer("""{"message": "Bad request"}""", status = 400)

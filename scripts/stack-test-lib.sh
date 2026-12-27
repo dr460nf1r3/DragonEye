@@ -6,6 +6,8 @@
 AUTH_URL=https://auth.$DRAGONEYE_DOMAIN:8443
 PROMETHEUS_URL=https://prometheus.$DRAGONEYE_DOMAIN:8443
 ALERTMANAGER_URL=https://alertmanager.$DRAGONEYE_DOMAIN:8443
+RELAY_URL=https://relay.$DRAGONEYE_DOMAIN:8443
+RELAY_HISTORY=$RELAY_URL/api/v1/history/query
 LOOPBACK_URL=http://127.0.0.1:8765/callback
 PASSWORD=dragoneye
 
@@ -277,3 +279,32 @@ silence_cycle() {
 
 has_samples() { json '.status == "success" and (.data.result | length > 0)' api "$1" "$2/api/v1/query?query=up"; }
 has_alert() { json 'any(.[]; .labels.alertname == "AlwaysFiring")' api "$1" "$2/api/v2/alerts"; }
+
+refused_with_401() { json '.message | length > 0' "$@" && expect_status 401; }
+
+# send_alert <name> <seconds> gives Alertmanager an alert that ends after this time. With 0 seconds it is resolved.
+send_alert() {
+	alert_start=${alert_start:-$(date --utc +%FT%TZ)}
+	jq --null-input --arg name "$1" --arg start "$alert_start" --argjson seconds "$2" \
+		'[{labels: {alertname: $name}, startsAt: $start, endsAt: (now + $seconds | todate)}]' |
+		curl --silent --show-error --fail --noproxy '*' --json @- http://127.0.0.1:9093/api/v2/alerts
+}
+
+# history_query <alert name>
+history_query() {
+	jq --null-input --compact-output --arg name "$1" '{
+		range: {start: (now - 3600 | todate), end: (now + 1 | todate)},
+		matchers: [{name: "alertname", value: $name, operation: "="}]
+	}'
+}
+
+# silence_alert <name> makes a silence of ten minutes, so the relay gets no notification.
+silence_alert() {
+	jq --null-input --arg name "$1" \
+		'{matchers: [{name: "alertname", value: $name, isRegex: false}], startsAt: (now | todate),
+			endsAt: (now + 600 | todate), createdBy: "stack-test", comment: "stack-test"}' |
+		curl --silent --show-error --fail --noproxy '*' --json @- http://127.0.0.1:9093/api/v2/silences
+}
+
+# read_history <token> <alert name>
+read_history() { api "$1" "$RELAY_HISTORY" --json "$(history_query "$2")" && expect_status 200; }

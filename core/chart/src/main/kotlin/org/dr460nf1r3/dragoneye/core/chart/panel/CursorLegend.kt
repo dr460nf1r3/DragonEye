@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
+import org.dr460nf1r3.dragoneye.core.chart.data.cursorSeries
 import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.dateTimeText
@@ -43,7 +44,7 @@ internal fun CursorLegend(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(model.series) { series ->
+            items(model.cursorSeries()) { series ->
                 LegendRow {
                     LegendMark(LegendItem(series.field.name, series.color))
                     LegendText(series.field.name, Modifier.weight(1f))

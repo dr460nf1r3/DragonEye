@@ -40,9 +40,10 @@ class TokenAccessTest {
         }
     }
 
-    private fun KoFileDeclaration.ownsTokens() = gradlePath == ":core:auth" || gradlePath == TEST_STACK
+    private fun KoFileDeclaration.ownsTokens() = gradlePath in TOKEN_OWNERS
 
     private companion object {
+        val TOKEN_OWNERS = setOf(":core:auth", RELAY, TEST_STACK)
         val SEALED_STORAGE_USERS = setOf(":core:auth", ":core:device", ":testing:fakes")
         val SECRET = Regex("(token|password|credential|secret)$", RegexOption.IGNORE_CASE)
 
