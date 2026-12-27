@@ -34,6 +34,9 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.status.look
+import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
+import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
@@ -43,11 +46,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.SilenceEnd
 import org.dr460nf1r3.dragoneye.feature.alerts.action.title
-import org.dr460nf1r3.dragoneye.feature.alerts.component.look
-import org.dr460nf1r3.dragoneye.feature.alerts.component.name
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
-import org.dr460nf1r3.dragoneye.feature.alerts.component.summary
-import org.dr460nf1r3.dragoneye.feature.alerts.component.title
 
 private val HERO_MARK = 56.dp
 
@@ -71,7 +70,7 @@ internal fun AlertHero(
     ) {
         CardColumn {
             Header(alert = alert, quiet = quiet, time = time)
-            Text(alert.summary ?: alert.name, style = MaterialTheme.typography.headlineSmallEmphasized)
+            Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)
             Actions(alert = alert, isRunning = isRunning, onEvent = onEvent)
         }
     }

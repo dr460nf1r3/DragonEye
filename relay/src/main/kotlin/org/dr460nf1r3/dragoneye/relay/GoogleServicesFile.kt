@@ -17,19 +17,19 @@ internal class GoogleServicesFile private constructor(
     @SerialName("client") private val clients: List<Client>,
 ) {
     private fun toApp(): FcmApp? {
-        val client = clients.firstOrNull { it.info.android.applicationId == DRAGONEYE }
-        val key = client?.usableKey()
-        return if (client == null || key == null) {
-            null
-        } else {
-            FcmApp(
-                projectId = project.id,
-                applicationId = client.info.id,
-                apiKey = key,
-                senderId = project.number,
-            )
-        }
+        val client = clients.find { it.info.android.applicationId == DRAGONEYE } ?: return null
+        return client.keys.map { appOf(client, it) }.find(FcmApp::isUsable)
     }
+
+    private fun appOf(
+        client: Client,
+        key: ApiKey,
+    ) = FcmApp(
+        projectId = project.id,
+        applicationId = client.info.id,
+        apiKey = key.value,
+        senderId = project.number,
+    )
 
     @Serializable
     private data class Project(
@@ -38,12 +38,10 @@ internal class GoogleServicesFile private constructor(
     )
 
     @Serializable
-    private class Client(
+    private data class Client(
         @SerialName("client_info") val info: ClientInfo,
-        @SerialName("api_key") private val keys: List<ApiKey>,
-    ) {
-        fun usableKey(): String? = keys.map(ApiKey::value).firstOrNull(String::isNotBlank)
-    }
+        @SerialName("api_key") val keys: List<ApiKey>,
+    )
 
     @Serializable
     private data class ClientInfo(
@@ -66,7 +64,8 @@ internal class GoogleServicesFile private constructor(
         fun read(file: Path): FcmApp {
             val app = parse(file.readText())?.toApp()
             return requireNotNull(app) {
-                "$file is not a google-services.json with an API key for the Android app $DRAGONEYE"
+                "$file is not a google-services.json with a project ID, a project number, an app ID and an API key " +
+                    "for the Android app $DRAGONEYE"
             }
         }
 

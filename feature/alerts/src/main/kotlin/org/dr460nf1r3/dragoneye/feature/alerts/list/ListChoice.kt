@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.feature.alerts.component.NAME_LABEL
+import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 
 /** The grouping and the filters of the user. An empty filter shows all alerts. */
 @Immutable

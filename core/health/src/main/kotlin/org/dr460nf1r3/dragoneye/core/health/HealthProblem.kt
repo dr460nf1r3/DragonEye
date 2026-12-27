@@ -15,6 +15,7 @@ public enum class HealthProblem {
     RULES_FAIL,
     CLUSTER_NOT_READY,
     NOTIFICATIONS_FAIL,
+    RELAY_TASKS_FAIL,
 }
 
 /** The problems in the order of [HealthProblem], so all screens mark the same parts. */
@@ -33,6 +34,7 @@ public fun StackHealth.problems(): List<HealthProblem> {
             HealthProblem.CLUSTER_NOT_READY to
                 alertmanager.status.has { it.cluster.state == AlertmanagerStatus.State.SETTLING },
             HealthProblem.NOTIFICATIONS_FAIL to alertmanager.metrics.failures.has { it.isNotEmpty() },
+            HealthProblem.RELAY_TASKS_FAIL to relay.has { it.failingTasks.isNotEmpty() },
         )
     return HealthProblem.entries.filter { checks[it] == true }
 }

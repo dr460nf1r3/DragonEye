@@ -2,18 +2,17 @@ package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushProblem
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @get:StringRes
 internal val PushWay.label: Int
@@ -83,7 +82,19 @@ internal fun ProfileSettings.notice(zone: ZoneId): Notice =
 private fun ProfileSettings.problem(problem: PushProblem): Notice =
     when (problem) {
         PushProblem.NOT_AVAILABLE -> {
-            notice(severity = Severity.CRITICAL, title = R.string.notifications_unavailable, text = wayToPushService())
+            if (isDistributorMissing) {
+                notice(
+                    severity = Severity.WARNING,
+                    title = R.string.notifications_choose_distributor,
+                    text = R.string.notifications_choose_distributor_hint,
+                )
+            } else {
+                notice(
+                    severity = Severity.CRITICAL,
+                    title = R.string.notifications_unavailable,
+                    text = wayToPushService(),
+                )
+            }
         }
 
         PushProblem.RELAY_UNREACHABLE -> {
@@ -128,12 +139,20 @@ private fun ProfileSettings.problem(problem: PushProblem): Notice =
         }
     }
 
+/** Only the choice of the user is missing, so another attempt changes nothing. */
+internal val ProfileSettings.isDistributorMissing: Boolean
+    get() =
+        status is PushStatus.Failed &&
+            status.problem == PushProblem.NOT_AVAILABLE &&
+            choice != PushChoice.FCM &&
+            distributors.installed.isNotEmpty() &&
+            distributors.current == null
+
 @StringRes
 private fun ProfileSettings.wayToPushService(): Int =
     when {
         choice == PushChoice.FCM -> R.string.notifications_unavailable_fcm
         distributors.installed.isEmpty() -> R.string.notifications_unavailable_install
-        distributors.current == null -> R.string.notifications_unavailable_choose
         else -> R.string.notifications_unavailable_retry
     }
 
@@ -146,10 +165,6 @@ private fun notice(
 
 // It is a line of its own below another text.
 @Composable
-private fun Instant.asLastRegistration(zone: ZoneId): String {
-    val format =
-        DateTimeFormatter
-            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withLocale(LocalConfiguration.current.locales[0])
-    return "\n" + stringResource(R.string.notifications_last_registration, format.format(atZone(zone)))
-}
+@ReadOnlyComposable
+private fun Instant.asLastRegistration(zone: ZoneId): String =
+    "\n" + stringResource(R.string.notifications_last_registration, timeText(zone).moment(this))

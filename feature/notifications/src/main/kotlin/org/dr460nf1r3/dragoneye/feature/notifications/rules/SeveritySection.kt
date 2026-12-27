@@ -16,6 +16,8 @@ import org.dr460nf1r3.dragoneye.core.notify.ruleOf
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.status.look
+import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 
 @Composable
@@ -32,7 +34,7 @@ internal fun SeveritySection(
                 onClick = { open = severity },
                 shapes = ListItemDefaults.segmentedShapes(index, AlertSeverity.entries.size),
                 colors = rowColors(),
-                leadingContent = { StatusMark(severity.look.mark, contentDescription = null) },
+                leadingContent = { StatusMark(severity.look, contentDescription = null) },
                 supportingContent = {
                     Text(
                         stringResource(
@@ -42,7 +44,7 @@ internal fun SeveritySection(
                         ),
                     )
                 },
-            ) { Text(stringResource(severity.look.label)) }
+            ) { Text(stringResource(severity.title)) }
         }
     }
     open?.let { severity ->

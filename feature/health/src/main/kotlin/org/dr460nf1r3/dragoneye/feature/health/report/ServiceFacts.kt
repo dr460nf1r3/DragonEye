@@ -79,5 +79,8 @@ internal class ServiceFacts(
                 value = relay.lastWebhookAt?.let(text::age) ?: text.string(R.string.health_webhook_none),
             ),
             relay.devices?.let { writer.write(R.string.health_devices, text.number(it)) },
+            relay.failingTasks.ifEmpty { null }?.let { tasks ->
+                writer.write(R.string.health_tasks, tasks.joinToString(), HealthProblem.RELAY_TASKS_FAIL)
+            },
         )
 }

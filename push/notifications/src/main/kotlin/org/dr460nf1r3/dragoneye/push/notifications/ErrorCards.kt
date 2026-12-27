@@ -4,9 +4,11 @@ import android.app.Notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
+import org.dr460nf1r3.dragoneye.core.ui.state.title
 import javax.inject.Inject
 
 /** Draws the notification that says that there is an alert, but not which one. */
@@ -23,7 +25,7 @@ internal class ErrorCards
         ): Notification =
             cardIn(profile, error)
                 .setSubText(profile.name)
-                .setContentIntent(links.open(profile.id, labels = emptyMap()))
+                .setContentIntent(links.open(profile.id, labels = null))
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(delivery == Delivery.SILENT)
@@ -38,7 +40,7 @@ internal class ErrorCards
             NotificationCompat
                 .Builder(context, AlertChannel.UNREADABLE.idFor(profile.id))
                 .setSmallIcon(R.drawable.notifications_eye)
-                .setColor(SeverityStyle.CRITICAL.colorIn(context))
+                .setColor(AlertSeverity.CRITICAL.colorIn(context))
                 .setContentTitle(context.getString(R.string.notifications_unreadable))
                 .setContentText(context.getString(error.title))
     }

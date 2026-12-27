@@ -38,6 +38,7 @@ internal fun SettingsRoute(
     onBack: () -> Unit,
     onOpenProfile: (ProfileId) -> Unit,
     onAddProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -51,6 +52,7 @@ internal fun SettingsRoute(
         onBack = onBack,
         onOpenProfile = onOpenProfile,
         onAddProfile = onAddProfile,
+        onOpenNotifications = onOpenNotifications,
         onAppLockChange = viewModel::setAppLock,
         modifier = modifier,
     )
@@ -62,6 +64,7 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     onOpenProfile: (ProfileId) -> Unit,
     onAddProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +88,7 @@ internal fun SettingsScreen(
                     state = state,
                     insets = insets,
                     onOpenProfile = onOpenProfile,
+                    onOpenNotifications = onOpenNotifications,
                     onAppLockChange = onAppLockChange,
                 )
             }
@@ -97,6 +101,7 @@ private fun SettingsList(
     state: SettingsState.Content,
     insets: PaddingValues,
     onOpenProfile: (ProfileId) -> Unit,
+    onOpenNotifications: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -117,8 +122,10 @@ private fun SettingsList(
                 modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
             )
         }
+        item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
+        item { NotificationsRow(onOpenNotifications) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
-        item { AppLockRow(option = state.appLock, onChange = onAppLockChange) }
+        item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
     }
 }
 
@@ -144,6 +151,7 @@ private fun SettingsScreenPreview() {
             onBack = {},
             onOpenProfile = {},
             onAddProfile = {},
+            onOpenNotifications = {},
             onAppLockChange = {},
         )
     }

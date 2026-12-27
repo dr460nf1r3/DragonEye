@@ -9,6 +9,7 @@ android {
 kotlin.compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 
 dependencies {
+    api(project(":core:alerts"))
     api(project(":core:model"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)

@@ -51,6 +51,7 @@ private val ActionNotice.Reason.text: Int
         }
 
 @Composable
+@ReadOnlyComposable
 private fun StackError.text(result: Int): String {
     val message = message()
     return stringResource(result, message.title, message.explanation)

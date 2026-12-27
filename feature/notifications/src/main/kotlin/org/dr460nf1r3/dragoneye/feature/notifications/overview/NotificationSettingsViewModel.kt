@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,12 +20,11 @@ import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettingsReader
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushServices
 import javax.inject.Inject
-
-private const val KEEP_FOR_ROTATION_MILLIS = 5_000L
 
 @HiltViewModel
 internal class NotificationSettingsViewModel
@@ -50,7 +48,7 @@ internal class NotificationSettingsViewModel
                 transform = NotificationSettingsState::Content,
             ).stateIn(
                 scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(KEEP_FOR_ROTATION_MILLIS),
+                started = KEEP_FOR_ROTATION,
                 initialValue = NotificationSettingsState.Loading,
             )
 

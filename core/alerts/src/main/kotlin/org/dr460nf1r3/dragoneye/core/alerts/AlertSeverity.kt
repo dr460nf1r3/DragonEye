@@ -12,7 +12,7 @@ public enum class AlertSeverity(
 
     internal companion object {
         fun find(labels: Map<String, String>): AlertSeverity {
-            val name = labels["severity"]?.lowercase()
+            val name = labels[SEVERITY_LABEL]?.lowercase()
             return entries.find { name in it.names } ?: OTHER
         }
     }

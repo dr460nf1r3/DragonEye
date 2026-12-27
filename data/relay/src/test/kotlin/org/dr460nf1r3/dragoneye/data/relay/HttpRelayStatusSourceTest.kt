@@ -15,6 +15,7 @@ import org.junit.Test
 import java.time.Instant
 
 class HttpRelayStatusSourceTest {
+    private val profile = SAMPLE_PROFILE.copy(relayUrl = "https://relay.example.org")
     private var answer: Outcome<ApiResponse> = answer("{}")
     private val http = FakeAuthenticatedHttp { answer }
     private val source = HttpRelayStatusSource(FakeRelayHttp(http))
@@ -24,7 +25,7 @@ class HttpRelayStatusSourceTest {
         runTest {
             answer = answer("""{"version":"0.3.0","startedAt":"2026-12-27T08:00:00Z","new":1}""")
 
-            val status = source.status(SAMPLE_PROFILE)
+            val status = source.status(profile)
 
             assertEquals(Outcome.Success(RelayStatus("0.3.0", Instant.parse("2026-12-27T08:00:00Z"))), status)
             assertEquals(ApiRequest(ApiRequest.Method.GET, "/api/v1/status"), http.requests.single())
@@ -36,7 +37,7 @@ class HttpRelayStatusSourceTest {
             listOf("<html>", """{"version":"1","startedAt":"yesterday"}""", "{}").forEach { body ->
                 answer = answer(body)
 
-                val error = (source.status(SAMPLE_PROFILE) as Outcome.Failure).error
+                val error = (source.status(profile) as Outcome.Failure).error
                 assertTrue("$body: $error", error is StackError.Malformed)
             }
         }
@@ -46,7 +47,7 @@ class HttpRelayStatusSourceTest {
         runTest {
             answer = Outcome.Failure(StackError.NotFound)
 
-            assertEquals(Outcome.Failure(StackError.NotFound), source.status(SAMPLE_PROFILE))
+            assertEquals(Outcome.Failure(StackError.NotFound), source.status(profile))
         }
 
     private fun answer(body: String) = Outcome.Success(ApiResponse(200, body))

@@ -4,6 +4,8 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
+import org.dr460nf1r3.dragoneye.feature.notifications.navigation.NotificationSettingsKey
+import org.dr460nf1r3.dragoneye.feature.notifications.navigation.notificationEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.consoleEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.queryLogEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ruleEntries
@@ -49,5 +51,6 @@ internal fun screensOf(
             onOpenTargets = navigator::openTargetsThatAreDown,
             onOpenRules = navigator::openRulesThatFail,
         )
-        settingsEntries(navigator, login)
+        settingsEntries(navigator, login, onOpenNotifications = { navigator.open(NotificationSettingsKey) })
+        notificationEntries(navigator, onEditProfile = signIn)
     }

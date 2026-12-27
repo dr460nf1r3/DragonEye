@@ -29,7 +29,10 @@ private val TWO_PANES = 720.dp
 private val EDITOR_WIDTH = 360.dp
 private val MIN_RESULT = 320.dp
 
-/** The result is below the editor, and next to it on a wide window, which also has little height on a phone. */
+/**
+ * The result is below the editor, and next to it on a wide window, which also has little height on a phone. The
+ * suggestions then stay in the pane of the editor and do not cover the result.
+ */
 @Composable
 internal fun ConsolePanes(
     state: ConsoleState.Open,
@@ -70,7 +73,8 @@ internal fun ConsolePanes(
     }
     Box(modifier.fillMaxSize().padding(start = margin, top = spacing.contentTop, end = margin)) {
         BoxWithConstraints(with(place) { Modifier.cursorArea() }) {
-            if (maxWidth >= TWO_PANES) {
+            val isWide = maxWidth >= TWO_PANES
+            if (isWide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
                     Column(Modifier.width(EDITOR_WIDTH).verticalScroll(rememberScrollState())) { editor() }
                     result(Modifier.weight(1f).fillMaxHeight().padding(bottom = margin))
@@ -82,15 +86,16 @@ internal fun ConsolePanes(
                     result = { result(Modifier) },
                 )
             }
-        }
-        if (list != null) {
-            Box(Modifier.belowCursor(gap = spacing.chipPadding + spacing.itemGap) { place.below(text.selection.end) }) {
-                SuggestionList(
-                    list = list,
-                    chosen = choice.index,
-                    onTake = actions.onTake,
-                    modifier = Modifier.graphicsLayer { alpha = 1f - closing },
-                )
+            if (list != null) {
+                val pane = if (isWide) Modifier.width(EDITOR_WIDTH) else Modifier
+                Box(pane.belowCursor(spacing.chipPadding + spacing.itemGap) { place.below(text.selection.end) }) {
+                    SuggestionList(
+                        list = list,
+                        chosen = choice.index,
+                        onTake = actions.onTake,
+                        modifier = Modifier.graphicsLayer { alpha = 1f - closing },
+                    )
+                }
             }
         }
     }

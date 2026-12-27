@@ -36,7 +36,6 @@ dependencies {
     testImplementation(libs.okio)
 
     "stackTestImplementation"(libs.okhttp)
-    "stackTestImplementation"(libs.tink.webpush)
 }
 
 val versionFile =

@@ -76,6 +76,7 @@ internal val PROBLEMS =
                         failures = Reading.Known(listOf(Failures("webhook", count = 12), Failures("email", count = 3))),
                     ),
             ),
+        relay = HEALTHY.relay.change { it.copy(failingTasks = listOf("comparison", "cleanup")) },
     )
 
 /** All that Grafana and the relay can refuse. */

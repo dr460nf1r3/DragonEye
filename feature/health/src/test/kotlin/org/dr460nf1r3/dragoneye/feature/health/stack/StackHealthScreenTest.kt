@@ -53,6 +53,7 @@ class StackHealthScreenTest {
         see("15d", "3.4 GB", "Loaded 3 days ago", "0.34.0", "Ready, 2 members", "Failed notifications in 24 hours")
         see("0.3.0", "2 hr, 5 min", "4 minutes ago")
         doNotSee("Show targets", "Show rules", "Not permitted", "Not available", "Damaged storage", "Devices")
+        doNotSee("Failed background tasks")
     }
 
     @Test
@@ -69,9 +70,10 @@ class StackHealthScreenTest {
     @Test
     fun `each problem of a service has a text`() {
         show(PROBLEMS)
-        see("8 problems", "Hidden by Grafana", "Grafana cannot use it", "1 time since the start")
+        see("9 problems", "Hidden by Grafana", "Grafana cannot use it", "1 time since the start")
         see("The last reload failed. The service still uses the configuration from 3 days ago.")
         see("Not ready", "webhook: about 12", "email: about 3")
+        see("Failed background tasks", "comparison, cleanup")
     }
 
     @Test
@@ -125,11 +127,11 @@ class StackHealthScreenTest {
         source.health = PROBLEMS
         compose.onNodeWithText("Check again").performClick()
         compose.waitForIdle()
-        see("8 problems")
+        see("9 problems")
 
         source.health = HEALTHY
         see("Check again")
-        compose.onNodeWithText("8 problems").performTouchInput { swipeDown(endY = bottom + 1500f) }
+        compose.onNodeWithText("9 problems").performTouchInput { swipeDown(endY = bottom + 1500f) }
         compose.waitForIdle()
         see("No problems found")
     }

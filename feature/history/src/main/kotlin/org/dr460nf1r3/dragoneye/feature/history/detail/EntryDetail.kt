@@ -23,14 +23,15 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.status.look
+import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
+import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
 import org.dr460nf1r3.dragoneye.feature.history.timeline.Ending
 import org.dr460nf1r3.dragoneye.feature.history.timeline.EntryText
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryActions
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryEntry
-import org.dr460nf1r3.dragoneye.feature.history.timeline.look
-import org.dr460nf1r3.dragoneye.feature.history.timeline.shownName
 
 /** Everything that the relay knows about one time that an alert fired. */
 @Composable
@@ -61,15 +62,15 @@ private fun Header(
     entry: HistoryEntry,
     text: EntryText,
 ) {
-    val look = entry.occurrence.look
+    val severity = entry.occurrence.severity
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusMark(look.mark, contentDescription = stringResource(look.label), size = 56.dp)
+        StatusMark(severity.look, contentDescription = stringResource(severity.title), size = 56.dp)
         Column(Modifier.weight(1f)) {
             Text(
-                text = entry.occurrence.shownName(),
+                text = shownAlertName(entry.occurrence.name),
                 style = MaterialTheme.typography.headlineSmallEmphasized,
                 modifier = Modifier.semantics { heading() },
             )

@@ -2,20 +2,7 @@ package org.dr460nf1r3.dragoneye.lock
 
 import androidx.biometric.AuthenticationResult
 import androidx.biometric.BiometricPrompt
-
-sealed interface UnlockResult {
-    data object Unlocked : UnlockResult
-
-    /** The user closed the prompt, or Android closed it with the app. */
-    data object Dismissed : UnlockResult
-
-    data object NoScreenLock : UnlockResult
-
-    /** Android gives the [message] in the language of the user. */
-    data class Failed(
-        val message: String,
-    ) : UnlockResult
-}
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 
 private val DISMISSALS =
     setOf(BiometricPrompt.ERROR_CANCELED, BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON)

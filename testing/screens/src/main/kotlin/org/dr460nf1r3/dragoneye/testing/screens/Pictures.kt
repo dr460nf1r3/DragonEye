@@ -3,6 +3,10 @@ package org.dr460nf1r3.dragoneye.testing.screens
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 
@@ -16,6 +20,20 @@ fun picture(
     content: @Composable () -> Unit,
 ) {
     captureRoboImage(filePath = pathOf(name)) { Themed(content = content) }
+}
+
+/** Waits for the [text], for example of a snackbar, because a [picture] can miss what comes after the first frame. */
+@OptIn(ExperimentalTestApi::class)
+fun pictureWithText(
+    name: String,
+    text: String,
+    content: @Composable () -> Unit,
+) {
+    runComposeUiTest {
+        setContent { Themed(content = content) }
+        waitUntil { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        onRoot().captureRoboImage(pathOf(name))
+    }
 }
 
 /** The theme without movement, so two images of the same content are equal. */

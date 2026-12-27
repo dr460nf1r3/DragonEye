@@ -32,7 +32,6 @@ import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
-import org.dr460nf1r3.dragoneye.feature.alerts.component.summary
 import org.dr460nf1r3.dragoneye.feature.alerts.component.text
 import java.time.Duration
 import java.time.temporal.ChronoUnit

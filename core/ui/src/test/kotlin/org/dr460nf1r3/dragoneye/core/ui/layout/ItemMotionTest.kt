@@ -6,6 +6,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +48,15 @@ class ItemMotionTest {
     fun `an item of a grid moves with the spring of the theme`() {
         assertExpressive {
             LazyVerticalGrid(GridCells.Fixed(1)) { items(names, key = { it }) { Item(it, Modifier.itemMotion(this)) } }
+        }
+    }
+
+    @Test
+    fun `an item of a staggered grid moves with the spring of the theme`() {
+        assertExpressive {
+            LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1)) {
+                items(names, key = { it }) { Item(it, Modifier.itemMotion(this)) }
+            }
         }
     }
 

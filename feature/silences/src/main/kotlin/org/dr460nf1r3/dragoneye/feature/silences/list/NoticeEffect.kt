@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,6 +46,7 @@ internal fun NoticeEffect(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun SilenceNotice.text(zone: ZoneId): String =
     when (this) {
         is SilenceNotice.Extended -> {

@@ -99,7 +99,7 @@ class RulesScreenTest {
     fun `the detail has the evaluation and each alert of the rule`() {
         show()
         compose.onNodeWithText(DISK).performClick()
-        listOf("/rules/web.yml", "1.2ms", "5m", "instance: web-1:9100", "Value: 3.2e-02").forEach { text ->
+        listOf("/rules/web.yml", "1.2\u00a0ms", "5 min", "instance: web-1:9100", "Value: 3.2e-02").forEach { text ->
             compose
                 .onAllNodes(hasScrollToNodeAction())
                 .onLast()
@@ -147,7 +147,7 @@ class RulesScreenTest {
     fun `a group says when Prometheus evaluated it and how long that took`() {
         source.groups[1] = source.groups[1].copy(lastEvaluation = null)
         show()
-        compose.onNodeWithText("Evaluated 9 seconds ago in 3.0ms", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Evaluated 9 seconds ago in 3\u00a0ms", substring = true).assertIsDisplayed()
 
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("/rules/db.yml"))
         compose.onNode(hasText("/rules/db.yml") and hasText("Not evaluated")).assertIsDisplayed()

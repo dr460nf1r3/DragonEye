@@ -7,9 +7,14 @@
     <string name="settings_active">Active</string>
     <string name="settings_signed_in_as">Signed in as %1$s</string>
     <string name="settings_signed_out">Signed out</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_alerts">Alerts on this phone</string>
+    <string name="settings_alerts_hint">How new alerts reach you, which ones make a sound, and the quiet hours</string>
     <string name="settings_security">Security</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_hint">Ask for your fingerprint, your face or the screen lock when the app opens</string>
+    <string name="settings_app_lock_refused">Still on. Unlock with your fingerprint, your face or the screen lock to turn it off.</string>
+    <string name="settings_app_lock_failed">Still on. The unlock did not work: %1$s</string>
     <string name="settings_app_lock_unavailable">Set up a screen lock in the Android settings first</string>
 
     <string name="settings_edit">Edit profile</string>
@@ -86,7 +91,7 @@
     <string name="settings_grafana_hint">The address of Grafana, with its path if it has one</string>
     <string name="settings_relay">Relay</string>
     <string name="settings_relay_url">Relay URL</string>
-    <string name="settings_relay_url_hint">Optional. The relay keeps the history of the alerts.</string>
+    <string name="settings_relay_url_hint">Optional. The relay keeps the history of the alerts and sends new ones to this phone.</string>
     <string name="settings_relay_token">Relay token</string>
     <string name="settings_relay_token_hint">The access token from the configuration of the relay. The login of Grafana does not work here.</string>
     <string name="settings_relay_token_saved">A token is saved. Enter another one to replace it.</string>

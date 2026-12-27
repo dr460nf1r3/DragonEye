@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -167,7 +168,7 @@ private fun LazyListScope.group(
             name = source.name,
             detail = source.file,
             state = source.evaluationText(time),
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.itemMotion(this),
         )
     }
     itemsIndexed(group.items, key = { _, item -> item.id }, contentType = { _, _ -> "rule" }) { index, item ->
@@ -176,7 +177,7 @@ private fun LazyListScope.group(
             shapes = ListItemDefaults.segmentedShapes(index = index, count = group.items.size),
             isChosen = item.id == chosen,
             onChoose = { onChoose(item.id) },
-            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
+            modifier = Modifier.itemMotion(this).gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }

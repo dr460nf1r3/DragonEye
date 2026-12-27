@@ -20,5 +20,4 @@ dependencies {
 
     "stackTestImplementation"(project(":testing:fakes"))
     "stackTestImplementation"(libs.kotlinx.coroutines.core)
-    "stackTestImplementation"(libs.okhttp)
 }

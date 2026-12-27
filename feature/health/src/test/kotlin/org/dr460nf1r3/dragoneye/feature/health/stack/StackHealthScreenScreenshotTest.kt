@@ -26,6 +26,12 @@ private const val TALL_DARK = "w400dp-h1800dp-night-xhdpi"
 private const val TALLEST = "w400dp-h3000dp-notnight-xhdpi"
 private const val WIDE = "w900dp-h1100dp-notnight-xhdpi"
 
+// A problem needs more space than a value.
+private const val PROBLEMS_TALL = "w400dp-h2100dp-notnight-xhdpi"
+private const val PROBLEMS_TALL_DARK = "w400dp-h2100dp-night-xhdpi"
+private const val PROBLEMS_TALLEST = "w400dp-h3500dp-notnight-xhdpi"
+private const val PROBLEMS_WIDE = "w900dp-h1400dp-notnight-xhdpi"
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = TALL)
@@ -49,18 +55,19 @@ class StackHealthScreenScreenshotTest {
     fun healthyWide() = screen("Healthy_wide", HEALTHY)
 
     @Test
+    @Config(qualifiers = PROBLEMS_TALL)
     fun problems() = screen("Problems", PROBLEMS)
 
     @Test
-    @Config(qualifiers = TALL_DARK)
+    @Config(qualifiers = PROBLEMS_TALL_DARK)
     fun problemsDark() = screen("Problems_dark", PROBLEMS)
 
     @Test
-    @Config(qualifiers = TALLEST, fontScale = 2f)
+    @Config(qualifiers = PROBLEMS_TALLEST, fontScale = 2f)
     fun problemsLargeFont() = screen("Problems_large_font", PROBLEMS)
 
     @Test
-    @Config(qualifiers = WIDE)
+    @Config(qualifiers = PROBLEMS_WIDE)
     fun problemsWide() = screen("Problems_wide", PROBLEMS)
 
     @Test

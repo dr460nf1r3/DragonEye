@@ -54,9 +54,12 @@ class HealthProblemTest {
                     configuration = Reading.Known(reload),
                     failures = Reading.Known(listOf(Failures("webhook", count = 3))),
                 )
+            val relay = RelayStatus(version = "0.3.0", startedAt = Instant.EPOCH, failingTasks = listOf("cleanup"))
             val stack =
-                healthy(AlertmanagerStatus.State.SETTLING)
-                    .copy(grafana = Reading.Known(GrafanaHealth(version = null, isDatabaseWorking = false)))
+                healthy(AlertmanagerStatus.State.SETTLING).copy(
+                    grafana = Reading.Known(GrafanaHealth(version = null, isDatabaseWorking = false)),
+                    relay = Reading.Known(relay),
+                )
 
             val services =
                 setOf(HealthProblem.PROMETHEUS_FAILS, HealthProblem.ALERTMANAGER_FAILS, HealthProblem.RELAY_FAILS)

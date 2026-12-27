@@ -1,19 +1,16 @@
 package org.dr460nf1r3.dragoneye.core.ui.time
 
 import android.content.res.Resources
-import android.icu.text.MeasureFormat
-import android.icu.util.Measure
-import android.icu.util.MeasureUnit
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalResources
-import org.dr460nf1r3.dragoneye.core.ui.R
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -38,6 +35,9 @@ public class TimeText(
 
     /** For example "2:30 PM". */
     public fun clock(time: Instant): String = format(clock, time)
+
+    /** The same for a time of each day, which has no zone. */
+    public fun clock(time: LocalTime): String = formatter(clock).format(time)
 
     /** For example "Dec 27, 2026". */
     public fun date(time: Instant): String = format(DATE, time)
@@ -79,45 +79,22 @@ public class TimeText(
 
     /**
      * For example "2 hr, 5 min". It has at most two units, because nobody needs the minutes of something that lasts for
-     * days. The [smallest] unit is minutes or seconds.
+     * days. The [smallest] unit is minutes, seconds or milliseconds. With milliseconds, a length below ten seconds has
+     * the digits that a measured time needs, for example "1.2 ms" or "3 sec".
      */
     public fun duration(
         length: Duration,
         smallest: ChronoUnit = ChronoUnit.MINUTES,
-    ): String {
-        val known = length.coerceAtLeast(Duration.ZERO)
-        val amounts =
-            listOf(
-                Measure(known.toDays(), MeasureUnit.DAY),
-                Measure(known.toHoursPart(), MeasureUnit.HOUR),
-                Measure(known.toMinutesPart(), MeasureUnit.MINUTE),
-                Measure(known.toSecondsPart(), MeasureUnit.SECOND),
-            )
-        val shown = if (smallest == ChronoUnit.SECONDS) amounts else amounts.dropLast(1)
-        val parts =
-            shown
-                .asSequence()
-                .dropWhile(::isZero)
-                .take(2)
-                .filterNot(::isZero)
-                .toList()
-        val format = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
-        return when {
-            parts.size == 2 -> format.formatMeasures(parts.first(), parts.last())
-            parts.size == 1 -> format.format(parts.single())
-            smallest == ChronoUnit.SECONDS -> format.format(amounts.last())
-            else -> resources.getString(R.string.ui_less_than_minute)
-        }
-    }
-
-    private fun isZero(measure: Measure) = measure.number.toLong() == 0L
+    ): String = DurationText(resources).text(length, smallest)
 
     private fun format(
         fields: String,
         time: Instant,
-    ): String {
+    ): String = formatter(fields).format(time.atZone(zone))
+
+    private fun formatter(fields: String): DateTimeFormatter {
         val pattern = DateFormat.getBestDateTimePattern(locale, fields).replace(DAY_PERIOD, "\u202f$1")
-        return DateTimeFormatter.ofPattern(pattern, locale).format(time.atZone(zone))
+        return DateTimeFormatter.ofPattern(pattern, locale)
     }
 }
 

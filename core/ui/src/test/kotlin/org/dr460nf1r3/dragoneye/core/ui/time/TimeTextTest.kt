@@ -9,6 +9,7 @@ import org.robolectric.annotation.Config
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -33,6 +34,7 @@ class TimeTextTest {
         val text = text(is24Hour = true)
 
         assertEquals("14:30", text.clock(NOW))
+        assertEquals("07:05", text.clock(LocalTime.of(7, 5)))
         assertEquals("Dec 27, 2026, 14:30", text.moment(NOW))
         assertEquals("Sat, Dec 26, 14:30", text.nearMoment(time = NOW - Duration.ofDays(1), now = NOW))
     }
@@ -103,6 +105,32 @@ class TimeTextTest {
         assertEquals(lengths.values.toList(), lengths.keys.map { text.duration(it) })
         assertEquals("5 min, 42 sec", text.duration(Duration.parse("PT5M42S"), ChronoUnit.SECONDS))
         assertEquals("0 sec", text.duration(Duration.ZERO, ChronoUnit.SECONDS))
+    }
+
+    @Test
+    fun `a duration below ten seconds has the digits that a measured time needs`() {
+        val lengths =
+            mapOf(
+                Duration.ZERO to "0\u00a0ms",
+                Duration.ofNanos(40_000) to "0.04\u00a0ms",
+                Duration.ofNanos(1_234_567) to "1.2\u00a0ms",
+                Duration.ofMillis(3) to "3\u00a0ms",
+                Duration.ofNanos(345_678_000) to "345\u00a0ms",
+                Duration.ofMillis(1_234) to "1.2\u00a0sec",
+                Duration.ofSeconds(2) to "2\u00a0sec",
+                Duration.ofMillis(9_999) to "9.9\u00a0sec",
+                Duration.ofMillis(15_400) to "15 sec",
+                Duration.ofMinutes(90) to "1 hr, 30 min",
+            )
+
+        assertEquals(lengths.values.toList(), lengths.keys.map { text.duration(it, ChronoUnit.MILLIS) })
+        assertEquals("5 min, 42 sec", text.duration(Duration.parse("PT5M42S"), ChronoUnit.MILLIS))
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `a measured time has the decimal separator of the language`() {
+        assertEquals("1,2\u00a0Sek.", text.duration(Duration.ofMillis(1_234), ChronoUnit.MILLIS))
     }
 
     private fun text(

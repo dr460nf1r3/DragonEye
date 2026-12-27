@@ -9,12 +9,14 @@ import org.junit.Test
 import java.time.Instant
 
 class ParserThreadsTest {
+    private val profile = SAMPLE_PROFILE.copy(relayUrl = "https://relay.example.org")
+
     @Test
     fun `a page of the history does not block the thread of the caller`() {
         val query = HistoryQuery(TimeRange(start = Instant.EPOCH, end = Instant.EPOCH.plusSeconds(60)))
 
         assertParsedApart { http, threads ->
-            RelayAlertHistory(FakeRelayHttp(http), threads).find(SAMPLE_PROFILE, query)
+            RelayAlertHistory(FakeRelayHttp(http), threads).find(profile, query)
         }
     }
 }

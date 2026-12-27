@@ -196,6 +196,9 @@ the browser for a login. There is no grace period. While the app is locked, its
 content is not shown in the recent apps. A text that you typed is kept, but a
 password or a token is not.
 
+To turn the app lock off, you must unlock with your fingerprint, your face or the screen
+lock. If you close the prompt, the app lock stays on.
+
 While the app lock is on, a silence or an acknowledgement of more than 10 alerts needs
 another unlock, because somebody else could hold the phone while the app is open. See
 [Silences](silences.md#save).

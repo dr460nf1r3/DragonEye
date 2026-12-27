@@ -115,6 +115,47 @@ open_dashboard() {
 		find_on_screen '//node[contains(@text, "%")]' swipe >/dev/null
 }
 
+# The list of suggestions covers the button until it is closed.
+run_query() {
+	open_app
+	tap "Query" &&
+		write "PromQL query" "up" &&
+		tap "Hide suggestions" &&
+		tap "Run" &&
+		find_on_screen '//node[contains(@text, "prometheus")]' swipe >/dev/null
+}
+
+# The step ends the silence again, because the test of the next flavor needs the alert.
+acknowledge_alert() {
+	open_app
+	tap "Alerts" &&
+		tap "AlwaysFiring" swipe &&
+		tap "Acknowledge" swipe &&
+		tap "Undo" &&
+		see "Undone"
+}
+
+# No alert has this label, so the silence hides nothing from another step.
+create_silence() {
+	open_app
+	tap "Alerts" && tap "Silences" && tap "New silence" &&
+		write "Label" "e2e" &&
+		write "Value" "silence" swipe &&
+		write "Comment" "e2e" swipe &&
+		tap "Silence" swipe &&
+		see "Silence saved"
+}
+
+# The profile has no relay, so the settings show that the app asks Alertmanager.
+allow_notifications() {
+	open_app
+	tap "Settings" &&
+		tap "Alerts on this phone" swipe &&
+		tap "Allow notifications" &&
+		tap "Allow" &&
+		see "Checked every 15 minutes"
+}
+
 save_evidence() {
 	local service
 	adb exec-out screencap -p >"$evidence/$1.png" || true
@@ -138,7 +179,7 @@ test_flavor() {
 	local flavor=$1 step
 	adb install --no-streaming "$work/apks/dragoneye-e2e-$flavor.apk" >/dev/null || fail "$flavor was not installed"
 	open_app
-	for step in sign_in open_dashboard; do
+	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications; do
 		record "$flavor" "$step" || {
 			save_evidence "$flavor"
 			fail "$flavor: $step failed. The evidence is in $evidence"

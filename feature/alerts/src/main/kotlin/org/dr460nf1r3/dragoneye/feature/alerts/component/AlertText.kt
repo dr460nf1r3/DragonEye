@@ -5,22 +5,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
+import org.dr460nf1r3.dragoneye.core.alerts.SEVERITY_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.R
-
-internal const val NAME_LABEL = "alertname"
-private const val SEVERITY_LABEL = "severity"
-
-internal val Alert.name: String
-    @Composable
-    @ReadOnlyComposable
-    get() = labels[NAME_LABEL] ?: stringResource(R.string.alerts_unnamed)
-
-/** The text that the author of the rule wrote for people. */
-internal val Alert.summary: String?
-    get() = listOf("summary", "description", "message").firstNotNullOfOrNull(annotations::get)
 
 /** The labels that make the alert different from the other alerts below the same heading. */
 internal fun Alert.ownLabels(shared: Collection<String>): String =

@@ -218,7 +218,9 @@ Then add a branch rule for `main` that requires the check `Pipeline result`.
 The job `End to end` signs the APKs with a key that it creates for the run, starts
 the emulator and installs the CA of the test stack as a user certificate. For each
 flavor it creates a profile, signs in to Grafana with the user `local`, starts the
-app again and opens the dashboard _Node overview_. To run it on a Linux machine with
+app again and opens the dashboard _Node overview_. It then runs a query, acknowledges
+the alert `AlwaysFiring` and undoes this, creates a silence and allows the notifications.
+It does not test a push message. To run it on a Linux machine with
 KVM, build the release APKs and run:
 
 ```sh

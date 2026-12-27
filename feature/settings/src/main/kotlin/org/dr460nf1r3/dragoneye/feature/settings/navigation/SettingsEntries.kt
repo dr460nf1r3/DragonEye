@@ -18,12 +18,14 @@ private const val SCENE = "settings"
 fun EntryProviderScope<NavKey>.settingsEntries(
     navigator: Navigator,
     login: LoginViewModel,
+    onOpenNotifications: () -> Unit,
 ) {
     entry<SettingsKey>(metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE)) {
         SettingsRoute(
             onBack = navigator::back,
             onOpenProfile = { id -> navigator.open(ProfileKey(id.value)) },
             onAddProfile = { navigator.open(ProfileFormKey(id = null)) },
+            onOpenNotifications = onOpenNotifications,
         )
     }
     entry<ProfileKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->

@@ -41,16 +41,6 @@ dragoneye:
     excludes: ["**/core/device/**/AndroidLogger.kt"] # The project logger itself writes to the Android log.
   HardcodedColor:
     excludes: ["**/core/ui/**"] # The theme module defines the colours.
-  HardcodedMotion:
-    excludes:
-      # Delete each line when its module uses Modifier.itemMotion, at the latest with milestone 4.
-      - "**/feature/alerts/list/AlertList.kt"
-      - "**/feature/health/stack/ServiceGrid.kt"
-      - "**/feature/history/timeline/HistoryList.kt"
-      - "**/feature/query/log/QueryList.kt"
-      - "**/feature/query/rule/RuleList.kt"
-      - "**/feature/query/target/TargetsScreen.kt"
-      - "**/feature/silences/list/SilenceSections.kt"
   HardcodedSpacing:
     excludes:
       - "**/test/**" # The space around the picture of a component is not a part of the app.

@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.DeviceRegistryContract
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
+import org.dr460nf1r3.dragoneye.testing.stack.stackAuthentication
 import org.junit.Before
 
 class RelayDeviceRegistryStackTest : DeviceRegistryContract() {

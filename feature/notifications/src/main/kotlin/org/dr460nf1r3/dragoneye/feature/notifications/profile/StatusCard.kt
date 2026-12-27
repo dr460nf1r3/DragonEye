@@ -25,7 +25,8 @@ internal fun StatusCard(
     modifier: Modifier = Modifier,
 ) {
     val status = settings.status
-    val isIncomplete = status is PushStatus.Failed || status == PushStatus.Registering
+    val hasFailed = status is PushStatus.Failed && !settings.isDistributorMissing
+    val isIncomplete = hasFailed || status == PushStatus.Registering
     val isProfileWrong =
         status == PushStatus.NoAlertmanager || (status as? PushStatus.Failed)?.problem == PushProblem.RELAY_REFUSED
     val notice = settings.notice(zone)

@@ -13,10 +13,15 @@
 - [Query history and saved queries](query-history.md)
 - [Targets and rules](targets-and-rules.md)
 - [Stack health](stack-health.md)
+- [Notifications](notifications.md)
+- [Notification settings](notification-settings.md)
+- [Background updates](background-updates.md)
+- [UnifiedPush](unifiedpush.md)
 
 # Run the relay
 
 - [Relay](relay.md)
+- [Push messages with FCM](fcm.md)
 
 # Development
 

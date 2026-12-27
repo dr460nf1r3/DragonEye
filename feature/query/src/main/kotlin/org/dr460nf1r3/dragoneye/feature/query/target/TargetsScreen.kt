@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
@@ -160,7 +161,7 @@ private fun LazyListScope.pool(
         GroupTitle(
             name = pool.name,
             detail = stringResource(R.string.targets_pool_up, pool.up, pool.total),
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.itemMotion(this),
         )
     }
     itemsIndexed(pool.items, key = { _, item -> item.id }, contentType = { _, _ -> "target" }) { index, item ->
@@ -171,7 +172,7 @@ private fun LazyListScope.pool(
             shapes = ListItemDefaults.segmentedShapes(index = index, count = pool.items.size),
             isExpanded = isExpanded,
             onToggle = { isExpanded = !isExpanded },
-            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
+            modifier = Modifier.itemMotion(this).gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }

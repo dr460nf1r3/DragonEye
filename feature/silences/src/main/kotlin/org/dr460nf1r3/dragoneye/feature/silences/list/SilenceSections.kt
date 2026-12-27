@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -63,7 +64,7 @@ internal fun SilenceSections(
                     onOpen = { actions.onOpen(silence) },
                     onExtend = { actions.onExtend(silence, it) },
                     onExpire = { actions.onExpire(silence) },
-                    modifier = Modifier.animateItem().gapAbove(index, spacing.cardGap),
+                    modifier = Modifier.itemMotion(this).gapAbove(index, spacing.cardGap),
                 )
             }
         }

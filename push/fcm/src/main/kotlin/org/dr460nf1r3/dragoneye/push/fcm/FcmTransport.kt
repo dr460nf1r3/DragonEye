@@ -10,14 +10,9 @@ import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import javax.inject.Inject
 
-private val API_KEY = Regex("""A[\w-]{38}""")
-
 /**
  * Registers the app one time for all profiles, and [FcmService] gets the endpoint. An installation has one Firebase
  * project, so the project of the first profile stays until no profile uses it.
- *
- * The values of a relay must have the format that the SDK wants. It checks them on a thread of its own and throws
- * there, which ends the process.
  */
 internal class FcmTransport
     @Inject
@@ -69,13 +64,10 @@ internal class FcmTransport
         }
 
         private fun usableApp(offer: PushOffer): FcmApp? =
-            offer.fcm?.takeIf { it.isComplete() && firebase.isSupported && isProjectFree(it) }
+            offer.fcm?.takeIf { it.isUsable && firebase.isSupported && isProjectFree(it) }
 
         private fun isProjectFree(app: FcmApp): Boolean {
             val current = preferences.registration?.app
             return current == null || current.projectId == app.projectId
         }
-
-        private fun FcmApp.isComplete(): Boolean =
-            projectId.isNotBlank() && senderId.isNotBlank() && ':' in applicationId && API_KEY.matches(apiKey)
     }

@@ -19,7 +19,6 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
 
     implementation(project(":core:alerts"))
-    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

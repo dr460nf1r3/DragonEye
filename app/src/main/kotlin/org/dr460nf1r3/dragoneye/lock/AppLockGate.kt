@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 
 /**
  * Composes the [content] only while the app is open, so a locked app does not read a saved dashboard.
@@ -39,7 +40,7 @@ private fun LockedApp(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var problem by remember { mutableStateOf<UnlockResult?>(null) }
+    var problem: UnlockResult? by remember { mutableStateOf(null) }
     var isAsked by rememberSaveable { mutableStateOf(false) }
     val currentPrompt =
         prompt { result ->

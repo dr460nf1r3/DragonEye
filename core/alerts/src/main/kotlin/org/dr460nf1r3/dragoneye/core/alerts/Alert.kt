@@ -5,8 +5,8 @@ import java.time.Instant
 /** An alert that fires now. Alertmanager does not give the alerts that are resolved. */
 public data class Alert(
     val fingerprint: Fingerprint,
-    val labels: Map<String, String>,
-    val annotations: Map<String, String>,
+    override val labels: Map<String, String>,
+    override val annotations: Map<String, String>,
     val state: AlertState,
     val receivers: List<String>,
     val startedAt: Instant,
@@ -14,7 +14,4 @@ public data class Alert(
     val silencedBy: List<SilenceId>,
     /** The page of the rule in Prometheus. */
     val generatorUrl: String?,
-) {
-    val severity: AlertSeverity
-        get() = AlertSeverity.find(labels)
-}
+) : DescribedAlert

@@ -63,7 +63,6 @@
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
     </plurals>
-    <string name="silences_unnamed">Alert without a name</string>
 
     <string name="silences_end">End</string>
     <string name="silences_starts">Starts %1$s</string>

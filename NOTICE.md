@@ -17,8 +17,8 @@ The upstream tests are ported with the code. The column _Test_ names the test of
 ported file. If the test is not a port, or if the upstream test is not ported, the
 column gives the reason.
 
-`gradle check` fails if a ported file is missing here, or if it has neither a ported
-test nor a reason.
+`gradle check` fails if a ported file or a drawable is missing here, or if a ported file
+has neither a ported test nor a reason.
 
 ## Grafana, AGPL-3.0-only
 
@@ -260,13 +260,16 @@ THE SOFTWARE.
 ## Material Symbols, Apache-2.0
 
 The icons are from [Material Symbols](https://github.com/google/material-design-icons)
-of Google, in the rounded style. They were converted to vector drawables. The text
+of Google, in the rounded style, or from the older set Material Icons in the same
+repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
+- `app/src/main/res/drawable/app_alert.xml`
 - `app/src/main/res/drawable/app_dashboard.xml`
 - `app/src/main/res/drawable/app_lock.xml`
 - `app/src/main/res/drawable/app_query.xml`
 - `core/chart/src/main/res/drawable/chart_time.xml`
+- `core/ui/src/main/res/drawable/ui_add.xml`
 - `core/ui/src/main/res/drawable/ui_arrow_back.xml`
 - `core/ui/src/main/res/drawable/ui_check.xml`
 - `core/ui/src/main/res/drawable/ui_close.xml`
@@ -274,6 +277,14 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_info.xml`
 - `core/ui/src/main/res/drawable/ui_minus.xml`
 - `core/ui/src/main/res/drawable/ui_more.xml`
+- `feature/alerts/src/main/res/drawable/alerts_add.xml`
+- `feature/alerts/src/main/res/drawable/alerts_browser.xml`
+- `feature/alerts/src/main/res/drawable/alerts_check.xml`
+- `feature/alerts/src/main/res/drawable/alerts_clear.xml`
+- `feature/alerts/src/main/res/drawable/alerts_expand.xml`
+- `feature/alerts/src/main/res/drawable/alerts_filter.xml`
+- `feature/alerts/src/main/res/drawable/alerts_history.xml`
+- `feature/alerts/src/main/res/drawable/alerts_silence.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_browser.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_check.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_clear.xml`
@@ -288,11 +299,42 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_snapshot.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
-- `feature/settings/src/main/res/drawable/settings_add.xml`
+- `feature/history/src/main/res/drawable/history_add.xml`
+- `feature/history/src/main/res/drawable/history_remove.xml`
+- `feature/query/src/main/res/drawable/console_collapse.xml`
+- `feature/query/src/main/res/drawable/console_expand.xml`
+- `feature/query/src/main/res/drawable/console_log.xml`
+- `feature/query/src/main/res/drawable/console_run.xml`
+- `feature/query/src/main/res/drawable/console_save.xml`
+- `feature/query/src/main/res/drawable/console_stop.xml`
+- `feature/query/src/main/res/drawable/listing_check.xml`
+- `feature/query/src/main/res/drawable/listing_clear.xml`
+- `feature/query/src/main/res/drawable/listing_search.xml`
+- `feature/query/src/main/res/drawable/query_log_delete.xml`
+- `feature/query/src/main/res/drawable/query_log_graph.xml`
+- `feature/query/src/main/res/drawable/query_log_table.xml`
+- `feature/query/src/main/res/drawable/targets_expand.xml`
 - `feature/settings/src/main/res/drawable/settings_collapse.xml`
 - `feature/settings/src/main/res/drawable/settings_delete.xml`
 - `feature/settings/src/main/res/drawable/settings_edit.xml`
 - `feature/settings/src/main/res/drawable/settings_expand.xml`
 - `feature/settings/src/main/res/drawable/settings_hide.xml`
 - `feature/settings/src/main/res/drawable/settings_lock.xml`
+- `feature/settings/src/main/res/drawable/settings_notifications.xml`
 - `feature/settings/src/main/res/drawable/settings_show.xml`
+- `feature/silences/src/main/res/drawable/silences_add.xml`
+- `feature/silences/src/main/res/drawable/silences_check.xml`
+- `feature/silences/src/main/res/drawable/silences_choose.xml`
+- `feature/silences/src/main/res/drawable/silences_remove.xml`
+
+## Drawings of DragonEye
+
+These drawables were drawn for this project and are not from an icon set.
+
+| File                                                             | Content                              |
+| ---------------------------------------------------------------- | ------------------------------------ |
+| `app/src/main/res/drawable/ic_launcher_background.xml`           | Background of the launcher icon      |
+| `app/src/main/res/drawable/ic_launcher_foreground.xml`           | Eye of the launcher icon             |
+| `app/src/main/res/drawable/ic_launcher_monochrome.xml`           | Eye of the themed launcher icon      |
+| `app/src/main/res/drawable/splash_eye.xml`                       | Animated eye at the start of the app |
+| `push/notifications/src/main/res/drawable/notifications_eye.xml` | Eye in the status bar                |

@@ -11,6 +11,7 @@ import java.time.Clock
 import java.time.Duration
 import javax.inject.Singleton
 
+/** `app` provides [Sessions] and [RelayTokens], because a change of them also changes the push. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AuthenticationModule {
@@ -35,13 +36,7 @@ internal object AuthenticationModule {
     }
 
     @Provides
-    fun sessions(authentication: Authentication): Sessions = authentication.sessions
-
-    @Provides
     fun http(authentication: Authentication): AuthenticatedHttp = authentication.http
-
-    @Provides
-    fun relayTokens(authentication: Authentication): RelayTokens = authentication.relayTokens
 
     @Provides
     fun relayHttp(authentication: Authentication): RelayHttp = authentication.relayHttp

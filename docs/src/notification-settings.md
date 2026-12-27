@@ -1,5 +1,7 @@
 # Notification settings
 
+To open this screen, tap _Alerts on this phone_ in the settings of the app.
+
 The settings have two parts. The push service, the polling and the receivers belong
 to the active profile. The rules for the severities, the quiet hours and the lock
 screen apply to all profiles. On a wide screen the two parts are next to each other.
@@ -127,7 +129,8 @@ _Try again_ starts a new registration for all profiles.
 
 | Title                     | What to do                                                                                                                               |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| _No push service_         | Install a distributor, choose it below the push service, or choose another push service. The card says which of them applies.            |
+| _Choose a distributor_    | Choose one below the push service, also if there is only one.                                                                            |
+| _No push service_         | Install a distributor or choose another push service. The card says which of them applies.                                               |
 | _Relay not reachable_     | Check the network, the VPN and the relay URL in the profile.                                                                             |
 | _Relay refused the phone_ | Enter the access token of the relay in the profile again. If it is correct, update the [relay](relay.md), as an old one may not do push. |
 | _Registration failed_     | The push service could not register the app. Try again.                                                                                  |

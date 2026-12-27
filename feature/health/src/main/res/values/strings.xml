@@ -61,6 +61,7 @@
     <string name="health_webhook">Last webhook</string>
     <string name="health_webhook_none">None since the start</string>
     <string name="health_devices">Devices</string>
+    <string name="health_tasks">Failed background tasks</string>
     <string name="health_not_permitted">Not permitted</string>
     <string name="health_not_permitted_hint">Your account does not have the role for this.</string>
     <string name="health_relay_refused">The relay refused the access token</string>

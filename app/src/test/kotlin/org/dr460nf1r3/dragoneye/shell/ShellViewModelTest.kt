@@ -1,11 +1,15 @@
 package org.dr460nf1r3.dragoneye.shell
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileFormKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
+import org.dr460nf1r3.dragoneye.push.NotificationTarget
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -46,6 +50,20 @@ class ShellViewModelTest {
             profiles.activate(other.id)
 
             assertEquals(ProfileKey("other"), model.loginScreen)
+        }
+
+    @Test
+    fun `a notification opens the alerts of its profile`() =
+        runTest {
+            val other = SAMPLE_PROFILE.copy(id = ProfileId("other"))
+            val profiles = FakeProfileStore(SAMPLE_PROFILE, other)
+            val model = ShellViewModel(profiles)
+
+            model.open(NotificationTarget(ProfileId("deleted"), emptyMap()))
+            model.open(NotificationTarget(other.id, mapOf("job" to "node")))
+
+            assertEquals(AlertListKey(listOf(LabelMatcher(name = "job", value = "node"))), model.links.first())
+            assertEquals(other, profiles.active.first())
         }
 
     @Test

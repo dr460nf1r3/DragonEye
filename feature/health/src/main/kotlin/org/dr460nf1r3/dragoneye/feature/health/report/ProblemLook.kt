@@ -21,7 +21,9 @@ internal val HealthProblem.service: Service
             HealthProblem.NOTIFICATIONS_FAIL,
             -> Service.ALERTMANAGER
 
-            HealthProblem.RELAY_FAILS -> Service.RELAY
+            HealthProblem.RELAY_FAILS,
+            HealthProblem.RELAY_TASKS_FAIL,
+            -> Service.RELAY
         }
 
 /** Critical means that data or a notification can already be lost. */
@@ -41,5 +43,6 @@ internal val HealthProblem.severity: Severity
             HealthProblem.TARGETS_DOWN,
             HealthProblem.RULES_FAIL,
             HealthProblem.CLUSTER_NOT_READY,
+            HealthProblem.RELAY_TASKS_FAIL,
             -> Severity.WARNING
         }

@@ -17,13 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 import org.dr460nf1r3.dragoneye.feature.notifications.permission.NotificationPermission
@@ -36,8 +36,6 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleSections
 import java.time.ZoneId
 import java.time.ZoneOffset
-
-private val TWO_COLUMNS = 840.dp
 
 @Composable
 internal fun NotificationsScreen(
@@ -103,7 +101,7 @@ private fun Sections(
         )
     }
     BoxWithConstraints {
-        val isWide = maxWidth >= TWO_COLUMNS
+        val isWide = maxWidth >= WindowWidth.Expanded
         ScreenColumn(insets, gap = MaterialTheme.spacing.sectionGap, isInColumns = isWide) {
             if (permission != NotificationPermission.GRANTED) {
                 PermissionCard(

@@ -9,8 +9,8 @@ import java.time.Instant
 public data class AlertOccurrence(
     val id: Long,
     val fingerprint: Fingerprint,
-    val labels: Map<String, String>,
-    val annotations: Map<String, String>,
+    override val labels: Map<String, String>,
+    override val annotations: Map<String, String>,
     @Serializable(InstantSerializer::class)
     val startedAt: Instant,
     /**
@@ -23,4 +23,4 @@ public data class AlertOccurrence(
     @Serializable(InstantSerializer::class)
     val notifiedAt: Instant,
     val generatorUrl: String?,
-)
+) : DescribedAlert

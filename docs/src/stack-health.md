@@ -24,7 +24,7 @@ background.
 | Grafana      | Version, state of its database                                                                                      |
 | Prometheus   | Version, uptime, targets that are down, rules that fail, configuration, retention, storage size, active series      |
 | Alertmanager | Version, uptime, cluster and the addresses of its members, configuration, failed notifications in the last 24 hours |
-| Relay        | Version, uptime, last webhook of Alertmanager                                                                       |
+| Relay        | Version, uptime, last webhook of Alertmanager, registered devices                                                   |
 
 The uptime is the difference between the start of the service and the clock of the
 phone. If the clock of the phone is wrong, the uptime is wrong as well.
@@ -49,6 +49,10 @@ These are the problems that the app counts:
   a short time after a start.
 - Alertmanager could not send a notification. The card has the number for each
   integration, for example `webhook` or `email`.
+- The last run of a background task of the relay failed. The card has the name of
+  each task: `comparison` is the comparison with Alertmanager, and `cleanup` deletes
+  old alerts and devices. The problem disappears after a run that succeeds. The log
+  of the relay has the reason.
 
 If the app cannot read one value of a service that answers, the card shows the
 error, but the summary does not count it. The summary then says that the app could

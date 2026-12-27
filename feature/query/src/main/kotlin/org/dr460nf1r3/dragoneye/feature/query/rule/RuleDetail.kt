@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.query.console.alertMatchers
 import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
@@ -229,7 +230,7 @@ private fun AlertCard(
             }
             Text(stringResource(R.string.rules_value, alert.value))
             alert.annotations["summary"]?.let { Text(it) }
-            LabelChips(Labels(alert.labels - "alertname"))
+            LabelChips(Labels(alert.labels - NAME_LABEL))
         }
     }
 }

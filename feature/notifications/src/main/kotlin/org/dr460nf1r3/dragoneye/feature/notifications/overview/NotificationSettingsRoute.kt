@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.notifications.permission.rememberPermissionRequest
-import java.time.ZoneId
 
 @Composable
 internal fun NotificationSettingsRoute(
@@ -25,7 +25,7 @@ internal fun NotificationSettingsRoute(
     NotificationsScreen(
         state = state,
         permission = request.permission,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             NotificationSettingsActions(
                 onBack = onBack,

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.ui.state
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -35,69 +36,46 @@ public val StackError.severity: Severity
             -> Severity.CRITICAL
         }
 
+/** The title of [message] for a place without a screen, such as a notification. It has no address and no answer. */
+@get:StringRes
+public val StackError.title: Int
+    get() =
+        when (this) {
+            StackError.Unreachable -> R.string.ui_unreachable
+            StackError.LocalNetworkBlocked -> R.string.ui_local_network
+            StackError.UntrustedCertificate -> R.string.ui_certificate
+            StackError.SignedOut -> R.string.ui_signed_out
+            is StackError.RedirectedToLogin -> R.string.ui_redirected
+            is StackError.Forbidden -> R.string.ui_forbidden
+            StackError.NotFound -> R.string.ui_not_found
+            is StackError.Server -> R.string.ui_server
+            is StackError.QueryFailed -> R.string.ui_query
+            StackError.StorageFailed -> R.string.ui_storage
+            is StackError.Malformed -> R.string.ui_malformed
+        }
+
 @Composable
+@ReadOnlyComposable
 public fun StackError.message(): StackErrorMessage =
+    StackErrorMessage(title = stringResource(title), explanation = explanation())
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.explanation(): String =
     when (this) {
-        StackError.Unreachable -> {
-            message(title = R.string.ui_unreachable, explanation = R.string.ui_unreachable_hint)
-        }
-
-        StackError.LocalNetworkBlocked -> {
-            message(title = R.string.ui_local_network, explanation = R.string.ui_local_network_hint)
-        }
-
-        StackError.UntrustedCertificate -> {
-            message(title = R.string.ui_certificate, explanation = R.string.ui_certificate_hint)
-        }
-
-        StackError.SignedOut -> {
-            message(title = R.string.ui_signed_out, explanation = R.string.ui_signed_out_hint)
-        }
-
-        is StackError.RedirectedToLogin -> {
-            message(title = R.string.ui_redirected, explanation = stringResource(R.string.ui_redirected_hint, host))
-        }
-
-        is StackError.Forbidden -> {
-            message(title = R.string.ui_forbidden, explanation = explanation())
-        }
-
-        StackError.NotFound -> {
-            message(title = R.string.ui_not_found, explanation = R.string.ui_not_found_hint)
-        }
-
-        is StackError.Server -> {
-            message(
-                title = R.string.ui_server,
-                explanation = stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim(),
-            )
-        }
-
-        is StackError.QueryFailed -> {
-            StackErrorMessage(title = stringResource(R.string.ui_query), explanation = message)
-        }
-
-        StackError.StorageFailed -> {
-            message(title = R.string.ui_storage, explanation = R.string.ui_storage_hint)
-        }
-
-        is StackError.Malformed -> {
-            message(title = R.string.ui_malformed, explanation = stringResource(R.string.ui_malformed_hint, detail))
-        }
+        StackError.Unreachable -> stringResource(R.string.ui_unreachable_hint)
+        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
+        StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
+        StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
+        is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
+        is StackError.Forbidden -> explanation()
+        StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
+        is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
+        is StackError.QueryFailed -> message
+        StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
+        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
     }
 
 @Composable
 @ReadOnlyComposable
 private fun StackError.Forbidden.explanation(): String = reason ?: stringResource(R.string.ui_forbidden_hint)
-
-@Composable
-private fun message(
-    title: Int,
-    explanation: Int,
-): StackErrorMessage = message(title = title, explanation = stringResource(explanation))
-
-@Composable
-private fun message(
-    title: Int,
-    explanation: String,
-): StackErrorMessage = StackErrorMessage(title = stringResource(title), explanation = explanation)

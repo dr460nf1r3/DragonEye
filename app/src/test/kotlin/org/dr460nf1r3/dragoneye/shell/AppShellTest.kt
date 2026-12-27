@@ -22,6 +22,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -42,17 +45,20 @@ class AppShellTest {
     val compose = createComposeRule()
 
     private val restoration = StateRestorationTester(compose)
+    private val links = Channel<NavKey>(Channel.UNLIMITED)
     private var isLocked by mutableStateOf(false)
     private lateinit var dispatcher: OnBackPressedDispatcher
 
     @Before
     fun showShell() {
+        val shownLinks = links.receiveAsFlow()
         restoration.setContent {
             dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             DragonEyeTheme(isMotionRemoved = false) {
                 AppShell(
                     state = ShellState.Ready(listOf(SettingsKey)),
                     isMotionRemoved = false,
+                    links = shownLinks,
                     screens = { navigator, _ ->
                         entry<SettingsKey>(
                             metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = "test"),
@@ -115,6 +121,16 @@ class AppShellTest {
 
         compose.runOnIdle { isLocked = false }
         compose.onNodeWithTag(NOTE).assertTextContains("draft")
+    }
+
+    @Test
+    fun `a link opens its screen below the lock`() {
+        compose.runOnIdle { isLocked = true }
+        compose.runOnIdle { links.trySend(ProfileKey("home")) }
+        compose.onNodeWithTag(NOTE).assertDoesNotExist()
+
+        compose.runOnIdle { isLocked = false }
+        compose.onNodeWithTag(NOTE).assertIsDisplayed()
     }
 
     @Test

@@ -22,7 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-private val SETTINGS = hasText("App lock", substring = true)
+private val SETTINGS = hasText("Alerts on this phone")
 
 /** The screens of the queries and of the stack health, with the real object graph. */
 @RunWith(RobolectricTestRunner::class)

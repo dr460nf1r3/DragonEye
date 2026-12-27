@@ -11,8 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
+import org.dr460nf1r3.dragoneye.core.ui.status.look
+import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
+import org.dr460nf1r3.dragoneye.core.ui.status.title
 
 private const val SUMMARY_LINES = 2
 
@@ -27,18 +31,18 @@ internal fun EntryRow(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val look = entry.occurrence.look
+    val severity = entry.occurrence.severity
     SegmentedListItem(
         selected = isSelected,
         onClick = onSelect,
         shapes = shapes,
-        colors = if (entry.ending == Ending.Firing) firingColors(look) else endedColors(),
-        leadingContent = { StatusMark(look.mark, contentDescription = stringResource(look.label)) },
+        colors = if (entry.ending == Ending.Firing) firingColors(severity) else endedColors(),
+        leadingContent = { StatusMark(severity.look, contentDescription = stringResource(severity.title)) },
         supportingContent = {
             Column {
                 if (!isOneAlert) Text(text.state(entry))
                 Text(text.times(entry))
-                entry.occurrence.annotations["summary"]?.let { summary ->
+                entry.occurrence.summary?.let { summary ->
                     Text(summary, maxLines = SUMMARY_LINES, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -46,15 +50,15 @@ internal fun EntryRow(
         modifier = modifier,
     ) {
         Text(
-            text = if (isOneAlert) text.state(entry) else entry.occurrence.shownName(),
+            text = if (isOneAlert) text.state(entry) else shownAlertName(entry.occurrence.name),
             style = MaterialTheme.typography.titleMediumEmphasized,
         )
     }
 }
 
 @Composable
-private fun firingColors(look: SeverityLook): ListItemColors {
-    val container = MaterialTheme.colorScheme.containerOf(look.mark)
+private fun firingColors(severity: AlertSeverity): ListItemColors {
+    val container = MaterialTheme.colorScheme.containerOf(severity.look)
     return ListItemDefaults.segmentedColors(
         containerColor = container.color,
         contentColor = container.onColor,

@@ -19,10 +19,6 @@
     <string name="alerts_none_active">No active alerts</string>
     <string name="alerts_none_active_hint">All alerts are silenced or inhibited.</string>
 
-    <string name="alerts_critical">Critical</string>
-    <string name="alerts_warning">Warning</string>
-    <string name="alerts_info">Info</string>
-    <string name="alerts_other">Other</string>
 
     <string name="alerts_active">Active</string>
     <string name="alerts_silenced">Silenced</string>
@@ -31,7 +27,6 @@
     <string name="alerts_muted">Muted by a time interval</string>
     <string name="alerts_acknowledged_by">Acknowledged by %1$s until %2$s</string>
     <string name="alerts_silenced_by">Silenced by %1$s until %2$s</string>
-    <string name="alerts_unnamed">Alert without a name</string>
 
     <string name="alerts_filter">Grouping and filters</string>
     <string name="alerts_group_by">Group by</string>

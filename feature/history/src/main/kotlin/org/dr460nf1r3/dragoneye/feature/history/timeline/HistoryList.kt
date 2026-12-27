@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -167,7 +168,7 @@ private fun LazyListScope.day(
             isSelected = entry.occurrence.id == selection.id,
             isOneAlert = selection.isOneAlert,
             onSelect = { selection.onSelect(entry.occurrence.id) },
-            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
+            modifier = Modifier.itemMotion(this).gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }

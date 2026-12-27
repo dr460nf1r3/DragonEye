@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
-import android.text.format.DateFormat
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -11,17 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 private const val ROWS = 4
 private val NIGHT = QuietHours(start = LocalTime.of(22, 0), end = LocalTime.of(7, 0))
@@ -81,7 +78,7 @@ private fun TimeRow(
         shapes = ListItemDefaults.segmentedShapes(index, ROWS),
         colors = rowColors(),
         supportingContent = hint?.let { { Text(it) } },
-        trailingContent = { Text(time.text(), style = MaterialTheme.typography.bodyLarge) },
+        trailingContent = { Text(timeText().clock(time), style = MaterialTheme.typography.bodyLarge) },
     ) { Text(name) }
     if (isChoosing) {
         TimeDialog(
@@ -94,12 +91,4 @@ private fun TimeRow(
             onDismiss = { isChoosing = false },
         )
     }
-}
-
-// The time picker also follows the 24-hour setting of the phone.
-@Composable
-private fun LocalTime.text(): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val fields = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
-    return format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, fields), locale))
 }

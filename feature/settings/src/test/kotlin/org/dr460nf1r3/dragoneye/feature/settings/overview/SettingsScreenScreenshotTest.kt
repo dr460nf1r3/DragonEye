@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.PHONE
@@ -38,10 +39,21 @@ class SettingsScreenScreenshotTest {
     @Config(qualifiers = PHONE)
     fun empty() = capture("Settings_empty", SettingsState.Content(emptyList(), AppLockOption.UNAVAILABLE))
 
+    @Test
+    @Config(qualifiers = PHONE)
+    fun refused() = capture("Settings_lock_refused", filled.copy(refusal = UnlockResult.Dismissed))
+
     private fun capture(
         name: String,
         state: SettingsState,
     ) = captureScreen(name) {
-        SettingsScreen(state = state, onBack = {}, onOpenProfile = {}, onAddProfile = {}, onAppLockChange = {})
+        SettingsScreen(
+            state = state,
+            onBack = {},
+            onOpenProfile = {},
+            onAddProfile = {},
+            onOpenNotifications = {},
+            onAppLockChange = {},
+        )
     }
 }

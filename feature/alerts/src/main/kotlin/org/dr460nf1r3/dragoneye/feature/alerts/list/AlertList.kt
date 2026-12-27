@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -103,7 +104,7 @@ private fun LazyListScope.group(
             choice = state.choice,
             onAcknowledge = { actions.onEvent(ActionEvent.Start(AlertAction.Acknowledge(it))) },
             onSilence = { actions.onEvent(ActionEvent.ChooseSilence(it)) },
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.itemMotion(this),
         )
     }
     itemsIndexed(
@@ -125,7 +126,7 @@ private fun LazyListScope.group(
             onOpen = { actions.onOpen(alert.fingerprint) },
             onAcknowledge = { actions.onEvent(ActionEvent.Start(AlertAction.Acknowledge(listOf(alert)))) },
             onSilence = { actions.onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
-            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
+            modifier = Modifier.itemMotion(this).gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }

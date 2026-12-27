@@ -20,15 +20,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
 
 private const val SHOWN_ALERTS = 3
-private const val NAME = "alertname"
 
 /** Says what the silence covers now, before the user saves it. */
 @Composable
@@ -114,9 +115,9 @@ private fun AlertRow(
                 .heightIn(min = 48.dp),
     ) {
         Text(
-            text = alert.labels[NAME] ?: stringResource(R.string.silences_unnamed),
+            text = shownAlertName(alert.name),
             style = MaterialTheme.typography.bodyLarge,
         )
-        LabelChips(Labels(alert.labels - NAME))
+        LabelChips(Labels(alert.labels - NAME_LABEL))
     }
 }

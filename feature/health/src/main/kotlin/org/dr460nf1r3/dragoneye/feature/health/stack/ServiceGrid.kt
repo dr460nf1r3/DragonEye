@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -69,7 +70,7 @@ internal fun ServiceGrid(
                 )
             }
             items(items = services, key = { it.report.service }) { content ->
-                ServiceCard(content = content, actions = actions, modifier = Modifier.animateItem())
+                ServiceCard(content = content, actions = actions, modifier = Modifier.itemMotion(this))
             }
         }
     }
