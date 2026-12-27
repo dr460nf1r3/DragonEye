@@ -39,6 +39,19 @@ class AuthenticatedHttpTest {
         }
 
     @Test
+    fun `sends the headers of the request next to the token`() =
+        runTest {
+            app.signIn()
+            val headers = mapOf("X-Loki-Response-Encoding-Flags" to "categorize-labels")
+
+            app.http.send(stack.profile, ApiRequest(ApiRequest.Method.GET, "/api/logs", headers = headers))
+
+            val received = stack.requests.last().headers
+            assertEquals("categorize-labels", received["X-Loki-Response-Encoding-Flags"])
+            assertEquals(1, received.values("Authorization").size)
+        }
+
+    @Test
     fun `sends JSON, a form and an empty body`() =
         runTest {
             app.signIn()
