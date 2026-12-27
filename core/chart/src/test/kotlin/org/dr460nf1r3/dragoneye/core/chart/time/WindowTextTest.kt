@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.time
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.ui.time.TimeText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -9,7 +10,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class WindowTextTest {
@@ -36,8 +36,11 @@ class WindowTextTest {
 
     @Test
     fun `an absolute period is in the zone of the dashboard and has one date for one day`() {
-        assertEquals("Mar 10, 2026, 1:00 PM to 3:30 PM", period(from = start, to = start.plusMinutes(150)))
-        assertEquals("Mar 10, 2026, 1:00 PM to Mar 11, 2026, 1:00 PM", period(from = start, to = start.plusDays(1)))
+        assertEquals("Mar 10, 2026, 1:00\u202fPM to 3:30\u202fPM", period(from = start, to = start.plusMinutes(150)))
+        assertEquals(
+            "Mar 10, 2026, 1:00\u202fPM to Mar 11, 2026, 1:00\u202fPM",
+            period(from = start, to = start.plusDays(1)),
+        )
     }
 
     @Test
@@ -60,6 +63,6 @@ class WindowTextTest {
         to: String,
     ): String {
         val resources = RuntimeEnvironment.getApplication().resources
-        return TimeWindow(from, to).text(resources, berlin, Locale.US).replace(oldChar = '\u202F', newChar = ' ')
+        return TimeWindow(from, to).text(resources, berlin, TimeText(resources, berlin, is24Hour = false))
     }
 }

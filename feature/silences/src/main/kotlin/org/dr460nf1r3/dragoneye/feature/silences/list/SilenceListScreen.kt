@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -38,7 +39,7 @@ internal fun SilenceListRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     SilenceListScreen(
         state = state,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             SilenceListActions(
                 onBack = onBack,

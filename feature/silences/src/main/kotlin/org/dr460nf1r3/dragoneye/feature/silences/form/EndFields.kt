@@ -14,9 +14,9 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.component.label
-import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
 import java.time.Instant
 import java.time.ZoneId
 
@@ -32,11 +32,11 @@ internal fun EndFields(
     modifier: Modifier = Modifier,
 ) {
     var isChoosing by rememberSaveable { mutableStateOf(false) }
-    val format = rememberMomentFormat(zone)
+    val time = timeText(zone)
     Section(stringResource(R.string.silences_end), modifier) {
-        start?.let { Text(stringResource(R.string.silences_starts, format.format(it))) }
+        start?.let { Text(stringResource(R.string.silences_starts, time.moment(it))) }
         Text(
-            text = stringResource(R.string.silences_until, format.format(end)),
+            text = stringResource(R.string.silences_until, time.moment(end)),
             style = MaterialTheme.typography.titleLarge,
         )
         if (isTooEarly) ProblemText(R.string.silences_too_early)

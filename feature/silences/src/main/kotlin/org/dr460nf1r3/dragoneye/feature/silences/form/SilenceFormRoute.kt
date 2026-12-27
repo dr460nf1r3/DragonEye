@@ -11,8 +11,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
-import java.time.ZoneId
 
 @Composable
 internal fun SilenceFormRoute(
@@ -33,7 +33,7 @@ internal fun SilenceFormRoute(
     }
     SilenceFormScreen(
         state = state,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             SilenceFormActions(
                 onChange = viewModel::change,

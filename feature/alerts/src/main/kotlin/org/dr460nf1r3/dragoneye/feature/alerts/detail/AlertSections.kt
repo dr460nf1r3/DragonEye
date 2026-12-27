@@ -26,14 +26,16 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.moment
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
-import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
-import org.dr460nf1r3.dragoneye.feature.alerts.component.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.component.summary
 import org.dr460nf1r3.dragoneye.feature.alerts.component.text
 import java.time.Duration
+import java.time.temporal.ChronoUnit
 
 @Composable
 internal fun SilenceCard(
@@ -154,13 +156,14 @@ private fun Found(
     if (occurrences.list.isEmpty()) Text(stringResource(R.string.alerts_no_earlier))
     occurrences.list.forEach { occurrence ->
         val start = time.moment(occurrence.startedAt)
-        val end = occurrence.resolvedAt
+        val duration = occurrence.resolvedAt?.let { Duration.between(occurrence.startedAt, it) }
         Text(
             text =
-                if (end == null) {
+                if (duration == null) {
                     stringResource(R.string.alerts_no_end, start)
                 } else {
-                    stringResource(R.string.alerts_lasted, start, Duration.between(occurrence.startedAt, end).text())
+                    val length = timeText(time.zone).duration(duration, smallest = ChronoUnit.SECONDS)
+                    stringResource(R.string.alerts_lasted, start, length)
                 },
             style = MaterialTheme.typography.bodyLarge,
         )

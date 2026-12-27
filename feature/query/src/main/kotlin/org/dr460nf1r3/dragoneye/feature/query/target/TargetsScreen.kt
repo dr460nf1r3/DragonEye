@@ -20,11 +20,11 @@ import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.feature.query.listing.CountChip
 import org.dr460nf1r3.dragoneye.feature.query.listing.FilterBar
 import org.dr460nf1r3.dragoneye.feature.query.listing.GroupTitle
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingColumn
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingScaffold
@@ -64,7 +64,7 @@ private fun NoTargets(
 ) {
     TargetColumn(
         loaded = loaded,
-        time = ListTime(loaded.loadedAt, zone),
+        time = ShownTime(loaded.loadedAt, zone),
         actions = actions,
         insets = insets,
         rows = {
@@ -87,7 +87,7 @@ private fun TargetList(
     insets: PaddingValues,
 ) {
     val overview = loaded.content
-    val time = ListTime(loaded.loadedAt, zone)
+    val time = ShownTime(loaded.loadedAt, zone)
     val text = rememberTextFieldState(overview.filter.search)
     TargetColumn(
         loaded = loaded,
@@ -136,7 +136,7 @@ private fun TargetFilterBar(
 @Composable
 private fun TargetColumn(
     loaded: Listing.Loaded<TargetOverview>,
-    time: ListTime,
+    time: ShownTime,
     actions: TargetActions,
     insets: PaddingValues,
     rows: LazyListScope.() -> Unit,
@@ -154,7 +154,7 @@ private fun TargetColumn(
 
 private fun LazyListScope.pool(
     pool: TargetOverview.Pool,
-    time: ListTime,
+    time: ShownTime,
 ) {
     item(key = "pool/${pool.name}", contentType = "pool") {
         GroupTitle(

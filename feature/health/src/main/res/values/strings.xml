@@ -28,7 +28,6 @@
     <string name="health_database_good">Works</string>
     <string name="health_database_broken">Grafana cannot use it</string>
     <string name="health_uptime">Uptime</string>
-    <string name="health_less_than_minute">Less than a minute</string>
     <string name="health_targets">Targets</string>
     <string name="health_targets_down">%1$s of %2$s down</string>
     <string name="health_targets_up">None of %1$s down</string>

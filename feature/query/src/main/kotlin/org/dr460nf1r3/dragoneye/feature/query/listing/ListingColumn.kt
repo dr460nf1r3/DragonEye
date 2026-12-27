@@ -13,6 +13,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
 
 /**
@@ -22,7 +24,7 @@ import org.dr460nf1r3.dragoneye.feature.query.R
 @Composable
 internal fun ListingColumn(
     loaded: Listing.Loaded<*>,
-    time: ListTime,
+    time: ShownTime,
     actions: ListingActions,
     insets: PaddingValues,
     rows: LazyListScope.() -> Unit,
@@ -48,7 +50,7 @@ internal fun ListingColumn(
 @Composable
 private fun ProblemLine(
     problem: StackError,
-    time: ListTime,
+    time: ShownTime,
     actions: ListingActions,
 ) {
     val explanation = problem.message().explanation
@@ -56,6 +58,6 @@ private fun ProblemLine(
         error = problem,
         onRetry = actions.onRefresh,
         onSignIn = actions.onSignIn,
-        explanation = "$explanation ${stringResource(R.string.listing_old, time.date(time.loadedAt))}",
+        explanation = "$explanation ${stringResource(R.string.listing_old, timeText(time.zone).moment(time.now))}",
     )
 }

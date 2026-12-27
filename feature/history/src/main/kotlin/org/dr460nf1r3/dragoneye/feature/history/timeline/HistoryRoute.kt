@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
-import java.time.ZoneId
 
 @Composable
 internal fun HistoryRoute(
@@ -22,7 +22,7 @@ internal fun HistoryRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     HistoryScreen(
         state = state,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         isOneAlert = key.fingerprint != null,
         actions =
             HistoryActions(

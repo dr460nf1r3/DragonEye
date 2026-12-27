@@ -9,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
-import java.time.ZoneId
 
 @Composable
 internal fun QueryLogRoute(
@@ -23,7 +23,7 @@ internal fun QueryLogRoute(
     QueryLogScreen(
         state = state,
         shown = shown,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             QueryLogActions(
                 onBack = navigator::back,

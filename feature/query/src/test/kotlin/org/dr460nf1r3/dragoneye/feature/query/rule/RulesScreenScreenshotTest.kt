@@ -5,8 +5,8 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -70,7 +70,7 @@ class RulesScreenScreenshotTest {
             val loaded = listing()
             RulePanes(
                 loaded = loaded,
-                time = ListTime(LISTED_AT, ZoneOffset.UTC),
+                time = ShownTime(LISTED_AT, ZoneOffset.UTC),
                 chosen =
                     loaded.content.rules.keys
                         .elementAt(1),
@@ -129,6 +129,6 @@ class RulesScreenScreenshotTest {
         rule: Rule,
     ) = picture(name) {
         val item = RuleOverview.Item(id = name, rule = rule, group = groups.first())
-        RuleDetail(item, ListTime(LISTED_AT, ZoneOffset.UTC), RuleActions())
+        RuleDetail(item, ShownTime(LISTED_AT, ZoneOffset.UTC), RuleActions())
     }
 }

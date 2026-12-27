@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
-import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 
 /** Everything that a screen shows about its actions: the sheet, the question and the result with the undo. */
 @Composable

@@ -21,8 +21,8 @@ import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.rememberMomentFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -104,7 +104,7 @@ private fun SavedSilence(
 ) {
     EmptyState(
         title = stringResource(R.string.silences_saved),
-        explanation = stringResource(R.string.silences_until, rememberMomentFormat(zone).format(state.end)),
+        explanation = stringResource(R.string.silences_until, timeText(zone).moment(state.end)),
         modifier = modifier,
         severity = Severity.OK,
     ) {

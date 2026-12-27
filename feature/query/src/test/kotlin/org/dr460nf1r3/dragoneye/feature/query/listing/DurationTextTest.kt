@@ -2,9 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.query.listing
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import java.time.ZoneOffset
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
@@ -12,16 +9,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-@RunWith(RobolectricTestRunner::class)
-class ListTimeTest {
-    private val time = ListTime(LISTED_AT, ZoneOffset.UTC)
-
-    @Test
-    fun `a server whose clock is ahead does nothing in the future`() {
-        assertEquals("12 seconds ago", time.ago(listedBefore(seconds = 12)))
-        assertEquals("0 seconds ago", time.ago(listedBefore(seconds = -30)))
-    }
-
+class DurationTextTest {
     @Test
     fun `a duration has the notation of Prometheus and no digits that nobody needs`() {
         val durations =

@@ -11,9 +11,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
-import java.time.ZoneId
 
 /** The view model saves the text of the editor, so the state of the field is only for this composition. */
 @Composable
@@ -34,7 +34,7 @@ internal fun ConsoleRoute(
     ConsoleScreen(
         state = state,
         text = text,
-        zone = ZoneId.systemDefault(),
+        zone = deviceZone(),
         actions =
             ConsoleActions(
                 onBack = onBack.takeIf { key.query != null },

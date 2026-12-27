@@ -35,12 +35,13 @@ import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionFeedback
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
 import org.dr460nf1r3.dragoneye.feature.alerts.component.name
@@ -79,7 +80,7 @@ internal fun AlertDetailScreen(
     onRefresh: () -> Unit,
     onEvent: (ActionEvent) -> Unit,
     modifier: Modifier = Modifier,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId = deviceZone(),
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val snackbars = remember { SnackbarHostState() }

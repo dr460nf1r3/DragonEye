@@ -36,4 +36,5 @@
     <string name="ui_many_alerts_hint">The silence matches more alerts than usual. New alerts with the same labels are silent too.</string>
     <string name="ui_silence">Silence</string>
     <string name="ui_cancel">Cancel</string>
+    <string name="ui_less_than_minute">&lt; 1 min</string>
 </resources>

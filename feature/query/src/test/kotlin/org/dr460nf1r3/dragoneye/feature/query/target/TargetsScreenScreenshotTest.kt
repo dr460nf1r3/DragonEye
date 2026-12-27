@@ -4,8 +4,8 @@ import androidx.compose.material3.ListItemDefaults
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -82,7 +82,7 @@ class TargetsScreenScreenshotTest {
         picture(name) {
             TargetRow(
                 target = targets[1],
-                time = ListTime(LISTED_AT, ZoneOffset.UTC),
+                time = ShownTime(LISTED_AT, ZoneOffset.UTC),
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                 isExpanded = true,
                 onToggle = {},

@@ -40,17 +40,18 @@ import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.age
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
-import org.dr460nf1r3.dragoneye.feature.query.listing.ago
-import org.dr460nf1r3.dragoneye.feature.query.listing.date
 import org.dr460nf1r3.dragoneye.feature.query.listing.text
+import java.time.temporal.ChronoUnit
 
 /** Everything that Prometheus knows about a rule. A rule can have thousands of alerts, so the list is lazy. */
 @Composable
 internal fun RuleDetail(
     item: RuleOverview.Item,
-    time: ListTime,
+    time: ShownTime,
     actions: RuleActions,
     modifier: Modifier = Modifier,
 ) {
@@ -165,14 +166,16 @@ private fun Expression(
 @Composable
 private fun EvaluationFacts(
     item: RuleOverview.Item,
-    time: ListTime,
+    time: ShownTime,
     modifier: Modifier = Modifier,
 ) {
     val evaluation = item.rule.evaluation
     Section(stringResource(R.string.rules_evaluation), modifier) {
         Fact(
             name = stringResource(R.string.rules_last_evaluation),
-            value = evaluation.lastAt?.let { time.ago(it) } ?: stringResource(R.string.rules_not_evaluated),
+            value =
+                evaluation.lastAt?.let { time.age(it, ChronoUnit.SECONDS) }
+                    ?: stringResource(R.string.rules_not_evaluated),
         )
         if (evaluation.lastAt != null) {
             Fact(name = stringResource(R.string.query_duration), value = evaluation.duration.text())
@@ -188,7 +191,7 @@ private fun EvaluationFacts(
 
 private fun LazyListScope.alerts(
     alerts: List<Rule.ActiveAlert>,
-    time: ListTime,
+    time: ShownTime,
     spacing: Spacing,
 ) {
     if (alerts.isNotEmpty()) {
@@ -201,11 +204,12 @@ private fun LazyListScope.alerts(
 @Composable
 private fun AlertCard(
     alert: Rule.ActiveAlert,
-    time: ListTime,
+    time: ShownTime,
     modifier: Modifier = Modifier,
 ) {
     val state = stringResource(alert.state.label)
-    val title = alert.since?.let { stringResource(R.string.rules_since, state, time.date(it)) } ?: state
+    val title =
+        alert.since?.let { stringResource(R.string.rules_since, state, timeText(time.zone).moment(it)) } ?: state
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,

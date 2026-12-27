@@ -11,12 +11,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.health.report.FactWriter
 import org.dr460nf1r3.dragoneye.feature.health.report.HealthText
 import org.dr460nf1r3.dragoneye.feature.health.report.ServiceContent
@@ -36,9 +36,9 @@ internal fun ServiceGrid(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
+    val times = timeText(zone)
     val report = remember(state.health) { state.health.report() }
-    val text = remember(context, locale, state.readAt) { HealthText(context, locale, state.readAt) }
+    val text = remember(context, times, state.readAt) { HealthText(context, times, state.readAt) }
     val services =
         remember(report, text) {
             val facts = ServiceFacts(state.health, FactWriter(report.problems, text))
@@ -61,7 +61,7 @@ internal fun ServiceGrid(
             item(key = "summary", span = StaggeredGridItemSpan.FullLine) {
                 HealthSummary(
                     report = report,
-                    readAt = text.clock(zone),
+                    readAt = text.readAt(),
                     isRefreshing = state.isRefreshing,
                     actions = actions,
                 )

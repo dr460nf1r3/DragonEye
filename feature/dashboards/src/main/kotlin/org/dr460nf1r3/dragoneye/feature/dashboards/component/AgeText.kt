@@ -1,10 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.component
 
-import android.text.format.DateUtils
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 
-/** For example "20 minutes ago", in the language of the phone. */
-internal fun SnapshotAge.text(): String =
-    DateUtils
-        .getRelativeTimeSpanString(takenAt.toEpochMilli(), now.toEpochMilli(), DateUtils.MINUTE_IN_MILLIS)
-        .toString()
+/** For example "2 hours ago". */
+@Composable
+@ReadOnlyComposable
+internal fun SnapshotAge.text(): String = timeText().age(takenAt, now)

@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,11 +32,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 private const val EXPRESSION_LINES = 4
 
@@ -97,7 +94,13 @@ private fun QueryItem(
         supportingContent = {
             when (query) {
                 is LoggedQuery.Past -> {
-                    Text(stringResource(R.string.query_log_ran_at, mode.label(), query.entry.ranAt.text(zone)))
+                    Text(
+                        stringResource(
+                            R.string.query_log_ran_at,
+                            mode.label(),
+                            timeText(zone).moment(query.entry.ranAt),
+                        ),
+                    )
                 }
 
                 is LoggedQuery.Saved -> {
@@ -164,13 +167,3 @@ private fun ConsoleQuery.Mode.label(): String =
         ConsoleQuery.Mode.TABLE -> stringResource(R.string.query_table)
         ConsoleQuery.Mode.GRAPH -> stringResource(R.string.query_graph)
     }
-
-@Composable
-private fun Instant.text(zone: ZoneId): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val format =
-        remember(locale) {
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)
-        }
-    return format.format(atZone(zone))
-}

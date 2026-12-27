@@ -139,7 +139,7 @@ class StackHealthScreenTest {
     fun `a start in the future is an uptime of less than a minute`() {
         val relay = RelayStatus(version = "0.3.0", startedAt = NOW + Duration.ofMinutes(5), devices = 3)
         show(HEALTHY.copy(relay = Reading.Known(relay)))
-        see("Less than a minute", "None since the start", "Devices")
+        see("< 1 min", "None since the start", "Devices")
     }
 
     @Test

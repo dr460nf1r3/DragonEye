@@ -31,11 +31,12 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionFeedback
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
-import org.dr460nf1r3.dragoneye.feature.alerts.component.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import java.time.Instant
@@ -88,7 +89,7 @@ internal fun AlertListScreen(
     actions: AlertListActions,
     modifier: Modifier = Modifier,
     hasHistory: Boolean = false,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId = deviceZone(),
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbars = remember { SnackbarHostState() }

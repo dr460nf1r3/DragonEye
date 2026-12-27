@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.ListTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.Listing
 import org.dr460nf1r3.dragoneye.feature.query.listing.ListingScaffold
 import java.time.ZoneId
@@ -40,7 +40,7 @@ internal fun RulesScreen(
     ) { loaded, insets ->
         RulePanes(
             loaded = loaded,
-            time = ListTime(loaded.loadedAt, zone),
+            time = ShownTime(loaded.loadedAt, zone),
             chosen = chosen,
             onChoose = { chosen = it },
             actions = actions,
@@ -53,7 +53,7 @@ internal fun RulesScreen(
 @Composable
 internal fun RulePanes(
     loaded: Listing.Loaded<RuleOverview>,
-    time: ListTime,
+    time: ShownTime,
     chosen: String?,
     onChoose: (String?) -> Unit,
     actions: RuleActions,
