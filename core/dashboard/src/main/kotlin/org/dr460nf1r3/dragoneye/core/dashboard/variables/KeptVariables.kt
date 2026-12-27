@@ -24,6 +24,9 @@ internal class KeptVariables(
             .orEmpty()
             .associateBy { it.variable.name }
 
+    /** The value that a link or the saved choices give to the [variable] when the dashboard opens. */
+    fun firstChoice(variable: Variable): VariableValue? = if (earlier == null) selection.values[variable.name] else null
+
     /** Null if the [variable] must load, or if it has no options. The [used] are the values that its query has now. */
     fun find(
         variable: Variable,
@@ -44,7 +47,7 @@ internal class KeptVariables(
         return if (chosen == earlier?.selection?.values?.get(name)) {
             kept
         } else {
-            chosen?.let { kept.copy(value = Offer(kept.options).choose(kept.variable, it)) }
+            chosen?.let { kept.copy(value = Offer(kept.options).accept(kept.variable, it)) }
         }
     }
 }

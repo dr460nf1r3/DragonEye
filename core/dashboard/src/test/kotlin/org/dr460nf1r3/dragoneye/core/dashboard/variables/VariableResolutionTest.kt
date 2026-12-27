@@ -9,10 +9,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -123,11 +125,14 @@ class VariableResolutionTest {
     @Test
     fun `keeps the part of the selection that is still an option`() =
         runTest {
-            val dashboard = dashboard(variables = listOf(job))
+            val dashboard = dashboard(variables = listOf(job.copy(hasTimeRefresh = true)))
             val bench = benchAnswering("label_values(up, job)" to listOf("app", "db", "node"))
+            val before = TimeWindow(from = "now-1d", to = "now")
+            val earlier = EarlierResolution(bench.resolve(dashboard, window = before), VariableSelection(), before)
 
-            val some = bench.resolve(dashboard, selecting("job" to chosen("node", "gone", "app")))
-            val none = bench.resolve(dashboard, selecting("job" to chosen("gone")))
+            val some =
+                bench.resolve(dashboard, selecting("job" to chosen("node", "gone", "app")), earlier = earlier)
+            val none = bench.resolve(dashboard, selecting("job" to chosen("gone")), earlier = earlier)
 
             assertEquals(chosen("node", "app"), some.valueOf("job"))
             assertEquals(VariableValue.All, none.valueOf("job"))

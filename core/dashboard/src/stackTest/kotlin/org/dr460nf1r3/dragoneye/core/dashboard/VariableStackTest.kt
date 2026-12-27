@@ -2,6 +2,9 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -27,6 +30,21 @@ class VariableStackTest {
 
             assertEquals(listOf("""up{instance="127.0.0.1:9100",job="node"}"""), optionsOf("series", today))
         }
+
+    /** The real Grafana gives the same two queries and values for `?var-job=gone&var-instance=lost`. */
+    @Test
+    fun `keeps the values of a link that Prometheus does not know`() =
+        runTest {
+            val link = mapOf("job" to "gone", "instance" to "lost").mapValues { (_, text) -> valueOf(text) }
+
+            val resolved = app.openWithToken(profile, "dragoneye-browser", selection = VariableSelection(link))
+
+            val variables = resolved.variables.associateBy { it.variable.name }
+            assertEquals(link, variables.filterKeys(link::contains).mapValues { (_, variable) -> variable.value })
+            assertEquals(emptyList<VariableOption>(), variables.getValue("instance").options)
+        }
+
+    private fun valueOf(text: String) = VariableValue.Chosen(listOf(VariableOption(text = text, value = text)))
 
     private suspend fun optionsOf(
         name: String,

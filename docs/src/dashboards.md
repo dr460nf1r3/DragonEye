@@ -104,7 +104,9 @@ goes:
 
 If the link is set up to include the time range or the values of the variables,
 the other dashboard starts with them. An address that sets them itself has the
-same effect, for example `?from=now-1h&to=now&var-job=node`.
+same effect, for example `?from=now-1h&to=now&var-job=node`. A value from a link is
+used even if the variable does not offer it, for example a host that is down. It
+stays until the values of the variable are loaded again.
 
 A link is not shown if its address is not a web page, for example one that starts
 with `javascript:` or `intent:`.

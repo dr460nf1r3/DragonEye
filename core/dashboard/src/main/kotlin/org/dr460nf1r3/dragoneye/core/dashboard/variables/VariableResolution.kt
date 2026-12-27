@@ -102,7 +102,9 @@ internal class VariableResolution
                 )
             return when (val offer = offers.find(variable, values)) {
                 is Outcome.Success -> {
-                    val value = offer.value.choose(variable, wanted)
+                    val given = scope.kept.firstChoice(variable)
+                    val value =
+                        given?.let { offer.value.accept(variable, it) } ?: offer.value.choose(variable, wanted)
                     Outcome.Success(ResolvedVariable(variable, offer.value.options, value))
                 }
 

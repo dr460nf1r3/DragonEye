@@ -73,6 +73,7 @@ internal class WiredApp private constructor(
         profile: Profile,
         uid: String,
         window: TimeWindow? = null,
+        selection: VariableSelection = VariableSelection(),
     ): ResolvedDashboard {
         assertEquals(LoginResult.SignedIn, sessions.signInWithToken(profile, TestStack.serviceToken))
         val live = viewer.open(profile, uid).expectSuccess() as OpenDashboard.Live
@@ -81,7 +82,7 @@ internal class WiredApp private constructor(
             .resolve(
                 profile = profile,
                 dashboard = dashboard,
-                selection = VariableSelection(),
+                selection = selection,
                 window = window ?: dashboard.window,
             ).expectSuccess()
     }
