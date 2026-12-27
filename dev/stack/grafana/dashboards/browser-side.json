@@ -1,0 +1,43 @@
+{
+  "uid": "dragoneye-browser",
+  "title": "Browser side",
+  "description": "Grafana does all of this in the web browser and not on the server.",
+  "tags": ["dragoneye", "test"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "label",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_names(node_load)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 0,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": []
+}

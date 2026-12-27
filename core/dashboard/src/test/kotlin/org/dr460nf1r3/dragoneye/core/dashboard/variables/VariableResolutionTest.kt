@@ -81,7 +81,7 @@ class VariableResolutionTest {
             val expected =
                 mapOf(
                     "label_names()" to "label_names()",
-                    "label_names(up)" to "label_names(up)",
+                    "label_names(node_load)" to """label_names({__name__=~".*node_load.*"})""",
                     "label_values(job)" to "label_values(job)",
                     """label_values(up{a="b, c"}, job)""" to """label_values(up{a="b, c"}, job)""",
                     "metrics(node_.*)" to "metrics(node_.*)",
@@ -95,6 +95,19 @@ class VariableResolutionTest {
                 bench.resolve(dashboard(variables = listOf(queryVariable("x", query = query))))
                 assertEquals(listOf(request), bench.labels.queries)
             }
+        }
+
+    @Test
+    fun `the labels of the metrics that contain a text have no name of the metric`() =
+        runTest {
+            val labels = listOf("__name__", "instance", "job")
+            val bench = benchAnswering("label_names()" to labels, METRICS_WITH_UP to labels)
+            val variables = listOf("up", "").map { queryVariable("x$it", query = "label_names($it)") }
+
+            val resolved = bench.resolve(dashboard(variables = variables))
+
+            assertEquals(listOf("instance", "job"), resolved.optionValues("xup"))
+            assertEquals(labels, resolved.optionValues("x"))
         }
 
     @Test
@@ -310,6 +323,7 @@ class VariableResolutionTest {
         }
 
     private companion object {
+        const val METRICS_WITH_UP = """label_names({__name__=~".*up.*"})"""
         val BAD_QUERY = StackError.Server(status = 400, message = "parse error")
     }
 }
