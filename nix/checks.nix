@@ -33,6 +33,11 @@
   '';
 
   docs = pkgs.runCommand "check-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
+    bash ${src}/scripts/check-docs-images-test.sh
+    bash ${src}/scripts/check-docs-images.sh ${src}
     mdbook build --dest-dir $out ${src}/docs
+    # The book must have the images and not the links to them.
+    [ -z "$(find $out -type l)" ]
+    diff --recursive ${src}/docs/src/images $out/images
   '';
 }

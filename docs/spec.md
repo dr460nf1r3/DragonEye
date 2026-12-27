@@ -625,7 +625,7 @@ nix/git-hooks.nix       git-hooks.nix with prek
 nix/checks.nix          flake checks
 nix/stack.nix           test stack
 dev/stack/              configuration and fixtures for the test stack
-scripts/                check-file-size.sh, dev.sh, release.sh
+scripts/                check-docs-images.sh, check-file-size.sh, dev.sh, release.sh
 AGENTS.md
 cliff.toml
 .github/workflows/ci.yml
@@ -859,7 +859,10 @@ Work from a subagent or a contributor is accepted only when all of these are tru
 - A user-visible feature is not done without a user docs page. The page describes what the feature does, how to use it, its limits and what to do when it fails.
 - The docs describe only what exists. A planned feature has no page.
 - Before an agent writes or edits documentation prose, it must invoke the `technical-voice:technical-voice` skill. This applies to `README.md`, `AGENTS.md` and all files in `docs/`.
-- A flake check builds the book. A broken link in `SUMMARY.md` fails the check.
+- A page about a feature with a screen shows at least one image of this screen, in the light theme and with the width of a phone. A page has a dark or a wide image only where its text is about that. An image is next to the text that it explains, and not in a gallery at the end of the page. The alt text says what the image shows. Pages about the setup of a server or of the development environment need no image.
+- An image of the docs is a reference image of a screenshot test, so it always shows the screen as it is. `docs/src/images/<page>/` has relative symbolic links to the files in `src/test/screenshots/` of the modules, and mdBook copies the files into the book. An image is never made by hand and never copied. If no test records the state that a page needs, the scene is added to the screenshot test of the feature.
+- `docs/images.css` limits the width of the images. The name of a link to a wide image ends in `-wide.png`.
+- A flake check builds the book. A broken link in `SUMMARY.md` fails the check. It also runs `scripts/check-docs-images.sh`, which fails if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default.
 
 ### 9.4 Skills
 

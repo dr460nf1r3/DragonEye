@@ -9,6 +9,10 @@
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)
+- [Query console](query-console.md)
+- [Query history and saved queries](query-history.md)
+- [Targets and rules](targets-and-rules.md)
+- [Stack health](stack-health.md)
 
 # Run the relay
 

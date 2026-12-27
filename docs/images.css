@@ -1,0 +1,17 @@
+/* mdBook puts each image into a label, which opens the image in full size when it is tapped. */
+.content .checkbox-label {
+  display: inline-block;
+  margin-right: 1em;
+  vertical-align: top;
+}
+
+/* The images are phones of 400 dp at double density. Two of them fit next to each other in the text column. */
+.content .checkbox-img + img {
+  width: 300px;
+  border: 1px solid var(--table-border-color);
+  border-radius: 12px;
+}
+
+.content .checkbox-img + img[src$="-wide.png"] {
+  width: 100%;
+}

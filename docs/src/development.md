@@ -47,7 +47,7 @@ nix fmt
 ```
 
 To check the formatting, the file sizes, duplicated code, secrets and the Renovate
-configuration, and to build this documentation, run:
+configuration, to check the images of this documentation and to build it, run:
 
 ```sh
 nix flake check
@@ -113,6 +113,23 @@ gradle :app:recordRoborazziFullDebug
 
 Look at each changed image before you commit it, because the command also records
 a defect.
+
+The images of this documentation are symbolic links to reference images, so they
+change with them. To add an image to a page, link it in the directory of the page:
+
+```sh
+mkdir -p docs/src/images/alerts
+ln -s ../../../../feature/alerts/src/test/screenshots/List_phone.png docs/src/images/alerts/list.png
+```
+
+Then add it to the page with an alt text and the path `images/alerts/list.png`. If
+the image is wide, end the name of the link with `-wide.png`, otherwise it is shown
+with the width of a phone. If you rename or delete a reference image, the check of
+the documentation names the page with the broken link. To run only this check, use
+`scripts/check-docs-images.sh`.
+
+The preview of a page on GitHub may not show the images, because they are symbolic
+links. To see the page with its images, run `mdbook serve docs`.
 
 ### Dependency updates
 

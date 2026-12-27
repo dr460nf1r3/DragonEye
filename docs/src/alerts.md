@@ -14,6 +14,8 @@ The tiles at the top count the active alerts of each severity. The severity come
 from the label `severity`: `critical`, `page` and `error` are critical, `warning`
 and `info` have their own tile, and all other values are in _Other_.
 
+![The alert list with a tile for each severity and the alerts in groups by their name](images/alerts/list.png)
+
 The top bar also has a button for the [silences](silences.md) and, if the profile
 has a relay, one for the [history](alert-history.md) of all alerts.
 
@@ -58,6 +60,8 @@ A message says how many alerts are acknowledged and until when. To take the acti
 back, tap _Undo_ in this message. After a new action the message only undoes the
 new one. To end an earlier acknowledgement, open the alert and tap _End now_.
 
+![The alert list with the message that one alert is acknowledged until 12:30 PM, and the button Undo](images/alerts/acknowledged.png)
+
 Alertmanager has no function to acknowledge an alert. The app creates a silence
 that has your name in Grafana as the creator and a comment that starts with
 `ACK!`. karma uses the same mark, so both show the acknowledgements of each other.
@@ -80,6 +84,8 @@ _Silence_. Then choose the end:
 The comment is optional. Without one, the silence has the comment
 _Silenced with DragonEye_. To change the labels or to set an end that is further
 away, tap _Edit all fields_. This is only possible for a single alert.
+
+![The sheet for a silence, with the end, the comment and the labels that the silence matches](images/alerts/silence.png)
 
 In an open alert, the arrow next to _Silence_ has the three durations. A tap on one
 of them creates the silence at once.
@@ -109,6 +115,8 @@ For a silenced alert, the page also has its silences with the creator, the comme
 and the end. _Extend by 1 hour_ adds one hour to the current end. _End now_ expires
 the silence. Both have an undo. The undo of _End now_ creates a new silence with the
 same end.
+
+![An open alert that is acknowledged, with its silence, its labels and its receiver](images/alerts/alert.png)
 
 If the profile has a relay, the page shows up to five earlier occurrences from the
 last 30 days. _Show the history_ opens all of them. _End not recorded_ means that the relay got no message about the end,

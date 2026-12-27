@@ -4,6 +4,9 @@ DragonEye is an Android app that shows the dashboards of a self-hosted Grafana
 server with a Prometheus data source, and the alerts of its Alertmanager. It draws
 the panels itself and does not contain a web view.
 
+![A dashboard with a load value, a disk gauge and a CPU chart](images/introduction/dashboard.png)
+![The alert list with one critical alert, one warning and one info](images/introduction/alerts.png)
+
 As of December 2026 the app can do the following:
 
 - Sign in to Grafana with an OIDC provider, with a user and password, or with the

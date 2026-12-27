@@ -17,6 +17,8 @@ labels, label values, durations and keywords. Tap an entry to put it into the qu
 After the name of a label, the list continues with the values of this label. In an
 empty field, it has your last queries.
 
+![The list of suggestions below the word node, with metrics, a function, a label, a label value and a last query](images/query-console/suggestions.png)
+
 The mark in front of an entry is its kind:
 
 | Mark | Kind        |
@@ -47,6 +49,8 @@ table to the side to see all labels.
 _Graph_ shows the values of a period, which ends now: 15 minutes, 1 hour, 6 hours, 24
 hours or 7 days. A link can have another period. It is then written below the buttons
 until you choose one of them.
+
+![The graph of a query with two series and the buttons for the period](images/query-console/graph.png)
 
 If you change the view or the period after a run, the query runs again. This does not
 happen if you changed the text in the meantime, as it may not be complete.
@@ -81,6 +85,8 @@ bar opens the history and the saved queries. Each profile has its own.
 If Prometheus refuses the query, its message is on the screen, for example
 `parse error: unclosed left parenthesis`. A result from before stays below the
 message. If it belongs to another query, that query is written above it.
+
+![The query sum( with the message of Prometheus about an unclosed left parenthesis](images/query-console/error.png)
 
 If the list has the line _No names_, the stack did not answer. The functions are still
 there, and the rest of the line has the reason.

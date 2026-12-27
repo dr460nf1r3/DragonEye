@@ -19,6 +19,8 @@ The symbol on the left is the severity, which comes from the label `severity`. A
 alert that still fires has a coloured background. Its duration ends at the time at
 which the app loaded the list.
 
+![The history with the period of 7 days, one label filter and the alerts of today and yesterday](images/alert-history/timeline.png)
+
 The app loads 100 entries. When you scroll to the end of the list, it loads the
 next ones. If this fails, the entries stay on the screen and _Try again_ is below
 them.
@@ -55,6 +57,8 @@ as a filter.
 _All times of this alert_ shows each time that the same alert fired. Two alerts are
 the same if all their labels are equal. _Open alert_ is only there while the alert
 fires, because Alertmanager does not know it any longer after its end.
+
+![All times of the alert HighRequestLatency. The first entry still fires, and the end of the third one is not known](images/alert-history/one-alert.png)
 
 ## Alerts without an end
 

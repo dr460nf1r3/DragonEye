@@ -47,7 +47,7 @@ Milestone 3 only has contracts and clients. Milestones 4 and 5 do not exist yet.
   - `java.nix`, `stack.nix`: JDK and Gradle, the processes of the test stack (Linux only).
 - `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template,
   not plain YAML.
-- `scripts/`: `check-file-size.sh`, `release.sh` and the scripts that
+- `scripts/`: `check-file-size.sh`, `check-docs-images.sh`, `release.sh` and the scripts that
   `nix/stack.nix` reads.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
 - `docs/`: `spec.md` and an mdBook project with the user documentation in
@@ -124,7 +124,7 @@ See [section 9.4](docs/spec.md#94-skills) of the specification.
   can fail for a defect that a user or an operator can meet.
 - Do not skip, disable or weaken a test to make a check pass.
 - A user-visible feature is not done without a user docs page under `docs/src/`
-  that is listed in `SUMMARY.md`. Describe only what exists.
+  that is listed in `SUMMARY.md`, with a linked screenshot (section 9.3). Describe only what exists.
 
 ## Rules for every change
 
