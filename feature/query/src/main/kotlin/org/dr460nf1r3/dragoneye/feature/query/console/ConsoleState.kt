@@ -16,5 +16,7 @@ internal sealed interface ConsoleState {
         val result: ConsoleResult = ConsoleResult(),
         /** The names of the saved queries, which a new one can replace. */
         val savedNames: Set<String> = emptySet(),
+        /** Until its message is gone. */
+        val notice: ConsoleNotice? = null,
     ) : ConsoleState
 }

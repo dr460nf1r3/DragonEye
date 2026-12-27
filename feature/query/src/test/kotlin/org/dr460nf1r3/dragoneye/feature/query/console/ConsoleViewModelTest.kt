@@ -206,6 +206,28 @@ class ConsoleViewModelTest {
         }
 
     @Test
+    fun `a query that the phone cannot keep still runs, and the reason is there`() =
+        runTest {
+            environment.logs.error = StackError.StorageFailed
+            val viewModel = shown(ConsoleQuery("up"))
+            environment.answer(ready(CONSOLE_TABLE))
+            runCurrent()
+            assertEquals("up", viewModel.answer()?.run { query.expression })
+            assertEquals(ConsoleNotice.NotKept(StackError.StorageFailed), viewModel.open().notice)
+
+            viewModel.forgetNotice()
+            viewModel.save("Up")
+            runCurrent()
+            assertEquals(ConsoleNotice.NotKept(StackError.StorageFailed), viewModel.open().notice)
+            assertEquals(emptySet<String>(), viewModel.open().savedNames)
+
+            environment.logs.error = null
+            viewModel.save(" Up ")
+            runCurrent()
+            assertEquals(ConsoleNotice.Saved("Up"), viewModel.open().notice)
+        }
+
+    @Test
     fun `another profile keeps the text, but not the result`() =
         runTest {
             val viewModel = shown(GRAPH)

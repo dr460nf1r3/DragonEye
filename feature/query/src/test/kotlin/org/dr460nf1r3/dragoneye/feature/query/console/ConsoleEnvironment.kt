@@ -49,8 +49,8 @@ internal class ConsoleEnvironment {
         key = ConsoleKey(query),
         saved = saved,
         profiles = profiles,
-        logs = logs,
-        runs = QueryRuns(Console(viewer), logs, clock),
+        kept = KeptQueries(logs, clock),
+        runs = QueryRuns(Console(viewer)),
         search = SuggestionSearch(PromqlCompletion(names), logs, clock),
     )
 

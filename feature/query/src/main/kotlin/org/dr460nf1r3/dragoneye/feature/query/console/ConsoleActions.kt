@@ -19,4 +19,6 @@ internal data class ConsoleActions(
     val onCloseSuggestions: () -> Unit = {},
     val onTake: (Completion) -> Unit = {},
     val onSave: (name: String) -> Unit = {},
+    /** The message about the last query that was kept is gone. */
+    val onForgetNotice: () -> Unit = {},
 )

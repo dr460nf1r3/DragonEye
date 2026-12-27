@@ -249,6 +249,19 @@ class ConsoleScreenTest {
     }
 
     @Test
+    fun `a full phone does not say that the query is saved`() {
+        show(ConsoleQuery("up"))
+        environment.logs.error = StackError.StorageFailed
+        compose.onNodeWithContentDescription("Save the query").performClick()
+        nameField().performTextInput("Up")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Saved as “Up”").assertDoesNotExist()
+    }
+
+    @Test
     fun `the top bar opens the queries, and only a link has a way back`() {
         show()
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()

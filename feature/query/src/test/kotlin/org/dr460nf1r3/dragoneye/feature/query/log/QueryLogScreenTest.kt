@@ -17,6 +17,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
@@ -138,6 +139,20 @@ class QueryLogScreenTest {
         compose.onNodeWithText("up").assertIsDisplayed()
         compose.onNodeWithText("Services").assertIsDisplayed()
         compose.onNodeWithContentDescription(CLEAR).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a full phone says why the query is still there`() {
+        show()
+        environment.store.error = StackError.StorageFailed
+        repeat(2) {
+            compose.onNodeWithText("up").performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+
+            compose.onNodeWithText("Not deleted", substring = true).assertIsDisplayed()
+            compose.onNodeWithText("up").assertIsDisplayed()
+        }
+        compose.onAllNodesWithText("Undo").assertCountEquals(0)
     }
 
     private fun swipeAndUndo(expression: String) {

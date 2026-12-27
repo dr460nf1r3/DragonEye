@@ -16,15 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
@@ -43,11 +40,12 @@ internal fun ConsoleScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbars = remember { SnackbarHostState() }
+    KeptMessage((state as? ConsoleState.Open)?.notice, snackbars, actions.onForgetNotice)
     Scaffold(
         topBar = {
             SmallTopBar(
                 onBack = actions.onBack,
-                actions = { BarActions(state, snackbars, actions) },
+                actions = { BarActions(state, actions) },
                 title = { Text(stringResource(R.string.console_title)) },
             )
         },
@@ -80,11 +78,10 @@ internal fun ConsoleScreen(
 @Composable
 private fun RowScope.BarActions(
     state: ConsoleState,
-    snackbars: SnackbarHostState,
     actions: ConsoleActions,
 ) {
     if (state is ConsoleState.Open) {
-        SaveButton(state, snackbars, actions.onSave)
+        SaveButton(state, actions.onSave)
         BarButton(icon = R.drawable.console_log, description = R.string.console_open_log, onClick = actions.onOpenLog)
     }
     BarButton(
@@ -97,12 +94,9 @@ private fun RowScope.BarActions(
 @Composable
 private fun SaveButton(
     state: ConsoleState.Open,
-    snackbars: SnackbarHostState,
     onSave: (name: String) -> Unit,
 ) {
     var isNaming by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
     BarButton(
         icon = R.drawable.console_save,
         description = R.string.console_save,
@@ -115,7 +109,6 @@ private fun SaveButton(
             onSave = { name ->
                 isNaming = false
                 onSave(name)
-                scope.launch { snackbars.showSnackbar(resources.getString(R.string.console_saved, name)) }
             },
             onDismiss = { isNaming = false },
         )

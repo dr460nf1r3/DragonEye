@@ -33,6 +33,7 @@ internal fun QueryLogRoute(
                 onDeleteHistory = viewModel::deleteHistory,
                 onUndo = viewModel::undo,
                 onForget = viewModel::forget,
+                onForgetRefusal = viewModel::forgetRefusal,
             ),
         modifier = modifier,
     )

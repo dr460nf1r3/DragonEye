@@ -6,8 +6,10 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.withRun
@@ -33,7 +35,8 @@ class FileQueryLogStoreTest {
 
     @Before
     fun openStore() {
-        store = FileQueryLogStore(SettingsFiles(folder.root, CoroutineScope(process), FakeLogger()).queries())
+        val logger = FakeLogger()
+        store = FileQueryLogStore(SettingsFiles(folder.root, CoroutineScope(process), logger).queries(), logger)
     }
 
     @Test
@@ -86,6 +89,21 @@ class FileQueryLogStoreTest {
             File(folder.root, "queries.json").writeText("{")
 
             assertEquals(QueryLog(), store.log(home).first())
+        }
+
+    /** A directory in the place of the file that is written first has the same effect as a full disk. */
+    @Test
+    fun `a write that fails is an answer, and the next one works`() =
+        runTest {
+            run(home, "up")
+            val blocked = File(folder.root, "queries.json.tmp").apply { mkdir() }
+
+            assertEquals(Outcome.Failure(StackError.StorageFailed), run(home, "down"))
+            assertEquals(listOf("up"), expressions(home))
+
+            blocked.delete()
+            assertEquals(Outcome.Success(Unit), run(home, "down"))
+            assertEquals(listOf("down", "up"), expressions(home))
         }
 
     private suspend fun run(

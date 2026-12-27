@@ -51,6 +51,7 @@ internal fun ConsoleRoute(
                 onCloseSuggestions = viewModel::closeSuggestions,
                 onTake = { entry -> viewModel.take(entry)?.let(text::apply) },
                 onSave = viewModel::save,
+                onForgetNotice = viewModel::forgetNotice,
             ),
         modifier = modifier,
     )
