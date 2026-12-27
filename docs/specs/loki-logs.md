@@ -43,24 +43,24 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 - The list keeps at most 10,000 lines in memory. At this limit it shows a notice and loads no older page.
 - `end` of a request is exclusive. The next older page thus starts at the oldest timestamp plus one nanosecond and
   drops the lines that the list already has. The paging of Grafana loses lines with an equal timestamp, so this
-  rule is not ported. When one timestamp has more lines than the limit, the list shows a notice that lines are missing.
+  rule is not ported. When one timestamp has as many lines as the largest page of the server or more, the list shows a
+  notice that lines can be missing (section 4.6).
 - A dashboard panel of type `logs` uses `/api/ds/query` with `maxLines`, as the other panels do.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                  |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                  |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the LogQL parser tables, the selector builder, the level rule. |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                            |
-| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                    |
+| Module         | Type    | Content                                                                                                                              |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                              |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule. |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                        |
+| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                                |
 
 `core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
-`data:loki` and `feature:logs` are empty. A plugin whose libraries nobody uses fails the dependency analysis, and the
-test task fails when Hilt generates sources for a module without tests. The two build scripts thus have only
-`dragoneye.jvm.library` and `dragoneye.android.library`. The package that adds the first class also adds
-`dragoneye.android.feature`, Hilt, serialization, the suite `stackTest` and the edges in the graph.
+`feature:logs` is empty. A plugin whose libraries nobody uses fails the dependency analysis, and the test task fails when
+Hilt generates sources for a module without tests. Its build script thus has only `dragoneye.android.library`. The
+package that adds the first class also adds `dragoneye.android.feature` and the edges in the graph.
 
 ### 4.1 The contract
 
@@ -125,6 +125,46 @@ test task fails when Hilt generates sources for a module without tests. The two 
 - A label with two different `=` values is left out, because no line can have both.
 - A label name in quotes is left out, because a label of Loki cannot have such a name.
 - The caller resolves the variables of the dashboard first, and leaves out labels that Loki does not know.
+
+### 4.6 The paging
+
+`LogPaging` of `core:logs` has the lines of the list and gives the query for the next page. It is not in `data:loki`,
+because the log screen uses it and a feature module does not depend on a data module.
+
+- `next` is the query for the older lines, and `with(page)` adds its answer. Both have no side effect. `next` is null when
+  the range has no older line or when the list is full.
+- The limit of the next page is the limit of the query plus the number of lines that this page repeats. With a fixed
+  limit, a page could have only lines that the list already shows.
+- Two lines are the same when the time, the text and all labels are equal. Equal lines are counted, because a
+  `line_format` can write the same text two times. The order of the lines with one timestamp has no meaning, since Loki
+  gives them in another order when the query is another one.
+- `LogPage.limit` tells the paging that the server permits fewer lines than the query asked for. The later pages ask for
+  this maximum, so Loki refuses only one request.
+- A page that is full and has no new line means that its timestamp has as many lines as the server permits, or more. Loki
+  has no way to ask for the rest of them. The list continues before this timestamp, and `hasGap` is true. If the
+  timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
+- `isFull` is true when the list has 10,000 lines and the range has older ones.
+- `LogQuery.LIMITS` has the values that the setting permits, and `LogQuery.DEFAULT_LIMIT` is 500. `LogQuery` accepts other
+  limits, because the next page needs a higher one.
+
+### 4.7 The calls of Loki
+
+- `start` and `end` are always in the request, because Loki otherwise reads only the last hours. They are RFC 3339 texts,
+  which keep all nanoseconds and need no calculation.
+- Loki sorts only the lines of one stream, so `data:loki` puts the streams together, the newest line first. It also sorts
+  the names and the values of labels.
+- An unknown label gives an answer without `data`, which is an empty list.
+- When Loki refuses the limit, `data:loki` reads the maximum from the text and asks one more time. If the text names no
+  smaller number, the app shows the text.
+- A plain text with status 400 is `StackError.QueryFailed`, also for a time range that is too long. JSON with status 400
+  comes from Grafana, for example when the data source has a wrong password. The user cannot correct this with another
+  query, so it is `StackError.Server`.
+- A metric query gives samples. `data:loki` refuses this answer with `StackError.QueryFailed`.
+- A status other than 400 becomes an error in `core:auth`, as for the other data sources: 403 is `Forbidden`, and a
+  timeout of Loki is `Server` with its status. `core:auth` reads messages only from JSON, so the plain text of Loki is
+  not in the error. When the app itself waits too long, the error is `Unreachable`.
+- The error for an unexpected answer has no part of the answer, because an answer has log lines.
+- `app` depends on `data:loki`, so Hilt has the binding of `LogSource` before the first screen uses it.
 
 ## 5. Log screen
 

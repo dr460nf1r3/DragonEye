@@ -149,7 +149,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                     |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                          |
-| `core:logs`               | JVM     | The contract for the logs of Loki, a line and its labels, the LogQL grammar, the builder of a log query                                   |
+| `core:logs`               | JVM     | The contract for the logs of Loki, a line and its labels, the paging, the LogQL grammar, the builder of a log query                       |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                           |
@@ -189,7 +189,7 @@ The modules may only have these dependencies on each other. An architecture test
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
                        surface, push:notifications, push:work, push:unifiedpush, push:fcm,
-                       data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
+                       data:grafana, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
@@ -211,7 +211,7 @@ core:ui            ──▶ core:alerts, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
-data:loki
+data:loki          ──▶ core:auth, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
@@ -228,7 +228,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
-- A line without an arrow is a module that needs no other one. `data:loki` and `feature:logs` have no code until the packages of [Loki logs](specs/loki-logs.md) fill them.
+- A line without an arrow is a module that needs no other one. `feature:logs` has no code until the package of the log screen of [Loki logs](specs/loki-logs.md) fills it.
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.

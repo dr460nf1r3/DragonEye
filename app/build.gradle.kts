@@ -43,6 +43,7 @@ dependencies {
     implementation(project(":data:alertmanager"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))
+    implementation(project(":data:loki"))
     implementation(project(":data:prometheus"))
     implementation(project(":data:relay"))
     implementation(project(":feature:alerts"))
