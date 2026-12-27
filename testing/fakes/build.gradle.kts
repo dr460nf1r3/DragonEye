@@ -10,6 +10,7 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:notify"))
     api(project(":core:query"))
+    api(project(":core:surface"))
     api(libs.androidx.datastore.core)
     api(libs.junit)
     api(libs.kotlinx.coroutines.core)

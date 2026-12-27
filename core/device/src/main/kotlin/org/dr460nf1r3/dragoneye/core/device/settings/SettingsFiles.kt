@@ -8,6 +8,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import java.io.File
 
 /** The settings that are not secret. */
@@ -47,6 +48,14 @@ internal class SettingsFiles(
             format = serializer<StoredNotifications>(),
             initial = StoredNotifications(),
             unreadable = StoredNotifications(),
+        )
+
+    fun surfaces(): DataStore<SurfaceState> =
+        open(
+            name = "surfaces.json",
+            format = serializer<SurfaceState>(),
+            initial = SurfaceState(),
+            unreadable = SurfaceState(),
         )
 
     private fun <T> open(

@@ -149,6 +149,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `core:query`            | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                     |
 | `core:health`           | JVM     | State of the four services, the wire format of the status of the relay                                                    |
 | `core:notify`           | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                       |
+| `core:surface`          | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                           |
 | `core:chart`            | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                               |
 | `core:ui`               | Android | Theme, common components, navigation interface                                                                            |
 | `data:grafana`          | JVM     | Grafana API client, dashboard JSON model                                                                                  |
@@ -164,6 +165,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `feature:health`        | Android | Stack health                                                                                                              |
 | `feature:settings`      | Android | Profiles, login, app lock                                                                                                 |
 | `feature:notifications` | Android | Notification settings of a profile, quiet hours, severity rules                                                           |
+| `surface`               | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                    |
 | `push:notifications`    | Android | Notification channels, the notifications and their actions                                                                |
 | `push:work`             | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                  |
 | `push:unifiedpush`      | Android | UnifiedPush, for both flavors                                                                                             |
@@ -182,10 +184,10 @@ The modules may only have these dependencies on each other. An architecture test
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
-                       push:notifications, push:work, push:unifiedpush, push:fcm,
+                       surface, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:ui, core:model
+                       core:surface, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
@@ -194,18 +196,20 @@ feature:history    ──▶ core:alerts, core:auth, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
+surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:model
-core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:model
+core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
+core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
@@ -223,6 +227,9 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
+- The widgets, the tile and the shortcuts are one module, because they share the intents, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
+- `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
+- `app` binds the `SetupGate` of `surface`, which puts the setup of a widget behind the app lock.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. The suites `stackTest` of `core:dashboard` and `core:alerts` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
@@ -269,6 +276,8 @@ Versions as of 2026-12-27, from the Maven metadata of each project. Milestone 0 
 | UnifiedPush connector  | 3.3.6                         |
 | Firebase Messaging     | 26.0.3                        |
 | WorkManager            | 2.12.0                        |
+| Glance                 | 1.2.0                         |
+| App Startup            | 1.2.0                         |
 | Tink Web Push          | 1.15.0, only in `stackTest`   |
 
 Known conflicts:
@@ -499,7 +508,9 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 - **Background audio.** Playback from the background fails without a foreground service. The alert sound comes from the notification channel, not from a player in the app.
 - **Predictive back.** With `targetSdk` 36 or later, `onBackPressed` is not called. The app uses only Navigation 3, `BackHandler` and `PredictiveBackHandler`, and it does not intercept back at the root.
 - **Large screens.** With `targetSdk` 37, the system ignores orientation and resize restrictions and gives no opt-out.
-- **Widgets.** A `RemoteViews` bitmap that is too large throws an exception with `targetSdk` 37. Widget graphs stay small.
+- **Old values.** A value on the home screen that is older than 30 minutes, or whose last refresh failed, is grey, with a clock and its time. A value that the app never read is a text with the reason, and never `0`.
+- **Quick Settings tile.** The tile starts the app with `startActivityAndCollapse` and a `PendingIntent`. Android refuses an `Intent` there since `targetSdk` 34.
+- **Widgets.** A `RemoteViews` bitmap that is too large throws an exception with `targetSdk` 37. The stat widget thus shows values and no graph.
 
 Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26.
 
@@ -1054,6 +1065,9 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock.
 - Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation is biometric.
 - Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
+- The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
+- With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
+- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted.
 
 ## 11. Milestones
 
@@ -1086,7 +1100,9 @@ The owner was not available for these items, so each has the option with the bet
 14. The critical alerts make a sound in the quiet hours by default (section 6.4).
 15. Signing: `apksigner` in the release job, not Gradle (section 7.6).
 16. Triggers of the pipeline: a patch that the owner applies (section 7.6).
-17. Renovate merges only minor and patch updates of libraries by itself, 7 days after their release. Updates of the actions, the Gradle plugins and processors, the flake inputs, breaking updates and security updates need a review (section 7.5).
+17. The counts of the widgets and the tile stay visible with the app lock on, and the values of a stat panel do not (section 10). Alternative: a setting for each widget.
+18. A value of a widget is old after 30 minutes, which is two missed refreshes (section 5.3).
+19. Renovate merges only minor and patch updates of libraries by itself, 7 days after their release. Updates of the actions, the Gradle plugins and processors, the flake inputs, breaking updates and security updates need a review (section 7.5).
 
 One item stays with the owner: the signing key and the place of its copy (section 7.6).
 
