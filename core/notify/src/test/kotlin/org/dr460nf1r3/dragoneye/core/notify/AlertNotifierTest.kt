@@ -3,9 +3,12 @@ package org.dr460nf1r3.dragoneye.core.notify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
@@ -41,6 +44,11 @@ class AlertNotifierTest {
     fun `two refreshes at the same time show an alert once`() =
         runTest {
             source.groups += group(disk)
+            val slow =
+                object : AlertSource by source {
+                    override suspend fun groups(profile: Profile) = source.groups(profile).also { yield() }
+                }
+            val notifier = AlertNotifier(source = slow, store = store, display = display, clock = CLOCK) { zone }
 
             List(5) { launch { notifier.refresh(SAMPLE_PROFILE) } }.forEach { it.join() }
 

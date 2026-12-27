@@ -46,12 +46,14 @@ class AlertFanOutTest {
         val broken = FakePushSender(PushResult.Later(null))
         val google = FakePushSender(way = PushWay.FCM)
         fanOut(broken, google) { devices ->
-            devices.save(PHONE, SUBSCRIPTION, NOW)
-            devices.save(TABLET, fcm, NOW)
+            devices.save(TABLET, SUBSCRIPTION, NOW)
+            devices.save(PHONE, fcm, NOW)
             send(alerts)
-        }
+            testScheduler.advanceTimeBy(delayTimeMillis = 1_000)
 
-        assertEquals(1, google.sent.size)
+            assertEquals(1, broken.sent.size)
+            assertEquals(1, google.sent.size)
+        }
     }
 
     @Test
