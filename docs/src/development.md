@@ -137,8 +137,8 @@ To start the test stack, run:
 nix run .#stack
 ```
 
-This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter and
-the relay. In the development shell, the same command is available as `stack`. The
+This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter,
+ntfy and the relay. In the development shell, the same command is available as `stack`. The
 command first builds the relay from the repository with Gradle. If this build fails,
 the stack does not start.
 
@@ -195,6 +195,7 @@ seconds. The module `testing:stack` has the parts that these tests need:
 | Prometheus   | `https://prometheus.127.0.0.1.sslip.io:8443`   |
 | Alertmanager | `https://alertmanager.127.0.0.1.sslip.io:8443` |
 | Relay        | `https://relay.127.0.0.1.sslip.io:8443`        |
+| ntfy         | `https://ntfy.127.0.0.1.sslip.io:8443`         |
 
 To use a domain other than `127.0.0.1.sslip.io`, set the `DRAGONEYE_DOMAIN`
 environment variable before you start the stack.
@@ -204,6 +205,7 @@ ports, the stack does not start completely:
 
 | Service       | Port |
 | ------------- | ---- |
+| ntfy          | 2586 |
 | Grafana       | 3000 |
 | Caddy         | 8443 |
 | Prometheus    | 9090 |
@@ -247,6 +249,23 @@ curl --cacert .dev/stack/caddy/pki/authorities/local/root.crt \
 
 The secret of the webhook is in `.dev/stack/alertmanager/webhook-secret`. If you
 delete one of these two files, the stack creates a new one at the next start.
+
+### Push
+
+ntfy is the push server for UnifiedPush. The relay sends its messages to the address
+of ntfy at Caddy, as it does to a push server on the internet. `scripts/stack-relay.sh`
+gives the relay a trust store with the CA of the stack and a file with the host name of
+ntfy. Everybody on the machine can read the messages, because the ntfy of the stack has
+no login, but only the test that registered the device can decrypt them.
+
+To see the messages that a topic got, run:
+
+```sh
+curl --cacert .dev/stack/caddy/pki/authorities/local/root.crt \
+  'https://ntfy.127.0.0.1.sslip.io:8443/<topic>/json?poll=1'
+```
+
+FCM is not a part of the stack, because it needs a project at Google.
 
 ### Certificate
 
