@@ -35,8 +35,12 @@ pkgs.mkShell {
     pkgs.deadnix
     pkgs.git-cliff
     pkgs.mdbook
+    pkgs.actionlint
     pkgs.curl
+    pkgs.gh
     pkgs.jq
+    pkgs.libxml2
+    pkgs.yq-go
     release
     treefmtWrapper
   ]

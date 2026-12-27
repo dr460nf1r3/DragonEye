@@ -60,6 +60,10 @@
 
           treefmt = import ./nix/formatter.nix { inherit pkgs treefmt-nix; };
           android = import ./nix/android-sdk.nix { inherit pkgs; };
+          androidWithoutEmulator = import ./nix/android-sdk.nix {
+            inherit pkgs;
+            includeEmulator = false;
+          };
           # nixpkgs marks the web part of Authelia as broken on macOS.
           stack = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
             import ./nix/stack.nix {
@@ -80,24 +84,30 @@
             gitHooksLib = git-hooks.lib;
             src = ./.;
           };
-          devshell = import ./nix/devshell.nix {
-            inherit
-              pkgs
-              android
-              stack
-              jscpd
-              ;
-            treefmtWrapper = treefmt.config.build.wrapper;
-            preCommitHook = preCommit.shellHook;
-          };
+          devshellWith =
+            android: preCommitHook:
+            import ./nix/devshell.nix {
+              inherit
+                pkgs
+                android
+                stack
+                jscpd
+                preCommitHook
+                ;
+              treefmtWrapper = treefmt.config.build.wrapper;
+            };
         in
         {
           inherit
             pkgs
             treefmt
             stack
-            devshell
             ;
+          devshells = {
+            default = devshellWith android preCommit.shellHook;
+            # The jobs of the pipeline that need no emulator and make no commit.
+            ci = devshellWith androidWithoutEmulator "";
+          };
           checks = import ./nix/checks.nix {
             inherit
               pkgs
@@ -106,6 +116,7 @@
               duplication
               secrets
               ;
+            android = androidWithoutEmulator;
             src = ./.;
           };
         };
@@ -113,12 +124,7 @@
     {
       formatter = forAllSystems ({ treefmt, ... }: treefmt.config.build.wrapper);
 
-      devShells = forAllSystems (
-        { devshell, ... }:
-        {
-          default = devshell;
-        }
-      );
+      devShells = forAllSystems ({ devshells, ... }: devshells);
 
       packages = forAllSystems ({ stack, ... }: stack);
 

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/test-lib.sh"
+
+platforms=("$ANDROID_HOME"/platforms/android-*)
+build_tools=("$ANDROID_HOME"/build-tools/*)
+
+password=test-password
+export DRAGONEYE_KEYSTORE_PASSWORD=$password DRAGONEYE_KEYSTORE DRAGONEYE_SIGNING_CERTIFICATE=$work/fingerprint
+# Another directory for temporary files shows what the script leaves behind.
+export TMPDIR=$work/tmp
+mkdir "$TMPDIR"
+
+use_key() { DRAGONEYE_KEYSTORE=$(base64 --wrap=0 "$work/$1.p12"); }
+for key in right wrong; do
+	"$scripts/make-test-key.sh" "$work/$key.p12" "$password" >"$work/$key.sha256"
+done
+cp "$work/right.sha256" "$work/fingerprint"
+
+for flavor in full foss; do
+	mkdir -p "$work/apks/$flavor/release"
+	cat >"$work/AndroidManifest.xml" <<-XML
+		<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.example.$flavor">
+			<uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
+			<application android:hasCode="false" />
+		</manifest>
+	XML
+	"${build_tools[0]}/aapt2" link --manifest "$work/AndroidManifest.xml" -I "${platforms[0]}/android.jar" \
+		-o "$work/unaligned.apk"
+	"${build_tools[0]}/zipalign" -P 16 4 "$work/unaligned.apk" \
+		"$work/apks/$flavor/release/app-$flavor-release-unsigned.apk"
+done
+sign() {
+	rm -rf -- "${work:?}/signed"
+	"$scripts/sign-release.sh" 1.2.3 "$work/apks" "$work/signed"
+}
+is_clean() { [ -z "$(ls -A "$TMPDIR")" ]; }
+has_checksums() (cd "$work/signed" && sha256sum --check --strict SHA256SUMS && [ "$(wc -l <SHA256SUMS)" = 2 ])
+
+use_key right
+passes "sign-release: signs both flavors" sign
+if grep --quiet --fixed-strings "$password" "$work/output"; then failed "sign-release: does not print the password" "found"; fi
+echo "ok    sign-release: does not print the password"
+passes "sign-release: the full APK has a valid signature" \
+	"${build_tools[0]}/apksigner" verify "$work/signed/dragoneye-1.2.3-full.apk"
+passes "sign-release: writes the checksums of both APKs" has_checksums
+passes "sign-release: deletes the keystore" is_clean
+
+use_key wrong
+refuses "sign-release: refuses another key" "is not the certificate in" sign
+passes "sign-release: a wrong key leaves no APK to publish" test ! -e "$work/signed"
+passes "sign-release: deletes the keystore after a failure" is_clean
+
+use_key right
+DRAGONEYE_KEYSTORE_PASSWORD=another-password refuses "sign-release: refuses a wrong password" "sign-release:" sign
+DRAGONEYE_KEYSTORE='' refuses "sign-release: names a missing secret" "DRAGONEYE_KEYSTORE is empty" sign
+rm "$work/apks/foss/release/app-foss-release-unsigned.apk"
+refuses "sign-release: refuses a missing flavor" "app-foss-release-unsigned.apk" sign

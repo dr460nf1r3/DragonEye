@@ -1,4 +1,8 @@
-{ pkgs }:
+{
+  pkgs,
+  # Only the emulator and its image need most of the 11 GiB of the SDK.
+  includeEmulator ? true,
+}:
 let
   inherit (pkgs.stdenv.hostPlatform) system isDarwin;
 
@@ -9,7 +13,7 @@ let
   abi = if isDarwin then "arm64-v8a" else "x86_64";
 
   # The emulator has no build for aarch64-linux.
-  withEmulator = system == "x86_64-linux" || isDarwin;
+  withEmulator = includeEmulator && (system == "x86_64-linux" || isDarwin);
 
   composition = pkgs.androidenv.composeAndroidPackages {
     platformVersions = [ platformVersion ];

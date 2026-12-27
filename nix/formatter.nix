@@ -20,7 +20,14 @@ treefmt-nix.lib.evalModule pkgs {
       "gradlew.bat"
     ];
     formatter = {
-      shellcheck.excludes = [ ".envrc" ];
+      shellcheck = {
+        excludes = [ ".envrc" ];
+        # A script that sources a file is checked together with this file.
+        options = [
+          "--external-sources"
+          "--source-path=SCRIPTDIR"
+        ];
+      };
       # Authelia reads this file as a Go template, which prettier cannot parse.
       prettier.excludes = [ "dev/stack/authelia.yml" ];
     };

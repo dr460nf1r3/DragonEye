@@ -1,0 +1,31 @@
+# shellcheck shell=bash
+# Shared by the scripts of a release. Each one sources this file and names itself in its messages.
+
+fail() {
+	echo "$(basename "$0" .sh): $*" >&2
+	exit 1
+}
+
+version_file=app/build.gradle.kts
+certificate_file=${DRAGONEYE_SIGNING_CERTIFICATE:-.github/signing-certificate.sha256}
+
+# app_version prints the versionName, from which the build also calculates the versionCode.
+app_version() {
+	local versions
+	[ -f "$version_file" ] || fail "$version_file does not exist, so there is no app version to release"
+	mapfile -t versions < <(sed -nE 's/^[[:space:]]*versionName = "([^"]*)"$/\1/p' "$version_file")
+	[ "${#versions[@]}" = 1 ] ||
+		fail "$version_file must have exactly one line of the form versionName = \"MAJOR.MINOR.PATCH\""
+	echo "${versions[0]}"
+}
+
+# expected_certificate prints the fingerprint of the certificate that signs each release.
+expected_certificate() {
+	local fingerprint
+	[ -f "$certificate_file" ] ||
+		fail "$certificate_file does not exist. docs/src/releases.md describes how to create the key and this file"
+	fingerprint=$(<"$certificate_file")
+	[[ $fingerprint =~ ^[0-9a-f]{64}$ ]] ||
+		fail "$certificate_file must have one line with 64 lowercase hexadecimal digits"
+	echo "$fingerprint"
+}

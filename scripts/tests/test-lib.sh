@@ -1,0 +1,49 @@
+# shellcheck shell=bash
+# Shared by the scripts/tests/*.test.sh files. Each test runs a script and compares its status and its output.
+set -euo pipefail
+
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+export scripts
+work=$(mktemp -d)
+trap 'rm -rf -- "${work:?}"' EXIT
+
+export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.org
+export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.org
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+
+failed() {
+	echo "FAIL  $1: $2" >&2
+	sed 's/^/      /' "$work/output" >&2
+	exit 1
+}
+
+# passes <name> <command...>
+passes() {
+	"${@:2}" >"$work/output" 2>&1 || failed "$1" "the command failed"
+	echo "ok    $1"
+}
+
+# refuses <name> <text> <command...> needs a failure whose output has the text, so another defect cannot satisfy it.
+refuses() {
+	if "${@:3}" >"$work/output" 2>&1; then failed "$1" "the command passed"; fi
+	grep --quiet --fixed-strings -- "$2" "$work/output" || failed "$1" "the output does not have \"$2\""
+	echo "ok    $1"
+}
+
+# prints <name> <text> <command...>
+prints() {
+	passes "$1" "${@:3}" >/dev/null
+	grep --quiet --fixed-strings -- "$2" "$work/output" || failed "$1" "the output does not have \"$2\""
+	echo "ok    $1"
+}
+
+# new_repository <version> makes a repository with an app version on main and enters it.
+new_repository() {
+	rm -rf -- "${work:?}/repository"
+	git init --quiet --initial-branch main "$work/repository"
+	cd "$work/repository"
+	mkdir app .github
+	printf 'android {\n    versionName = "%s"\n}\n' "$1" >app/build.gradle.kts
+	git add .
+	git commit --quiet -m "feat: add the app"
+}
