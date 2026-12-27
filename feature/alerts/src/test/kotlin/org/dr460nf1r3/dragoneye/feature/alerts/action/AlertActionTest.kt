@@ -5,6 +5,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
@@ -15,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
@@ -112,13 +114,10 @@ class AlertActionTest {
     @Test
     fun `a silence for more than ten alerts waits for the user`() =
         runTest {
-            val many = List(11) { alert(instance = "node-$it") }
-            bench.source.alerts.clear()
-            bench.source.alerts += many
+            val many = fireMoreThanTheLimit()
             val viewModel = open()
-            start(viewModel, AlertAction.Acknowledge(many))
-            val question = checkNotNull(viewModel.actions.value.question)
-            assertEquals(11, question.alerts)
+            val question = ask(viewModel, many)
+            assertEquals(11, question.submission.alerts)
 
             viewModel.handle(ActionEvent.Cancel)
             settle()
@@ -128,6 +127,41 @@ class AlertActionTest {
             viewModel.handle(ActionEvent.Confirm(question.attempt))
             settle()
             assertEquals(11, viewModel.noticeOf<ActionNotice.Done>().alerts)
+            assertEquals("the app lock is off", 0, bench.unlock.requests)
+        }
+
+    @Test
+    fun `with the app lock on, a refused unlock saves nothing and asks again with the reason`() =
+        runTest {
+            bench.appLock.enabled.value = true
+            bench.unlock.result = UnlockResult.Dismissed
+            val many = fireMoreThanTheLimit()
+            val viewModel = open()
+            val question = ask(viewModel, many)
+            assertNull(question.submission.refusal)
+
+            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            settle()
+            assertEquals(
+                question.copy(submission = question.submission.copy(refusal = UnlockResult.Dismissed)),
+                viewModel.actions.value.question,
+            )
+            assertEquals(emptyList<SilenceDraft>(), bench.silences.saved)
+
+            bench.unlock.result = UnlockResult.Unlocked
+            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            settle()
+            assertEquals(11, viewModel.noticeOf<ActionNotice.Done>().alerts)
+        }
+
+    @Test
+    fun `with the app lock on, an acknowledgement of few alerts needs no unlock`() =
+        runTest {
+            bench.appLock.enabled.value = true
+            val viewModel = open()
+            start(viewModel, AlertAction.Acknowledge(web))
+
+            assertEquals(1 to 0, bench.silences.saved.size to bench.unlock.requests)
         }
 
     @Test
@@ -254,6 +288,20 @@ class AlertActionTest {
     ) {
         viewModel.handle(ActionEvent.Start(action))
         settle()
+    }
+
+    private fun fireMoreThanTheLimit(): List<Alert> =
+        List(11) { alert(instance = "node-$it") }.also { alerts ->
+            bench.source.alerts.clear()
+            bench.source.alerts += alerts
+        }
+
+    private fun TestScope.ask(
+        viewModel: AlertListViewModel,
+        alerts: List<Alert>,
+    ): ActionState.Question {
+        start(viewModel, AlertAction.Acknowledge(alerts))
+        return checkNotNull(viewModel.actions.value.question)
     }
 
     private fun TestScope.takeBack(viewModel: AlertListViewModel) {

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import java.time.Instant
@@ -25,8 +26,7 @@ internal sealed interface SilenceFormState {
         val matched: MatchedAlerts = MatchedAlerts.Loading,
         /** Empty until the user tries to save. */
         val problems: Set<SilenceProblem> = emptySet(),
-        /** Asks the user, because the silence matches this number of alerts. */
-        val question: Int? = null,
+        val question: Submission.NeedsConfirmation? = null,
         val isSaving: Boolean = false,
         /** Why the last attempt to save did not work. */
         val error: StackError? = null,

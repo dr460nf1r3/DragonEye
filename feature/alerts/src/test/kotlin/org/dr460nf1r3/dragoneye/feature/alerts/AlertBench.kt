@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.ConfirmationGuard
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
@@ -22,6 +23,8 @@ import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -38,6 +41,8 @@ internal class AlertBench(
     val profiles = profile?.let { FakeProfileStore(it) } ?: FakeProfileStore()
     val source = FakeAlertSource().apply { this.alerts += alerts }
     val silences = FakeSilenceControl()
+    val appLock = FakeAppLockSettings()
+    val unlock = FakeDeviceUnlock()
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
     val history = FakeAlertHistory { Outcome.Success(HistoryPage(occurrences = emptyList(), next = null)) }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
@@ -77,7 +82,7 @@ internal class AlertBench(
     private fun control(silences: SilenceControl) =
         AlertControl(
             sessions = sessions,
-            remote = RemoteControl(source, silences),
+            remote = RemoteControl(source, silences, ConfirmationGuard(appLock, unlock)),
             silences = silences,
             drafts = SilenceDrafts(clock),
             changes = changes,

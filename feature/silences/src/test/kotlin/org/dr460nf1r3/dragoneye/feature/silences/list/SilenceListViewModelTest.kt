@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
@@ -125,7 +126,14 @@ class SilenceListViewModelTest {
 
             viewModel.extend(first, SilencePeriod.ONE_HOUR)
             runCurrent()
-            assertEquals(11, viewModel.content().question?.alerts)
+            assertEquals(
+                11,
+                viewModel
+                    .content()
+                    .question
+                    ?.submission
+                    ?.alerts,
+            )
             viewModel.cancel()
             runCurrent()
             assertNull(viewModel.content().question)
@@ -137,6 +145,35 @@ class SilenceListViewModelTest {
             runCurrent()
             assertEquals(listOf(NOW + HOUR.multipliedBy(2)), viewModel.shown().map { it.end })
             assertNull(viewModel.content().question)
+        }
+
+    @Test
+    fun `with the app lock on, an extension over many alerts waits for the unlock`() =
+        runTest {
+            silences.silences += first
+            screens.source.alerts += List(11) { alert("DiskFull", instance = "node-$it") }
+            screens.appLock.enabled.value = true
+            screens.unlock.result = UnlockResult.Dismissed
+            val viewModel = open()
+            viewModel.extend(first, SilencePeriod.ONE_HOUR)
+            runCurrent()
+
+            viewModel.confirm()
+            runCurrent()
+            assertEquals(
+                UnlockResult.Dismissed,
+                viewModel
+                    .content()
+                    .question
+                    ?.submission
+                    ?.refusal,
+            )
+            assertEquals(listOf(first), viewModel.shown())
+
+            screens.unlock.result = UnlockResult.Unlocked
+            viewModel.confirm()
+            runCurrent()
+            assertEquals(listOf(NOW + HOUR.multipliedBy(2)), viewModel.shown().map { it.end })
         }
 
     @Test

@@ -75,7 +75,12 @@ internal fun SilenceFormScreen(
         }
     }
     if (state is SilenceFormState.Editing && state.question != null) {
-        ManyAlertsDialog(state.question, onConfirm = actions.onConfirm, onCancel = actions.onCancel)
+        ManyAlertsDialog(
+            alerts = state.question.alerts,
+            refusal = state.question.refusal,
+            onConfirm = actions.onConfirm,
+            onCancel = actions.onCancel,
+        )
     }
 }
 

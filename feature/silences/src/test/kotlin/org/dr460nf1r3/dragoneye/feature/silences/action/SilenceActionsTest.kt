@@ -7,12 +7,14 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -21,7 +23,8 @@ import org.junit.Test
 
 class SilenceActionsTest {
     private val silences = FakeSilenceControl()
-    private val actions = ScreenEnvironment(silences = silences, server = ReplacingControl(silences)).actions
+    private val screens = ScreenEnvironment(silences = silences, server = ReplacingControl(silences))
+    private val actions = screens.actions
 
     @Test
     fun `the undo of a new silence ends it`() =
@@ -91,6 +94,20 @@ class SilenceActionsTest {
             undo(SilenceChange(SAMPLE_PROFILE, saved = before.id, before = before))
 
             assertEquals(listOf(SilenceState.EXPIRED), silences.silences.map { it.state })
+        }
+
+    @Test
+    fun `the undo restores a silence of many alerts without another unlock`() =
+        runTest {
+            val before = silence("one")
+            silences.silences += before.copy(end = NOW + HOUR.multipliedBy(5))
+            screens.source.alerts += List(11) { alert("DiskFull", instance = "node-$it") }
+            screens.appLock.enabled.value = true
+            screens.unlock.result = UnlockResult.Dismissed
+
+            undo(SilenceChange(SAMPLE_PROFILE, saved = before.id, before = before))
+
+            assertEquals(listOf(before), silences.silences)
         }
 
     @Test

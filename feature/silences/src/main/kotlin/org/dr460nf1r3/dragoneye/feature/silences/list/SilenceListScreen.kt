@@ -74,7 +74,15 @@ internal fun SilenceListScreen(
         onUndo = actions.onUndo,
         onConsume = actions.onConsumeNotice,
     )
-    content?.question?.let { ManyAlertsDialog(it.alerts, onConfirm = actions.onConfirm, onCancel = actions.onCancel) }
+    val question = content?.question?.submission
+    if (question != null) {
+        ManyAlertsDialog(
+            alerts = question.alerts,
+            refusal = question.refusal,
+            onConfirm = actions.onConfirm,
+            onCancel = actions.onCancel,
+        )
+    }
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {

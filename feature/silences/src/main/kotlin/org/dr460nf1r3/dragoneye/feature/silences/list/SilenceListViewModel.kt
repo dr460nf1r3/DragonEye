@@ -112,7 +112,7 @@ internal class SilenceListViewModel
                 is Outcome.Success -> {
                     when (val submission = answer.value) {
                         is Submission.NeedsConfirmation -> {
-                            question.value = ExtensionQuestion(silence, period, submission.alerts)
+                            question.value = ExtensionQuestion(silence, period, submission)
                         }
 
                         is Submission.Saved -> {
