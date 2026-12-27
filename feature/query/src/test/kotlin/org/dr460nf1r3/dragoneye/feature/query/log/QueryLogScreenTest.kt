@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -69,9 +70,13 @@ class QueryLogScreenTest {
     }
 
     @Test
-    fun `the first query is visible again after undo`() {
+    fun `the first query of a long list is visible again after undo`() {
+        runBlocking { repeat(30) { environment.run("q$it") } }
         show()
+        val before = compose.onNodeWithText("node_load1").getUnclippedBoundsInRoot()
         swipeAndUndo("node_load1")
+
+        assertEquals(before, compose.onNodeWithText("node_load1").getUnclippedBoundsInRoot())
     }
 
     @Test
