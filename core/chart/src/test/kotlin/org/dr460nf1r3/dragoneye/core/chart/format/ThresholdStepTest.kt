@@ -8,6 +8,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/**
+ * Some cases are ported from packages/grafana-data/src/field/thresholds.test.ts of Grafana 13.4.0 (Apache-2.0).
+ */
 class ThresholdStepTest {
     private val steps = listOf(Step(null, "green"), Step(70.0, "orange"), Step(90.0, "red"))
     private val percent = Bounds(min = 0.0, max = 100.0)
@@ -40,6 +43,26 @@ class ThresholdStepTest {
     @Test
     fun `the order in the dashboard does not matter`() {
         assertEquals("orange", Thresholds(Mode.ABSOLUTE, steps.reversed()).activeStep(75.0, share = 0.0)?.color)
+    }
+
+    @Test
+    fun `finds the active step`() {
+        val upstream = Thresholds(Mode.ABSOLUTE, listOf(Step(1.0, "ONE"), Step(10.0, "TEN"), Step(100.0, "HHH")))
+        val colors =
+            listOf(-1.0, 1.0, 5.0, 10.0, 11.0, 99.0, 100.0, 1000.0)
+                .map { upstream.activeStep(it, share = 0.0)?.color }
+
+        assertEquals(listOf("ONE", "ONE", "ONE", "TEN", "TEN", "TEN", "HHH", "HHH"), colors)
+    }
+
+    @Test
+    fun `a percentage only looks at the share`() {
+        val upstream = Thresholds(Mode.PERCENTAGE, listOf(Step(0.0, "low"), Step(50.0, "middle"), Step(75.0, "high")))
+
+        assertEquals(
+            listOf("high", "middle", "low"),
+            listOf(0.9, 0.5, 0.2).map { upstream.activeStep(55.0, share = it)?.color },
+        )
     }
 
     private fun colorOf(

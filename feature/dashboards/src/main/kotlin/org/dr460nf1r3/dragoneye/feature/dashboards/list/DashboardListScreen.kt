@@ -42,7 +42,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
 
 @Composable
 internal fun DashboardListRoute(
-    onOpen: (uid: String) -> Unit,
+    onOpen: (uid: String, isRow: Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,7 +69,7 @@ internal fun DashboardListRoute(
 }
 
 internal data class DashboardListActions(
-    val onOpen: (uid: String) -> Unit,
+    val onOpen: (uid: String, isRow: Boolean) -> Unit,
     val onOpenSettings: () -> Unit,
     val onSignIn: () -> Unit,
     val onRefresh: () -> Unit,
@@ -196,7 +196,7 @@ private fun DashboardListScreenPreview() {
             search = rememberTextFieldState(),
             actions =
                 DashboardListActions(
-                    onOpen = {},
+                    onOpen = { _, _ -> },
                     onOpenSettings = {},
                     onSignIn = {},
                     onRefresh = {},

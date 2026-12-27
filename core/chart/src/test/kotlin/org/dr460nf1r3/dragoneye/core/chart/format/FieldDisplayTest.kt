@@ -12,7 +12,8 @@ import org.junit.Test
 private val PERCENT_RANGE = Bounds(min = 0.0, max = 100.0)
 
 /**
- * Some cases are ported from packages/grafana-data/src/field/displayProcessor.test.ts of Grafana 13.4.0 (Apache-2.0).
+ * Some cases are ported from packages/grafana-data/src/field/displayProcessor.test.ts and
+ * packages/grafana-data/src/field/scale.test.ts of Grafana 13.4.0 (Apache-2.0).
  */
 class FieldDisplayTest {
     private val options =
@@ -109,6 +110,16 @@ class FieldDisplayTest {
         assertEquals("1970-01-01 00:00:01.005", display.show(CellValue.Time(1005)).text)
         assertEquals("1970", show(CellValue.Time(1005), FieldOptions(unit = "time:YYYY")).text)
         assertEquals("NaN", show(CellValue.Number(Double.NaN)).text)
+    }
+
+    @Test
+    fun `a value has the share and the step of the scale`() {
+        val steps =
+            listOf(null to "green", 50.0 to "yellow", 75.0 to "red").map { Thresholds.Step(it.first, it.second) }
+        val shown = show(CellValue.Number(70.0), FieldOptions(thresholds = Thresholds(Thresholds.Mode.ABSOLUTE, steps)))
+
+        assertEquals(0.7, shown.share, 1e-9)
+        assertEquals(Severity.WARNING, shown.severity)
     }
 
     private fun tick(

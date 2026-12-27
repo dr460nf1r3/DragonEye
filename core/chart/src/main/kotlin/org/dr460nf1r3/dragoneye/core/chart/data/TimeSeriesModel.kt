@@ -9,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Transform
-import kotlin.math.abs
 
 private val VALUE_COLORS = setOf("thresholds")
 
@@ -112,11 +111,16 @@ private fun PanelField.seriesColor(samples: List<TimedValue<Double>>): ChartColo
 /** The series that have a value at the cursor. */
 internal fun TimeSeriesModel.cursorSeries(): List<ChartSeries> = series.filterNot { it.field.isHiddenInTooltip }
 
-/** The time of the sample that is the closest to the finger, or null without one in the window. */
-internal fun TimeSeriesModel.nearestTime(time: Long): Long? =
-    series
-        .asSequence()
-        .flatMap { it.samples }
-        .filter { it.value != null && it.time in window }
-        .minByOrNull { abs(it.time - time) }
-        ?.time
+/** The time of each sample with a value. */
+internal fun TimeSeriesModel.cursorStops(): CursorStops =
+    CursorStops(
+        times =
+            series
+                .asSequence()
+                .flatMap { it.samples }
+                .filter { it.value != null }
+                .map { it.time }
+                .toList(),
+        window = window,
+        isSnapping = true,
+    )

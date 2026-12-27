@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -27,6 +30,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +52,7 @@ class DashboardListScreenTest {
                 listOf(summary(uid = UID, title = "Node", isStarred = true), summary(uid = "mysql", title = "MySQL"))
         }
     private var opened: String? = null
+    private val haptics = FeltHaptics()
     private var signIns = 0
 
     @Test
@@ -75,7 +80,7 @@ class DashboardListScreenTest {
     }
 
     @Test
-    fun `the star button changes the star`() {
+    fun `the star button changes the star, and the user feels it`() {
         show()
         compose.onNodeWithContentDescription("Star MySQL").assertIsOff().performClick()
         compose.settle()
@@ -85,6 +90,8 @@ class DashboardListScreenTest {
             .assertCountEquals(2)
             .onFirst()
             .assertIsOn()
+            .performClick()
+        assertEquals(listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff), haptics.felt)
     }
 
     @Test
@@ -126,12 +133,14 @@ class DashboardListScreenTest {
         val viewModel = screens.list()
         restoration.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                DashboardListRoute(
-                    onOpen = { opened = it },
-                    onOpenSettings = {},
-                    onSignIn = { signIns++ },
-                    viewModel = viewModel,
-                )
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    DashboardListRoute(
+                        onOpen = { uid, _ -> opened = uid },
+                        onOpenSettings = {},
+                        onSignIn = { signIns++ },
+                        viewModel = viewModel,
+                    )
+                }
             }
         }
         compose.settle()

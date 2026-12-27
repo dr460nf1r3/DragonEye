@@ -34,14 +34,14 @@ internal val CURSOR_DISTANCE = 15.dp
 
 private const val CACHED_LABELS = 64
 
-/** The plot with its axes. The [gestures] get the place of the plot, because they turn a touch into a time. */
+/** The plot with its axes. The [input] gets the place of the plot, because it turns a touch into a time. */
 @Composable
 internal fun TimeSeriesPlot(
     model: TimeSeriesModel,
     region: Region,
     modifier: Modifier = Modifier,
     cursor: () -> Long? = { null },
-    gestures: @Composable (PlotFrame) -> Modifier = { Modifier },
+    input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
     val text = rememberPlotText()
     val colors = rememberChartColors()
@@ -49,7 +49,7 @@ internal fun TimeSeriesPlot(
         val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
         val layout =
             remember(model, size, region, text) { plotLayout(model = model, size = size, region = region, text = text) }
-        Canvas(Modifier.fillMaxSize().then(gestures(layout.frame))) {
+        Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
             drawAllSeries(layout, colors)

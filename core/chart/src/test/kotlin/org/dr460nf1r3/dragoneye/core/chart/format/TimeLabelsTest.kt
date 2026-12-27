@@ -6,6 +6,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
+/**
+ * The formats are ported from packages/grafana-data/src/datetime/formats.test.ts of Grafana 13.4.0 (Apache-2.0). The
+ * app has no formats of a browser.
+ */
 class TimeLabelsTest {
     @Test
     fun `have only the parts that differ`() {

@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
@@ -55,7 +56,8 @@ internal fun DashboardGrid(
         if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state.isFiltered) }
         starred(state, actions, sharedElements)
         state.folders.forEachIndexed { index, folder ->
-            folder(folder, actions, isFirst = index == 0 && state.starred.isEmpty() && state.problem == null)
+            val isFirst = index == 0 && state.starred.isEmpty() && state.problem == null
+            folder(folder = folder, actions = actions, isFirst = isFirst, sharedElements = sharedElements)
         }
     }
 }
@@ -72,10 +74,10 @@ private fun LazyGridScope.starred(
         items(state.starred, key = { "starred/${it.uid}" }, contentType = { "card" }) { dashboard ->
             StarredCard(
                 dashboard = dashboard,
-                onOpen = { actions.onOpen(dashboard.uid) },
+                onOpen = { actions.onOpen(dashboard.uid, false) },
                 onStar = { actions.onStar(dashboard.uid, it) },
                 sharedElements = sharedElements,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.itemMotion(this),
             )
         }
     }
@@ -85,6 +87,7 @@ private fun LazyGridScope.folder(
     folder: DashboardFolder,
     actions: DashboardListActions,
     isFirst: Boolean,
+    sharedElements: SharedElements?,
 ) {
     val key = "folder/${folder.name.orEmpty()}"
     wideItem(key = key) {
@@ -100,9 +103,10 @@ private fun LazyGridScope.folder(
             dashboard = dashboard,
             index = index,
             count = folder.dashboards.size,
-            onOpen = { actions.onOpen(dashboard.uid) },
+            onOpen = { actions.onOpen(dashboard.uid, true) },
             onStar = { actions.onStar(dashboard.uid, it) },
-            modifier = Modifier.animateItem().gapAbove(index, ListItemDefaults.SegmentedGap),
+            sharedElements = sharedElements,
+            modifier = Modifier.itemMotion(this).gapAbove(index, ListItemDefaults.SegmentedGap),
         )
     }
 }
@@ -131,7 +135,7 @@ internal fun OfflineDashboards(
         }
         wideItem(key = "offline") { CardsHeading(stringResource(R.string.dashboards_offline), isFirst = false) }
         items(state.dashboards, key = { it.uid }) { dashboard ->
-            KeptCard(dashboard, onOpen = { actions.onOpen(dashboard.uid) }, sharedElements = sharedElements)
+            KeptCard(dashboard, onOpen = { actions.onOpen(dashboard.uid, false) }, sharedElements = sharedElements)
         }
     }
 }

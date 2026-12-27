@@ -26,7 +26,7 @@ private fun ValueMapping.displayFor(cell: CellValue): ValueMapping.Display? =
 // The key is a text, and a number has the shortest one, so the key `1.0` does not fit the number 1.
 private fun CellValue.isEqualTo(key: String): Boolean =
     when (this) {
-        is CellValue.Number -> key == numberText(value)
+        is CellValue.Number -> key == if (value.isInfinite()) value.toString() else numberText(value)
         is CellValue.Text -> key == value
         is CellValue.Flag -> key == isTrue.toString()
         is CellValue.Time -> key == epochMilliseconds.toString()

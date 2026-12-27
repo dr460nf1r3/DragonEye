@@ -121,7 +121,7 @@ once at the top of the dashboard.
 
 ## Full-screen panel
 
-A time series panel can be zoomed in full screen:
+Time series panels and state timeline panels can be zoomed in full screen:
 
 - Zoom with two fingers and move the chart with one finger. The app then loads the
   data for the visible time, so a zoomed chart has more detail.
@@ -135,6 +135,33 @@ A time series panel can be zoomed in full screen:
 While the chart is zoomed, it does not refresh by itself. The other panel types
 are shown larger, but cannot be zoomed. A single value does not fill the whole
 screen.
+
+In a state timeline, a state has a mark and a text next to its colour if it is wide
+enough. For a short state, zoom in or tap it. The cursor shows the states of all rows
+at that time as text.
+
+![A state timeline in full screen, with the time at the top and the states of each server as coloured bars](images/dashboards/full-screen-timeline.png)
+
+With a mouse, the cursor follows the pointer without a click. If a keyboard is
+connected, press the Tab key until the chart has a ring around it. Then these keys
+work:
+
+| Key                     | Action                                               |
+| ----------------------- | ---------------------------------------------------- |
+| Left arrow, right arrow | Move the cursor to the previous or next value        |
+| Shift with an arrow     | Show an earlier or a later time                      |
+| Plus, minus             | Zoom in or out                                       |
+| Escape                  | Hide the cursor. Without a cursor, the app goes back |
+
+The keyboard shortcuts screen of Android also lists them while the chart is open.
+
+TalkBack reads the current state of each row, since when it has this state, and its
+last changes. The keys above are available as actions of the chart.
+
+When you move the cursor with a finger, the phone vibrates at each new value or
+state. It also vibrates when you tap the round arrow, and when a single value or a
+gauge on the screen crosses a threshold. If the touch feedback is off in the settings
+of Android, there is no vibration.
 
 If the panel has a description in Grafana, the button with the _i_ shows it.
 

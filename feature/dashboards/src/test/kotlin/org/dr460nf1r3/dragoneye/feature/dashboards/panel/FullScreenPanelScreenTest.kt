@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,12 +20,15 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -48,6 +53,7 @@ class FullScreenPanelScreenTest {
             viewer.panelStates.value = mapOf(key to ready())
         }
     private val opened = mutableListOf<PanelExpression>()
+    private val haptics = FeltHaptics()
     private var backs = 0
 
     @Test
@@ -71,6 +77,27 @@ class FullScreenPanelScreenTest {
                 .window,
         )
         compose.onAllNodesWithText("Reset zoom").assertCountEquals(0)
+    }
+
+    @Test
+    fun `two fingers zoom a state timeline too`() {
+        screens.serve(dashboard(row(panel(key = "cpu", title = "CPU", content = TIMELINE))))
+        show()
+        pinchOpen()
+
+        assertNotEquals(
+            LAST_3_HOURS,
+            screens.viewer.views
+                .last()
+                .window,
+        )
+    }
+
+    @Test
+    fun `the user feels a refresh`() {
+        show()
+
+        compose.assertRefreshIsFelt(haptics)
     }
 
     @Test
@@ -170,14 +197,16 @@ class FullScreenPanelScreenTest {
         val viewModel = screens.panel(key.value, saved)
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                FullScreenPanelRoute(
-                    uid = UID,
-                    panel = key.value,
-                    onBack = { backs++ },
-                    onSignIn = {},
-                    onOpenQuery = { opened += it },
-                    viewModel = viewModel,
-                )
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    FullScreenPanelRoute(
+                        uid = UID,
+                        panel = key.value,
+                        onBack = { backs++ },
+                        onSignIn = {},
+                        onOpenQuery = { opened += it },
+                        viewModel = viewModel,
+                    )
+                }
             }
         }
         compose.settle()

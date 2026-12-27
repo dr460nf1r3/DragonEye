@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -35,6 +37,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
@@ -45,6 +48,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -66,7 +70,15 @@ class DashboardScreenTest {
     private val screens = ScreenEnvironment()
     private val viewer = screens.viewer
     private val opened = mutableListOf<PanelKey>()
+    private val haptics = FeltHaptics()
     private var signIns = 0
+
+    @Test
+    fun `the user feels a refresh`() {
+        show()
+
+        compose.assertRefreshIsFelt(haptics)
+    }
 
     @Test
     fun `a quick time asks for the data of that time`() {
@@ -262,14 +274,16 @@ class DashboardScreenTest {
         val viewModel = screens.dashboard()
         restoration.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                DashboardRoute(
-                    key = DashboardKey(UID),
-                    onBack = {},
-                    onOpenPanel = { opened += it },
-                    onOpenDashboard = {},
-                    onSignIn = { signIns++ },
-                    viewModel = viewModel,
-                )
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    DashboardRoute(
+                        key = DashboardKey(UID),
+                        onBack = {},
+                        onOpenPanel = { opened += it },
+                        onOpenDashboard = {},
+                        onSignIn = { signIns++ },
+                        viewModel = viewModel,
+                    )
+                }
             }
         }
         compose.settle()

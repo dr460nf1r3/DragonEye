@@ -33,6 +33,23 @@
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>
     <string name="chart_series_value">%1$s: %2$s</string>
+    <string name="chart_with_state">%1$s, state %2$s</string>
+    <string name="chart_state_info">info</string>
+    <string name="chart_state_warning">warning</string>
+    <string name="chart_state_critical">critical</string>
+    <string name="chart_state_neutral">neutral</string>
+    <string name="chart_state_constant">%1$s: %2$s the whole time</string>
+    <string name="chart_state_since">%1$s: %2$s since %3$s</string>
+    <string name="chart_state_before">Before: %1$s</string>
+    <string name="chart_state_from">%1$s from %2$s</string>
+    <plurals name="chart_state_more">
+        <item quantity="one">%1$d earlier change</item>
+        <item quantity="other">%1$d earlier changes</item>
+    </plurals>
+    <string name="chart_shortcuts">Chart</string>
+    <string name="chart_previous_value">Previous value</string>
+    <string name="chart_next_value">Next value</string>
+    <string name="chart_hide_cursor">Hide the cursor</string>
     <string name="chart_zoom_in">Zoom in</string>
     <string name="chart_zoom_out">Zoom out</string>
     <string name="chart_earlier">Show earlier time</string>

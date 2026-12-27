@@ -47,7 +47,7 @@ internal fun StarredCard(
         title = dashboard.title,
         detail = dashboard.folder,
         onClick = onOpen,
-        modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardCard(dashboard.uid)),
+        modifier = modifier.asCard(dashboard.uid, sharedElements),
     ) {
         StarButton(
             title = dashboard.title,
@@ -69,11 +69,19 @@ internal fun KeptCard(
         title = dashboard.title,
         detail = dashboard.age.text(),
         onClick = onOpen,
-        modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardCard(dashboard.uid)),
+        modifier = modifier.asCard(dashboard.uid, sharedElements),
     ) {
         Icon(painterResource(R.drawable.dashboards_snapshot), contentDescription = null)
     }
 }
+
+@Composable
+private fun Modifier.asCard(
+    uid: String,
+    sharedElements: SharedElements?,
+): Modifier =
+    padding(top = MaterialTheme.spacing.cardGap)
+        .sharedWith(sharedElements, SharedKey.DashboardItem(uid, isRow = false))
 
 @Composable
 private fun HeroCard(
@@ -89,7 +97,7 @@ private fun HeroCard(
         shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier.padding(top = spacing.cardGap).fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,
@@ -127,6 +135,7 @@ internal fun DashboardRow(
     onOpen: () -> Unit,
     onStar: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    sharedElements: SharedElements? = null,
 ) {
     SegmentedListItem(
         onClick = onOpen,
@@ -146,7 +155,7 @@ internal fun DashboardRow(
             } else {
                 { Text(dashboard.tags.joinToString(separator = " · "), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
-        modifier = modifier,
+        modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardItem(dashboard.uid, isRow = true)),
     ) {
         Text(dashboard.title)
     }

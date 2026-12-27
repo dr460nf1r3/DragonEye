@@ -9,7 +9,8 @@ import java.time.ZoneOffset
 private const val JULY_2010 = 1.2780288e12
 
 /**
- * The cases are ported from packages/grafana-data/src/valueFormats/valueFormats.test.ts of Grafana 13.4.0 (Apache-2.0).
+ * The cases are ported from packages/grafana-data/src/valueFormats/valueFormats.test.ts and
+ * packages/grafana-data/src/valueFormats/arithmeticFormatters.test.ts of Grafana 13.4.0 (Apache-2.0).
  */
 class UnitFormatTest {
     @Test
@@ -139,6 +140,41 @@ class UnitFormatTest {
         listOf("dtdurations", "dthms", "clocks", "ordinal", "locale", "hex", "sci", "dateTimeAsIso").forEach { unit ->
             assertEquals(unit, "NaN", unitFormatOf(unit, ENGLISH_UTC).format(Double.NaN, null).asText())
         }
+    }
+
+    @Test
+    fun `an ordinal has the ending of its number`() {
+        val expected =
+            mapOf(0 to "0th", 1 to "1st", 2 to "2nd", 3 to "3rd", 4 to "4th", 10 to "10th", 11 to "11th") +
+                mapOf(12 to "12th", 13 to "13th", 21 to "21st", 101 to "101st", 111 to "111th", 1002 to "1002nd") +
+                mapOf(1013 to "1013th", 1_000_003 to "1000003rd", -2 to "-2nd", -11 to "-11th", -21 to "-21st")
+        val cases = expected.map { (value, text) -> Triple("ordinal", null, value.toDouble()) to text }
+        assertFormats(*cases.toTypedArray())
+        assertFormats(
+            Triple("ordinal", null, 1.4) to "1st",
+            Triple("ordinal", null, 1.5) to "2nd",
+            Triple("ordinal", null, 10.5) to "11th",
+            Triple("ordinal", null, -0.4) to "0th",
+        )
+    }
+
+    @Test
+    fun `hexadecimal, scientific and percent numbers have the digits of Grafana`() {
+        assertFormats(
+            Triple("sci", 0, 1000.0) to "1e+3",
+            Triple("sci", 0, -1000.0) to "-1e+3",
+            Triple("sci", 2, 1000.0) to "1.00e+3",
+            Triple("hex", 0, 100.0) to "64",
+            Triple("hex", 0, -100.0) to "-64",
+            Triple("hex", 1, 50.52) to "32.8",
+            Triple("hex", 2, -50.333) to "-32.547AE147AE14",
+            Triple("hex0x", 0, 7999.0) to "0x1F3F",
+            Triple("hex0x", 0, -584.0) to "-0x248",
+            Triple("hex0x", 3, 74.443) to "0x4A.716872B020C4",
+            Triple("hex0x", 1, -65.458) to "-0x41.8",
+            Triple("percent", 2, 33.33333) to "33.33%",
+            Triple("percentunit", 2, 33.33333) to "3333.33%",
+        )
     }
 
     private fun assertFormats(vararg cases: Pair<Triple<String, Int?, Double>, String>) {

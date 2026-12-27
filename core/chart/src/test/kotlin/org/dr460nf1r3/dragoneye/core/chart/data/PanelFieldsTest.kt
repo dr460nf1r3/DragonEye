@@ -3,9 +3,11 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** Some cases are ported from packages/grafana-data/src/field/fieldOverrides.test.ts of Grafana 13.4.0 (Apache-2.0). */
 class PanelFieldsTest {
     private val gauge =
         PanelContent.Gauge(
@@ -90,6 +93,49 @@ class PanelFieldsTest {
             ChartColor.Meaning(Severity.CRITICAL),
             colorWith(FieldColor("thresholds", null), thresholds),
         )
+    }
+
+    @Test
+    fun `finds the lowest and the highest number of all fields`() {
+        val table =
+            Frame(
+                refId = "A",
+                name = null,
+                fields =
+                    listOf(
+                        columnOf("title", Column.Texts(listOf("AAA", "200", "true"))),
+                        columnOf("value", Column.Numbers(listOf(100.0, -20.0, 200.0))),
+                        columnOf("value2", Column.Numbers(listOf(1234.0, null, 1000.0))),
+                    ),
+            )
+
+        assertEquals(Bounds(min = -20.0, max = 1234.0), fieldsOf(table).last().range)
+        assertEquals(
+            Bounds(min = 0.0, max = 2.0),
+            fieldsOf(seriesOf("a", listOf(1.0, 2.0)), seriesOf("b", listOf(0.0, 0.0))).last().range,
+        )
+    }
+
+    @Test
+    fun `keeps the range of the dashboard`() {
+        val panel = panelOf(options = FieldOptions(min = -20.0, max = 0.0))
+
+        assertEquals(
+            Bounds(min = -20.0, max = 0.0),
+            fieldsOf(seriesOf("a", listOf(5.0, 70.0)), panel = panel).last().range,
+        )
+    }
+
+    @Test
+    fun `an override wins over the defaults, and the last override wins`() {
+        val overrides =
+            listOf("ms", "bytes").map { unit ->
+                FieldRules.Override(FieldRules.Matcher.ByName("a"), FieldOptions(unit = unit))
+            }
+        val panel = panelOf(options = FieldOptions(unit = "percent", decimals = 1), overrides = overrides)
+
+        val options = fieldsOf(seriesOf("a", listOf(1.0)), panel = panel).last().options
+        assertEquals("bytes" to 1, options.unit to options.decimals)
     }
 
     private fun colorWith(

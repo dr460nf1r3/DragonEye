@@ -45,10 +45,10 @@ private fun GaugePreview() {
 
 @PreviewLightDark
 @Composable
-private fun ZoomableTimeSeriesPreview() {
+private fun ZoomableChartPreview() {
     DragonEyeTheme(isMotionRemoved = false) {
         Surface {
-            ZoomableTimeSeries(
+            ZoomableChart(
                 panel = samplePanel(PanelContent.TimeSeries(SAMPLE_LEGEND), FieldOptions(unit = "percent")),
                 data = DATA,
                 viewport = SAMPLE_RANGE,

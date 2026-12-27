@@ -25,6 +25,11 @@ private val TABLE = PanelContent.Table(hasHeader = true, sort = emptyList())
 private val OK = ChartColor.Meaning(Severity.OK)
 private val CRITICAL = ChartColor.Meaning(Severity.CRITICAL)
 
+/**
+ * Some cases are ported from packages/grafana-ui/src/components/Table/TableNG/components/SummaryCell.test.tsx,
+ * packages/grafana-ui/src/components/Table/TableNG/Cells/PillCell.test.tsx and
+ * packages/grafana-ui/src/components/Table/TableNG/utils.test.ts of Grafana 13.4.0 (Apache-2.0).
+ */
 class TableOptionsTest {
     private val frame =
         Frame(
@@ -86,14 +91,16 @@ class TableOptionsTest {
 
     @Test
     fun `a pill has each part of a list`() {
-        val texts = listOf("a, b", """["b", null, 3]""", "[broken", "", null)
+        val texts = listOf("a, b", """["b", null, 3]""", "[broken", "", null, "a")
         val field = fieldsOf(frameOf(texts), panel = panelWith("tags" to CellStyle(look = Look.Pill))).last()
 
         val pills = tableColumns(listOf(field), field.frame, emptyList()).single().cells.map { it.pills }
 
-        val expected = listOf(listOf("a", "b"), listOf("b", "3%"), listOf("[broken"), emptyList(), emptyList())
+        val expected =
+            listOf(listOf("a", "b"), listOf("b", "3%"), listOf("[broken"), emptyList(), emptyList(), listOf("a"))
         assertEquals(expected, pills.map { cell -> cell.map { it.text } })
         assertEquals(pills[0].last().color, pills[1].first().color)
+        assertEquals(pills[0].first(), pills.last().single())
         assertTrue(pills.flatten().all { it.color is ChartColor.Slot })
     }
 
@@ -143,6 +150,29 @@ class TableOptionsTest {
         val sorted = tableWith(style, sort = listOf(Sort("used", isDescending = true))).last()
 
         assertEquals("5%", sorted.footer.single().text)
+    }
+
+    @Test
+    fun `a text has the footers that need no number`() {
+        val footer = listOf(Standard.SUM, Standard.MEAN, Standard.LAST, Standard.FIRST)
+        val (disk, used) = tableWith("disk" to CellStyle(footer = footer), "used" to CellStyle(footer = footer))
+
+        assertEquals(listOf(null, null, "sda", "sda"), disk.footer.map { it.text })
+        assertEquals(listOf("102%", "34%", "7%", "5%"), used.footer.map { it.text })
+    }
+
+    @Test
+    fun `a column without a calculation has no footer`() {
+        assertEquals(List(2) { emptyList<FooterValue>() }, tableWith().map { it.footer })
+    }
+
+    @Test
+    fun `the alignment of the dashboard wins for each type`() {
+        listOf(Alignment.LEFT, Alignment.CENTER, Alignment.RIGHT).forEach { chosen ->
+            val style = CellStyle(alignment = chosen)
+            assertEquals(List(2) { chosen }, tableWith("disk" to style, "used" to style).map { it.alignment })
+        }
+        assertEquals(Alignment.RIGHT, tableWith("used" to CellStyle(look = Look.ColoredText)).last().alignment)
     }
 
     private fun frameOf(texts: List<String?>) =

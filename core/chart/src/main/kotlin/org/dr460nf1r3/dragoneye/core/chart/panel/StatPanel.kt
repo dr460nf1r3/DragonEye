@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.hasValue
 import org.dr460nf1r3.dragoneye.core.chart.data.percentChange
 import org.dr460nf1r3.dragoneye.core.chart.data.shownText
 import org.dr460nf1r3.dragoneye.core.chart.theme.StatColors
+import org.dr460nf1r3.dragoneye.core.chart.theme.animated
 import org.dr460nf1r3.dragoneye.core.chart.theme.gradientBackground
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.statColors
@@ -100,7 +101,7 @@ private fun Stat(
     modifier: Modifier = Modifier,
     sparkline: @Composable BoxScope.(Color) -> Unit,
 ) {
-    val colors = rememberChartColors().statColors(value, content.colorMode)
+    val colors = rememberChartColors().statColors(value, content.colorMode).animated()
     val inner = Modifier.fillMaxSize().padding(horizontal = PADDING, vertical = PADDING / 2)
     Box(modifier.clip(MaterialTheme.shapes.large).gradientBackground(colors.background)) {
         if (content.hasSparkline && value.samples.size > 1) sparkline(colors.line)

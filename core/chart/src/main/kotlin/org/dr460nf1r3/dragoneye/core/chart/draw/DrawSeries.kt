@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
@@ -22,6 +23,9 @@ private val MIN_LINE_WIDTH = 1.5.dp
 private val POINT_BASE = 3.dp
 private val BAR_CORNER = 3.dp
 private val DASH = 6.dp
+
+// The background on each side of the cursor.
+private val EDGE_WIDTH = 1.dp
 
 // A round cap is outside the plot at the first and the last sample.
 private val OVERFLOW = 4.dp
@@ -101,15 +105,28 @@ internal fun DrawScope.drawCursor(
     layout: PlotLayout,
     colors: ChartColors,
 ) {
-    val area = layout.frame.area
-    drawLine(
-        color = colors.quietText,
-        start = Offset(x, area.top),
-        end = Offset(x, area.bottom),
-        strokeWidth = MIN_LINE_WIDTH.toPx(),
-    )
+    drawCursorLine(x = x, area = layout.frame.area, color = colors.quietText, width = MIN_LINE_WIDTH)
     points.forEach { (point, color) ->
         drawCircle(colors.surface, radius = DASH.toPx(), center = point)
         drawCircle(color, radius = OVERFLOW.toPx(), center = point)
     }
+}
+
+/** The line of the cursor above filled blocks, where it needs an edge to be visible on each colour. */
+internal fun DrawScope.drawCursorOnBlocks(
+    x: Float,
+    area: Rect,
+    colors: ChartColors,
+) {
+    drawCursorLine(x = x, area = area, color = colors.surface, width = MIN_LINE_WIDTH + EDGE_WIDTH * 2)
+    drawCursorLine(x = x, area = area, color = colors.text, width = MIN_LINE_WIDTH)
+}
+
+private fun DrawScope.drawCursorLine(
+    x: Float,
+    area: Rect,
+    color: Color,
+    width: Dp,
+) {
+    drawLine(color = color, start = Offset(x, area.top), end = Offset(x, area.bottom), strokeWidth = width.toPx())
 }

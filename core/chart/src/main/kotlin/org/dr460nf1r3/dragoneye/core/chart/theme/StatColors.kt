@@ -1,5 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.chart.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -54,6 +58,22 @@ private fun filled(
     background: List<Color>,
     text: Color,
 ) = StatColors(background = background, name = text, value = text, line = text)
+
+/** The colours on their way to these ones, because a threshold change is not a jump. */
+@Composable
+internal fun StatColors.animated(): StatColors =
+    StatColors(
+        background = background.map { animated(it) },
+        name = animated(name),
+        value = animated(value),
+        line = animated(line),
+    )
+
+@Composable
+private fun animated(color: Color): Color {
+    val shown by animateColorAsState(color, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "Stat")
+    return shown
+}
 
 /** From a quiet colour to the one of the container. The text of the container is readable on both. */
 internal fun ChartColors.gradientOf(container: SeverityContainer): List<Color> =

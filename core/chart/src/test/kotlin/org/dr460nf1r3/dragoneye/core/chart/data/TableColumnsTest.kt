@@ -12,6 +12,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Some cases are ported from packages/grafana-ui/src/components/Table/TableNG/utils.test.ts of
+ * Grafana 13.4.0 (Apache-2.0).
+ */
 class TableColumnsTest {
     private val frame =
         Frame(
@@ -64,6 +68,44 @@ class TableColumnsTest {
 
         assertEquals(listOf("used"), tableColumns(fieldsOf(frame, panel = panel), frame, emptyList()).map { it.name })
     }
+
+    @Test
+    fun `sorts by each of the sort columns`() {
+        val numbers =
+            tableOf(
+                "time" to Column.Times(listOf(1, 1, 2, 2)),
+                "value" to Column.Numbers(listOf(10.0, 20.0, 30.0, 40.0)),
+                "value2" to Column.Numbers(listOf(20.0, 40.0, 40.0, 30.0)),
+            )
+        val sort = listOf(Sort("time", isDescending = false), Sort("value2", isDescending = true))
+
+        assertEquals(listOf("20", "10", "30", "40"), textsOf(numbers, column = 1, sort = sort))
+    }
+
+    @Test
+    fun `compares each type of a column`() {
+        val types =
+            tableOf(
+                "number" to Column.Numbers(listOf(2.0, null, 1.0)),
+                "text" to Column.Texts(listOf("a", "B", "a")),
+                "time" to Column.Times(listOf(1_672_617_600_000, 1_672_531_200_000, 1_672_531_200_000)),
+                "flag" to Column.Booleans(listOf(true, false, true)),
+            )
+
+        assertEquals(listOf("", "1", "2"), textsOf(types, column = 0, sort = listOf(Sort("number", false))))
+        assertEquals(listOf("a", "a", "B"), textsOf(types, column = 1, sort = listOf(Sort("text", false))))
+        assertEquals(listOf("", "1", "2"), textsOf(types, column = 0, sort = listOf(Sort("time", false))))
+        assertEquals(listOf("false", "true", "true"), textsOf(types, column = 3, sort = listOf(Sort("flag", false))))
+    }
+
+    private fun tableOf(vararg columns: Pair<String, Column>) =
+        Frame(refId = "A", name = null, fields = columns.map { (name, column) -> columnOf(name, column) })
+
+    private fun textsOf(
+        table: Frame,
+        column: Int,
+        sort: List<Sort>,
+    ) = tableColumns(fieldsOf(table), table, sort)[column].cells.map { it.display.text }
 
     private fun columnsOf(vararg sort: Sort) = tableColumns(fieldsOf(frame), frame, sort.toList())
 }

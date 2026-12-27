@@ -7,37 +7,65 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 
 /**
- * [onTransform] gets the factor of the zoom, the place that it keeps from 0 to 1, and the part of the axis to move by.
- * [onCursor] gets the time under the finger. The last handler gets a touch first.
+ * Two fingers zoom the time axis, and one finger moves it. A tap, a finger that stays before it moves, and a mouse move
+ * the cursor. The last handler gets a touch first.
  */
 @Composable
 internal fun Modifier.chartGestures(
     frame: PlotFrame,
-    onTransform: (factor: Double, focus: Double, fraction: Double) -> Unit,
-    onCursor: (Long) -> Unit,
+    control: ChartControl,
 ): Modifier {
     val currentFrame by rememberUpdatedState(frame)
-    val currentTransform by rememberUpdatedState(onTransform)
-    val currentCursor by rememberUpdatedState(onCursor)
-    return pointerInput(Unit) {
+    return pointerInput(control) {
         detectTransformGestures { centroid, pan, zoom, _ ->
             val area = currentFrame.area
             val focus = ((centroid.x - area.left) / area.width).coerceIn(minimumValue = 0f, maximumValue = 1f)
-            currentTransform(zoom.toDouble(), focus.toDouble(), -pan.x.toDouble() / area.width)
+            control.transform(
+                factor = zoom.toDouble(),
+                focus = focus.toDouble(),
+                fraction = -pan.x.toDouble() / area.width,
+            )
         }
-    }.pointerInput(Unit) {
-        detectTapGestures { currentCursor(currentFrame.time(it.x)) }
-    }.pointerInput(Unit) {
+    }.pointerInput(control) {
+        detectTapGestures { control.cursor.touch(currentFrame.time(it.x)) }
+    }.pointerInput(control) {
         detectDragGesturesAfterLongPress(
-            onDragStart = { currentCursor(currentFrame.time(it.x)) },
+            onDragStart = { control.cursor.touch(currentFrame.time(it.x)) },
             onDrag = { change, _ ->
                 change.consume()
-                currentCursor(currentFrame.time(change.position.x))
+                control.cursor.touch(currentFrame.time(change.position.x))
             },
         )
+    }.pointerInput(control) {
+        detectHover(
+            onMove = { x -> control.cursor.hover(currentFrame.time(x)) },
+            onExit = control.cursor::hide,
+        )
+    }
+}
+
+// With a button down the mouse moves the time axis, as a finger does.
+private suspend fun PointerInputScope.detectHover(
+    onMove: (x: Float) -> Unit,
+    onExit: () -> Unit,
+) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            val pointer = event.changes.first()
+            if (pointer.type == PointerType.Mouse && !pointer.pressed) {
+                when (event.type) {
+                    PointerEventType.Enter, PointerEventType.Move -> onMove(pointer.position.x)
+                    PointerEventType.Exit -> onExit()
+                }
+            }
+        }
     }
 }

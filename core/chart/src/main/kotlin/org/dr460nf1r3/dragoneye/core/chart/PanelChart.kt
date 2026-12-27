@@ -10,12 +10,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
+import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
-import org.dr460nf1r3.dragoneye.core.chart.data.timelineRows
-import org.dr460nf1r3.dragoneye.core.chart.data.times
-import org.dr460nf1r3.dragoneye.core.chart.data.windowOf
+import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
@@ -30,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.TextPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
+import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -94,8 +94,8 @@ private fun PanelBody(
     val window = range?.toWindow()
     val text =
         descriptionText(
-            remember(panel, data, region) {
-                chartDescription(panel = panel, data = data, locale = region.locale, zone = zone)
+            remember(panel, data, region, window) {
+                chartDescription(panel = panel, data = data, region = region, window = window)
             },
         )
     val described = modifier.describedAs(text)
@@ -153,19 +153,21 @@ private fun TimelineBody(
     region: Region,
     modifier: Modifier = Modifier,
 ) {
-    val period = remember(fields, window) { windowOf(window, fields.allTimes()) }
-    val rows =
-        remember(fields, period, content) {
-            StableList(
-                timelineRows(
-                    fields = fields,
-                    window = period,
-                    isMergingEqualValues = content.isMergingEqualValues,
-                    region = region,
-                ),
-            )
-        }
-    StateTimelinePanel(rows = rows, content = content, window = period, region = region, modifier = modifier)
+    val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
+    StateTimelinePanel(model = model, content = content, region = region, modifier = modifier)
+}
+
+@Composable
+internal fun rememberTimeline(
+    fields: StableList<PanelField>,
+    content: PanelContent.StateTimeline,
+    window: LongRange?,
+    region: Region,
+): TimelineModel {
+    val isMerging = content.isMergingEqualValues
+    return remember(fields, window, isMerging, region) {
+        timelineModel(fields = fields, window = window, isMergingEqualValues = isMerging, region = region)
+    }
 }
 
 @Composable
@@ -174,7 +176,8 @@ private fun Values(
     modifier: Modifier = Modifier,
     content: @Composable (values: StableList<ReducedValue>, modifier: Modifier) -> Unit,
 ) {
-    if (values.isEmpty()) PanelMessage(stringResource(R.string.chart_no_data), modifier) else content(values, modifier)
+    val felt = modifier.feltChanges(values)
+    if (values.isEmpty()) PanelMessage(stringResource(R.string.chart_no_data), felt) else content(values, felt)
 }
 
 @Composable
@@ -182,11 +185,3 @@ internal fun rememberRegion(zone: ZoneId): Region {
     val locale = LocalConfiguration.current.locales[0]
     return remember(locale, zone) { Region(locale, zone) }
 }
-
-private fun List<PanelField>.allTimes(): List<Long> =
-    distinctBy { System.identityHashCode(it.frame) }.flatMap { field ->
-        field.frame
-            .times()
-            .orEmpty()
-            .filterNotNull()
-    }

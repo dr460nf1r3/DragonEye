@@ -91,8 +91,8 @@ internal class ChartAxis(
         AxisLimits(
             min = key.min,
             max = key.max,
-            softMin = key.style.softMin ?: if (key.isPercentStacked) 0.0 else null,
-            softMax = key.style.softMax ?: if (key.isPercentStacked) 1.0 else null,
+            softMin = key.style.softMin ?: if (key.isPercentStacked && key.min == null) 0.0 else null,
+            softMax = key.style.softMax ?: if (key.isPercentStacked && key.max == null) 1.0 else null,
             isCentered = key.style.hasCenteredZero == true,
             isWhole = decimals == 0 && !key.isPercentStacked,
         )

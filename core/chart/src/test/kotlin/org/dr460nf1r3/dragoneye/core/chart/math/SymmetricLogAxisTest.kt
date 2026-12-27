@@ -5,7 +5,12 @@ import org.junit.Test
 
 private val LARGE_AXIS = AxisLength(length = 400.0, minimumDistance = 15.0)
 
-/** The ranges are ported from test/asinh.mjs of uPlot 1.6.32 (MIT). */
+/**
+ * The ranges are ported from test/asinh.mjs of uPlot, commit 638e5ae (MIT), because version 1.6.32 has no tests.
+ *
+ * The wrong thresholds are ported from packages/grafana-ui/src/components/uPlot/config/UPlotScaleBuilder.test.ts
+ * of Grafana 13.4.0 (Apache-2.0).
+ */
 class SymmetricLogAxisTest {
     @Test
     fun `zeros have a range around them`() {
@@ -86,6 +91,16 @@ class SymmetricLogAxisTest {
             listOf(-0.1, -0.05, 0.0, 0.05, 0.1),
             axisOf(-0.08, 0.08, limits = AxisLimits(min = -0.1, max = 0.1)).ticks,
         )
+    }
+
+    @Test
+    fun `a threshold that cannot be one is ignored`() {
+        val standard = axisOf(0.0, 1000.0, threshold = 1.0).scale
+
+        listOf(-0.1, 0.0, Double.NaN, Double.POSITIVE_INFINITY).forEach { wrong ->
+            val scale = axisOf(0.0, 1000.0, threshold = wrong).scale
+            assertEquals("$wrong", standard.bounds to standard.fraction(5.0), scale.bounds to scale.fraction(5.0))
+        }
     }
 
     private fun boundsOf(
