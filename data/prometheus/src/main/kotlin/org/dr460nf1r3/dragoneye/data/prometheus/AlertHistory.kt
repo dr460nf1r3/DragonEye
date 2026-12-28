@@ -61,8 +61,8 @@ internal class AlertHistory(
         }
     }
 
-    // Prometheus does not say which of two rules with the same name gave an alert. The one with the most fixed labels is
-    // the most probable one. Of two equal ones it is the one with the longest step, which has no gaps.
+    // Prometheus does not say which of two rules with the same name gave an alert. The one with the most fixed labels
+    // is the most probable one. Of two equal ones it is the one with the longest step, which has no gaps.
     private fun ownerOf(
         labels: Map<String, String>,
         rules: List<ChartRule>,
