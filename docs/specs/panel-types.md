@@ -80,11 +80,18 @@ transformations. Before, it had only a notice.
 - A Prometheus query with the format `heatmap` gives cumulative buckets. The app sorts them by `le`, subtracts each
   bucket from the next one and joins them, as Grafana does. This also corrects the values of a bar gauge.
 - A native histogram arrives as a frame of the type `heatmap-cells` and needs no conversion.
+- `core:dashboard` has the names of the fields, the matchers, the values of the cells and the reducers, because the
+  transformations and the drawings both need them. The time shift `interval` of a field is not kept, no part uses it.
 
 ### Transformations
 
 - They run in the app after the answer of a panel and before the colours and the names. Section 11 has the module.
 - Each has its options, its frame filter and its variables. A disabled one does not run.
+- The model keeps the options as JSON. Each step of `core:transform` reads its own options, so a new transformation
+  changes only its own files and one line in the list of its folder. `standard` has the code of `@grafana/data`
+  (Apache-2.0) and `feature` the code of `public/app` (AGPL-3.0).
+- `core:transform` implements the port `PanelTransformer` of `core:dashboard`. A snapshot keeps the result of the
+  transformations, so a dashboard without a connection needs no second run.
 - Fields and frames: `organize`, `order`, `rename`, `renameByRegex`, `filterFieldsByName`, `filterFields`,
   `filterFrames`, `filterByRefId`, `ensureColumns`, `convertFrameType`, `noop`, `append`.
 - Rows: `filterByValue`, `sortBy`, `limit`, `merge`, `concatenate`, `joinByField`, `joinByLabels`, `seriesToColumns`,
@@ -97,35 +104,56 @@ transformations. Before, it had only a notice.
   Grafana 13.4 has it behind a feature toggle.
 - If a panel has a transformation that the app does not support, the panel shows the data without any of its
   transformations and a notice that names the transformation. The result of a half pipeline could look correct.
-- A transformation that fails gives an error. So does one that gives more than 200,000 rows, because of the memory.
+- A transformation that fails gives an error. So does one that gives more than 200,000 rows, 5,000 columns or 5,000,000
+  cells, because of the memory. A step checks its size before it builds the result.
+- Different from Grafana: A time without a year or relative to now has no value. The names of months are English. A
+  calculation with a missing value gives no number. The templates know the units none, string and percent, and another
+  unit is an error. The sum of a text field has no value. `convertFrameType` to exemplars removes the frame.
 
 ### Queries
 
-- A panel with the data source `-- Dashboard --` gets the queries of the panel that it names, and also its
-  transformations if `withTransforms` is set. A panel that names itself through another one shows an error.
-- A query of another data source is sent to `/api/ds/query` as the dashboard has it.
-- The app replaces a variable in such a query only if it has one value and the query names no format for it. It cannot
-  know how another data source escapes several values, so the panel then shows a tile that says this.
+- A panel with the data source `-- Dashboard --` gets the answer of the panel that it names, and also its
+  transformations if `withTransforms` is set. The other panel can itself use such a source. A panel that names itself
+  through another one shows an error, and so does one that names a panel which does not exist. `adHocFiltersEnabled` is
+  not supported.
+- Equal requests of one refresh are sent one time. A source that is not on the screen gets the width of 500 pixels.
+- A panel type without a result, such as text, sends no query.
+- A query of another data source is sent to `/api/ds/query` as the dashboard has it. The app replaces the variables and
+  `$__interval`. Such a panel has no minimum interval of Prometheus.
+- A variable with a format, such as `${host:csv}`, is replaced for any number of values. The app cannot know how another
+  data source escapes several values without a format, so the panel then shows an error that names the variable.
 - Some queries run only in the frontend of a plugin, for example _Raw Frames_ of TestData. Such a panel shows an error
   or no data.
 
 ### Field settings
 
-- The matchers of an override get all types of Grafana: `byTypes`, `byValue`, `numeric`, `time`, `first`,
-  `firstTimeField`, `anyMatch`, `allMatch` and `invertMatch`.
-- The reducers get `allIsZero`, `allIsNull`, `allValues` and `uniqueValues`.
+- The matchers of an override get all types of Grafana: `byTypes`, `byValue`, `numeric`, `time`, `first` and
+  `firstTimeField`. The combinations `anyMatch`, `allMatch` and `invertMatch` are left out, because Grafana 13.4 has them
+  for frames and values and not for fields.
+- The reducers get `allIsZero`, `allIsNull`, `allValues` and `uniqueValues`. The last two give several values, which a
+  panel shows with commas between them.
 - The continuous colour modes give each value a place between the minimum and the maximum of its field. A colour ramp of
   the theme draws it.
 - `ColorRamp` has three forms: one hue, two hues with a rising lightness, and two hues that meet in a neutral middle.
   The name of the scheme chooses the form and the hues. The lightness changes in one direction, or away from the middle,
   so the order is visible without colour. A ramp ends with a contrast of at least 3:1.
+- The low end of a ramp with a middle is fainter than the high end, so both ends are different without their hue.
+- An area has the colour of the ramp. A mark gets a contrast of at least 3:1 and a text of at least 4.5:1, because the low
+  end of a ramp is close to the background.
 
 ### Horizontal axis and tile
 
 - The time axis becomes one form of a horizontal axis. The others are a number axis (linear, logarithmic) and an axis of
   categories. The cursor, the gestures and the layout then work for each form.
+- A place on each axis is a whole number: milliseconds for the time, and steps of the axis for numbers and categories. A
+  chart implements `ViewAxis` and needs no gesture code of its own.
+- A number axis and a category axis have no "last value". Without a cursor, the legend then shows the names only.
 - The tile of a panel that the app cannot draw has the name of the type and one reason: an external plugin, a type
-  without use on a phone, or a missing library panel. An action opens the panel in the browser.
+  without use on a phone, a missing library panel, options of an old Grafana version, an unknown calculation, or a type
+  that this version of the app does not have. In full screen, a button opens the panel in the browser. A card of the
+  dashboard has no button, because a tap on it opens full screen.
+- `PanelContent` has an empty type for each panel type of the later stages, also for `logs`, and it shows the tile. A
+  stage replaces the empty type and its line in `UndrawnTypes.kt`, so two stages do not change the same lines.
 - `live` needs the WebSocket of Grafana Live, and `debug` shows the render events of the browser. Both are alpha types
   that Grafana hides by default. They keep the tile.
 
@@ -332,7 +360,8 @@ feature:dashboards ──▶ core:diagram
 app                ──▶ core:transform, data:news
 ```
 
-- `PanelContent` gets three sealed groups: `Chart`, `Diagram` and `Listing`. Each `when` stays exhaustive.
+- `PanelContent` gets the sealed groups `Chart`, `Plot`, `Diagram` and `Listing`. A type without a drawing is also a
+  `Tile`. Each `when` stays exhaustive.
 - `PanelData` gets a list of items for the list panels.
 
 ## 12. Not in this follow-up
@@ -369,7 +398,9 @@ app                ──▶ core:transform, data:news
   redirect to another host needs a new consent. An answer is at most 1 MB, and XML with a document type is refused.
 - A feed text, a label and a name from a frame are plain text. HTML is removed and not drawn.
 - An image has at most 4096 x 4096 pixels and 5 MB, and the app decodes it in the size that it draws.
-- A regular expression of a transformation has a time limit, because it can come from any editor of the dashboard.
+- A regular expression can come from any editor of the dashboard. The app runs it with RE2/J, whose time grows only with
+  the length of the text. RE2/J has no look-around and no references to a group, so the engine of Android runs such an
+  expression. That engine has no time limit, and the app cannot stop it.
 
 ## 15. Done
 

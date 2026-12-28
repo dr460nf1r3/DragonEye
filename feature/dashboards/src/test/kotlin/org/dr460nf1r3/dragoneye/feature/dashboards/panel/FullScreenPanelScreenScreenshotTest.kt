@@ -1,6 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -131,6 +136,46 @@ class FullScreenPanelScreenScreenshotTest {
     fun snapshot() {
         val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
         screen("Panel_snapshot", CONTENT.copy(snapshot = age))
+    }
+
+    @Test
+    fun transformations() {
+        val load = FieldOptions(unit = "percent", min = 0.0, max = 100.0)
+        val background =
+            load.copy(
+                cell = CellStyle(look = CellStyle.Look.ColoredBackground()),
+                color = FieldColor("continuous-GrYlRd", fixed = null),
+            )
+        val table =
+            panel(
+                key = "places",
+                title = "Load of each site",
+                content = PanelContent.Table(hasHeader = true, sort = emptyList()),
+            )
+        val fields =
+            listOf(
+                Field(
+                    name = "Site",
+                    labels = emptyMap(),
+                    displayName = null,
+                    column = Column.Texts(listOf("Berlin", "Madrid", "Oslo", "Paris")),
+                ),
+                Field(
+                    name = "Load",
+                    labels = emptyMap(),
+                    displayName = null,
+                    column = Column.Numbers(listOf(12.0, 48.0, 71.0, 96.0)),
+                    options = background,
+                ),
+            )
+        val data =
+            PanelData(
+                frames = listOf(Frame(refId = "A", name = null, fields = fields)),
+                errors = emptyMap(),
+                unsupportedTransformations = listOf("spatial"),
+            )
+        val answer = PanelResult(ready().copy(data = data))
+        screen("Panel_transformations", CONTENT.copy(panel = table, result = answer))
     }
 
     @Test
