@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
@@ -56,6 +57,27 @@ class PanelRequestTest {
                     minStep = "30s",
                 )
             assertEquals(listOf(expected), request.targets)
+        }
+
+    @Test
+    fun `gives the values of a variable to Loki in the form of Loki`() =
+        runTest {
+            val bench = EngineBench(this)
+            val job = customVariable("job", optionsOf("a.b", "c"), MULTI)
+            val query = target($$"""{job=~"$job"} |= "x" [$__auto]""").copy(legend = "\$job", loki = LokiOptions(40))
+            val panel = panel("1").copy(targets = listOf(query))
+            val resolved =
+                bench.resolve(dashboard(rowOf(panel), variables = listOf(job)), selecting("job" to chosen("a.b", "c")))
+
+            bench.viewer.panels(viewOf(resolved, "1")).last()
+
+            val expected = query.copy(expression = $$"""{job=~"a\\.b|c"} |= "x" [$__auto]""", legend = "{a.b,c}")
+            assertEquals(
+                listOf(expected),
+                bench.panels.requests
+                    .single()
+                    .targets,
+            )
         }
 
     @Test

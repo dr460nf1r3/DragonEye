@@ -8,8 +8,12 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
+import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotFormat
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -17,15 +21,20 @@ import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
+import org.dr460nf1r3.dragoneye.core.dashboard.target
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.logFrame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+
+private const val SECRET = "a line of the user"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SnapshotWritingTest {
@@ -56,6 +65,30 @@ class SnapshotWritingTest {
             bench.viewer.panels(viewOf(bench.resolvedWith("a", isStarred = false), "a")).last()
 
             assertNull(bench.snapshot())
+        }
+
+    /** A log line is data of the user, and the specification forbids to store one. */
+    @Test
+    fun `never keeps log lines`() =
+        runTest {
+            val bench = EngineBench(this)
+            val query = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 40))
+            val logs = panel("logs").copy(targets = listOf(target("other")), content = PanelContent.Logs())
+            val table = panel("table").copy(targets = listOf(query, target("up").copy(refId = "B")))
+            val rate = panel("rate").copy(targets = listOf(query.copy(expression = "rate({job=\"node\"}[1m])")))
+            val lines = PanelData(listOf(logFrame(SECRET to 1)), errors = emptyMap())
+            bench.panels.answer = { request ->
+                val isRate = request.targets.any { it.expression.startsWith("rate") }
+                Outcome.Success(if (isRate) result(1.0) else lines)
+            }
+            val resolved = bench.resolve(dashboard(rowOf(logs, table, rate), isStarred = true))
+
+            val shown = bench.viewer.panels(viewOf(resolved, "logs", "table", "rate")).last()
+            val snapshot = checkNotNull(bench.snapshot())
+
+            assertEquals("The screen shows the lines", 2, shown.values.count { SECRET in it.toString() })
+            assertEquals(mapOf(PanelKey("rate") to result(1.0)), snapshot.panels)
+            assertFalse(SECRET in SnapshotFormat.encode(snapshot))
         }
 
     @Test
