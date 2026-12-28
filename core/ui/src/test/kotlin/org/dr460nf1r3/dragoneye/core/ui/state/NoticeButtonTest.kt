@@ -69,8 +69,7 @@ class NoticeButtonTest {
         compose
             .onNodeWithText("Continue", useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> assertTrue(read(results)) }
-        return results
-            .single()
-            .layoutInput.style.color
+        val layout = results.single()
+        return layout.layoutInput.style.color
     }
 }
