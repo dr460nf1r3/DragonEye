@@ -212,7 +212,7 @@ data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query,
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
-data:news          ──▶ core:dashboard
+data:news          ──▶ core:dashboard, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model

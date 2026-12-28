@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.news
 
+import org.dr460nf1r3.dragoneye.core.model.foreignText
 import java.nio.charset.Charset
 import java.nio.charset.IllegalCharsetNameException
 import java.nio.charset.UnsupportedCharsetException
@@ -27,9 +28,6 @@ private val INVISIBLE = Regex("""(?is)<(script|style)\b.*?(</\1\s*>|\z)|<!--.*?(
 private val BREAK = Regex("""(?i)</?(p|br|div|li|ul|ol|tr|td|h[1-6]|blockquote|pre)\b[^>]*(>|$)""")
 private val TAG = Regex("""</?[a-zA-Z!][^>]*(>|$)""")
 private val ENTITY = Regex("""&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);""")
-
-// A half of a character is no text, and a parser can make one from a wrong number.
-private val SPACE = Regex("""[\s\p{Cntrl}\p{Cs}\u00a0]+""")
 
 private val DATES = listOf(DateTimeFormatter.RFC_1123_DATE_TIME, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
@@ -92,18 +90,18 @@ private fun charsetOf(name: String): Charset? =
     }
 
 /**
- * The text of a page without its tags, in one line. Scripts and styles are no text.
+ * The start of the text of a page without its tags, in one line. Scripts and styles are no text.
  *
  * Ported from public/app/plugins/panel/news/utils.ts of Grafana 13.4.0 (AGPL-3.0-only).
  */
 internal fun plainText(markup: String): String =
-    markup
-        .replace(INVISIBLE, " ")
-        .replace(BREAK, " ")
-        .replace(TAG, "")
-        .replace(ENTITY) { entity -> characterOf(entity.groupValues.last()) ?: entity.value }
-        .replace(SPACE, " ")
-        .trim()
+    foreignText(
+        markup
+            .replace(INVISIBLE, " ")
+            .replace(BREAK, " ")
+            .replace(TAG, "")
+            .replace(ENTITY) { entity -> characterOf(entity.groupValues.last()) ?: entity.value },
+    )
 
 private fun characterOf(entity: String): String? {
     val number =

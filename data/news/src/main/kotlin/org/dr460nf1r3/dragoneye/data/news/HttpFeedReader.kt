@@ -25,8 +25,8 @@ private const val MOST_ENTRIES = 100
 private const val MOST_REDIRECTS = 5
 private const val HTTPS_PORT = 443
 
-// More than any row shows.
-private const val LONGEST_TEXT = 500
+// Android sends a link to the browser through a buffer of a fixed size, and a larger one stops the app.
+private const val LONGEST_LINK = 2_048
 private val LONGEST_CALL = Duration.ofSeconds(15)
 
 // A dashboard can refresh each second, and a feed has a new entry a few times a day.
@@ -171,12 +171,10 @@ private fun entriesIn(response: Response): List<Feed.Entry>? {
 private fun FeedDocument.Item.toEntry(feed: HttpUrl): Feed.Entry =
     Feed.Entry(
         title = plainText(title),
-        text = plainText(content).take(LONGEST_TEXT),
+        text = plainText(content),
         date = feedDate(date),
-        link =
-            link
-                .ifBlank { null }
-                ?.let(feed::resolve)
-                ?.toString()
-                .orEmpty(),
+        link = if (link.isBlank()) "" else feed.linkTo(link),
     )
+
+private fun HttpUrl.linkTo(address: String): String =
+    "${resolve(address) ?: ""}".takeIf { it.length <= LONGEST_LINK }.orEmpty()

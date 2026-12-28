@@ -234,6 +234,33 @@ class HttpFeedReaderTest {
             assertEquals(Feed(otherSite, problem = Problem.LOCKED), reader.read(address, setOf(site)))
         }
 
+    @Test
+    fun `a title and a text have at most 500 characters and no hidden sign`() =
+        runTest {
+            val long = "a".repeat(450_000)
+            server.enqueue(feed("<item><title>\u202Efdp.$long</title><description>$long</description></item>"))
+
+            val entry = read().entries.single()
+
+            assertEquals(listOf(500, 500), listOf(entry.title.length, entry.text.length))
+            assertEquals("fdp.aaaa", entry.title.take(8))
+        }
+
+    /** Android sends a link to the browser through a buffer of one megabyte, and a larger one stops the app. */
+    @Test
+    fun `an entry with an endless link leads nowhere`() =
+        runTest {
+            val start = "https://$site/"
+            listOf(2_048 to true, 2_049 to false, 600_000 to false).forEach { (length, isKept) ->
+                val link = start + "a".repeat(length - start.length)
+                server.enqueue(feed("<item><title>A</title><link>$link</link></item>"))
+
+                val entry = read(path = "/$length").entries.single()
+
+                assertEquals("$length", if (isKept) link else "", entry.link)
+            }
+        }
+
     private suspend fun read(
         path: String = "/feed.xml",
         hosts: Set<String> = setOf(site),

@@ -8,6 +8,7 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.okhttp)
 
+    implementation(project(":core:model"))
     implementation(libs.okhttp.coroutines)
     implementation(libs.okio)
     implementation(libs.xmlutil.core)

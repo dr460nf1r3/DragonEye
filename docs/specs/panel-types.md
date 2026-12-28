@@ -350,7 +350,10 @@ in the saved data_.
   each place outside of a comment or a CDATA part, and a tag can have 32 attributes. The parser can go 50 elements deep.
 - The byte order mark is stronger than the encoding of the server, and that one is stronger than the name in the document.
   A name that does not fit to the bytes of the document is ignored.
-- A feed has at most 100 entries, and a text at most 500 characters.
+- A feed has at most 100 entries. A title or a text has at most 500 characters, and an entry with a link of more than
+  2,048 characters has no link, because Android stops an app that sends a larger one to the browser.
+- `foreignText` in `core:model` is the one place that prepares a text of a server outside of the stack. It removes the
+  control characters and the signs that reverse the order of a text, and it cuts a long text.
 - An address without a value stays empty and has a message. Without the option, the panel has the blog of Grafana.
 - Different from Grafana: An entry of Atom links to its `alternate` page and not to the first link of any kind. An entry
   without content has its `summary`, and one without a date of publication the date of its update. The panel has no
@@ -437,7 +440,7 @@ The graph of section 4.3 gets these edges, each in the stage that first uses it:
 core:transform     ──▶ core:dashboard, core:model
 core:chart         ──▶ core:transform
 core:diagram       ──▶ core:chart, core:dashboard, core:transform, core:ui, core:model
-data:news          ──▶ core:dashboard
+data:news          ──▶ core:dashboard, core:model
 feature:dashboards ──▶ core:diagram
 app                ──▶ core:transform, data:news
 ```
