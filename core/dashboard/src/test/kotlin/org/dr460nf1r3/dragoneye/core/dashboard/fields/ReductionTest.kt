@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.chart.math
+package org.dr460nf1r3.dragoneye.core.dashboard.fields
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard

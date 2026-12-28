@@ -29,4 +29,5 @@ internal fun Column.cells(): List<CellValue> =
         is Column.Times -> epochMilliseconds.map { time -> time?.let(CellValue::Time) ?: CellValue.Missing }
         is Column.Texts -> values.map { text -> text?.let(CellValue::Text) ?: CellValue.Missing }
         is Column.Booleans -> values.map { flag -> flag?.let(CellValue::Flag) ?: CellValue.Missing }
+        is Column.Nested -> values.map { CellValue.Missing }
     }

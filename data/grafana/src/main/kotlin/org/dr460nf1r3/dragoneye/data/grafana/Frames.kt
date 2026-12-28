@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -12,6 +13,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.then
+
+private val FRAME_TYPES =
+    mapOf(
+        "timeseries-wide" to Frame.Type.TIME_SERIES_WIDE,
+        "timeseries-long" to Frame.Type.TIME_SERIES_LONG,
+        "timeseries-many" to Frame.Type.TIME_SERIES_MULTI,
+        "timeseries-multi" to Frame.Type.TIME_SERIES_MULTI,
+        "heatmap-rows" to Frame.Type.HEATMAP_ROWS,
+        "heatmap-cells" to Frame.Type.HEATMAP_CELLS,
+        "histogram" to Frame.Type.HISTOGRAM,
+    )
 
 /** A query without data gives a frame without fields. */
 internal fun FrameJson.hasFields(): Boolean = schema.fields.isNotEmpty()
@@ -47,8 +59,11 @@ internal fun frameOf(
                 enumeration = frame.data.enums?.getOrNull(index),
             )
         }
-    return read.then { Outcome.Success(Frame(refId, frame.schema.name, it)) }
+    val type = typeOf(frame.schema.meta)
+    return read.then { Outcome.Success(Frame(refId = refId, name = frame.schema.name, fields = it, type = type)) }
 }
+
+private fun typeOf(meta: JsonObject?): Frame.Type? = FRAME_TYPES[meta?.text("type")]
 
 private fun fieldOf(
     field: FrameJson.FieldJson,
@@ -65,9 +80,15 @@ private fun fieldOf(
     return if (column == null) {
         malformed("The field ${field.name} has a value that is not a ${field.type}")
     } else {
-        val displayName = field.config?.text("displayNameFromDS")
-        val labels = field.labels.orEmpty()
-        Outcome.Success(Field(name = field.name, labels = labels, displayName = displayName, column = column))
+        Outcome.Success(
+            Field(
+                name = field.name,
+                labels = field.labels.orEmpty(),
+                displayName = field.config?.text("displayNameFromDS"),
+                column = column,
+                options = FieldRulesParser.optionsOf(field.config ?: JsonObject(emptyMap())),
+            ),
+        )
     }
 }
 

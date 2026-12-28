@@ -34,7 +34,7 @@ internal class PanelParser(
             fields = fieldsOf(panel),
             repeat = panel.filledText("repeat"),
             scope = VariableSelection(),
-            hasTransformations = panel.groups("transformations").any { it.flag("disabled") != true },
+            transformations = transformationsOf(panel),
             content = PanelContentParser.parse(panel),
             repeatLayout =
                 RepeatLayout(

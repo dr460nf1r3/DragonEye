@@ -6,7 +6,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+
+// Grafana marks them as alpha and does not offer them in its list of types.
+private val BROWSER_TYPES = setOf("live", "debug")
 
 /** Reads the type of a panel and its `options`. An option that is not set has the default of Grafana. */
 internal object PanelContentParser {
@@ -25,7 +29,32 @@ internal object PanelContentParser {
     fun parse(panel: JsonObject): PanelContent {
         val options = panel.group(OPTIONS)
         val oldType = oldTypeOf(panel, options)
-        return when (val type = oldType ?: panel.text(TYPE)) {
+        val type = panel.text(TYPE)
+        return when {
+            oldType != null -> {
+                PanelContent.Unsupported(oldType, Reason.OLD_OPTIONS)
+            }
+
+            type == null -> {
+                withoutType(panel)
+            }
+
+            else -> {
+                drawnTypeOf(type, panel) ?: undrawnTypeOf(type)
+                    ?: PanelContent.Unsupported(
+                        typeName = type,
+                        reason = if (type in BROWSER_TYPES) Reason.BROWSER_ONLY else Reason.EXTERNAL_PLUGIN,
+                    )
+            }
+        }
+    }
+
+    private fun drawnTypeOf(
+        type: String,
+        panel: JsonObject,
+    ): PanelContent? {
+        val options = panel.group(OPTIONS)
+        return when (type) {
             "timeseries" -> PanelContent.TimeSeries(legendOf(options))
             "stat" -> reduced(type, options) { statOf(it, options) }
             "gauge" -> reduced(type, options) { gaugeOf(it, panel) }
@@ -33,10 +62,18 @@ internal object PanelContentParser {
             "table" -> tableOf(options)
             "text" -> textOf(options)
             "state-timeline" -> stateTimelineOf(options)
-            null -> PanelContent.Unsupported(if ("libraryPanel" in panel) "library panel" else "unknown")
-            else -> PanelContent.Unsupported(type)
+            else -> null
         }
     }
+
+    // Grafana puts the model of a library panel into the dashboard, unless it did not find the panel.
+    private fun withoutType(panel: JsonObject) =
+        if ("libraryPanel" in panel) {
+            val name = panel.group("libraryPanel").filledText("name") ?: "library panel"
+            PanelContent.Unsupported(name, Reason.NO_LIBRARY_PANEL)
+        } else {
+            PanelContent.Unsupported("unknown", Reason.EXTERNAL_PLUGIN)
+        }
 
     // The web frontend converts the options of such a panel when it draws it. Without that the panel would show its
     // values without the unit, the thresholds and the calculation that the user set.
@@ -57,7 +94,8 @@ internal object PanelContentParser {
     ): PanelContent {
         val reduce = options.group("reduceOptions")
         val name = if (CALCULATIONS in reduce) reduce.texts(CALCULATIONS).firstOrNull() ?: "last" else "lastNotNull"
-        val calculation = calculationOf(name) ?: return PanelContent.Unsupported("$type ($name)")
+        val calculation =
+            calculationOf(name) ?: return PanelContent.Unsupported("$type ($name)", Reason.UNKNOWN_CALCULATION)
         return content(
             ReduceOptions(
                 calculation = calculation,

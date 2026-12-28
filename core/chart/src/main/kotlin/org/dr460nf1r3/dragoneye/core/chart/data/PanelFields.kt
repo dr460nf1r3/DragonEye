@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.fieldName
 import org.dr460nf1r3.dragoneye.core.chart.format.hueOf
 import org.dr460nf1r3.dragoneye.core.chart.format.optionsFor
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -22,7 +23,8 @@ private const val SECOND = 1000L
 private val FIXED_COLORS = setOf("fixed", "shades")
 
 /**
- * All columns of the result with their options. They share one range, so bars and gauges next to each other compare.
+ * All columns of the result with their options. They share one range, so bars and gauges next to each other compare,
+ * but the dashboard can give a column the range of its own values.
  * Ported from applyFieldOverrides in packages/grafana-data/src/field/fieldOverrides.ts of Grafana 13.4.0 (Apache-2.0).
  */
 internal fun panelFields(
@@ -30,14 +32,7 @@ internal fun panelFields(
     data: PanelData,
     region: Region,
 ): List<PanelField> {
-    val numbers =
-        data.frames
-            .asSequence()
-            .flatMap { it.fields }
-            .flatMap { (it.column as? Column.Numbers)?.values.orEmpty() }
-            .filterNotNull()
-            .filter(Double::isFinite)
-            .toList()
+    val numbers = data.frames.flatMap { frame -> frame.fields.flatMap { it.column.finiteNumbers() } }
     var index = 0
     return data.frames.flatMap { frame ->
         frame.fields.map { field ->
@@ -50,7 +45,11 @@ internal fun panelFields(
                 display =
                     FieldDisplay(
                         options = options,
-                        range = rangeOf(options, numbers),
+                        range =
+                            rangeOf(
+                                options,
+                                if (options.hasOwnRange == true) field.column.finiteNumbers() else numbers,
+                            ),
                         region = region,
                         hasMilliseconds = field.column.hasMilliseconds(),
                     ),
@@ -70,7 +69,8 @@ private fun FieldOptions.completedFor(content: PanelContent): FieldOptions =
         is PanelContent.TimeSeries, is PanelContent.StateTimeline -> copy(color = color ?: FieldColor(PALETTE, null))
         is PanelContent.Gauge -> withFullPercentage()
         is PanelContent.Stat, is PanelContent.BarGauge, is PanelContent.Table -> this
-        is PanelContent.Text, is PanelContent.Unsupported -> this
+        is PanelContent.Plot -> content.drawing().completed(this)
+        is PanelContent.Text, is PanelContent.Diagram, is PanelContent.Listing, is PanelContent.Unsupported -> this
     }
 
 private fun FieldOptions.withFullPercentage(): FieldOptions {
@@ -92,6 +92,9 @@ private fun rangeOf(
         else -> Bounds(min = min - margin, max = max + margin)
     }
 }
+
+private fun Column.finiteNumbers(): List<Double> =
+    if (this is Column.Numbers) values.mapNotNull { value -> value?.takeIf(Double::isFinite) } else emptyList()
 
 private fun Column.hasMilliseconds(): Boolean =
     this is Column.Times && epochMilliseconds.any { it != null && it % SECOND != 0L }

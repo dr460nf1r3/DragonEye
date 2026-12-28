@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -38,8 +39,18 @@ class SnapshotFormatTest {
                 Column.Numbers(listOf(Double.NaN, null, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0.5)),
                 Column.Texts(listOf("up", null)),
                 Column.Booleans(listOf(true, null)),
-            ).map { Field(name = "Value", labels = mapOf("job" to "node"), displayName = "node", column = it) }
-        val snapshot = snapshotOf(PanelData(listOf(Frame(refId = "A", name = null, fields = fields)), emptyMap()))
+                Column.Nested(listOf(listOf(Frame(refId = "A", name = "inner", fields = emptyList())), null)),
+            ).map { column ->
+                Field(
+                    name = "Value",
+                    labels = mapOf("job" to "node"),
+                    displayName = "node",
+                    column = column,
+                    options = FieldOptions(unit = "s", hasOwnRange = true),
+                )
+            }
+        val frame = Frame(refId = "A", name = null, fields = fields, type = Frame.Type.HEATMAP_ROWS)
+        val snapshot = snapshotOf(PanelData(listOf(frame), emptyMap(), unsupportedTransformations = listOf("spatial")))
 
         assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
     }

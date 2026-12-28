@@ -41,6 +41,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
+import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
+import org.dr460nf1r3.dragoneye.core.chart.plot.description
+import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -56,7 +59,9 @@ private val MAX_ROW_HEIGHT = 72.dp
 
 /** Whether the panel has a time axis, so [ZoomableChart] can zoom it. */
 public val PanelContent.isZoomable: Boolean
-    get() = this is PanelContent.TimeSeries || this is PanelContent.StateTimeline
+    get() =
+        this is PanelContent.TimeSeries || this is PanelContent.StateTimeline ||
+            (this as? PanelContent.Plot)?.run { drawing().isZoomable } == true
 
 /**
  * A chart for a whole screen. Two fingers zoom the time axis, and one finger moves it. A tap or a mouse shows the
@@ -79,6 +84,9 @@ public fun ZoomableChart(
         remember(panel, data, region, window) {
             chartDescription(panel = panel, data = data, region = region, window = window)
         }
+    val spoken =
+        (panel.content as? PanelContent.Plot)
+            ?.run { drawing().description(panel.title, PlotInput(fields, window, region)) }
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
@@ -91,7 +99,7 @@ public fun ZoomableChart(
                 ChartView(
                     viewport = viewport,
                     onViewportChange = onViewportChange,
-                    description = descriptionText(description),
+                    description = spoken ?: descriptionText(description),
                     region = region,
                 ),
         )
@@ -135,11 +143,17 @@ private fun ColumnScope.ZoomablePlot(
             }
         }
 
+        is PanelContent.Plot -> {
+            with(content.drawing()) { Large(PlotInput(fields, window, region), view) }
+        }
+
         is PanelContent.Stat,
         is PanelContent.Gauge,
         is PanelContent.BarGauge,
         is PanelContent.Table,
         is PanelContent.Text,
+        is PanelContent.Diagram,
+        is PanelContent.Listing,
         is PanelContent.Unsupported,
         -> {
             PanelMessage(stringResource(R.string.chart_no_data))

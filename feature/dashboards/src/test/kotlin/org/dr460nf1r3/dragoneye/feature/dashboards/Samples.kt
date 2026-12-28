@@ -119,7 +119,7 @@ internal fun panel(
     fields = FieldRules(defaults = options, overrides = emptyList()),
     repeat = null,
     scope = VariableSelection(),
-    hasTransformations = false,
+    transformations = emptyList(),
     content = content,
 )
 

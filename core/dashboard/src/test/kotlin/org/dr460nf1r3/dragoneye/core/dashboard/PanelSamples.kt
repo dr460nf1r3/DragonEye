@@ -45,8 +45,8 @@ internal fun panel(
         fields = FieldRules(FieldOptions(), overrides = emptyList()),
         repeat = repeat,
         scope = VariableSelection(),
-        hasTransformations = false,
-        content = PanelContent.Unsupported("sample"),
+        transformations = emptyList(),
+        content = PanelContent.Unsupported("sample", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN),
     )
 
 internal fun target(expression: String): Target =

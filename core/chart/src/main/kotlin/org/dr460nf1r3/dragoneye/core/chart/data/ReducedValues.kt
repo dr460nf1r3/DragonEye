@@ -4,7 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.cells
 import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.chart.math.reduce
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduce
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions

@@ -90,12 +90,16 @@ private val Panel.lowestHeight: Int
             is PanelContent.Stat,
             is PanelContent.Gauge,
             is PanelContent.BarGauge,
-            is PanelContent.Unsupported,
-            -> LOWEST_VALUE
+            is PanelContent.Tile,
+            -> {
+                LOWEST_VALUE
+            }
 
-            is PanelContent.TimeSeries,
-            is PanelContent.Table,
-            is PanelContent.StateTimeline,
+            is PanelContent.Chart,
+            is PanelContent.Diagram,
+            is PanelContent.Listing,
             is PanelContent.Text,
-            -> LOWEST_CHART
+            -> {
+                LOWEST_CHART
+            }
         }

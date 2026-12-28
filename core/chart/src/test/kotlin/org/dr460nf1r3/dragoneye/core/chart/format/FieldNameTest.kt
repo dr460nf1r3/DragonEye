@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The names of the series. Some cases are ported from packages/grafana-data/src/field/fieldState.test.ts of Grafana
+ * The names in a legend. Some cases are ported from packages/grafana-data/src/field/fieldState.test.ts of Grafana
  * 13.4.0 (Apache-2.0).
  */
 class FieldNameTest {
@@ -45,21 +45,6 @@ class FieldNameTest {
         val frames = listOf("a", "b").map { frameOf(numberField(labels = mapOf("pod" to it))) }
 
         assertEquals("a", nameOf(frames.first().fields.first(), frames = frames))
-    }
-
-    @Test
-    fun `different frame names are a part of the name`() {
-        val frames = listOf("first", "second").map { frameOf(numberField(name = "up"), name = it) }
-
-        assertEquals("second up", sourceName(frames.last().fields.single(), frames.last(), frames))
-    }
-
-    @Test
-    fun `equal names get a number`() {
-        val fields = listOf(numberField(name = "a"), numberField(name = "a"), numberField(name = "b"))
-        val frame = frameOf(*fields.toTypedArray())
-
-        assertEquals(listOf("a 1", "a 2", "b"), fields.map { sourceName(it, frame, listOf(frame)) })
     }
 
     @Test

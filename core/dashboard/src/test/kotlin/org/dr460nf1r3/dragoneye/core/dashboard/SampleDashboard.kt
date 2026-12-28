@@ -11,9 +11,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -24,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -157,6 +161,15 @@ private val RULES =
             },
     )
 
+private val TRANSFORMATIONS =
+    listOf(
+        Transformation(
+            id = "limit",
+            options = buildJsonObject { put("limitField", JsonPrimitive(5)) },
+            filter = buildJsonObject { put("id", JsonPrimitive("byRefId")) },
+        ),
+    )
+
 internal val EACH_PANEL: List<Panel> =
     listOf(
         PanelContent.TimeSeries(LEGEND),
@@ -177,7 +190,10 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Table(hasHeader = true, listOf(PanelContent.Table.Sort("Value", isDescending = true))),
         PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "# Title"),
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
-        PanelContent.Unsupported("geomap"),
+        PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
+        HeatmapContent,
+        NewsContent,
+        GeomapContent,
     ).mapIndexed { index, content ->
         Panel(
             key = PanelKey("$index"),
@@ -191,7 +207,7 @@ internal val EACH_PANEL: List<Panel> =
             repeatLayout = RepeatLayout(isVertical = true, perRow = 3),
             timeZone = DashboardZone.Fixed("Asia/Tokyo"),
             scope = VariableSelection(mapOf("job" to VariableValue.Chosen(OPTIONS))),
-            hasTransformations = false,
+            transformations = TRANSFORMATIONS,
             content = content,
         )
     }

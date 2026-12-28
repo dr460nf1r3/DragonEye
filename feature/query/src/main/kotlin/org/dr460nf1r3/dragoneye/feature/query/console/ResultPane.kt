@@ -16,10 +16,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Booleans
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -142,13 +138,4 @@ private fun AnswerContent(
 private val PanelData.isEmpty: Boolean
     get() =
         errors.isEmpty() &&
-            frames.all { frame ->
-                frame.fields.all { field ->
-                    when (val column = field.column) {
-                        is Times -> column.epochMilliseconds.isEmpty()
-                        is Numbers -> column.values.isEmpty()
-                        is Texts -> column.values.isEmpty()
-                        is Booleans -> column.values.isEmpty()
-                    }
-                }
-            }
+            frames.all { frame -> frame.fields.all { it.column.size == 0 } }

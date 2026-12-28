@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TextMode
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -50,7 +51,7 @@ class PanelOptionsTest {
     @Test
     fun `a calculation that does not give a number makes the panel unsupported`() {
         listOf("allIsZero", "allIsNull", "allValues", "uniqueValues", "p0", "p100", "p5x").forEach { name ->
-            assertEquals(PanelContent.Unsupported("stat ($name)"), withCalculation(name))
+            assertEquals(PanelContent.Unsupported("stat ($name)", Reason.UNKNOWN_CALCULATION), withCalculation(name))
         }
     }
 

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Addres
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -182,8 +183,8 @@ class DashboardParserTest {
         val panels = dashboard.rows.single().panels
         val sources = panels.flatMap { it.targets }.map { it.sourceUid }.toSet()
         assertEquals(setOf("prometheus", "__expr__"), sources)
-        assertTrue(PanelContent.Unsupported("graph") in panels.map { it.content })
-        assertTrue(PanelContent.Unsupported("library panel") in panels.map { it.content })
+        assertTrue(PanelContent.Unsupported("graph", Reason.EXTERNAL_PLUGIN) in panels.map { it.content })
+        assertTrue(PanelContent.Unsupported("Lib", Reason.NO_LIBRARY_PANEL) in panels.map { it.content })
         assertNull(dashboard.refresh)
     }
 

@@ -32,7 +32,7 @@ private val SHORT_WINDOW: Duration = Duration.ofMinutes(10)
 
 /**
  * What a screen reader says about the [panel] in the [window]. Tables and texts have no series, because their content
- * is text.
+ * is text. A plot has its own sentences.
  */
 internal fun chartDescription(
     panel: Panel,
@@ -74,7 +74,13 @@ internal fun chartDescription(
                 )
             }
 
-            is PanelContent.Table, is PanelContent.Text, is PanelContent.Unsupported -> {
+            is PanelContent.Plot,
+            is PanelContent.Table,
+            is PanelContent.Text,
+            is PanelContent.Diagram,
+            is PanelContent.Listing,
+            is PanelContent.Unsupported,
+            -> {
                 emptyList()
             }
         }

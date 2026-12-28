@@ -17,4 +17,6 @@ public data class FieldOptions(
     val graph: GraphStyle? = null,
     val cell: CellStyle? = null,
     val visibility: FieldVisibility? = null,
+    /** The limits come from the values of this field and not from those of all fields. */
+    val hasOwnRange: Boolean? = null,
 )

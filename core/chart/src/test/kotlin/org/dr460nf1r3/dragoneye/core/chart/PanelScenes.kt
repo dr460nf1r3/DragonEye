@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_THRESHOLDS
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TIMELINE
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TRANSFORMATION
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleBarGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
@@ -23,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Drawing
@@ -145,10 +147,10 @@ internal val SCENES: Map<String, PanelScene> =
                 samplePanel(SAMPLE_TIMELINE, SAMPLE_LOAD.copy(color = FieldColor("thresholds", null))),
                 LOADS,
             ),
-        "unsupported" to PanelScene(samplePanel(PanelContent.Unsupported("geomap")), sampleData()),
+        "unsupported" to PanelScene(samplePanel(GeomapContent), sampleData()),
         "notices" to
             PanelScene(
-                samplePanel(GRAPH, hasTransformations = true),
+                samplePanel(GRAPH, transformations = listOf(SAMPLE_TRANSFORMATION)),
                 LOADS.copy(errors = mapOf("B" to "parse error: unexpected end of input")),
             ),
         "empty_time_series" to PanelScene(samplePanel(GRAPH), sampleData()),

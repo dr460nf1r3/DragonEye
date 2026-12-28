@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.chart.math
+package org.dr460nf1r3.dragoneye.core.dashboard.fields
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
@@ -12,7 +12,7 @@ private const val PERCENT = 100.0
  * Ported from packages/grafana-data/src/transformations/fieldReducer.ts of Grafana 13.4.0 (Apache-2.0). There, the
  * place of NaN between the sorted values of a percentile is not defined, so it is left out here.
  */
-internal fun reduce(
+public fun reduce(
     values: List<Double?>,
     calculation: Calculation,
 ): Double? =

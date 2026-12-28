@@ -1,7 +1,12 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -54,8 +59,50 @@ class FramesTest {
         assertEquals(listOf(Column.Numbers(emptyList()), Column.Texts(emptyList())), empty)
     }
 
-    private fun columnsOf(frame: String): List<Column> {
-        val decoded = decode<FrameJson>(frame, subject = "The frame").value()
-        return frameOf("A", decoded).value().fields.map { it.column }
+    @Test
+    fun `keeps the type of a frame, but not one that the app does not know`() {
+        val types =
+            mapOf(
+                "heatmap-cells" to Frame.Type.HEATMAP_CELLS,
+                "heatmap-rows" to Frame.Type.HEATMAP_ROWS,
+                "timeseries-long" to Frame.Type.TIME_SERIES_LONG,
+                "timeseries-many" to Frame.Type.TIME_SERIES_MULTI,
+                "directory-listing" to null,
+            )
+
+        assertEquals(
+            types,
+            types.mapValues { (type, _) -> read("""{"schema": {"meta": {"type": "$type"}, "fields": []}}""").type },
+        )
+        assertNull(read("""{"schema": {"fields": []}}""").type)
     }
+
+    @Test
+    fun `keeps what the data source says about a field`() {
+        val config =
+            """
+            {"displayNameFromDS": "Load", "unit": "percent", "min": 0, "max": "100", "fieldMinMax": true,
+             "custom": {"fillOpacity": 20}, "thresholds": {"mode": "absolute", "steps": [{"value": null, "color": "red"}]}}
+            """.trimIndent()
+        val field =
+            read("""{"schema": {"fields": [{"name": "v", "type": "number", "config": $config}]}}""").fields.single()
+
+        assertEquals("Load", field.displayName)
+        assertEquals(
+            FieldOptions(
+                unit = "percent",
+                min = 0.0,
+                max = 100.0,
+                thresholds = Thresholds(Thresholds.Mode.ABSOLUTE, listOf(Thresholds.Step(null, "red"))),
+                graph = GraphStyle(fillOpacity = 20),
+                hasOwnRange = true,
+            ),
+            field.options,
+        )
+    }
+
+    private fun read(frame: String): Frame =
+        frameOf("A", decode<FrameJson>(frame, subject = "The frame").value()).value()
+
+    private fun columnsOf(frame: String): List<Column> = read(frame).fields.map { it.column }
 }

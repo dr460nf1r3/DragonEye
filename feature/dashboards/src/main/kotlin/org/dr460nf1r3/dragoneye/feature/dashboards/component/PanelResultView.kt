@@ -34,8 +34,8 @@ import java.time.ZoneId
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
-/** A text or an unsupported panel needs no answer of the server. */
-internal val Panel.isStatic: Boolean get() = content is PanelContent.Text || content is PanelContent.Unsupported
+/** A text or a tile needs no answer of the server. */
+internal val Panel.isStatic: Boolean get() = content is PanelContent.Text || content is PanelContent.Tile
 
 @Composable
 internal fun PanelResultView(

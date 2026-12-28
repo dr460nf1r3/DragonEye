@@ -69,9 +69,9 @@ private fun PanelContent.shape(): Shape =
             MaterialTheme.shapes.extraLarge
         }
 
-        is PanelContent.TimeSeries,
-        is PanelContent.Table,
-        is PanelContent.StateTimeline,
+        is PanelContent.Chart,
+        is PanelContent.Diagram,
+        is PanelContent.Listing,
         is PanelContent.Text,
         is PanelContent.Unsupported,
         -> {

@@ -5,10 +5,32 @@ import kotlinx.serialization.Serializable
 /** The type of a panel with the options that only this type has. */
 @Serializable
 public sealed interface PanelContent {
+    /** A drawing on axes, or values. */
+    @Serializable
+    public sealed interface Chart : PanelContent
+
+    /** A chart that has all of its drawing and its description in one place of `core:chart`. */
+    @Serializable
+    public sealed interface Plot : Chart
+
+    /** A drawing on a plane, or a tree. */
+    @Serializable
+    public sealed interface Diagram : PanelContent
+
+    /** Rows of text that can be opened. */
+    @Serializable
+    public sealed interface Listing : PanelContent
+
+    /** The app shows a tile with the name of the type. */
+    public sealed interface Tile : PanelContent {
+        /** The ID that Grafana has, for example `geomap`. */
+        public val typeName: String
+    }
+
     @Serializable
     public data class TimeSeries(
         val legend: LegendOptions,
-    ) : PanelContent
+    ) : Chart
 
     @Serializable
     public data class Stat(
@@ -22,7 +44,7 @@ public sealed interface PanelContent {
         val isCentered: Boolean = false,
         /** The name is next to the value if the panel is wide enough. */
         val hasWideLayout: Boolean = true,
-    ) : PanelContent {
+    ) : Chart {
         public enum class ColorMode { NONE, VALUE, BACKGROUND, BACKGROUND_SOLID }
 
         /** An increase is green, red or has the color of the value. */
@@ -41,7 +63,7 @@ public sealed interface PanelContent {
         /** The bar starts here and not at the minimum. */
         val neutral: Double? = null,
         val hasSparkline: Boolean = false,
-    ) : PanelContent
+    ) : Chart
 
     @Serializable
     public data class BarGauge(
@@ -52,7 +74,7 @@ public sealed interface PanelContent {
         val namePlacement: NamePlacement = NamePlacement.AUTO,
         val hasUnfilledArea: Boolean = true,
         val textMode: TextMode = TextMode.AUTO,
-    ) : PanelContent {
+    ) : Chart {
         public enum class DisplayMode { BASIC, GRADIENT, LCD }
 
         /** The text has the color of the value or the color of a normal text. */
@@ -66,7 +88,7 @@ public sealed interface PanelContent {
         val hasHeader: Boolean,
         val sort: List<Sort>,
         val cellHeight: CellHeight = CellHeight.SMALL,
-    ) : PanelContent {
+    ) : Chart {
         public enum class CellHeight { SMALL, MEDIUM, LARGE }
 
         @Serializable
@@ -92,17 +114,33 @@ public sealed interface PanelContent {
         /** The part of a row that its states fill, from 0 to 1. */
         val rowHeight: Double = 0.9,
         val valueAlignment: ValueAlignment = ValueAlignment.LEFT,
-    ) : PanelContent {
+    ) : Chart {
         public enum class ValueVisibility { AUTO, ALWAYS, NEVER }
 
         public enum class ValueAlignment { LEFT, CENTER, RIGHT }
     }
 
-    /** The app shows a placeholder with the name of the type. */
+    /** A type that the app has no drawing for, and will not get one. */
     @Serializable
     public data class Unsupported(
-        val typeName: String,
-    ) : PanelContent
+        override val typeName: String,
+        val reason: Reason,
+    ) : Tile {
+        public enum class Reason {
+            EXTERNAL_PLUGIN,
+
+            /** The type shows the browser or a stream of the server, which has no use on a phone. */
+            BROWSER_ONLY,
+
+            /** The dashboard names a library panel that Grafana did not find. */
+            NO_LIBRARY_PANEL,
+
+            /** The web interface converts the options of an old version when it draws the panel. */
+            OLD_OPTIONS,
+
+            UNKNOWN_CALCULATION,
+        }
+    }
 
     public enum class Orientation { AUTO, HORIZONTAL, VERTICAL }
 

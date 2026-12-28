@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.GaugePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StatPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
@@ -31,6 +32,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
+import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
+import org.dr460nf1r3.dragoneye.core.chart.plot.description
+import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -74,7 +78,12 @@ internal fun PanelNotices(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        if (panel.hasTransformations) PanelNotice(stringResource(R.string.chart_transformations), Severity.INFO)
+        if (panel.transformations.isNotEmpty()) {
+            PanelNotice(
+                stringResource(R.string.chart_transformations),
+                Severity.INFO,
+            )
+        }
         data.errors.forEach { (refId, message) ->
             PanelNotice(stringResource(R.string.chart_query_failed, refId, message), Severity.CRITICAL)
         }
@@ -139,8 +148,14 @@ private fun PanelBody(
             TextPanel(content.content, content.format, modifier)
         }
 
-        is PanelContent.Unsupported -> {
-            PanelMessage(stringResource(R.string.chart_unsupported, content.typeName), modifier)
+        is PanelContent.Plot -> {
+            val input = PlotInput(fields, window, region)
+            val spoken = content.drawing().description(panel.title, input)
+            content.drawing().Small(input, if (spoken == null) modifier else modifier.describedAs(spoken))
+        }
+
+        is PanelContent.Diagram, is PanelContent.Listing, is PanelContent.Unsupported -> {
+            if (content is PanelContent.Tile) PanelTile(content.typeName, modifier)
         }
     }
 }

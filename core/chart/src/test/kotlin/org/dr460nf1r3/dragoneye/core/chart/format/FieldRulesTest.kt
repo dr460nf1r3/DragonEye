@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -10,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -57,8 +60,10 @@ private val EACH_OPTION =
                 footer = emptyList(),
             ),
         visibility = FieldVisibility(isHidden = true, isHiddenInLegend = true, isHiddenInTooltip = true),
+        hasOwnRange = true,
     )
 
+/** Some cases are ported from packages/grafana-data/src/field/fieldOverrides.test.ts of Grafana 13.4.0 (Apache-2.0). */
 class FieldRulesTest {
     private val receive = numberField(displayName = "receive")
 
@@ -123,9 +128,74 @@ class FieldRulesTest {
         }
     }
 
+    @Test
+    fun `the data source wins over the defaults, and an override wins over both`() {
+        val fromSource = FieldOptions(unit = "s", decimals = 2, graph = GraphStyle(lineWidth = 3))
+        val defaults = FieldOptions(unit = "ms", min = 0.0, graph = GraphStyle(lineWidth = 1, fillOpacity = 10))
+
+        assertEquals(
+            FieldOptions(unit = "s", decimals = 1, min = 0.0, graph = GraphStyle(lineWidth = 3, fillOpacity = 10)),
+            optionsOf(defaults, Matcher.ByName("receive") to FieldOptions(decimals = 1), fromSource = fromSource),
+        )
+    }
+
+    @Test
+    fun `the thresholds of the data source get the base of the panel only if they have none`() {
+        val defaults = FieldOptions(thresholds = absolute(null to "blue", 80.0 to "red"))
+        val cases =
+            mapOf(
+                absolute(50.0 to "green") to absolute(null to "blue", 50.0 to "green"),
+                absolute(null to "red", 9.0 to "green") to absolute(null to "red", 9.0 to "green"),
+            )
+
+        cases.forEach { (own, expected) ->
+            assertEquals(expected, optionsOf(defaults, fromSource = FieldOptions(thresholds = own)).thresholds)
+        }
+    }
+
+    // Grafana uses the first mapping that fits.
+    @Test
+    fun `the mappings of an override come before the others`() {
+        val (panel, first, second) =
+            listOf("panel", "first", "second").map { listOf(ValueMapping.Exact(it, ValueMapping.Display(it, null))) }
+        val name = Matcher.ByName("receive")
+
+        val mappings =
+            optionsOf(
+                FieldOptions(mappings = panel),
+                name to FieldOptions(mappings = first),
+                name to FieldOptions(unit = "s"),
+                name to FieldOptions(mappings = second),
+            ).mappings
+
+        assertEquals(second + first + panel, mappings)
+        val fromSource = FieldOptions(mappings = first)
+        assertEquals(first, optionsOf(FieldOptions(mappings = panel), fromSource = fromSource).mappings)
+    }
+
+    @Test
+    fun `the calculations below a column add up between the overrides, but not with those of the panel`() {
+        fun footer(vararg calculations: Calculation) = FieldOptions(cell = CellStyle(footer = calculations.toList()))
+        val name = Matcher.ByName("receive")
+        val number = Matcher.ByType(ColumnType.NUMBER)
+
+        val both = optionsOf(footer(Standard.SUM), number to footer(Standard.MAX), name to footer(Standard.COUNT))
+        val none = optionsOf(footer(Standard.SUM), name to footer())
+
+        assertEquals(listOf(Standard.COUNT, Standard.MAX), both.cell?.footer)
+        assertEquals(emptyList<Calculation>(), none.cell?.footer)
+    }
+
+    private fun absolute(vararg steps: Pair<Double?, String>) =
+        Thresholds(Thresholds.Mode.ABSOLUTE, steps.map { (start, color) -> Thresholds.Step(start, color) })
+
     private fun optionsOf(
         defaults: FieldOptions,
         vararg overrides: Pair<Matcher, FieldOptions>,
-    ) = FieldRules(defaults, overrides.map { (matcher, options) -> FieldRules.Override(matcher, options) })
-        .optionsFor(receive, frameOf(receive), listOf(frameOf(receive)))
+        fromSource: FieldOptions = FieldOptions(),
+    ): FieldOptions {
+        val field = receive.copy(options = fromSource)
+        return FieldRules(defaults, overrides.map { (matcher, options) -> FieldRules.Override(matcher, options) })
+            .optionsFor(field, frameOf(field), listOf(frameOf(field)))
+    }
 }

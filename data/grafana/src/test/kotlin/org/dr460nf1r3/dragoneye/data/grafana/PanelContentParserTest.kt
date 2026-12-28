@@ -2,9 +2,11 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -27,8 +29,8 @@ class PanelContentParserTest {
         val converted = """{"type": "stat", "autoMigrateFrom": "singlestat", "format": "s", "thresholds": "50,80"}"""
         val old = """{"type": "gauge", "options": {"fieldOptions": {"calcs": ["mean"], "defaults": {"unit": "s"}}}}"""
 
-        assertEquals(PanelContent.Unsupported("singlestat"), parse(converted))
-        assertEquals(PanelContent.Unsupported("gauge (Grafana 6)"), parse(old))
+        assertEquals(PanelContent.Unsupported("singlestat", Reason.OLD_OPTIONS), parse(converted))
+        assertEquals(PanelContent.Unsupported("gauge (Grafana 6)", Reason.OLD_OPTIONS), parse(old))
     }
 
     @Test
@@ -88,7 +90,7 @@ class PanelContentParserTest {
                         PanelContent.BarGauge.DisplayMode.LCD,
                     ),
                 8 to PanelContent.Table(hasHeader = true, listOf(PanelContent.Table.Sort("job", isDescending = false))),
-                13 to PanelContent.Unsupported("geomap"),
+                13 to GeomapContent,
                 15 to
                     PanelContent.StateTimeline(
                         isMergingEqualValues = true,
@@ -144,4 +146,44 @@ class PanelContentParserTest {
             .calculation
 
     private fun parse(panel: String) = PanelContentParser.parse(json(panel))
+
+    /** The names are the ones of the files `public/app/plugins/panel/<name>/plugin.json` of Grafana 13.4.0. */
+    @Test
+    fun `knows each type of the core of Grafana`() {
+        val charts =
+            listOf(
+                "heatmap",
+                "histogram",
+                "status-history",
+                "piechart",
+                "barchart",
+                "trend",
+                "xychart",
+                "candlestick",
+            )
+        val lists = listOf("alertlist", "dashlist", "annolist", "news", "logs", "logstable")
+        val diagrams = listOf("nodeGraph", "geomap", "canvas", "flamegraph", "traces")
+
+        val contents = (charts + lists + diagrams).associateWith { parse("""{"type": "$it"}""") }
+
+        assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
+        assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
+        assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
+        contents.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
+    }
+
+    @Test
+    fun `says why it has no drawing for a type`() {
+        val panels =
+            mapOf(
+                """{"type": "live"}""" to PanelContent.Unsupported("live", Reason.BROWSER_ONLY),
+                """{"type": "debug"}""" to PanelContent.Unsupported("debug", Reason.BROWSER_ONLY),
+                """{"type": "acme-map"}""" to PanelContent.Unsupported("acme-map", Reason.EXTERNAL_PLUGIN),
+                """{"libraryPanel": {"uid": "a"}}""" to
+                    PanelContent.Unsupported("library panel", Reason.NO_LIBRARY_PANEL),
+                """{}""" to PanelContent.Unsupported("unknown", Reason.EXTERNAL_PLUGIN),
+            )
+
+        assertEquals(panels, panels.mapValues { (panel, _) -> parse(panel) })
+    }
 }

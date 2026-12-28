@@ -21,8 +21,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -213,7 +213,7 @@ class DashboardScreenTest {
 
     @Test
     fun `an unsupported panel names its type`() {
-        show(row(panel(key = "map", title = "Map", content = PanelContent.Unsupported("geomap"))))
+        show(row(panel(key = "map", title = "Map", content = GeomapContent)))
 
         compose.onNodeWithText("geomap", substring = true).assertIsDisplayed()
     }

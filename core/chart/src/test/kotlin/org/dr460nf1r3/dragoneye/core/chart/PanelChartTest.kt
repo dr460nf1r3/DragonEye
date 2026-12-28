@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -19,20 +22,41 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TRANSFORMATION
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,15 +119,27 @@ class PanelChartTest {
 
     @Test
     fun `a panel names a type that it cannot show`() {
-        show(samplePanel(PanelContent.Unsupported("geomap")), sampleData())
+        show(samplePanel(GeomapContent), sampleData())
 
         compose.onNodeWithText("geomap", substring = true).assertIsDisplayed()
     }
 
     @Test
+    fun `each type without a drawing has a tile, in a list and in full screen`() {
+        var content by mutableStateOf<PanelContent>(GeomapContent)
+        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { PanelChart(samplePanel(content), sampleData()) } }
+
+        UNDRAWN.forEach { type ->
+            content = type
+            compose.onNodeWithText("The app cannot show panels of the type ${type.typeName}").assertIsDisplayed()
+            assertFalse(type.typeName, type.isZoomable)
+        }
+    }
+
+    @Test
     fun `a failed query and a transformation have a notice`() {
         val data = sampleData(sampleSeries("web", listOf(1.0))).copy(errors = mapOf("B" to "bad query"))
-        show(samplePanel(graph, hasTransformations = true), data)
+        show(samplePanel(graph, transformations = listOf(SAMPLE_TRANSFORMATION)), data)
 
         compose.onNodeWithText("Query B failed: bad query").assertIsDisplayed()
         compose.onNodeWithText("without the transformations", substring = true).assertIsDisplayed()
@@ -175,4 +211,29 @@ class PanelChartTest {
         refId: String,
         text: String,
     ) = Frame(refId = refId, name = null, fields = listOf(sampleField("name", Texts(listOf(text)))))
+
+    private companion object {
+        val UNDRAWN: List<PanelContent.Tile> =
+            listOf(
+                HeatmapContent,
+                HistogramContent,
+                StatusHistoryContent,
+                PieChartContent,
+                BarChartContent,
+                TrendContent,
+                XyChartContent,
+                CandlestickContent,
+                AlertListContent,
+                DashboardListContent,
+                AnnotationListContent,
+                NewsContent,
+                LogsContent,
+                LogsTableContent,
+                NodeGraphContent,
+                GeomapContent,
+                CanvasContent,
+                FlameGraphContent,
+                TracesContent,
+            )
+    }
 }

@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 
-/** Reads the `fieldConfig` of a panel. */
+/** Reads the `fieldConfig` of a panel and the `config` of a field in the answer of a data source. */
 internal object FieldRulesParser {
     private const val CUSTOM = "custom"
 
@@ -33,7 +33,7 @@ internal object FieldRulesParser {
         return JsonObject(common.associate { it.toPair() } + (CUSTOM to JsonObject(inner)))
     }
 
-    private fun optionsOf(options: JsonObject) =
+    fun optionsOf(options: JsonObject) =
         FieldOptions(
             unit = options.filledText("unit"),
             decimals = options.whole("decimals"),
@@ -47,6 +47,7 @@ internal object FieldRulesParser {
             graph = graphStyle(options.group(CUSTOM)),
             cell = cellStyle(options.group(CUSTOM)),
             visibility = visibilityOf(options.group(CUSTOM)),
+            hasOwnRange = options.flag("fieldMinMax"),
         )
 
     private fun thresholdsOf(thresholds: JsonObject): Thresholds? {

@@ -117,6 +117,26 @@ class PanelFieldsTest {
     }
 
     @Test
+    fun `a field can have the range of its own values`() {
+        val name = FieldRules.Matcher.ByName("second")
+        val panel = panelOf(overrides = listOf(FieldRules.Override(name, FieldOptions(hasOwnRange = true))))
+        val table =
+            Frame(
+                refId = "A",
+                name = null,
+                fields =
+                    listOf(
+                        columnOf("first", Column.Numbers(listOf(-1.0, -2.0))),
+                        columnOf("second", Column.Numbers(listOf(1.0, null, 2.0))),
+                        columnOf("third", Column.Numbers(listOf(1000.0, 2000.0))),
+                    ),
+            )
+        val all = Bounds(min = -2.0, max = 2000.0)
+
+        assertEquals(listOf(all, Bounds(min = 1.0, max = 2.0), all), fieldsOf(table, panel = panel).map { it.range })
+    }
+
+    @Test
     fun `keeps the range of the dashboard`() {
         val panel = panelOf(options = FieldOptions(min = -20.0, max = 0.0))
 

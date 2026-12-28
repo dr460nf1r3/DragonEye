@@ -62,7 +62,12 @@ private fun tableOf(buckets: List<Frame>): Frame {
             bucket.copy(column = Column.Numbers(numbers))
         }
     val columns = (counts.take(1) + differences).map { it.copy(name = it.displayName ?: it.name) }
-    return Frame(lowest.refId, name = histogramName(lowest), fields = listOf(time) + columns)
+    return Frame(
+        refId = lowest.refId,
+        name = histogramName(lowest),
+        fields = listOf(time) + columns,
+        type = Frame.Type.HEATMAP_ROWS,
+    )
 }
 
 private fun difference(

@@ -90,7 +90,7 @@ internal fun panelOf(
         fields = RULES,
         repeat = null,
         scope = VariableSelection(emptyMap()),
-        hasTransformations = false,
+        transformations = emptyList(),
         content = content,
     )
 

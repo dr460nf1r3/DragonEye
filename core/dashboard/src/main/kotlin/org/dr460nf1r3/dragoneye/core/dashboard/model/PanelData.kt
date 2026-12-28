@@ -2,9 +2,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard.model
 
 import kotlinx.serialization.Serializable
 
-/** The result of the queries of one panel. [errors] has the message of each failed query by its reference ID. */
+/** The result of one panel. [errors] has the message of each failed query by its reference ID. */
 @Serializable
 public data class PanelData(
     val frames: List<Frame>,
     val errors: Map<String, String>,
+    /** The transformations that the app does not have. If there is one, the [frames] are as the queries gave them. */
+    val unsupportedTransformations: List<String> = emptyList(),
 )
