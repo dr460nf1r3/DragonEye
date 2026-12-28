@@ -61,6 +61,7 @@ private val StackError.NoResult.noResultTitle: Int
         when (this) {
             is StackError.QueryFailed -> R.string.ui_query
             is StackError.TransformationFailed -> R.string.ui_transformation
+            is StackError.TransformationsMissing -> R.string.ui_missing_transformation
             is StackError.TooManyRows -> R.string.ui_too_many_rows
             is StackError.SeveralValues -> R.string.ui_several_values
             is StackError.RegexRefused -> R.string.ui_regex
@@ -109,6 +110,10 @@ private fun StackError.NoResult.explanation(): String =
         is StackError.TransformationFailed -> {
             stringResource(R.string.ui_transformation_hint, id, reason.orEmpty())
                 .trim()
+        }
+
+        is StackError.TransformationsMissing -> {
+            stringResource(R.string.ui_missing_transformation_hint, ids.joinToString())
         }
 
         is StackError.TooManyRows -> {

@@ -111,9 +111,12 @@ public class SurfaceReadings
                 }
             }
 
-        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
-        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? =
-            if (error == StackError.SignedOut) null else this?.last
+        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is. A value
+        // from before can be a wrong one if the app cannot calculate the panel.
+        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? {
+            val isLost = error == StackError.SignedOut || error.toProblem() == ReadProblem.UNSUPPORTED
+            return if (isLost) null else this?.last
+        }
 
         // The open alert list reads often. The same counts again are only worth a write when the shown time is old.
         private fun <T> Reading<T>.isRepetitionOf(old: Reading<T>?): Boolean {

@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.logs.logql.hasLineContent
@@ -35,17 +34,4 @@ internal fun DashboardView.canHaveLogLines(
 ): Boolean =
     resolved.sourcesOf(panel).any { source ->
         requestFor(source, period)?.let { source.canHaveLogLines(it.targets) } ?: false
-    }
-
-/** The [panel] and each panel whose result is a part of its result. */
-internal fun ResolvedDashboard.sourcesOf(
-    panel: Panel,
-    known: Set<Panel> = emptySet(),
-): Set<Panel> =
-    if (panel in known) {
-        known
-    } else {
-        panel.targets
-            .mapNotNull { target -> target.shared?.let { panelWith(it.id) } }
-            .fold(known + panel) { found, source -> sourcesOf(source, found) }
     }

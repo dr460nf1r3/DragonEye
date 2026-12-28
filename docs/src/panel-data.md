@@ -95,8 +95,8 @@ The app does not use an expression in these cases:
 If an override or a value mapping has such an expression, the panel shows a notice with the
 expression, and the data without this override or mapping. If a transformation has one, the
 panel shows an error and no data. A variable keeps the value that it has, and its button
-gets a mark. Tap the button to see the cause. A widget with such a panel shows an error and
-not a new value.
+gets a mark. Tap the button to see the cause. A widget with such a panel shows
+_Cannot show this panel_ and no value.
 
 ![The values of a variable with a message about its regular expression, which takes too long](images/panel-data/refused-expression.png)
 

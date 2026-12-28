@@ -28,9 +28,11 @@ public data class ShownValue(
 
 /**
  * The values of a stat panel for a place that cannot draw it. Another panel has none. Such a place has no notices, so a
- * regular expression without an effect is an error.
+ * missing transformation and a regular expression without an effect are errors.
  */
 public fun PanelReading.shownValues(locale: Locale = Locale.getDefault()): Outcome<List<ShownValue>> {
+    val missing = data.unsupportedTransformations
+    if (missing.isNotEmpty()) return Outcome.Failure(StackError.TransformationsMissing(missing))
     val refused = RefusedExpressions(data.refusedRegexes)
     val values = (panel.content as? PanelContent.Stat)?.let { valuesOf(it, Region(locale, zone), refused) }.orEmpty()
     val problem = refused.all.firstOrNull()

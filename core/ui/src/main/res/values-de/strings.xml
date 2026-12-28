@@ -30,6 +30,8 @@
     <string name="ui_query">Abfrage fehlgeschlagen</string>
     <string name="ui_transformation">Transformation fehlgeschlagen</string>
     <string name="ui_transformation_hint">Die App kann die Transformation „%1$s“ dieses Panels nicht anwenden. %2$s</string>
+    <string name="ui_missing_transformation">Transformation nicht unterstützt</string>
+    <string name="ui_missing_transformation_hint">Die App hat %1$s nicht, und die Werte wären ohne diese Transformation falsch.</string>
     <string name="ui_too_many_rows">Zu viele Daten</string>
     <string name="ui_too_many_rows_hint">Eine Transformation dieses Panels ergibt zu viele Zeilen für dieses Gerät. Die Grenze ist %1$,d. Wähle einen kürzeren Zeitraum.</string>
     <string name="ui_several_values">Eine Variable hat mehrere Werte</string>

@@ -12,6 +12,9 @@ public enum class ReadProblem {
 
     /** The panel can show a part of a log line, which the app does not store. There is never an old value with it. */
     LOG_LINES,
+
+    /** The app cannot calculate what the panel shows. There is never an old value with it, because it can be wrong. */
+    UNSUPPORTED,
     FAILED,
     ;
 
@@ -30,6 +33,11 @@ internal fun StackError.toProblem(): ReadProblem =
         -> ReadProblem.UNREACHABLE
 
         StackError.NotFound -> ReadProblem.GONE
+
+        is StackError.TransformationsMissing,
+        is StackError.RegexRefused,
+        is StackError.SeveralValues,
+        -> ReadProblem.UNSUPPORTED
 
         is StackError.Forbidden,
         is StackError.Malformed,

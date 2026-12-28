@@ -68,6 +68,20 @@ class SurfaceReadingsTest {
             assertFalse("disk almost full" in Json.encodeToString(bench.state))
         }
 
+    /** The value before can be from a time when the app calculated without the transformation. */
+    @Test
+    fun `a panel that the app cannot calculate leaves no value`() =
+        runTest {
+            val old = readAt(StatValues(title = "CPU", values = emptyList()))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.error = StackError.TransformationsMissing(listOf("spatial"))
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.UNSUPPORTED)), bench.state.stats)
+        }
+
     @Test
     fun `the end of a session deletes the counts, because nobody knows who looks at them`() =
         runTest {

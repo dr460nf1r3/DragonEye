@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -39,7 +38,7 @@ internal class LivePanelReader
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
                     resolved.panels().map { panel ->
-                        ListedPanel(panel, hasPossibleLogLines = view.canHaveLogLines(panel, period))
+                        ListedPanel(panel, answers.refusalOf(panel, view, period))
                     }
                 Outcome.Success(listed)
             }

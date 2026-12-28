@@ -116,5 +116,6 @@ internal val SurfaceContent.Reason.text: Int
             SurfaceContent.Reason.UNREACHABLE -> R.string.surface_unreachable
             SurfaceContent.Reason.GONE -> R.string.surface_gone
             SurfaceContent.Reason.LOG_LINES -> R.string.surface_log_lines
+            SurfaceContent.Reason.UNSUPPORTED -> R.string.surface_unsupported
             SurfaceContent.Reason.FAILED -> R.string.surface_failed
         }

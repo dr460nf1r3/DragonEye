@@ -30,6 +30,8 @@
     <string name="ui_query">Query failed</string>
     <string name="ui_transformation">Transformation failed</string>
     <string name="ui_transformation_hint">The app cannot apply the transformation “%1$s” of this panel. %2$s</string>
+    <string name="ui_missing_transformation">Transformation not supported</string>
+    <string name="ui_missing_transformation_hint">The app does not have %1$s, and the values without it would be wrong.</string>
     <string name="ui_too_many_rows">Too much data</string>
     <string name="ui_too_many_rows_hint">A transformation of this panel gives too many rows for this device. The limit is %1$,d. Choose a shorter time range.</string>
     <string name="ui_several_values">A variable has several values</string>

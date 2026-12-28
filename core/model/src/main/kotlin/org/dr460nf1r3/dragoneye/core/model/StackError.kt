@@ -52,6 +52,11 @@ public sealed interface StackError {
         val limit: Int,
     ) : NoResult
 
+    /** The app does not have the transformations with these [ids], and a result without them would be wrong. */
+    public data class TransformationsMissing(
+        val ids: List<String>,
+    ) : NoResult
+
     /** The app cannot write the values of this [variable] in the language of the data source. */
     public data class SeveralValues(
         val variable: String,

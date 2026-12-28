@@ -21,12 +21,15 @@ internal class StepPipeline(
     private val readers: Map<String, StepReader>,
     private val maxRows: Int = MAX_ROWS,
 ) : PanelTransformer {
+    override fun missingIn(transformations: List<Transformation>): List<String> =
+        transformations.mapNotNull { it.id.takeUnless(readers::containsKey) }.distinct()
+
     override fun transform(
         data: PanelData,
         transformations: List<Transformation>,
         zones: Zones,
     ): Outcome<PanelData> {
-        val unsupported = transformations.mapNotNull { step -> step.id.takeUnless(readers::containsKey) }.distinct()
+        val unsupported = missingIn(transformations)
         return if (unsupported.isEmpty()) {
             transformations.fold(Outcome.Success(data) as Outcome<PanelData>) { outcome, transformation ->
                 when (outcome) {

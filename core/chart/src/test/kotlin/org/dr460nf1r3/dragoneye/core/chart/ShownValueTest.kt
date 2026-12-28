@@ -56,6 +56,16 @@ class ShownValueTest {
     }
 
     @Test
+    fun `values without their transformation are an error, because they can look correct`() {
+        val reading = reading(sampleStat())
+
+        assertEquals(
+            Outcome.Failure(StackError.TransformationsMissing(listOf("spatial"))),
+            reading.copy(data = reading.data.copy(unsupportedTransformations = listOf("spatial"))).shownValues(),
+        )
+    }
+
+    @Test
     fun `an expression without an effect is an error, because there is no place for a notice`() {
         val refused = RefusedRegex("/(/", isSlow = false)
         val reading = reading(sampleStat()).copy(data = load.copy(refusedRegexes = listOf(refused)))

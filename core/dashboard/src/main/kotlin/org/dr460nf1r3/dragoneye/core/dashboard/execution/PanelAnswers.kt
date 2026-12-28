@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.checked
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -63,6 +64,18 @@ internal class PanelAnswers
                     }
                 }
         }
+
+        /** Why a surface cannot show the [panel], as far as it is known without its data. */
+        fun refusalOf(
+            panel: Panel,
+            view: DashboardView,
+            period: QueryPeriod,
+        ): Refusal? =
+            when {
+                view.canHaveLogLines(panel, period) -> Refusal.LOG_LINES
+                transformer.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
+                else -> null
+            }
 
         private suspend fun Context.queried(
             panel: Panel,

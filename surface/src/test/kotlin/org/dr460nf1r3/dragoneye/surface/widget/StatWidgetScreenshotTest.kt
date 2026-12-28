@@ -133,11 +133,19 @@ class StatWidgetScreenshotTest {
     @Config(qualifiers = GERMAN + PHONE)
     fun logLinesInGermanRow() = refused("Stat_logLines_german_row", ROW)
 
+    @Test
+    fun unsupported() = refused("Stat_unsupported", problem = ReadProblem.UNSUPPORTED)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun unsupportedInGermanRow() = refused("Stat_unsupported_german_row", ROW, ReadProblem.UNSUPPORTED)
+
     private fun refused(
         name: String,
         size: DpSize = CARD,
+        problem: ReadProblem = ReadProblem.LOG_LINES,
     ) {
-        statPicture(name, Reading(problem = ReadProblem.LOG_LINES), size)
+        statPicture(name, Reading(problem = problem), size)
     }
 
     private fun picture(

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.result
@@ -46,6 +48,23 @@ class SnapshotWritingTest {
                     panels = mapOf(PanelKey("a") to result(1.0)),
                 )
             assertEquals(expected, bench.snapshot())
+        }
+
+    /** Without the names, the saved data would look like the result of the panel. */
+    @Test
+    fun `names the transformations that the saved data does not have`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.transformer.answer = { Outcome.Success(it.copy(unsupportedTransformations = listOf("spatial"))) }
+            val changed =
+                panel("a")
+                    .copy(transformations = listOf(Transformation(id = "spatial", options = JsonObject(emptyMap()))))
+            val resolved = bench.resolve(dashboard(rowOf(changed), isStarred = true))
+
+            bench.viewer.panels(viewOf(resolved, "a")).last()
+
+            val expected = result(1.0).copy(unsupportedTransformations = listOf("spatial"))
+            assertEquals(mapOf(PanelKey("a") to expected), bench.snapshot()?.panels)
         }
 
     @Test
