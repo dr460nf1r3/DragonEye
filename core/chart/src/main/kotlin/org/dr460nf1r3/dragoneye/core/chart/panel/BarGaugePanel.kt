@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,11 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
-import org.dr460nf1r3.dragoneye.core.chart.data.gaugeRanges
+import org.dr460nf1r3.dragoneye.core.chart.data.barRanges
 import org.dr460nf1r3.dragoneye.core.chart.data.hasName
 import org.dr460nf1r3.dragoneye.core.chart.data.hasValue
 import org.dr460nf1r3.dragoneye.core.chart.data.isNamed
 import org.dr460nf1r3.dragoneye.core.chart.data.share
+import org.dr460nf1r3.dragoneye.core.chart.draw.BarScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.BarShape
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBarGauge
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
@@ -111,7 +111,7 @@ private fun PanelContent.BarGauge.hasValue() = valueMode != ValueMode.HIDDEN && 
 private fun ChartColors.barTextColor(
     value: ReducedValue,
     content: PanelContent.BarGauge,
-): Color = if (content.valueMode == ValueMode.COLOR) value.severity?.let(::colorOf) ?: text else text
+): Color = if (content.valueMode == ValueMode.COLOR) textColorOf(value.color) else text
 
 private fun valueSpace(
     size: DpSize,
@@ -210,7 +210,7 @@ private fun Bar(
     val bar =
         BarShape(
             color = value.color,
-            ranges = value.field.gaugeRanges(),
+            ranges = value.field.barRanges(),
             mode = content.displayMode,
             isVertical = isVertical,
             hasTrack = content.hasUnfilledArea,
@@ -226,5 +226,9 @@ internal fun AnimatedBar(
 ) {
     val colors = rememberChartColors()
     val shown by animateFloatAsState(share, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "Bar")
-    Canvas(modifier) { drawBarGauge(bar, shown, colors) }
+    SceneCanvas(
+        scene = { BarScene(bar, colors, scope = this) },
+        draw = { scene -> drawBarGauge(scene, shown, colors) },
+        modifier = modifier,
+    )
 }

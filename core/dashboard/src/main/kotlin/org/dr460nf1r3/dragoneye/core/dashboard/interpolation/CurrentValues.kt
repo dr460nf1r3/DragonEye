@@ -69,6 +69,9 @@ internal class CurrentValues(
             if (variable == null || value == null) null else ActiveFilters(variable, value)
         }
 
+    fun inLinks(): Map<String, VariableValue> =
+        byName.values.filter { it.isInLinks }.associate { it.variable.name to currentValue(it) }
+
     /** The query of an address with the values of all variables. A query that is longer than [room] is cut. */
     fun addressQuery(room: Int): String =
         buildString {
@@ -94,6 +97,6 @@ private fun ResolvedVariable.withInterval(
         value
     }
 
-/** A constant belongs to its dashboard, so Grafana never puts it into an address. */
-internal val ResolvedVariable.isInLinks: Boolean
+// A constant belongs to its dashboard, so Grafana never puts it into an address.
+private val ResolvedVariable.isInLinks: Boolean
     get() = variable.traits.isInLinks && variable !is Variable.Constant

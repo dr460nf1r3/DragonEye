@@ -10,6 +10,9 @@ public fun contrastRatio(
     first: Color,
     second: Color,
 ): Float {
-    val (darker, lighter) = listOf(first.luminance(), second.luminance()).sorted()
+    val one = first.luminance()
+    val other = second.luminance()
+    val darker = minOf(a = one, b = other)
+    val lighter = maxOf(a = one, b = other)
     return (lighter + LUMINANCE_OFFSET) / (darker + LUMINANCE_OFFSET)
 }

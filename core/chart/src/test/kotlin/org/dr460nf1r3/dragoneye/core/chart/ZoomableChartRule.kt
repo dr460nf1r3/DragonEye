@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleTimes
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
@@ -54,10 +57,17 @@ internal val OUTAGE =
         ),
     )
 
-/** A zoomable chart on the screen, with the time that the caller would keep. */
+internal val OUTAGE_HISTORY = OUTAGE.copy(panel = samplePanel(StatusHistoryContent(SAMPLE_LEGEND), title = "Checks"))
+
+/**
+ * A zoomable chart on the screen, with the time that the caller would keep. It has no ripple, because the sparks of a
+ * ripple are at another place in each image. The chart has its results at once, unless it [isCalculating] them on
+ * another thread as the app does.
+ */
 internal class ShownChart(
     private val compose: ComposeContentTestRule,
     scene: PanelScene,
+    isCalculating: Boolean = false,
 ) {
     val haptics = FeltHaptics()
     var viewport by mutableStateOf(SAMPLE_RANGE)
@@ -67,7 +77,11 @@ internal class ShownChart(
     init {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CompositionLocalProvider(
+                    LocalHapticFeedback provides haptics,
+                    LocalInspectionMode provides !isCalculating,
+                    LocalRippleConfiguration provides null,
+                ) {
                     Surface {
                         ZoomableChart(
                             panel = scene.panel,

@@ -3,8 +3,10 @@ package org.dr460nf1r3.dragoneye.core.dashboard.variables
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.content
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
+import org.dr460nf1r3.dragoneye.core.dashboard.links.FieldLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
@@ -14,6 +16,7 @@ internal class RepeatExpansion(
     private val values: Interpolation,
     private val section: SectionKey?,
     private val budget: CopyBudget,
+    private val links: FieldLinks,
 ) {
     private val Panel.isRepeated: Boolean get() = repeat != null && values.variables.choicesOf(repeat) != null
 
@@ -63,10 +66,26 @@ internal class RepeatExpansion(
     private fun labelled(
         options: FieldOptions,
         local: Interpolation,
-    ): FieldOptions = options.copy(displayName = options.displayName?.let(local::label))
+    ): FieldOptions =
+        options.copy(
+            displayName = options.displayName?.let(local::label),
+            links =
+                options.links?.map { links.resolved(it, local) },
+        )
 
     private fun labelled(
         content: PanelContent,
         local: Interpolation,
-    ): PanelContent = if (content is PanelContent.Text) content.copy(content = local.content(content)) else content
+    ): PanelContent =
+        if (content is PanelContent.Text) {
+            content.copy(content = local.content(content))
+        } else {
+            (content as? HeatmapContent)?.withBuckets(local::label) ?: content
+        }
 }
+
+// The size of a bucket can be a variable of the dashboard.
+private fun HeatmapContent.withBuckets(text: (String) -> String): HeatmapContent =
+    copy(calculation = calculation?.run { copy(time = time.withText(text), values = values.withText(text)) })
+
+private fun HeatmapContent.Buckets.withText(text: (String) -> String) = copy(value = value?.let(text))

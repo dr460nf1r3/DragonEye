@@ -7,17 +7,23 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.LAST_HOUR
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
+import org.dr460nf1r3.dragoneye.core.dashboard.target
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
@@ -37,15 +43,38 @@ class PanelReuseTest {
         runTest {
             val bench = EngineBench(this)
             val dashboard = dashboard(panels, variables = listOf(job))
-            bench.viewer.panels(viewOf(bench.resolve(dashboard), "uses", "free")).last()
-            bench.panels.requests.clear()
-
-            val changed = bench.resolve(dashboard, selecting("job" to chosen("b")))
-            val states = bench.viewer.panels(viewOf(changed, "uses", "free")).toList()
+            val states = bench.statesAfterChange(dashboard, "uses", "free")
 
             assertEquals(listOf("up{b}"), bench.expressions())
             assertEquals(PanelState.Loading, states.first()[PanelKey("uses")])
             assertEquals(true, states.first()[PanelKey("free")] is PanelState.Ready)
+        }
+
+    /** The variable is not in the panel itself, but in the queries and the steps of the panel whose result it shows. */
+    @Test
+    fun `another value loads a panel again whose shared result or transformation uses the variable`() =
+        runTest {
+            val bench = EngineBench(this)
+            val shared = target("").copy(shared = SharedPanel(id = "uses", hasTransformations = true))
+            val step = Transformation(id = "organize", options = JsonObject(mapOf("name" to JsonPrimitive("\$job"))))
+            val row =
+                rowOf(
+                    panels.panels.first(),
+                    panel("shows").copy(targets = listOf(shared)),
+                    panel("changes", expression = "down").copy(transformations = listOf(step)),
+                )
+            val dashboard = dashboard(row, variables = listOf(job))
+            val states = bench.statesAfterChange(dashboard, "shows", "changes")
+
+            assertEquals(setOf(PanelState.Loading), states.first().values.toSet())
+            assertEquals(setOf("up{b}", "down"), bench.expressions().toSet())
+            val options =
+                bench.transformer.calls
+                    .last()
+                    .first
+                    .single()
+                    .options
+            assertEquals(JsonPrimitive("b"), options["name"])
         }
 
     @Test
@@ -77,6 +106,17 @@ class PanelReuseTest {
             assertEquals(listOf("down", "up{x}"), bench.expressions())
             assertEquals(emptySet<PanelKey>(), steps.last().waiting)
         }
+
+    // Only the requests after the change stay in the bench.
+    private suspend fun EngineBench.statesAfterChange(
+        dashboard: Dashboard,
+        vararg ids: String,
+    ): List<Map<PanelKey, PanelState>> {
+        viewer.panels(viewOf(resolve(dashboard), *ids)).last()
+        panels.requests.clear()
+        val changed = resolve(dashboard, selecting("job" to chosen("b")))
+        return viewer.panels(viewOf(changed, *ids)).toList()
+    }
 
     private fun EngineBench.expressions() = panels.requests.map { it.targets.single().expression }
 }

@@ -20,6 +20,7 @@ class BucketTableTest {
                 series("5, 9, 0", le = "2.5"),
             ).single()
 
+        assertEquals(Frame.Type.HEATMAP_ROWS, frame.type)
         assertEquals(listOf("Time", "2.5", "10", "20", "+Inf"), frame.fields.map { it.name })
         val expected =
             listOf(

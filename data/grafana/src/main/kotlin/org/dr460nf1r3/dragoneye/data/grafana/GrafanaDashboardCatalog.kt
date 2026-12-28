@@ -37,6 +37,7 @@ public class GrafanaDashboardCatalog
                     folder = hit.folderTitle,
                     tags = hit.tags,
                     isStarred = hit.isStarred,
+                    folderUid = hit.folderUid,
                 )
             }
         }
@@ -119,6 +120,7 @@ public class GrafanaDashboardCatalog
             val uid: String,
             val title: String,
             val folderTitle: String? = null,
+            val folderUid: String? = null,
             val tags: List<String> = emptyList(),
             val isStarred: Boolean = false,
         )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,19 +26,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
 import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isList
+import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
+import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
@@ -45,19 +52,24 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.NO_DATA
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.UnfilteredMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun FullScreenPanel(
     state: FullScreenPanelState.Content,
+    files: PanelFiles,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -73,12 +85,15 @@ internal fun FullScreenPanel(
         PanelResultView(
             panel = state.panel,
             result = state.result,
+            isErrorAbove = state.stackProblem != null,
             isSnapshot = state.snapshot != null,
             zone = state.zone,
-            chart = { LargeChart(state, it, onAction) },
+            isLarge = true,
+            onUseList = { onAction(it.toPanelAction()) },
+            chart = { PanelDrawing(state = state, result = it, files = files, onAction = onAction) },
             modifier =
-                Modifier.weight(1f).fillMaxWidth().onSizeChanged {
-                    onAction(FullScreenPanelAction.Measure(it.width))
+                Modifier.weight(1f).fillMaxWidth().onSpaceChanged(state.panel.content) {
+                    onAction(FullScreenPanelAction.Measure(it))
                 },
         )
         if (hasActionsBelow && state.isZoomed) {
@@ -92,22 +107,31 @@ internal fun FullScreenPanel(
     }
 }
 
+private fun ListingAction.toPanelAction(): FullScreenPanelAction =
+    when (this) {
+        is ListingAction.OpenLink -> FullScreenPanelAction.OpenLink(link)
+        is ListingAction.PermitFeed -> FullScreenPanelAction.PermitFeed(host)
+        is ListingAction.Leave -> FullScreenPanelAction.UseList(this)
+    }
+
+// An error of the whole server is above the panel, and not in it too.
+private val FullScreenPanelState.Content.stackProblem: StackError?
+    get() = problem?.takeIf { it.isStackWide && snapshot == null }
+
 @Composable
 private fun PanelStatus(
     state: FullScreenPanelState.Content,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    val problem = state.problem
-    if (state.snapshot != null) {
-        SnapshotNotice(state.snapshot)
-    } else if (problem != null && problem.isStackWide) {
+    state.snapshot?.let { SnapshotNotice(it) }
+    state.stackProblem?.let { problem ->
         ErrorCard(
             error = problem,
             onRetry = { onAction(FullScreenPanelAction.Refresh) },
             onSignIn = { onAction(FullScreenPanelAction.SignIn) },
         )
     }
-    if (state.viewport != null && !state.panel.isStatic) {
+    if (state.viewport != null && !state.panel.isStatic && !state.panel.content.isList) {
         Text(
             text = state.viewport.toWindow().text(state.zone),
             style = MaterialTheme.typography.titleSmallEmphasized,
@@ -126,14 +150,47 @@ private fun PanelStatus(
 }
 
 @Composable
+private fun PanelDrawing(
+    state: FullScreenPanelState.Content,
+    result: PanelResult,
+    files: PanelFiles,
+    onAction: (FullScreenPanelAction) -> Unit,
+) {
+    val tile = state.panel.content as? PanelContent.Tile
+    if (tile == null) {
+        LargeChart(state = state, result = result, files = files, onAction = onAction)
+    } else {
+        PanelTile(tile) {
+            state.address?.let { address ->
+                BrowserButton(onClick = { onAction(FullScreenPanelAction.OpenBrowser(address)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserButton(onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick) {
+        Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
+        Text(
+            stringResource(R.string.dashboards_open_in_grafana),
+            Modifier.padding(start = MaterialTheme.spacing.iconGap),
+        )
+    }
+}
+
+@Composable
 private fun LargeChart(
     state: FullScreenPanelState.Content,
     result: PanelResult,
+    files: PanelFiles,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val onPoint = { point: DataPoint -> onAction(FullScreenPanelAction.ShowPoint(point)) }
-    val data = result.answer?.data ?: PanelData(frames = emptyList(), errors = emptyMap())
-    if (state.panel.content.isZoomable && state.viewport != null) {
+    val data = result.answer?.data ?: NO_DATA
+    if (state.panel.isDiagram) {
+        LargePanelDiagram(DiagramInput(panel = state.panel, data = data, zone = state.zone, files = files))
+    } else if (state.panel.content.isZoomable && state.viewport != null) {
         ZoomableChart(
             panel = state.panel,
             data = data,
@@ -150,7 +207,7 @@ private fun LargeChart(
             modifier = Modifier.fillMaxWidth().heightIn(max = state.panel.content.usefulHeight(data)),
             range = result.answer?.range,
             zone = state.zone,
-            onPoint = onPoint,
+            touch = PanelTouch(onPoint) { link -> onAction(FullScreenPanelAction.OpenLink(link)) },
         )
     }
 }

@@ -121,8 +121,7 @@ internal class DashboardResolution
             return sections.expand(found).then { expansion ->
                 val values = Interpolation(found, scope.variables.globals)
                 val addresses = LinkAddresses(request.profile.grafanaUrl, uid = request.dashboard.uid)
-                val links =
-                    LinkResolution(addresses = addresses, variables = found, values = values, window = request.window)
+                val links = LinkResolution(addresses, values, request.window)
                 Outcome.Success(
                     scope.empty.copy(
                         variables = found,

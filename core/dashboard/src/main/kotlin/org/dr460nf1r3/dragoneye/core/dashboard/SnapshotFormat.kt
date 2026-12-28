@@ -5,7 +5,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 
 /** The text form of a snapshot. A query result can have NaN and infinite values, which JSON does not have. */
 public object SnapshotFormat {
-    private val json = Json { allowSpecialFloatingPointValues = true }
+    // An older version of the app can have written a value that this one no longer has.
+    private val json =
+        Json {
+            allowSpecialFloatingPointValues = true
+            ignoreUnknownKeys = true
+        }
 
     public fun encode(snapshot: DashboardSnapshot): String = json.encodeToString(snapshot)
 

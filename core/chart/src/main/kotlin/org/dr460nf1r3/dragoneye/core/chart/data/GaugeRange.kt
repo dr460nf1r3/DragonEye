@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.absoluteSteps
 import org.dr460nf1r3.dragoneye.core.chart.format.numberText
 import org.dr460nf1r3.dragoneye.core.chart.format.severityOf
 import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
@@ -38,6 +38,9 @@ internal fun PanelField.gaugeRanges(): List<GaugeRange> {
         }
     return ranges.filter { it.start < it.end }
 }
+
+/** The parts of a bar that has the colours of the thresholds. A bar with a ramp has the colour of its value. */
+internal fun PanelField.barRanges(): List<GaugeRange> = if (display.isRamp) emptyList() else gaugeRanges()
 
 private fun PanelField.startLabel(
     start: Double,

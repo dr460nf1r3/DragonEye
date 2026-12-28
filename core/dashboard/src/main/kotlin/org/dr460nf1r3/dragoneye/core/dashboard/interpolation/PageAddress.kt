@@ -12,7 +12,7 @@ private const val PERCENT = "percentencode"
 
 /** The address of the open dashboard in Grafana. The [path] starts with the one of the server. */
 internal class PageAddress(
-    private val path: String,
+    val path: String,
     window: TimeWindow,
     zone: DashboardZone,
 ) {

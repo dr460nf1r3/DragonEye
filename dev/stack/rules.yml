@@ -16,3 +16,10 @@ groups:
         annotations:
           summary: "Target {{ $labels.job }} is down"
           description: "Prometheus cannot scrape {{ $labels.instance }}."
+      - alert: AlwaysPending
+        expr: vector(1)
+        for: 520w
+        labels:
+          severity: info
+        annotations:
+          summary: Test alert that never fires

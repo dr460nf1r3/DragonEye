@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -41,6 +40,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
@@ -54,6 +54,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
@@ -77,6 +78,7 @@ private fun arrangementFor(width: Dp): PanelArrangement =
 @Composable
 internal fun DashboardPanels(
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     onOpenVariable: (VariablePage) -> Unit,
     margins: PaddingValues,
@@ -117,6 +119,7 @@ internal fun DashboardPanels(
                         Band(
                             band = band,
                             state = state,
+                            files = files,
                             onAction = onAction,
                             modifier = Modifier.padding(sides),
                             sharedPanel = sharedPanel,
@@ -247,6 +250,7 @@ private fun NoPanels(modifier: Modifier = Modifier) {
 private fun Band(
     band: PanelBand,
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
@@ -257,7 +261,9 @@ private fun Band(
             result = state.results[panel.key],
             isSnapshot = state.snapshot != null,
             zone = state.zoneOf(panel.key),
+            files = files,
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },
+            onUseList = { onAction(it.toDashboardAction()) },
             modifier = sharedPanel(Modifier.reportWidth(panel, onAction), panel.key),
         )
     }
@@ -274,7 +280,7 @@ private fun Modifier.reportWidth(
     DisposableEffect(panel.key) {
         onDispose { currentOnAction(DashboardAction.ShowPanel(panel.key, width = null)) }
     }
-    return onSizeChanged { onAction(DashboardAction.ShowPanel(panel.key, it.width)) }
+    return onSpaceChanged(panel.content) { onAction(DashboardAction.ShowPanel(panel.key, it)) }
 }
 
 @Composable

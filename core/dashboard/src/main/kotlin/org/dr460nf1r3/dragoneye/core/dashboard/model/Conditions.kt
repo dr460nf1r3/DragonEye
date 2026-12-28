@@ -39,12 +39,3 @@ private val Frame.hasRows: Boolean
 /** The variables that decide about the element. */
 internal fun Conditions.names(): Set<String> =
     items.filterIsInstance<Condition.OnVariable>().mapTo(mutableSetOf()) { it.name }
-
-private val Column.size: Int
-    get() =
-        when (this) {
-            is Column.Times -> epochMilliseconds.size
-            is Column.Numbers -> values.size
-            is Column.Texts -> values.size
-            is Column.Booleans -> values.size
-        }

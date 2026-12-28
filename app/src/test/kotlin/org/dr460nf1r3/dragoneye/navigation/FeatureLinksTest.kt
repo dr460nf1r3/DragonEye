@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
@@ -88,6 +89,18 @@ class FeatureLinksTest {
         assertEquals(AlertListKey(matchers), opened { openAlertsOf(matchers) })
         assertEquals(TargetsKey(ScrapeTarget.Health.DOWN), opened { openTargetsThatAreDown() })
         assertEquals(RulesKey(health = Rule.Health.ERROR), opened { openRulesThatFail() })
+    }
+
+    @Test
+    fun `a row of an alert list opens the alerts with its labels, or its rule`() {
+        val labels = mapOf("alertname" to "InstanceDown", "job" to "node")
+        val matchers = labels.map { (name, value) -> LabelMatcher(name, value) }
+
+        assertEquals(AlertListKey(matchers), opened { dashboardLinks(CommonLinks()).onOpenAlerts(labels) })
+        assertEquals(
+            RulesKey(search = "InstanceDown"),
+            opened { dashboardLinks(CommonLinks()).onOpenRule("InstanceDown") },
+        )
     }
 
     @Test

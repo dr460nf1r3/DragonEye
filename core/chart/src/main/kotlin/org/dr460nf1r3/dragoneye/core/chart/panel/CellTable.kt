@@ -1,11 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,14 +19,19 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.CellHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
@@ -35,50 +41,87 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 internal fun CellTable(
     columns: StableList<TableColumn>,
     content: PanelContent.Table,
-    onPoint: ((DataPoint) -> Unit)?,
+    window: LongRange?,
+    onOpen: ((TableRow) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val widths = rememberColumnWidths(columns, maxWidth)
-        val total = widths.fold(0.dp, Dp::plus)
-        val rowHeight = content.cellHeight.minimum()
-        Column(Modifier.horizontalScroll(rememberScrollState())) {
-            if (content.hasHeader) {
-                Row {
-                    columns.zip(widths).forEach { (column, width) -> HeaderCell(column, Modifier.width(width)) }
-                }
-                HorizontalDivider(Modifier.width(total))
-            }
-            LazyColumn(Modifier.weight(1f, fill = false)) {
-                items(columns.maxOf { it.cells.size }) { row ->
-                    Row(Modifier.height(IntrinsicSize.Min).heightIn(min = rowHeight)) {
-                        columns.zip(widths).forEach { (column, width) ->
-                            val cell = column.cells[row]
-                            Cell(
-                                cell = cell,
-                                column = column,
-                                isLink = cell.point != null && onPoint != null,
-                                modifier =
-                                    Modifier
-                                        .width(width)
-                                        .heightIn(min = rowHeight)
-                                        .fillMaxHeight()
-                                        .opens(cell.point, onPoint),
-                            )
-                        }
-                    }
-                }
-            }
-            if (columns.any { it.footer.isNotEmpty() }) {
-                HorizontalDivider(Modifier.width(total))
-                Row {
-                    columns.zip(widths).forEach { (column, width) ->
-                        Footer(column, Modifier.width(width))
-                    }
+        val scroll = rememberScrollState()
+        val layout = rememberTableLayout(columns, scroll, maxWidth)
+        if (layout == null) {
+            CalculatingPanel()
+        } else {
+            CellRows(layout = layout, scroll = scroll, content = content, window = window, onOpen = onOpen)
+        }
+    }
+}
+
+@Composable
+private fun CellRows(
+    layout: TableLayout,
+    scroll: ScrollState,
+    content: PanelContent.Table,
+    window: LongRange?,
+    onOpen: ((TableRow) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val rowHeight = content.cellHeight.minimum().coerceAtLeast(if (onOpen == null) 0.dp else TOUCH_SIZE)
+    Column(modifier.horizontalScroll(scroll)) {
+        if (content.hasHeader) {
+            ColumnRow(layout) { column, width -> HeaderCell(column, Modifier.width(width.total)) }
+            HorizontalDivider(Modifier.width(layout.total))
+        }
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(layout.columns.maxOf { it.cells.size }) { index ->
+                val row = remember(layout.columns, index) { TableRow(layout.columns, index) }
+                ColumnRow(
+                    layout = layout,
+                    modifier =
+                        Modifier
+                            .height(IntrinsicSize.Min)
+                            .heightIn(min = rowHeight)
+                            .tableRow(rowText(row), onOpen?.let { { it(row) } }),
+                ) { column, width ->
+                    Cell(
+                        cell = row.cellOf(column),
+                        column = column,
+                        valueWidth = width.value,
+                        window = window,
+                        modifier = Modifier.width(width.total).heightIn(min = rowHeight).fillMaxHeight(),
+                    )
                 }
             }
         }
+        if (layout.columns.any { it.footer.isNotEmpty() }) {
+            HorizontalDivider(Modifier.width(layout.total))
+            ColumnRow(layout) { column, width -> Footer(column, Modifier.width(width.total)) }
+        }
     }
+}
+
+// A screen reader says the row at once, because a value has no meaning without the name of its column.
+@Composable
+private fun Modifier.tableRow(
+    text: String,
+    onOpen: (() -> Unit)?,
+): Modifier {
+    val label = stringResource(R.string.chart_open_row)
+    val said = semantics(mergeDescendants = true) { contentDescription = text }
+    return if (onOpen == null) said else said.clickable(onClickLabel = label, onClick = onOpen)
+}
+
+@Composable
+private fun rowText(row: TableRow): String {
+    val named = row.columns.filterNot { it.hasTables }
+    val values =
+        named.take(SPOKEN_VALUES).map { column ->
+            val cell = row.cellOf(column)
+            val value = column.shownText(cell).ifEmpty { stringResource(R.string.chart_no_data) }
+            stringResource(R.string.chart_series_value, column.title, value.withState(cell.color))
+        }
+    val more = named.size - values.size
+    val end = if (more > 0) listOf(pluralStringResource(R.plurals.chart_more, count = more, more)) else emptyList()
+    return (values + end).joinToString()
 }
 
 @Composable
@@ -109,7 +152,7 @@ private fun Footer(
                 text = value.shownText(),
                 color = if (value.text == null) colors.onSurfaceVariant else colors.onSurface,
                 style = MaterialTheme.typography.labelLargeEmphasized,
-                textAlign = column.alignment.toTextAlign(),
+                textAlign = column.footerAlignment.toTextAlign(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
@@ -132,6 +175,8 @@ private fun CellHeight.minimum(): Dp =
         CellHeight.LARGE -> LARGE_ROW
     }
 
+// Nobody listens to a hundred values.
+private const val SPOKEN_VALUES = 10
 private val SMALL_ROW = 36.dp
 private val MEDIUM_ROW = 42.dp
 private val LARGE_ROW = 48.dp

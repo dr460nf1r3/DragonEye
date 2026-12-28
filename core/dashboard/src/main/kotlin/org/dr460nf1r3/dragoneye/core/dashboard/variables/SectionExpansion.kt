@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.last
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
+import org.dr460nf1r3.dragoneye.core.dashboard.links.FieldLinks
+import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -26,6 +28,7 @@ internal class SectionExpansion(
 ) {
     private val texts = TextBudget()
     private val copies = CopyBudget()
+    private val links = FieldLinks(LinkAddresses(scope.profile.grafanaUrl, uid = scope.dashboard.uid).base)
     private val childrenOf = scope.dashboard.rows.groupBy { it.parent }
     private val sizes = mutableMapOf<SectionKey, Int>()
 
@@ -134,7 +137,9 @@ internal class SectionExpansion(
     private suspend fun partOf(place: Place): Part {
         val row = checkNotNull(place.row)
         val values = valuesAt(place)
-        val copied = RepeatExpansion(values, place.ownerKey(), copies).expand(row.panels, place.copy)
+        val copied =
+            RepeatExpansion(values = values, section = place.ownerKey(), budget = copies, links = links)
+                .expand(row.panels, place.copy)
         val panels =
             copied.mapNotNull { panel ->
                 val verdict = conditions.check(panel.conditions, place.conditionValues(panel.scope))

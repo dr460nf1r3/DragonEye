@@ -14,14 +14,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
+import org.dr460nf1r3.dragoneye.core.diagram.PanelDiagram
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.NO_DATA
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.UnfilteredMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
 
@@ -32,7 +39,9 @@ internal fun PanelCard(
     result: PanelResult?,
     isSnapshot: Boolean,
     zone: ZoneId,
+    files: PanelFiles,
     onOpen: () -> Unit,
+    onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openLabel = stringResource(R.string.dashboards_open_panel)
@@ -56,9 +65,32 @@ internal fun PanelCard(
             StaleMark(result, zone)
             UnfilteredMark(result)
             Box(Modifier.fillMaxWidth()) {
-                PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone)
+                PanelResultView(
+                    panel = panel,
+                    result = result,
+                    isSnapshot = isSnapshot,
+                    zone = zone,
+                    onUseList = onUseList,
+                ) { shown ->
+                    PanelPicture(panel = panel, result = shown, zone = zone, files = files)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun PanelPicture(
+    panel: Panel,
+    result: PanelResult,
+    zone: ZoneId,
+    files: PanelFiles,
+) {
+    val data = result.answer?.data ?: NO_DATA
+    if (panel.isDiagram) {
+        PanelDiagram(DiagramInput(panel = panel, data = data, zone = zone, files = files))
+    } else {
+        PanelChart(panel = panel, data = data, range = result.answer?.range, zone = zone)
     }
 }
 
@@ -71,11 +103,10 @@ private fun PanelContent.shape(): Shape =
             MaterialTheme.shapes.extraLarge
         }
 
-        is PanelContent.TimeSeries,
-        is PanelContent.Table,
-        is PanelContent.StateTimeline,
+        is PanelContent.Chart,
+        is PanelContent.Diagram,
+        is PanelContent.Listing,
         is PanelContent.Text,
-        is PanelContent.Logs,
         is PanelContent.Unsupported,
         -> {
             MaterialTheme.shapes.large

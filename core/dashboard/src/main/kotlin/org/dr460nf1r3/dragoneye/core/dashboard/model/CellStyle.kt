@@ -41,5 +41,15 @@ public data class CellStyle(
         /** Each value of the cell is in a colored pill. */
         @Serializable
         public data object Pill : Look
+
+        /** The course of the series in the cell, with the number that stands for it. */
+        @Serializable
+        public data class Sparkline(
+            val isValueHidden: Boolean = false,
+        ) : Look
+
+        /** The titles of the links in place of the value. */
+        @Serializable
+        public data object Links : Look
     }
 }

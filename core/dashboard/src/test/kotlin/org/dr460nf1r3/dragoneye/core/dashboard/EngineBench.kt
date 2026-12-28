@@ -2,9 +2,13 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelSteps
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
@@ -24,10 +28,15 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAccountSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListing
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelTransformer
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSourceVariables
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -49,10 +58,24 @@ internal class EngineBench(
     val logger = FakeLogger()
     val accounts = FakeAccountSource(Outcome.Failure(StackError.NotFound))
     val zone = FakeDeviceZone()
+    val transformer = FakePanelTransformer()
+    val alerts = FakeAlertListing()
+    val feeds = FakeFeedReader()
+    val profiles = FakeProfileStore(SAMPLE_PROFILE)
+    val files = FakeGrafanaFiles()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     private val sources = mapOf("prometheus" to source, "loki" to source)
     private val filters = FilterValues(sources)
     val requests = PanelRequests(filters)
+    private val work = PanelWork(threads, logger)
+    private val panelAnswers =
+        PanelAnswers(
+            queries = panels,
+            requests = requests,
+            steps = PanelSteps(transformer = transformer, files = files, device = zone, work = work),
+            lists = PanelLists(catalog = catalog, alerts = alerts, feeds = feeds, profiles = profiles),
+            work = work,
+        )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
@@ -67,7 +90,7 @@ internal class EngineBench(
                 ),
             execution =
                 PanelExecution(
-                    queries = panels,
+                    answers = panelAnswers,
                     requests = requests,
                     snapshots = snapshots,
                     results = PanelResults(),
@@ -89,8 +112,7 @@ internal class EngineBench(
         LivePanelReader(
             catalog = catalog,
             viewer = viewer,
-            queries = panels,
-            requests = requests,
+            answers = panelAnswers,
             periods = periods,
             threads = threads,
         )

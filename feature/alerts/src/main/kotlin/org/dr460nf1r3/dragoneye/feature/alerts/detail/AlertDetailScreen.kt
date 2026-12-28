@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -24,6 +23,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
@@ -141,16 +141,9 @@ internal fun AlertDetailScreen(
 // Android can have no browser, for example in a work profile.
 @Composable
 private fun rememberLinkOpener(snackbars: SnackbarHostState): (String) -> Unit {
-    val browser = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val message = stringResource(R.string.alerts_no_browser)
-    return { url ->
-        try {
-            browser.openUri(url)
-        } catch (_: IllegalArgumentException) {
-            scope.launch { snackbars.showSnackbar(message) }
-        }
-    }
+    return confirmedOpener(onNoBrowser = { scope.launch { snackbars.showSnackbar(message) } })
 }
 
 @Composable

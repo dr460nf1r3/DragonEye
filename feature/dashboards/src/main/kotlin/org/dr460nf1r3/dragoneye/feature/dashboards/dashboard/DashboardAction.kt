@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import kotlin.time.Duration
 
 internal sealed interface DashboardAction {
@@ -49,9 +50,24 @@ internal sealed interface DashboardAction {
         val key: PanelKey,
     ) : DashboardAction
 
-    /** The [width] in pixels is null when the panel leaves the screen. */
+    data class PermitFeed(
+        val host: String,
+    ) : DashboardAction
+
+    data class UseList(
+        val action: ListingAction.Leave,
+    ) : DashboardAction
+
+    /** The [width] is the number of samples that fit next to each other. Null when the panel leaves the screen. */
     data class ShowPanel(
         val key: PanelKey,
         val width: Int?,
     ) : DashboardAction
 }
+
+internal fun ListingAction.toDashboardAction(): DashboardAction =
+    when (this) {
+        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
+        is ListingAction.Leave -> DashboardAction.UseList(this)
+    }

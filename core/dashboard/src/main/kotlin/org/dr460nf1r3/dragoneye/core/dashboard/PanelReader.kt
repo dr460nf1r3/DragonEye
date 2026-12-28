@@ -21,7 +21,7 @@ public interface PanelReader {
         selection: VariableSelection = VariableSelection(),
     ): Outcome<PanelList>
 
-    /** `NotFound` if the dashboard or the panel does not exist. Null if the answer can have a part of a log line. */
+    /** `NotFound` if there is no such panel. Null if the answer can have a part of a log line or a span. */
     public suspend fun read(
         profile: Profile,
         uid: String,

@@ -56,7 +56,10 @@ public class Transport(
                     if (isWrite && response.code in LOST_BY_A_PROXY) {
                         Outcome.Failure(StackError.AnswerLost)
                     } else {
-                        Outcome.Success(Answer(request.url, response.code, response.body.string()))
+                        val limit = request.tag(ByteLimit::class)?.takeIf { response.isSuccessful }
+                        val body =
+                            limit?.let(response.body::textWithin) ?: Outcome.Success(response.body.string())
+                        body.then { Outcome.Success(Answer(request.url, response.code, it)) }
                     }
                 }
             } catch (exception: IOException) {

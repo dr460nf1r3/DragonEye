@@ -12,5 +12,6 @@ internal data class ChartView(
     val onViewportChange: (TimeRange) -> Unit,
     val description: String,
     val region: Region,
-    val onPoint: ((DataPoint) -> Unit)?,
+    val axis: ViewAxis = TimeViewAxis(viewport, onViewportChange, region),
+    val onPoint: ((DataPoint) -> Unit)? = null,
 )

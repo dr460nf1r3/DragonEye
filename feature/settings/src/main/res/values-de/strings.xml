@@ -101,6 +101,8 @@
     <string name="settings_alertmanager">Alertmanager-Datenquelle</string>
     <string name="settings_loki">Loki-Datenquelle</string>
     <string name="settings_no_source">Keine</string>
+    <string name="settings_feeds">Feeds der News-Panels</string>
+    <string name="settings_forbid_feed">Keine Feeds mehr von %1$s laden</string>
 
     <string name="settings_name">Name</string>
     <string name="settings_name_hint">Steht in der Liste der Profile</string>

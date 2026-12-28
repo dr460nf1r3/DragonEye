@@ -82,6 +82,18 @@ class LogAxisTest {
         assertEquals(axisOf(sequenceOf(2.0, 50.0)), axisOf(sequenceOf(2.0, 50.0), base = 7))
     }
 
+    @Test
+    fun `the ends of the numbers give few ticks`() {
+        listOf(2, 10).forEach { base ->
+            listOf(sequenceOf(1.0, 1.5e308), sequenceOf(5e-324, 1.0), sequenceOf(5e-324, 1.5e308)).forEach { values ->
+                val axis = axisOf(values, base = base)
+
+                assertTrue("${axis.ticks}", axis.ticks.size in 2..6)
+                assertTrue("${axis.scale.bounds}", axis.scale.bounds.run { min > 0 && max.isFinite() })
+            }
+        }
+    }
+
     private fun axisOf(
         values: Sequence<Double>,
         limits: AxisLimits = AxisLimits(),

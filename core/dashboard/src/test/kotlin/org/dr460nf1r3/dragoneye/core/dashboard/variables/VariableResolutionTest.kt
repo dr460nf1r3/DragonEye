@@ -262,6 +262,22 @@ class VariableResolutionTest {
             assertTrue("The log has no line about job", bench.logger.lines.any { "job" in it })
         }
 
+    @Test(timeout = 10_000)
+    fun `a regular expression that cannot be used is the problem of its variable`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.source.answer = { Outcome.Success(listOf("x".repeat(100))) }
+            val variables =
+                mapOf("/(/" to false, "/(x+x+)+y/" to true).map { (regex, isSlow) ->
+                    queryVariable("slow $isSlow", query = "label_values(up, job)", regex = regex)
+                }
+
+            val resolved = bench.resolve(dashboard(variables = variables)).variables
+
+            val problems = listOf(StackError.RegexRefused("/(/", false), StackError.RegexRefused("/(x+x+)+y/", true))
+            assertEquals(problems.map { VariableProblem.Failed(it) }, resolved.map { it.problem })
+        }
+
     @Test
     fun `fails when the stack does not accept any query`() =
         runTest {

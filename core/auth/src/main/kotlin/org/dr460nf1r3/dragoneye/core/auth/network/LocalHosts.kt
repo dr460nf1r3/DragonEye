@@ -28,12 +28,4 @@ public class LocalHosts(
         } catch (_: UnknownHostException) {
             false
         }
-
-    private fun InetAddress.isPrivate(): Boolean =
-        isSiteLocalAddress || isLinkLocalAddress || this in SHARED_BY_CARRIERS || this in UNIQUE_LOCAL
-
-    private companion object {
-        val SHARED_BY_CARRIERS = IpNetwork("100.64.0.0", prefixLength = 10)
-        val UNIQUE_LOCAL = IpNetwork("fc00::", prefixLength = 7)
-    }
 }

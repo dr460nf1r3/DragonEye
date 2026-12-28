@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.sourcesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.usedNames
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.namesIn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -10,7 +11,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.names
 import org.dr460nf1r3.dragoneye.core.dashboard.model.variablesOf
 
 /** The variables that decide what the [panel] asks, how it is named and if it is visible, also through another one. */
-internal fun ResolvedDashboard.variablesBehind(panel: Panel): Set<VariableKey> {
+internal fun ResolvedDashboard.variablesBehind(panel: Panel): Set<VariableKey> =
+    sourcesOf(panel).flatMapTo(mutableSetOf(), ::ownVariablesOf)
+
+private fun ResolvedDashboard.ownVariablesOf(panel: Panel): Set<VariableKey> {
     val byKey = rows.associateBy { it.key }
     val around = generateSequence(rows.find { panel in it.panels }) { row -> row.parent?.let(byKey::get) }.toList()
     val nearestFirst = (around.flatMap { it.variables } + dashboard.variables).distinctBy { it.name }
@@ -25,7 +29,7 @@ internal fun ResolvedDashboard.variablesBehind(panel: Panel): Set<VariableKey> {
 }
 
 // The panel of the author. A shown one has values in its texts and no condition that is met. A copy has a longer key.
-private fun Dashboard.sourceOf(panel: Panel): Panel? =
+internal fun Dashboard.sourceOf(panel: Panel): Panel? =
     rows
         .flatMap { it.panels }
         .filter { "${panel.key.value}/".startsWith("${it.key.value}/") }

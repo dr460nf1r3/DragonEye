@@ -7,14 +7,13 @@ import kotlinx.coroutines.flow.flow
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -33,12 +32,8 @@ class FakeDashboardViewer(
     /** The queries of each panel. They get the window of the view. */
     var queries = emptyList<PanelExpression>()
 
-    /** The links of each panel. */
-    var panelLinks = emptyList<ResolvedLink>()
-
-    /** The links of each point. */
-    var pointLinks = emptyList<ResolvedLink>()
-    val points = mutableListOf<DataPoint>()
+    /** The links of each panel for one view. */
+    var links: (DashboardView) -> PanelLinks? = { null }
 
     /** The steps before the result of [resolution]. */
     var steps: Flow<ResolvedDashboard> = emptyFlow()
@@ -97,10 +92,5 @@ class FakeDashboardViewer(
     override suspend fun links(
         view: DashboardView,
         panel: PanelKey,
-        point: DataPoint?,
-    ): List<ResolvedLink> {
-        if (point == null) return panelLinks
-        points += point
-        return pointLinks
-    }
+    ): PanelLinks? = links(view)
 }

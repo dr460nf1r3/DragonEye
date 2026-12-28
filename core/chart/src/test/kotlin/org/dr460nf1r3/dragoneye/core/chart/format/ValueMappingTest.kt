@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Display
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special.Match
@@ -75,6 +76,8 @@ class ValueMappingTest {
         assertEquals("$\u0663", patternText(pattern = "/.*/", text = "$\u0663", value = "host"))
         assertEquals("", patternText(pattern = "([^.]*).example.com", text = "", value = "hostname.example.com"))
         assertNull(patternText(pattern = "([^.]*).example.com", text = "$1", value = "hostname.acme.com"))
+        assertEquals("[a]-[b]", patternText(pattern = "/\\w/g", text = "[$&]", value = "a-b"))
+        assertEquals("up", patternText(pattern = "/^(?<state>\\w+)(?=:).*/", text = "$<state>", value = "up: 3"))
     }
 
     @Test

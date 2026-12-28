@@ -1,157 +1,162 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.MAX_ROW_HEIGHT
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
+import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
-import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursorOnBlocks
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimelineRow
-import org.dr460nf1r3.dragoneye.core.chart.draw.timeLabelsOf
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimelineScene
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeAxis
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeline
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
-import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val LEGEND_ITEMS = 8
-private const val MAX_NAME_SHARE = 0.35f
 private const val MIN_ROW_LINES = 1.7f
-private val NAME_GAP = 8.dp
 private val AXIS_GAP = 4.dp
 
-/** One row for each series, below each other. Many rows scroll above the time axis. */
+/**
+ * One row for each series, below each other, and the number of the rows that have no space. A panel in a dashboard has
+ * no gestures of its own, because they would stop the dashboard. Full screen has all rows.
+ */
 @Composable
 internal fun StateTimelinePanel(
-    model: TimelineModel,
-    content: PanelContent.StateTimeline,
+    page: TimelinePage,
+    style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
 ) {
-    ChartWithLegend(isEmpty = model.rows.isEmpty(), modifier = modifier) {
-        TimelinePlot(model = model, content = content, region = region, modifier = Modifier.fillMaxWidth().weight(1f))
-        if (content.legend.isVisible) {
-            CompactLegend(remember(model) { legendItems(model.rows) }, LEGEND_ITEMS)
+    ChartWithLegend(isEmpty = page.model.rows.isEmpty(), modifier = modifier) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val line = with(LocalDensity.current) { rememberPlotText().lineHeight.toDp() }
+            val shown = page.rowsIn(maxHeight - line - AXIS_GAP, line)
+            val model = remember(page, shown) { page.model.run { copy(rows = rows.take(shown)) } }
+            Column {
+                TimelinePlot(
+                    model = model,
+                    style = style,
+                    region = region,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    isScrolling = false,
+                )
+                MoreItems(count = page.rowsAfter(shown), worst = page.worstAfter(shown))
+            }
         }
+        if (page.legend.isNotEmpty()) CompactLegend(page.legend, LEGEND_ITEMS)
     }
 }
 
-/** The rows with their time axis. The [input] gets the place of a row, because it turns a touch into a time. */
+/** The rows of a whole screen and what their colours mean. */
+@Composable
+internal fun LargeTimelinePlot(
+    page: TimelinePage,
+    style: TimelineStyle,
+    region: Region,
+    cursor: () -> Long?,
+    modifier: Modifier = Modifier,
+    input: @Composable (PlotFrame) -> Modifier,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+        TimelinePlot(
+            model = page.model,
+            style = style,
+            region = region,
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            maxRowHeight = MAX_ROW_HEIGHT,
+            cursor = cursor,
+            input = input,
+        )
+        if (page.legend.isNotEmpty()) CompactLegend(page.legend, LEGEND_ITEMS)
+    }
+}
+
+// The line with the number of the other rows needs space too.
+private fun TimelinePage.rowsIn(
+    height: Dp,
+    line: Dp,
+): Int {
+    val least = line * MIN_ROW_LINES
+    val count = model.rows.size
+    val isComplete = rowsAfter(count) == 0 && least * count <= height
+    return if (isComplete) count else ((height - line) / least).toInt().coerceIn(1..count)
+}
+
+/**
+ * The rows with their time axis. The [input] gets the place of a row, because it turns a touch into a time. If the plot
+ * [isScrolling], a row has at least the height that its text needs.
+ */
 @Composable
 internal fun TimelinePlot(
     model: TimelineModel,
-    content: PanelContent.StateTimeline,
+    style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
     maxRowHeight: Dp = Dp.Infinity,
+    isScrolling: Boolean = true,
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
-    val text = rememberPlotText()
-    BoxWithConstraints(modifier) {
-        val width = constraints.maxWidth.toFloat()
-        val names =
-            remember(model, text, width) {
-                StableList(model.rows.map { text.measure(it.field.name, width * MAX_NAME_SHARE) })
-            }
+    PlotBox(modifier) { box, text, colors ->
         val density = LocalDensity.current
         val lineHeight = with(density) { text.lineHeight.toDp() }
         val axisHeight = lineHeight + AXIS_GAP
-        val rowHeight =
-            ((maxHeight - axisHeight) / model.rows.size)
-                .coerceAtMost(maxRowHeight)
-                .coerceAtLeast(lineHeight * MIN_ROW_LINES)
-        val left = names.maxOf { it.size.width } + with(density) { NAME_GAP.toPx() }
-        val frame = PlotFrame(rowArea(index = 0, left = left, width = width, height = 1f), model.window)
-        Column(input(frame)) {
-            TimelineRows(
-                model = model,
-                names = names,
-                content = content,
-                left = left,
-                text = text,
-                cursor = cursor,
-                modifier =
+        val height =
+            with(density) {
+                val rowHeight =
+                    ((box.height.toDp() - axisHeight) / model.rows.size)
+                        .coerceAtMost(maxRowHeight)
+                        .coerceAtLeast(if (isScrolling) lineHeight * MIN_ROW_LINES else 1.dp)
+                (rowHeight * model.rows.size).roundToPx().toFloat()
+            }
+        Calculated(
+            model,
+            style,
+            region,
+            text,
+            colors,
+            box.width,
+            height,
+            calculate = {
+                TimelineScene(
+                    model = model,
+                    style = style,
+                    labels = TimePlaceLabels(region),
+                    size = Size(width = box.width, height = height),
+                    text = text,
+                    colors = colors,
+                )
+            },
+        ) { scene ->
+            Column(input(scene.frame)) {
+                Canvas(
                     Modifier
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState(), enabled = isScrolling)
                         .fillMaxWidth()
-                        .height(rowHeight * model.rows.size),
-            )
-            TimelineAxis(
-                frame = frame,
-                region = region,
-                text = text,
-                modifier = Modifier.fillMaxWidth().height(axisHeight),
-            )
+                        .height(with(density) { scene.size.height.toDp() }),
+                ) {
+                    drawTimeline(scene, cursor(), colors)
+                }
+                Canvas(Modifier.fillMaxWidth().height(axisHeight)) {
+                    drawTimeAxis(scene, top = AXIS_GAP.toPx(), color = colors.quietText)
+                }
+            }
         }
     }
 }
-
-@Composable
-private fun TimelineRows(
-    model: TimelineModel,
-    names: StableList<TextLayoutResult>,
-    content: PanelContent.StateTimeline,
-    left: Float,
-    text: PlotText,
-    cursor: () -> Long?,
-    modifier: Modifier = Modifier,
-) {
-    val colors = rememberChartColors()
-    Canvas(modifier) {
-        val height = size.height / model.rows.size
-        model.rows.zip(names).forEachIndexed { index, (row, name) ->
-            val area = rowArea(index = index, left = left, width = size.width, height = height)
-            drawText(name, colors.quietText, Offset(x = 0f, y = area.center.y - name.size.height / 2))
-            drawTimelineRow(
-                row = row,
-                frame = PlotFrame(area, model.window),
-                content = content,
-                text = text,
-                colors = colors,
-            )
-        }
-        cursor()?.let { time ->
-            val plot = Rect(left = left, top = 0f, right = size.width, bottom = size.height)
-            drawCursorOnBlocks(x = PlotFrame(plot, model.window).xOf(time), area = plot, colors = colors)
-        }
-    }
-}
-
-@Composable
-private fun TimelineAxis(
-    frame: PlotFrame,
-    region: Region,
-    text: PlotText,
-    modifier: Modifier = Modifier,
-) {
-    val colors = rememberChartColors()
-    Canvas(modifier) {
-        val labels = timeLabelsOf(frame = frame, region = region, text = text, width = size.width)
-        for ((middle, label) in labels) {
-            drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = AXIS_GAP.toPx()))
-        }
-    }
-}
-
-private fun rowArea(
-    index: Int,
-    left: Float,
-    width: Float,
-    height: Float,
-): Rect = Rect(left = left, top = index * height, right = maxOf(a = width, b = left + 1), bottom = (index + 1) * height)

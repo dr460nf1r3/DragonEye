@@ -12,6 +12,7 @@ class DragonEyeRuleSetProvider : RuleSetProvider {
         RuleSet(
             ruleSetId,
             listOf(
+                ::AllocationInDraw,
                 ::CommentInFunctionBody,
                 ::ConsoleOutput,
                 ::DeprecatedM3,

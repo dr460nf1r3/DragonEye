@@ -16,9 +16,12 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardSources
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.FeedPermissions
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.KeptChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PhoneTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.VariableControls
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
@@ -26,6 +29,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeChoiceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
@@ -45,6 +49,7 @@ internal class ScreenEnvironment(
     val editor = FakeVariableEditor()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     val device = FakeDeviceZone(UTC)
+    val files = FakeGrafanaFiles()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
@@ -105,8 +110,8 @@ internal class ScreenEnvironment(
                 ),
             stars = stars,
             variables = VariableControls(KeptChoices(choices), editor),
-            clock = clock,
-            device = device,
+            time = PhoneTime(clock, device),
+            sources = DashboardSources(files, FeedPermissions(profiles)),
         )
 }
 

@@ -6,12 +6,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -35,7 +34,6 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
-import org.dr460nf1r3.dragoneye.testing.fakes.option
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -102,19 +100,21 @@ class WidgetSetupViewModelTest {
         }
 
     @Test
-    fun `a panel with log lines says so and cannot be chosen`() =
-        runTest {
-            addDashboards()
-            panels.withLogLines += PanelKey("7")
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            val list = setup.state.value.content
-            assertEquals(listOf(true), (list as Content.Choices).all.map { it.hasPossibleLogLines })
+    fun `a panel without a value for a widget says why and cannot be chosen`() =
+        Refusal.entries.forEach { refusal ->
+            runTest {
+                addDashboards()
+                panels.refused += PanelKey("7") to refusal
+                val setup = open(STAT, HOME)
+                setup.tap("nodes")
+                val list = setup.state.value.content
+                assertEquals(listOf(refusal), (list as Content.Choices).all.map { it.refusal })
 
-            setup.tap("7")
+                setup.tap("7")
 
-            assertEquals(list, setup.state.value.content)
-            assertEquals(emptyMap<Int, WidgetChoice>(), store.state.value.widgets)
+                assertEquals(list, setup.state.value.content)
+                assertEquals(emptyMap<Int, WidgetChoice>(), store.state.value.widgets)
+            }
         }
 
     @Test
@@ -315,7 +315,12 @@ class WidgetSetupViewModelTest {
                 dashboardOf("Databases"),
                 dashboardOf("Traefik", isStarred = true),
             )
-        val map = panelOf("8", title = "Map", PanelContent.Unsupported("geomap"))
+        val map =
+            panelOf(
+                "8",
+                title = "Map",
+                PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN),
+            )
         panels.dashboards["nodes"] = listOf(map, panelOf("7", title = "CPU")).map { readingOf(it) }
     }
 
@@ -343,22 +348,6 @@ class WidgetSetupViewModelTest {
             .single()
             .value
     }
-
-    private fun hostIs(value: String) = VariableSelection(mapOf("host" to chosen(value)))
-
-    private fun chosen(value: String) = VariableValue.Chosen(listOf(option(value)))
-
-    private fun dashboardOf(
-        title: String,
-        isStarred: Boolean = false,
-        folder: String? = null,
-    ) = DashboardSummary(
-        uid = title.lowercase(),
-        title = title,
-        folder = folder,
-        tags = emptyList(),
-        isStarred = isStarred,
-    )
 
     private fun TestScope.open(
         request: SetupRequest,

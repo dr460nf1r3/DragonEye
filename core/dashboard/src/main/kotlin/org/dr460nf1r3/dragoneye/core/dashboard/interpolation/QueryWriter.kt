@@ -5,6 +5,9 @@ import java.time.ZoneId
 // A name, or a number that can have a unit. Such a value is one word of a query, whatever is around it.
 private val WORD = Regex("""[A-Za-z_][A-Za-z0-9_:]*|[0-9]+(\.[0-9]+)?([A-Za-z][A-Za-z0-9]*)?""")
 
+internal val ReferencedValue.isWord: Boolean
+    get() = options.all { WORD.matches(it.value) && WORD.matches(it.text) }
+
 /**
  * Writes a query. A free value never changes the structure of the query: in a string it gets all escapes of the string,
  * and outside of one it can only be a word. A word such as `unless` or `inf` can still change the result. The [refused]
@@ -61,10 +64,9 @@ internal class QueryWriter(
         text: String,
         reference: Reference,
     ): String {
-        val isWord = value.options.all { WORD.matches(it.value) && WORD.matches(it.text) }
         val isWhole = value.isExpression && text == value.values.single()
         val isQuoted = reference.format?.let(ValueFormat::isQuoted) == true
-        val isAllowed = if (place.isInComment) isWord else isWord || isWhole || isQuoted
+        val isAllowed = if (place.isInComment) value.isWord else value.isWord || isWhole || isQuoted
         return if (isAllowed) text else "".also { names += value.name }
     }
 }

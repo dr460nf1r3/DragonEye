@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -17,6 +18,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.device.unlock.PromptedUnlock
+import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.ui.state.LocalPanelLogger
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
@@ -35,6 +38,8 @@ private val TAGS_FOR_UI_AUTOMATOR = Modifier.semantics { testTagsAsResourceId = 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject internal lateinit var unlock: PromptedUnlock
+
+    @Inject internal lateinit var logger: Logger
 
     private val login: LoginViewModel by viewModels()
     private val shell: ShellViewModel by viewModels()
@@ -57,15 +62,17 @@ class MainActivity : ComponentActivity() {
             val colors by shell.colors.collectAsStateWithLifecycle()
             colors?.let { chosen ->
                 DragonEyeTheme(isMotionRemoved = isMotionRemoved, colors = chosen) {
-                    DragonEyeApp(
-                        isMotionRemoved = isMotionRemoved,
-                        login = login,
-                        appLock = appLock,
-                        links = links,
-                        shell = shell,
-                        unlock = unlock,
-                        modifier = TAGS_FOR_UI_AUTOMATOR,
-                    )
+                    CompositionLocalProvider(LocalPanelLogger provides logger) {
+                        DragonEyeApp(
+                            isMotionRemoved = isMotionRemoved,
+                            login = login,
+                            appLock = appLock,
+                            links = links,
+                            shell = shell,
+                            unlock = unlock,
+                            modifier = TAGS_FOR_UI_AUTOMATOR,
+                        )
+                    }
                 }
             }
         }

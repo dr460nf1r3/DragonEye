@@ -64,6 +64,12 @@ private val StackError.NoResult.noResultTitle: Int
             is StackError.VariableCycle -> R.string.ui_variable_cycle
             StackError.TextTooLong -> R.string.ui_text_too_long
             is StackError.RegexRefused -> R.string.ui_regex
+            is StackError.TransformationFailed -> R.string.ui_transformation
+            is StackError.TransformationsMissing -> R.string.ui_missing_transformation
+            is StackError.TooManyRows -> R.string.ui_too_many_rows
+            is StackError.SeveralValues -> R.string.ui_several_values
+            is StackError.SharedResultMissing -> R.string.ui_shared_result
+            StackError.CalculationFailed -> R.string.ui_calculation_failed
         }
 
 @Composable
@@ -118,6 +124,44 @@ private fun StackError.NoResult.explanation(): String =
         }
 
         is StackError.RegexRefused -> {
-            stringResource(if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint, expression)
+            stringResource(hint, expression)
+        }
+
+        is StackError.TransformationFailed -> {
+            stringResource(R.string.ui_transformation_hint, id, reason.orEmpty())
+                .trim()
+        }
+
+        is StackError.TransformationsMissing -> {
+            stringResource(R.string.ui_missing_transformation_hint, ids.joinToString())
+        }
+
+        is StackError.TooManyRows -> {
+            stringResource(R.string.ui_too_many_rows_hint, limit)
+        }
+
+        is StackError.SeveralValues -> {
+            stringResource(R.string.ui_several_values_hint, variable)
+        }
+
+        is StackError.SharedResultMissing -> {
+            stringResource(reason.hint)
+        }
+
+        StackError.CalculationFailed -> {
+            stringResource(R.string.ui_calculation_failed_hint)
         }
     }
+
+@get:StringRes
+private val StackError.RegexRefused.hint: Int
+    get() = if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint
+
+@get:StringRes
+private val StackError.SharedResultMissing.Reason.hint: Int
+    get() =
+        when (this) {
+            StackError.SharedResultMissing.Reason.NO_PANEL -> R.string.ui_shared_result_no_panel
+            StackError.SharedResultMissing.Reason.CIRCLE -> R.string.ui_shared_result_circle
+            StackError.SharedResultMissing.Reason.TOO_MANY -> R.string.ui_shared_result_too_many
+        }

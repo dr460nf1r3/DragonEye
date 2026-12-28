@@ -46,7 +46,7 @@ class SectionReaderTest {
         assertTrue(panel.content is PanelContent.Stat)
         assertEquals("1m", panel.query.minInterval)
         assertEquals("s", panel.fields.defaults.unit)
-        assertTrue(panel.hasTransformations)
+        assertEquals(listOf("reduce", "organize"), panel.transformations.map { it.id })
         assertEquals(listOf("A" to "prometheus", "B" to "\${source}"), panel.targets.map { it.refId to it.sourceUid })
         assertEquals(listOf("up", "down"), panel.targets.map { it.expression })
         assertEquals(listOf("/d/\$job"), panel.links.map { it.url })
@@ -311,7 +311,8 @@ class SectionReaderTest {
               "vizConfig": {"group": "stat", "spec": {"options": {}, "fieldConfig": {"defaults": {"unit": "s"}}}},
               "data": {"kind": "QueryGroup", "spec": {
                 "queryOptions": {"interval": "1m"},
-                "transformations": [{"kind": "Transformation", "group": "reduce", "spec": {"options": {}}}],
+                "transformations": [{"kind": "Transformation", "group": "reduce", "spec": {"options": {}}},
+                  {"kind": "organize", "spec": {"id": "organize", "options": {}}}],
                 "queries": [
                   {"spec": {"refId": "A", "query": {"group": "prometheus", "spec": {"expr": "up"}}}},
                   {"spec": {"refId": "B", "query": {

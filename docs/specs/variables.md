@@ -281,7 +281,17 @@ The built-in variables are:
   the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
   the values are below the chart, at the cursor or at the last time.
 - A link to the same dashboard changes its values and goes back to it.
-- An address of the server opens only after the user saw all of it. `confirmedOpener` is the one function for this.
+- An address of the server opens only after the user saw all of it. `confirmedOpener` is the one function for this, also
+  for alerts, news, text panels and the notes of a new version.
+- All panels use one mechanism for the links of a value, which has two phases. `DashboardViewer.links` puts the values of
+  the dashboard into the links, with the period of the view, so a zoomed panel has its own period in them. The chart puts
+  the value, its row and its series into them when the user opens them. `resolvedLinks` then checks the address.
+- `core:chart` gives a touch to the screen with `PanelTouch`: a value with links, or a link in the details of a row. The
+  screen decides where it leads, so a table can open a dashboard in the app too.
+- `${__value.text}` is the shown text with its unit, as in Scenes. In `__data.fields` the text of a cell has no unit.
+- A calculated value has no row, so `__value.time` is empty and a reference to `__data` stays in the text.
+- The place of a value in a large result is searched only when the user opens its links. The main thread otherwise reads
+  the whole result for each move of the cursor.
 
 ## 11. Dashboard screen
 
@@ -380,7 +390,11 @@ These rules keep the model small:
 - Text, value and fields of an option are in `VariableOption`. The fields are one map from the path to the text.
 - `VariableValue.Filtered` is the value of the ad hoc filters and of group-by. Links, kept choices and snapshots thus
   treat it as the value of any other variable.
-- The new parts of the model have default values, so the app reads a snapshot of an older version.
+- The new parts of the model have default values, and a key that no longer exists is ignored, so the app reads a snapshot
+  of an older version.
+- A transformation of a v2 dashboard has its ID in `group`. The parser puts it into the classic form.
+- A query of a data source that the app does not know is sent with the values in all texts of its model. A value that the
+  dashboard does not offer can only be a word there, and a variable with several values needs a format.
 - `core:query` adds the filters to a PromQL query, because the parser is there. `data:prometheus` calls it. `core:logs`
   does the same for LogQL, and `data:loki` calls it.
 

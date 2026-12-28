@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.chart.panel.reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
@@ -18,7 +19,6 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The links of a value that the user touched. */
@@ -65,9 +65,7 @@ private fun ColumnScope.Links(
                 colors = rowColors(),
                 leadingContent = { LinkIcon(link) },
                 supportingContent =
-                    (link.target as? ResolvedLink.Target.Refused)?.run {
-                        { Text(stringResource(R.string.dashboards_link_unsafe, address)) }
-                    },
+                    (link.target as? ResolvedLink.Target.Refused)?.let { { Text(it.reason()) } },
             ) {
                 Text(link.name())
             }

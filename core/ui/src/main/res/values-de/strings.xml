@@ -3,6 +3,7 @@
     <string name="ui_back">Zurück</string>
     <string name="ui_more">Mehr</string>
     <string name="ui_loading">Wird geladen</string>
+    <string name="ui_clear_search">Suche löschen</string>
     <string name="ui_retry">Erneut versuchen</string>
     <string name="ui_sign_in">Anmelden</string>
     <string name="ui_unreachable">Server nicht erreichbar</string>
@@ -28,6 +29,21 @@
     <string name="ui_server">Serverfehler</string>
     <string name="ui_server_hint">Der Server hat mit dem Status %1$d geantwortet. %2$s</string>
     <string name="ui_query">Abfrage fehlgeschlagen</string>
+    <string name="ui_transformation">Transformation fehlgeschlagen</string>
+    <string name="ui_transformation_hint">Die App kann die Transformation „%1$s“ dieses Panels nicht anwenden. %2$s</string>
+    <string name="ui_missing_transformation">Transformation nicht unterstützt</string>
+    <string name="ui_missing_transformation_hint">Die App hat %1$s nicht, und die Werte wären ohne diese Transformation falsch.</string>
+    <string name="ui_too_many_rows">Zu viele Daten</string>
+    <string name="ui_too_many_rows_hint">Eine Transformation dieses Panels ergibt zu viele Zeilen für dieses Gerät. Die Grenze ist %1$,d. Wähle einen kürzeren Zeitraum.</string>
+    <string name="ui_several_values">Eine Variable hat mehrere Werte</string>
+    <string name="ui_several_values_hint">Die App kann mehrere Werte der Variable „%1$s“ in einer Abfrage dieser Datenquelle nicht verwenden. Wähle einen Wert.</string>
+    <string name="ui_regex">Ein regulärer Ausdruck ist nicht verwendbar</string>
+    <string name="ui_regex_hint">Die App kann den regulären Ausdruck %1$s nicht lesen.</string>
+    <string name="ui_slow_regex_hint">Die App hat den regulären Ausdruck %1$s abgebrochen, weil er zu lange dauert.</string>
+    <string name="ui_shared_result">Kein Ergebnis vom anderen Panel</string>
+    <string name="ui_shared_result_no_panel">Dieses Panel zeigt das Ergebnis eines anderen Panels, das nicht im Dashboard ist.</string>
+    <string name="ui_shared_result_circle">Dieses Panel zeigt das Ergebnis eines anderen Panels, das wiederum das Ergebnis dieses Panels zeigt.</string>
+    <string name="ui_shared_result_too_many">Dieses Panel braucht die Ergebnisse von zu vielen anderen Panels.</string>
     <string name="ui_storage">Nicht gespeichert</string>
     <string name="ui_storage_hint">Die App kann nicht in den Speicher dieses Geräts schreiben. Gib Speicherplatz frei und versuche es erneut.</string>
     <string name="ui_value_refused">Wert nicht verwendet</string>
@@ -36,9 +52,8 @@
     <string name="ui_variable_cycle_hint">Keine Reihenfolge gibt jeder dieser Variablen einen Wert: %1$s. In der Abfrage der ersten steht der Name einer anderen.</string>
     <string name="ui_text_too_long">Der Text ist zu lang</string>
     <string name="ui_text_too_long_hint">Die Variablen des Dashboards verwenden einander, und ihre Werte sind zusammen zu lang.</string>
-    <string name="ui_regex">Ein regulärer Ausdruck ist nicht verwendbar</string>
-    <string name="ui_regex_hint">Die App kann den regulären Ausdruck %1$s nicht lesen.</string>
-    <string name="ui_slow_regex_hint">Die App hat den regulären Ausdruck %1$s abgebrochen, weil er zu lange dauert.</string>
+    <string name="ui_calculation_failed">Dieses Panel kann nicht gezeichnet werden</string>
+    <string name="ui_calculation_failed_hint">Seine Daten haben eine Berechnung der App abgebrochen. Das Protokoll der App nennt die Art des Fehlers.</string>
     <string name="ui_malformed">Unerwartete Antwort</string>
     <string name="ui_malformed_hint">Der Server hat etwas gesendet, das die App nicht lesen kann: %1$s</string>
     <string name="ui_critical">Kritisch</string>
@@ -60,7 +75,6 @@
     <string name="ui_cancel">Abbrechen</string>
     <string name="ui_less_than_minute">&lt; 1 Min.</string>
     <string name="ui_no_profile">Kein Profil</string>
-    <string name="ui_clear_search">Suche löschen</string>
 
     <string name="ui_matcher_label">Label</string>
     <string name="ui_matcher_value">Wert</string>

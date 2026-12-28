@@ -11,16 +11,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.model.isWebAddress
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 
 /**
- * The only way of a dashboard to a web page, also of the text in a panel. Each user who can edit the dashboard can
- * write the address, so the browser opens it only after the user saw all of it.
+ * The only way to the browser. Each user who can edit a dashboard or a rule can write an address, so the browser opens
+ * it only after the user saw all of it. Any other address than a web page opens nothing.
  */
 @Composable
-public fun confirmedOpener(): (String) -> Unit {
+public fun confirmedOpener(onNoBrowser: () -> Unit = {}): (String) -> Unit {
     val browser = LocalUriHandler.current
     var asked by rememberSaveable { mutableStateOf<String?>(null) }
     asked?.let { address ->
@@ -30,11 +31,15 @@ public fun confirmedOpener(): (String) -> Unit {
                 Button(
                     onClick = {
                         asked = null
-                        browser.openUri(address)
+                        try {
+                            browser.openUri(address)
+                        } catch (_: IllegalArgumentException) {
+                            onNoBrowser()
+                        }
                     },
                 ) { Text(stringResource(R.string.ui_open)) }
             }
         }
     }
-    return { asked = it }
+    return { asked = it.takeIf(::isWebAddress) }
 }

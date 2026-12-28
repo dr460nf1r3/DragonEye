@@ -1,56 +1,51 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.matches
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
-import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.ColumnType
-import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PointStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 
-/** The options of the field after all overrides that match it. */
+/**
+ * The options of the field after all overrides that match it. A change of the query, for example by a transformation,
+ * wins over the panel.
+ * Ported from applyFieldOverrides and setFieldConfigDefaults in packages/grafana-data/src/field/fieldOverrides.ts of
+ * Grafana 13.4.0 (Apache-2.0).
+ */
 internal fun FieldRules.optionsFor(
     field: Field,
     frame: Frame,
     allFrames: List<Frame>,
-): FieldOptions =
-    overrides
-        .filter { it.matcher.matches(field, frame, allFrames) }
-        .fold(defaults) { options, override -> options.changedBy(override.options) }
+): FieldOptions {
+    val matching = overrides.filter { it.matcher.matches(field, frame, allFrames) }.map { it.options }
+    val allLinks = listOfNotNull(field.options.links, defaults.links)
+    val base =
+        defaults
+            .changedBy(field.options.withBaseOf(defaults.thresholds))
+            .copy(links = if (allLinks.isEmpty()) null else allLinks.flatten())
+    val options = matching.fold(base, FieldOptions::changedBy)
+    return options.copy(
+        mappings = matching.fromLastToFirst { it.mappings }?.plus(base.mappings.orEmpty()) ?: base.mappings,
+        links = matching.fromLastToFirst { it.links }?.plus(base.links.orEmpty()) ?: base.links,
+        cell = options.cell?.run { copy(footer = matching.fromLastToFirst { it.cell?.footer } ?: footer) },
+    )
+}
 
-private fun Matcher.matches(
-    field: Field,
-    frame: Frame,
-    allFrames: List<Frame>,
-): Boolean =
-    when (this) {
-        is Matcher.ByName -> {
-            name == sourceName(field, frame, allFrames) || name == field.name
-        }
+private fun <T> List<FieldOptions>.fromLastToFirst(entries: (FieldOptions) -> List<T>?): List<T>? =
+    mapNotNull(entries).run { if (isEmpty()) null else asReversed().flatten() }
 
-        is Matcher.ByRegexp -> {
-            searching(pattern) { finds(sourceName(field, frame, allFrames)) } == true
-        }
-
-        is Matcher.ByType -> {
-            column == field.column.type()
-        }
-
-        is Matcher.ByFrameRefId -> {
-            refId == frame.refId
-        }
-    }
-
-private fun Column.type(): ColumnType =
-    when (this) {
-        is Column.Times -> ColumnType.TIME
-        is Column.Numbers -> ColumnType.NUMBER
-        is Column.Texts -> ColumnType.STRING
-        is Column.Booleans -> ColumnType.BOOLEAN
-    }
+private fun FieldOptions.withBaseOf(panel: Thresholds?): FieldOptions {
+    val own = thresholds
+    val hasBase = own == null || own.mode != Mode.ABSOLUTE || own.steps.any { it.start == null }
+    val base = panel?.run { if (mode == Mode.ABSOLUTE) steps.find { it.start == null } else null }
+    return if (hasBase || base == null) this else copy(thresholds = own.copy(steps = listOf(base) + own.steps))
+}
 
 private fun FieldOptions.changedBy(override: FieldOptions) =
     FieldOptions(
@@ -64,8 +59,10 @@ private fun FieldOptions.changedBy(override: FieldOptions) =
         noValue = override.noValue ?: noValue,
         color = override.color ?: color,
         graph = merged(base = graph, override = override.graph) { style, change -> style.changedBy(change) },
+        points = merged(base = points, override = override.points) { style, change -> style.changedBy(change) },
         cell = merged(base = cell, override = override.cell) { style, change -> style.changedBy(change) },
         visibility = merged(base = visibility, override = override.visibility) { all, change -> all.changedBy(change) },
+        hasOwnRange = override.hasOwnRange ?: hasOwnRange,
         links = override.links ?: links,
     )
 
@@ -100,6 +97,17 @@ private fun GraphStyle.changedBy(override: GraphStyle) =
         thresholds = override.thresholds ?: thresholds,
         transform = override.transform ?: transform,
         longestStepMilliseconds = override.longestStepMilliseconds ?: longestStepMilliseconds,
+    )
+
+private fun PointStyle.changedBy(override: PointStyle) =
+    PointStyle(
+        marks = override.marks ?: marks,
+        shape = override.shape ?: shape,
+        diameter = override.diameter ?: diameter,
+        smallest = override.smallest ?: smallest,
+        largest = override.largest ?: largest,
+        outlineWidth = override.outlineWidth ?: outlineWidth,
+        line = override.line ?: line,
     )
 
 private fun GraphStyle.Axis.changedBy(override: GraphStyle.Axis) =

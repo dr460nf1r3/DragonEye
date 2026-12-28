@@ -3,10 +3,12 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.foreignQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.language
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.texts
 import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -18,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.leastColumnWidth
 import org.dr460nf1r3.dragoneye.core.dashboard.model.variablesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
@@ -31,10 +34,18 @@ import javax.inject.Inject
 private const val WIDTH_STEP = 100
 private const val NO_MINIMUM = "1ms"
 
-/** The steps are coarse, so a small change of the size does not need a new query. */
+/**
+ * The steps are coarse, so a small change of the size does not need a new query. A panel with columns never asks for
+ * more of them than it can show.
+ */
 internal fun DashboardView.pointsOf(panel: Panel): Int {
-    val steps = (widths.getValue(panel.key) + WIDTH_STEP - 1) / WIDTH_STEP
-    return panel.query.maxDataPoints?.takeIf { it > 0 } ?: steps.coerceAtLeast(1) * WIDTH_STEP
+    val space = widths.getValue(panel.key).coerceAtLeast(1)
+    val wanted = panel.query.maxDataPoints?.takeIf { it > 0 }
+    return if (panel.content.leastColumnWidth == null) {
+        wanted ?: (space + WIDTH_STEP - 1) / WIDTH_STEP * WIDTH_STEP
+    } else {
+        minOf(a = wanted ?: space, b = space)
+    }
 }
 
 /** Puts the values of the variables and the filters into the queries of a panel. */
@@ -55,7 +66,10 @@ internal class PanelRequests
             if (values == null || range == null) return Outcome.Failure(invalidPeriod(view.window))
             val points = view.pointsOf(panel)
             val dashboard = view.resolved.dashboard
-            val targets = panel.sentTargets.map { it.copy(sourceUid = values.source(it.sourceUid)) }
+            val targets =
+                panel.sentTargets
+                    .filter { it.shared == null }
+                    .map { it.copy(sourceUid = values.source(it.sourceUid)) }
             val interval =
                 QueryInterval.milliseconds(range, points, options.minInterval ?: dashboard.scrapeIntervalOf(targets))
             val sent =
@@ -65,7 +79,8 @@ internal class PanelRequests
                             Outcome.Success(FilterValues.Filtered(calculated, isComplete = true))
                         }
                     } else {
-                        filtered(target, values, dashboard)
+                        val all = if (target.isForeign) values.withInterval(interval) else values
+                        filtered(target, all, dashboard)
                     }
                 }
             return sent.then { filtered ->
@@ -85,12 +100,14 @@ internal class PanelRequests
             target: Target,
             values: Interpolation,
             dashboard: Dashboard,
-        ): Outcome<FilterValues.Filtered> =
-            target.interpolated(values).then { sent ->
+        ): Outcome<FilterValues.Filtered> {
+            val written = if (target.isForeign) target.model.texts().joinToString("\n") else target.expression
+            return target.interpolated(values).then { sent ->
                 Outcome.Success(
-                    filters.applied(target = sent, written = target.expression, values = values, dashboard = dashboard),
+                    filters.applied(target = sent, written = written, values = values, dashboard = dashboard),
                 )
             }
+        }
 
         /** Empty if there is no such panel or if the period is not valid. */
         fun expressionsOf(
@@ -151,7 +168,8 @@ private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
             .distinctBy { it.sourceUid }
             .singleOrNull()
             ?.sourceUid
-    return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
+    val default = if (targets.all { it.isForeign }) NO_MINIMUM else DEFAULT_SCRAPE_INTERVAL
+    return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: default
 }
 
 private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
@@ -162,10 +180,14 @@ private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
     )
 
 private fun Target.interpolated(values: Interpolation): Outcome<Target> =
-    values.query(expression, language).then { text ->
-        Outcome.Success(
-            copy(expression = text, legend = legend?.let(values::plain), minStep = minStep?.let(values::plain)),
-        )
+    if (isForeign) {
+        values.foreignQuery(model).then { Outcome.Success(copy(model = it)) }
+    } else {
+        values.query(expression, language).then { text ->
+            Outcome.Success(
+                copy(expression = text, legend = legend?.let(values::plain), minStep = minStep?.let(values::plain)),
+            )
+        }
     }
 
 // No data source replaces the macros of an expression, so the web interface of Grafana does it before it sends one.
@@ -173,9 +195,7 @@ private fun Target.calculatedWith(
     values: Interpolation,
     intervalMilliseconds: Long,
 ): Outcome<Target> {
-    val macros =
-        mapOf("__interval" to QueryInterval.text(intervalMilliseconds), "__interval_ms" to "$intervalMilliseconds")
-    val all = values.with(macros)
+    val all = values.withInterval(intervalMilliseconds)
     return all.query(expression, language).then { text ->
         all.query(resampleWindow.orEmpty(), QueryLanguage.MATH).then { window ->
             Outcome.Success(copy(expression = text, resampleWindow = window.takeIf { resampleWindow != null }))
@@ -195,3 +215,10 @@ private fun DashboardView.windowOf(
         TimeWindow(from = range.start.toEpochMilli().toString(), to = range.end.toEpochMilli().toString())
     }
 }
+
+private fun Interpolation.withInterval(milliseconds: Long): Interpolation =
+    with(mapOf("__interval" to QueryInterval.text(milliseconds), "__interval_ms" to "$milliseconds"))
+
+// The app does not know the language of such a query, so all it has is the query of the dashboard.
+internal val Target.isForeign: Boolean
+    get() = !isServerExpression && shared == null && expression.isBlank()

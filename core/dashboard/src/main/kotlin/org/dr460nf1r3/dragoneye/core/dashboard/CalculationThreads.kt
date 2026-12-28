@@ -11,7 +11,8 @@ import kotlinx.coroutines.withContext
 public class CalculationThreads(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
-    internal suspend fun <T> calculate(result: suspend () -> T): T = withContext(dispatcher) { result() }
+    /** The [result] can wait for something else, for example for a file. */
+    public suspend fun <T> calculate(result: suspend () -> T): T = withContext(dispatcher) { result() }
 
     /** Stops a regular expression in [work] with the coroutine, for example when the user leaves the dashboard. */
     public suspend fun <T> stoppable(work: () -> T): T = runInterruptible(dispatcher, work)

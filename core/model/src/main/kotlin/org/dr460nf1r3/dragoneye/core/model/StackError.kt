@@ -60,6 +60,37 @@ public sealed interface StackError {
         val isSlow: Boolean,
     ) : NoResult
 
+    /** The app has the data, but it cannot apply the transformation with this [id] of Grafana. */
+    public data class TransformationFailed(
+        val id: String,
+        val reason: String?,
+    ) : NoResult
+
+    /** A transformation gives more rows than this device can hold. */
+    public data class TooManyRows(
+        val limit: Int,
+    ) : NoResult
+
+    /** The app does not have the transformations with these [ids], and a result without them would be wrong. */
+    public data class TransformationsMissing(
+        val ids: List<String>,
+    ) : NoResult
+
+    /** The app cannot write the values of this [variable] in the language of the data source. */
+    public data class SeveralValues(
+        val variable: String,
+    ) : NoResult
+
+    /** An error of the app stopped the calculation of the result. The log has its type. */
+    public data object CalculationFailed : NoResult
+
+    /** A panel shows the result of another panel, which has none. */
+    public data class SharedResultMissing(
+        val reason: Reason,
+    ) : NoResult {
+        public enum class Reason { NO_PANEL, CIRCLE, TOO_MANY }
+    }
+
     /** This device cannot write a file, for example because it has no free storage. */
     public data object StorageFailed : StackError
 

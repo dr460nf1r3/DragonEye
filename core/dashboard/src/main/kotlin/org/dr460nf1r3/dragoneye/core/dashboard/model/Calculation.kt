@@ -33,6 +33,14 @@ public sealed interface Calculation {
         STEP,
         CHANGE_COUNT,
         DISTINCT_COUNT,
+
+        /** This one and the next one give a yes or a no. */
+        ALL_IS_ZERO,
+        ALL_IS_NULL,
+
+        /** This one and the next one give several values. */
+        ALL_VALUES,
+        UNIQUE_VALUES,
     }
 
     /** [percent] is from 1 to 99. */

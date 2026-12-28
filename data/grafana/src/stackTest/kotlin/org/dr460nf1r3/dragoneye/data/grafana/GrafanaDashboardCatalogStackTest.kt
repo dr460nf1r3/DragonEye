@@ -42,7 +42,7 @@ class GrafanaDashboardCatalogStackTest {
                     "repeats",
                     "sections",
                     "shared",
-                )
+                ) + FAMILIES
             assertEquals(known.mapTo(mutableSetOf()) { "dragoneye-$it" }, all.keys)
             assertEquals(listOf("dragoneye-node"), found.map { it.uid })
             assertEquals("DragonEye", found.single().folder)
@@ -56,9 +56,13 @@ class GrafanaDashboardCatalogStackTest {
             val converted = viewer.load(profile, "dragoneye-v2").value()
 
             assertEquals(emptyList<String>(), node.unsupported())
-            assertEquals(listOf("geomap"), panels.unsupported())
+            assertEquals(listOf("dragoneye-invented-panel"), panels.unsupported())
             assertEquals(listOf("Graphs", "Values", "Faults", "Collapsed"), panels.rows.map { it.title })
             assertEquals(listOf("Targets up"), converted.panels().map { it.title })
+            FAMILIES.forEach { family ->
+                val dashboard = viewer.load(profile, "dragoneye-$family").value()
+                assertEquals(family, emptyList<String>(), dashboard.unsupported())
+            }
         }
 
     /** The star belongs to the user and not to the dashboard, so also a user that cannot edit has it. */
@@ -163,8 +167,15 @@ class GrafanaDashboardCatalogStackTest {
                 ),
                 DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
                 DataSource(uid = "loki", name = "Loki", type = "loki", isDefault = false),
+                DataSource(
+                    uid = "testdata",
+                    name = "TestData",
+                    type = "grafana-testdata-datasource",
+                    isDefault = false,
+                ),
             )
         val INTERVALS = mapOf("prometheus" to "5s", "prometheus-b" to "5s")
+        val FAMILIES = listOf("data", "distributions", "categories", "xy", "lists", "diagrams", "profiles")
         const val OLD = "dragoneye-old"
         const val STARRED = "dragoneye-panels"
     }

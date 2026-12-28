@@ -3,6 +3,7 @@
     <string name="ui_back">Back</string>
     <string name="ui_more">More</string>
     <string name="ui_loading">Loading</string>
+    <string name="ui_clear_search">Clear search</string>
     <string name="ui_retry">Try again</string>
     <string name="ui_sign_in">Sign in</string>
     <string name="ui_unreachable">Server not reachable</string>
@@ -28,6 +29,21 @@
     <string name="ui_server">Server error</string>
     <string name="ui_server_hint">The server answered with status %1$d. %2$s</string>
     <string name="ui_query">Query failed</string>
+    <string name="ui_transformation">Transformation failed</string>
+    <string name="ui_transformation_hint">The app cannot apply the transformation “%1$s” of this panel. %2$s</string>
+    <string name="ui_missing_transformation">Transformation not supported</string>
+    <string name="ui_missing_transformation_hint">The app does not have %1$s, and the values without it would be wrong.</string>
+    <string name="ui_too_many_rows">Too much data</string>
+    <string name="ui_too_many_rows_hint">A transformation of this panel gives too many rows for this device. The limit is %1$,d. Choose a shorter time range.</string>
+    <string name="ui_several_values">A variable has several values</string>
+    <string name="ui_several_values_hint">The app cannot use several values of the variable “%1$s” in a query of this data source. Choose one value.</string>
+    <string name="ui_regex">A regular expression cannot be used</string>
+    <string name="ui_regex_hint">The app cannot read the regular expression %1$s.</string>
+    <string name="ui_slow_regex_hint">The app stopped the regular expression %1$s, because it takes too long.</string>
+    <string name="ui_shared_result">No result from the other panel</string>
+    <string name="ui_shared_result_no_panel">This panel shows the result of another panel, which is not in the dashboard.</string>
+    <string name="ui_shared_result_circle">This panel shows the result of another panel, which again shows the result of this one.</string>
+    <string name="ui_shared_result_too_many">This panel needs the results of too many other panels.</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
     <string name="ui_value_refused">Value not used</string>
@@ -36,9 +52,8 @@
     <string name="ui_variable_cycle_hint">No order gives each of these variables a value: %1$s. The query of the first one has the name of another one in it.</string>
     <string name="ui_text_too_long">The text is too long</string>
     <string name="ui_text_too_long_hint">The variables of the dashboard use each other, and their values together are too long.</string>
-    <string name="ui_regex">A regular expression cannot be used</string>
-    <string name="ui_regex_hint">The app cannot read the regular expression %1$s.</string>
-    <string name="ui_slow_regex_hint">The app stopped the regular expression %1$s, because it takes too long.</string>
+    <string name="ui_calculation_failed">This panel cannot be drawn</string>
+    <string name="ui_calculation_failed_hint">Its data stopped a calculation of the app. The log of the app has the kind of the error.</string>
     <string name="ui_malformed">Unexpected answer</string>
     <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
     <string name="ui_critical">Critical</string>
@@ -60,7 +75,6 @@
     <string name="ui_cancel">Cancel</string>
     <string name="ui_less_than_minute">&lt; 1 min</string>
     <string name="ui_no_profile">No profile</string>
-    <string name="ui_clear_search">Clear search</string>
     <string name="ui_name_and_value" translatable="false">%1$s: %2$s</string>
 
     <string name="ui_matcher_label">Label</string>

@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ValueFormat
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.list
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.replaceOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.sources
 import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource

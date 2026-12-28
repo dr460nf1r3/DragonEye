@@ -17,6 +17,7 @@ dependencies {
 
     implementation(project(":core:logs"))
     implementation(project(":core:logview"))
+    implementation(project(":core:transform"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.animation)
@@ -24,7 +25,7 @@ dependencies {
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
@@ -34,6 +35,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.core)

@@ -116,7 +116,7 @@ internal class CalculationThreadTest(
                 },
                 "panels(DashboardView)" to { view -> viewer.panels(view).first() },
                 "expressions(DashboardView, String)" to { view -> viewer.expressions(view, PanelKey("1")) },
-                "links(DashboardView, String, DataPoint)" to { view -> viewer.links(view, PanelKey("1")) },
+                "links(DashboardView, String)" to { view -> viewer.links(view, PanelKey("1")) },
             )
         private val OF_EDITOR =
             mapOf<String, Question>(

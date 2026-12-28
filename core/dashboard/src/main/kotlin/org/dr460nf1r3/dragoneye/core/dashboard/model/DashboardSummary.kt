@@ -6,4 +6,6 @@ public data class DashboardSummary(
     val folder: String?,
     val tags: List<String>,
     val isStarred: Boolean,
+    /** Null for a dashboard that is in no folder. */
+    val folderUid: String? = null,
 )

@@ -15,6 +15,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
@@ -26,6 +27,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointedValue
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 
 private val LOW_WINDOW = 480.dp
 
@@ -37,6 +39,7 @@ internal fun FullScreenPanelRoute(
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
+    onUseList: (ListingAction.Leave) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
@@ -55,25 +58,43 @@ internal fun FullScreenPanelRoute(
             FullScreenPanelAction.SignIn -> onSignIn()
             is FullScreenPanelAction.OpenQuery -> onOpenQuery(action.query)
             is FullScreenPanelAction.OpenLink -> leave(action.link.target)
+            is FullScreenPanelAction.OpenBrowser -> openPage(action.address)
+            is FullScreenPanelAction.UseList -> onUseList(action.action)
             FullScreenPanelAction.Refresh, FullScreenPanelAction.ResetZoom, FullScreenPanelAction.CloseLinks -> Unit
-            is FullScreenPanelAction.Zoom, is FullScreenPanelAction.Measure, is FullScreenPanelAction.ShowPoint -> Unit
+            is FullScreenPanelAction.Zoom, is FullScreenPanelAction.Measure -> Unit
+            is FullScreenPanelAction.ShowPoint, is FullScreenPanelAction.PermitFeed -> Unit
         }
     }
-    FullScreenPanelScreen(state = state, onAction = follow, modifier = modifier)
+    FullScreenPanelScreen(state = state, onAction = follow, modifier = modifier, files = viewModel.files)
     PanelSheets(point, linked, follow)
 }
 
 private fun FullScreenPanelViewModel.handle(action: FullScreenPanelAction) {
     when (action) {
         FullScreenPanelAction.Refresh -> refresh()
+
         FullScreenPanelAction.ResetZoom -> resetZoom()
+
         FullScreenPanelAction.ApplyRange -> applyRange()
+
         is FullScreenPanelAction.Zoom -> zoomTo(action.range)
-        is FullScreenPanelAction.Measure -> measure(action.pixels)
+
+        is FullScreenPanelAction.Measure -> measure(action.samples)
+
         is FullScreenPanelAction.ShowPoint -> show(action.point)
+
         is FullScreenPanelAction.OpenLink -> follow(action.link)
+
         FullScreenPanelAction.CloseLinks -> follow(null)
-        FullScreenPanelAction.Back, FullScreenPanelAction.SignIn, is FullScreenPanelAction.OpenQuery -> Unit
+
+        is FullScreenPanelAction.PermitFeed -> permitFeed(action.host)
+
+        FullScreenPanelAction.Back,
+        FullScreenPanelAction.SignIn,
+        is FullScreenPanelAction.OpenQuery,
+        is FullScreenPanelAction.OpenBrowser,
+        is FullScreenPanelAction.UseList,
+        -> Unit
     }
 }
 
@@ -105,6 +126,7 @@ internal fun FullScreenPanelScreen(
     state: FullScreenPanelState,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
+    files: PanelFiles = PanelFiles.None,
 ) {
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW_WINDOW
@@ -127,6 +149,7 @@ internal fun FullScreenPanelScreen(
         ) { insets ->
             PanelOrState(
                 state = state,
+                files = files,
                 hasActionsBelow = !isLow,
                 onAction = onAction,
                 modifier = Modifier.padding(insets).fillMaxSize(),
@@ -138,6 +161,7 @@ internal fun FullScreenPanelScreen(
 @Composable
 private fun PanelOrState(
     state: FullScreenPanelState,
+    files: PanelFiles,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -157,7 +181,13 @@ private fun PanelOrState(
         }
 
         is FullScreenPanelState.Content -> {
-            FullScreenPanel(state = state, hasActionsBelow = hasActionsBelow, onAction = onAction, modifier = modifier)
+            FullScreenPanel(
+                state = state,
+                files = files,
+                hasActionsBelow = hasActionsBelow,
+                onAction = onAction,
+                modifier = modifier,
+            )
         }
     }
 }

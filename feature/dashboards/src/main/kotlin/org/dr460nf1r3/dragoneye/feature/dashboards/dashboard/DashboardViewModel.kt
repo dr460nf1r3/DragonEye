@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
@@ -32,7 +33,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
@@ -56,6 +56,7 @@ internal class DashboardViewModel
     ) : ViewModel() {
         private val connection = connections.open(key, saved, viewModelScope)
         private val dashboard = connection.dashboard
+        val files: PanelFiles = connections.filesOf(dashboard)
 
         /** The values of the variables. */
         val variables: VariableControl = connections.variables(connection, viewModelScope)
@@ -142,6 +143,8 @@ internal class DashboardViewModel
             with(links) { viewModelScope.follow(link, dashboard, key.uid) }
         }
 
+        fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)
+
         /**
          * Only the visible panels are queried. The [width] is null when the panel leaves the screen. A panel that its
          * data hides stays in the queries, or no answer could show it again.
@@ -164,7 +167,16 @@ internal class DashboardViewModel
 
         private fun panels(): Flow<PanelResults> {
             var followed = connection.refreshes.value
-            return queries()
+            val queries =
+                combine(
+                    flow = connection.ready,
+                    flow2 = widths.debounce(SCROLL_REST_MILLIS),
+                    flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
+                    flow4 = connection.refreshes,
+                ) { ready, widths, refresh, refreshes ->
+                    ready.toQuery(widths = widths, refresh = refresh, refreshes = refreshes)
+                }
+            return queries
                 .distinctUntilChanged()
                 .transformLatest { query ->
                     val isManual = query.refreshes != followed
@@ -172,16 +184,6 @@ internal class DashboardViewModel
                     emitAll(feed.follow(query, dashboard.panels, isManual).onEach { dashboard.panels = it })
                 }
         }
-
-        private fun queries(): Flow<PanelQuery> =
-            combine(
-                flow = connection.ready,
-                flow2 = widths.debounce(SCROLL_REST_MILLIS),
-                flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
-                flow4 = connection.refreshes,
-            ) { ready, widths, refresh, refreshes ->
-                ready.toQuery(widths = widths, refresh = refresh, refreshes = refreshes)
-            }
 
         @AssistedFactory
         fun interface Factory {

@@ -27,6 +27,8 @@ public data class Target(
     val resampleWindow: String? = null,
     /** The labels that the server adds to each aggregation of the query. */
     val groups: List<String> = emptyList(),
+    /** Only for a target with the source [SHARED_PANEL_SOURCE]. */
+    val shared: SharedPanel? = null,
     /** Null if the data source is not Loki. */
     val loki: LokiOptions? = null,
     /** True if neither Grafana nor the dashboard gives the type of the data source, so it can be Loki too. */

@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
@@ -44,6 +45,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Instant
 import java.time.ZoneOffset
@@ -57,6 +59,7 @@ internal fun DashboardRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onSignIn: () -> Unit,
+    onUseList: (ListingAction.Leave) -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     viewModel: DashboardViewModel =
@@ -68,12 +71,14 @@ internal fun DashboardRoute(
     DashboardScreen(
         state = state,
         lookup = viewModel.variables,
+        files = viewModel.files,
         linked = linked,
         onBack = onBack,
         onAction = { action ->
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
             if (action is DashboardAction.OpenLink) action.link.target.leave(key.uid, onOpenDashboard, openPage)
+            if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },
         sharedPanel = { original, panel ->
@@ -93,9 +98,9 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         is DashboardAction.ShowTab -> showTab(parent = action.parent, tab = action.tab)
         is DashboardAction.ChangeVariables -> handle(action.event)
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
-        is DashboardAction.OpenLink -> follow(action.link)
-        DashboardAction.CloseLink -> follow(null)
-        is DashboardAction.OpenPanel, DashboardAction.SignIn -> Unit
+        is DashboardAction.OpenLink, DashboardAction.CloseLink -> follow((action as? DashboardAction.OpenLink)?.link)
+        is DashboardAction.PermitFeed -> permitFeed(action.host)
+        is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
     }
 }
 
@@ -114,6 +119,7 @@ internal fun DashboardScreen(
     onBack: () -> Unit,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
+    files: PanelFiles = PanelFiles.None,
     linked: LinkedDashboards? = null,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
@@ -152,6 +158,7 @@ internal fun DashboardScreen(
                 Dashboard(
                     state = state,
                     lookup = lookup,
+                    files = files,
                     onAction = onAction,
                     insets = insets,
                     sharedPanel = sharedPanel,
@@ -177,6 +184,7 @@ private fun Title(text: String) {
 private fun Dashboard(
     state: DashboardState.Content,
     lookup: VariableLookup,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     insets: PaddingValues,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
@@ -192,6 +200,7 @@ private fun Dashboard(
         val bottom = insets.calculateBottomPadding()
         DashboardPanels(
             state = state,
+            files = files,
             onAction = onAction,
             onOpenVariable = pages::open,
             margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),

@@ -29,8 +29,8 @@
         <item quantity="one">%1$d Panel</item>
         <item quantity="other">%1$d Panels</item>
     </plurals>
-    <string name="dashboards_unnamed_panel">Panel ohne Titel</string>
     <string name="dashboards_open_panel">Im Vollbild öffnen</string>
+    <string name="dashboards_open_in_grafana">In Grafana öffnen</string>
     <string name="dashboards_panel_loading">Panel wird geladen</string>
     <string name="dashboards_panel_stale">%1$s. Daten von %2$s</string>
     <string name="dashboards_panel_not_saved">Nicht in den gespeicherten Daten</string>
@@ -38,8 +38,6 @@
     <string name="dashboards_refresh">Aktualisieren</string>
     <string name="dashboards_refresh_interval">Aktualisierungsintervall</string>
     <string name="dashboards_refresh_off">Aus</string>
-
-
 
     <string name="dashboards_unfiltered">Ein Filter fehlt</string>
     <string name="dashboards_unfiltered_hint">Die App kann einen Filter nicht in diese Abfragen einsetzen: %1$s. Das Panel zeigt mehr Daten, als du ausgewählt hast.</string>
@@ -57,7 +55,6 @@
     <string name="dashboards_link_browser">Öffnet sich im Browser:</string>
     <string name="dashboards_link_nothing">Es gibt kein anderes Dashboard mit diesen Tags.</string>
     <string name="dashboards_link_refused">%1$s (keine Webseite)</string>
-    <string name="dashboards_link_unsafe">Die App öffnet nur Dashboards und Webseiten, nicht diese Adresse: %1$s</string>
 
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>

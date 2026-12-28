@@ -5,6 +5,8 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent.Buckets
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
@@ -158,6 +160,18 @@ class RepeatTest {
                     .content
             assertEquals("Filters: env=&#60;a href=x&#62;", (content as PanelContent.Text).content)
         }
+
+    @Test
+    fun `a variable can give the size of the buckets of a heatmap`() {
+        val buckets = HeatmapContent.Calculation(time = Buckets("\$job"), values = Buckets("\${job}0", isCount = true))
+        val heatmap = panel("9").copy(content = HeatmapContent(buckets, cellGap = 3))
+
+        expanding(rowOf(heatmap), selecting("job" to chosen("5"))) { resolved ->
+            val shown = resolved.rows.flatMap { it.panels }.single()
+            val expected = HeatmapContent.Calculation(time = Buckets("5"), values = Buckets("50", isCount = true))
+            assertEquals(HeatmapContent(expected, cellGap = 3), shown.content)
+        }
+    }
 
     private fun expanding(
         row: Row,

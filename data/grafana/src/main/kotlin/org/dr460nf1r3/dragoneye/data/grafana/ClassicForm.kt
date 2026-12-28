@@ -95,11 +95,17 @@ internal fun classicPanel(
         "options" to view.group(SPEC)["options"],
         "fieldConfig" to view.group(SPEC)["fieldConfig"],
         "targets" to JsonArray(data.groups("queries").map { classicQuery(it.group(SPEC)) }),
-        "transformations" to JsonArray(data.groups("transformations").map { it.group(SPEC) }),
+        "transformations" to JsonArray(data.groups("transformations").map(::classicTransformation)),
         "repeat" to repeat["value"],
         "repeatDirection" to repeat["direction"],
         "maxPerRow" to repeat["maxPerRow"],
     )
+}
+
+// The version v2beta1 has the ID in the options.
+private fun classicTransformation(transformation: JsonObject): JsonObject {
+    val spec = transformation.group(SPEC)
+    return spec.with("id" to (transformation[GROUP] ?: spec["id"]))
 }
 
 private fun classicQuery(query: JsonObject): JsonObject {

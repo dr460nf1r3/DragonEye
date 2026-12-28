@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
@@ -24,6 +25,7 @@ internal fun DashboardOnScreen(
     onOpenPanel: (PanelKey) -> Unit = {},
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit = {},
     onSignIn: () -> Unit = {},
+    onUseList: (ListingAction.Leave) -> Unit = {},
 ) {
     DragonEyeTheme(isMotionRemoved = true) {
         DashboardRoute(
@@ -32,6 +34,7 @@ internal fun DashboardOnScreen(
             onOpenPanel = onOpenPanel,
             onOpenDashboard = onOpenDashboard,
             onSignIn = onSignIn,
+            onUseList = onUseList,
             viewModel = viewModelOf(),
         )
     }

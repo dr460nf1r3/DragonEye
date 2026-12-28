@@ -7,7 +7,13 @@ import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
 internal data class TimelineModel(
     val window: LongRange,
     val rows: List<TimelineRow>,
+    /** How long a sample lasts. Null if a state lasts until the next one. */
+    val step: Long? = null,
 )
+
+/** Where the blocks are, because the one of a sample has its middle at the sample. */
+internal val TimelineModel.blockWindow: LongRange
+    get() = (step ?: 0).let { window.first + it / 2..window.last + it / 2 }
 
 /** The panel shows the time from the first to the last sample if it has no [window]. */
 internal fun timelineModel(
@@ -30,13 +36,13 @@ internal fun timelineModel(
     )
 }
 
-/** Each start and each end of a state in the window. */
-internal fun TimelineModel.cursorStops(): CursorStops =
-    CursorStops(
-        times = rows.flatMap { row -> row.spans.flatMap { listOf(it.start, it.end) } }.filter { it < window.last },
-        window = window,
-        isSnapping = false,
-    )
+/** Each sample, or each start and each end of a state in the window. */
+internal fun TimelineModel.cursorStops(): CursorStops {
+    val hasSamples = step != null
+    val times =
+        rows.flatMap { row -> row.spans.flatMap { if (hasSamples) listOf(it.start) else listOf(it.start, it.end) } }
+    return CursorStops(times = times.filter { it < window.last }, window = window, isSnapping = hasSamples)
+}
 
 internal fun TimelineRow.stateAt(time: Long): TimelineState? = spans.find { time in it.start..<it.end }?.value
 

@@ -4,17 +4,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_REDUCE
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleBarGauge
@@ -24,6 +29,8 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
+import org.dr460nf1r3.dragoneye.core.dashboard.links.resolvedLinks
+import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
@@ -34,6 +41,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -42,8 +52,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private val LINKS = listOf(DataLink(title = "Runbook", url = "https://docs.example/\${__value.raw}"))
+private val LINKS =
+    listOf(DataLink(title = "Runbook", url = "https://docs.example/\${__value.raw}?row=\${__data.fields.host}"))
 private val LINKED = FieldOptions(links = LINKS)
+private val ALL_VALUES = SAMPLE_REDUCE.copy(isShowingAllValues = true)
 private const val LOAD_TEXT = "Sample. web: last 40, minimum 20, maximum 90"
 private val HOSTS =
     Frame(
@@ -64,6 +76,8 @@ class PointTest {
     val compose = createComposeRule()
 
     private val points = mutableListOf<DataPoint>()
+    private val followed = mutableListOf<ResolvedLink>()
+    private val touch = PanelTouch(onPoint = { points += it }, onLink = { followed += it })
     private val load = sampleData(sampleSeries("web", listOf(20.0, 90.0, 40.0)))
 
     @Test
@@ -77,52 +91,69 @@ class PointTest {
 
     @Test
     fun `a stat with all values gives the row`() {
-        show(sampleStat().copy(reduce = SAMPLE_REDUCE.copy(isShowingAllValues = true)), sampleData(HOSTS))
+        show(sampleStat().copy(reduce = ALL_VALUES), sampleData(HOSTS))
         compose.onNodeWithText("90").performClick()
 
-        assertEquals(
-            pointOf(frame = HOSTS, column = 1, row = 1, text = "90", number = 90.0, series = "load"),
-            points.single(),
-        )
+        assertPoint(text = "90", series = "load", query = "90?row=db")
     }
 
     @Test
-    fun `a table gives the row of the data and not the one on the screen`() {
+    fun `a table gives the link of the row of the data and not the one on the screen`() {
         show(PanelContent.Table(hasHeader = true, sort = listOf(Sort("load", isDescending = true))), sampleData(HOSTS))
-        compose.onNodeWithText("web").performClick()
+        compose.onNodeWithContentDescription("host: web, load: 20").performClick()
+        compose.onAllNodesWithText("Runbook").onLast().performClick()
 
-        assertEquals(
-            pointOf(frame = HOSTS, column = 0, row = 0, text = "web", number = null, series = "host"),
-            points.single(),
-        )
+        assertEquals(Browser("https://docs.example/20?row=web"), followed.single().target)
+        assertEquals(emptyList<DataPoint>(), points)
     }
 
     @Test
     fun `a time series gives the sample at the cursor, or the last one`() {
         zoomable(HOURLY)
         compose.onNodeWithText("queue").performClick()
-        assertEquals(3 to "40", points.last().run { row to text })
+        assertPoint(text = "40", series = "queue", query = "40?row=")
 
         tapMiddle(HOURLY)
         compose.onNodeWithText("queue").performClick()
-
-        val frame = HOURLY.data.frames.single()
-        assertEquals(
-            pointOf(frame = frame, column = 1, row = 1, text = "20", number = 20.0, series = "queue"),
-            points.last(),
-        )
+        assertPoint(text = "20", series = "queue", query = "20?row=")
     }
 
     @Test
     fun `a state timeline gives the state at the cursor, or the last one`() {
         zoomable(OUTAGE)
-        compose.onNodeWithText("Up").performClick()
-        assertEquals(3 to "Up", points.last().run { row to text })
+        compose.onNodeWithText("backup").performClick()
+        assertPoint(text = "Up", series = "backup", query = "Up?row=")
 
         tapMiddle(OUTAGE)
-        compose.onNodeWithText("Down").performClick()
+        compose.onNodeWithText("backup").performClick()
+        assertPoint(text = "Down", series = "backup", query = "Down?row=")
+    }
 
-        assertEquals(1 to "Down", points.last().run { row to text })
+    @Test
+    fun `bars give the value of the selected category`() {
+        val bars =
+            PanelScene(
+                samplePanel(BarChartContent(SAMPLE_LEGEND, orientation = PanelContent.Orientation.VERTICAL)),
+                sampleData(HOSTS),
+            )
+        zoomable(bars)
+        compose.onNodeWithText("\u2013").assertHasNoClickAction()
+
+        tapMiddle(bars)
+        compose.onNodeWithText("90").performClick()
+
+        assertPoint(text = "90", series = "load", query = "90?row=db")
+    }
+
+    @Test
+    fun `the selected slice of a pie has a button for its links`() {
+        zoomable(PanelScene(samplePanel(PieChartContent(reduce = ALL_VALUES)), sampleData(HOSTS)))
+        compose.onNodeWithContentDescription("Show the links").assertDoesNotExist()
+
+        compose.onNodeWithText("db").performClick()
+        compose.onNodeWithContentDescription("Show the links").performClick()
+
+        assertPoint(text = "90", series = "load", query = "90?row=db")
     }
 
     @Test
@@ -134,48 +165,37 @@ class PointTest {
 
     @Test
     fun `a card keeps the touch and the description`() {
-        compose.setContent { Chart(samplePanel(sampleStat(), LINKED), load, onPoint = null) }
+        compose.setContent { Chart(samplePanel(sampleStat(), LINKED), load, touch = null) }
 
         compose.onNodeWithContentDescription(LOAD_TEXT).assertIsDisplayed().assertHasNoClickAction()
     }
 
-    private fun pointOf(
-        frame: Frame,
-        column: Int,
-        row: Int?,
+    private fun assertPoint(
         text: String,
-        number: Double?,
         series: String,
-    ) = DataPoint(
-        frame = frame,
-        column = column,
-        row = row,
-        text = text,
-        number = number,
-        seriesName = series,
-        links = LINKS,
-    )
+        query: String,
+    ) {
+        val point = points.last()
+        assertEquals(text to series, point.text to point.seriesName)
+        assertEquals(listOf(Browser("https://docs.example/$query")), point.resolvedLinks().map { it.target })
+    }
 
     private fun assertCalculated(content: PanelContent) {
         show(content, load)
         compose.onNodeWithText("40").assertHasClickAction().performClick()
 
-        val frame = load.frames.single()
-        assertEquals(
-            pointOf(frame = frame, column = 1, row = null, text = "40", number = 40.0, series = "web"),
-            points.single(),
-        )
+        assertPoint(text = "40", series = "web", query = "40?row=\$%7B__data.fields.host%7D")
     }
 
     private fun show(
         content: PanelContent,
         data: PanelData,
         options: FieldOptions = LINKED,
-    ) = compose.setContent { Chart(samplePanel(content, options), data, onPoint = { points += it }) }
+    ) = compose.setContent { Chart(samplePanel(content, options), data, touch) }
 
     private fun zoomable(scene: PanelScene) {
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Calculated {
                 Surface {
                     ZoomableChart(
                         panel = samplePanel(scene.panel.content, LINKED, title = scene.panel.title),
@@ -199,9 +219,17 @@ class PointTest {
 private fun Chart(
     panel: Panel,
     data: PanelData,
-    onPoint: ((DataPoint) -> Unit)?,
+    touch: PanelTouch?,
 ) {
-    DragonEyeTheme(isMotionRemoved = true) {
-        Column(Modifier.height(300.dp)) { PanelChart(panel, data, onPoint = onPoint) }
+    Calculated {
+        Column(Modifier.height(300.dp)) { PanelChart(panel, data, touch = touch) }
+    }
+}
+
+// The chart has its results at once.
+@Composable
+private fun Calculated(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalInspectionMode provides true) {
+        DragonEyeTheme(isMotionRemoved = true, content = content)
     }
 }

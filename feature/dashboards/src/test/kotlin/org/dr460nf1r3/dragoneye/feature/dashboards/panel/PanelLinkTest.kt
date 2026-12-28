@@ -14,12 +14,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LinkBase
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Refused
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.PERCENT
@@ -35,6 +36,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.testing.screens.settle
 import org.dr460nf1r3.dragoneye.testing.screens.tap
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -43,8 +45,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private const val YESTERDAY_QUERY = "from=now-1d/d&to=now-1d/d"
 private val YESTERDAY = DashboardStart(TimeWindow(from = "now-1d/d", to = "now-1d/d"))
-private val AUTHORED = listOf(DataLink(title = "Any", url = "/d/any"))
+private val BASE = LinkBase(grafanaUrl = "https://stack.example", uid = UID)
+private val VALUE_LINKS =
+    listOf(
+        DataLink(title = "Page", url = RUNBOOK),
+        DataLink(title = "Host of \${__series.name}", url = "/d/host?$YESTERDAY_QUERY"),
+        DataLink(title = "This one", url = "/d/$UID?$YESTERDAY_QUERY"),
+        DataLink(title = "Scan", url = "intent://scan"),
+    ).map { it.copy(base = BASE) }
 
 /** The links of a panel and of a value in it. */
 @RunWith(RobolectricTestRunner::class)
@@ -57,18 +67,16 @@ class PanelLinkTest {
     private val opened = mutableListOf<Any>()
     private val screens =
         ScreenEnvironment().apply {
-            val load = panel(key = key.value, title = "Load", content = STAT, options = PERCENT.copy(links = AUTHORED))
+            val load =
+                panel(key = key.value, title = "Load", content = STAT, options = PERCENT.copy(links = VALUE_LINKS))
             serve(dashboard(row(load)))
             viewer.panelStates.value = mapOf(key to ready())
-            viewer.panelLinks = listOf(ResolvedLink("Runbook", Browser(RUNBOOK)))
-            viewer.pointLinks =
+            val own =
                 listOf(
-                    ResolvedLink("Page", Browser(RUNBOOK)),
-                    ResolvedLink("Host", OneDashboard("host", YESTERDAY)),
-                    ResolvedLink("This one", OneDashboard(UID, YESTERDAY)),
+                    ResolvedLink("Runbook", Browser(RUNBOOK)),
                     ResolvedLink("Several", Dashboards(listOf("os"), YESTERDAY)),
-                    ResolvedLink("Scan", Refused("intent://scan")),
                 )
+            viewer.links = { PanelLinks(own, load.fields) }
         }
 
     @Before
@@ -90,6 +98,7 @@ class PanelLinkTest {
                         onSignIn = {},
                         onOpenQuery = {},
                         onOpenDashboard = { opened += it },
+                        onUseList = {},
                         viewModel = viewModel,
                     )
                 }
@@ -106,15 +115,9 @@ class PanelLinkTest {
     @Test
     fun `a value shows its links, and one of them opens another dashboard`() {
         tapValue()
-        compose.onNodeWithText("node-1", substring = true).assertIsDisplayed()
-        compose.tap("Host")
+        compose.onNodeWithText("node-1: ", substring = true).assertIsDisplayed()
+        compose.tap("Host of node-1")
 
-        assertEquals(
-            AUTHORED to null,
-            screens.viewer.points
-                .single()
-                .run { links to row },
-        )
         assertEquals(listOf(OneDashboard("host", YESTERDAY)), opened)
         compose.onAllNodesWithText("This one").assertCountEquals(0)
     }
@@ -124,7 +127,7 @@ class PanelLinkTest {
         tapValue()
 
         compose.onNodeWithText("Scan", substring = true).performClick().assertIsNotEnabled()
-        compose.onNodeWithText("and not this address: intent://scan", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("this is not a web address: intent://scan", substring = true).assertIsDisplayed()
         assertEquals(emptyList<Any>(), opened)
     }
 
@@ -149,7 +152,6 @@ class PanelLinkTest {
     @Test
     fun `a link to several dashboards lets the user choose`() {
         screens.catalog.summaries += summary("network", title = "Network", tags = listOf("os"))
-        tapValue()
         compose.tap("Several")
         compose.tap("Network")
 
@@ -157,7 +159,9 @@ class PanelLinkTest {
     }
 
     private fun tapValue() {
-        compose.onNode(hasText("%", substring = true) and hasClickAction()).performClick()
+        val value = hasText("%", substring = true) and hasClickAction()
+        compose.waitFor(value)
+        compose.onNode(value).performClick()
         compose.settle()
     }
 }

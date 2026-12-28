@@ -30,3 +30,8 @@ datasources:
     type: loki
     access: proxy
     url: http://127.0.0.1:3100
+  # Part of the package of Grafana. Its scenarios csv_content and predictable_csv_wave give fixed values.
+  - name: TestData
+    uid: testdata
+    type: grafana-testdata-datasource
+    access: proxy

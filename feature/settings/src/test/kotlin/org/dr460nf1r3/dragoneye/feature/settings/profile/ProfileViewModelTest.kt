@@ -73,8 +73,8 @@ class ProfileViewModelTest {
             sessions.setState(HOME.id, DRAGON)
             val viewModel = viewModel(profiles)
 
-            viewModel.choosePrometheus(OLD_PROMETHEUS.uid)
-            viewModel.chooseAlertmanager(null)
+            viewModel.change(ProfileAction.ChoosePrometheus(OLD_PROMETHEUS.uid))
+            viewModel.change(ProfileAction.ChooseAlertmanager(null))
             viewModel.state.test { awaitSettled() }
 
             assertEquals(
@@ -90,8 +90,8 @@ class ProfileViewModelTest {
             val disk = SlowProfileStore(profiles)
             val viewModel = viewModel(disk)
 
-            viewModel.choosePrometheus(OLD_PROMETHEUS.uid)
-            viewModel.chooseAlertmanager(null)
+            viewModel.change(ProfileAction.ChoosePrometheus(OLD_PROMETHEUS.uid))
+            viewModel.change(ProfileAction.ChooseAlertmanager(null))
             disk.readiness.complete(Unit)
 
             assertEquals(

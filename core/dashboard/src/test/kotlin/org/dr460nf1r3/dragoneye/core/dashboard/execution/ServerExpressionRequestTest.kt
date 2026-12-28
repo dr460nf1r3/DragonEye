@@ -26,8 +26,7 @@ class ServerExpressionRequestTest {
     fun `sends an expression with the queries that it uses`() {
         assertEquals(listOf("A", "C", "B"), sentBy(query, otherSource, math))
         assertEquals("A classic condition has no text", listOf("A", "B"), sentBy(query, expression("")))
-        assertEquals("Only an expression can need the other source", listOf("A"), sentBy(query, otherSource))
-        assertEquals(emptyList<PanelRequest>(), requestsOf(otherSource))
+        assertEquals("The app sends each data source its query", listOf("A", "C"), sentBy(query, otherSource))
     }
 
     /** A list has the format of Grafana for a text without a data source, and not the one of Prometheus. */

@@ -20,8 +20,7 @@ class FakePanelReader : PanelReader {
     /** The readings of each dashboard. */
     val dashboards = mutableMapOf<String, List<PanelReading>>()
 
-    /** The panels whose answer can have a log line. */
-    val withLogLines = mutableSetOf<PanelKey>()
+    val refused = mutableMapOf<PanelKey, ListedPanel.Refusal>()
 
     /** The variables behind a panel. */
     val variables = mutableMapOf<PanelKey, Set<VariableKey>>()
@@ -46,7 +45,7 @@ class FakePanelReader : PanelReader {
             val listed =
                 dashboards[uid].orEmpty().map { reading ->
                     val key = reading.panel.key
-                    ListedPanel(reading.panel, hasPossibleLogLines = key in withLogLines, variables[key].orEmpty())
+                    ListedPanel(reading.panel, refused[key], variables[key].orEmpty())
                 }
             PanelList(DashboardView(profile, resolution(selection), widths = emptyMap()), listed)
         }
@@ -62,7 +61,7 @@ class FakePanelReader : PanelReader {
             if (found == null) {
                 Outcome.Failure(StackError.NotFound)
             } else {
-                Outcome.Success(found.takeUnless { panel in withLogLines })
+                Outcome.Success(found.takeUnless { refused[panel] == ListedPanel.Refusal.CONFIDENTIAL })
             }
         }
 }

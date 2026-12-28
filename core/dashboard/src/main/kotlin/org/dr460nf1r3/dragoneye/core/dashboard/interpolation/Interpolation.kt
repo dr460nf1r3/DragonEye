@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PointNames
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -31,19 +32,12 @@ internal class Interpolation(
 
     fun within(scope: VariableSelection): Interpolation = copied(variables = variables.within(scope))
 
+    fun within(budget: TextBudget): Interpolation = copied(budget = budget)
+
     /** Also with the names that only a [point] of a panel has. */
     fun withPoint(point: PointNames): Interpolation = copied(point = point)
 
     fun with(more: Map<String, String>): Interpolation = copied(globals = globals.with(more))
-
-    /** Null if the values make the text too long. */
-    fun replaceOrNull(
-        text: String,
-        default: ValueFormat,
-    ): String? {
-        val writer = TextWriter(default::format, zone)
-        return if (write(text, writer)) writer.toString() else null
-    }
 
     /** The [text] as a query in the [language]. No free value changes its structure. */
     fun query(
@@ -110,12 +104,24 @@ internal class Interpolation(
     }
 
     private fun globalOf(reference: Reference): ReferencedValue? =
-        point?.textOf(reference)?.let { ReferencedValue.single(reference.name, value = it) }
+        point?.textOf(reference.name, reference.path?.parts.orEmpty())?.let {
+            ReferencedValue.single(reference.name, value = it)
+        }
             ?: globals.valueOf(reference)
 
     private fun copied(
         variables: CurrentValues = this.variables,
         globals: Globals = this.globals,
         point: PointNames? = this.point,
+        budget: TextBudget = this.budget,
     ) = Interpolation(variables = variables, globals = globals, point = point, budget = budget)
+}
+
+/** The [text] with the values, or null if they make it too long. */
+internal fun Interpolation.replaceOrNull(
+    text: String,
+    default: ValueFormat,
+): String? {
+    val writer = TextWriter(default::format, zone)
+    return if (write(text, writer)) writer.toString() else null
 }

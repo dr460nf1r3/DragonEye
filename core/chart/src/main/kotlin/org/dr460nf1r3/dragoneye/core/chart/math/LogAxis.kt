@@ -10,6 +10,9 @@ private const val DEFAULT_MAX = 100.0
 private const val DECIMAL_BASE = 10
 private const val BINARY_BASE = 2
 
+// A power of ten with a larger exponent is infinite or zero, and the axis would have a tick for each number between.
+private const val LARGEST_EXPONENT = 300.0
+
 // The digits between two powers that get a tick, from much to little space.
 private val DIGITS = listOf((1..9).toList(), listOf(1, 2, 3, 5, 7), listOf(1, 2, 5))
 private val LAST_DIGITS = listOf(9, 7, 5)
@@ -49,13 +52,13 @@ private fun powerRange(
     smallest: Double,
 ): Bounds {
     val isFlat = low == high
-    val first = floor(clean(exponent(if (isFlat) low / base else low, base))).coerceAtLeast(smallest)
-    val last = ceil(clean(exponent(if (isFlat) high * base else high, base)))
+    val first = floor(limitedExponent(if (isFlat) low / base else low, base)).coerceAtLeast(smallest)
+    val last = ceil(limitedExponent(if (isFlat) high * base else high, base))
     return Bounds(min = powerOf(base, first), max = powerOf(base, if (last > first) last else first + 1))
 }
 
 // Ported from logAxisSplits, log10AxisValsFilt and log2AxisValsFilt in src/uPlot.js of uPlot 1.6.32 (MIT).
-private fun logTicks(
+internal fun logTicks(
     bounds: Bounds,
     size: AxisLength,
     base: Double,
@@ -79,6 +82,15 @@ internal fun exponent(
     value: Double,
     base: Double,
 ): Double = if (base == BINARY_BASE.toDouble()) log2(value) else log10(value)
+
+/** The exponent of a [value] above zero, so far from the ends of the numbers that its power is one too. */
+internal fun limitedExponent(
+    value: Double,
+    base: Double,
+): Double {
+    val largest = floor(LARGEST_EXPONENT / log10(base))
+    return clean(exponent(value, base).coerceIn(minimumValue = -largest, maximumValue = largest))
+}
 
 internal fun powerOf(
     base: Double,

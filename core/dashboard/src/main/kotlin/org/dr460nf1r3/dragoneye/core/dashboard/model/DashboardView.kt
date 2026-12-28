@@ -3,7 +3,10 @@ package org.dr460nf1r3.dragoneye.core.dashboard.model
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import kotlin.time.Duration
 
-/** What the screen shows. [widths] has the width in pixels of each visible panel, and only these are queried. */
+/**
+ * What the screen shows. [widths] has each visible panel, and only these are queried. The width is in pixels, or in
+ * columns for a panel with a [leastColumnWidth].
+ */
 public data class DashboardView(
     val profile: Profile,
     val resolved: ResolvedDashboard,

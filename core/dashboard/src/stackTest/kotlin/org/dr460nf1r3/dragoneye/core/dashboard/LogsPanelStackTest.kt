@@ -105,6 +105,10 @@ class LogsPanelStackTest {
             TEXT_PANELS.forEach { title ->
                 assertEquals(title, 5, (states.getValue(title) as PanelState.Ready).data.logLines().size)
             }
+            assertEquals(
+                emptyList<LogLine>(),
+                (states.getValue("Text with a query") as PanelState.Ready).data.logLines(),
+            )
             val labels = (states.getValue("Lines for each message") as PanelState.Ready).data.labels()
             assertTrue("$labels", "disk almost full" in labels)
             assertEquals(
@@ -136,7 +140,7 @@ class LogsPanelStackTest {
             val stored = setOf("Up", "Lines for each job")
             assertEquals(stored, readings.map { it.panel.title }.toSet())
             assertTrue(readings.all { it.data.frames.isNotEmpty() })
-            val offered = listed.filterNot { it.hasPossibleLogLines }
+            val offered = listed.filter { it.refusal == null }
             assertEquals(stored, offered.map { it.panel.title }.toSet())
         }
 
@@ -144,13 +148,10 @@ class LogsPanelStackTest {
         title: String,
         vararg values: Pair<String, VariableValue>,
     ): List<LogLine> {
-        val state =
-            app
-                .statesByTitle(profile, app.openWithToken(profile, UID, selection = VariableSelection(values.toMap())))
-                .getValue(title)
-        check(state is PanelState.Ready) { "The panel has the state $state" }
-        assertEquals(emptyMap<String, String>(), state.data.errors)
-        return state.data.logLines()
+        val resolved = app.openWithToken(profile, UID, selection = VariableSelection(values.toMap()))
+        val data = app.dataOf(title, profile, resolved)
+        assertEquals(emptyMap<String, String>(), data.errors)
+        return data.logLines()
     }
 
     private fun PanelData.labels() = frames.flatMap { it.fields }.flatMap { it.labels.values }
@@ -170,7 +171,6 @@ class LogsPanelStackTest {
                 "Line in a stat",
                 "Line in a bar gauge",
                 "Lines in a timeline",
-                "Text with a query",
             )
     }
 }

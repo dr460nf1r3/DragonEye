@@ -4,9 +4,13 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelSteps
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -17,13 +21,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableOffers
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
+import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAccountSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
 import org.dr460nf1r3.dragoneye.data.loki.LokiVariables
 import org.dr460nf1r3.dragoneye.data.prometheus.PrometheusVariables
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
@@ -63,12 +73,33 @@ internal class WiredApp private constructor(
         )
     private val filters = FilterValues(sources)
     val sessions = authentication.sessions
+    private val rules = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val offers = VariableOffers(catalog, sources, calculations)
     val editor: VariableEditor =
         LiveVariableEditor(offers = offers, filters = filters, periods = periods, threads = calculations)
     private val requests = PanelRequests(filters)
-    private val queries = GrafanaPanelQueries(authentication.http, threads)
+    private val work = PanelWork(calculations, logger)
+    private val answers =
+        PanelAnswers(
+            queries = GrafanaPanelQueries(authentication.http, threads),
+            requests = requests,
+            steps =
+                PanelSteps(
+                    transformer = panelTransformer(),
+                    files = PublicFiles(authentication.http),
+                    device = zone,
+                    work = work,
+                ),
+            lists =
+                PanelLists(
+                    catalog = catalog,
+                    alerts = RuleAlertListing(rules),
+                    feeds = FakeFeedReader(),
+                    profiles = FakeProfileStore(),
+                ),
+            work = work,
+        )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
@@ -83,7 +114,7 @@ internal class WiredApp private constructor(
                 ),
             execution =
                 PanelExecution(
-                    queries = queries,
+                    answers = answers,
                     requests = requests,
                     snapshots = snapshots,
                     results = PanelResults(),
@@ -97,8 +128,7 @@ internal class WiredApp private constructor(
         LivePanelReader(
             catalog = catalog,
             viewer = viewer,
-            queries = queries,
-            requests = requests,
+            answers = answers,
             periods = periods,
             threads = calculations,
         )

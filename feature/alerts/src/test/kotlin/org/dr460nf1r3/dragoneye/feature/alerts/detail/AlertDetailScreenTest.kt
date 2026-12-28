@@ -146,10 +146,13 @@ class AlertDetailScreenTest {
             mapOf("runbook" to "https://wiki.example.org/down", "note" to "intent://evil", "summary" to "x")
         bench.source.alerts[0] = alert.copy(annotations = annotations, generatorUrl = "javascript:alert(1)")
         show()
-        compose.onNodeWithText("runbook").performScrollTo().performClick()
-        compose.onNodeWithText("intent://evil").performClick()
-
         compose.onNodeWithText("Open in Prometheus").assertDoesNotExist()
+        compose.onNodeWithText("intent://evil").performScrollTo().performClick()
+        compose.onNodeWithText("Open").assertDoesNotExist()
+
+        compose.onNodeWithText("runbook").performScrollTo().performClick()
+        compose.settle()
+        compose.onNodeWithText("Open").performClick()
         assertEquals(listOf("https://wiki.example.org/down"), openedLinks)
     }
 
@@ -157,6 +160,8 @@ class AlertDetailScreenTest {
     fun `a phone without a browser says so`() {
         show { throw IllegalArgumentException(it) }
         compose.onNodeWithText("Open in Prometheus").performScrollTo().performClick()
+        compose.settle()
+        compose.onNodeWithText("Open").performClick()
         compose.settle()
 
         compose.onNodeWithText("No app can open this link.").assertIsDisplayed()

@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,10 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,21 +117,17 @@ internal fun LegendText(
     text: String,
     modifier: Modifier = Modifier,
     align: TextAlign = TextAlign.Start,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Text(
         text = text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         style = MaterialTheme.typography.labelMedium,
         textAlign = align,
         maxLines = 1,
         overflow = TextOverflow.MiddleEllipsis,
         modifier = modifier,
     )
-}
-
-@Composable
-private fun MoreItems(count: Int) {
-    if (count > 0) LegendText(pluralStringResource(R.plurals.chart_more, count = count, count))
 }
 
 /** The same line, block or shape as in the plot. Without an [item] only its space. */
@@ -142,12 +137,17 @@ internal fun LegendMark(
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
-    Canvas(modifier.size(width = LINE_LENGTH, height = 10.dp)) { item?.let { drawMark(it, colors) } }
+    SceneCanvas(
+        scene = { PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx())) },
+        draw = { dash -> item?.let { drawMark(it, colors, dash) } },
+        modifier = modifier.size(width = LINE_LENGTH, height = 10.dp),
+    )
 }
 
 private fun DrawScope.drawMark(
     item: LegendItem,
     colors: ChartColors,
+    dash: PathEffect,
 ) {
     val color = colors.colorOf(item.color)
     val meaning = item.color as? ChartColor.Meaning
@@ -168,10 +168,7 @@ private fun DrawScope.drawMark(
                 end = Offset(x = size.width - inset, y = center.y),
                 strokeWidth = LINE_WIDTH.toPx(),
                 cap = StrokeCap.Round,
-                pathEffect =
-                    PathEffect
-                        .dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx()))
-                        .takeIf { item.color.hasDashes() },
+                pathEffect = dash.takeIf { item.color.hasDashes() },
             )
         }
     }

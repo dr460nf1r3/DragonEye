@@ -44,3 +44,10 @@ ntfy.{$DRAGONEYE_DOMAIN}:8443 {
 	tls internal
 	reverse_proxy 127.0.0.1:2586
 }
+
+# The feed of a news panel, on a host that has no login.
+feed.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	root * {$DRAGONEYE_STACK_SRC}/feed
+	file_server
+}

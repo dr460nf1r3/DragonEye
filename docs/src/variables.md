@@ -112,7 +112,9 @@ has these rules for each value that the variable does not offer, also if you typ
   query. The panel shows _Value not used_ with the name of the variable.
 - A number outside of quotes starts with a digit and has no exponent. `5` and `0.5` are
   used, but `-5`, `.5` and `1e-5` are not.
-- In a comment of an SQL expression, the same rule applies as outside of quotes.
+- In a comment of an SQL expression, the rule for the text outside of quotes applies, and
+  the app also refuses ad hoc filters and formats that add quotation marks. The same
+  applies to a comment between `/*` and `*/` in a LogQL query.
 
 A name can still change the result, because the app does not know which names have a
 meaning at this place. For example, in `$a $x $b` the value `unless` for `x` makes another

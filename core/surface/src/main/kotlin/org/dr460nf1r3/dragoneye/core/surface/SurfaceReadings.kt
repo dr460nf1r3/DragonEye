@@ -106,14 +106,17 @@ public class SurfaceReadings
                     val read = value(answer.value)
                     Reading(
                         last = read?.let { Dated(it, now) },
-                        problem = ReadProblem.LOG_LINES.takeIf { read == null },
+                        problem = ReadProblem.CONFIDENTIAL.takeIf { read == null },
                     )
                 }
             }
 
-        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
-        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? =
-            if (error == StackError.SignedOut) null else this?.last
+        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is. If the
+        // app cannot calculate the panel, the value from before can be wrong.
+        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? {
+            val isLost = error == StackError.SignedOut || error.toProblem() == ReadProblem.UNSUPPORTED
+            return if (isLost) null else this?.last
+        }
 
         // The open alert list reads often. The same counts again are only worth a write when the shown time is old.
         private fun <T> Reading<T>.isRepetitionOf(old: Reading<T>?): Boolean {

@@ -40,6 +40,9 @@ private val HOST =
 private val FAILED =
     customVariable("disk", listOf("sda"), label = "Disk")
         .copy(problem = VariableProblem.Failed(StackError.QueryFailed("parse error at char 5")))
+private val REFUSED =
+    customVariable("site", listOf("berlin"), label = "Site")
+        .copy(problem = VariableProblem.Failed(StackError.RegexRefused("/(x+x+)+y/", isSlow = true)))
 private val LOADING = customVariable("zone", listOf("eu-west"), label = "Zone").copy(isLoading = true)
 private val FILTERS =
     filterVariable(
@@ -120,6 +123,9 @@ class VariableScreenshotTest {
 
     @Test
     fun failed() = sheet("Variable_failed", arrayOf(FAILED), "Disk: sda")
+
+    @Test
+    fun refused() = sheet("Variable_refused", arrayOf(REFUSED), "Site: berlin")
 
     @Test
     fun filterLabel() = sheet("Filter_label", arrayOf(ONE_FILTER), "Add filter")

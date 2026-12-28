@@ -61,7 +61,11 @@ class LinkValueTest {
             val source = dashboard(rowOf(panel), variables = listOf(typed, offered, all)).copy(links = links)
 
             val resolved = bench.resolve(source, selecting("typed" to chosen(VALUE)))
-            val inPanel = bench.viewer.links(viewOf(resolved, "1"), PanelKey("1"), point = null)
+            val inPanel =
+                bench.viewer
+                    .links(viewOf(resolved, "1"), PanelKey("1"))
+                    ?.own
+                    .orEmpty()
 
             listOf(resolved.links, inPanel).forEach { found ->
                 assertEquals(expected, expected.keys.zip(found) { url, link -> url to found(link.target) }.toMap())

@@ -20,10 +20,11 @@ internal fun symmetricLogAxis(
 ): ValueAxis {
     val radix = radixOf(base)
     val threshold = if (linearThreshold > 0 && linearThreshold.isFinite()) linearThreshold else 1.0
+    val ends = limits.inAxisNumbers()
     val range = limits.rangeOf(values.filter(Double::isFinite).toList())
     val natural = if (range == null) 0.0..DEFAULT_MAX else powerRange(range, radix, limits.isWhole)
-    val min = limits.min?.takeIf { limits.softMin == null } ?: natural.start
-    val max = limits.max?.takeIf { limits.softMax == null } ?: natural.endInclusive
+    val min = ends.min?.takeIf { limits.softMin == null } ?: natural.start
+    val max = ends.max?.takeIf { limits.softMax == null } ?: natural.endInclusive
     val bounds = if (min < max) Bounds(min = min, max = max) else Bounds(min = 0.0, max = DEFAULT_MAX)
     val scale = SymmetricLogScale(bounds, threshold)
     return ValueAxis(scale, if (scale.isLinear()) linearTicks(bounds, size) else powerTicks(scale, size, radix))
@@ -73,7 +74,7 @@ private fun powerAt(
     if (value == 0.0) {
         0.0
     } else {
-        val exponent = clean(exponent(abs(value), base))
+        val exponent = limitedExponent(abs(value), base)
         val isAwayFromZero = if (value < 0) !isUpper else isUpper
         sign(value) * powerOf(base, if (isAwayFromZero) ceil(exponent) else floor(exponent))
     }
@@ -87,7 +88,7 @@ private fun powerTicks(
     val largest = maxOf(a = abs(scale.bounds.min), b = abs(scale.bounds.max))
     val distance = size.minimumDistance / size.length
     val magnitudes = mutableListOf(0.0)
-    generateSequence(ceil(clean(exponent(scale.linearThreshold, base)))) { it + 1 }
+    generateSequence(ceil(limitedExponent(scale.linearThreshold, base))) { it + 1 }
         .map { powerOf(base, it) }
         .takeWhile { it <= largest && it.isFinite() }
         .filter { scale.fraction(it) - scale.fraction(magnitudes.last()) >= distance }

@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -28,8 +26,7 @@ internal class LivePanelReader
     constructor(
         private val catalog: DashboardCatalog,
         private val viewer: DashboardViewer,
-        private val queries: PanelQueries,
-        private val requests: PanelRequests,
+        private val answers: PanelAnswers,
         private val periods: DashboardPeriods,
         private val threads: CalculationThreads,
     ) : PanelReader {
@@ -43,12 +40,9 @@ internal class LivePanelReader
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
                     resolved.panels().map { panel ->
-                        val prepared = requests.prepare(view, panel, period)
-                        val hasLines =
-                            prepared is Outcome.Success && panel.canHaveLogLines(prepared.value.request.targets)
                         ListedPanel(
                             panel = panel,
-                            hasPossibleLogLines = hasLines || resolved.dashboard.hasLineVariables,
+                            refusal = answers.refusalOf(panel, view, period),
                             variables = resolved.variablesBehind(panel),
                         )
                     }
@@ -95,12 +89,10 @@ internal class LivePanelReader
             panel: Panel,
         ): Outcome<PanelReading?> {
             val dashboard = resolved.dashboard
-            return requests.prepare(viewOf(profile, resolved), panel, periods.periodOf(dashboard)).then { (request) ->
-                val zone = periods.zoneOf(dashboard, panel)
-                queries.run(profile, request).then { data ->
-                    val reading = PanelReading(panel, data, zone)
-                    Outcome.Success(reading.takeUnless { panel.hasLogLines(request.targets, data) })
-                }
+            val answer = answers.answer(panel, viewOf(profile, resolved), periods.periodOf(dashboard))
+            return answer.then { found ->
+                val reading = PanelReading(panel, found.data, periods.zoneOf(dashboard, panel))
+                Outcome.Success(reading.takeUnless { found.isConfidential })
             }
         }
 

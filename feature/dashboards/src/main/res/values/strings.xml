@@ -29,8 +29,8 @@
         <item quantity="one">%1$d panel</item>
         <item quantity="other">%1$d panels</item>
     </plurals>
-    <string name="dashboards_unnamed_panel">Panel without a title</string>
     <string name="dashboards_open_panel">Open in full screen</string>
+    <string name="dashboards_open_in_grafana">Open in Grafana</string>
     <string name="dashboards_panel_loading">Panel is loading</string>
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
@@ -38,8 +38,6 @@
     <string name="dashboards_refresh">Refresh</string>
     <string name="dashboards_refresh_interval">Refresh interval</string>
     <string name="dashboards_refresh_off">Off</string>
-
-
 
     <string name="dashboards_unfiltered">A filter is missing</string>
     <string name="dashboards_unfiltered_hint">The app cannot put a filter into these queries: %1$s. The panel shows more data than you chose.</string>
@@ -58,8 +56,6 @@
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
     <!-- The name of a link in a small button that has no function -->
     <string name="dashboards_link_refused">%1$s (not a web page)</string>
-    <!-- The address of the link -->
-    <string name="dashboards_link_unsafe">The app only opens dashboards and web pages, and not this address: %1$s</string>
 
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_console">Open in the query console</string>

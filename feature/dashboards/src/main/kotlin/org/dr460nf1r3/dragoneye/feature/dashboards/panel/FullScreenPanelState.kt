@@ -34,5 +34,7 @@ internal sealed interface FullScreenPanelState {
         val queries: List<PanelExpression> = emptyList(),
         /** The links of the panel itself. */
         val links: List<ResolvedLink> = emptyList(),
+        /** The address of the panel in the web interface. Null if the app draws the panel itself. */
+        val address: String? = null,
     ) : FullScreenPanelState
 }

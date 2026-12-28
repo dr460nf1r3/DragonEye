@@ -84,5 +84,9 @@ class SurfaceStateTest {
 
         assertEquals(stored, Json.encodeToString(state))
         assertEquals(state, Json.decodeFromString<SurfaceState>(stored))
+        assertEquals(
+            listOf("SIGNED_OUT", "UNREACHABLE", "GONE", "LOG_LINES", "UNSUPPORTED", "FAILED"),
+            ReadProblem.entries.map { problem -> Json.encodeToString(problem).trim('"') },
+        )
     }
 }

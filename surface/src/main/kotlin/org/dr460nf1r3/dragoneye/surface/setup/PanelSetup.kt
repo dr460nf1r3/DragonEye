@@ -150,5 +150,5 @@ internal fun ListedPanel.toChoice() =
         id = panel.key.value,
         title = panel.title,
         detail = panel.description,
-        hasPossibleLogLines = hasPossibleLogLines,
+        refusal = refusal,
     )

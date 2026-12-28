@@ -50,6 +50,7 @@ class UpdateFlowTest {
         compose.onNodeWithText("Not checked yet").assertExists()
         tap("Check now")
         tap("Open release page")
+        compose.onNodeWithText("Open").performClick()
 
         assertEquals(listOf("https://releases.example/1.4.1"), opened)
     }
@@ -64,6 +65,7 @@ class UpdateFlowTest {
         compose.onNodeWithText("What is new in 1.4.1").assertIsDisplayed()
         compose.onNodeWithText("From the release page on GitHub").assertIsDisplayed()
         compose.onAllNodesWithText("Open release page").onLast().performClick()
+        compose.onNodeWithText("Open").performClick()
         assertEquals(1, opened.size)
     }
 

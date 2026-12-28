@@ -11,7 +11,8 @@ private const val LIMIT = "le"
 // Differences below this are errors of the calculation with floating point numbers.
 private const val SMALLEST_COUNT = 1e-9
 private val INFINITY = Regex("""([+-]?)inf(?:inity)?""", RegexOption.IGNORE_CASE)
-private val LEADING_NUMBER = Regex("""^[ \t]*[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?""")
+private val LEADING_NUMBER =
+    Regex("""^[ \t\r\n]*[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:e[+-]?[0-9]+)?""", RegexOption.IGNORE_CASE)
 
 /**
  * Makes one table for each histogram in the [series] of a Prometheus query, with a column for each bucket. Prometheus
@@ -62,7 +63,12 @@ private fun tableOf(buckets: List<Frame>): Frame {
             bucket.copy(column = Column.Numbers(numbers))
         }
     val columns = (counts.take(1) + differences).map { it.copy(name = it.displayName ?: it.name) }
-    return Frame(lowest.refId, name = histogramName(lowest), fields = listOf(time) + columns)
+    return Frame(
+        refId = lowest.refId,
+        name = histogramName(lowest),
+        fields = listOf(time) + columns,
+        type = Frame.Type.HEATMAP_ROWS,
+    )
 }
 
 private fun difference(

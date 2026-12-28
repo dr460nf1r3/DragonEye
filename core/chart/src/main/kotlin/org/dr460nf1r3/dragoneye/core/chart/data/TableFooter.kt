@@ -1,7 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduced
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
@@ -40,7 +41,7 @@ private fun PanelField.footerText(
     return when {
         calculation == Calculation.Standard.COUNT_ALL && !isFirst -> null
         column is Column.Numbers -> calculatedText(column.values, calculation)
-        calculation.isCount -> display.withUnit("none").show(reducedCell(column, calculation)).text
-        else -> reducedCell(column, calculation).takeIf { it != CellValue.Missing }?.let { display.show(it).text }
+        calculation.isCount -> display.withUnit("none").show(column.reduced(calculation)).text
+        else -> column.reduced(calculation).takeIf { it != CellValue.Missing }?.let { display.show(it).text }
     }
 }

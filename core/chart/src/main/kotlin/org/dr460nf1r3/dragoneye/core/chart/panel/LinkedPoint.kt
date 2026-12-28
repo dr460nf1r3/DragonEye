@@ -26,10 +26,13 @@ internal fun Modifier.opens(
 
 /** Shows that a touch on a value opens its links. */
 @Composable
-internal fun LinkMark(modifier: Modifier = Modifier) {
+internal fun LinkMark(
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
     Icon(
         painter = painterResource(R.drawable.chart_link),
-        contentDescription = null,
+        contentDescription = contentDescription,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.size(MARK_SIZE),
     )

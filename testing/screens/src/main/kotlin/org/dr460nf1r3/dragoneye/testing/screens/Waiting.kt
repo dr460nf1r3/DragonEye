@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.testing.screens
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 
 /**
@@ -16,4 +17,9 @@ fun ComposeTestRule.waitFor(
         waitForIdle()
         condition()
     }
+}
+
+/** Waits until a part of the screen has the [sign]. */
+fun ComposeTestRule.waitFor(sign: SemanticsMatcher) {
+    waitFor("Nothing has this sign: ${sign.description}") { onAllNodes(sign).fetchSemanticsNodes().isNotEmpty() }
 }
