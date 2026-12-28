@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -159,6 +160,15 @@ class DashboardScreenTest {
         compose.settle()
 
         assertEquals(VariableValue.Chosen(listOf(VariableOption(text = "api", value = "api"))), chosen.last())
+    }
+
+    @Test
+    fun `a variable without its options says why`() {
+        val refused = VariableProblem.Failed(StackError.RegexRefused("/(/", isSlow = false))
+        valuesAfterOpening(customVariable("job", listOf("node")).copy(problem = refused))
+
+        compose.onNodeWithContentDescription("The options of this variable are missing").assertExists()
+        compose.onNodeWithText("The app cannot read the regular expression /(/.").assertIsDisplayed()
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduced
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
 private const val DEFAULT_LIMIT = 25
@@ -21,7 +22,7 @@ internal fun reducedValues(
     options: ReduceOptions,
 ): List<ReducedValue> {
     val limit = options.limit?.takeIf { it > 0 } ?: DEFAULT_LIMIT
-    val chosen = fields.filter { !it.isHidden && it.isChosenBy(options.fields) }
+    val chosen = fields.filter { !it.isHidden }.chosenBy(options.fields)
     val values =
         if (options.isShowingAllValues) {
             chosen.asSequence().flatMap { it.rows(fields) }.withRowColors()
@@ -31,11 +32,16 @@ internal fun reducedValues(
     return values.take(limit).toList()
 }
 
-private fun PanelField.isChosenBy(pattern: String?): Boolean =
-    if (pattern.isNullOrEmpty()) {
-        field.column is Column.Numbers
+// The panel has a notice about an expression that takes too long or that the app cannot read.
+private fun List<PanelField>.chosenBy(expression: String?): List<PanelField> =
+    if (expression.isNullOrEmpty()) {
+        filter { it.field.column is Column.Numbers }
     } else {
-        DashboardRegex.parse(pattern)?.finds(name) == true
+        try {
+            DashboardRegex.parse(expression)?.let { regex -> filter { regex.finds(it.name) } }.orEmpty()
+        } catch (_: SlowRegexException) {
+            emptyList()
+        }
     }
 
 private fun PanelField.reduced(calculation: Calculation): ReducedValue {

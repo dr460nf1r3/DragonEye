@@ -1,17 +1,58 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.EMPTY
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternProblem
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternProgram
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternSearch
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.endSlotOf
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.flagsOf
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.programOf
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.startSlotOf
+
 private const val SLASH = "/"
 private val SLASHED = Regex("""/(.*?)/(g?i?m?y?s?)""")
 
-/** A regular expression of a dashboard, which has the form of JavaScript. */
-public class DashboardRegex private constructor(
-    private val engine: RegexEngine,
-    /** Whether a replacement changes each place and not only the first one. */
-    public val isGlobal: Boolean,
-) {
-    public fun finds(text: String): Boolean = engine.findAll(text).any()
+// The same empty place would come again.
+private val IntRange.next: Int get() = last + if (isEmpty()) 2 else 1
 
-    public fun findAll(text: String): Sequence<RegexMatch> = engine.findAll(text)
+/** A regular expression of a dashboard, which finds the same as in JavaScript. */
+public class DashboardRegex private constructor(
+    private val program: PatternProgram,
+) {
+    /** Whether a replacement changes each place and not only the first one. */
+    public val isGlobal: Boolean get() = program.flags.isGlobal
+
+    /** Throws [SlowRegexException] if the search needs too many steps. */
+    public fun finds(text: String): Boolean = PatternSearch(program, text).next(from = 0) != null
+
+    /** Throws [SlowRegexException] if the search needs too many steps. */
+    public fun findAll(text: String): Sequence<RegexMatch> {
+        val search = PatternSearch(program, text)
+        return generateSequence(matchAfter(search, text, from = 0)) { last ->
+            matchAfter(search, text, last.range.next)
+        }
+    }
+
+    private fun matchAfter(
+        search: PatternSearch,
+        text: String,
+        from: Int,
+    ): RegexMatch? {
+        val slots = if (from <= text.length) search.next(from) else null
+        return slots?.let { found ->
+            val groups =
+                (0..program.groups.count).map { group ->
+                    val start = found[startSlotOf(group)]
+                    if (start == EMPTY) null else text.substring(start..<found[endSlotOf(group)])
+                }
+            RegexMatch(
+                range = found[startSlotOf(0)]..<found[endSlotOf(0)],
+                groups = groups,
+                named = program.groups.names.mapValues { (_, number) -> groups[number] },
+            )
+        }
+    }
 
     public companion object {
         /**
@@ -22,20 +63,18 @@ public class DashboardRegex private constructor(
         public fun parse(text: String): DashboardRegex? {
             val slashed = SLASHED.matchEntire(text)?.run { destructured.toList() }
             val (pattern, flags) = slashed ?: listOf("^$text$", "")
-            return if (slashed == null && text.startsWith(SLASH)) null else compile(pattern, flags)
+            return if (slashed == null && text.startsWith(SLASH)) null else compile(text, pattern, flags)
         }
 
         private fun compile(
+            text: String,
             pattern: String,
             flags: String,
         ): DashboardRegex? =
-            RegexEngine.compile(pattern, optionsOf(flags))?.let { DashboardRegex(it, isGlobal = 'g' in flags) }
-
-        private fun optionsOf(flags: String): Set<RegexOption> =
-            buildSet {
-                if ('i' in flags) add(RegexOption.IGNORE_CASE)
-                if ('m' in flags) add(RegexOption.MULTILINE)
-                if ('s' in flags) add(RegexOption.DOT_MATCHES_ALL)
+            try {
+                DashboardRegex(programOf(text, pattern, flagsOf(flags)))
+            } catch (_: PatternProblem) {
+                null
             }
     }
 }

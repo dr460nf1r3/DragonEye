@@ -1,12 +1,9 @@
-package org.dr460nf1r3.dragoneye.core.transform.standard
-
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.RegexMatch
+package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 private val REFERENCE = Regex("""\$(?:([$&`'])|(\d\d?)|<([^>]*)>)""")
 
 /** Replaces the first place or all places as `String.replace` of JavaScript does, with `$1`, `$&` or `$<name>`. */
-internal fun String.replacedBy(
+public fun String.replacedBy(
     search: DashboardRegex,
     replacement: String,
 ): String {

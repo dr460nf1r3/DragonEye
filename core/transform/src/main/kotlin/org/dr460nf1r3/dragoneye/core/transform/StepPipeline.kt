@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer.Zones
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
@@ -53,6 +54,8 @@ internal class StepPipeline(
         } catch (_: TooManyRowsProblem) {
             Outcome.Failure(StackError.TooManyRows(maxRows))
         } catch (problem: TransformationProblem) {
+            Outcome.Failure(StackError.TransformationFailed(id = transformation.id, reason = problem.message))
+        } catch (problem: SlowRegexException) {
             Outcome.Failure(StackError.TransformationFailed(id = transformation.id, reason = problem.message))
         } catch (problem: SerializationException) {
             Outcome.Failure(StackError.TransformationFailed(id = transformation.id, reason = problem.message))

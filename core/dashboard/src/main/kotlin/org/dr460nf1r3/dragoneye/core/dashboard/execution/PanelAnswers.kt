@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.checked
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -46,7 +47,10 @@ internal class PanelAnswers
             val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
             return Context(view, period, round)
                 .run { queried(panel, path = listOf(panel.key)).then { transformed(panel, it) } }
-                .then { data -> Outcome.Success(Answer(data, request.range, request.maxDataPoints)) }
+                .then { data ->
+                    val checked = threads.calculate { panel.checked(data) }
+                    Outcome.Success(Answer(checked, request.range, request.maxDataPoints))
+                }
         }
 
         private suspend fun Context.queried(

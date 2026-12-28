@@ -81,7 +81,7 @@ class ValueFiltersTest {
         check(mixed, "regex" to """"value": "\\d+"""", "23", "10")
         check(numbers, "regex" to """"value": "^1"""", 10.0, 11.0)
         check(texts("v", "a/b", "ab"), "regex" to """"value": "a/b"""", "a/b")
-        assertEquals("The regular expression [ is not valid.", problemOf("regex" to """"value": "[""""))
+        assertEquals("The app cannot read the regular expression /[/.", problemOf("regex" to """"value": "[""""))
         assertEquals("The filter other does not exist.", problemOf("other" to ""))
     }
 

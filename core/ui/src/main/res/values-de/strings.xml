@@ -32,6 +32,9 @@
     <string name="ui_too_many_rows_hint">Eine Transformation dieses Panels ergibt zu viele Zeilen für dieses Gerät. Die Grenze ist %1$,d. Wähle einen kürzeren Zeitraum.</string>
     <string name="ui_several_values">Eine Variable hat mehrere Werte</string>
     <string name="ui_several_values_hint">Die App kann mehrere Werte der Variable „%1$s“ in einer Abfrage dieser Datenquelle nicht verwenden. Wähle einen Wert.</string>
+    <string name="ui_regex">Ein regulärer Ausdruck ist nicht verwendbar</string>
+    <string name="ui_regex_hint">Die App kann den regulären Ausdruck %1$s nicht lesen.</string>
+    <string name="ui_slow_regex_hint">Die App hat den regulären Ausdruck %1$s abgebrochen, weil er zu lange dauert.</string>
     <string name="ui_shared_result">Kein Ergebnis vom anderen Panel</string>
     <string name="ui_shared_result_no_panel">Dieses Panel zeigt das Ergebnis eines anderen Panels, das nicht im Dashboard ist.</string>
     <string name="ui_shared_result_circle">Dieses Panel zeigt das Ergebnis eines anderen Panels, das wiederum das Ergebnis dieses Panels zeigt.</string>

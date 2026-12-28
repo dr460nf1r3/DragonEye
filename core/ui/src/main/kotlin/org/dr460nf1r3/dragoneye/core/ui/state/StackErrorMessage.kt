@@ -62,6 +62,7 @@ private val StackError.NoResult.noResultTitle: Int
             is StackError.TransformationFailed -> R.string.ui_transformation
             is StackError.TooManyRows -> R.string.ui_too_many_rows
             is StackError.SeveralValues -> R.string.ui_several_values
+            is StackError.RegexRefused -> R.string.ui_regex
             is StackError.SharedResultMissing -> R.string.ui_shared_result
         }
 
@@ -142,6 +143,10 @@ private fun StackError.NoResult.explanation(): String =
 
         is StackError.SeveralValues -> {
             stringResource(R.string.ui_several_values_hint, variable)
+        }
+
+        is StackError.RegexRefused -> {
+            stringResource(if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint, expression)
         }
 
         is StackError.SharedResultMissing -> {

@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,7 +39,7 @@ class GrafanaRegexTest {
 
     @Test(timeout = 10_000)
     fun `a pattern with nested repetitions does not block the app`() {
-        assertFalse(matches(text = "/(x+x+)+y/", value = "x".repeat(5_000)))
+        assertThrows(SlowRegexException::class.java) { matches(text = "/(x+x+)+y/", value = "x".repeat(5_000)) }
     }
 
     @Test

@@ -51,6 +51,12 @@ public sealed interface StackError {
         val variable: String,
     ) : NoResult
 
+    /** The regular expression [expression] takes too long, or the app cannot read it. */
+    public data class RegexRefused(
+        val expression: String,
+        val isSlow: Boolean,
+    ) : NoResult
+
     /** A panel shows the result of another panel, which has none. */
     public data class SharedResultMissing(
         val reason: Reason,

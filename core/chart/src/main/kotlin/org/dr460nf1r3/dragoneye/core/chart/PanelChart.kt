@@ -83,6 +83,10 @@ internal fun PanelNotices(
                 Severity.INFO,
             )
         }
+        data.refusedRegexes.forEach { regex ->
+            val text = if (regex.isSlow) R.string.chart_slow_regex else R.string.chart_unread_regex
+            PanelNotice(stringResource(text, regex.expression), Severity.WARNING)
+        }
         data.errors.forEach { (refId, message) ->
             PanelNotice(stringResource(R.string.chart_query_failed, refId, message), Severity.CRITICAL)
         }

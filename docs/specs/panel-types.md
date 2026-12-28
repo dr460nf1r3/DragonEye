@@ -398,9 +398,42 @@ app                ──▶ core:transform, data:news
   redirect to another host needs a new consent. An answer is at most 1 MB, and XML with a document type is refused.
 - A feed text, a label and a name from a frame are plain text. HTML is removed and not drawn.
 - An image has at most 4096 x 4096 pixels and 5 MB, and the app decodes it in the size that it draws.
-- A regular expression can come from any editor of the dashboard. The app runs it with RE2/J, whose time grows only with
-  the length of the text. RE2/J has no look-around and no references to a group, so the engine of Android runs such an
-  expression. That engine has no time limit, and the app cannot stop it.
+- A regular expression can come from any editor of the dashboard. The search stops after 10,000,000 steps, as the next
+  section says.
+
+### Regular expressions of a dashboard
+
+Grafana runs the expressions of a variable, an override, a value mapping, a transformation and the option _Fields_ of a
+value panel with the engine of the browser. The app has its own engine for them, in the package `regex` of
+`core:dashboard`. Neither RE2/J nor the engine of Android is an alternative, because each of them reads some patterns
+differently without an error, and the app cannot stop the engine of Android:
+
+| JavaScript                                               | RE2/J                    | Engine of Java and Android          |
+| -------------------------------------------------------- | ------------------------ | ----------------------------------- |
+| `(?=)`, `(?!)`, `(?<=)`, `(?<!)`, `\1`, `\k<name>`       | refused                  | a reference to an empty group fails |
+| Groups in a repetition start empty in each round         | keep the old text        | keep the old text                   |
+| `[]` and `[^]`                                           | refused                  | refused                             |
+| `[a[b]]`, `[a&&b]` and `[[:alpha:]]` have no meaning     | `[[:alpha:]]` is a class | a union and an intersection         |
+| `\A`, `\z`, `\Q`, `\a` and `\p` are the letter           | have a meaning           | have a meaning                      |
+| `\u0041`, `[\b]`, a name such as `_a`                    | refused                  | `[\b]` and `_a` are refused         |
+| `\s` has all spaces of Unicode                           | only ASCII               | Java only ASCII, Android all        |
+| `.`, `^` and `$` know the line ends `\r`, U+2028, U+2029 | only `\n`                | also U+0085                         |
+| Flag `i` does not make `k` equal to the Kelvin sign      | equal                    | depends on the version              |
+| A sign outside of the basic plane counts as two          | one                      | one                                 |
+| `(?i)`, `(?>a)` and `a++` are errors                     | `(?i)` has a meaning     | have a meaning                      |
+
+- The engine has the grammar of ECMAScript 2025 without the flags `u` and `v`, with annex B. Grafana permits only the
+  flags `g`, `i`, `m`, `y` and `s`, in this order. `\d`, `\w` and `\b` know only ASCII.
+- A replacement has `$1`, `$&`, `` $` ``, `$'`, `$$` and `$<name>`, in _Rename fields by regex_ and in a value mapping.
+- The test `JavaScriptRegexTest` compares the engine with results of Node.js in `javascript-regex.json`.
+- The app refuses what is not valid in JavaScript, and also two groups with the same name, the form `(?i:a)`, and more
+  than 200 levels of groups. The first two are new in ECMAScript 2025, and not every browser has them.
+- A refused expression always has a message with the expression and the cause. A transformation is an error of its panel.
+  An override or a mapping has no effect, the option _Fields_ chooses
+  no field, and the panel has a notice. A variable keeps its value, and its button has a
+  mark. The app checks the overrides and the mappings outside of the main thread, before it draws the panel.
+- One difference to Grafana is on purpose. With the flag `g`, Grafana continues the search for the next field at the place
+  where the last one ended, so an override can miss a field. The app starts each search at the start of the name.
 
 ## 15. Done
 

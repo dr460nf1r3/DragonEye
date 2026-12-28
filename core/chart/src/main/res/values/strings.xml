@@ -9,6 +9,8 @@
     <string name="chart_unsupported_calculation">The app does not know this calculation.</string>
     <string name="chart_unsupported_version">This version of the app has no drawing for this type.</string>
     <string name="chart_transformations">Shows the data without its transformations, because the app does not have %1$s</string>
+    <string name="chart_unread_regex">The regular expression %1$s has no effect, because the app cannot read it</string>
+    <string name="chart_slow_regex">The regular expression %1$s has no effect, because it takes too long</string>
     <string name="chart_query_failed">Query %1$s failed: %2$s</string>
     <plurals name="chart_more">
         <item quantity="one">+%1$d more</item>

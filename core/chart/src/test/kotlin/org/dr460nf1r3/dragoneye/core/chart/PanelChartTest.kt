@@ -51,6 +51,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
@@ -167,6 +168,17 @@ class PanelChartTest {
 
         compose.onNodeWithText("Query B failed: bad query").assertIsDisplayed()
         compose.onNodeWithText("the app does not have spatial, smoothing", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an expression that the app does not use has a notice`() {
+        val refused = listOf(RefusedRegex("/(/", isSlow = false), RefusedRegex("/(x+x+)+y/", isSlow = true))
+        show(samplePanel(graph), sampleData(sampleSeries("web", listOf(1.0))).copy(refusedRegexes = refused))
+
+        compose
+            .onNodeWithText("/(/ has no effect, because the app cannot read it", substring = true)
+            .assertIsDisplayed()
+        compose.onNodeWithText("/(x+x+)+y/ has no effect, because it takes", substring = true).assertIsDisplayed()
     }
 
     @Test

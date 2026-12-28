@@ -127,6 +127,15 @@ class ReducedValuesTest {
         )
     }
 
+    @Test(timeout = 10_000)
+    fun `an expression for the fields that cannot be used chooses none`() {
+        val long = seriesOf("x".repeat(100), listOf(1.0))
+
+        listOf("/(/", "/(x+x+)+y/").forEach { expression ->
+            assertEquals(expression, emptyList<Any>(), valuesOf(long, options = reduceWith(fields = expression)))
+        }
+    }
+
     @Test
     fun `shows at most 25 values`() {
         val many = seriesOf("a", List(40) { it.toDouble() })

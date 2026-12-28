@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.hueOf
 import org.dr460nf1r3.dragoneye.core.chart.format.optionsFor
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.without
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -33,10 +34,12 @@ internal fun panelFields(
     region: Region,
 ): List<PanelField> {
     val numbers = data.frames.flatMap { frame -> frame.fields.flatMap { it.column.finiteNumbers() } }
+    val rules = panel.fields.without(data.refusedRegexes)
     var index = 0
     return data.frames.flatMap { frame ->
         frame.fields.map { field ->
-            val options = panel.fields.optionsFor(field, frame, data.frames).completedFor(panel.content)
+            val options =
+                rules.optionsFor(field, frame, data.frames).without(data.refusedRegexes).completedFor(panel.content)
             PanelField(
                 field = field,
                 frame = frame,

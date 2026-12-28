@@ -10,8 +10,6 @@ dependencies {
     api(libs.kotlinx.serialization.core)
     api(libs.kotlinx.serialization.json)
 
-    implementation(libs.re2j)
-
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
