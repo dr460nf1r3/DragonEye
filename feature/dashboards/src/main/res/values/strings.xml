@@ -15,8 +15,6 @@
     <string name="dashboards_star">Star %1$s</string>
     <string name="dashboards_no_profile">No profile</string>
     <string name="dashboards_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
-    <string name="dashboards_empty">No dashboards</string>
-    <string name="dashboards_empty_hint">Grafana has no dashboard that your account can see.</string>
     <string name="dashboards_no_match">No match</string>
     <string name="dashboards_no_match_hint">No title, folder or tag has all of these words.</string>
     <string name="dashboards_choose">Choose a dashboard</string>

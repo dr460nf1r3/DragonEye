@@ -51,6 +51,7 @@ private val KEPT =
         problem = StackError.NoNetwork(NetworkState.NONE),
     )
 private val EMPTY = SilenceListState.Content(emptyList(), DataTime(NOW))
+private val KEPT_EMPTY = KEPT.copy(sections = emptyList(), assumedEnds = emptySet())
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -77,6 +78,13 @@ class SilenceListScreenScreenshotTest {
     @Test
     @Config(qualifiers = PHONE_DARK)
     fun emptyAtNight() = screen("List_empty_dark", EMPTY)
+
+    @Test
+    fun keptAndEmpty() = screen("List_kept_empty", KEPT_EMPTY)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK, fontScale = 2f)
+    fun keptAndEmptyInGerman() = screen("List_kept_empty_german_dark", KEPT_EMPTY)
 
     @Test
     fun kept() = screen("List_kept", KEPT)

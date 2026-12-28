@@ -28,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
@@ -55,7 +57,7 @@ internal fun DashboardGrid(
         modifier = modifier,
     ) {
         notices(state, actions, notice)
-        if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state.isFiltered) }
+        if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state) }
         starred(state = state, actions = actions, isFirst = !hasCard, sharedElements = sharedElements)
         state.folders.forEachIndexed { index, folder ->
             val isFirst = index == 0 && state.starred.isEmpty() && !hasCard
@@ -196,11 +198,15 @@ private fun LazyGridScope.wideItem(
 }
 
 @Composable
-private fun NoDashboards(isFiltered: Boolean) {
-    EmptyState(
-        title = stringResource(if (isFiltered) R.string.dashboards_no_match else R.string.dashboards_empty),
-        explanation =
-            stringResource(if (isFiltered) R.string.dashboards_no_match_hint else R.string.dashboards_empty_hint),
-        modifier = Modifier.height(EMPTY_HEIGHT),
-    )
+private fun NoDashboards(state: DashboardListState.Content) {
+    val modifier = Modifier.height(EMPTY_HEIGHT)
+    if (state.isFiltered) {
+        EmptyState(
+            title = stringResource(R.string.dashboards_no_match),
+            explanation = stringResource(R.string.dashboards_no_match_hint),
+            modifier = modifier,
+        )
+    } else {
+        EmptyListState(Emptiness.DASHBOARDS, state.time, modifier)
+    }
 }

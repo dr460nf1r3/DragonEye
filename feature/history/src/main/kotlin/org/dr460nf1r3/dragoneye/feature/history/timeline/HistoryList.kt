@@ -26,7 +26,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
@@ -127,11 +128,7 @@ private fun LazyListScope.stateItem(
             }
             if (timeline.entries.isEmpty()) {
                 item(key = "empty") {
-                    EmptyState(
-                        title = stringResource(R.string.history_empty),
-                        explanation = stringResource(R.string.history_empty_hint),
-                        modifier = Modifier.fillParentMaxHeight(STATE_SHARE),
-                    )
+                    EmptyListState(Emptiness.HISTORY, timeline.time, Modifier.fillParentMaxHeight(STATE_SHARE))
                 }
             }
         }

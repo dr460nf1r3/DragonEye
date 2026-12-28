@@ -17,12 +17,15 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
+import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
@@ -31,6 +34,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Duration
+import java.time.ZoneOffset
 
 private const val REFUSED = "Not permitted. Nothing was changed. Your account does not have the role for this."
 
@@ -66,6 +71,17 @@ class SilenceListScreenTest {
 
         text("Active").assertIsDisplayed()
         assertEquals(1, screens.silences.silences.count { it.state == SilenceState.ACTIVE })
+    }
+
+    @Test
+    fun `an old list without silences does not speak of now`() {
+        val state = SilenceListState.Content(emptyList(), DataTime(NOW - Duration.ofHours(4), isOutdated = true))
+        compose.setContent {
+            Themed { AtTime(NOW) { SilenceListScreen(state, ZoneOffset.UTC, SilenceListActions()) } }
+        }
+
+        compose.onNodeWithText("No silences at", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Alertmanager sends the notifications of all alerts.").assertDoesNotExist()
     }
 
     @Test

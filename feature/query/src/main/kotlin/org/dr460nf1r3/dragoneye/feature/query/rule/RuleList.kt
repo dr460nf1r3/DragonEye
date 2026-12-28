@@ -25,7 +25,8 @@ import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
@@ -62,11 +63,7 @@ internal fun RuleList(
         rows = {
             if (overview.rules.isEmpty()) {
                 item(key = "empty") {
-                    EmptyState(
-                        title = stringResource(R.string.rules_empty),
-                        explanation = stringResource(R.string.rules_empty_hint),
-                        modifier = Modifier.fillParentMaxHeight(),
-                    )
+                    EmptyListState(Emptiness.RULES, loaded.time, Modifier.fillParentMaxHeight())
                 }
             } else {
                 if (overview.groups.isEmpty()) {

@@ -16,7 +16,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
@@ -55,11 +56,7 @@ internal fun SilenceSections(
         }
         if (state.sections.isEmpty()) {
             item(key = "empty") {
-                EmptyState(
-                    title = stringResource(R.string.silences_empty),
-                    explanation = stringResource(R.string.silences_empty_hint),
-                    modifier = Modifier.fillParentMaxHeight(EMPTY_SHARE),
-                )
+                EmptyListState(Emptiness.SILENCES, state.time, Modifier.fillParentMaxHeight(EMPTY_SHARE))
             }
         }
         state.sections.forEachIndexed { position, section ->

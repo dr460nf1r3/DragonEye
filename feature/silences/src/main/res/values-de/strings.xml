@@ -9,8 +9,6 @@
     <string name="silences_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>
     <string name="silences_no_alertmanager">Kein Alertmanager</string>
     <string name="silences_no_alertmanager_hint">Der Alertmanager speichert die Stummschaltungen. Wähle seine Datenquelle im Profil.</string>
-    <string name="silences_empty">Keine Stummschaltungen</string>
-    <string name="silences_empty_hint">Der Alertmanager sendet die Benachrichtigungen aller Alerts.</string>
 
     <string name="silences_active">Aktiv</string>
     <string name="silences_pending">Geplant</string>

@@ -9,15 +9,9 @@
     <string name="alerts_no_alertmanager">Kein Alertmanager</string>
     <string name="alerts_no_alertmanager_hint">Dieses Profil hat keine Datenquelle für den Alertmanager. Wähle eine in den Einstellungen des Profils.</string>
 
-    <string name="alerts_none">Keine Alerts</string>
-    <string name="alerts_none_hint">Im Alertmanager feuert kein Alert.</string>
-    <string name="alerts_none_at">Keine Alerts, Stand %1$s</string>
-    <string name="alerts_none_at_hint">Was jetzt feuert, weiß die App nicht.</string>
     <string name="alerts_no_match">Kein Treffer</string>
     <string name="alerts_no_match_hint">Die Filter blenden alle Alerts aus.</string>
     <string name="alerts_clear_filters">Filter löschen</string>
-    <string name="alerts_none_active">Keine aktiven Alerts</string>
-    <string name="alerts_none_active_hint">Alle Alerts sind stummgeschaltet oder unterdrückt.</string>
 
 
     <string name="alerts_active">Aktiv</string>

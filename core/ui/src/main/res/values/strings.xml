@@ -78,4 +78,26 @@
     <string name="ui_matcher_remove">Remove matcher %1$s</string>
     <string name="ui_matcher_no_label">Enter the name of a label</string>
     <string name="ui_matcher_wrong_regex">Not a valid regular expression</string>
+    <string name="ui_empty_alerts">No alerts</string>
+    <string name="ui_empty_alerts_old">No alerts at %1$s</string>
+    <string name="ui_empty_alerts_hint">Alertmanager has no alert that fires.</string>
+    <string name="ui_empty_active_alerts">No active alerts</string>
+    <string name="ui_empty_active_alerts_old">No active alerts at %1$s</string>
+    <string name="ui_empty_active_alerts_hint">All alerts are silenced or inhibited.</string>
+    <string name="ui_empty_silences">No silences</string>
+    <string name="ui_empty_silences_old">No silences at %1$s</string>
+    <string name="ui_empty_silences_hint">Alertmanager sends the notifications of all alerts.</string>
+    <string name="ui_empty_dashboards">No dashboards</string>
+    <string name="ui_empty_dashboards_old">No dashboards at %1$s</string>
+    <string name="ui_empty_dashboards_hint">Grafana has no dashboard that your account can see.</string>
+    <string name="ui_empty_history">No alerts in this period</string>
+    <string name="ui_empty_history_old">No alerts in this period as of %1$s</string>
+    <string name="ui_empty_history_hint">Choose a longer period or remove a label filter. The history starts with the installation of the relay.</string>
+    <string name="ui_empty_targets">No targets</string>
+    <string name="ui_empty_targets_old">No targets at %1$s</string>
+    <string name="ui_empty_targets_hint">Prometheus reads no metrics. Add a scrape configuration to Prometheus.</string>
+    <string name="ui_empty_rules">No rules</string>
+    <string name="ui_empty_rules_old">No rules at %1$s</string>
+    <string name="ui_empty_rules_hint">Prometheus has no rule files, or they have no rules.</string>
+    <string name="ui_empty_old_hint">The app does not know if this is still true.</string>
 </resources>

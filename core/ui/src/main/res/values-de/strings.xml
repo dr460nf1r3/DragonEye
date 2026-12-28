@@ -75,4 +75,26 @@
     <string name="ui_matcher_remove">Matcher %1$s entfernen</string>
     <string name="ui_matcher_no_label">Gib den Namen eines Labels ein</string>
     <string name="ui_matcher_wrong_regex">Kein gültiger regulärer Ausdruck</string>
+    <string name="ui_empty_alerts">Keine Alerts</string>
+    <string name="ui_empty_alerts_old">Stand %1$s: keine Alerts</string>
+    <string name="ui_empty_alerts_hint">Im Alertmanager feuert kein Alert.</string>
+    <string name="ui_empty_active_alerts">Keine aktiven Alerts</string>
+    <string name="ui_empty_active_alerts_old">Stand %1$s: keine aktiven Alerts</string>
+    <string name="ui_empty_active_alerts_hint">Alle Alerts sind stummgeschaltet oder unterdrückt.</string>
+    <string name="ui_empty_silences">Keine Stummschaltungen</string>
+    <string name="ui_empty_silences_old">Stand %1$s: keine Stummschaltungen</string>
+    <string name="ui_empty_silences_hint">Der Alertmanager sendet die Benachrichtigungen aller Alerts.</string>
+    <string name="ui_empty_dashboards">Keine Dashboards</string>
+    <string name="ui_empty_dashboards_old">Stand %1$s: keine Dashboards</string>
+    <string name="ui_empty_dashboards_hint">Grafana hat kein Dashboard, das dein Konto sehen kann.</string>
+    <string name="ui_empty_history">Keine Alerts in diesem Zeitraum</string>
+    <string name="ui_empty_history_old">Stand %1$s: keine Alerts in diesem Zeitraum</string>
+    <string name="ui_empty_history_hint">Wähle einen längeren Zeitraum oder entferne einen Label-Filter. Der Verlauf beginnt mit der Installation des Relays.</string>
+    <string name="ui_empty_targets">Keine Targets</string>
+    <string name="ui_empty_targets_old">Stand %1$s: keine Targets</string>
+    <string name="ui_empty_targets_hint">Prometheus liest keine Metriken. Füge Prometheus eine Scrape-Konfiguration hinzu.</string>
+    <string name="ui_empty_rules">Keine Regeln</string>
+    <string name="ui_empty_rules_old">Stand %1$s: keine Regeln</string>
+    <string name="ui_empty_rules_hint">Prometheus hat keine Regeldateien, oder sie enthalten keine Regeln.</string>
+    <string name="ui_empty_old_hint">Ob das noch stimmt, weiß die App nicht.</string>
 </resources>

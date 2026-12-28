@@ -60,6 +60,9 @@ class DashboardListScreenScreenshotTest {
     fun empty() = screen("List_empty", NOTHING)
 
     @Test
+    fun offlineAndEmpty() = screen("List_offline_empty", OFFLINE.copy(starred = emptyList(), folders = emptyList()))
+
+    @Test
     fun noProfile() = screen("List_no_profile", DashboardListState.NoProfile)
 
     @Test

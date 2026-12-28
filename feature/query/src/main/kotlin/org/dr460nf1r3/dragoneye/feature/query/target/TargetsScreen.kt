@@ -20,7 +20,8 @@ import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -68,11 +69,7 @@ private fun NoTargets(
         insets = insets,
         rows = {
             item(key = "empty") {
-                EmptyState(
-                    title = stringResource(R.string.targets_empty),
-                    explanation = stringResource(R.string.targets_empty_hint),
-                    modifier = Modifier.fillParentMaxHeight(),
-                )
+                EmptyListState(Emptiness.TARGETS, loaded.time, Modifier.fillParentMaxHeight())
             }
         },
     )

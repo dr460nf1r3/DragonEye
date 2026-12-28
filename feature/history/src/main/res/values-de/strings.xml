@@ -30,8 +30,6 @@
     <string name="history_all_times">Alle Zeiten dieses Alerts</string>
     <string name="history_choose">Wähle einen Alert</string>
     <string name="history_choose_hint">Seine Labels, Annotationen und Zeiten öffnen sich hier.</string>
-    <string name="history_empty">Keine Alerts in diesem Zeitraum</string>
-    <string name="history_empty_hint">Wähle einen längeren Zeitraum oder entferne einen Label-Filter. Der Verlauf beginnt mit der Installation des Relays.</string>
     <string name="history_no_profile">Kein Profil</string>
     <string name="history_no_profile_hint">Lege in den Einstellungen ein Profil an, um den Verlauf seiner Alerts zu sehen.</string>
     <string name="history_no_relay">Kein Relay</string>

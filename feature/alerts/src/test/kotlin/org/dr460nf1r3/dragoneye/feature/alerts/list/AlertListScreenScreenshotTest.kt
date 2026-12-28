@@ -114,6 +114,11 @@ class AlertListScreenScreenshotTest {
     fun keptAndSilenced() = screen("List_kept_all_silenced", listState(keptAlerts(ALERTS.slice(listOf(1)))))
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK, fontScale = 2f)
+    fun keptAndSilencedInGerman() =
+        screen("List_kept_all_silenced_german_dark", listState(keptAlerts(ALERTS.slice(listOf(1)))))
+
+    @Test
     fun withoutSilences() =
         screen("List_no_silences", listState(loaded().copy(silences = emptyMap(), problem = StackError.Unreachable)))
 

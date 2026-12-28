@@ -105,7 +105,7 @@ class DashboardOfflineTest {
             assertEquals(listOf(false, true), listOf(CPU, disk).map(content::isOlder))
         }
 
-    /** Grafana answers and its Prometheus does not. A panel that is not on the screen has no part in the last refresh. */
+    /** Grafana answers and its Prometheus does not. The app does not refresh a panel that is not on the screen. */
     @Test
     fun `the time is outdated if no panel on the screen has a new answer`() =
         runTest {

@@ -14,8 +14,6 @@
     <string name="targets_interval">Scrape interval</string>
     <string name="targets_expanded">Expanded</string>
     <string name="targets_collapsed">Collapsed</string>
-    <string name="targets_empty">No targets</string>
-    <string name="targets_empty_hint">Prometheus reads no metrics. Add a scrape configuration to Prometheus.</string>
     <string name="targets_no_match">No target matches</string>
     <string name="targets_no_match_hint">Remove a part of the filter to see more targets.</string>
     <string name="listing_clear_filter">Clear the filters</string>
@@ -33,8 +31,6 @@
     <string name="rules_evaluation_failed">Evaluation failed</string>
     <string name="rules_group_evaluated">Evaluated %1$s in %2$s</string>
     <string name="rules_not_evaluated">Not evaluated</string>
-    <string name="rules_empty">No rules</string>
-    <string name="rules_empty_hint">Prometheus has no rule files, or they have no rules.</string>
     <string name="rules_no_match">No rule matches</string>
     <string name="rules_no_match_hint">Remove a part of the filter to see more rules.</string>
     <string name="rules_choose">Choose a rule</string>

@@ -9,8 +9,6 @@
     <string name="silences_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
     <string name="silences_no_alertmanager">No Alertmanager</string>
     <string name="silences_no_alertmanager_hint">Alertmanager keeps the silences. Choose its data source in the profile.</string>
-    <string name="silences_empty">No silences</string>
-    <string name="silences_empty_hint">Alertmanager sends the notifications of all alerts.</string>
 
     <string name="silences_active">Active</string>
     <string name="silences_pending">Pending</string>

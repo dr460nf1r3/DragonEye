@@ -9,15 +9,9 @@
     <string name="alerts_no_alertmanager">No Alertmanager</string>
     <string name="alerts_no_alertmanager_hint">This profile has no data source for Alertmanager. Choose one in the settings of the profile.</string>
 
-    <string name="alerts_none">No alerts</string>
-    <string name="alerts_none_hint">Alertmanager has no alert that fires.</string>
-    <string name="alerts_none_at">No alerts at %1$s</string>
-    <string name="alerts_none_at_hint">The app does not know what fires now.</string>
     <string name="alerts_no_match">No match</string>
     <string name="alerts_no_match_hint">The filters hide all alerts.</string>
     <string name="alerts_clear_filters">Clear filters</string>
-    <string name="alerts_none_active">No active alerts</string>
-    <string name="alerts_none_active_hint">All alerts are silenced or inhibited.</string>
 
 
     <string name="alerts_active">Active</string>

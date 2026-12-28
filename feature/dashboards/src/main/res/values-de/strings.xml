@@ -15,8 +15,6 @@
     <string name="dashboards_star">%1$s als Favorit markieren</string>
     <string name="dashboards_no_profile">Kein Profil</string>
     <string name="dashboards_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>
-    <string name="dashboards_empty">Keine Dashboards</string>
-    <string name="dashboards_empty_hint">Grafana hat kein Dashboard, das dein Konto sehen kann.</string>
     <string name="dashboards_no_match">Kein Treffer</string>
     <string name="dashboards_no_match_hint">Kein Titel, Ordner oder Tag enthält alle diese Wörter.</string>
     <string name="dashboards_choose">Wähle ein Dashboard</string>
