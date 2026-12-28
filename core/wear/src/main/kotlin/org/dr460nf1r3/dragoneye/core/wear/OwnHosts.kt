@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 
 private const val MARK = "…"
 private const val NAME = "A-Za-z0-9_-"
+private const val PATH = "(?:/[^ ]*)?"
 
 /** The names of the servers of a profile, which do not leave the phone. */
 internal class OwnHosts(
@@ -31,6 +32,10 @@ private fun hostOf(url: String): String {
 
 // A host of one word is often the name of a program, for example "grafana", so in a text it needs its port.
 private fun addressOf(host: String): Regex {
-    val port = if ('.' in host || ':' in host) "(?::[0-9]+)?" else ":[0-9]+"
-    return Regex("(?<![$NAME])${Regex.escape(host)}(?![$NAME])$port(?:/[^ ]*)?", RegexOption.IGNORE_CASE)
+    val wholeName = "(?<![$NAME])${Regex.escape(host)}(?![$NAME])"
+    return if ('.' in host || ':' in host) {
+        Regex("$wholeName(?::[0-9]+)?$PATH", RegexOption.IGNORE_CASE)
+    } else {
+        Regex("$wholeName:[0-9]+$PATH", RegexOption.IGNORE_CASE)
+    }
 }
