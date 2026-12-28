@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -164,6 +165,34 @@ class HistoryViewModelTest {
             shown(fingerprint = "abc")
 
             assertEquals(Fingerprint("abc"), queries.single().fingerprint)
+        }
+
+    @Test
+    fun `an ended session hides the entries`() =
+        runTest {
+            val viewModel = shown()
+            environment.history.answer = { Outcome.Failure(StackError.SignedOut) }
+            viewModel.refresh()
+            runCurrent()
+
+            assertEquals(Timeline.Failed(StackError.SignedOut), (viewModel.state.value as HistoryState.Open).timeline)
+        }
+
+    @Test
+    fun `another network loads a failed history again, but not a current one`() =
+        runTest {
+            environment.history.answer = { UNREACHABLE }
+            shown()
+            environment.network.change(NetworkState.NONE)
+            advanceTimeBy(2.seconds)
+            assertEquals(2, queries.size)
+
+            environment.history.answer = { page(occurrence(id = 1)) }
+            environment.network.change(NetworkState.CONNECTED)
+            advanceTimeBy(2.seconds)
+            environment.network.change(NetworkState.NONE)
+            advanceTimeBy(2.seconds)
+            assertEquals(3, queries.size)
         }
 
     @Test

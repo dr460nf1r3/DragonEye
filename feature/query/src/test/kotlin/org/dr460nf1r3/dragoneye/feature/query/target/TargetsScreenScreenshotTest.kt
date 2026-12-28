@@ -5,8 +5,10 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -16,6 +18,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import java.time.Instant
 import java.time.ZoneOffset
 
 private const val TIMEOUT = "Get \"http://web-2:9100/metrics\": context deadline exceeded"
@@ -55,14 +59,19 @@ class TargetsScreenScreenshotTest {
     @Test
     fun filtered() {
         val filter = TargetFilter(health = setOf(Health.DOWN), pools = setOf("node"), search = "web")
-        screen("Targets_filtered", listing(filter).copy(problem = StackError.Unreachable))
+        val time = DataTime(LISTED_AT, isOutdated = true)
+        val state = listing(filter).copy(time = time, problem = StackError.Unreachable)
+        screen("Targets_filtered", state, now = LISTED_AT + Duration.ofMinutes(5))
     }
 
     @Test
     fun noMatch() = screen("Targets_no_match", listing(TargetFilter(search = "db-1")))
 
     @Test
-    fun empty() = screen("Targets_empty", FeedState.Loaded(emptyList<Nothing>().overview(TargetFilter()), LISTED_AT))
+    fun empty() {
+        val nothing = emptyList<Nothing>().overview(TargetFilter())
+        screen("Targets_empty", FeedState.Loaded(nothing, DataTime(LISTED_AT)))
+    }
 
     @Test
     fun error() = screen("Targets_error", FeedState.Failed(StackError.Unreachable))
@@ -89,10 +98,12 @@ class TargetsScreenScreenshotTest {
             )
         }
 
-    private fun listing(filter: TargetFilter = TargetFilter()) = FeedState.Loaded(targets.overview(filter), LISTED_AT)
+    private fun listing(filter: TargetFilter = TargetFilter()) =
+        FeedState.Loaded(targets.overview(filter), DataTime(LISTED_AT))
 
     private fun screen(
         name: String,
         state: FeedState<TargetOverview>,
-    ) = picture(name) { TargetsScreen(state, ZoneOffset.UTC, TargetActions()) }
+        now: Instant = LISTED_AT,
+    ) = picture(name) { AtTime(now) { TargetsScreen(state, ZoneOffset.UTC, TargetActions()) } }
 }

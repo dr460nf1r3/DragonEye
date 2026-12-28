@@ -18,6 +18,7 @@
     <string name="ui_saved_now">Saved just now</string>
     <string name="ui_saved_age">Saved %1$s, %2$s</string>
     <string name="ui_saved">Saved %1$s</string>
+    <string name="ui_before_age" translatable="false">%1$s ·</string>
     <string name="ui_two_sentences" translatable="false">%1$s. %2$s</string>
     <string name="ui_nothing_changed">%1$s. Nothing was changed. %2$s</string>
     <string name="ui_answer_lost">No answer</string>

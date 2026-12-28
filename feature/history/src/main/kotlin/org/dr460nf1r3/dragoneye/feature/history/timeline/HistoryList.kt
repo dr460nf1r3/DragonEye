@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
+import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -115,8 +116,9 @@ private fun LazyListScope.stateItem(
         is Timeline.Content -> {
             timeline.problem?.let { problem ->
                 item(key = "problem") {
-                    ErrorCard(
+                    KeptNotice(
                         error = problem.fromRelay(),
+                        readAt = timeline.loadedAt,
                         onRetry = actions.onRefresh,
                         onSignIn = actions.common.onSignIn,
                         modifier = Modifier.padding(top = spacing.itemGap),

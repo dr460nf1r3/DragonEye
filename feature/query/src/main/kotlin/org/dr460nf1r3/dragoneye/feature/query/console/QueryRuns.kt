@@ -82,7 +82,13 @@ private fun answer(
     panel: Panel,
 ): ConsoleResult.Answer {
     val data = if (query.mode == ConsoleQuery.Mode.TABLE) state.data.withValuesFirst() else state.data
-    return ConsoleResult.Answer(query = query, panel = panel, data = data, range = state.range)
+    return ConsoleResult.Answer(
+        query = query,
+        panel = panel,
+        data = data,
+        range = state.range,
+        readAt = state.readAt,
+    )
 }
 
 // Prometheus gives the time first and the value last, but a phone only shows the first columns without a scroll.

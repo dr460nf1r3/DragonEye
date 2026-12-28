@@ -199,7 +199,7 @@ feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:kept, c
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
-feature:history    ──▶ core:alerts, core:ui, core:model
+feature:history    ──▶ core:alerts, core:kept, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
 feature:logs
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model

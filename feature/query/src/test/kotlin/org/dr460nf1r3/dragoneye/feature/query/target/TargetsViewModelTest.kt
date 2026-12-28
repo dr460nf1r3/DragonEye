@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
 import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTargetSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -99,14 +100,14 @@ class TargetsViewModelTest {
             runCurrent()
 
             assertEquals(3, viewModel.hosts().size)
-            assertEquals(StackError.Unreachable to LISTED_AT, viewModel.loaded().run { problem to loadedAt })
+            assertEquals(StackError.Unreachable to LISTED_AT, viewModel.loaded().run { problem to time.readAt })
 
             source.error = null
             source.targets.removeLast()
             viewModel.refresh()
             runCurrent()
             assertEquals(2, viewModel.hosts().size)
-            assertEquals(null to clock.now, viewModel.loaded().run { problem to loadedAt })
+            assertEquals(null to clock.now, viewModel.loaded().run { problem to time.readAt })
         }
 
     @Test
@@ -195,7 +196,14 @@ class TargetsViewModelTest {
         key: TargetsKey = TargetsKey(),
         saved: SavedStateHandle = SavedStateHandle(),
         from: TargetSource = source,
-    ) = TargetsViewModel(key = key, saved = saved, profiles = profiles, source = from, clock = clock)
+    ) = TargetsViewModel(
+        key = key,
+        saved = saved,
+        profiles = profiles,
+        source = from,
+        network = FakeDeviceNetwork(),
+        clock = clock,
+    )
 
     private fun TestScope.watch(viewModel: TargetsViewModel): Job =
         backgroundScope.launch { viewModel.state.collect {} }.also { runCurrent() }

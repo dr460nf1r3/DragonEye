@@ -8,7 +8,6 @@
         <item quantity="other">%1$d problems</item>
     </plurals>
     <string name="health_incomplete">The app could not read all values.</string>
-    <string name="health_read_at">Read at %1$s</string>
     <string name="health_check_again">Check again</string>
     <string name="health_grafana" translatable="false">Grafana</string>
     <string name="health_prometheus" translatable="false">Prometheus</string>

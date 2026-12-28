@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.listing.answered
 import org.dr460nf1r3.dragoneye.feature.query.listing.open
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTargetSource
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -115,13 +116,20 @@ class TargetsScreenTest {
     @Test
     fun `an error on a refresh stands above the old list`() {
         show()
-        source.error = StackError.SignedOut
+        source.error = StackError.Unreachable
         compose.onNodeWithText("web-2:9100").performTouchInput { swipeDown(endY = bottom + 1500f) }
         compose.answered()
 
-        compose.onNodeWithText("Signed out").assertIsDisplayed()
-        compose.onNodeWithText("The list is from", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Server not reachable").assertIsDisplayed()
+        compose.onAllNodesWithText("Saved", substring = true).assertCountEquals(2)
         compose.onNodeWithText("web-2:9100").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an ended session leads to the login`() {
+        source.error = StackError.SignedOut
+        show()
+
         compose.onNodeWithText("Sign in").performClick()
         assertEquals(1, signIns)
     }
@@ -165,6 +173,7 @@ class TargetsScreenTest {
         saved = saved,
         profiles = FakeProfileStore(SAMPLE_PROFILE),
         source = source,
+        network = FakeDeviceNetwork(),
         clock = MovedClock(),
     )
 

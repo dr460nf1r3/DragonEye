@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
@@ -12,7 +13,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
 import org.dr460nf1r3.dragoneye.core.ui.state.DataAge
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
@@ -69,8 +73,16 @@ private fun subtitleOf(
     time: DataTime?,
 ): (@Composable () -> Unit)? {
     val lines: @Composable () -> Unit = {
-        Column {
-            text?.let { Text(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap)) {
+            text?.let { name ->
+                val shown = if (time == null) name else stringResource(R.string.ui_before_age, name)
+                Text(
+                    text = shown,
+                    modifier = Modifier.weight(1f, fill = false),
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                )
+            }
             time?.let { DataAge(it, isShort = true, maxLines = 1) }
         }
     }

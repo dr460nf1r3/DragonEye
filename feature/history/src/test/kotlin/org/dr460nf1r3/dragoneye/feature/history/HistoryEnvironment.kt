@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryReader
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import java.time.Clock
 import java.time.Instant
@@ -35,6 +36,8 @@ internal class HistoryEnvironment(
             override fun withZone(zone: ZoneId): Clock = this
         }
 
+    val network = FakeDeviceNetwork()
+
     fun open(
         fingerprint: String? = null,
         saved: SavedStateHandle = SavedStateHandle(),
@@ -43,6 +46,7 @@ internal class HistoryEnvironment(
         saved = saved,
         profiles = profiles,
         reader = HistoryReader(history, alerts),
+        network = network,
         clock = clock,
     )
 }

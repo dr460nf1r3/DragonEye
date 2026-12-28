@@ -8,6 +8,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,13 +22,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.kept.awaitOtherThan
+import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isOutage
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryFilter
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryPeriod
@@ -49,6 +56,7 @@ internal class HistoryViewModel
         private val saved: SavedStateHandle,
         profiles: ProfileStore,
         private val reader: HistoryReader,
+        private val network: DeviceNetwork,
         private val clock: Clock,
     ) : ViewModel() {
         private val alert = key.fingerprint?.let(::Fingerprint)
@@ -109,27 +117,40 @@ internal class HistoryViewModel
 
         private fun timeline(question: Question): Flow<Timeline> =
             flow {
+                val link = network.link.value
                 val before = last?.takeIf { it.question.copy(refresh = question.refresh) == question }
-                if (before == null || !before.answers(question)) loadFirst(question, before)
+                val isCurrent = before?.answers(question) == true
+                val problem = if (isCurrent) null else loadFirst(question, before)
                 last?.let { emit(it.content) }
-                wantedPages.receiveAsFlow().collect { start -> loadNext(start) }
+                coroutineScope {
+                    if (problem?.isOutage == true) {
+                        launch {
+                            network.awaitOtherThan(link)
+                            refresh()
+                        }
+                    }
+                    wantedPages.receiveAsFlow().collect { start -> loadNext(start) }
+                }
             }
 
         private suspend fun FlowCollector<Timeline>.loadFirst(
             question: Question,
             before: Loaded?,
-        ) {
-            emit(before?.run { content.copy(isRefreshing = true, problem = null) } ?: Timeline.Loading)
+        ): StackError? {
+            emit(before?.run { content.copy(isRefreshing = true) } ?: Timeline.Loading)
             val now = clock.instant()
             val query = HistoryQuery(question.filter.period.rangeAt(now), question.filter.matchers, alert)
-            when (val page = reader.read(question.profile, query)) {
+            return when (val page = reader.read(question.profile, query)) {
                 is Outcome.Success -> {
                     last = Loaded(question, query, Timeline.Content(page.value.entries, now, page.value.next))
+                    null
                 }
 
                 is Outcome.Failure -> {
-                    last = before?.run { copy(content = content.copy(problem = page.error)) }
-                    if (before == null) emit(Timeline.Failed(page.error))
+                    val shown = before.takeUnless { page.error.isRefusal }
+                    last = shown?.run { copy(content = content.copy(problem = page.error)) }
+                    if (last == null) emit(Timeline.Failed(page.error))
+                    page.error
                 }
             }
         }

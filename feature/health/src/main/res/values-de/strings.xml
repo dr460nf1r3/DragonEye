@@ -8,7 +8,6 @@
         <item quantity="other">%1$d Probleme</item>
     </plurals>
     <string name="health_incomplete">Die App konnte nicht alle Werte lesen.</string>
-    <string name="health_read_at">Gelesen um %1$s</string>
     <string name="health_check_again">Erneut prüfen</string>
     <string name="health_relay">Relay</string>
     <string name="health_mark_ok">Kein Problem</string>

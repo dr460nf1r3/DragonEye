@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryPeriod
 import org.dr460nf1r3.dragoneye.feature.history.filter.daysFrom
 import org.dr460nf1r3.dragoneye.feature.history.minutesAgo
 import org.dr460nf1r3.dragoneye.feature.history.occurrence
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -151,7 +152,9 @@ class HistoryScreenScreenshotTest {
         state: HistoryState,
         isOneAlert: Boolean = false,
     ) = picture(name) {
-        HistoryScreen(state = state, zone = ZoneOffset.UTC, isOneAlert = isOneAlert, actions = HistoryActions())
+        AtTime(NOW) {
+            HistoryScreen(state = state, zone = ZoneOffset.UTC, isOneAlert = isOneAlert, actions = HistoryActions())
+        }
     }
 
     private fun detail(

@@ -8,9 +8,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -26,12 +29,13 @@ private val NOW = Instant.parse("2026-12-27T14:30:00Z")
 class ProfileFeedTest {
     private val office = SAMPLE_PROFILE.copy(id = ProfileId("office"), name = "Office")
     private val profiles = FakeProfileStore(SAMPLE_PROFILE, office)
+    private val network = FakeDeviceNetwork()
     private val visible = MutableStateFlow(true)
     private var reads = 0
     private var gate = CompletableDeferred(Unit)
     private var error: StackError? = null
     private val feed =
-        ProfileFeed(profiles, Clock.fixed(NOW, ZoneOffset.UTC)) { profile ->
+        ProfileFeed(profiles, network, Clock.fixed(NOW, ZoneOffset.UTC)) { profile ->
             reads++
             gate.await()
             error?.let { Outcome.Failure(it) } ?: Outcome.Success("${profile.name} $reads")
@@ -41,18 +45,43 @@ class ProfileFeedTest {
     fun `a refresh that fails keeps the content and says why`() =
         runTest {
             val state = shown()
-            val first = FeedState.Loaded("${SAMPLE_PROFILE.name} 1", loadedAt = NOW)
+            val first = FeedState.Loaded("${SAMPLE_PROFILE.name} 1", time = DataTime(NOW))
             assertEquals(first, state.value)
 
             gate = CompletableDeferred()
-            error = StackError.SignedOut
+            error = StackError.Unreachable
             feed.refresh()
             runCurrent()
             assertEquals(first.copy(isRefreshing = true), state.value)
 
             gate.complete(Unit)
             runCurrent()
-            assertEquals(first.copy(problem = StackError.SignedOut), state.value)
+            val old = first.copy(time = DataTime(NOW, isOutdated = true), problem = StackError.Unreachable)
+            assertEquals(old, state.value)
+        }
+
+    @Test
+    fun `content disappears when the session of its user ends`() =
+        runTest {
+            val state = shown()
+            error = StackError.SignedOut
+            feed.refresh()
+            runCurrent()
+
+            assertEquals(FeedState.Failed(StackError.SignedOut), state.value)
+        }
+
+    @Test
+    fun `the phone finds a network and the screen loads without a tap`() =
+        runTest {
+            network.change(NetworkState.NONE)
+            error = StackError.NoNetwork(NetworkState.NONE)
+            val state = shown()
+
+            error = null
+            network.change(NetworkState.CONNECTED)
+            advanceTimeBy(2.seconds)
+            assertTrue(state.value is FeedState.Loaded)
         }
 
     @Test

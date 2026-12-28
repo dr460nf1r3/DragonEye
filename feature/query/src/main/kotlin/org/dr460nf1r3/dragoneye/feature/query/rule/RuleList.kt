@@ -56,7 +56,6 @@ internal fun RuleList(
     val text = rememberTextFieldState(overview.filter.search)
     ListingColumn(
         loaded = loaded,
-        time = time,
         actions = actions.list,
         insets = insets,
         modifier = modifier,

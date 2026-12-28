@@ -23,6 +23,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.state.DataAge
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -122,6 +124,10 @@ private fun AnswerContent(
                 )
             }
         }
+        DataAge(
+            time = DataTime(answer.readAt, isOutdated = problem != null),
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+        )
         if (answer.data.isEmpty) {
             EmptyState(
                 title = stringResource(R.string.console_no_result),

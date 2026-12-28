@@ -10,7 +10,9 @@ import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.NOW
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
 import org.dr460nf1r3.dragoneye.feature.health.allAre
+import org.dr460nf1r3.dragoneye.feature.health.loaded
 import org.dr460nf1r3.dragoneye.feature.health.refused
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
@@ -110,10 +112,10 @@ class StackHealthScreenScreenshotTest {
     private fun screen(
         name: String,
         health: StackHealth,
-    ) = picture(name) { Screen(FeedState.Loaded(ProfileHealth("Home", health), loadedAt = NOW)) }
+    ) = picture(name) { Screen(loaded(health)) }
 }
 
 @Composable
 private fun Screen(state: FeedState<ProfileHealth>) {
-    StackHealthScreen(state = state, zone = ZoneOffset.UTC, actions = StackHealthActions())
+    AtTime(NOW) { StackHealthScreen(state = state, zone = ZoneOffset.UTC, actions = StackHealthActions()) }
 }

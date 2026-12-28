@@ -13,9 +13,11 @@ import org.dr460nf1r3.dragoneye.core.health.StackHealthSource
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.NOW
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -110,7 +112,7 @@ class StackHealthViewModelTest {
     private fun loaded(
         profile: Profile,
         health: StackHealth,
-    ) = FeedState.Loaded(ProfileHealth(profile.name, health), loadedAt = NOW)
+    ) = FeedState.Loaded(ProfileHealth(profile.name, health), DataTime(NOW))
 
     private fun TestScope.leaveFor(time: Duration) {
         visible.value = false
@@ -120,7 +122,13 @@ class StackHealthViewModelTest {
     }
 
     private fun TestScope.shown(store: FakeProfileStore = profiles): StackHealthViewModel {
-        val viewModel = StackHealthViewModel(store, source, Clock.fixed(NOW, ZoneOffset.UTC))
+        val viewModel =
+            StackHealthViewModel(
+                profiles = store,
+                source = source,
+                network = FakeDeviceNetwork(),
+                clock = Clock.fixed(NOW, ZoneOffset.UTC),
+            )
         backgroundScope.launch { visible.collectLatest { if (it) viewModel.state.collect {} } }
         runCurrent()
         return viewModel

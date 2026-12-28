@@ -432,3 +432,5 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 21. A kept silence has its state from its start, its end and the clock of the phone, calculated each minute. If it ended after the last answer, its card says "if nobody changed it". A current list has the states of the server, because the clock of the phone can be wrong.
 22. The message of a refused change of a silence has the button "Try again", which sends the same change. After a lost answer there is no such button. A refused undo does not say that nothing was changed, because an undo can have two writes.
 23. All ages come from one clock, `DeviceClock.source`. A test sets it with `WithClock`.
+24. A list that is not kept, for example the targets, follows the same rule in the memory of the process. A refusal hides it, and another network of the phone loads it again after an outage. The stack health has no such retry, because each of its services has its own error.
+25. The top bar of the stack health has the age, so the line "Read at" of the summary is removed.

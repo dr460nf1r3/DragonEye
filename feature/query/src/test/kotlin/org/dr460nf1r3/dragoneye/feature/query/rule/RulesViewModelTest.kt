@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRuleSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -112,6 +113,7 @@ class RulesViewModelTest {
                 saved = saved,
                 profiles = FakeProfileStore(SAMPLE_PROFILE),
                 source = source,
+                network = FakeDeviceNetwork(),
                 clock = MovedClock(),
             )
         backgroundScope.launch { viewModel.state.collect {} }

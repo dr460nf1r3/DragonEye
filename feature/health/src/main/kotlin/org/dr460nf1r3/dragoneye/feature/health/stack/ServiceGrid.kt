@@ -41,7 +41,7 @@ internal fun ServiceGrid(
     val context = LocalContext.current
     val times = timeText(zone)
     val report = remember(health) { health.report() }
-    val text = remember(context, times, loaded.loadedAt) { HealthText(context, times, loaded.loadedAt) }
+    val text = remember(context, times, loaded.time) { HealthText(context, times, loaded.time.readAt) }
     val services =
         remember(report, text) {
             val facts = ServiceFacts(health, FactWriter(report.problems, text))
@@ -64,7 +64,6 @@ internal fun ServiceGrid(
             item(key = "summary", span = StaggeredGridItemSpan.FullLine) {
                 HealthSummary(
                     report = report,
-                    readAt = text.readAt(),
                     isRefreshing = loaded.isRefreshing,
                     actions = actions,
                 )

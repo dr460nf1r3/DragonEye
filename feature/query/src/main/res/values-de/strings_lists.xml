@@ -19,7 +19,6 @@
     <string name="targets_no_match_hint">Entferne einen Teil des Filters, um mehr Targets zu sehen.</string>
     <string name="listing_clear_filter">Filter löschen</string>
     <string name="listing_clear_search">Suchtext löschen</string>
-    <string name="listing_old">Die Liste ist von %1$s.</string>
     <string name="listing_no_profile_hint">Lege in den Einstellungen ein Profil an, um den Zustand seines Prometheus zu sehen.</string>
     <string name="rules_title">Regeln</string>
     <string name="rules_search">Name, Ausdruck oder Label</string>
