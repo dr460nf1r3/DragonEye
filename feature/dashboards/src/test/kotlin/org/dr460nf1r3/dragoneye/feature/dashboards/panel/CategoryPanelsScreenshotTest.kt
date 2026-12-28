@@ -4,14 +4,20 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ANSWERS
 import org.dr460nf1r3.dragoneye.feature.dashboards.ANSWERS_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.CATEGORIES
+import org.dr460nf1r3.dragoneye.feature.dashboards.DISKS
+import org.dr460nf1r3.dragoneye.feature.dashboards.DISKS_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.DISK_USE
 import org.dr460nf1r3.dragoneye.feature.dashboards.DISK_USE_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.HOST_LOAD
 import org.dr460nf1r3.dragoneye.feature.dashboards.HOST_LOAD_RESULT
+import org.dr460nf1r3.dragoneye.feature.dashboards.LOAD_LINES
+import org.dr460nf1r3.dragoneye.feature.dashboards.LOAD_LINES_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
+import org.dr460nf1r3.dragoneye.feature.dashboards.TABLES
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardScreen
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -35,13 +41,29 @@ class CategoryPanelsScreenshotTest {
     fun barChartWithRows() = screen("Panel_bars_hosts", HOST_LOAD, HOST_LOAD_RESULT)
 
     @Test
-    fun dashboard() = dashboard("Dashboard_categories")
+    fun tableWithLines() = screen("Panel_table_lines", LOAD_LINES, LOAD_LINES_RESULT)
+
+    @Test
+    fun tableWithTables() = screen("Panel_table_disks", DISKS, DISKS_RESULT)
+
+    @Test
+    fun dashboard() = dashboard("Dashboard_categories", CATEGORIES)
 
     @Test
     @Config(qualifiers = TABLET)
-    fun dashboardGrid() = dashboard("Dashboard_categories_grid")
+    fun dashboardGrid() = dashboard("Dashboard_categories_grid", CATEGORIES)
 
-    private fun dashboard(name: String) = picture(name) { DashboardScreen(CATEGORIES, onBack = {}, onAction = {}) }
+    @Test
+    fun tables() = dashboard("Dashboard_tables", TABLES)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun tablesGrid() = dashboard("Dashboard_tables_grid", TABLES)
+
+    private fun dashboard(
+        name: String,
+        content: DashboardState.Content,
+    ) = picture(name) { DashboardScreen(content, onBack = {}, onAction = {}) }
 
     private fun screen(
         name: String,

@@ -2,15 +2,12 @@ package org.dr460nf1r3.dragoneye.feature.dashboards
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Legend
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Part
@@ -104,10 +101,3 @@ internal val CATEGORIES: DashboardState.Content =
                     HOST_LOAD.key to HOST_LOAD_RESULT,
                 ),
     )
-
-internal fun tableResult(vararg columns: Pair<String, Column>): PanelResult {
-    val fields =
-        columns.map { (name, column) -> Field(name = name, labels = emptyMap(), displayName = null, column = column) }
-    val frame = Frame(refId = "A", name = null, fields = fields)
-    return PanelResult(ready().copy(data = PanelData(listOf(frame), errors = emptyMap())))
-}

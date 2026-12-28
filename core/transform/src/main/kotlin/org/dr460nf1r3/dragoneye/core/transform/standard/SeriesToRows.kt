@@ -36,13 +36,15 @@ internal val SERIES_TO_ROWS =
         }
     }
 
-private fun Frame.isTimeSeries() =
-    fields.any { it.column is Column.Numbers } && fields.any { (it.column as? Column.Times)?.isAscending() == true }
+/** A frame whose times are not in order is a table. */
+internal fun Frame.isTimeSeries(): Boolean =
+    fields.any { it.column is Column.Numbers } && fields.any { it.column.isAscending() }
 
-private fun Column.Times.isAscending() =
-    epochMilliseconds.take(MOST_COMPARISONS).zipWithNext().all { (time, next) ->
-        time == null || next?.let { it > time } == true
-    }
+internal fun Column.isAscending(): Boolean =
+    this is Column.Times &&
+        epochMilliseconds.take(MOST_COMPARISONS).zipWithNext().all { (time, next) ->
+            time == null || next?.let { it > time } == true
+        }
 
 private fun List<Frame>.asRows(refId: String): Frame {
     if (isEmpty()) return Frame(refId = refId, name = null, fields = emptyList())

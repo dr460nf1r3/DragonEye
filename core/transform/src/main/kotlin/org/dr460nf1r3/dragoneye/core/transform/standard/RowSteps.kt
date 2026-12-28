@@ -16,6 +16,7 @@ internal val ROW_STEPS: Map<String, StepReader> =
         "transpose" to TRANSPOSE,
         "labelsToFields" to LABELS_TO_FIELDS,
         "groupBy" to GROUP_BY,
+        "groupToNestedTable" to GROUP_TO_NESTED_TABLE,
         "groupingToMatrix" to GROUPING_TO_MATRIX,
         "histogram" to HISTOGRAM,
     )

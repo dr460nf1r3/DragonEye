@@ -1,6 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.chart.plot
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,6 +18,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -19,6 +26,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.BARS
+import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
 import org.dr460nf1r3.dragoneye.core.chart.barScene
@@ -27,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -86,6 +95,33 @@ class BarDrawingTest {
         val more = compose.onNodeWithText("more categories", substring = true, useUnmergedTree = true)
         val (text, chart) = listOf(more, compose.onRoot()).map { it.getUnclippedBoundsInRoot() }
         assertTrue("$text in $chart", text.bottom <= chart.bottom && text.top > chart.top && text.bottom > text.top)
+    }
+
+    @Test
+    fun `the number of the others has its place in each height`() {
+        var height by mutableStateOf(150.dp)
+        compose.setContent {
+            DragonEyeTheme(isMotionRemoved = true) {
+                PanelChart(many.panel, many.data, Modifier.testTag("panel").height(height))
+            }
+        }
+
+        repeat(8) { step ->
+            height = 150.dp + 5.dp * step
+            compose.waitForIdle()
+            val text = compose.onNodeWithText("more categories", substring = true, useUnmergedTree = true)
+            val chart = compose.onNodeWithTag("panel").getUnclippedBoundsInRoot()
+            val bounds = text.getUnclippedBoundsInRoot()
+            assertTrue("$bounds in $chart", bounds.bottom <= chart.bottom && bounds.bottom - bounds.top > 10.dp)
+        }
+    }
+
+    @Test
+    fun `says how many values of a category are left`() {
+        val fields = Array(12) { "f$it" to listOf(it.toDouble()) }
+        compose.showSmall(barScene(BARS, listOf("apple"), *fields))
+
+        compose.onNodeWithContentDescription("f9 9, +2 more", substring = true).assertIsDisplayed()
     }
 
     @Test

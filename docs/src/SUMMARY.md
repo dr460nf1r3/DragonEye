@@ -9,6 +9,7 @@
 - [Data of a panel](panel-data.md)
   - [Bar chart](bar-chart.md)
   - [Pie chart](pie-chart.md)
+  - [Table](table.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

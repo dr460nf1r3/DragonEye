@@ -7,7 +7,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val ALL = SCENES + OPTION_SCENES + PIE_SCENES + BAR_SCENES
+private val ALL = SCENES + OPTION_SCENES + PIE_SCENES + BAR_SCENES + TABLE_SCENES
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

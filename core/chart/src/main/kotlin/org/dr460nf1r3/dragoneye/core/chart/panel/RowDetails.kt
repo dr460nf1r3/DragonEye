@@ -1,0 +1,105 @@
+package org.dr460nf1r3.dragoneye.core.chart.panel
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
+import org.dr460nf1r3.dragoneye.core.chart.data.TableCell
+import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
+
+private const val VALUES_SHARE = 0.4f
+private val TREND_HEIGHT = 64.dp
+
+/** All values of a row in full length with their links, and the tables that belong to the row. */
+@Composable
+internal fun RowDetails(
+    row: TableRow,
+    content: PanelContent.Table,
+    view: TableView,
+    modifier: Modifier = Modifier,
+) {
+    val margin = MaterialTheme.spacing.sheetMargin
+    val tables = remember(row) { row.columns.flatMap { row.cellOf(it).tables } }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
+        modifier = modifier.padding(start = margin, end = margin, bottom = margin),
+    ) {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
+            modifier = if (tables.isEmpty()) Modifier else Modifier.heightAtMost(VALUES_SHARE),
+        ) {
+            items(row.columns.filterNot { it.hasTables }) { column ->
+                CellDetails(name = column.title, cell = row.cellOf(column), window = view.window)
+            }
+        }
+        if (tables.isNotEmpty()) {
+            TablePanel(
+                fields = remember(tables, view) { view.fieldsOf(tables) },
+                content = content,
+                view = view,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CellDetails(
+    name: String,
+    cell: TableCell,
+    window: LongRange?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Fact(name = name, value = cell.display.text.ifEmpty { stringResource(R.string.chart_no_data) })
+        cell.trend?.let { samples ->
+            Sparkline(
+                samples = StableList(samples),
+                window = window,
+                color = rememberChartColors().colorOf(cell.color ?: ChartColor.Slot(0)),
+                modifier = Modifier.fillMaxWidth().height(TREND_HEIGHT),
+            )
+        }
+        cell.links.forEach { link -> LinkButton(link) }
+    }
+}
+
+@Composable
+private fun LinkButton(
+    link: DataLink,
+    modifier: Modifier = Modifier,
+) {
+    val browser = LocalUriHandler.current
+    FilledTonalButton(onClick = { browser.openWeb(link.url) }, modifier = modifier) {
+        Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
+        Text(
+            text = link.title,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = MaterialTheme.spacing.iconGap),
+        )
+    }
+}

@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StatPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TablePanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.TableView
 import org.dr460nf1r3.dragoneye.core.chart.panel.TextPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
@@ -47,7 +48,8 @@ private val DEFAULT_HEIGHT = 200.dp
 
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
- * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
+ * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone]. If it
+ * [isLarge], the user can open the rows of a table.
  */
 @Composable
 public fun PanelChart(
@@ -56,6 +58,7 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
+    isLarge: Boolean = false,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
@@ -66,6 +69,7 @@ public fun PanelChart(
             data = data,
             range = range,
             zone = zone,
+            isLarge = isLarge,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
     }
@@ -95,6 +99,7 @@ private fun PanelBody(
     data: PanelData,
     range: TimeRange?,
     zone: ZoneId,
+    isLarge: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
@@ -140,7 +145,13 @@ private fun PanelBody(
         }
 
         is PanelContent.Table -> {
-            TablePanel(fields, content, modifier)
+            val view =
+                remember(panel, data, region, window, isLarge) {
+                    TableView(window = window, isLarge = isLarge) { tables ->
+                        StableList(panelFields(panel, data.copy(frames = tables), region))
+                    }
+                }
+            TablePanel(fields = fields, content = content, view = view, modifier = modifier)
         }
 
         is PanelContent.Text -> {

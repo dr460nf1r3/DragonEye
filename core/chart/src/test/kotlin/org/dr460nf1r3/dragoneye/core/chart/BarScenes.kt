@@ -1,15 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
 import org.dr460nf1r3.dragoneye.core.chart.data.NO_LEGEND
+import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
-import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -71,7 +70,7 @@ internal val BAR_SCENES: Map<String, PanelScene> =
             barScene(BARS, PRODUCTS, SOLD, RETURNED).run {
                 copy(data = data.copy(errors = mapOf("B" to "parse error: unexpected end of input")))
             },
-        "bars_without_names" to PanelScene(samplePanel(BARS), sampleData(frameOf("a" to Column.Numbers(listOf(1.0))))),
+        "bars_without_names" to PanelScene(samplePanel(BARS), sampleData(tableOf("a" to Column.Numbers(listOf(1.0))))),
         "empty_bars" to PanelScene(samplePanel(BARS), sampleData()),
     )
 
@@ -79,7 +78,7 @@ internal fun dayScene(days: Int): PanelScene =
     PanelScene(
         samplePanel(BARS, title = "Orders"),
         sampleData(
-            frameOf(
+            tableOf(
                 "Time" to Column.Times(List(days) { it * DAY }),
                 "orders" to Column.Numbers(List(days) { 20.0 + it % 7 * 5 }),
             ),
@@ -95,9 +94,6 @@ internal fun barScene(
     val numbers = values.map { (name, column) -> name to Column.Numbers(column) }
     return PanelScene(
         samplePanel(content, options, title = "Orders"),
-        sampleData(frameOf("name" to Column.Texts(names), *numbers.toTypedArray())),
+        sampleData(tableOf("name" to Column.Texts(names), *numbers.toTypedArray())),
     )
 }
-
-private fun frameOf(vararg columns: Pair<String, Column>) =
-    Frame(refId = "A", name = null, fields = columns.map { (name, column) -> sampleField(name, column) })

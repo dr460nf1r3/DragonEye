@@ -12,11 +12,11 @@ transformation that is disabled in Grafana does not run. If a transformation onl
 applies to some of the queries, the app does the same. Variables in its options are
 replaced.
 
-| Group           | Transformations                                                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fields          | Organize fields by name, rename fields by regex, filter fields by name, filter data by query refId, convert field type, format time, format string, labels to fields, extract fields        |
-| Rows            | Filter data by values, sort by, limit, merge series, concatenate fields, join by field, join by labels, series to rows, transpose, rows to fields, partition by values, prepare time series |
-| Calculated data | Reduce, group by, grouping to matrix, add field from calculation, histogram, create heatmap, trendline, config from query results                                                           |
+| Group           | Transformations                                                                                                                                                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fields          | Organize fields by name, rename fields by regex, filter fields by name, filter data by query refId, convert field type, format time, format string, labels to fields, extract fields                                                                                                            |
+| Rows            | Filter data by values, sort by, limit, merge series, concatenate fields, join by field, join by labels, series to rows, transpose, rows to fields, partition by values, prepare time series, [time series to table](table.md#lines-in-cells), [group to nested tables](table.md#tables-in-rows) |
+| Calculated data | Reduce, group by, grouping to matrix, add field from calculation, histogram, create heatmap, trendline, config from query results                                                                                                                                                               |
 
 If a panel has a transformation that is not in this table, for example _Spatial
 operations_, the app applies none of the transformations of this panel. It shows the
