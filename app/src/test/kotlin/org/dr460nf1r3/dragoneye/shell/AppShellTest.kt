@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.shell
 
-import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -24,6 +23,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import org.dr460nf1r3.dragoneye.backEvent
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -37,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val NOTE = "note"
+private val HOME = ProfileId("home")
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h800dp")
@@ -59,6 +61,7 @@ class AppShellTest {
                     state = ShellState.Ready(listOf(SettingsKey)),
                     isMotionRemoved = false,
                     links = shownLinks,
+                    owner = ScreenOwner(profile = HOME),
                     screens = { navigator, _ ->
                         entry<SettingsKey>(
                             metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = "test"),
@@ -126,7 +129,7 @@ class AppShellTest {
     @Test
     fun `a link opens its screen below the lock`() {
         compose.runOnIdle { isLocked = true }
-        compose.runOnIdle { links.trySend(LinkedScreens(listOf(ProfileKey("home")), isAbove = true)) }
+        compose.runOnIdle { links.trySend(LinkedScreens(HOME, listOf(ProfileKey("home")), isAbove = true)) }
         compose.onNodeWithTag(NOTE).assertDoesNotExist()
 
         compose.runOnIdle { isLocked = false }
@@ -146,9 +149,6 @@ class AppShellTest {
         compose.onNodeWithText("open").performClick()
         compose.onNodeWithTag(NOTE).assertIsDisplayed()
     }
-
-    private fun backEvent(progress: Float) =
-        BackEventCompat(touchX = 0f, touchY = 0f, progress = progress, swipeEdge = BackEventCompat.EDGE_LEFT)
 }
 
 @Composable

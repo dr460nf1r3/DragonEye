@@ -122,7 +122,8 @@ class FeatureLinksTest {
 
     @Test
     fun `an alert that a notification opens has its logs one step away, and back leads to the alert`() {
-        val group = Link.Group(ProfileId("home"), mapOf("job" to "node")).toScreens().screens
+        val home = ProfileId("home")
+        val group = Link.Group(home, mapOf("job" to "node")).toScreens(home).screens
         val backStack = group.toMutableList()
         val navigator = BackStackNavigator(backStack)
 

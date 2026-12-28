@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye
 
-import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -109,7 +108,4 @@ class QueryScreenGraphTest {
             compose.onNode(title).assertDoesNotExist()
         }
     }
-
-    private fun backEvent(progress: Float) =
-        BackEventCompat(touchX = 0f, touchY = 0f, progress = progress, swipeEdge = BackEventCompat.EDGE_LEFT)
 }

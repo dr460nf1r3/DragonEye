@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.navigation
 
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
-import org.dr460nf1r3.dragoneye.core.ui.navigation.QueryScreenKey
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 
 /** Changes the [backStack], which always keeps its first screen. */
@@ -25,13 +24,8 @@ internal class BackStackNavigator(
         open(key)
     }
 
-    /** Takes the queries out of the screens. Two that are then the same become one, in the place of the upper one. */
-    fun emptyQueries() {
-        val screens = backStack.map { if (it is QueryScreenKey) it.empty else it }
-        val kept = screens.filterIndexed { place, key -> key !is QueryScreenKey || screens.lastIndexOf(key) == place }
-        backStack.clear()
-        backStack += kept
-    }
+    /** Closes all screens above the first one. */
+    fun reset() = switchTo(backStack.first())
 
     /** Shows the last screen of the [link]. Back then leads through the others. */
     fun follow(link: LinkedScreens) {

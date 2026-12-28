@@ -127,13 +127,14 @@ button, the period button, the dialog that saves a query, and the notes about an
   user inside of the write, so a query that ran before a sign-out is not written after it.
 - The queries of a version without users belong to the user of the session that continues. If there is no session at the
   first start, they go completely, because nobody knows who made them.
-- `AppShell` drops the queries of the open screens, not the view models. It owns the back stack with the queries of the
-  links, the saved state and the view model of each screen. A key that implements `QueryScreenKey` gets another content
-  key when another owner follows, and Navigation 3 then deletes all state of the old one. The owner is the profile, its
-  Grafana URL and the login name. It is in the saved state too, so after the end of the process no screen opens before
-  the app knows that the user is the same.
+- `AppShell` closes all screens when another owner follows (section 5.2 of the specification). It owns the back stack,
+  and the saved state and the view model of a screen belong to its content key. The key has the number of the owner, so
+  Navigation 3 deletes all state of the old one. The owner is in the saved state too, and after the end of the process
+  no screen opens before the app knows that the user is the same.
 - While Android has stopped the app, the saved state is with the system. If the session ends in this time, the old text
   stays there until the app opens again. No screen shows it.
+- After a start without a saved state, the app does not know who had the last session. A link that opens then stays for
+  each user who signs in next.
 - Without a session, an empty result of the console and of the log screen offers the login, because the text and the
   error of the last run went with the session.
 

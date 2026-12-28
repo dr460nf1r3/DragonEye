@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.link
 
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
@@ -12,20 +13,39 @@ import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 
 /** The [screens] of a link, the visible one last. */
 internal data class LinkedScreens(
+    /** The screens open when they belong to this profile. */
+    val profile: ProfileId,
     val screens: List<NavKey>,
     /** True keeps the open screens below, because a notification can come while the user types there. */
     val isAbove: Boolean,
 )
 
-internal fun Link.toScreens(): LinkedScreens =
+internal fun Link.toScreens(profile: ProfileId): LinkedScreens =
     when (this) {
-        is Link.Group -> above(AlertListKey(labels.map { (name, value) -> LabelMatcher(name = name, value = value) }))
-        is Link.Problem -> above(ProfileKey(profile.value))
-        is Link.Silences -> above(SilenceListKey)
-        is Link.Surface -> LinkedScreens(destination.screens(), isAbove = false)
+        is Link.Group -> {
+            above(
+                profile,
+                AlertListKey(labels.map { (name, value) -> LabelMatcher(name = name, value = value) }),
+            )
+        }
+
+        is Link.Problem -> {
+            above(profile, ProfileKey(profile.value))
+        }
+
+        is Link.Silences -> {
+            above(profile, SilenceListKey)
+        }
+
+        is Link.Surface -> {
+            LinkedScreens(profile, destination.screens(), isAbove = false)
+        }
     }
 
-private fun above(screen: NavKey) = LinkedScreens(listOf(screen), isAbove = true)
+private fun above(
+    profile: ProfileId,
+    screen: NavKey,
+) = LinkedScreens(profile, listOf(screen), isAbove = true)
 
 private fun SurfaceDestination.screens(): List<NavKey> =
     when (this) {

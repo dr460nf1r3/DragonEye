@@ -187,6 +187,22 @@ You are also signed out if you change the login method or one of its settings in
 the profile. With a password or a token this also happens when you change the
 Grafana URL, so that they are never sent to another server.
 
+## Open screens
+
+The app closes all open screens and shows the list of the dashboards if you do one of the
+following:
+
+- make another profile active
+- sign out, or sign in as another user
+- change the Grafana URL of the active profile, or delete this profile
+
+The same happens if the session ends by itself. Texts that you typed and did not save,
+filters and searches are gone then, so the next user of the phone does not see them.
+
+If you open a notification or a widget without a session, its screen stays open while you
+sign in. If another user than the last one signs in, the app closes it as well. The
+[app lock](#app-lock) does not close any screen.
+
 ## If the login fails
 
 - _Login refused_ shows the error code of the OIDC provider. `access_denied`

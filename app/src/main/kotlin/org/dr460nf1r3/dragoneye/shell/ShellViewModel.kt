@@ -42,10 +42,10 @@ class ShellViewModel
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
 
         /** Null until the files are read. */
-        val owner: StateFlow<QueryOwner?> =
+        val owner: StateFlow<ScreenOwner?> =
             profiles.active
                 .distinctUntilChangedBy { it?.id to it?.grafanaUrl }
-                .flatMapLatest { profile -> profile?.let { ownersOf(it, sessions) } ?: flowOf(QueryOwner()) }
+                .flatMapLatest { profile -> profile?.let { ownersOf(it, sessions) } ?: flowOf(ScreenOwner()) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Null until the file is read, because the first screen must not change its colours. */
@@ -63,7 +63,7 @@ class ShellViewModel
             profile: Profile,
             sessions: Sessions,
         ) = sessions.loginNames(profile.id).map {
-            QueryOwner(profile = profile.id, server = profile.grafanaUrl, user = it)
+            ScreenOwner(profile = profile.id, server = profile.grafanaUrl, user = it)
         }
 
         private companion object {

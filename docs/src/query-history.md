@@ -54,8 +54,8 @@ profile, that user does not see them.
 
 If you sign out, or if the session ends, the app deletes the history of the profile.
 The saved queries stay on the phone, but you only see them after you sign in again
-with the same user. The text in the console and in the log screen is deleted as well,
-also if you make another profile active.
+with the same user. The app also closes the console and the log screen with their text,
+like [all other screens](profiles.md#open-screens).
 
 If you delete a profile or change its Grafana URL, its history and its saved queries
 are deleted.

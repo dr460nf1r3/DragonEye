@@ -86,13 +86,13 @@ class ShellViewModelTest {
 
     @Test
     fun `without a profile the queries belong to nobody`() {
-        assertEquals(QueryOwner(), model(FakeProfileStore()).owner.value)
+        assertEquals(ScreenOwner(), model(FakeProfileStore()).owner.value)
     }
 
     private fun ownerOf(
         profile: Profile,
         user: String? = null,
-    ) = QueryOwner(profile.id, profile.grafanaUrl, user)
+    ) = ScreenOwner(profile.id, profile.grafanaUrl, user)
 
     private fun model(profiles: FakeProfileStore) = ShellViewModel(profiles, FakeAppearanceSettings(), sessions)
 }
