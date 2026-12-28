@@ -98,7 +98,6 @@
     <string name="alerts_annotations">Annotationen</string>
     <string name="alerts_generator">In Prometheus öffnen</string>
     <string name="alerts_show_rule">Regel anzeigen</string>
-    <string name="alerts_no_browser">Keine App kann diesen Link öffnen.</string>
     <string name="alerts_earlier">Frühere Vorkommen</string>
     <string name="alerts_no_earlier">Keine in den letzten 30 Tagen.</string>
     <string name="alerts_all_occurrences">Verlauf anzeigen</string>

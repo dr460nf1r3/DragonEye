@@ -1,0 +1,149 @@
+package org.dr460nf1r3.dragoneye.core.ui.address
+
+import android.content.ClipboardManager
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowToast
+
+private const val PAGE = "https://wiki.example.org/down?host=web-1"
+
+@RunWith(AndroidJUnit4::class)
+class AddressHostTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val offered = mutableListOf<String>()
+    private var isInApp = false
+
+    @Test
+    fun `a page opens after the user saw its complete address`() {
+        tap(PAGE)
+        compose.onNodeWithText("wiki.example.org").assertIsDisplayed()
+        compose.onNodeWithText(PAGE).assertIsDisplayed()
+        assertNull(started())
+
+        compose.onNodeWithText("Open").performClick()
+
+        assertEquals(Intent.ACTION_VIEW to PAGE, started()?.run { action to dataString })
+        compose.onNodeWithText(PAGE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `back closes the question and opens nothing`() {
+        tap(PAGE)
+        pressBack()
+
+        compose.onNodeWithText(PAGE).assertDoesNotExist()
+        assertNull(started())
+    }
+
+    @Test
+    fun `the address can go to the clipboard`() {
+        tap(PAGE)
+        compose.onNodeWithText("Copy address").performClick()
+        compose.waitForIdle()
+
+        val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
+        assertEquals(PAGE, clipboard.primaryClip?.getItemAt(0)?.text)
+        assertNull(started())
+    }
+
+    @Test
+    fun `a page without encryption and a host with other letters have a warning`() {
+        tap("http://\u0430pple.example/")
+
+        compose.onNodeWithText("Not encrypted").assertIsDisplayed()
+        compose.onNodeWithText("xn--pple-43d.example", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an ordinary page has no warning`() {
+        tap(PAGE)
+
+        compose.onNodeWithText("Not encrypted").assertDoesNotExist()
+        compose.onNodeWithText("Unusual characters").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an address for another app cannot open`() {
+        tap("intent://scan#Intent;scheme=zxing;end")
+
+        compose.onNodeWithText("This link cannot open").assertIsDisplayed()
+        compose.onNodeWithText("Open").assertDoesNotExist()
+        compose.onNodeWithText("Copy address").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an address that the app can show needs no question`() {
+        isInApp = true
+        tap(PAGE)
+
+        assertEquals(listOf(PAGE), offered)
+        compose.onNodeWithText(PAGE).assertDoesNotExist()
+        assertNull(started())
+    }
+
+    /** A text can have a link that no one gave a listener. */
+    @Test
+    fun `a link that Compose opens itself has the same question`() {
+        show(PAGE)
+        compose.onNodeWithText("in a text").performFirstLinkClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(PAGE).assertIsDisplayed()
+        assertNull(started())
+    }
+
+    @Test
+    fun `a phone without a browser says so`() {
+        shadowOf(compose.activity.application).checkActivities(true)
+        tap(PAGE)
+        compose.onNodeWithText("Open").performClick()
+
+        assertEquals("No app on this phone can open the link", ShadowToast.getTextOfLatestToast())
+    }
+
+    private fun started(): Intent? = shadowOf(compose.activity).peekNextStartedActivity()
+
+    private fun tap(address: String) {
+        show(address)
+        compose.onNodeWithText("link").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun show(address: String) {
+        compose.setContent {
+            Themed {
+                AddressHost(
+                    onOpenInApp = { offered.add(it) && isInApp },
+                ) {
+                    val opener = addressOpener()
+                    Column {
+                        TextButton(onClick = { opener.open(ServerAddress(address)) }) { Text("link") }
+                        Text(buildAnnotatedString { withLink(LinkAnnotation.Url(address)) { append("in a text") } })
+                    }
+                }
+            }
+        }
+    }
+}

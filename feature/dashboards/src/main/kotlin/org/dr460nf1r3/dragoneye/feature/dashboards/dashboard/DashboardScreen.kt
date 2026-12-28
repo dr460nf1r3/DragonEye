@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -28,6 +26,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
@@ -68,7 +69,7 @@ internal fun DashboardRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
-    val browser = LocalUriHandler.current
+    val opener = addressOpener()
     DashboardScreen(
         state = state,
         linked = linked,
@@ -76,7 +77,7 @@ internal fun DashboardRoute(
         onAction = { action ->
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
-            if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, browser)
+            if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, opener)
             if (action == DashboardAction.SignIn) onSignIn()
         },
         sharedPanel = { original, panel ->
@@ -106,10 +107,10 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
 private fun ResolvedLink.Target.open(
     uid: String,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
-    browser: UriHandler,
+    opener: AddressOpener,
 ) {
     when (this) {
-        is ResolvedLink.Target.Browser -> browser.openUri(url)
+        is ResolvedLink.Target.Browser -> opener.open(ServerAddress(url))
         is ResolvedLink.Target.OneDashboard -> if (this.uid != uid) onOpenDashboard(this)
         is ResolvedLink.Target.Dashboards -> Unit
     }

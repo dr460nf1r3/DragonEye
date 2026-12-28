@@ -51,4 +51,14 @@
     <string name="ui_cancel">Abbrechen</string>
     <string name="ui_less_than_minute">&lt; 1 Min.</string>
     <string name="ui_no_profile">Kein Profil</string>
+    <string name="ui_open_page">Diese Seite öffnen?</string>
+    <string name="ui_page_refused">Dieser Link lässt sich nicht öffnen</string>
+    <string name="ui_page_refused_hint">Die App öffnet nur Webseiten, und das ist keine gültige Adresse einer Webseite.</string>
+    <string name="ui_not_encrypted">Nicht verschlüsselt</string>
+    <string name="ui_not_encrypted_hint">Andere im Netzwerk können diese Seite lesen und ändern.</string>
+    <string name="ui_other_letters">Ungewöhnliche Zeichen</string>
+    <string name="ui_other_letters_hint">Dieser Name kann dem eines anderen Servers ähneln. Seine genaue Form ist %1$s.</string>
+    <string name="ui_open">Öffnen</string>
+    <string name="ui_copy_address">Adresse kopieren</string>
+    <string name="ui_no_browser">Keine App auf diesem Gerät kann den Link öffnen</string>
 </resources>

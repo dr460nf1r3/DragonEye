@@ -9,8 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -21,10 +19,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import org.dr460nf1r3.dragoneye.core.chart.format.markdownToHtml
 import org.dr460nf1r3.dragoneye.core.chart.format.withoutInvisibleParts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 
-private val WEB_ADDRESS = Regex("^https?://.+", RegexOption.IGNORE_CASE)
-
-/** The text of a dashboard comes from a server, so it cannot run scripts or open anything but web pages. */
+/** The text of a dashboard comes from a server, so it cannot run scripts or open an address without a question. */
 @Composable
 internal fun TextPanel(
     content: String,
@@ -63,9 +62,9 @@ private fun FormattedText(
     modifier: Modifier = Modifier,
 ) {
     val link = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
-    val uriHandler = LocalUriHandler.current
+    val opener = addressOpener()
     Text(
-        text = remember(html, link, uriHandler) { annotated(html, link, uriHandler) },
+        text = remember(html, link, opener) { annotated(html, link, opener) },
         color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.bodyMedium,
         modifier = modifier,
@@ -75,14 +74,14 @@ private fun FormattedText(
 private fun annotated(
     html: String,
     link: SpanStyle,
-    uriHandler: UriHandler,
+    opener: AddressOpener,
 ): AnnotatedString {
     val text =
         AnnotatedString.fromHtml(
             htmlString = html.withoutInvisibleParts(),
             linkStyles = TextLinkStyles(style = link),
             linkInteractionListener = { annotation ->
-                (annotation as? LinkAnnotation.Url)?.url?.takeIf(WEB_ADDRESS::matches)?.let(uriHandler::openUri)
+                if (annotation is LinkAnnotation.Url) opener.open(ServerAddress(annotation.url))
             },
         )
     return text.subSequence(startIndex = 0, endIndex = text.text.trimEnd().length)

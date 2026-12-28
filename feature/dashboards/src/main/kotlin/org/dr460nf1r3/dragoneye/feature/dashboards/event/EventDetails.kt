@@ -26,6 +26,8 @@ import org.dr460nf1r3.dragoneye.core.chart.event.plainText
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -157,17 +159,21 @@ private fun AnnotationButtons(
     }
 }
 
-// The text is from another user, so each web address in it is visible in full before it opens.
 @Composable
 private fun LinkedText(text: String) {
     val style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
+    val opener = addressOpener()
     Text(
         text =
-            remember(text, style) {
+            remember(text, style, opener) {
                 buildAnnotatedString {
                     append(text)
                     webAddressesIn(text).forEach { place ->
-                        val link = LinkAnnotation.Url(text.substring(place), TextLinkStyles(style))
+                        val address = text.substring(place)
+                        val link =
+                            LinkAnnotation.Clickable(address, TextLinkStyles(style)) {
+                                opener.open(ServerAddress(address))
+                            }
                         addLink(link, start = place.first, end = place.last + 1)
                     }
                 }

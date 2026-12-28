@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
@@ -17,6 +19,8 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -90,6 +94,27 @@ class LinkViewModelTest {
             withoutProfile.open(Link.Surface(SurfaceDestination.NewSilence))
 
             assertEquals(null, screenOf(withoutProfile))
+        }
+
+    @Test
+    fun `an address of a dashboard of the active Grafana opens above the open screens`() =
+        runTest {
+            val dashboards = "${SAMPLE_PROFILE.grafanaUrl}/d/nodes"
+
+            assertTrue("It does not open in the app", links.openDashboard("$dashboards/title?from=now-3h&to=now"))
+            val start = DashboardStart(window = TimeWindow(from = "now-3h", to = "now"))
+            val expected = LinkedScreens(listOf(DashboardKey("nodes", start)), isAbove = true)
+            assertEquals(expected, links.screens.first())
+
+            val others = listOf("https://other.example/d/nodes", "${SAMPLE_PROFILE.grafanaUrl}/alerting/list", "")
+            assertEquals(others.map { false }, others.map { links.openDashboard(it) })
+            assertEquals(null, screenOf(links))
+        }
+
+    @Test
+    fun `an address opens nothing in the app without a profile`() =
+        runTest {
+            assertFalse(LinkViewModel(FakeProfileStore()).openDashboard("https://grafana.example.org/d/nodes"))
         }
 
     private fun replacing(vararg screens: NavKey) = LinkedScreens(screens.toList(), isAbove = false)

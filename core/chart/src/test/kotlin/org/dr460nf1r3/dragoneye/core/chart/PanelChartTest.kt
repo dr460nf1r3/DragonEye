@@ -6,7 +6,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,6 +30,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,7 +45,7 @@ class PanelChartTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val opened = mutableListOf<String>()
+    private val opened = mutableListOf<ServerAddress>()
     private val graph = PanelContent.TimeSeries(SAMPLE_LEGEND)
 
     @Test
@@ -121,19 +122,11 @@ class PanelChartTest {
     }
 
     @Test
-    fun `a text opens web pages but nothing else`() {
+    fun `a link in a text gives its address to the confirmation`() {
         showText("[page](https://example.org/a)")
         compose.onNodeWithText("page").performFirstLinkClick()
 
-        assertEquals(listOf("https://example.org/a"), opened)
-    }
-
-    @Test
-    fun `a text does not open other apps`() {
-        showText("[page](intent://scan#Intent;scheme=zxing;end)")
-        compose.onNodeWithText("page").performFirstLinkClick()
-
-        assertEquals(emptyList<String>(), opened)
+        assertEquals(listOf(ServerAddress("https://example.org/a")), opened)
     }
 
     @Test
@@ -149,15 +142,9 @@ class PanelChartTest {
         panel: Panel,
         data: PanelData,
     ) {
-        val uriHandler =
-            object : UriHandler {
-                override fun openUri(uri: String) {
-                    opened += uri
-                }
-            }
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         PanelChart(
                             panel = panel,

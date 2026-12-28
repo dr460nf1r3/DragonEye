@@ -4,7 +4,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,6 +20,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
@@ -53,7 +54,7 @@ class EventScreenTest {
             viewer.shownEvents.value = DashboardEvents(mapOf(key to listOf(OWN)), listOf(EventNotice.AlertsIncomplete))
         }
     private val haptics = FeltHaptics()
-    private val opened = mutableListOf<String>()
+    private val opened = mutableListOf<ServerAddress>()
 
     @Test
     fun `a hold on the chart adds an annotation, and undo takes it back`() {
@@ -95,9 +96,9 @@ class EventScreenTest {
         showDetails()
 
         compose.onNodeWithText("dragon").assertIsDisplayed()
-        assertEquals(emptyList<String>(), opened)
+        assertEquals(emptyList<ServerAddress>(), opened)
         compose.onNodeWithText("Restarted web-1", substring = true).performFirstLinkClick()
-        assertEquals(listOf("https://docs.example/runbook"), opened)
+        assertEquals(listOf(ServerAddress("https://docs.example/runbook")), opened)
     }
 
     @Test
@@ -159,15 +160,9 @@ class EventScreenTest {
 
     private fun showPanel() {
         val viewModel = screens.panel(key.value)
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) {
-                    opened += uri
-                }
-            }
         compose.setContent {
             Themed(haptics = haptics) {
-                CompositionLocalProvider(LocalUriHandler provides browser) {
+                CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                     FullScreenPanelRoute(
                         uid = UID,
                         panel = key.value,
