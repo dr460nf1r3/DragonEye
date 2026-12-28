@@ -313,6 +313,9 @@ Detail:
 - A selector needs at least one matcher that does not accept an empty value, which is a rule of Loki. The builder
   disables the run button until one exists.
 - A line filter field adds `|=` with the text. A switch changes it to a regular expression (`|~`).
+  The pattern engine of the phone checks it. If the engine refuses it, the field shows an error and the filter cannot be
+  added. Loki has another engine, which accepts a brace without a backslash. The one of Android does not, so the user
+  writes `\{` and `\}`, or the text of the query.
 - The time range uses the time range picker of the dashboards.
 - The list shows the time, the level as a colour bar and the line. Lines wrap, and a setting changes this
   to one line with horizontal scroll.

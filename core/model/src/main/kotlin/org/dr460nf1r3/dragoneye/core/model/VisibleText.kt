@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.model
 
 private const val CONTROL_SEQUENCE = """(?:\u001B\[|\u009B)[0-?]*[ -/]*[@-~]"""
-private const val SYSTEM_COMMAND = """\u001B][^\u0007\u001B]*(?:\u0007|\u001B\\)"""
+private const val SYSTEM_COMMAND = """\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)"""
 private const val SHORT_SEQUENCE = """\u001B[ -/]*[0-Z\\^-~]"""
 private val TERMINAL_CODE = Regex("$CONTROL_SEQUENCE|$SYSTEM_COMMAND|$SHORT_SEQUENCE")
 private val HIDDEN =

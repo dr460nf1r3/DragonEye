@@ -86,6 +86,6 @@ public class ProxyLogSource
         }
 
         private companion object {
-            val LIMIT_EXCEEDED = Regex("""max_entries_limit\w* \(\d+ > (\d+)\)""")
+            val LIMIT_EXCEEDED = Regex("""max_entries_limit[a-z_]* \([0-9]+ > ([0-9]+)\)""")
         }
     }
