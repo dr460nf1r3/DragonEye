@@ -1,0 +1,67 @@
+# Test on a real watch
+
+The tests of the project use a fake connection between the phone and the watch. Two emulators
+cannot be paired either, because the image of the phone has no Play Store. Do these
+steps on a real phone and a real watch with Wear OS 6 or later after a change of the
+watch app, or of the modules `wear:phone` and `core:wear`.
+
+## Install
+
+Build both apps on the same machine, because the phone and the watch only exchange data if
+the two apps have the same application ID and the same signature:
+
+```sh
+gradle :app:assembleFullDebug :wear:app:assembleDebug
+```
+
+On the watch, open the settings, tap the build number seven times to turn on the developer
+options, and turn on wireless debugging there. Choose to pair a new device. The watch then shows an address and a
+code. The computer must be in the same network:
+
+```sh
+adb pair <address of the pairing>
+adb connect <address of the watch>
+adb devices
+```
+
+Install each app on its device, with the names from `adb devices`:
+
+```sh
+adb -s <phone> install app/build/outputs/apk/full/debug/app-full-debug.apk
+adb -s <watch> install wear/app/build/outputs/apk/debug/app-debug.apk
+```
+
+If `adb` says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, an app with another signature is on the
+device. Uninstall it first, which deletes its data.
+
+## Steps
+
+Sign in to a profile with at least one firing alert, for example of the
+[test stack](development.md#test-stack), and turn the app lock off.
+
+| Step                                                                      | Expected result                                                                                           |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1. Open the app on the watch                                              | The alerts of the phone, with the time of the data                                                        |
+| 2. Swipe the app away on the phone, then tap _Refresh_ on the watch       | The time changes                                                                                          |
+| 3. Add the tile and the complication                                      | Both have the number of the alert list                                                                    |
+| 4. Tap the tile and then the complication                                 | The app opens                                                                                             |
+| 5. Lock the phone. Acknowledge an alert on the watch                      | _Acknowledged_, and the silence is in Alertmanager                                                        |
+| 6. Tap _Undo_ before the ring is empty                                    | _Undone_, and the silence has ended                                                                       |
+| 7. Silence an alert for one hour and wait for more than 10 seconds        | The offer goes away, the alert is silenced on both devices, and the numbers of tile and complication fall |
+| 8. Tap _Open on phone_                                                    | The phone opens the alert after you unlock it                                                             |
+| 9. Turn off _Actions from the watch_ and acknowledge an alert             | _Turned off_, and no silence                                                                              |
+| 10. Turn on the app lock on the phone while an alert is open on the watch | The names disappear. The numbers stay                                                                     |
+| 11. Turn off Bluetooth and Wi-Fi of the phone and tap _Refresh_           | _No phone_ or _No answer from the phone_. The old alerts stay                                             |
+| 12. Wait for more than 30 minutes without a connection                    | The tile says _Old data_, and the complication has a question mark                                        |
+| 13. Connect again, then sign out on the phone                             | _Signed out_ on the watch, without an alert. The tile says _Sign in on the phone_                         |
+| 14. Sign in again, then uninstall the app of the phone                    | _Nothing from the phone_ on the watch                                                                     |
+
+Do the steps 1 to 4 also with the largest font of the watch and in German.
+
+No source says whether the phone and the watch exchange data if both apps are installed with
+`adb`, or what Google Play services do with the data in step 14. If step 1 shows
+_Nothing from the phone_, check that both apps have the same signature:
+
+```sh
+"$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs <apk>
+```

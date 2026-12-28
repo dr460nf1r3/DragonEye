@@ -153,7 +153,8 @@ If you turn it off, the watch still shows the alerts. While the app lock is on, 
 watch is possible, and the watch only gets the number of alerts. The app keeps your choice,
 and it applies again when you turn the app lock off.
 
-A version of the app without the Google libraries has no connection to a watch.
+See [Watch](watch.md) for the app on the watch. A version of the app without the Google
+libraries has no connection to a watch.
 
 ## Problems
 

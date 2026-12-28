@@ -13,6 +13,7 @@
 - [Query history and saved queries](query-history.md)
 - [Targets and rules](targets-and-rules.md)
 - [Widgets, tile and shortcuts](home-screen.md)
+- [Watch](watch.md)
 - [Stack health](stack-health.md)
 - [Notifications](notifications.md)
 - [Notification settings](notification-settings.md)
@@ -28,4 +29,5 @@
 # Development
 
 - [Development environment and test stack](development.md)
+- [Test on a real watch](watch-test.md)
 - [Releases and signing](releases.md)

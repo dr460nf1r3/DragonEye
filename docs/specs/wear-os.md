@@ -159,10 +159,6 @@ number of `Typography.NUMERAL_LARGE` with an infinite size, so the number is mis
 The scroll bar of a watch list fades with time, so an image of the first frame changes between two runs. `watchPicture`
 moves the clock of the test by 5 seconds before it takes the image, and the scroll bar is thus never in it.
 
-These parts only test the sync, and the real data replaces them:
-
-- `SyncProof` and its paths in `core:wear`, with `PhoneLink.proof`.
-
 ## 13. Shared parts
 
 Work packages 1 and 2 made the parts that the phone and the watch share. These are their decisions.
@@ -225,11 +221,6 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 - The brand colours are not shared either. The watch uses the colours of the watch face, as the phone uses the ones of the
   wallpaper by default.
 
-### Until the other packages are done
-
-`ProofLink`, `SyncProof` and `PhoneAnswer` of `core:wear` and `FakeProofLink` belong to the proof build. The work package that
-removes their last user also deletes them. The watch side does not use them any more.
-
 ## 14. The phone side
 
 Work package 3 made `wear:phone`, the setting and the link into the app. These are its decisions.
@@ -249,8 +240,8 @@ Work package 3 made `wear:phone`, the setting and the link into the app. These a
 - `WatchPresence` sets `SurfaceState.hasWatch` and gives a new watch all profiles at once. If Google Play services do not
   answer, the last known state stays, and the app lock still removes the names.
 - The manifest has no filter for `CAPABILITY_CHANGED`. It would start the process each time that a watch connects. A process
-  that runs sees a new watch by its listener. A process that does not run starts with each request of the watch, also with one
-  for an unknown profile, and then writes the items of all profiles.
+  that runs sees a new watch by its listener. A process that does not run starts with each request of the watch, and then
+  writes the items of all profiles.
 
 ### End of the content
 
@@ -320,10 +311,11 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
 - `PhoneData.Missing` does not say whether the phone is away, has no app or has no profile. The watch has one text for all
   three. A failed refresh knows more and says "No phone".
-- Without any item, the app and the tile send a refresh for an unknown profile when they open. This starts the app of the
-  phone, which writes the items of all profiles. The tile waits at most 2 seconds for them, because the system waits for
+- Without any item, the app and the tile send a `Refresh` without a profile when they open. The phone then reads the alerts
+  of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
+  nullable instead of a second type of request, so the format has one refresh and the phone one path for it. The tile waits at most 2 seconds for them, because the system waits for
   the tile.
-- An answer without content is `NoAnswer`. The phone gives it to a node that it does not know, but also after a defect
+- An answer without content is `NoAnswer` and not a refusal. The phone gives it to a node that it does not know, but also after a defect
   during a request, and the change can be saved then.
 - An item without content shows its reason, for example "Signed out". An open alert disappears with it.
 - The app asks for new data when the user opens it, if the data is older than a minute or the last attempt failed. A
@@ -333,8 +325,12 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - With the app lock, an open alert closes its content at once when the new item arrives, and only the counts stay.
 - Each action has a screen of its own, which shows the answer. The user can leave it, and the request goes on. An answer
   that comes later does not open the screen again.
-- The undo offer starts with the answer `Silenced` and shows the seconds that are left. With the largest font in German
-  there is no space for the number.
+- The undo offer starts with the answer `Silenced`. A ring at the edge of the display shows how much of the time is left,
+  because a number in the button does not fit in German with the largest font. The ring takes the place of the clock and
+  ends at both sides of the button. TalkBack reads the seconds at the ring.
+- `ScreenScaffold` shows the clock again 2 seconds after the last scroll, also above the text of a scrolled list. Each list
+  thus removes the clock as soon as its first part is more than 18 dp away from its place. `watchPicture` and
+  `WatchListTest` fail if a text is in the space of the clock.
 - After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the phone
   writes newer data. The only offer is to open the alert on the phone.
 - A silenced alert has no action, because the phone would answer `NothingToDo`.

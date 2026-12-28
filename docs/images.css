@@ -15,3 +15,9 @@
 .content .checkbox-img + img[src$="-wide.png"] {
   width: 100%;
 }
+
+/* The images of a watch are round, so a border would show a square around them. */
+.content .checkbox-img + img[src$="-round.png"] {
+  width: 220px;
+  border: none;
+}
