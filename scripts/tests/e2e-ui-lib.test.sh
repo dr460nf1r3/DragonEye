@@ -41,13 +41,19 @@ adb() {
 	[[ $* != "shell input tap"* ]] || echo "${dumps_lost_by_tap:-0}" >"$work/lost-dump"
 	case "$*" in
 	"shell uiautomator dump"*) arrives dump ;;
-	"exec-out cat"*) cat "$work/screen-$position.xml" ;;
+	"exec-out cat"*)
+		cat "$work/screen-$position.xml"
+		if [[ -n ${moves:-} ]]; then
+			arrives move && sed --in-place 's/\[40,700\]\[360,760\]/[40,637][360,697]/' "$work/screen-2.xml"
+			[[ $moves != always ]] || sed --in-place "s/\[40,[0-9]*\]\[360,/[40,$((RANDOM % 600))][360,/" "$work/screen-2.xml"
+		fi
+		;;
 	"shell input swipe"*)
 		if (($5 > $7)); then position=$((position < 2 ? position + 1 : 2)); else position=$((position > 0 ? position - 1 : 0)); fi
 		echo "$position" >"$work/position"
 		;;
 	"shell input tap 200 150") ! arrives tap || sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml" ;;
-	"shell input tap 200 730") ! arrives tap || sed --in-place 's/"Sign in" resource/"Please wait" resource/' "$work/screen-2.xml" ;;
+	"shell input tap 200 730" | "shell input tap 200 667") ! arrives tap || sed --in-place 's/"Sign in" resource/"Please wait" resource/' "$work/screen-2.xml" ;;
 	"shell input text"*) ! arrives text || sed --in-place "s/text=\"\" focused/text=\"${shown:-${4//\'/}}\" focused/" "$work/screen-0.xml" ;;
 	"shell cmd statusbar collapse") ! arrives collapse || sed --in-place "/Shade/,/isVisible/s/true/false/" "$work/windows" ;;
 	"shell dumpsys window") cat "$work/windows" ;;
@@ -104,6 +110,13 @@ prints "e2e: taps until the screen changes" "=2=" times "shell input tap 200 730
 phone 2 tap 9
 refuses "e2e: names a tap that never arrives" "the tap on $(tagged login_submit) had no effect" tap_tag login_submit
 prints "e2e: taps three times at most" "=3=" times "shell input tap 200 730"
+# The layout moves after the first dump, for example when the bars of Android arrive.
+phone 2 move 0
+moves=once passes "e2e: waits until the element stands still" tap_tag login_submit
+prints "e2e: taps the last place of an element that moved" "=1=" times "shell input tap 200 667"
+prints "e2e: does not tap the first place" "=0=" times "shell input tap 200 730"
+phone 2 move 0
+moves=always refuses "e2e: names an element that never stands still" "does not stand still: $(tagged login_submit)" tap_tag login_submit
 # uiautomator gives no dump until the screen stands still.
 phone 2 tap 0
 dumps_lost_by_tap=5 passes "e2e: waits for a screen that moves after the tap" tap_tag login_submit

@@ -137,11 +137,26 @@ screen_changed() {
 	return 1
 }
 
+# still_point <xpath> <swipe or stay> prints the middle of a node as soon as two dumps in a row have it at the same place.
+still_point() {
+	local deadline=$((SECONDS + ui_timeout)) point last=''
+	while point=$(find_on_screen "$1" "$2") || return; do
+		[[ $point != "$last" ]] || break
+		((SECONDS < deadline)) || {
+			echo "e2e: after $ui_timeout seconds, the screen does not stand still: $1" >&2
+			return 1
+		}
+		last=$point
+		sleep 1
+	done
+	echo "$point"
+}
+
 # tap_on <xpath> <swipe or stay> taps again only while the screen is the one of the first tap, because a second tap on
 # another screen can operate another element. Each tap must thus have an effect that a dump shows.
 tap_on() {
 	local point x y before attempt
-	point=$(find_on_screen "$1" "$2") || return
+	point=$(still_point "$1" "$2") || return
 	read -r x y <<<"$point"
 	before=$(<"$evidence/ui.xml")
 	for attempt in 1 2 3; do
