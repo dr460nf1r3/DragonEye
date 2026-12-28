@@ -4,7 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
+import org.dr460nf1r3.dragoneye.core.chart.data.AxisName
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
@@ -110,7 +110,10 @@ private fun axisLayouts(
                 } else {
                     emptyList()
                 },
-            title = axis.title()?.takeIf { isLabelled }?.let { text.measure(it, maxWidth = height) },
+            title =
+                axis.key.title
+                    ?.takeIf { isLabelled }
+                    ?.measured(height, text),
             isRight = axis === right,
         )
     }
@@ -121,4 +124,12 @@ private fun <T> List<Pair<Double, T>>.upTo(last: Double?): List<Pair<Double, T>>
     return if (end < 0) this else take(end + 1)
 }
 
-private fun ChartAxis.title(): String? = key.style.label?.ifEmpty { null }
+private fun AxisName.measured(
+    height: Float,
+    text: PlotText,
+): TextLayoutResult? =
+    if (isOwn) {
+        text.measure(this.text).takeIf { it.size.width <= height }
+    } else {
+        text.measure(this.text, maxWidth = height)
+    }

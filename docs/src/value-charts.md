@@ -63,5 +63,8 @@ shorter time range or a filter in the query.
 A point without a number on one of the axes is not drawn. The same applies to zero and
 negative numbers on a logarithmic axis.
 
+If an axis has no label in Grafana, the app uses the name of its field. This title is not
+there if the panel is too small for the whole text.
+
 These options of the panel have no effect in the app: the tooltip, the width of an axis
 and the border of an axis.

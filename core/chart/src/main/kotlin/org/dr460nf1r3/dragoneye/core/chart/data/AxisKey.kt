@@ -12,6 +12,8 @@ internal data class AxisKey(
     val isPercentStacked: Boolean,
     /** The axis has no label above the first one from here. Null for all labels. */
     val lastLabel: Double? = null,
+    /** Each other axis has only the label of its style. */
+    val title: AxisName? = style.label?.ifEmpty { null }?.let { AxisName(it, isOwn = false) },
 )
 
 /** Ported from buildScaleKey in packages/grafana-ui/src/components/uPlot/internal.ts of Grafana 13.4.0 (Apache-2.0). */

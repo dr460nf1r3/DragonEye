@@ -59,7 +59,9 @@ internal fun xyChartOf(
                     points = points,
                     total = all.size,
                     extents = listOf(single.x, single.y).map { field -> field.extentOf(all.map(field::numberAt)) },
-                    line = single.lineOf(points, title = verticalTitle(single, series)),
+                    line =
+                        single
+                            .lineOf(points, title = axisNameOf(single.y.options.axis.label, series.map { it.y.name })),
                 )
             },
     )
@@ -94,24 +96,15 @@ private fun commonRange(fields: List<PanelField>): Bounds? {
 
 private fun XySeries.lineOf(
     points: List<XyPoint>,
-    title: String?,
+    title: AxisName?,
 ): ChartSeries {
     val key = axisKeyOf(y.options, isPercentStacked = false)
     return ChartSeries(
         field = y,
         color = ownColor,
         style = SeriesStyle(),
-        axis = key.copy(style = key.style.copy(label = title)),
+        axis = key.copy(title = title),
         samples = points.map { TimedValue(it.place, it.value) },
         extents = points.map { TimedValue(it.place, Extent(base = it.value, top = it.value)) },
     )
 }
-
-private fun verticalTitle(
-    single: XySeries,
-    all: List<XySeries>,
-): String? = single.y.options.axis.label ?: commonTitle(all.map { it.y.name })
-
-/** The name that all fields have, or the words that they have in common. */
-internal fun commonTitle(names: List<String>): String? =
-    (names.distinct().singleOrNull() ?: commonWordsOf(names)).ifEmpty { null }

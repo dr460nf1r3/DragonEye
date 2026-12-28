@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.ChartWithCursor
 import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.chart.data.AxisName
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TrendData
 import org.dr460nf1r3.dragoneye.core.chart.data.axis
@@ -129,7 +130,7 @@ internal fun ColumnScope.TrendPlot(
             cursor = cursor,
             input = input,
         )
-        trend.title?.let { AxisTitle(it) }
+        trend.title?.let { AxisTitle(AxisName(it, isOwn = false)) }
     }
 }
 

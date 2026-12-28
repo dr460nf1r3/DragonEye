@@ -18,7 +18,7 @@ internal class XyAxis(
     val window: LongRange,
     val reach: ViewReach,
     val labels: PlaceLabels,
-    val title: String?,
+    val title: AxisName?,
     private val placeOfNumber: (Double) -> Long?,
 ) {
     /** Null for a number that the axis cannot show, for example zero on a logarithmic one. */
@@ -37,7 +37,7 @@ internal fun xyAxisOf(
     val options = first.options
     val numbers = series.map { it.x }.withoutRepeats().flatMap(PanelField::finiteNumbers)
     val isHidden = options.axis.placement == Placement.HIDDEN
-    val title = (options.axis.label ?: commonTitle(series.map { it.x.name })).takeUnless { isHidden }
+    val title = axisNameOf(options.axis.label, series.map { it.x.name }).takeUnless { isHidden }
     val hidden = PlaceLabels { _, _, _ -> emptyList() }.takeIf { isHidden }
     return if (first.field.column is Column.Times) {
         val window = timesOf(numbers)

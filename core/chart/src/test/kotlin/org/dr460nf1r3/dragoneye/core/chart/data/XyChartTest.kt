@@ -139,9 +139,12 @@ class XyChartTest {
 
         assertTrue(checkNotNull(axis.placeOf(1.0)) > axis.window.first + length / 25)
         assertTrue(checkNotNull(axis.placeOf(3.0)) < axis.window.last - length / 25)
-        assertEquals("x", axis.title)
+        assertEquals(AxisName("x", isOwn = true), axis.title)
         assertNull(chartOf(rows(), options = axisOf(Axis(placement = Axis.Placement.HIDDEN))).axis.title)
-        assertEquals("Load", chartOf(rows(), options = axisOf(Axis(label = "Load"))).axis.title)
+        assertEquals(
+            AxisName("Load", isOwn = false),
+            chartOf(rows(), options = axisOf(Axis(label = "Load"))).axis.title,
+        )
     }
 
     @Test
