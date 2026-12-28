@@ -42,7 +42,7 @@ internal fun WatchSection(
     }
 }
 
-/** The app lock permits no action outside of the app, so it looks off then. The choice of the user stays. */
+// The app lock permits no action outside of the app, so it looks off then. The choice of the user stays.
 @Composable
 private fun ActionSwitch(
     name: String,
