@@ -7,6 +7,7 @@ private val TEXT = Regex("""\b(?:Text|RemovableChip)\(""")
 private val FACT = Regex("""\bFact\(""")
 private val RESOURCE = Regex("""\bstringResource\(""")
 private val SPACES = Regex("""\s+""")
+private val REMEMBERED = Regex("""^remember\(\w+\) \{ (.*) \}$""")
 private val NAME = Regex("""^\w+ = """)
 
 /**
@@ -49,7 +50,7 @@ class LogTextTest {
 
     // Another value next to the call, for example with a plus, is not safe.
     private fun String.isSafe(): Boolean {
-        val call = substringAfter(": ")
+        val call = substringAfter(": ").replace(REMEMBERED, "$1")
         val start = SAFE.find { call.startsWith(it) } ?: return false
         return call.argumentsAndEndFrom(start.length).second == call.lastIndex
     }
@@ -76,6 +77,9 @@ class LogTextTest {
         /** The text and the reason. */
         val OWN_TEXTS =
             mapOf(
+                "BuilderEditor: shown" to "It uses visibleQuery.",
+                "ChoiceList: row" to "It uses visibleName.",
+                "ChoiceList: shown" to "It uses visibleName.",
                 "ChoiceList: choices.error.message().explanation" to "The message of an error uses visibleStart.",
                 "SettingsSheet: it" to "It is one of the limits.",
                 "LogLineDetail: timeText(zone).moment(line.time, ChronoUnit.NANOS)" to "It is a time.",
@@ -85,7 +89,6 @@ class LogTextTest {
                 "QueryRow: query.view()" to "It is a word for the language and the view.",
                 "QueryRow: timeText(zone).moment(query.entry.ranAt)" to "It is a time.",
                 "QueryRow: query.entry.name" to "The user wrote the name of the saved query.",
-                "ValueRow: remember(value) { visibleName(value) }" to "It uses visibleName.",
                 "ValueRow: shownName" to "It uses visibleName.",
             )
     }

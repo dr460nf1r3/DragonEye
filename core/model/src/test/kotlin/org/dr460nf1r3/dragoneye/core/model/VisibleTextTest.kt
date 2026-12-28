@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.text.Normalizer
 
 class VisibleTextTest {
     @Test
@@ -100,6 +101,10 @@ class VisibleTextTest {
             "  " to """\u0020\u0020""",
             "" to "\"\"",
             "two words" to "two words",
+            "caf\u00E9 \u0928\u093F" to "caf\u00E9 \u0928\u093F",
+            "cafe\u0301" to """cafe\u0301""",
+            "\u212B" to """\u212B""",
+            "a\u2010b\u2011c\u2013d-e" to """a\u2010b\u2011c\u2013d-e""",
             "prod\u00A0eu\u2003a\u202Fb\u3000c" to """prod\u00A0eu\u2003a\u202Fb\u3000c""",
             "pr\rod\tand\nline" to """pr\u000Dod\u0009and\u000Aline""",
             """C:\new""" to """C:\\new""",
@@ -131,13 +136,28 @@ class VisibleTextTest {
                 "prod\u001B[0m eu",
                 "\u202Eprod eu",
                 """\u202Eprod eu""",
+                "caf\u00E9",
+                "cafe\u0301",
+                "q\u0307\u0323",
+                "q\u0323\u0307",
+                "\u00C5",
+                "\u212B",
+                "\u0958",
+                "\u0915\u093C",
+                "\uAC00",
+                "\u1100\u1161",
+                "a-b",
+                "a\u2010b",
+                "a\u2011b",
+                "a\u2013b",
+                "a\u2212b",
                 "x".repeat(1_000),
                 "x".repeat(1_001),
                 "x".repeat(200_000),
                 "x".repeat(1_000) + "… [1001]",
             )
 
-        assertEquals(names.size, names.map(::visibleName).toSet().size)
+        assertEquals(names.size, names.map { Normalizer.normalize(visibleName(it), Normalizer.Form.NFC) }.toSet().size)
     }
 
     /** The space between the parts of a query has no effect, and its strings already have their own escapes. */
@@ -147,6 +167,7 @@ class VisibleTextTest {
             "\n {job=`a`} \n" to "{job=`a`}",
             "{job=`a`}\r\n| json" to "{job=`a`}\n| json",
             "{job=`a`}\t| json" to "{job=`a`}\t| json",
+            "{a=`e\u0301\u2010`}" to """{a=`e\u0301\u2010`}""",
             """{job=~"\\d+"}""" to """{job=~"\\d+"}""",
             "{a=`prod\u00A0eu`}" to """{a=`prod\u00A0eu`}""",
             "{a=`\u001B[0mprod`}\r" to """{a=`\u001B[0mprod`}""",

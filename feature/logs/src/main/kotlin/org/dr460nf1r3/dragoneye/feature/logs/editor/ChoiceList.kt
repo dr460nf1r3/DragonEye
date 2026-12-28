@@ -81,13 +81,9 @@ private fun LazyListScope.rows(
             colors = rowColors(),
             modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
         ) {
-            if (value ==
-                own
-            ) {
-                Text(stringResource(R.string.logs_use, visibleName(value)))
-            } else {
-                Text(visibleName(value))
-            }
+            val shown = remember(value) { visibleName(value) }
+            val row = if (value == own) stringResource(R.string.logs_use, shown) else shown
+            Text(row)
         }
     }
 }

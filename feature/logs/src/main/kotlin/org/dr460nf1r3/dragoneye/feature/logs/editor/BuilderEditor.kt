@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -77,7 +78,9 @@ private fun MatcherChip(
     InputChip(
         selected = true,
         onClick = onClick,
-        label = { Text(visibleQuery(matcher.toString()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = {
+            Text(remember(matcher) { visibleQuery(matcher.toString()) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         shape = CircleShape,
         modifier = Modifier.widthIn(max = MaxChipWidth),
     )
@@ -119,9 +122,10 @@ private fun FilterChip(
     filter: String,
     onRemove: () -> Unit,
 ) {
+    val shown = remember(filter) { visibleQuery(filter) }
     RemovableChip(
-        text = visibleQuery(filter),
-        description = stringResource(R.string.logs_remove_filter, visibleQuery(filter)),
+        text = shown,
+        description = stringResource(R.string.logs_remove_filter, shown),
         onRemove = onRemove,
         modifier = Modifier.widthIn(max = MaxChipWidth),
     )

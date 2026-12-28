@@ -132,7 +132,7 @@ private fun QueryItem(
 
 @Composable
 private fun Expression(text: String) {
-    Text(visibleQuery(text), maxLines = EXPRESSION_LINES, overflow = TextOverflow.Ellipsis)
+    Text(remember(text) { visibleQuery(text) }, maxLines = EXPRESSION_LINES, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

@@ -239,8 +239,10 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 - `visibleName` is for a label and a value, because the user chooses or compares them, so two different ones must look
   different. An ANSI code and each white space are numbers too, except U+0020 between two words. A backslash is doubled,
   an empty text is `""`, the text `""` is `\"\"`, and a cut has the length of the whole text, for example `… [200000]`.
-  Not visible are letters of two scripts with the same picture, a joiner or a variation selector where an emoji or a
-  script needs it, and a difference behind the cut of two texts with the same length.
+  Each dash except the one of ASCII is a number too, and also a sign that the normalization NFC changes, for example an
+  accent after its letter, because Loki compares the bytes. Not visible are other letters and signs with the same
+  picture, for example of two scripts, a joiner or a variation selector where an emoji or a script needs it, and a
+  difference behind the cut of two texts with the same length.
 - `visibleQuery` is for a query and for the chips of the builder, which have a part of a query. In contrast to
   `visibleName`, it keeps line breaks, tabs and backslashes, because they belong to the language, and it leaves out the
   white space at both ends, which has no effect.

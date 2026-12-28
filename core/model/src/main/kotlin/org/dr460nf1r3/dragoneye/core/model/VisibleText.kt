@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.model
 
+import java.text.Normalizer
 import java.util.Locale
 
 private const val SHOWN_CHARACTERS = 1_000
@@ -26,6 +27,12 @@ private const val SELECTABLE = """[^\u0000-\u00A8\u00AA-\u00AD\u00AF-\u058F\u200
 private const val SELECTOR = """(?<!$SELECTABLE)[\uFE00-\uFE0F](?!\u20E3)"""
 private val HIDDEN = Regex("$WITHOUT_PICTURE|$JOINER|$SELECTOR")
 
+private val NOT_ASCII = Regex("""[^\u0000-\u007F]""")
+private val DASH = Regex("""[\u2010-\u2015\u2043\u2212\uFE58\uFE63\uFF0D]""")
+
+// The conjoining letters of Hangul are no marks, but a normalization composes them too.
+private val MARK = Regex("""[\p{M}\u1100-\u11FF]""")
+
 /**
  * A text of a server that the user reads to find a fault, for example a line of a log. The codes for a terminal are
  * removed. A character that nobody sees or that turns the text is shown as its number, so it cannot hide or change
@@ -40,11 +47,12 @@ public fun visibleStart(text: String): String =
 /**
  * The start of a name or a value, which the user compares with another one or chooses, so two different ones look
  * different. In contrast to [visibleStart], a code for a terminal and each white space are numbers too, except the
- * U+0020 between two words. A backslash is doubled, an empty text is a pair of quotation marks, and a cut has the
- * length of the whole text.
+ * U+0020 between two words. The same applies to each dash except the one of ASCII, and to the signs that a
+ * normalization (NFC) changes, for example an accent after its letter. A backslash is doubled, an empty text is a pair
+ * of quotation marks, and a cut has the length of the whole text.
  *
- * Some differences stay hidden: letters of two scripts with the same picture, a joiner or a variation selector where an
- * emoji or a script needs it, and what is behind the cut if the length is equal.
+ * Some differences stay hidden: other letters and signs with the same picture, for example of two scripts, a joiner or
+ * a variation selector where an emoji or a script needs it, and what is behind the cut if the length is equal.
  */
 public fun visibleName(text: String): String {
     val start = limited(text, READ_CHARACTERS)
@@ -63,7 +71,7 @@ public fun visibleName(text: String): String {
                 val before = start.takeWhile { it.isWhitespace() }
                 val after = start.drop(before.length + words.length)
                 val shown = words.replace(oldValue = "\\", newValue = "\\\\").withSpacesAsNumbers(except = " ")
-                before.withSpacesAsNumbers() + withNumbers(shown) + after.withSpacesAsNumbers()
+                before.withSpacesAsNumbers() + withNumbers(shown.withTwinsAsNumbers()) + after.withSpacesAsNumbers()
             }
         }
     return cut(picture = picture, text = text)
@@ -76,13 +84,25 @@ public fun visibleName(text: String): String {
 public fun visibleQuery(text: String): String {
     val query = text.trim()
     val start = limited(query, READ_CHARACTERS).replace(oldValue = "\r\n", newValue = "\n")
-    return cut(picture = withNumbers(start.withSpacesAsNumbers(except = " \n\t")), text = query)
+    return cut(picture = withNumbers(start.withSpacesAsNumbers(except = " \n\t").withTwinsAsNumbers()), text = query)
 }
 
-private fun withNumbers(text: String): String = text.replace(HIDDEN) { numberOf(it.value.codePointAt(0)) }
+private fun withNumbers(text: String): String = text.replace(HIDDEN) { it.value.asNumber() }
 
 private fun String.withSpacesAsNumbers(except: String = ""): String =
     map { if (it.isWhitespace() && it !in except) numberOf(it.code) else "$it" }.joinToString("")
+
+private fun String.withTwinsAsNumbers(): String {
+    val single =
+        replace(DASH) { it.value.asNumber() }.replace(NOT_ASCII) {
+            if (it.value.isNormal()) it.value else it.value.asNumber()
+        }
+    return if (single.isNormal()) single else single.replace(MARK) { it.value.asNumber() }
+}
+
+private fun String.isNormal(): Boolean = Normalizer.isNormalized(this, Normalizer.Form.NFC)
+
+private fun String.asNumber(): String = numberOf(codePointAt(0))
 
 private fun cut(
     picture: String,

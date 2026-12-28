@@ -7,6 +7,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -61,7 +62,7 @@ public fun OldResultNotice(
         )
         if (oldQuery != null) {
             Text(
-                text = stringResource(R.string.queryview_old_result, visibleQuery(oldQuery)),
+                text = stringResource(R.string.queryview_old_result, remember(oldQuery) { visibleQuery(oldQuery) }),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
