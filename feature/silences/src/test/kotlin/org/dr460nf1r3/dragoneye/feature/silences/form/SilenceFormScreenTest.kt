@@ -130,13 +130,14 @@ class SilenceFormScreenTest {
         find("Add a matcher that needs a value. The silence would otherwise match all alerts.").assertIsDisplayed()
     }
 
+    /** The picker writes "Today" before the day on which the test runs. */
     @Test
     fun `the end can be a date and a time in the zone of the phone`() {
         screens.silences.silences += silence("one", end = NOW + HOUR)
         show(SilenceFormKey(silence = "one"))
 
         find("Other time").performClick()
-        compose.onNodeWithText("Tuesday, December 29, 2026").performClick()
+        compose.onNodeWithText("Tuesday, December 29, 2026", substring = true).performClick()
         text("OK").performClick()
         text("OK").performClick()
         find("Save changes").performClick()
