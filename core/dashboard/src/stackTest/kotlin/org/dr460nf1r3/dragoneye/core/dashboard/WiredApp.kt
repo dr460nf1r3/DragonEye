@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAccountSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.loki.LokiVariables
 import org.dr460nf1r3.dragoneye.data.prometheus.PrometheusVariables
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
@@ -55,7 +56,11 @@ internal class WiredApp private constructor(
         Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     private val threads = ParserThreads()
     private val calculations = CalculationThreads()
-    private val sources = mapOf("prometheus" to PrometheusVariables(authentication.http, threads))
+    private val sources =
+        mapOf(
+            "prometheus" to PrometheusVariables(authentication.http, threads),
+            "loki" to LokiVariables(authentication.http, threads),
+        )
     private val filters = FilterValues(sources)
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)

@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
@@ -43,10 +44,8 @@ internal class LivePanelReader
                 val listed =
                     resolved.panels().map { panel ->
                         val request = requests.prepare(view, panel, period)?.request
-                        ListedPanel(
-                            panel,
-                            hasPossibleLogLines = request != null && panel.canHaveLogLines(request.targets),
-                        )
+                        val hasLines = request != null && panel.canHaveLogLines(request.targets)
+                        ListedPanel(panel, hasPossibleLogLines = hasLines || resolved.dashboard.hasLineVariables)
                     }
                 Outcome.Success(listed)
             }
@@ -58,7 +57,11 @@ internal class LivePanelReader
         ): Outcome<PanelReading?> =
             resolve(profile, uid).then { resolved ->
                 val found = resolved.panels().find { it.key == panel }
-                if (found == null) Outcome.Failure(StackError.NotFound) else read(profile, resolved, found)
+                when {
+                    found == null -> Outcome.Failure(StackError.NotFound)
+                    resolved.dashboard.hasLineVariables -> Outcome.Success(null)
+                    else -> read(profile, resolved, found)
+                }
             }
 
         private suspend fun resolve(

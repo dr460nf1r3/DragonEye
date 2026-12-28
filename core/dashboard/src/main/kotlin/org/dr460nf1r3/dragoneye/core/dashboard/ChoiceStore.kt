@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 /** The last values of the variables that the user chose, for each profile and dashboard. */
@@ -11,7 +12,10 @@ public interface ChoiceStore {
         uid: String,
     ): VariableSelection?
 
-    /** Drops the choice of the dashboard that was written first when a profile has more than [LIMIT] of them. */
+    /**
+     * Drops the choice of the dashboard that was written first when a profile has more than [LIMIT] of them. Never
+     * write the choice of a dashboard that [hasLineVariables].
+     */
     public suspend fun write(
         profile: ProfileId,
         uid: String,

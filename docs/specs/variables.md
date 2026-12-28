@@ -105,7 +105,9 @@ A query variable also has these fields:
 - A Prometheus query without a function reads `/api/v1/series` for the time range and gives one option for each series.
 - `label_names(metric)` searches the text in the metric name and never returns `__name__`.
 - Loki: `label_names()`, `label_values(label)` and `label_values(selector, label)`, as text and as the JSON of the
-  plugin. The JSON form also has the values of a detected field.
+  plugin. The JSON form also has the values of a detected field, for which Loki reads up to 1000 lines. A selector `{}`
+  counts as no selector, and an unknown function has no options and sends no request.
+- The text and the fields of a Loki query have the format of a LogQL expression, and not the one of PromQL.
 
 ## 5. Order and refresh
 
@@ -179,6 +181,20 @@ The built-in variables are:
   `sum(up)` with the key `job` gives one series for each job.
   The query that the panel shows and opens in the console does not have them, and the app says so.
 - Loki has no group-by. The variable then has no function in the queries of Loki.
+- The Loki plugin does not have "one of" and "not one of", so the app does not offer them for Loki. A link can still set
+  them.
+- In LogQL, a filter goes into the stream selector if one selector of the query already has its label, or if the query
+  has no parser. With a parser, it goes behind the last stage that gives or reads labels, because the label can come
+  from the lines. A selector without a matcher always gets the filter, because Loki refuses it otherwise.
+- `<`, `<=`, `>` and `>=` compare a number, a duration or a size, and LogQL has no quotes for them. The app accepts only
+  digits, letters and points after a first digit there. Any other value, or a query without a parser, gives the notice
+  that the filter is missing.
+- Grafana writes the filters of LogQL between backticks. The app writes them between double quotes with escapes, because
+  a backtick in a value would end the text.
+- If one part of a query has a parser and another one has none, Grafana writes the filter in front of the query. The app
+  puts it into the selector of the part without a parser.
+- The labels in the editor of a Loki filter come from all streams that the other filters leave, because Loki accepts
+  only one selector for them. The queries of the dashboard do not limit them.
 - The query console and "Show logs" get the query with the filters, so they show the data of the panel.
 
 ## 8. Repeats
@@ -252,6 +268,9 @@ The built-in variables are:
 
 - **Snapshot**: A snapshot has the values with which it was made, also the filters and the state of tabs. It shows
   them, and a change is not possible without a connection. Follow-up 6 reads the same file.
+- **Log lines**: The values of a detected field of Loki are parts of log lines, which the device must not store. They get
+  into titles, queries and labels, so nothing of a dashboard with such a variable is stored: it has no snapshot and no
+  kept choices, and a widget does not offer its panels.
 - **Shortcut**: A shortcut opens the dashboard with the kept choices. Its ID does not change, because Android keeps it.
 - **Stat widget**: The setup shows the variables that the panel uses, with the kept choices as the start values. The
   widget stores them. A widget from an older version has none and uses the values of the dashboard as before.
@@ -286,7 +305,8 @@ These rules keep the model small:
 - `VariableValue.Filtered` is the value of the ad hoc filters and of group-by. Links, kept choices and snapshots thus
   treat it as the value of any other variable.
 - The new parts of the model have default values, so the app reads a snapshot of an older version.
-- `core:query` adds the filters to a PromQL query, because the parser is there. `data:prometheus` calls it.
+- `core:query` adds the filters to a PromQL query, because the parser is there. `data:prometheus` calls it. `core:logs`
+  does the same for LogQL, and `data:loki` calls it.
 
 The graph of section 4.3 gets one new edge: `data:loki ──▶ core:dashboard`.
 
@@ -314,7 +334,7 @@ that shows its value, so a test reads the resolved text and not the code.
 - `repeats.json`: a repeated row with a repeated panel in it, both directions, `maxPerRow`, a variable without a value.
 - `sections-v2.json`: the v2 form with tabs, a repeated tab, section variables, a section variable that hides a
   dashboard variable, and each condition.
-- `loki-variables.json`: both functions of Loki and an ad hoc filter for Loki. It needs follow-up 1.
+- `loki-variables.json`: both functions of Loki, the values of a detected field and an ad hoc filter for Loki.
 
 The stack also needs:
 
@@ -333,7 +353,7 @@ Tests:
 - `stackTest`: each variable of the dashboards above, the repeats, the sections and their conditions, a filter that
   changes the series of a panel, a group-by that changes the labels of the answer, and a Viewer login.
 - `stackTest` sends each form of a query with a filter to Prometheus, and compares the series of each operator with all
-  series that Prometheus has.
+  series that Prometheus has. For Loki, it counts the lines that each operator finds.
 - A unit test counts the queries after a change of the time range, because only a fake shows a query that is not sent.
 - Storage: a snapshot, a widget and a link from a version before this follow-up are read without an error.
 - Screen images: the chip row with each type, the sheets with one and with several values, a filter in each step,

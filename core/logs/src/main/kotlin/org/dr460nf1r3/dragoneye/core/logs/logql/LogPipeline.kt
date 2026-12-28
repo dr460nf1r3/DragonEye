@@ -16,6 +16,11 @@ internal class LogPipeline(
     // The node of an empty selector also has the space after it.
     private val selectorEnd = selector.start + selector.textIn(query).trimEnd().length
 
+    val hasMatchers: Boolean get() = matchers.isNotEmpty()
+    val hasParser: Boolean get() = stages.any { stage -> stage.children.any { it.name in PARSERS } }
+
+    fun hasMatcherFor(label: String): Boolean = matchers.any { it.name == label }
+
     fun has(filter: LabelMatcher): Boolean = filter in matchers || stages.any { filterOf(it) == filter }
 
     fun with(
@@ -25,8 +30,33 @@ internal class LogPipeline(
         when {
             has(filter) -> query
             place == FilterPlace.SELECTOR -> query.withSelector(matchers + filter)
-            else -> query.replaceRange(startIndex = labelsEnd(), endIndex = labelsEnd(), replacement = " | $filter")
+            else -> query.withLabelFilter(filter)
         }
+
+    /**
+     * Adds the filter to the [text], which is the query with changes behind this pipeline only. Null if a selector
+     * cannot have the filter.
+     */
+    fun addTo(
+        text: String,
+        filter: LogqlFilter,
+        place: FilterPlace,
+    ): String? {
+        val changed = (filter as? LogqlFilter.Text)?.let { matchers.with(it.matcher) }
+        return when {
+            place == FilterPlace.PIPELINE -> text.withLabelFilter(filter)
+            changed == matchers -> text
+            else -> changed?.let { text.withSelector(it) }
+        }
+    }
+
+    // A matcher that is there with another operator gets the one of the user.
+    private fun List<LabelMatcher>.with(added: LabelMatcher): List<LabelMatcher> {
+        val isPresent = any { it.isLike(added) }
+        return if (isPresent) map { if (it.isLike(added)) added else it } else this + added
+    }
+
+    private fun LabelMatcher.isLike(other: LabelMatcher) = name == other.name && value == other.value
 
     // From the end to the start, so the places of the nodes before a change stay correct.
     fun without(filter: LabelMatcher): String {
@@ -40,6 +70,9 @@ internal class LogPipeline(
     private fun String.withSelector(matchers: List<LabelMatcher>) =
         replaceRange(startIndex = selector.start, endIndex = selectorEnd, replacement = "${BuilderQuery(matchers)}")
 
+    private fun String.withLabelFilter(filter: Any) =
+        replaceRange(startIndex = labelsEnd(), endIndex = labelsEnd(), replacement = " | $filter")
+
     // A filter needs the labels of the parsers, and must not be behind a stage that writes another line.
     private fun labelsEnd(): Int =
         stages.lastOrNull { stage -> stage.children.any { it.name in LABEL_STAGES } }?.end ?: selectorEnd
@@ -48,31 +81,33 @@ internal class LogPipeline(
         stage.child(LogqlNodes.LABEL_FILTER)?.let { onlyMatcherIn(it, query) }
 
     companion object {
-        private val LABEL_STAGES =
-            setOf(
-                LogqlNodes.LABEL_FILTER,
-                "LabelParser",
-                "LogfmtParser",
-                "JsonExpressionParser",
-                "LogfmtExpressionParser",
-                "LabelFormatExpr",
-            )
+        private val PARSERS =
+            setOf("LabelParser", "LogfmtParser", "JsonExpressionParser", "LogfmtExpressionParser")
+        private val LABEL_STAGES = PARSERS + LogqlNodes.LABEL_FILTER + "LabelFormatExpr"
 
-        fun read(query: String): LogPipeline? {
+        fun read(query: String): LogPipeline? = readAll(query)?.singleOrNull()
+
+        /** The pipeline of each selector. Null if a part of the query is not readable. */
+        fun readAll(query: String): List<LogPipeline>? {
             val nodes = LogqlGrammar.parse(query).preorder().toList()
-            val selector = nodes.singleOrNull { it.name == LogqlNodes.SELECTOR }
-            val matchers = selector?.textIn(query)?.toBuilderQuery()?.matchers
-            val hasError = nodes.any { it.isError && !it.isMissingMatcher(query) }
-            return if (matchers == null || hasError) {
-                null
-            } else {
+            val selectors = nodes.filter { it.name == LogqlNodes.SELECTOR }
+            val pipelines = selectors.mapNotNull { pipelineOf(it, query) }
+            val hasError = nodes.any { it.isError && !it.isMissingMatcher(query) && it.parent("Range") == null }
+            return pipelines.takeIf { !hasError && it.size == selectors.size }
+        }
+
+        private fun pipelineOf(
+            selector: SyntaxNode,
+            query: String,
+        ): LogPipeline? =
+            selector.textIn(query).toBuilderQuery()?.let { read ->
+                val whole = selector.parent ?: selector
                 LogPipeline(
                     query = query,
                     selector = selector,
-                    matchers = matchers,
-                    stages = nodes.filter { it.name == LogqlNodes.STAGE },
+                    matchers = read.matchers,
+                    stages = whole.preorder().filter { it.name == LogqlNodes.STAGE }.toList(),
                 )
             }
-        }
     }
 }

@@ -66,14 +66,14 @@ class OptionSourceTest {
     fun `a failed query and a data source of another type tell why there are no options`() =
         runTest {
             val bench = EngineBench(this).apply { source.answer = { Outcome.Failure(BAD_QUERY) } }
-            val logs = queryVariable("logs", query = "x", source = "loki")
-            val dashboard = dashboard(variables = listOf(job.copy(sourceUid = "prom"), logs))
-            val typed = dashboard.copy(sourceTypes = dashboard.sourceTypes + ("loki" to "loki"))
+            val rows = queryVariable("rows", query = "x", source = "sql")
+            val dashboard = dashboard(variables = listOf(job.copy(sourceUid = "prom"), rows))
+            val typed = dashboard.copy(sourceTypes = dashboard.sourceTypes + ("sql" to "mysql"))
 
-            val found = bench.resolve(typed, selecting("job" to chosen("a"), "logs" to chosen("b"))).variables
+            val found = bench.resolve(typed, selecting("job" to chosen("a"), "rows" to chosen("b"))).variables
 
             assertEquals(
-                listOf(VariableProblem.Failed(BAD_QUERY), VariableProblem.OtherSource("loki")),
+                listOf(VariableProblem.Failed(BAD_QUERY), VariableProblem.OtherSource("mysql")),
                 found.map { it.problem },
             )
             assertEquals(listOf(chosen("a"), chosen("b")), found.map { it.value })
@@ -148,6 +148,26 @@ class OptionSourceTest {
                     .fields,
             )
             assertEquals("of red", bench.source.queries.last())
+        }
+
+    @Test
+    fun `the query of a Loki has the escape rules of LogQL`() =
+        runTest {
+            val bench = benchAnswering("app")
+            val hosts =
+                customVariable(
+                    name = "hosts",
+                    options = optionsOf("a.b", "c"),
+                    choice = MULTI,
+                    saved = chosen("a.b", "c"),
+                )
+            val stream = $$"""{host=~"$hosts"}"""
+            val query = job.copy(sourceUid = "logs", query = stream, queryFields = mapOf("stream" to stream))
+
+            bench.resolve(dashboard(variables = listOf(query, hosts)).copy(sourceTypes = mapOf("logs" to "loki")))
+
+            val request = bench.source.requests.single()
+            assertEquals(List(2) { """{host=~"a\\.b|c"}""" }, request.fields.values + request.text)
         }
 
     @Test

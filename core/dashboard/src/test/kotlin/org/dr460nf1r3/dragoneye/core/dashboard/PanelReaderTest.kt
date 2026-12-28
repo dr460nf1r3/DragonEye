@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -104,6 +105,20 @@ class PanelReaderTest {
                 listOf("wrong type", "numbers"),
                 listed.filterNot { it.hasPossibleLogLines }.map { it.panel.key.value },
             )
+        }
+
+    @Test
+    fun `gives nothing of a dashboard whose variable has values from log lines`() =
+        runTest {
+            val bench = bench
+            val field = queryVariable("user", query = "").copy(queryFields = mapOf("type" to "2", "label" to "user"))
+            bench.catalog.dashboards +=
+                dashboard(rowOf(panel("a").copy(targets = listOf(target("up")))), variables = listOf(field))
+            val reader = bench.reader(this)
+
+            assertEquals(Outcome.Success(null), reader.read(SAMPLE_PROFILE, "node", PanelKey("a")))
+            val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
+            assertEquals(listOf(true), listed.map { it.hasPossibleLogLines })
         }
 
     @Test

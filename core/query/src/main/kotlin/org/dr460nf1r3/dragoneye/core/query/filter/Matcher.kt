@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.query.filter
 
+import org.dr460nf1r3.dragoneye.core.alerts.patternOfAny
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
 import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
@@ -8,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.query.completion.isPlainName
 import org.dr460nf1r3.dragoneye.core.query.promql.NodeName
 
 private const val QUOTE = "\""
-private val PATTERN_SIGN = Regex("""[\\^$*+?.()|\[\]{}]""")
 private val MATCHERS = setOf(NodeName.MATCHER, NodeName.QUOTED_MATCHER)
 
 /** The label is with its quotes if it needs some. A metric name in the braces is a [label] without a value. */
@@ -57,7 +57,7 @@ internal fun matcherOf(filter: LabelFilter): Matcher {
         }
     val value =
         if (filter.operator.hasManyValues) {
-            filter.values.joinToString("|") { PATTERN_SIGN.replace(it) { sign -> "\\${sign.value}" } }
+            patternOfAny(filter.values)
         } else {
             filter.values.firstOrNull().orEmpty()
         }

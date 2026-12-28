@@ -79,11 +79,5 @@ class FilterStackTest {
 
     private fun selecting(value: VariableValue) = VariableSelection(mapOf("filters" to value))
 
-    private fun Map<String, PanelState>.jobs(title: String): Set<String> {
-        val state = getValue(title) as PanelState.Ready
-        assertEquals(title, emptyMap<String, String>(), state.data.errors)
-        return state.data.frames
-            .flatMap { it.fields }
-            .mapNotNullTo(mutableSetOf()) { it.labels["job"] }
-    }
+    private fun Map<String, PanelState>.jobs(title: String): Set<String> = labels(title, name = "job")
 }

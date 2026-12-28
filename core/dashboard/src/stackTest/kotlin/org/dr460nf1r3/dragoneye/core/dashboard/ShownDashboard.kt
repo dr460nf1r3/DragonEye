@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.junit.Assert.assertEquals
 
 private const val PANEL_WIDTH = 1_000
 
@@ -43,3 +44,15 @@ internal fun ResolvedDashboard.panels(): List<Panel> = rows.flatMap { it.panels 
 /** The title and the text of each text panel. */
 internal fun ResolvedDashboard.texts(): List<Pair<String, String>> =
     panels().mapNotNull { panel -> (panel.content as? PanelContent.Text)?.let { panel.title to it.content } }
+
+/** The values of the label [name] in all series of a panel. */
+internal fun Map<String, PanelState>.labels(
+    title: String,
+    name: String,
+): Set<String> {
+    val state = getValue(title) as PanelState.Ready
+    assertEquals(title, emptyMap<String, String>(), state.data.errors)
+    return state.data.frames
+        .flatMap { it.fields }
+        .mapNotNullTo(mutableSetOf()) { it.labels[name] }
+}

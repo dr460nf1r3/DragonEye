@@ -38,6 +38,7 @@ class GrafanaDashboardCatalogStackTest {
                     "browser",
                     "variables",
                     "filters",
+                    "loki-variables",
                     "repeats",
                     "sections",
                     "shared",

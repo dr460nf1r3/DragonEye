@@ -53,7 +53,7 @@ internal class EngineBench(
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val threads = CalculationThreads(dispatcher, limitedDispatcher)
-    private val sources = mapOf("prometheus" to source)
+    private val sources = mapOf("prometheus" to source, "loki" to source)
     private val filters = FilterValues(sources)
     val requests = PanelRequests(filters)
     val viewer: DashboardViewer =

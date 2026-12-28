@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
@@ -117,8 +118,9 @@ internal class PanelExecution
             view: DashboardView,
             period: QueryPeriod,
         ) {
+            val dashboard = view.resolved.dashboard
             val range = period.rangeOf(view.window)
-            if (view.resolved.dashboard.isStarred && range != null) {
+            if (dashboard.isStarred && !dashboard.hasLineVariables && range != null) {
                 snapshots.write(view.profile.id, results.snapshot(view, period.now, range))
             }
         }

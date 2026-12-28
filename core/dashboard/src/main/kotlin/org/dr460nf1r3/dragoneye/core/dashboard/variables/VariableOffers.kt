@@ -29,6 +29,7 @@ import javax.inject.Inject
 /** The name that a query has for the text in the search field. */
 internal const val SEARCH_FILTER = "__searchFilter"
 
+private const val LOKI = "loki"
 private const val DEFAULT_SOURCE = "default"
 
 /** Finds the options of a variable. */
@@ -146,14 +147,16 @@ internal class VariableOffers
                     SEARCH_FILTER to scope.search,
                 )
             val all = values.with(macros)
+            val type = scope.dashboard.sourceTypes[source]
+            val isLogQl = type == LOKI
             val query =
                 SourceVariables.Query(
                     source = source,
-                    text = all.expression(variable.query),
-                    fields = variable.queryFields.mapValues { (_, text) -> all.expression(text) },
+                    text = all.expression(variable.query, isLogQl),
+                    fields = variable.queryFields.mapValues { (_, text) -> all.expression(text, isLogQl) },
                     range = scope.range,
                 )
-            return sources[scope.dashboard.sourceTypes[source]]?.options(scope.profile, query)
+            return sources[type]?.options(scope.profile, query)
                 ?: Outcome.Failure(StackError.NotFound)
         }
 
