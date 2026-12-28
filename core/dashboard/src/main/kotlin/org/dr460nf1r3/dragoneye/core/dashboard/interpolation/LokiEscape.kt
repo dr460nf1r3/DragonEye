@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 private const val BACKSLASH = """\"""
 private const val ESCAPED_BACKSLASH = """\\\\"""
-private val PATTERN_SIGN = Regex("""[$^*{}\[\]+?.()|]""")
+private val PATTERN_SIGN = Regex("""[$^*\{\}\[\]+?.()|]""")
 
 /**
  * The value of a variable for a LogQL expression. The value of a variable with one choice stays as it is, because it

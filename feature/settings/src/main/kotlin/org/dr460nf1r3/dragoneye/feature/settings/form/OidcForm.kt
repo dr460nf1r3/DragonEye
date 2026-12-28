@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 
 private const val OPENID = "openid"
-private val SPACES = Regex("\\s+")
+private val SPACES = Regex("""[ \t\r\n]+""")
 
 /** The scopes are one text with spaces, as the documentation of a provider shows them. */
 @Serializable

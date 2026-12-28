@@ -2,7 +2,8 @@ package org.dr460nf1r3.dragoneye.core.chart.format
 
 import java.math.BigDecimal
 
-private val PARTS = Regex("""\d+|\D+""")
+private val DIGITS = '0'..'9'
+private val PARTS = Regex("[0-9]+|[^0-9]+")
 
 /** Compares the numbers in a text as numbers, so `sd2` is before `sd10`. Upper and lower case are the same. */
 internal val NATURAL_ORDER: Comparator<String> =
@@ -16,7 +17,7 @@ private fun compareParts(
     first: String,
     second: String,
 ): Int =
-    if (first.first().isDigit() && second.first().isDigit()) {
+    if (first.first() in DIGITS && second.first() in DIGITS) {
         BigDecimal(first).compareTo(BigDecimal(second))
     } else {
         first.compareTo(second, ignoreCase = true)

@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
 private const val DEFAULT_NAME = "Value"
 private const val LABEL = "labels."
-private val FIELD_REFERENCE = Regex("""\$\{__field\.([^}]+)\}""")
+private val FIELD_REFERENCE = Regex("""\$\{__field\.([^\}]+)\}""")
 private val SERIES_REFERENCE = Regex($$"""\$\{__series\.name\}|\$__series_name""")
 
 /** The name that a legend shows. The dashboard can use the labels of the field in it. */

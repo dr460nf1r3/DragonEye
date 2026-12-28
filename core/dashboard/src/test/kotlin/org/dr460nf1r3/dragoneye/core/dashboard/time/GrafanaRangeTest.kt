@@ -57,6 +57,7 @@ class GrafanaRangeTest {
                 "20ms" to 20L,
                 "1w" to 604_800_000L,
                 "soon" to null,
+                "\u0663m" to null,
             )
 
         assertEquals(expected, expected.mapValues { (text, _) -> QueryInterval.parse(text) })
@@ -76,6 +77,7 @@ class GrafanaRangeTest {
                 "now/y" to TimeWindow(from = "now/y", to = "now"),
                 "soon" to null,
                 "now/h" to null,
+                "\u0663h" to null,
             )
 
         assertEquals(expected, expected.mapValues { (text, _) -> textRange(text) })

@@ -33,13 +33,16 @@ internal class OptionFilter private constructor(
         return if (firstEmpty < 0) matches else matches.take(firstEmpty + 1)
     }
 
+    // The text of a group can also be escaped in the expression, so only the match knows if the group exists.
     private fun named(
         name: String,
         match: MatchResult,
-    ): String? {
-        val group = if ("(?<$name>" in expression.regex.pattern) match.groups[name] else null
-        return group?.run { value.ifEmpty { null } }
-    }
+    ): String? =
+        try {
+            match.groups[name]?.run { value.ifEmpty { null } }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     companion object {
         /** Null if [text] is not a regular expression. */

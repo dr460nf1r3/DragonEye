@@ -40,7 +40,7 @@ class DashboardColorTest {
 
     @Test
     fun `an unknown text has no hue`() {
-        listOf("", "#12", "#zzzzzz", "rgb(1)", "rgb(999, 0, 0)", "chartreuse-ish", "-").forEach {
+        listOf("", "#12", "#zzzzzz", "rgb(1)", "rgb(999, 0, 0)", "rgb(\u0663, 0, 0)", "chartreuse-ish", "-").forEach {
             assertNull(it, hueOf(it))
         }
     }
