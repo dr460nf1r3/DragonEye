@@ -80,6 +80,13 @@ class TimeSeriesTableTest {
     }
 
     @Test
+    fun `the times are not always the first field`() {
+        val frame = frameOf(numbers("Value", 2, 3), times("Time", 0, 50))
+
+        assertEquals("Time", timeOf(listOf(frame).after(ID)))
+    }
+
+    @Test
     fun `a missing label is an empty text`() {
         val table = listOf(ab, series("A", "instance" to "B"), ac).after(ID).single()
 
