@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -60,6 +61,33 @@ class GivenValueTest {
             val variable = job.copy(choice = MULTI_WITH_ALL.copy(allValue = ".+"))
 
             assertEquals(VariableValue.All, Visit(this, variable).show(selecting("job" to chosen(".+"))))
+        }
+
+    /** Only the type of the variable tells if `All` is a name for all options. */
+    @Test
+    fun `the text All in a link means All only for a variable that has it`() =
+        runTest {
+            val text = Variable.Textbox(name = "job", label = null, isHidden = false, saved = null)
+            val plain = customVariable("job", optionsOf("a", "All"))
+            val withAll = customVariable("job", optionsOf("a", "b"), MULTI_WITH_ALL)
+
+            fun given(value: String) = selecting("job" to chosen(value))
+            assertEquals(chosen("All"), Visit(this, text).show(given("All")))
+            assertEquals(chosen("\$__all"), Visit(this, text).show(given("\$__all")))
+            assertEquals(chosen("\$__all"), Visit(this, text).show(selecting("job" to VariableValue.All)))
+            assertEquals(chosen("All"), Visit(this, plain).show(given("All")))
+            assertEquals(chosen("a"), Visit(this, plain).show(given("\$__all")))
+            assertEquals(VariableValue.All, Visit(this, withAll).show(given("All")))
+            assertEquals(VariableValue.All, Visit(this, withAll).show(given("\$__all")))
+        }
+
+    @Test
+    fun `All in a link also counts if the options cannot load`() =
+        runTest {
+            val visit = Visit(this, job.copy(choice = MULTI_WITH_ALL))
+            visit.bench.source.answer = { Outcome.Failure(StackError.QueryFailed("broken")) }
+
+            assertEquals(VariableValue.All, visit.show(selecting("job" to chosen("All"))))
         }
 
     /** Grafana had a variable of its own for the groups, and links from that time still have its name. */

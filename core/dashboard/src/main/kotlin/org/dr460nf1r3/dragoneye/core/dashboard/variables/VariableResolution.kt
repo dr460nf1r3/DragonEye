@@ -161,7 +161,11 @@ internal class VariableResolution
         private fun typed(
             variable: Variable.Textbox,
             wanted: VariableValue?,
-        ) = ResolvedVariable(variable, emptyList(), wanted ?: VariableValue.Chosen(listOf(optionOf(""))))
+        ) = ResolvedVariable(
+            variable,
+            emptyList(),
+            wanted?.let(variable::meaningOf) ?: VariableValue.Chosen(listOf(optionOf(""))),
+        )
 
         // Without its options, the value cannot be checked. The panels can still have data for it.
         private fun unchanged(
@@ -170,7 +174,7 @@ internal class VariableResolution
             problem: VariableProblem,
         ): ResolvedVariable {
             logger.warn("The options of the variable ${variable.name} are not available, so it keeps its value")
-            val value = wanted ?: VariableValue.Chosen(emptyList())
+            val value = wanted?.let(variable::meaningOf) ?: VariableValue.Chosen(emptyList())
             return ResolvedVariable(
                 variable = variable,
                 options = value.chosenOptions(),
@@ -219,7 +223,8 @@ internal fun provisional(
     kept: KeptVariables,
 ): ResolvedVariable {
     val earlier = kept.earlierOf(variable.name)
-    val value = kept.choiceOf(variable.name) ?: earlier?.value ?: variable.saved ?: VariableValue.Chosen(emptyList())
+    val given = kept.choiceOf(variable.name)?.let(variable::meaningOf)
+    val value = given ?: earlier?.value ?: variable.saved ?: VariableValue.Chosen(emptyList())
     return ResolvedVariable(
         variable = variable,
         options = earlier?.options ?: value.chosenOptions(),

@@ -18,9 +18,6 @@ private const val VARIABLE_PREFIX = "var-"
 private val REFUSED_IN_ADDRESS = Regex("""[^!-~]|["<>\\^`\{|\}]""")
 private val DEFAULT_PORTS = mapOf("https" to 443, "http" to 80)
 
-// Old addresses have the text of the choice in them.
-private val ALL_VALUES = setOf("\$__all", "All")
-
 /** Tells the addresses of dashboards in the Grafana at [grafanaUrl] from all others. */
 internal class LinkAddresses(
     grafanaUrl: String,
@@ -76,16 +73,11 @@ internal class LinkAddresses(
         )
     }
 
-    // A selection without a value is `var-job=` in an address.
+    // A selection without a value is `var-job=` in an address. Only the variable knows if a name means all options.
     private fun valueOf(values: List<String>): VariableValue =
-        if (values.any { it in ALL_VALUES }) {
-            VariableValue.All
-        } else {
-            VariableValue
-                .Chosen(
-                    values.filter { it.isNotEmpty() || values.size > 1 }.map { VariableOption(text = it, value = it) },
-                )
-        }
+        VariableValue.Chosen(
+            values.filter { it.isNotEmpty() || values.size > 1 }.map { VariableOption(text = it, value = it) },
+        )
 }
 
 // Two addresses with an equal origin lead to the same server.

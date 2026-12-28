@@ -22,9 +22,10 @@ internal class Offer(
         wanted: VariableValue?,
     ): VariableValue {
         val choice = variable.offeredChoice
-        val kept = keep(wanted)
+        val meaning = wanted?.let { variable.meaningOf(it, options) }
+        val kept = keep(meaning)
         return when {
-            wanted == VariableValue.All && choice.hasAll -> VariableValue.All
+            meaning == VariableValue.All && choice.hasAll -> VariableValue.All
             kept.isNotEmpty() -> VariableValue.Chosen(if (choice.isMulti) kept else kept.take(1))
             choice.hasAll -> VariableValue.All
             else -> VariableValue.Chosen(listOfNotNull(fallback))

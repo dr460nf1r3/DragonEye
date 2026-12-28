@@ -98,7 +98,7 @@ class DashboardLinkTest {
                     VariableSelection(
                         mapOf(
                             "job" to VariableValue.Chosen(optionsOf("node", "a b&c")),
-                            "site" to VariableValue.All,
+                            "site" to VariableValue.Chosen(optionsOf("\$__all")),
                         ),
                     ),
             )
@@ -115,8 +115,8 @@ class DashboardLinkTest {
                     VariableSelection(
                         mapOf(
                             "host" to VariableValue.Chosen(optionsOf("a b", "c")),
-                            "all" to VariableValue.All,
-                            "each" to VariableValue.All,
+                            "all" to VariableValue.Chosen(optionsOf("All")),
+                            "each" to VariableValue.Chosen(optionsOf("\$__all")),
                         ),
                     ),
             )

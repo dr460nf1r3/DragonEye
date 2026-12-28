@@ -43,8 +43,8 @@ internal class KeptVariables(
 
     /** The same for filters. An old link has the groups as the value of another variable. */
     fun choiceOf(filters: Variable.Filters): VariableValue? {
-        val choice = chosen[filters.name]
-        val groups = filters.oldGroupName?.let(chosen::get)
+        val choice = chosen[filters.name]?.let(filters::meaningOf)
+        val groups = filters.oldGroupName?.let(chosen::get)?.let(filters::meaningOf)
         return if (choice is VariableValue.Filtered || groups !is VariableValue.Chosen) {
             choice
         } else {
