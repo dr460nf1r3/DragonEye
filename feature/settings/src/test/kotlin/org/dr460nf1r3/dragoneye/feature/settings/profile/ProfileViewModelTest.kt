@@ -3,12 +3,15 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.ALERTS
@@ -78,6 +81,23 @@ class ProfileViewModelTest {
             viewModel.choosePrometheus(OLD_PROMETHEUS.uid)
             viewModel.chooseAlertmanager(null)
             viewModel.state.test { awaitSettled() }
+
+            assertEquals(
+                HOME.copy(prometheusUid = OLD_PROMETHEUS.uid, alertmanagerUid = null),
+                profiles.profiles.first().single(),
+            )
+        }
+
+    @Test
+    fun `a second fast choice keeps the first one`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME)
+            val disk = SlowProfileStore(profiles)
+            val viewModel = viewModel(disk)
+
+            viewModel.choosePrometheus(OLD_PROMETHEUS.uid)
+            viewModel.chooseAlertmanager(null)
+            disk.readiness.complete(Unit)
 
             assertEquals(
                 HOME.copy(prometheusUid = OLD_PROMETHEUS.uid, alertmanagerUid = null),
@@ -169,4 +189,24 @@ class ProfileViewModelTest {
     private fun ProfileState.Content.isSettled() =
         sources !is SourcesState.Loading &&
             isSignedOut() == (sources == SourcesState.SignedOut)
+
+    /** Each write waits until the disk is ready. */
+    private class SlowProfileStore(
+        private val store: ProfileStore,
+    ) : ProfileStore by store {
+        val readiness = CompletableDeferred<Unit>()
+
+        override suspend fun save(profile: Profile) {
+            readiness.await()
+            store.save(profile)
+        }
+
+        override suspend fun update(
+            id: ProfileId,
+            change: (Profile) -> Profile,
+        ): Profile? {
+            readiness.await()
+            return store.update(id, change)
+        }
+    }
 }

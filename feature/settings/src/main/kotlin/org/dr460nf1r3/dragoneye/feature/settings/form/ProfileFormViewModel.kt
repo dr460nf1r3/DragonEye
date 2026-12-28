@@ -125,25 +125,25 @@ class ProfileFormViewModel
             relayToken: String,
         ): ProfileFormState {
             val old = earlier
-            val profile = editing.form.toProfile(old?.id ?: ProfileId(UUID.randomUUID().toString()), old)
-            if (!checks.permitsLimit(profile, old)) {
+            val typed = editing.form.toProfile(old?.id ?: ProfileId(UUID.randomUUID().toString()), old)
+            if (!checks.permitsLimit(profile = typed, earlier = old)) {
                 return editing.copy(problems = mapOf(FormField.CONFIRMATION_LIMIT to FormProblem.LOCKED))
             }
-            checks.blockedHost(profile, old)?.let { host -> waitForAnswer(ProfileFormState.AskLocalNetwork(host)) }
-            return withContext(NonCancellable) {
-                store(profile = profile, old = old, editing = editing, relayToken = relayToken)
-            }
+            checks
+                .blockedHost(profile = typed, earlier = old)
+                ?.let { host -> waitForAnswer(ProfileFormState.AskLocalNetwork(host)) }
+            return withContext(NonCancellable) { store(typed = typed, editing = editing, relayToken = relayToken) }
         }
 
         // The app closes the form with the session of the old profile, and the new one must be stored nevertheless.
         private suspend fun store(
-            profile: Profile,
-            old: Profile?,
+            typed: Profile,
             editing: ProfileFormState.Editing,
             relayToken: String,
         ): ProfileFormState {
-            if (old != null && !old.keepsSession(profile)) sessions.signOut(old.id)
-            profiles.save(profile)
+            val old = earlier
+            if (old != null && !old.keepsSession(typed)) sessions.signOut(old.id)
+            val profile = write(editing.form, typed)
             savedState[STORED_PROFILE] = profile.id.value
             val problem = relay.connect(profile = profile, earlier = old, pasted = relayToken, isRetry = isRelayRetry)
             isRelayRetry = problem != null
@@ -160,6 +160,14 @@ class ProfileFormViewModel
                     )
             }
         }
+
+        // The data sources are not in the form, and they can change while it is open.
+        private suspend fun write(
+            form: ProfileForm,
+            typed: Profile,
+        ): Profile =
+            profiles.update(typed.id) { stored -> form.toProfile(stored.id, stored) }
+                ?: typed.also { profiles.save(it) }
 
         private suspend fun waitForAnswer(question: ProfileFormState.AskLocalNetwork) {
             mutableState.value = question

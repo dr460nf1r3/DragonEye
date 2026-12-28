@@ -14,11 +14,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
-import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.DeviceUnlock
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
+import org.dr460nf1r3.dragoneye.core.model.ThemeMode
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import javax.inject.Inject
@@ -62,8 +63,12 @@ class SettingsViewModel
             }
         }
 
-        fun setAppearance(chosen: Appearance) {
-            viewModelScope.launch { appearance.update { chosen } }
+        fun setThemeMode(mode: ThemeMode) {
+            viewModelScope.launch { appearance.setMode(mode) }
+        }
+
+        fun setThemeColors(colors: ThemeColors) {
+            viewModelScope.launch { appearance.setColors(colors) }
         }
 
         /** The user can add or remove the screen lock in the system settings while this screen is open. */
