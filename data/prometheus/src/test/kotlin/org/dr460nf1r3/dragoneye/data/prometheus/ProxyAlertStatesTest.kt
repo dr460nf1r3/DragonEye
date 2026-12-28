@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration
@@ -92,6 +93,7 @@ class ProxyAlertStatesTest {
         runTest {
             read()
 
+            assertTrue("A query changes something", http.requests.all { it.isRead })
             val asked = http.requests.mapNotNull { it.field("query") }.toSet()
             val names = """{alertname=~"Down|Fast \\(all\\)"}"""
             assertEquals(

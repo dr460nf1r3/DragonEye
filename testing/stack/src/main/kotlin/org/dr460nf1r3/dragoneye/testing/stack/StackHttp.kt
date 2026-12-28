@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.testing.stack
 
 import okhttp3.FormBody
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -35,6 +36,7 @@ class StackHttp(
                 .Builder()
                 .url(urlOf(profile, request))
                 .method(request.method.name, bodyOf(request))
+                .headers(request.headers.toHeaders())
                 .header(name = "Authorization", value = authorization)
                 .build()
         return TestStack

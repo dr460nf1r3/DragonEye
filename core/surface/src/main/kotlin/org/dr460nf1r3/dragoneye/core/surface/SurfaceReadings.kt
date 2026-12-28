@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.alerts.activeBySeverity
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -29,9 +31,9 @@ public class SurfaceReadings
         ) {
             val active = sources.active()?.id
             val now = clock.instant()
-            change { state ->
+            changeFor(profile, answer) { state, valid ->
                 val old = state.alerts[profile.id]
-                val new = old.next(answer, now) { AlertCounts(it.activeBySeverity()) }
+                val new = old.next(valid, now) { AlertCounts(it.activeBySeverity()) }
                 if (profile.id !in state.alertProfiles(active) || new.isRepetitionOf(old)) {
                     state
                 } else {
@@ -42,14 +44,15 @@ public class SurfaceReadings
 
         /** The user can turn the app lock on while the answer is on its way. */
         internal suspend fun onStat(
+            profile: Profile,
             choice: WidgetChoice.Stat,
             answer: Outcome<StatValues>,
         ) {
             if (sources.lock.enabled.first()) return
             val now = clock.instant()
-            change { state ->
+            changeFor(profile, answer) { state, valid ->
                 val widgets = state.statWidgets()[choice].orEmpty()
-                val read = widgets.associateWith { widget -> state.stats[widget].next(answer, now) { it } }
+                val read = widgets.associateWith { widget -> state.stats[widget].next(valid, now) { it } }
                 state.copy(stats = state.stats + read)
             }
         }
@@ -59,8 +62,29 @@ public class SurfaceReadings
             change { it.copy(stats = emptyMap()) }
         }
 
+        /** The file is not encrypted, so it must not keep a value of a user who left. */
+        public suspend fun onSignOut(profile: ProfileId) {
+            change { it.signOut(profile) }
+        }
+
+        // The user can sign out or choose another Grafana while the answer is on its way. The store runs the change
+        // alone, so an answer cannot come back after the deletion.
+        private suspend fun <A> changeFor(
+            profile: Profile,
+            answer: Outcome<A>,
+            change: (SurfaceState, Outcome<A>) -> SurfaceState,
+        ) {
+            change { state ->
+                when {
+                    !sources.isCurrent(profile) -> state
+                    sources.logins.isSignedIn(profile.id) -> change(state, answer)
+                    else -> change(state, Outcome.Failure(StackError.SignedOut))
+                }
+            }
+        }
+
         // Waits for the widgets, because Android can end the process when the caller returns.
-        private suspend fun change(change: (SurfaceState) -> SurfaceState) {
+        private suspend fun change(change: suspend (SurfaceState) -> SurfaceState) {
             val old = sources.state()
             if (change(old) == old) return
             sources.store.update(change)
@@ -74,9 +98,13 @@ public class SurfaceReadings
             value: (A) -> T,
         ): Reading<T> =
             when (answer) {
-                is Outcome.Failure -> Reading(last = this?.last, problem = answer.error.toProblem())
+                is Outcome.Failure -> Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
                 is Outcome.Success -> Reading(last = Dated(value(answer.value), now), problem = null)
             }
+
+        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
+        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? =
+            if (error == StackError.SignedOut) null else this?.last
 
         // The open alert list reads often. The same counts again are only worth a write when the shown time is old.
         private fun <T> Reading<T>.isRepetitionOf(old: Reading<T>?): Boolean {

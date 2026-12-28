@@ -6,6 +6,7 @@ APP_URI=org.dr460nf1r3.dragoneye:/oauth2redirect
 
 start_stack
 check "stack: all processes are ready" stack_ready
+print_start
 
 check "tls: Authelia answers with a valid certificate" health "$AUTH_URL/api/health"
 check "tls: Grafana answers with a valid certificate" health "$GRAFANA_URL/api/health"

@@ -4,7 +4,10 @@ import okhttp3.MediaType
 import okhttp3.RequestBody
 import okio.BufferedSink
 
-/** Keeps OkHttp from a second attempt, because the server ends the session when it sees a refresh token again. */
+/**
+ * Keeps OkHttp from a second attempt. The first one can have saved a silence already, and a server ends the session
+ * when it sees a refresh token again.
+ */
 internal class OneShotBody(
     private val content: RequestBody,
 ) : RequestBody() {

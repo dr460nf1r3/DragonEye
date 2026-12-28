@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.time.Instant
 
@@ -55,6 +56,7 @@ class GrafanaAnnotationEditorTest {
             editor.delete(SAMPLE_PROFILE, 12).value()
 
             assertEquals(Method.DELETE to "/api/annotations/12", http.requests.single().run { method to path })
+            assertFalse("It counts as a read", http.requests.single().isRead)
         }
 
     @Test
@@ -77,6 +79,10 @@ class GrafanaAnnotationEditorTest {
             )
         }
 
+    // A repeat of a request that is not a read could make a second annotation.
     private fun sent() =
-        http.requests.single().run { Triple(method, path, json(body.cast<RequestContent.Json>().text)) }
+        http.requests
+            .single()
+            .apply { assertFalse("It counts as a read", isRead) }
+            .run { Triple(method, path, json(body.cast<RequestContent.Json>().text)) }
 }

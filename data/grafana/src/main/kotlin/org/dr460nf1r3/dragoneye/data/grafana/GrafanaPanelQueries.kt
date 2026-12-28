@@ -40,7 +40,14 @@ public class GrafanaPanelQueries
             request: PanelRequest,
         ): Outcome<ApiResponse> {
             val content = RequestContent.Json(bodyOf(request).toString())
-            return http.send(profile, ApiRequest(ApiRequest.Method.POST, "/api/ds/query", body = content))
+            val call =
+                ApiRequest(
+                    method = ApiRequest.Method.POST,
+                    path = "/api/ds/query",
+                    body = content,
+                    isRead = true,
+                )
+            return http.send(profile, call)
         }
 
         private fun bodyOf(request: PanelRequest): JsonObject =

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -161,14 +162,24 @@ class SilenceFormScreenTest {
 
     @Test
     fun `the undo closes the form`() {
-        screens.source.alerts += alert("DiskFull")
-        show(SilenceFormKey(fingerprint = "DiskFull/node-1"))
-        find("Comment").performTextInput("Disk swap")
-        find("Silence").performClick()
+        saveOne()
 
         text("Undo").performClick()
 
         compose.runOnIdle { assertEquals(1, closed) }
+    }
+
+    @Test
+    fun `an undo without an answer cannot run a second time`() {
+        saveOne()
+        screens.silences.areAnswersLost = true
+
+        text("Undo").performClick()
+
+        text("No answer").assertIsDisplayed()
+        text("Undo").assertIsNotEnabled()
+        text("Done").performClick()
+        assertEquals(1, closed)
     }
 
     @Test
@@ -180,6 +191,26 @@ class SilenceFormScreenTest {
         find("Save changes").performClick()
 
         find("Not permitted").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a save without an answer tells the user to check first, and keeps the form`() {
+        screens.silences.silences += silence("one")
+        screens.silences.areAnswersLost = true
+        show(SilenceFormKey(silence = "one"))
+
+        find("Save changes").performClick()
+
+        find("No answer").assertIsDisplayed()
+        find("The change may be saved or not. Check the current state before you repeat it.").assertIsDisplayed()
+        find("Save changes").assertIsDisplayed()
+    }
+
+    private fun saveOne() {
+        screens.source.alerts += alert("DiskFull")
+        show(SilenceFormKey(fingerprint = "DiskFull/node-1"))
+        find("Comment").performTextInput("Disk swap")
+        find("Silence").performClick()
     }
 
     private fun show(key: SilenceFormKey = SilenceFormKey()) {

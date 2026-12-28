@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneOffset
@@ -133,6 +134,7 @@ class GrafanaAnnotationSourceTest {
                         .cast<RequestContent.Json>()
                         .text,
                 ).groups("queries").single()
+            assertTrue("The query changes something", http.requests.single().isRead)
             assertEquals(
                 listOf("Anno", "up == bool 0", "15s", "true"),
                 listOf("refId", "expr", "interval", "range").map(sent::text),

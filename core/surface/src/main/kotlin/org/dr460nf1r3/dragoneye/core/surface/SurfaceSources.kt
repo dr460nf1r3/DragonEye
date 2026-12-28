@@ -13,8 +13,13 @@ public class SurfaceSources
         internal val store: SurfaceStore,
         internal val profiles: ProfileStore,
         internal val lock: AppLockSettings,
+        internal val logins: SurfaceLogins,
     ) {
         internal suspend fun state(): SurfaceState = store.state.first()
+
+        /** False if the [profile] was deleted or has another Grafana now. */
+        internal suspend fun isCurrent(profile: Profile): Boolean =
+            profiles.profiles.first().any { it.id == profile.id && it.grafanaUrl == profile.grafanaUrl }
 
         internal suspend fun active(): Profile? = profiles.active.first()
     }

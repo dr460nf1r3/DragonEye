@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,6 +38,23 @@ class QueryLogViewModelTest {
             runCurrent()
             assertEquals(listOf("down"), viewModel.past())
             assertEquals(emptyList<LoggedQuery>(), viewModel.content().saved)
+        }
+
+    /** The console cannot open a log query. */
+    @Test
+    fun `a log query is not in the lists, and an undo keeps it in the log`() =
+        runTest {
+            val logs = """{app="a"}"""
+            environment.run("up")
+            environment.runLogs(logs)
+            val viewModel = shown()
+            assertEquals(listOf("up"), viewModel.past())
+
+            viewModel.deletePast("up")
+            viewModel.undoLast()
+
+            val languages = environment.log().past.map { it.expression to it.language }
+            assertEquals(listOf(logs to QueryLanguage.LOGQL, "up" to QueryLanguage.PROMQL), languages)
         }
 
     @Test
