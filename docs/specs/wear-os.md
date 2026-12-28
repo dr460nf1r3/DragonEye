@@ -85,7 +85,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - The phone executes an action with the code of the notification actions (`NotificationActions`), which gets the
   check of `ConfirmationGuard` for this follow-up.
-- App lock on: the watch has no alert list and thus no action.
+- App lock on: the watch has no alert list and thus no action. An action that the user still starts with an old item gets
+  the text "Do this on the phone", because the setting refuses it and not the state of the lock.
 - App lock off, phone locked: the action is accepted when the watch has a screen lock and is unlocked. The watch states
   this in each request. The setting "Actions from the watch" turns this off.
 - The phone accepts a message only from a node of the Data Layer, which Play services restricts to the same

@@ -63,6 +63,18 @@ class WatchAppReasonsTest : WatchAppUser() {
         shows("The app lock of the phone is on.")
     }
 
+    /** The lock is a setting, so it does not help to unlock the app. */
+    @Test
+    fun `an action that the app lock refused goes on at the phone`() {
+        tap("DiskFull")
+        tap("Acknowledge")
+        answer(WatchAnswer.Refused(Refusal.APP_LOCKED))
+
+        shows("Do this on the phone.")
+        tap("Open on phone")
+        assertEquals("00000000000000a1", phone.opened.single().run { alert?.value })
+    }
+
     @Test
     fun `a phone without a profile does not say that somebody deleted one`() {
         show(PhoneData.Missing)

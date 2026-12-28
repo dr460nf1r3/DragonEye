@@ -60,7 +60,7 @@
     <string name="watch_update_phone">Update the phone</string>
     <string name="watch_update_hint">DragonEye needs the same version on the watch and the phone.</string>
     <string name="watch_app_locked">App lock is on</string>
-    <string name="watch_app_locked_hint">Unlock DragonEye on the phone.</string>
+    <string name="watch_app_locked_hint">Do this on the phone.</string>
     <string name="watch_turned_off">Turned off</string>
     <string name="watch_turned_off_hint">The settings on the phone do not permit actions of the watch.</string>
     <string name="watch_locked">Watch is locked</string>

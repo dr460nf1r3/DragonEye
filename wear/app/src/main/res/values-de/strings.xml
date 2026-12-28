@@ -59,7 +59,7 @@
     <string name="watch_update_phone">Smartphone aktualisieren</string>
     <string name="watch_update_hint">DragonEye braucht auf Uhr und Smartphone dieselbe Version.</string>
     <string name="watch_app_locked">App-Sperre ist an</string>
-    <string name="watch_app_locked_hint">Entsperre DragonEye auf dem Smartphone.</string>
+    <string name="watch_app_locked_hint">Mach das auf dem Smartphone.</string>
     <string name="watch_turned_off">Ausgeschaltet</string>
     <string name="watch_turned_off_hint">Die Einstellungen auf dem Smartphone erlauben keine Aktionen der Uhr.</string>
     <string name="watch_locked">Uhr ist gesperrt</string>
