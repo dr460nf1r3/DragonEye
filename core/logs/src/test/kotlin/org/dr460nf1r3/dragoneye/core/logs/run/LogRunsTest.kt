@@ -39,7 +39,7 @@ class LogRunsTest {
     @Test
     fun `a run shows the newest lines, and the older ones follow page by page`() =
         test {
-            runs.start(this, SAMPLE_PROFILE, query(limit = 2))
+            runs.start(this, SAMPLE_PROFILE) { query(limit = 2) }
             assertEquals(LogResult(isRunning = true), runs.result.value)
             runCurrent()
             assertEquals(listOf("4", "3"), texts)
@@ -94,7 +94,7 @@ class LogRunsTest {
             assertEquals(false, runs.result.value.isRunning)
 
             source.failure = null
-            runs.start(this, SAMPLE_PROFILE, query())
+            runs.start(this, SAMPLE_PROFILE) { query() }
             assertNull("A new run has no error yet", runs.result.value.problem)
         }
 
@@ -138,7 +138,7 @@ class LogRunsTest {
         test {
             finish(query(limit = 2))
             runs.loadOlder(this)
-            runs.start(this, SAMPLE_PROFILE, query(limit = 1))
+            runs.start(this, SAMPLE_PROFILE) { query(limit = 1) }
             assertEquals(false, runs.result.value.isLoadingOlder)
             runCurrent()
 
@@ -172,7 +172,7 @@ class LogRunsTest {
         test {
             finish(query())
             isStuck = true
-            runs.start(this, SAMPLE_PROFILE, query())
+            runs.start(this, SAMPLE_PROFILE) { query() }
             runCurrent()
 
             runs.stop()
@@ -190,7 +190,7 @@ class LogRunsTest {
             assertEquals(LogResult(), runs.result.value)
 
             isStuck = true
-            runs.start(this, SAMPLE_PROFILE, query())
+            runs.start(this, SAMPLE_PROFILE) { query() }
             runCurrent()
             runs.forget()
             runCurrent()
@@ -200,7 +200,7 @@ class LogRunsTest {
     private fun test(steps: suspend TestScope.() -> Unit) = runTest(threads, testBody = steps)
 
     private fun TestScope.finish(query: LogQuery) {
-        runs.start(this, SAMPLE_PROFILE, query)
+        runs.start(this, SAMPLE_PROFILE) { query }
         runCurrent()
     }
 

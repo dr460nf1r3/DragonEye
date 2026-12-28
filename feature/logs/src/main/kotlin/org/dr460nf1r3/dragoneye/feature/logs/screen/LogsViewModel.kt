@@ -60,7 +60,6 @@ internal class LogsViewModel
 
         init {
             viewModelScope.launch {
-                reader.prepare()
                 val repeated = drafts.lastRun
                 val search = key.link as? LogSearch
                 var first = repeated ?: search?.let { drafts.current }

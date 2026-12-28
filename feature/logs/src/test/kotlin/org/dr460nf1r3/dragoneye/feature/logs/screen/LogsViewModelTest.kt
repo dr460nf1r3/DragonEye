@@ -75,6 +75,25 @@ class LogsViewModelTest {
         }
 
     @Test
+    fun `a new limit is also for a screen that was open before it`() =
+        runTest {
+            val first = shown(LogSearch(NODE))
+            val second = shown(LogSearch(NODE))
+
+            second.change(LogSettings(limit = 100))
+            runCurrent()
+            first.refresh()
+            runCurrent()
+
+            assertEquals(
+                100,
+                environment.source.queries
+                    .last()
+                    .limit,
+            )
+        }
+
+    @Test
     fun `a setting that the phone cannot keep stays as it was`() =
         runTest {
             val model = shown()

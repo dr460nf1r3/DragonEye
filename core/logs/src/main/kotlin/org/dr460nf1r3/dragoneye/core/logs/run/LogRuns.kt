@@ -30,16 +30,22 @@ public class LogRuns(
     private var count = 0
     public val result: StateFlow<LogResult> = current.asStateFlow()
 
+    /** Asks for the [query] after the last run ended, so it can read what the user set in another screen. */
     public fun start(
         scope: CoroutineScope,
         profile: Profile,
-        query: LogQuery,
+        query: suspend () -> LogQuery,
     ) {
         running?.cancel()
         this.profile = profile
         count++
         current.update { LogResult(answer = it.answer, isRunning = true) }
-        running = scope.launch { load(profile = profile, paging = LogPaging(query), query = query, number = count) }
+        val number = count
+        running =
+            scope.launch {
+                val asked = query()
+                load(profile = profile, paging = LogPaging(asked), query = asked, number = number)
+            }
     }
 
     /** Continues the list, unless it has all lines or a request runs. */

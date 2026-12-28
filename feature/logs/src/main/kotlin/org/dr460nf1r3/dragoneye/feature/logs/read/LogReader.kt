@@ -28,7 +28,6 @@ internal class LogReader
         private val store: LogSettingsStore,
         private val clock: Clock,
     ) {
-        private var limit = LogQuery.DEFAULT_LIMIT
         val result: StateFlow<LogResult> = runs.result
         val settings: Flow<LogSettings> = store.settings
 
@@ -36,17 +35,8 @@ internal class LogReader
         var ranAt: Instant = clock.instant()
             private set
 
-        /** Call it before the first run, so that run has the limit of the user. */
-        suspend fun prepare() {
-            limit = store.settings.first().limit
-        }
-
-        /** The next run uses a new limit. */
-        suspend fun change(settings: LogSettings): Outcome<Unit> {
-            val written = store.save(settings)
-            if (written is Outcome.Success) limit = settings.limit
-            return written
-        }
+        /** The next run of each log screen uses a new limit. */
+        suspend fun change(settings: LogSettings): Outcome<Unit> = store.save(settings)
 
         fun rangeOf(window: TimeWindow): TimeRange = periods.rangeOf(window)
 
@@ -57,14 +47,15 @@ internal class LogReader
             draft: LogDraft,
         ) {
             ranAt = clock.instant()
-            val query =
+            val range = rangeOf(draft.window)
+            runs.start(scope, profile) {
                 LogQuery(
                     source = source,
                     expression = draft.expression,
-                    range = rangeOf(draft.window),
-                    limit = limit,
+                    range = range,
+                    limit = store.settings.first().limit,
                 )
-            runs.start(scope, profile, query)
+            }
         }
 
         fun loadOlder(scope: CoroutineScope) {
