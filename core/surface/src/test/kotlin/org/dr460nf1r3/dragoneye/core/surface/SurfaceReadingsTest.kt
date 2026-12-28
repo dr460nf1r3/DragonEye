@@ -1,9 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 
@@ -45,6 +48,22 @@ class SurfaceReadingsTest {
             val counts = AlertCounts(mapOf(AlertSeverity.CRITICAL to 1))
             assertEquals(readAt(counts).copy(problem = ReadProblem.SIGNED_OUT), bench.state.alerts[HOME.id])
             assertEquals(2, bench.display.redraws)
+        }
+
+    /** The file is not encrypted. The line can be there from a time before the dashboard or the app changed. */
+    @Test
+    fun `a panel with log lines leaves nothing in the file, also not the value before`() =
+        runTest {
+            val line = StatValue(name = null, text = "msg=\"disk almost full\"", meaning = null)
+            val old = readAt(StatValues(title = "Last line", values = listOf(line)))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.values = null
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.LOG_LINES)), bench.state.stats)
+            assertFalse("disk almost full" in Json.encodeToString(bench.state))
         }
 
     @Test

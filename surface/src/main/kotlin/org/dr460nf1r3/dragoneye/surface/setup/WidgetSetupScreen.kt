@@ -137,20 +137,27 @@ private fun ChoiceRow(
     modifier: Modifier = Modifier,
 ) {
     val choice = choices.all[index]
+    val detail = if (choice.hasPossibleLogLines) stringResource(R.string.surface_log_lines_hint) else choice.detail
     SegmentedListItem(
         onClick = { onChoose(choice.id) },
+        enabled = !choice.hasPossibleLogLines,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = choices.all.size),
         modifier = modifier,
-        colors = rowColors(),
+        colors = choiceColors(),
         overlineContent =
             R.string.surface_starred
                 .takeIf { choice.isStarred }
                 ?.let { { Text(stringResource(it)) } },
-        supportingContent = choice.detail?.let { { Text(it) } },
+        supportingContent = detail?.let { { Text(it) } },
     ) {
         Text(choice.title.ifEmpty { stringResource(R.string.surface_untitled) })
     }
 }
+
+// The reason must be readable although its row is disabled.
+@Composable
+private fun choiceColors() =
+    rowColors().copy(disabledSupportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @PreviewLightDark
 @Composable

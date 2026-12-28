@@ -3,15 +3,12 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
-import org.dr460nf1r3.dragoneye.core.dashboard.logs.isFromLoki
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
-import org.dr460nf1r3.dragoneye.core.logs.logql.hasLineContent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
@@ -64,7 +61,7 @@ internal class PanelResults
             val results =
                 current.value.results.filter { (key, result) ->
                     val isRecent = result.takenAt >= takenAt - SNAPSHOT_SPREAD
-                    isRecent && panels[key]?.hasLogLines(result) == false
+                    isRecent && panels[key]?.hasLogLines(result.targets, result.state.data) == false
                 }
             return DashboardSnapshot(
                 takenAt = takenAt,
@@ -101,16 +98,6 @@ internal class PanelResults
             }
         }
     }
-
-// A log line is data of the user, so the device must not store one. An expression gives the answer of a query under its
-// own name, so one such query is enough to leave out the panel.
-private fun Panel.hasLogLines(result: PanelResults.Result): Boolean =
-    content is PanelContent.Logs ||
-        result.targets.any { it.canHaveLines() } ||
-        result.state.data.frames
-            .any { it.isFromLoki() }
-
-private fun Target.canHaveLines(): Boolean = if (loki == null) hasUnknownSource else hasLineContent(expression)
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity() = Triple(profile, resolved, window)

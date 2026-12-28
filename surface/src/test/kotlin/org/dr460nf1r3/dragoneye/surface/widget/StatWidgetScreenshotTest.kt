@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
+import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
+import org.dr460nf1r3.dragoneye.core.surface.Reading
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.StatValue.Meaning
 import org.dr460nf1r3.dragoneye.core.surface.StatValues
@@ -8,6 +10,7 @@ import org.dr460nf1r3.dragoneye.surface.HOME_CPU
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
 import org.dr460nf1r3.dragoneye.surface.readBefore
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.junit.Before
@@ -67,6 +70,25 @@ class StatWidgetScreenshotTest {
     fun locked() {
         application.graph.lock.enabled.value = true
         picture("Stat_locked", SINGLE)
+    }
+
+    @Test
+    fun logLines() = refused("Stat_logLines")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun logLinesInGerman() = refused("Stat_logLines_german")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun logLinesInGermanRow() = refused("Stat_logLines_german_row", ROW)
+
+    private fun refused(
+        name: String,
+        place: Place = CARD,
+    ) {
+        store { it.copy(stats = mapOf(WIDGET to Reading(problem = ReadProblem.LOG_LINES))) }
+        StatWidget().show(place).capture(name)
     }
 
     private fun picture(

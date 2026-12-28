@@ -43,7 +43,7 @@ public class SurfaceReadings
         /** The user can turn the app lock on while the answer is on its way. */
         internal suspend fun onStat(
             choice: WidgetChoice.Stat,
-            answer: Outcome<StatValues>,
+            answer: Outcome<StatValues?>,
         ) {
             if (sources.lock.enabled.first()) return
             val now = clock.instant()
@@ -71,11 +71,20 @@ public class SurfaceReadings
         private fun <A, T> Reading<T>?.next(
             answer: Outcome<A>,
             now: Instant,
-            value: (A) -> T,
+            value: (A) -> T?,
         ): Reading<T> =
             when (answer) {
-                is Outcome.Failure -> Reading(last = this?.last, problem = answer.error.toProblem())
-                is Outcome.Success -> Reading(last = Dated(value(answer.value), now), problem = null)
+                is Outcome.Failure -> {
+                    Reading(last = this?.last, problem = answer.error.toProblem())
+                }
+
+                is Outcome.Success -> {
+                    val read = value(answer.value)
+                    Reading(
+                        last = read?.let { Dated(it, now) },
+                        problem = ReadProblem.LOG_LINES.takeIf { read == null },
+                    )
+                }
             }
 
         // The open alert list reads often. The same counts again are only worth a write when the shown time is old.

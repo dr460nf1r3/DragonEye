@@ -119,6 +119,26 @@ class LogsPanelStackTest {
             }
         }
 
+    /** A widget stores what the reader gives, in a file without encryption. */
+    @Test
+    fun `a surface gets no part of a log line`() =
+        runTest {
+            app.openWithToken(profile, UID)
+            val listed =
+                app.reader
+                    .panels(profile, UID)
+                    .expectSuccess()
+                    .filter { it.panel.sentTargets.isNotEmpty() }
+
+            val readings = listed.mapNotNull { app.reader.read(profile, UID, it.panel.key).expectSuccess() }
+
+            val stored = setOf("Up", "Lines for each job")
+            assertEquals(stored, readings.map { it.panel.title }.toSet())
+            assertTrue(readings.all { it.data.frames.isNotEmpty() })
+            val offered = listed.filterNot { it.hasPossibleLogLines }
+            assertEquals(stored, offered.map { it.panel.title }.toSet())
+        }
+
     private suspend fun lines(
         title: String,
         vararg values: Pair<String, VariableValue>,

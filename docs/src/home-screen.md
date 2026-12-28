@@ -18,6 +18,13 @@ dashboards are at the top.
 
 ![The list of dashboards in the setup of a widget. Two starred dashboards are at the top](images/home-screen/setup.png)
 
+The widget stores its values on the phone without encryption, so it cannot show a panel
+whose query can return log lines or parts of them. You cannot choose such a panel, and
+the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
+applies to.
+
+![The list of stat panels in the setup of a widget. The panel Last error is grey, with the reason below its title](images/home-screen/setup-log-lines.png)
+
 If you leave the setup without a choice, Android does not add the widget. To choose
 something else later, touch and hold the widget and tap the button for its settings.
 
@@ -50,13 +57,14 @@ whose last refresh failed, is grey and has a clock:
 
 Do not rely on such a value. The text says why the refresh failed:
 
-| Text                 | What to do                                                               |
-| -------------------- | ------------------------------------------------------------------------ |
-| Not refreshed        | Android did not start the refresh. Open the app                          |
-| Server not reachable | Check the network. The app tries again with the next refresh             |
-| Signed out           | Open the app and sign in again                                           |
-| Not found            | The dashboard or the panel was deleted. Choose another one in the widget |
-| Server error         | Open the alerts or the dashboard in the app to see the error             |
+| Text                  | What to do                                                               |
+| --------------------- | ------------------------------------------------------------------------ |
+| Not refreshed         | Android did not start the refresh. Open the app                          |
+| Server not reachable  | Check the network. The app tries again with the next refresh             |
+| Signed out            | Open the app and sign in again                                           |
+| Not found             | The dashboard or the panel was deleted. Choose another one in the widget |
+| Cannot show log lines | The query of the panel can return log lines. Choose another panel        |
+| Server error          | Open the alerts or the dashboard in the app to see the error             |
 
 A widget without any value shows only the reason. It never shows `0` if the app does
 not know the number.
