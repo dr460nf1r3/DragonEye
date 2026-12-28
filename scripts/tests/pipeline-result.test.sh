@@ -8,12 +8,13 @@ result() {
 		"$scripts/pipeline-result.sh" "$1" "$2"
 }
 
-passes "pipeline-result: a pull request needs no emulator" result refs/pull/7/merge pull_request success skipped skipped
+passes "pipeline-result: a pull request needs no release tag" result refs/pull/7/merge pull_request success success skipped
+refuses "pipeline-result: refuses a pull request without the emulator" "end-to-end: skipped" result refs/pull/7/merge pull_request success skipped skipped
 passes "pipeline-result: main needs no release tag" result refs/heads/main push success success skipped
 passes "pipeline-result: a tag has all jobs" result refs/tags/1.2.3 push success success success
-refuses "pipeline-result: refuses a failed job" "gradle: failure" result refs/pull/7/merge pull_request failure skipped skipped
-refuses "pipeline-result: refuses a cancelled job" "gradle: cancelled" result refs/pull/7/merge pull_request cancelled skipped skipped
-refuses "pipeline-result: refuses a skipped test" "gradle: skipped" result refs/pull/7/merge pull_request skipped skipped skipped
+refuses "pipeline-result: refuses a failed job" "gradle: failure" result refs/pull/7/merge pull_request failure success skipped
+refuses "pipeline-result: refuses a cancelled job" "gradle: cancelled" result refs/pull/7/merge pull_request cancelled success skipped
+refuses "pipeline-result: refuses a skipped test" "gradle: skipped" result refs/pull/7/merge pull_request skipped success skipped
 refuses "pipeline-result: refuses main without the emulator" "end-to-end: skipped" result refs/heads/main push success skipped skipped
 refuses "pipeline-result: refuses a tag that was not checked" "release-tag: skipped" result refs/tags/1.2.3 push success success skipped
 
