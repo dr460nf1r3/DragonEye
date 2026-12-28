@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.draw
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -29,6 +28,7 @@ internal class CandlePen(
     private val width = maxOf(a = BODY_SHARE * column, b = 1f)
     private val line =
         with(scope) { minOf(a = (if (width <= NARROW_BODY.toPx()) THIN_LINE else LINE).toPx(), b = width) }
+    private val outline = Stroke(line)
 
     // The edge has the full colour, because the area itself has too little contrast for a value.
     fun drawVolume(
@@ -37,10 +37,11 @@ internal class CandlePen(
     ) {
         val top = frame.yOf(candle.volume ?: return, scale)
         if (top.isNaN()) return
-        val bar = Rect(left = left(candle), top = top, right = left(candle) + width, bottom = frame.startOf(0.0, scale))
+        val corner = Offset(x = left(candle), y = top)
+        val size = Size(width = width, height = frame.startOf(0.0, scale) - top)
         val color = style.colors.getValue(candle.direction)
-        scope.drawRect(color = color, topLeft = bar.topLeft, size = bar.size, alpha = style.volumeOpacity)
-        scope.drawRect(color = color, topLeft = bar.topLeft, size = Size(width = width, height = line))
+        scope.drawRect(color = color, topLeft = corner, size = size, alpha = style.volumeOpacity)
+        scope.drawRect(color = color, topLeft = corner, size = size.copy(height = line))
     }
 
     fun drawPrice(
@@ -49,7 +50,8 @@ internal class CandlePen(
     ) {
         val price = candle.price ?: return
         val color = style.colors.getValue(candle.direction)
-        val (open, close) = listOf(price.open, price.close).map { frame.yOf(it, scale) }
+        val open = frame.yOf(price.open, scale)
+        val close = frame.yOf(price.close, scale)
         if (open.isNaN() || close.isNaN()) return
         val high = frame.yOf(price.high, scale)
         val low = frame.yOf(price.low, scale)
@@ -59,16 +61,16 @@ internal class CandlePen(
             drawTick(from = left(candle), y = open, color = color)
             drawTick(from = x, y = close, color = color)
         } else {
-            val body =
-                Rect(
-                    left = left(candle),
-                    top = minOf(a = open, b = close),
-                    right = left(candle) + width,
-                    bottom = maxOf(a = open, b = close),
-                )
-            drawStick(x = x, from = high, to = body.top, color = color)
-            drawStick(x = x, from = body.bottom, to = low, color = color)
-            drawBody(body, isFilled = price.isFalling, color = color)
+            val top = minOf(a = open, b = close)
+            val bottom = maxOf(a = open, b = close)
+            drawStick(x = x, from = high, to = top, color = color)
+            drawStick(x = x, from = bottom, to = low, color = color)
+            drawBody(
+                corner = Offset(x = left(candle), y = top),
+                height = bottom - top,
+                isFilled = price.isFalling,
+                color = color,
+            )
         }
     }
 
@@ -104,16 +106,18 @@ internal class CandlePen(
     }
 
     private fun drawBody(
-        body: Rect,
+        corner: Offset,
+        height: Float,
         isFilled: Boolean,
         color: Color,
     ) {
-        if (isFilled || body.height <= line * 2) {
-            val height = maxOf(a = body.height, b = line)
-            scope.drawRect(color = color, topLeft = body.topLeft, size = Size(width = width, height = height))
+        if (isFilled || height <= line * 2) {
+            val size = Size(width = width, height = maxOf(a = height, b = line))
+            scope.drawRect(color = color, topLeft = corner, size = size)
         } else {
-            val inner = body.deflate(line / 2)
-            scope.drawRect(color = color, topLeft = inner.topLeft, size = inner.size, style = Stroke(line))
+            val inner = corner + Offset(x = line / 2, y = line / 2)
+            val size = Size(width = width - line, height = height - line)
+            scope.drawRect(color = color, topLeft = inner, size = size, style = outline)
         }
     }
 }

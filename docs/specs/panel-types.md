@@ -235,8 +235,8 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 - The app sees rising values as Grafana does: it looks at 50 samples and not at each value.
 - Different from Grafana: The axis ends at the first and the last number, and a logarithmic one at a power. An axis with
   the scale _Symlog_ is linear. Without a frame, the panel says "No data". An x field without numbers has its own text.
-- A chart of more than 20,000 values is calculated on another thread and shows a text until it is ready. It draws the
-  first, last, lowest and highest value of each part of the axis, so no peak is lost.
+- A chart of more than 2,000 values is calculated on another thread and shows a text until it is ready. While a finger
+  moves it, each calculation comes to its end, and the next one is for the newest place. The chart draws the first, last, lowest and highest value of each part of the axis, so no peak is lost.
 
 ### XY chart
 
@@ -244,6 +244,8 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   square, line style, colour by a field, axis options, legend. The old format `xychart2` is read too.
 - A touch selects the nearest point within 24 dp of the finger. A list below the chart in full screen shows the fields
   of this point.
+- The places of the points on the screen also come from another thread. All points of a series share the objects of the
+  drawing, so the drawing of a point makes none.
 - More than 20,000 points are drawn with a notice that names the limit and the total. The app draws every n-th point.
 - Description: the number of points, and the range of x and y for each series.
 - The cursor is a point and not a place on the axis, because many points can have the same place. _Next value_ goes from

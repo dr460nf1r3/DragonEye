@@ -32,9 +32,8 @@ internal fun candleSentences(
             Direction.DOWN -> R.string.chart_falling
             Direction.FLAT -> R.string.chart_unchanged
         }
-    val prices = chart.candles.mapNotNull { it.price }
-    val lowest = prices.minOfOrNull { it.low }?.let { chart.textOf(Value.LOW, it) }
-    val highest = prices.maxOfOrNull { it.high }?.let { chart.textOf(Value.HIGH, it) }
+    val lowest = chart.textOf(Value.LOW, chart.lowestPrice)
+    val highest = chart.textOf(Value.HIGH, chart.highestPrice)
     return listOfNotNull(
         pluralStringResource(R.plurals.chart_candles, count, count),
         stringResource(R.string.chart_last_candle, time, (values + stringResource(direction)).joinToString()),

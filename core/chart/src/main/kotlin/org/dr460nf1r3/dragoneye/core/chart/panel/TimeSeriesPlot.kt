@@ -70,9 +70,10 @@ internal fun TimeSeriesPlot(
     }
 }
 
+/** A plot that measures its labels on another thread needs one without [cachedLabels]. */
 @Composable
-internal fun rememberPlotText(): PlotText {
-    val measurer: TextMeasurer = rememberTextMeasurer(CACHED_LABELS)
+internal fun rememberPlotText(cachedLabels: Int = CACHED_LABELS): PlotText {
+    val measurer: TextMeasurer = rememberTextMeasurer(cachedLabels)
     val style = MaterialTheme.typography.labelSmall
     val density = LocalDensity.current
     return remember(measurer, style, density) { PlotText(measurer, style, density) }

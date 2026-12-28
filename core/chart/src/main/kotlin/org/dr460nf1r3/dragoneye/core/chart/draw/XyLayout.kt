@@ -15,24 +15,13 @@ private val TOUCH_DISTANCE = 24.dp
 internal class XyLayout(
     val axes: PlotLayout,
     val series: List<XyMarks>,
-    /** The visible points, by their place in the order of the chart. */
-    val marks: Map<Long, XyMark>,
+    val visible: VisibleMarks,
     private val reach: Float,
 ) {
     val area: Rect get() = axes.frame.area
 
-    fun pointAt(position: Offset): Long? = marks.nearestTo(position, reach)
+    fun pointAt(position: Offset): Long? = visible.nearestTo(position, reach)
 }
-
-/** The point nearest to a finger, or null if it touches none. A large point is touched on its whole area. */
-internal fun Map<Long, XyMark>.nearestTo(
-    position: Offset,
-    reach: Float,
-): Long? =
-    mapValues { (_, mark) -> (mark.center - position).getDistance() to mark.radius }
-        .filterValues { (distance, radius) -> distance <= maxOf(a = reach, b = radius) }
-        .minByOrNull { (_, measured) -> measured.first }
-        ?.key
 
 internal fun xyLayout(
     chart: XyChart,
@@ -50,13 +39,18 @@ internal fun xyLayout(
             text = text,
         )
     val places = chart.series.map { points -> PointPlaces(points, layout, text) }
+    val visible = chart.pointsIn(window)
     return XyLayout(
         axes = layout,
         series = places.map { it.marks() },
-        marks =
-            chart.pointsIn(window).associateWith { index ->
-                chart.ordered[index.toInt()].let { (series, point) -> places[series].markOf(point) }
-            },
+        visible =
+            VisibleMarks(
+                first = visible.first,
+                marks =
+                    visible.map { index ->
+                        chart.ordered[index.toInt()].let { (series, point) -> places[series].markOf(point) }
+                    },
+            ),
         reach = text.pixels(TOUCH_DISTANCE),
     )
 }

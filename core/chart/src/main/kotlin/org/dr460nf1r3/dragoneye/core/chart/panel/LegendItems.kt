@@ -13,7 +13,7 @@ internal fun legendItems(
 ): StableList<LegendItem> = StableList(series.filter { it.field.isInLegend() }.map { it.legendItem(calculations) })
 
 private fun ChartSeries.legendItem(calculations: List<Calculation>): LegendItem {
-    val numbers = samples.map { it.value }
+    val numbers = if (calculations.isEmpty()) emptyList() else samples.map { it.value }
     return LegendItem(
         name = field.name,
         color = color,

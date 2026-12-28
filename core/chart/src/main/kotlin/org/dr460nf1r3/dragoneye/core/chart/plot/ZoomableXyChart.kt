@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawXyPoints
 import org.dr460nf1r3.dragoneye.core.chart.draw.xyLayout
 import org.dr460nf1r3.dragoneye.core.chart.operatedBy
 import org.dr460nf1r3.dragoneye.core.chart.panel.AxisTitle
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
@@ -39,6 +40,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberPlotText
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.rememberChartControl
@@ -52,17 +54,24 @@ internal fun ColumnScope.ZoomableXyChart(
 ) {
     val axis = rememberViewAxis(full = chart.axis.window, reach = chart.axis.reach) { "" }
     val window = axis.window
-    val stops =
-        remember(chart, window) { chart.pointsIn(window).let { CursorStops(it.toList(), it, isSnapping = true) } }
-    val control = rememberChartControl(stops, axis) { index -> chart.ordered[index.toInt()].second.place }
+    val seen =
+        rememberCalculated(chart.ordered.size, chart, window) {
+            chart to chart.pointsIn(window).let { CursorStops(it.toList(), it, isSnapping = true) }
+        }
+    if (seen == null) {
+        CalculatingChart(Modifier.weight(1f))
+        return
+    }
+    val (shown, stops) = seen
+    val control = rememberChartControl(stops, axis) { index -> shown.ordered[index.toInt()].second.place }
     ChartShortcuts(axis)
-    XyPlot(chart = chart, window = window, selected = { control.cursor.time }) { layout ->
+    XyPlot(chart = shown, window = window, selected = { control.cursor.time }) { layout ->
         Modifier
             .operatedBy(control, view.copy(axis = axis))
             .chartKeys(control)
             .chartGestures(layout.axes.frame, control, layout::pointAt)
     }
-    PointValues(chart, control.cursor.time, Modifier.heightAtMost(LEGEND_SHARE))
+    PointValues(shown, control.cursor.time, Modifier.heightAtMost(LEGEND_SHARE))
 }
 
 @Composable
@@ -72,24 +81,28 @@ internal fun ColumnScope.XyPlot(
     selected: () -> Long? = { null },
     input: @Composable (XyLayout) -> Modifier = { Modifier },
 ) {
-    val text = rememberPlotText()
+    val text = rememberPlotText(cachedLabels = 0)
     val colors = rememberChartColors()
     val pointColors = remember(chart, colors) { chart.colors.associateWith(colors::colorOf) }
     Column(Modifier.weight(1f)) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
             val layout =
-                remember(chart, window, size, text) {
+                rememberCalculated(chart.ordered.size, chart, window, size, text) {
                     xyLayout(chart = chart, window = window, size = size, text = text)
                 }
-            Box(Modifier.fillMaxSize().then(input(layout))) {
-                Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
-                    drawGrid(layout.axes, colors)
-                    drawXyPoints(layout, pointColors)
-                    drawLabels(layout.axes, colors)
-                }
-                Canvas(Modifier.fillMaxSize()) {
-                    selected()?.let(layout.marks::get)?.let { drawSelection(it, layout, colors) }
+            if (layout == null) {
+                CalculatingChart()
+            } else {
+                Box(Modifier.fillMaxSize().then(input(layout))) {
+                    Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+                        drawGrid(layout.axes, colors)
+                        drawXyPoints(layout, pointColors)
+                        drawLabels(layout.axes, colors)
+                    }
+                    Canvas(Modifier.fillMaxSize()) {
+                        selected()?.let(layout.visible::markAt)?.let { drawSelection(it, layout, colors) }
+                    }
                 }
             }
         }

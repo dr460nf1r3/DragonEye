@@ -15,7 +15,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.DerivedNames
 import org.dr460nf1r3.dragoneye.core.chart.data.SeenCandles
 import org.dr460nf1r3.dragoneye.core.chart.data.candlestickOf
 import org.dr460nf1r3.dragoneye.core.chart.data.colorOf
-import org.dr460nf1r3.dragoneye.core.chart.data.extentOf
 import org.dr460nf1r3.dragoneye.core.chart.data.times
 import org.dr460nf1r3.dragoneye.core.chart.data.values
 import org.dr460nf1r3.dragoneye.core.chart.draw.CandleStyle
@@ -41,8 +40,8 @@ internal class CandlestickDrawing(
     override fun sentences(input: PlotInput): List<String> {
         val result = rememberCandles(input)
         val chart = result?.chart ?: return listOf(input.messageOf(result))
-        val lines = chart.lines.map { series -> series.field.extentOf(series.samples.map { it.value }).sentence() }
-        return candleSentences(chart, input.region) + shortened(StableList(lines))
+        val lines = shortened(StableList(chart.extents.map { it.sentence() }))
+        return candleSentences(chart, input.region) + lines
     }
 
     @Composable

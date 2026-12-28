@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.plot
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
@@ -46,7 +45,7 @@ class XyChartPicturesTest {
     @Test
     fun tooManyPoints() {
         ShownChart(compose, manyPoints(30_000))
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("y").fetchSemanticsNodes().isNotEmpty() }
+        compose.awaitCalculation()
         compose.windowPicture("Xy_limit")
     }
 

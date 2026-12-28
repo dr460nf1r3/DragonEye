@@ -28,6 +28,13 @@ internal class Candlestick(
     /** The series that are not part of the candles. */
     val lines: List<ChartSeries> = model.series.filterNot { it.isMark }
 
+    /** What the description says about the [lines]. */
+    val extents: List<FieldExtent> = lines.map { line -> line.field.extentOf(line.samples.map { it.value }) }
+
+    val lowestPrice: Double? = candles.mapNotNull { it.price?.low }.minOrNull()
+
+    val highestPrice: Double? = candles.mapNotNull { it.price?.high }.maxOrNull()
+
     /** The candles and the values that a [window] shows. Neighbours that are too narrow for the screen become one. */
     fun seenIn(window: LongRange): SeenCandles {
         val first = candles.countBefore { it.time < window.first }

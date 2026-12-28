@@ -34,7 +34,11 @@ internal fun SeriesLegend(
     legend: LegendOptions,
     modifier: Modifier = Modifier,
 ) {
-    ItemLegend(remember(series, legend) { legendItems(series, legend.calculations) }, legend, modifier)
+    val items =
+        rememberCalculated(series.sumOf { it.samples.size }, series, legend) {
+            legendItems(series, legend.calculations)
+        }
+    ItemLegend(items ?: remember(series) { legendItems(series, emptyList()) }, legend, modifier)
 }
 
 @Composable

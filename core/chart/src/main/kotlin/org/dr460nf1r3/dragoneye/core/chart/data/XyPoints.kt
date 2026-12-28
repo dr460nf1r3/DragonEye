@@ -11,10 +11,9 @@ internal data class XyPoints(
     val line: ChartSeries,
 ) {
     /** The mark of the legend. A field with colours has many, and the one of its highest value stands for them. */
-    val markColor: ChartColor
-        get() {
-            val highest =
-                series.color?.let { field -> points.maxByOrNull { field.numberAt(it.row) ?: Double.NEGATIVE_INFINITY } }
-            return highest?.color ?: series.ownColor
-        }
+    val markColor: ChartColor =
+        series.color
+            ?.let { field -> points.maxByOrNull { field.numberAt(it.row) ?: Double.NEGATIVE_INFINITY } }
+            ?.color
+            ?: series.ownColor
 }

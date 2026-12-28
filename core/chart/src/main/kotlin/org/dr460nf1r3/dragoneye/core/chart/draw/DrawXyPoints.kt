@@ -34,12 +34,22 @@ internal fun DrawScope.drawXyPoints(
     colors: Map<ChartColor, Color>,
 ) {
     clipRect(layout.area) {
-        layout.series.forEach { series ->
-            if (series.style.hasPoints) series.points.forEach { drawPoint(it, series.style, colors.getValue(it.color)) }
-            if (series.style.lineWidth > 0) {
-                drawPath(path = series.line, color = colors.getValue(series.color), style = series.style.stroke(this))
-            }
+        layout.series.forEach { drawMarks(it, colors) }
+    }
+}
+
+internal fun DrawScope.drawMarks(
+    series: XyMarks,
+    colors: Map<ChartColor, Color>,
+) {
+    val outline = Stroke(maxOf(a = series.style.outlineWidth.dp, b = THINNEST_OUTLINE).toPx())
+    if (series.style.hasPoints) {
+        series.points.forEach {
+            drawPoint(point = it, style = series.style, color = colors.getValue(it.color), outline = outline)
         }
+    }
+    if (series.style.lineWidth > 0) {
+        drawPath(path = series.line, color = colors.getValue(series.color), style = series.style.stroke(this))
     }
 }
 
@@ -47,10 +57,10 @@ private fun DrawScope.drawPoint(
     point: XyMark,
     style: XyStyle,
     color: Color,
+    outline: Stroke,
 ) {
-    val outline = maxOf(a = style.outlineWidth.dp, b = THINNEST_OUTLINE).toPx()
     if (style.fillOpacity > 0) drawMark(point, style.isSquare, color.copy(alpha = style.fillOpacity / PERCENT))
-    drawMark(point = point, isSquare = style.isSquare, color = color, drawing = Stroke(outline))
+    drawMark(point = point, isSquare = style.isSquare, color = color, drawing = outline)
 }
 
 private fun DrawScope.drawMark(
