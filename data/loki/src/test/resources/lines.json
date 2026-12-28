@@ -1,0 +1,122 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "streams",
+    "encodingFlags": ["categorize-labels"],
+    "result": [
+      {
+        "stream": {
+          "instance": "127.0.0.1:9100",
+          "job": "node",
+          "level": "error",
+          "service_name": "node"
+        },
+        "values": [
+          [
+            "1798410849000000000",
+            "{\"level\":\"error\",\"msg\":\"disk read failed\",\"device\":\"/dev/vda1\"}",
+            {
+              "structuredMetadata": {
+                "detected_level": "error",
+                "request_id": "req-0002"
+              },
+              "parsed": {
+                "attempt": ""
+              }
+            }
+          ]
+        ]
+      },
+      {
+        "stream": {
+          "instance": "127.0.0.1:9100",
+          "job": "node",
+          "level": "info",
+          "service_name": "node"
+        },
+        "values": [
+          [
+            "1798410789000000000",
+            "{\"level\":\"info\",\"msg\":\"scrape finished\",\"duration_ms\":15}",
+            {
+              "structuredMetadata": {
+                "detected_level": "info"
+              },
+              "parsed": {
+                "attempt": ""
+              }
+            }
+          ],
+          [
+            "1798410489000000000",
+            "{\"level\":\"info\",\"msg\":\"scrape finished\",\"duration_ms\":12}",
+            {
+              "structuredMetadata": {
+                "detected_level": "info",
+                "request_id": "req-0001"
+              },
+              "parsed": {
+                "attempt": ""
+              }
+            }
+          ]
+        ]
+      },
+      {
+        "stream": {
+          "instance": "127.0.0.1:9100",
+          "job": "node",
+          "level": "warn",
+          "service_name": "node"
+        },
+        "values": [
+          [
+            "1798410729000000000",
+            "{\"level\":\"warn\",\"msg\":\"disk almost full\",\"device\":\"/dev/vda1\",\"used_percent\":91}",
+            {
+              "structuredMetadata": {
+                "detected_level": "warn"
+              },
+              "parsed": {
+                "attempt": ""
+              }
+            }
+          ]
+        ]
+      },
+      {
+        "stream": {
+          "instance": "127.0.0.1:9199",
+          "job": "missing",
+          "service_name": "missing"
+        },
+        "values": [
+          [
+            "1798410669000000000",
+            "level=warn msg=\"retry\" attempt=1",
+            {
+              "structuredMetadata": {
+                "detected_level": "warn"
+              },
+              "parsed": {
+                "attempt": "1"
+              }
+            }
+          ],
+          [
+            "1798410669000000000",
+            "level=warn msg=\"retry\" attempt=2",
+            {
+              "structuredMetadata": {
+                "detected_level": "warn"
+              },
+              "parsed": {
+                "attempt": "2"
+              }
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

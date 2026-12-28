@@ -63,6 +63,22 @@ class TimeTextTest {
     }
 
     @Test
+    fun `a near moment can have milliseconds`() {
+        val time = Instant.parse("2026-12-27T14:30:05.007891Z")
+        val yesterday = time - Duration.ofDays(1)
+
+        assertEquals("2:30:05.007\u202fPM", text.nearMoment(time = time, now = NOW, smallest = ChronoUnit.MILLIS))
+        assertEquals(
+            "Sat, Dec 26, 2:30:05.007\u202fPM",
+            text.nearMoment(time = yesterday, now = NOW, smallest = ChronoUnit.MILLIS),
+        )
+        assertEquals(
+            "14:30:05.007",
+            text(is24Hour = true).nearMoment(time = time, now = NOW, smallest = ChronoUnit.MILLIS),
+        )
+    }
+
+    @Test
     fun `the day of a near moment depends on the zone`() {
         val evening = Instant.parse("2026-12-26T23:30:00Z")
 

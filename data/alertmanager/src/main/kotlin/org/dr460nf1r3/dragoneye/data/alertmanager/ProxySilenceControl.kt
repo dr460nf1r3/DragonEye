@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.pathSegment
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -36,5 +37,5 @@ public class ProxySilenceControl(
     override suspend fun expire(
         profile: Profile,
         id: SilenceId,
-    ): Outcome<Unit> = api.delete(profile, "silence/${AlertmanagerApi.segment(id.value)}")
+    ): Outcome<Unit> = api.delete(profile, "silence/${pathSegment(id.value)}")
 }

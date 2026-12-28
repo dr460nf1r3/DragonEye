@@ -15,6 +15,7 @@ sealed interface SourcesState {
     data class Loaded(
         val prometheus: List<DataSource>,
         val alertmanager: List<DataSource>,
+        val loki: List<DataSource>,
     ) : SourcesState
 
     data class Failed(

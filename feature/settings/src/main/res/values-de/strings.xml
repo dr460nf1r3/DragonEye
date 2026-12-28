@@ -99,7 +99,8 @@
     <string name="settings_no_prometheus">Keine Prometheus-Datenquelle</string>
     <string name="settings_no_prometheus_hint">Grafana hat keine, die dein Konto lesen kann.</string>
     <string name="settings_alertmanager">Alertmanager-Datenquelle</string>
-    <string name="settings_no_alertmanager">Keine</string>
+    <string name="settings_loki">Loki-Datenquelle</string>
+    <string name="settings_no_source">Keine</string>
 
     <string name="settings_name">Name</string>
     <string name="settings_name_hint">Steht in der Liste der Profile</string>

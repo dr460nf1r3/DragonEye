@@ -132,6 +132,7 @@ A profile holds one stack:
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
+- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. No screen shows logs until the follow-up of section 13 is complete.
 - Relay URL (optional). The access token of the relay is in the encrypted storage and not in the profile.
 - the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2)
 
@@ -148,6 +149,9 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
+| `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                          |
+| `core:logs`               | JVM     | The contract for the logs of Loki, a line and its labels, the paging, the LogQL grammar, the builder of a log query                                                       |
+| `core:logview`            | Android | The row of a log line, for the log screen and the logs panel                                                                                                              |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
@@ -157,6 +161,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
 | `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                           |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
+| `data:loki`               | JVM     | Loki HTTP API client                                                                                                                                                      |
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
 | `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                             |
 | `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                          |
@@ -165,6 +170,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                                                |
 | `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                                                     |
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                  |
+| `feature:logs`            | Android | The log screen                                                                                                                                                            |
 | `feature:health`          | Android | Stack health                                                                                                                                                              |
 | `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates and their changes                                                                                                  |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                           |
@@ -188,7 +194,7 @@ The modules may only have these dependencies on each other. An architecture test
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
                        surface, update, push:notifications, push:work, push:unifiedpush, push:fcm,
-                       data:grafana, data:prometheus, data:alertmanager, data:relay, data:health, data:github,
+                       data:grafana, data:github, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:update, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
@@ -197,6 +203,7 @@ feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
 feature:history    ──▶ core:alerts, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
+feature:logs
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
@@ -207,26 +214,34 @@ push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
+core:logview       ──▶ core:logs, core:ui, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:update, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
+data:loki          ──▶ core:auth, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:update        ──▶ core:model
-core:query         ──▶ core:alerts, core:dashboard, core:model
+core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model
 core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
+core:lezer
+core:logs          ──▶ core:alerts, core:lezer, core:model
 core:auth          ──▶ core:model
 core:dashboard     ──▶ core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
+- A line without an arrow is a module that needs no other one. `feature:logs` has no code until the package of the log screen of [Loki logs](specs/loki-logs.md) fills it.
+- `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
+- `core:logview` is a module of its own, because `feature:logs` and `feature:dashboards` both show the row of a log line, and a feature module cannot use another one. In `core:ui`, each feature module, `surface` and `push:notifications` would get `core:logs` with the LogQL parser.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
+- An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
@@ -660,7 +675,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 
 #### Completion
 
-- The completion must know the place of the cursor in a query that is not complete. Grafana gets it from the parser of Prometheus for CodeMirror (`@prometheus-io/lezer-promql`), and its rules depend on how that parser repairs a broken query. The app thus has a port of the parser runtime (`@lezer/lr`), and the tables of the grammar are data. A test compares the trees with those of the original parser.
+- The completion must know the place of the cursor in a query that is not complete. Grafana gets it from the parser of Prometheus for CodeMirror (`@prometheus-io/lezer-promql`), and its rules depend on how that parser repairs a broken query. The app thus has a port of the parser runtime (`@lezer/lr`) in `core:lezer`, and the tables of the grammar are data. A test compares the trees with those of the original parser.
 - A new version of the grammar only needs new tables and new test trees, as long as the format of the tables stays the same.
 - The places and the entries for each place follow the Prometheus plugin of Grafana 13.4. There are four differences:
   - The word that an entry replaces has all characters that a name can have, such as `:`. Grafana can leave a part of the old word in the query.
@@ -680,6 +695,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 
 - Each profile has its own queries, because another stack has other metrics. A deleted profile takes its queries with it.
 - The history has the last 100 queries, the newest one first. A query that runs again moves to the top. The same expression as a table and as a graph is two entries.
+- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. The console and this screen show only the PromQL entries, because the console cannot open the others.
 - A saved query has a name. A second query with the same name replaces the first one. The order is the one of the names.
 - The queries are not in the Android backup, like all files of the app that belong to a profile.
 
@@ -802,6 +818,7 @@ A silence of the user is a Live Update, because the platform guidance asks for s
 #### Actions
 
 - Acknowledge and silence for one hour use `RemoteControl` and `SilenceDrafts` of `core:alerts`, so the rules are the same as on the alert screen. The action first reads the alerts again and changes only those of the notification that still fire. If the silence needs a confirmation, the app opens.
+- Android puts up to three actions into one row and cuts a label without space. The labels are short for this reason, and a test lays them out with the template of Android at the width of a small phone.
 - The notification of a silence has the actions to extend it by 1 hour or by 4 hours, and to end it. Only the length of an acknowledgement has a setting, so these are the two shortest ones of the silence list. An extension starts from the end that the silence has in Alertmanager at this moment, and it needs a confirmation in the app for more alerts than the profile permits. If the silence is over, the app does not bring it back, because another person can have ended it on purpose.
 - After a write the notification has an action that takes it back. The app does not repeat a write that failed. A write that left the phone and has no answer is not a failure: its result is unknown, and the app says so. This includes the status 502 and 504. Grafana sends 502 when it cannot connect to Alertmanager and also when the connection broke after the write, so the app cannot tell these two apart.
 - The app waits 8 seconds for the end of an action, because Android stops a receiver after 10. The change can exist then, so the notification says that the result is not known and only offers to open the app. The refresh then corrects the notification.

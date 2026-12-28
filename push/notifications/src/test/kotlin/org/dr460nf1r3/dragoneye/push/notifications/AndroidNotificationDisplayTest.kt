@@ -126,7 +126,7 @@ class AndroidNotificationDisplayTest {
         runTest {
             suspend fun unlocks(): List<Boolean> {
                 display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"))))
-                assertEquals(listOf("Acknowledge", "Silence for 1 hour", "Open"), phone.single.actionTitles)
+                assertEquals(listOf("Acknowledge", "Silence 1h", "Open"), phone.single.actionTitles)
                 return phone.single.actions
                     .take(2)
                     .map { it.isAuthenticationRequired }
