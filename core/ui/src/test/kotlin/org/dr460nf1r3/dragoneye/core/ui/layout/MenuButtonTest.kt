@@ -38,7 +38,7 @@ class MenuButtonTest {
     @Test
     fun `the mark of an entry has words for TalkBack`() {
         val mark = Menu.Mark(Severity.WARNING, "Something is missing")
-        val menu = Menu(listOf(Menu.Entry("Annotations", mark, onClick = {})))
+        val menu = Menu(listOf(Menu.Entry("Annotations", onClick = {}, mark = mark)))
         compose.setContent { DragonEyeTheme(isMotionRemoved = true) { OverflowMenu(menu) } }
         compose.onNodeWithContentDescription("More").performClick()
 

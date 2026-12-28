@@ -11,8 +11,8 @@ public data class Menu(
     @Immutable
     public data class Entry(
         val label: String,
-        val mark: Mark? = null,
         val onClick: () -> Unit,
+        val mark: Mark? = null,
     )
 
     /** Says that something behind the entry needs a look. The [description] is for TalkBack. */
