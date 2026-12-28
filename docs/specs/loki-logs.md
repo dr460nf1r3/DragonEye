@@ -280,12 +280,19 @@ Lines:
   one list need the same limit.
 - An error `AnswerTooLarge` means that the lines of one request have more than 16 MB. A lower limit, a shorter period or a
   filter helps.
+- `LogRuns` reads the limit at the start of each run, so it also counts for a log screen that was open before the change.
+- The view model has the owner that it started with (section 5.2 of the [specification](../spec.md)). For another profile,
+  Grafana URL or user it makes no request, also for a link that never ran. The data source of a link thus stays for the
+  whole life of the view model, also after an edit of the profile.
 - The screen has no filter for the level of its own. "Filter for" on the label of the level is this filter.
 
 Detail:
 
 - A window from 840 dp shows the detail next to the list, and a smaller one shows a sheet. The back gesture closes the
   pane or the sheet before it leaves the screen.
+- `rememberOpenLine` of `core:logview` decides which line is open, for the log screen and the logs panel. The line stays
+  until the user closes it, also when the next lines come without it. Only the key is stored. If the first lines after a
+  restart do not have it, the key goes, so a later list does not open the detail by itself.
 - The text is a lazy list of parts with at most 2000 characters, because the layout of a line with a megabyte would stop the
   app. The user can select the text of one part. The button copies the whole line.
 - For a text above 10,000 characters, a background thread makes the parts and reads the fields, because this work would
@@ -384,7 +391,7 @@ The way to the log screen:
   There, a touch on a line opens its detail.
 - The list starts at the newest line. This is the top, or the bottom when the oldest line is first. After a refresh it shows
   the new lines, unless the user scrolled away.
-- The detail stays open when a refresh no longer has its line. Android stores only the key of the line, not its text.
+- The detail follows the rule of the log screen (section 4.8).
 
 These options of `public/app/plugins/panel/logs` change the panel:
 
