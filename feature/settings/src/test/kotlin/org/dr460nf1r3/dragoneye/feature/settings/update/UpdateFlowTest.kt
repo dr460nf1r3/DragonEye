@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.feature.settings.update
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
@@ -26,6 +29,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private val OLDER = INSTALLED.copy(minor = 1)
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateFlowTest {
@@ -73,18 +78,27 @@ class UpdateFlowTest {
     }
 
     @Test
-    fun `the card after an update stays until its sheet is closed`() {
-        bench.settings.state.value = UpdateState(known = INSTALLED.copy(minor = 1)).choose(isOn = false)
-        openStart()
+    fun `the card after an update stays until the user has closed its sheet`() {
+        openStartAfterUpdate()
 
-        compose.onNodeWithText("Updated to 1.2.0").assertIsDisplayed()
         compose.onNodeWithText("What is new").performClick()
         compose.onNodeWithText("Old").assertIsDisplayed()
-        assertEquals(INSTALLED.copy(minor = 1), bench.settings.state.value.known)
+        assertEquals(OLDER, bench.settings.state.value.known)
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
 
-        compose.onNodeWithText("Close").performClick()
         compose.onNodeWithText("Updated to 1.2.0").assertDoesNotExist()
         assertEquals(INSTALLED, bench.settings.state.value.known)
+    }
+
+    @Test
+    fun `the user can close the card after an update without its sheet`() {
+        openStartAfterUpdate()
+
+        compose.onNodeWithText("Close").performClick()
+
+        compose.onNodeWithText("Updated to 1.2.0").assertDoesNotExist()
     }
 
     @Test
@@ -96,6 +110,12 @@ class UpdateFlowTest {
 
         compose.onNodeWithText("Look for updates?").assertDoesNotExist()
         assertEquals(UpdateState(known = INSTALLED).choose(isOn = false), bench.settings.state.value)
+    }
+
+    private fun openStartAfterUpdate() {
+        bench.settings.state.value = UpdateState(known = OLDER).choose(isOn = false)
+        openStart()
+        compose.onNodeWithText("Updated to 1.2.0").assertIsDisplayed()
     }
 
     private fun openStart() {
