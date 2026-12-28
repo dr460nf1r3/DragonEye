@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
@@ -60,7 +61,9 @@ class FakeDashboardViewer(
 
     override fun events(request: EventRequest): Flow<DashboardEvents> {
         eventRequests += request
-        return shownEvents
+        return shownEvents.map { events ->
+            events.copy(byPanel = events.byPanel.filterKeys { request.panel == null || it == request.panel })
+        }
     }
 
     override fun expressions(

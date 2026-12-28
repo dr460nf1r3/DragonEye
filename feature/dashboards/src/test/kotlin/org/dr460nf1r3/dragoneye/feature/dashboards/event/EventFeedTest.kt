@@ -2,18 +2,22 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
+import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
@@ -129,7 +133,7 @@ class EventFeedTest {
 
             val panel = screens.panel("cpu")
             assertEquals(listOf(OWN), (panel.state.value as FullScreenPanelState.Content).events)
-            viewer.shownEvents.value = DashboardEvents(mapOf(CPU to listOf(FOREIGN)))
+            viewer.shownEvents.value = DashboardEvents(mapOf(CPU to listOf(FOREIGN), MEMORY to listOf(FIRING)))
             show(panel.state)
             panel.measure(pixels = 900, width = 300)
             settle()
@@ -137,7 +141,26 @@ class EventFeedTest {
             assertEquals(CPU, viewer.eventRequests.last().panel)
             assertEquals(300, viewer.eventRequests.last().width)
             assertEquals(listOf(FOREIGN), (panel.state.value as FullScreenPanelState.Content).events)
-            assertEquals(setOf(CPU), dashboard.content().events.keys)
+            assertEquals(setOf(CPU, MEMORY), dashboard.content().events.keys)
+            assertEquals(listOf(FIRING), (screens.panel("memory").state.value as FullScreenPanelState.Content).events)
+        }
+
+    @Test
+    fun `the events for other variables do not stay`() =
+        runTest {
+            val dashboard = open()
+            viewer.shownEvents.value = DashboardEvents(mapOf(CPU to listOf(OWN)))
+            settle()
+            val panel = screens.panel("cpu")
+            show(panel.state)
+            val before = (panel.state.value as FullScreenPanelState.Content).events
+
+            viewer.resolution = { source, _ -> Outcome.Success(resolved(source, customVariable("job", listOf("db")))) }
+            dashboard.choose("job", VariableValue.All)
+            settle()
+
+            assertEquals(listOf(OWN), before)
+            assertEquals(emptyList<ChartEvent>(), (panel.state.value as FullScreenPanelState.Content).events)
         }
 
     @Test

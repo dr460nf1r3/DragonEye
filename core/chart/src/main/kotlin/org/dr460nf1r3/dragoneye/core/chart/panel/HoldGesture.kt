@@ -24,11 +24,12 @@ internal suspend fun PointerInputScope.detectHold(
             if (isMoving) control.cursor.touch(frame().time(place.x)) else control.cursor.hold(frame().time(place.x))
         },
         onDragEnd = {
-            val times = listOf(start, last).map { frame().time(it.x) }.sorted()
-            when {
-                !control.events.isAddingAllowed -> Unit
-                isMoving -> control.events.mark(times.first()..times.last())
-                else -> frame().time(start.x).let { control.events.add(it..it) }
+            val from = frame().time(start.x)
+            val until = frame().time(last.x)
+            if (isMoving) {
+                control.events.mark(minOf(a = from, b = until)..maxOf(a = from, b = until))
+            } else {
+                control.events.add(from..from)
             }
         },
         onDrag = { change, _ ->
