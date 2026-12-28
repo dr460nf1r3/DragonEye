@@ -618,8 +618,8 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Load a dashboard (`/api/dashboards/uid/:uid`) and draw its rows and panels in one column.
 - Run panel queries through Grafana (`/api/ds/query`), so the data source credentials stay in Grafana.
 - Time range picker, refresh interval, pull to refresh.
-- Template variables: query, custom, constant, interval (with "auto"), text box and data source types. Multi-value and "All".
-- Repeated panels and rows, with the direction that is set in Grafana.
+- Template variables with all types of Grafana 13.4 except the scopes, also for rows and tabs, with ad hoc filters and kept choices ([Dashboard variables](specs/variables.md)).
+- Repeated panels, rows and tabs, with the direction that is set in Grafana.
 - Times in the time zone of the panel, the dashboard or the phone, in this order. The start of the week and of the fiscal year come from the dashboard.
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.

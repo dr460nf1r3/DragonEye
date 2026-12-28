@@ -121,7 +121,7 @@ A query variable also has these fields:
   variable has something new.
 - `refresh` "Never" loads at the start of the dashboard, as in Grafana 13.4.
 - A panel waits only for the variables that it uses. The other panels start at once.
-- A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Retry",
+- A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Try again",
   which resolves the dashboard again.
 - The variables of a section load with the dashboard, also when its tab is closed. The titles and the conditions of the
   tabs need them.

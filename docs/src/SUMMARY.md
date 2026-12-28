@@ -7,6 +7,7 @@
 - [Install and update](install.md)
 - [Profiles and login](profiles.md)
 - [Dashboards](dashboards.md)
+- [Dashboard variables](variables.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

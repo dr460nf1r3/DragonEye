@@ -25,8 +25,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Live
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -118,12 +116,12 @@ internal class DashboardLoader
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
                             emitAll(resolve(request, last?.takeIf { ready -> ready.opening == dashboard.opening }))
                         }
-                        if (source.hasTimeVariables) emitAll(refreshed(request))
+                        if (request.hasTimeVariables) emitAll(refreshed(request))
                     }
 
             // The panels have their own refresh. They only start again if a variable has something new, and they show
             // the error of an outage.
-            private fun refreshed(request: Request): Flow<LoadedDashboard> =
+            private fun refreshed(request: ResolutionRequest): Flow<LoadedDashboard> =
                 merge(refreshes.drop(1), ticks(request.refresh)).transform {
                     val last = kept?.takeIf { ready -> ready.snapshot == null && ready.answers(request) }
                     val answer = last?.let { ready -> request.answers(ready, isRefresh = true).last() }
@@ -131,7 +129,7 @@ internal class DashboardLoader
                     if (found != null) emit(keep(request.toReady(found)))
                 }
 
-            private fun Request.answers(
+            private fun ResolutionRequest.answers(
                 last: LoadedDashboard.Ready?,
                 isRefresh: Boolean = false,
             ) = viewer.resolutions(
@@ -152,7 +150,7 @@ internal class DashboardLoader
 
             // A panel can start before the variables that it does not use are there.
             private fun resolve(
-                request: Request,
+                request: ResolutionRequest,
                 earlier: LoadedDashboard.Ready?,
             ): Flow<LoadedDashboard> =
                 flow {
@@ -164,7 +162,7 @@ internal class DashboardLoader
                     last?.let { emit(request.finish(it)) }
                 }
 
-            private fun Request.finish(answer: Outcome<ResolvedDashboard>): LoadedDashboard =
+            private fun ResolutionRequest.finish(answer: Outcome<ResolvedDashboard>): LoadedDashboard =
                 when (answer) {
                     is Outcome.Success -> {
                         keep(toReady(answer.value))
@@ -176,7 +174,7 @@ internal class DashboardLoader
                     }
                 }
 
-            private fun Request.toReady(answer: ResolvedDashboard) =
+            private fun ResolutionRequest.toReady(answer: ResolvedDashboard) =
                 LoadedDashboard.Ready(
                     profile = profile,
                     resolved = answer,
@@ -190,28 +188,10 @@ internal class DashboardLoader
 
             private fun keep(ready: LoadedDashboard.Ready): LoadedDashboard = ready.also { dashboard.loaded = it }
 
-            private fun LoadedDashboard.Ready.answers(request: Request): Boolean =
+            private fun LoadedDashboard.Ready.answers(request: ResolutionRequest): Boolean =
                 opening == dashboard.opening && window == request.window && selection == request.selection
         }
-
-        private data class Request(
-            val dashboard: Dashboard,
-            val window: TimeWindow,
-            val selection: VariableSelection,
-            val refresh: Duration?,
-        )
-
-        private fun DashboardChoices.requestFor(source: Dashboard) =
-            Request(
-                dashboard = source,
-                window = window ?: source.window,
-                selection = selection,
-                refresh = refresh.intervalFor(source),
-            )
     }
-
-private val Dashboard.hasTimeVariables: Boolean
-    get() = (variables + rows.flatMap { it.variables }).any { it is Variable.Query && it.hasTimeRefresh }
 
 private fun ticks(interval: Duration?): Flow<Unit> =
     flow {

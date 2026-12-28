@@ -53,11 +53,14 @@ internal class EncryptedStorage(
         override suspend fun updateData(transform: suspend (t: T) -> T): T =
             decode(
                 file.updateData { content ->
-                    val output = ByteArrayOutputStream()
-                    serializer.writeTo(transform(decode(content)), output)
-                    output.toByteArray()
+                    val before = decode(content)
+                    val after = transform(before)
+                    if (after == before) content else encode(after)
                 },
             )
+
+        private suspend fun encode(value: T): ByteArray =
+            ByteArrayOutputStream().also { serializer.writeTo(value, it) }.toByteArray()
 
         private suspend fun decode(content: ByteArray): T =
             try {

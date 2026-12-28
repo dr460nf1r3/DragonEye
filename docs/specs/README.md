@@ -3,7 +3,7 @@
 [../spec.md](../spec.md) is the base specification. Each file here adds one feature to it. The rules of
 sections 8 and 9 of the base specification apply to all of them.
 
-A follow-up is built in this order.
+A follow-up is built in this order. As of December 2026, the follow-ups 1, 5, 7 and 8 exist.
 
 | Order | Follow-up                                             | File                                   |
 | ----- | ----------------------------------------------------- | -------------------------------------- |
