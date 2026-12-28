@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import kotlinx.coroutines.flow.last
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EACH_PANEL
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
@@ -56,7 +55,7 @@ class SnapshotLogLinesTest(
     @Test
     fun `keeps the numbers of a Loki query, but no panel for lines`() =
         runTest {
-            val kept = savedWith(listOf(LOKI), result(1.0)).panels[PanelKey("lines")]
+            val kept = savedWith(EngineBench(this), listOf(LOKI), result(1.0)).panels[PanelKey("lines")]
 
             assertEquals(result(1.0).takeUnless { content is PanelContent.Logs }, kept)
         }
@@ -65,17 +64,17 @@ class SnapshotLogLinesTest(
         targets: List<Target>,
         frame: Frame,
     ) = runTest {
-        val snapshot = savedWith(targets, PanelData(listOf(frame), errors = emptyMap()))
+        val snapshot = savedWith(EngineBench(this), targets, PanelData(listOf(frame), errors = emptyMap()))
 
         assertEquals(mapOf(PanelKey("other") to result(1.0)), snapshot.panels)
         assertFalse(SECRET in SnapshotFormat.encode(snapshot))
     }
 
-    private suspend fun TestScope.savedWith(
+    private suspend fun savedWith(
+        bench: EngineBench,
         targets: List<Target>,
         answer: PanelData,
     ): DashboardSnapshot {
-        val bench = EngineBench(this)
         bench.panels.answer = { request ->
             Outcome.Success(if (request.targets == listOf(OTHER)) result(1.0) else answer)
         }

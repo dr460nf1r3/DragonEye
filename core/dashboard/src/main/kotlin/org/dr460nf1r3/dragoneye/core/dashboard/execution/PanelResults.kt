@@ -106,7 +106,7 @@ private fun Panel.hasLogLines(data: PanelData): Boolean {
     val hasLokiQuery = targets.any { it.loki != null }
     return content is PanelContent.Logs ||
         data.frames.any { frame ->
-            frame.isFromLoki() || (hasLokiQuery && frame.fields.any { it.column is Column.Texts })
+            if (hasLokiQuery) frame.fields.any { it.column is Column.Texts } else frame.isFromLoki()
         }
 }
 
