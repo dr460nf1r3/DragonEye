@@ -89,6 +89,8 @@ diff <(LC_ALL=C sort "$work/expected") <(LC_ALL=C sort "$work/actual") >&2 ||
 tar --create --gzip --sort=name --owner=0 --group=0 --numeric-owner --file "$work/$(fdroid_archive)" --directory "$build" repo
 size=$(stat --format %s "$work/$(fdroid_archive)")
 ((size <= limit)) || fail "$(fdroid_archive) is larger than $limit bytes, and GitHub Pages has a limit"
-(cd "$work" && sha256sum "$(fdroid_archive)") >>"$signed/SHA256SUMS"
+checksum=$(cd "$work" && sha256sum "$(fdroid_archive)")
+echo "$checksum" >>"$signed/SHA256SUMS"
 mv "$work/$(fdroid_archive)" "$signed"
+[ -z "${GITHUB_OUTPUT:-}" ] || echo "file=$checksum" >>"$GITHUB_OUTPUT"
 echo "The F-Droid repository has $(wc -l <"$work/expected") APKs"

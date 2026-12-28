@@ -11,7 +11,7 @@ release) printf '%s\n' "$@" >"$CREATED" ;;
 esac
 SH
 chmod +x "$work/bin/gh"
-export PATH=$work/bin:$PATH GITHUB_REPOSITORY=example/app TAG_COMMIT SIGNED_CHECKSUMS CREATED=$work/created
+export PATH=$work/bin:$PATH GITHUB_REPOSITORY=example/app TAG_COMMIT SIGNED_CHECKSUMS FDROID_CHECKSUM CREATED=$work/created
 
 ready() {
 	new_repository 1.2.3
@@ -28,9 +28,10 @@ ready() {
 	SIGNED_CHECKSUMS=$(<signed/SHA256SUMS)
 	echo repository >signed/dragoneye-fdroid.tar.gz
 	(cd signed && sha256sum -- *.apk *.gz >SHA256SUMS)
+	FDROID_CHECKSUM=$(cd signed && sha256sum dragoneye-fdroid.tar.gz)
 	rm -f "$CREATED"
 }
-publish() { "$scripts/publish-release.sh" 1.2.3 signed; }
+publish() { "$scripts/publish-release.sh" 1.2.3 signed "$@"; }
 no_release() { [ ! -e "$CREATED" ]; }
 
 ready
@@ -59,6 +60,15 @@ echo changed >signed/dragoneye-1.2.3-foss.apk
 (cd signed && sha256sum -- *.apk *.gz >SHA256SUMS)
 refuses "publish-release: refuses an APK that changed together with its checksum" "not the files that sign-release.sh made" publish
 ready
+echo changed >signed/dragoneye-fdroid.tar.gz
+(cd signed && sha256sum -- *.apk *.gz >SHA256SUMS)
+refuses "publish-release: refuses an F-Droid repository that changed together with its checksum" \
+	"not the archive that build-fdroid-repo.sh made" publish
+FDROID_CHECKSUM='' refuses "publish-release: needs the checksum of the F-Droid repository" \
+	"not the archive that build-fdroid-repo.sh made" publish
+SIGNED_CHECKSUMS='' refuses "publish-release: needs the checksums of the signing job" \
+	"not the files that sign-release.sh made" publish
+ready
 rm signed/dragoneye-fdroid.tar.gz
 refuses "publish-release: refuses a release without the F-Droid repository" "must have exactly" publish
 ready
@@ -68,3 +78,11 @@ ready
 echo "# Changelog" >CHANGELOG.md
 refuses "publish-release: refuses a version without a changelog" "has no section for 1.2.3" publish
 passes "publish-release: creates no release after a failure" no_release
+
+# The job attests the files between the check and the release, so a wrong file must fail before that.
+ready
+passes "publish-release: checks the files without a release" publish --check-only
+passes "publish-release: creates no release for the check" no_release
+echo changed >signed/dragoneye-fdroid.tar.gz
+refuses "publish-release: refuses a wrong file in the check" "SHA256SUMS" publish --check-only
+refuses "publish-release: refuses an unknown option" "usage" publish --check
