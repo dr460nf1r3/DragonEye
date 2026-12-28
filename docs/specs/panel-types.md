@@ -252,6 +252,8 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   becomes an override of its field, as in the migration of Grafana.
 - A field for the size or the colour has one scale for all series. The area of a point shows its value. In the legend, a
   series with a colour field has the colour of its highest value.
+- All series with the same unit share one vertical axis, also those without a unit. The first series decides the scale,
+  the lowest minimum and the highest maximum are the limits, and the first title counts.
 - If the dashboard gives an axis no title, the app makes one from the names of the fields. Such a title is never cut:
   without space for the whole text it is left out, and the description has the names. A title of the dashboard stays and
   can lose its end.

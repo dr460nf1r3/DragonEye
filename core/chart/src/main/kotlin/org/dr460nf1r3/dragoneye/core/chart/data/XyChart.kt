@@ -43,6 +43,7 @@ internal fun xyChartOf(
     val series = xySeriesOf(fields, content)
     if (series.isEmpty()) return null
     val axis = xyAxisOf(series, region)
+    val axes = XyValueAxes(series)
     val sizes = commonRange(series.mapNotNull { it.size })
     val colors = commonRange(series.mapNotNull { it.color })
     val rows = series.map { it.rowsOn(axis) }
@@ -59,9 +60,7 @@ internal fun xyChartOf(
                     points = points,
                     total = all.size,
                     extents = listOf(single.x, single.y).map { field -> field.extentOf(all.map(field::numberAt)) },
-                    line =
-                        single
-                            .lineOf(points, title = axisNameOf(single.y.options.axis.label, series.map { it.y.name })),
+                    line = single.lineOf(points, axes.axisOf(single)),
                 )
             },
     )
@@ -96,15 +95,13 @@ private fun commonRange(fields: List<PanelField>): Bounds? {
 
 private fun XySeries.lineOf(
     points: List<XyPoint>,
-    title: AxisName?,
-): ChartSeries {
-    val key = axisKeyOf(y.options, isPercentStacked = false)
-    return ChartSeries(
+    axis: AxisKey,
+): ChartSeries =
+    ChartSeries(
         field = y,
         color = ownColor,
         style = SeriesStyle(),
-        axis = key.copy(title = title),
+        axis = axis,
         samples = points.map { TimedValue(it.place, it.value) },
         extents = points.map { TimedValue(it.place, Extent(base = it.value, top = it.value)) },
     )
-}
