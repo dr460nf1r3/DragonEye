@@ -197,6 +197,28 @@ write() { write_on "$(labelled "$1")" "$2" "${3:-stay}"; }
 # write_tag <tag> <text>
 write_tag() { write_on "$(tagged "$1")" "$2" swipe; }
 
+# switch_on <tag> taps a switch until the phone shows it on. A keyboard that hides in the same moment changes the screen
+# without the switch, so a change of the screen does not show that the tap reached it.
+switch_on() {
+	local attempt
+	for attempt in 1 2 3; do
+		find_on_screen "$(tagged "$1")" swipe "the switch $1" >/dev/null || return
+		is_on "$1" && return
+		tap_tag "$1" || return
+		sleep 1
+	done
+	is_on "$1" || {
+		echo "e2e: the switch $1 stays off after 3 taps" >&2
+		return 1
+	}
+}
+
+# is_on <tag> succeeds if the phone shows the switch on in the last dump of the screen.
+is_on() {
+	dump_screen
+	xmllint --xpath "//node[@resource-id=\"$1\"][@checked='true']" "$evidence/ui.xml" >/dev/null 2>&1
+}
+
 # on_screen prints the tags and texts of the last dump in one line. The text of a password field is not a part of it.
 on_screen() {
 	local texts='' line

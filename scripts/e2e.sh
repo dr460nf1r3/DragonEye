@@ -95,8 +95,13 @@ prepare_android() {
 	for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
 		adb shell settings put global "$scale" 0
 	done
-	# The keyboard would cover the fields.
+	# The keyboard would cover the fields. Without an input method, `input text` still types into the focused field, and
+	# no dialog of the keyboard can cover the test: Gboard asks about its translate box before it shows the first text.
 	adb shell settings put secure show_ime_with_hard_keyboard 0
+	local keyboard=com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+	adb shell ime disable "$keyboard" >/dev/null
+	! adb shell ime list -s | tr -d '\r' | grep --quiet --line-regexp --fixed-strings "$keyboard" ||
+		fail "the keyboard of Google is still enabled"
 }
 
 open_app() {
@@ -112,7 +117,7 @@ sign_in() {
 		write_tag profile_name "Stack" &&
 		tap_tag profile_password_login &&
 		write_tag profile_grafana_url "$grafana_url" &&
-		tap_tag profile_user_certificates &&
+		switch_on profile_user_certificates &&
 		tap_tag profile_save &&
 		write_tag login_user_name "local" &&
 		write_tag login_password "dragon:eye" &&
@@ -142,7 +147,7 @@ run_query() {
 acknowledge_alert() {
 	open_app &&
 		tap "Alerts" &&
-		tap "AlwaysFiring" swipe &&
+		tap "Test alert that always fires" swipe &&
 		tap "Acknowledge" swipe &&
 		tap "Undo" &&
 		see "Undone"

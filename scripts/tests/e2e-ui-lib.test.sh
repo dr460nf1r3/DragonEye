@@ -53,6 +53,14 @@ adb() {
 		echo "$position" >"$work/position"
 		;;
 	"shell input tap 200 150") ! arrives tap || sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml" ;;
+	"shell input tap 200 320")
+		if [[ -e $work/keyboard-closed ]]; then
+			sed --in-place 's/checked="false"/checked="true"/' "$work/screen-0.xml"
+		else
+			touch "$work/keyboard-closed"
+			sed --in-place 's/Sign in/Sign in again/' "$work/screen-0.xml"
+		fi
+		;;
 	"shell input tap 200 730" | "shell input tap 200 667") ! arrives tap || sed --in-place 's/"Sign in" resource/"Please wait" resource/' "$work/screen-2.xml" ;;
 	"shell input text"*) ! arrives text || sed --in-place "s/text=\"\" focused/text=\"${shown:-${4//\'/}}\" focused/" "$work/screen-0.xml" ;;
 	"shell cmd statusbar collapse") ! arrives collapse || sed --in-place "/Shade/,/isVisible/s/true/false/" "$work/windows" ;;
@@ -129,6 +137,11 @@ phone 0 tap 0
 sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml"
 passes "e2e: writes into a field that has the focus" write_tag profile_name Stack
 prints "e2e: does not tap a field that has the focus" "=0=" times "shell input tap 200 150"
+phone 0 tap 0
+sed --in-place 's|</node>|\n<node text="" resource-id="profile_user_certificates" checkable="true" checked="false" content-desc="" bounds="[20,300][380,340]" />\n</node>|' "$work/screen-0.xml"
+rm -f "$work/keyboard-closed"
+passes "e2e: turns on a switch although a screen change came first" switch_on profile_user_certificates
+prints "e2e: taps a switch until the phone shows it on" "=2=" times "shell input tap 200 320"
 phone 0 tap 0
 sed --in-place 's/password="false"/password="true"/' "$work/screen-0.xml"
 shown=••••• passes "e2e: accepts the dots of a password" write_tag profile_name Stack
