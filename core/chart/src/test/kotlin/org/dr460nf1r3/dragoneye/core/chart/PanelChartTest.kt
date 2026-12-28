@@ -30,15 +30,11 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
@@ -47,7 +43,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Re
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
@@ -134,14 +129,14 @@ class PanelChartTest {
 
     @Test
     fun `a panel names a type that it cannot show`() {
-        show(samplePanel(GeomapContent), sampleData())
+        show(samplePanel(UNSUPPORTED), sampleData())
 
-        compose.onNodeWithText("geomap", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("acme-map", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun `each type without a drawing has a tile, in a list and in full screen`() {
-        var content by mutableStateOf<PanelContent>(GeomapContent)
+        var content by mutableStateOf<PanelContent>(UNSUPPORTED)
         compose.setContent { Themed { PanelChart(samplePanel(content), sampleData()) } }
 
         UNDRAWN.forEach { type ->
@@ -282,11 +277,6 @@ class PanelChartTest {
             listOf(
                 AnnotationListContent,
                 LogsTableContent,
-                NodeGraphContent,
-                GeomapContent,
-                CanvasContent,
-                FlameGraphContent,
-                TracesContent,
             )
     }
 }

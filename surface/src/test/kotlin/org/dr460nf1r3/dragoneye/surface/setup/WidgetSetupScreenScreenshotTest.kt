@@ -49,7 +49,7 @@ private val PANELS =
             Content.Choices(
                 listOf(
                     SetupChoice(id = "1", title = "CPU load", detail = "All cores of the node"),
-                    SetupChoice(id = "2", title = "Last error", detail = null, refusal = Refusal.LOG_LINES),
+                    SetupChoice(id = "2", title = "Last error", detail = null, refusal = Refusal.CONFIDENTIAL),
                     SetupChoice(id = "4", title = "Load per rack", detail = null, refusal = Refusal.TRANSFORMATION),
                     SetupChoice(id = "3", title = "Errors per hour", detail = null),
                 ),

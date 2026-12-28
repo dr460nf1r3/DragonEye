@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performTextReplacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -45,6 +44,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
@@ -237,9 +237,9 @@ class DashboardScreenTest {
 
     @Test
     fun `an unsupported panel names its type`() {
-        show(row(panel(key = "map", title = "Map", content = GeomapContent)))
+        show(row(panel(key = "map", title = "Map", content = UNSUPPORTED)))
 
-        compose.onNodeWithText("geomap", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("acme-map", substring = true).assertIsDisplayed()
     }
 
     @Test

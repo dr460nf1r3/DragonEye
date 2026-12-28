@@ -106,7 +106,7 @@ internal class PanelExecution
                                 state = state,
                                 points = answer.points,
                                 takenAt = period.now,
-                                hasLogLines = answer.hasLogLines,
+                                isConfidential = answer.isConfidential,
                             )
                         results.keep(view, panel.key, result)
                     }

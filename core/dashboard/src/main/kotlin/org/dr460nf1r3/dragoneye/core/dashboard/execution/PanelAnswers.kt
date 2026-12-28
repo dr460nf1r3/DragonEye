@@ -1,10 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
+import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.checked
+import org.dr460nf1r3.dragoneye.core.dashboard.geo.GeoFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -30,6 +34,8 @@ import javax.inject.Inject
 // The width that Grafana gives to a panel that is not on the screen.
 private const val HIDDEN_WIDTH = 500
 
+private const val FIELD_LOOKUP = "fieldLookup"
+
 /** The result of one panel as it is drawn, from its queries, the results of other panels and its transformations. */
 internal class PanelAnswers
     @Inject
@@ -37,6 +43,7 @@ internal class PanelAnswers
         private val queries: PanelQueries,
         private val transformer: PanelTransformer,
         private val lists: PanelLists,
+        private val files: GrafanaFiles,
         private val threads: CalculationThreads,
         private val device: DeviceZone,
     ) {
@@ -50,7 +57,7 @@ internal class PanelAnswers
             val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
             val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
             val result =
-                items?.then { Outcome.Success(RawResult(NO_DATA.copy(items = it), hasLogLines = false)) }
+                items?.then { Outcome.Success(RawResult(NO_DATA.copy(items = it), isConfidential = false)) }
                     ?: Context(view, period, round).drawn(panel)
             return result.then { raw ->
                 Outcome.Success(
@@ -58,7 +65,7 @@ internal class PanelAnswers
                         data = raw.data,
                         range = request.range,
                         points = request.maxDataPoints,
-                        hasLogLines = raw.hasLogLines,
+                        isConfidential = raw.isConfidential,
                     ),
                 )
             }
@@ -71,7 +78,7 @@ internal class PanelAnswers
             period: QueryPeriod,
         ): Refusal? =
             when {
-                view.canHaveLogLines(panel, period) -> Refusal.LOG_LINES
+                view.canBeConfidential(panel, period) -> Refusal.CONFIDENTIAL
                 transformer.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
                 else -> null
             }
@@ -100,7 +107,7 @@ internal class PanelAnswers
                     }
 
                     request.targets.isEmpty() -> {
-                        Outcome.Success(RawResult(NO_DATA, panel.canHaveLogLines(emptyList())))
+                        Outcome.Success(RawResult(NO_DATA, panel.canBeConfidential(emptyList())))
                     }
 
                     else -> {
@@ -155,8 +162,20 @@ internal class PanelAnswers
                 Outcome.Success(data)
             } else {
                 val transformations = panel.transformations.map { it.with(values) }
-                threads.stoppable { transformer.transform(data, transformations, zonesOf(panel)) }
+                val zones = zonesOf(panel).copy(tables = tablesFor(transformations))
+                threads.stoppable { transformer.transform(data, transformations, zones) }
             }
+        }
+
+        private suspend fun Context.tablesFor(transformations: List<Transformation>): Map<String, String> {
+            val lookups = transformations.filter { it.id == FIELD_LOOKUP }
+            val paths =
+                lookups.mapTo(linkedSetOf()) { lookup ->
+                    GeoFiles.gazetteerPath((lookup.options["gazetteer"] as? JsonPrimitive)?.contentOrNull)
+                }
+            return paths
+                .mapNotNull { path -> (files.text(view.profile, path) as? Outcome.Success)?.run { path to value } }
+                .toMap()
         }
 
         private fun Context.zonesOf(panel: Panel): PanelTransformer.Zones {
@@ -183,16 +202,17 @@ internal class PanelAnswers
             val data: PanelData,
             val range: TimeRange,
             val points: Int,
-            val hasLogLines: Boolean,
+            val isConfidential: Boolean,
         )
     }
 
-private operator fun RawResult.plus(other: RawResult) = RawResult(data + other.data, hasLogLines || other.hasLogLines)
+private operator fun RawResult.plus(other: RawResult) =
+    RawResult(data + other.data, isConfidential || other.isConfidential)
 
 private fun Panel.raw(
     data: PanelData,
     request: PanelRequest,
-) = RawResult(data, hasLogLines(request.targets, data))
+) = RawResult(data, isConfidential(request.targets, data))
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 

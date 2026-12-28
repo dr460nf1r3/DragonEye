@@ -7,6 +7,7 @@ internal val FEATURE_STEPS: Map<String, StepReader> =
     mapOf(
         "configFromData" to CONFIG_FROM_DATA,
         "extractFields" to EXTRACT_FIELDS,
+        "fieldLookup" to FIELD_LOOKUP,
         "heatmap" to HEATMAP,
         "joinByLabels" to JOIN_BY_LABELS,
         "partitionByValues" to PARTITION_BY_VALUES,

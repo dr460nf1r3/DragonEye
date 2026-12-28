@@ -58,12 +58,12 @@ internal fun <T : Any> Calculated(
     chart: @Composable (T) -> Unit,
 ) {
     val result = rememberCalculated(*inputs, calculate = calculate)
-    Box(modifier, propagateMinConstraints = true) { if (result == null) CalculatingChart() else chart(result) }
+    Box(modifier, propagateMinConstraints = true) { if (result == null) CalculatingPanel() else chart(result) }
 }
 
-/** The place of a chart until its calculation has a result. */
+/** The place of a chart or a diagram until its calculation has a result. */
 @Composable
-internal fun CalculatingChart(modifier: Modifier = Modifier) {
+public fun CalculatingPanel(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.chart_calculating)
     val isSlow by produceState(initialValue = false) {
         delay(INDICATOR_DELAY)

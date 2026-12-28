@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
@@ -51,6 +52,7 @@ internal class FullScreenPanelViewModel
         private val key = PanelKey(panel)
         private val connection = connections.connect(uid, saved, viewModelScope)
         private val dashboard = connection.dashboard
+        val files: PanelFiles = connections.filesOf(dashboard)
 
         // The borders in milliseconds, which is a type that Android can save. Null shows the time of the dashboard.
         private val zoom = saved.getMutableStateFlow<LongArray?>(ZOOM, null)

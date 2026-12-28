@@ -24,7 +24,11 @@ internal data class FrameJson(
         val type: String = "",
         val labels: Map<String, String>? = null,
         val config: JsonObject? = null,
-    )
+    ) {
+        /** A plugin has the texts of an enumeration here, and Grafana itself has them next to the values. */
+        val enumeration: List<String>?
+            get() = if (type == "enum") config?.run { group("type").group("enum").texts("text") } else null
+    }
 
     @Serializable
     data class Content(

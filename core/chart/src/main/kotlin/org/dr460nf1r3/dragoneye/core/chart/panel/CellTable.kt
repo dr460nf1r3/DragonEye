@@ -48,7 +48,7 @@ internal fun CellTable(
         val scroll = rememberScrollState()
         val layout = rememberTableLayout(columns, scroll, maxWidth)
         if (layout == null) {
-            CalculatingChart()
+            CalculatingPanel()
         } else {
             CellRows(layout = layout, scroll = scroll, content = content, window = window, onOpen = onOpen)
         }

@@ -189,6 +189,8 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
   news.
 - A panel with log lines, or with a part of a line in a label, is not kept. See
   [Logs panel](#logs-panel) for the queries that this applies to.
+- A panel with a trace is not kept, because a span can have the parameters and the headers
+  of a request. A flame graph is kept.
 - The time range and the variables stay as they were when the data was saved.
 - The list only shows the saved dashboards and the age of their data. This also
   works if you start the app without a connection.

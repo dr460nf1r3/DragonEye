@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
 import javax.inject.Inject
@@ -17,9 +18,9 @@ internal class DashboardConnections
         private val open: OpenDashboards,
         private val loader: DashboardLoader,
         private val stars: StarredDashboards,
-        private val feeds: FeedPermissions,
         private val clock: Clock,
         private val device: DeviceZone,
+        private val sources: DashboardSources,
     ) {
         /** Connects the screen of the dashboard itself, which must call [close] at its end. */
         fun open(
@@ -57,10 +58,12 @@ internal class DashboardConnections
         ) {
             val profile = connection.dashboard.loaded?.profile ?: return
             scope.launch {
-                feeds.add(profile.id, host)
+                sources.permitFeed(profile, host)
                 connection.refresh()
             }
         }
+
+        fun filesOf(dashboard: OpenDashboard): PanelFiles = sources.filesOf(dashboard)
 
         fun close(uid: String) = open.close(uid)
     }

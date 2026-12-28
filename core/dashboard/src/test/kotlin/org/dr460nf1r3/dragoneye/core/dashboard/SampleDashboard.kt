@@ -14,7 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -34,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
@@ -215,8 +217,10 @@ internal val EACH_PANEL: List<Panel> =
             groups = listOf("job"),
             origin = AlertListContent.Origin.Source(name = "Prometheus", uid = "p1"),
         ),
-        GeomapContent,
+        NodeGraphContent(NodeGraphContent.Layout.GRID, arcColors = mapOf("arc__ok" to "green")),
         LogsTableContent,
+        FlameGraphContent(),
+        TracesContent,
     ).mapIndexed { index, content ->
         Panel(
             key = PanelKey("$index"),

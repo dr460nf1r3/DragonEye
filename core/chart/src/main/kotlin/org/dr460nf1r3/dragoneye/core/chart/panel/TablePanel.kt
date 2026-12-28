@@ -51,7 +51,7 @@ internal fun TablePanel(
             }
         }
         if (columns == null) {
-            CalculatingChart(Modifier.weight(1f))
+            CalculatingPanel(Modifier.weight(1f))
         } else if (columns.all { it.cells.isEmpty() }) {
             PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         } else {

@@ -69,7 +69,7 @@
             "uid": "testdata"
           },
           "scenarioId": "csv_content",
-          "csvContent": "traceID,spanID,parentSpanID,operationName,serviceName,startTime,duration\nt1,a,,GET /cart,gateway,1767225600000,120\nt1,b,a,cart.load,shop,1767225600010,90\nt1,c,b,SELECT items,database,1767225600030,40\n"
+          "csvContent": "traceID,spanID,parentSpanID,operationName,serviceName,startTime,duration,statusCode,tags\nt1,a,,GET /cart,gateway,1767225600000,120,0,[]\nt1,b,a,cart.load,shop,1767225600010,90,0,[]\nt1,c,b,SELECT items,database,1767225600030,40,2,\"[{\"\"key\"\":\"\"db.rows\"\",\"\"value\"\":3}]\"\n"
         }
       ],
       "fieldConfig": {

@@ -49,6 +49,21 @@ panel_checks() {
 		api "$(token viewer access_token)" "$GRAFANA_URL/api/datasources/proxy/uid/prometheus/api/v1/rules"
 	endpoint GET "$GRAFANA_URL" "/api/search?type=dash-db&query=Panel" 200 'any(.[]; .uid == "dragoneye-lists")'
 
+	panel_answers "TestData gives the nodes and the edges of a graph" diagrams "Services" \
+		'[.results.nodes, .results.edges | .frames[0].data.values[0] | length] == [4, 4]'
+
+	panel_answers "TestData gives the level of a canvas" diagrams "Tank" \
+		'.results.A.frames[0].data.values | flatten | index([72]) != null'
+
+	panel_answers "TestData gives the places of a map" diagrams "Cities" \
+		'.results.A.frames[0].data.values[1] | length == 3'
+
+	panel_answers "TestData gives the calls of a profile" profiles "Profile" \
+		'.results.A.frames[0].data.values | [.[0], .[3]] | map(length) == [5, 5]'
+
+	panel_answers "TestData gives the spans of a trace" profiles "Trace" \
+		'.results.A.frames[0].data.values[1] == ["a", "b", "c"]'
+
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2
 }

@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 
@@ -67,3 +68,9 @@ internal fun target(
     minStep = null,
     model = JsonObject(emptyMap()),
 )
+
+/** The content of a panel that only has a type and options. */
+internal fun contentOf(
+    type: String,
+    options: String,
+): PanelContent = PanelContentParser.parse(json("""{"type": "$type", "options": $options}"""))

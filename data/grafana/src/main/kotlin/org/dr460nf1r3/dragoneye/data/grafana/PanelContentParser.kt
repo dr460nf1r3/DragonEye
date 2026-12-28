@@ -60,7 +60,7 @@ internal object PanelContentParser {
             "table" -> tableOf(options)
             LOGS -> logsOf(options)
             "text" -> textOf(options)
-            else -> distributionOf(type, panel)
+            else -> distributionOf(type, panel) ?: diagramOf(type, options)
         }
     }
 

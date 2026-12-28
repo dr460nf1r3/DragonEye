@@ -104,8 +104,7 @@ internal class ChartColors(
             ?: mark
 
     // The colours of the theme do not have enough contrast with the middle of a ramp or with a pale mark.
-    private fun strongestOn(background: Color): Color =
-        strongerOn(mark = background, first = Color.Black, second = Color.White)
+    fun strongestOn(background: Color): Color = strongerOn(mark = background, first = Color.Black, second = Color.White)
 
     private fun Color.withContrast(least: Float): Color =
         (0..STEPS_TO_TEXT)

@@ -72,6 +72,24 @@ class PanelAnswersTest {
             assertEquals(Zones(panel = ZoneId.of("Europe/Berlin"), device = bench.zone.current()), zones)
         }
 
+    @Test
+    fun `loads the tables of places that the transformations name`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.files.files = mapOf("gazetteer/countries.json" to "[1]", "gazetteer/usa-states.json" to "[2]")
+            val lookups =
+                listOf("{}", """{"gazetteer": "public/gazetteer/usa-states.json"}""", """{"gazetteer": "gone.json"}""")
+                    .map { Transformation(id = "fieldLookup", options = parse(it)) }
+            val resolved = bench.resolve(dashboard(rowOf(panel("a").copy(transformations = lookups + lookups))))
+
+            bench.viewer.panels(viewOf(resolved, "a")).last()
+
+            val (_, zones) = bench.transformer.calls.single()
+            assertEquals(bench.files.files, zones.tables)
+            assertEquals(bench.files.files.keys + "gone.json", bench.files.requests.mapTo(mutableSetOf()) { it.second })
+            assertEquals(3, bench.files.requests.size)
+        }
+
     private fun changed(key: String) =
         panel(key).copy(
             transformations =

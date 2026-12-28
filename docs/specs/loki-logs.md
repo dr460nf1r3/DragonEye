@@ -317,15 +317,15 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
   panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
   before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
   panel. The alerts widget and the tile store counts, and the shortcuts store titles.
-- The widget says that it cannot show log lines. In its setup, such a panel is in the list with the reason, and the user
+- The widget says that it cannot show logs or traces. In its setup, such a panel is in the list with the reason, and the user
   cannot choose it.
-- `Panel.hasLogLines` in `core:dashboard` is the only function for this rule. `PanelAnswers` calls it for each answer of
+- `Panel.isConfidential` in `core:dashboard` is the only function for this rule, which also covers the spans of a trace. `PanelAnswers` calls it for each answer of
   Grafana, before the transformations, because a transformation can take away the column that marks the lines. A panel
   that shows the result of another panel also has the log lines of that one. The snapshot and `PanelReader` both use
   this result.
 - The types `logs` and `logstable` count as log lines for each query. A frame with the type `log-lines` or the preferred
   visualisation `logs` also does, for example from Elasticsearch.
-- `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.hasLogLines`
+- `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.isConfidential`
   gives it the query as the server got it, with the values of the variables, so a stage in a variable counts too. These
   queries can return a part of a line:
   - A query for lines.
@@ -340,7 +340,7 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
   snapshot.
 - If the dashboard has a wrong type for the data source and the user cannot list the data sources, the column `tsNs` marks
   the lines. Only the answer shows this, so the setup of the widget lists such a panel as usual, and the widget then says
-  that it cannot show log lines.
+  that it cannot show logs or traces.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done

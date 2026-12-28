@@ -78,6 +78,6 @@ internal fun HeatmapPlot(
             image?.let { drawHeatmapCells(model = it.model, raster = it.raster, frame = layout.frame, gap = gap) }
             cursor()?.let { model.areaAt(it, place(), layout.frame) }?.let { drawBucketMark(it, colors) }
         }
-        if (image == null) CalculatingChart()
+        if (image == null) CalculatingPanel()
     }
 }

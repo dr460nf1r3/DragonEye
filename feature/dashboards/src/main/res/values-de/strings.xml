@@ -3,7 +3,6 @@
     <string name="dashboards_title">Dashboards</string>
     <string name="dashboards_settings">Einstellungen</string>
     <string name="dashboards_search">Dashboards suchen</string>
-    <string name="dashboards_clear_search">Suche löschen</string>
     <string name="dashboards_starred">Favoriten</string>
     <string name="dashboards_no_folder">Nicht in einem Ordner</string>
     <string name="dashboards_star">%1$s als Favorit markieren</string>

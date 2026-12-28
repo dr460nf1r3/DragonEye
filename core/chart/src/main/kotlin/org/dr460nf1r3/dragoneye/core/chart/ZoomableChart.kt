@@ -26,7 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
@@ -92,7 +92,7 @@ public fun ZoomableChart(
     ) {
         PanelNotices(data, refused)
         if (fields == null) {
-            CalculatingChart()
+            CalculatingPanel()
         } else {
             val input = PlotInput(fields = fields, window = viewport.toWindow(), region = region)
             ZoomablePlot(
@@ -195,7 +195,7 @@ private fun <Model : Any> ColumnScope.WithCursor(
     plot: @Composable ColumnScope.(Model, cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
 ) {
     if (result == null) {
-        CalculatingChart()
+        CalculatingPanel()
     } else {
         val (model, values) = result
         ChartWithCursor(values, view) { cursor, gestures -> plot(model, cursor, gestures) }

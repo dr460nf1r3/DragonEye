@@ -10,7 +10,7 @@ import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.Pie
 import org.dr460nf1r3.dragoneye.core.chart.data.isBelowZero
 import org.dr460nf1r3.dragoneye.core.chart.data.pieOf
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargePieChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.PieChartPanel
@@ -56,7 +56,7 @@ internal class PieDrawing(
     ) {
         val pie = pie(input)
         if (pie == null) {
-            CalculatingChart(modifier)
+            CalculatingPanel(modifier)
         } else {
             PieChartPanel(items = StableList(pie.items), missing = pie.missing, content = content, modifier = modifier)
         }
@@ -70,7 +70,7 @@ internal class PieDrawing(
         val inner = Modifier.weight(1f).fillMaxWidth()
         val pie = pie(input)
         if (pie == null) {
-            CalculatingChart(inner)
+            CalculatingPanel(inner)
         } else {
             LargePieChart(
                 items = StableList(pie.items),

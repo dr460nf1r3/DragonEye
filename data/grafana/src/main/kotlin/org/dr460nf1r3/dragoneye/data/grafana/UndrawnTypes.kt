@@ -2,13 +2,8 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 
 private const val OPTIONS = "options"
 
@@ -16,7 +11,7 @@ private const val OPTIONS = "options"
 internal fun undrawnTypeOf(
     type: String,
     panel: JsonObject,
-): PanelContent? = chartOf(type, panel.group(OPTIONS)) ?: listingOf(type, panel) ?: diagramOf(type)
+): PanelContent? = chartOf(type, panel.group(OPTIONS)) ?: listingOf(type, panel)
 
 private fun chartOf(
     type: String,
@@ -63,33 +58,6 @@ private fun listingOf(
 
         "logstable" -> {
             LogsTableContent
-        }
-
-        else -> {
-            null
-        }
-    }
-
-private fun diagramOf(type: String): PanelContent? =
-    when (type) {
-        "nodeGraph" -> {
-            NodeGraphContent
-        }
-
-        "geomap" -> {
-            GeomapContent
-        }
-
-        "canvas" -> {
-            CanvasContent
-        }
-
-        "flamegraph" -> {
-            FlameGraphContent
-        }
-
-        "traces" -> {
-            TracesContent
         }
 
         else -> {

@@ -16,6 +16,7 @@ class MomentParserTest {
     fun `a sign of a regular expression in the format is only itself`() {
         assertEquals("2024-03-05T00:00Z[UTC]", "YYYY.MM.DD" reads "2024.03.05")
         assertNull("YYYY.MM.DD" reads "2024-03-05")
+        assertEquals("2024-03-05T00:00Z[UTC]", "{YYYY}|(MM)+DD]" reads "{2024}|(03)+05]")
     }
 
     private infix fun String.reads(text: String) = MomentParser(this).parse(text, ZoneId.of("UTC"))?.toString()

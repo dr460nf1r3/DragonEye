@@ -3,7 +3,6 @@
     <string name="dashboards_title">Dashboards</string>
     <string name="dashboards_settings">Settings</string>
     <string name="dashboards_search">Search dashboards</string>
-    <string name="dashboards_clear_search">Clear search</string>
     <string name="dashboards_starred">Starred</string>
     <string name="dashboards_no_folder">Not in a folder</string>
     <string name="dashboards_star">Star %1$s</string>

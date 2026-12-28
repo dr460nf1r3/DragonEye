@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.XyChart
 import org.dr460nf1r3.dragoneye.core.chart.data.XyPoints
 import org.dr460nf1r3.dragoneye.core.chart.data.options
 import org.dr460nf1r3.dragoneye.core.chart.data.xyChartOf
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
@@ -50,7 +50,7 @@ internal class XyChartDrawing(
     ) {
         val result = rememberChart(input)
         if (result == null) {
-            CalculatingChart(modifier)
+            CalculatingPanel(modifier)
         } else {
             ChartWithLegend(isEmpty = result.chart == null, modifier = modifier) {
                 result.chart?.let { chart ->
@@ -71,7 +71,7 @@ internal class XyChartDrawing(
         val chart = result?.chart
         when {
             result == null -> {
-                CalculatingChart(Modifier.weight(1f))
+                CalculatingPanel(Modifier.weight(1f))
             }
 
             chart == null -> {

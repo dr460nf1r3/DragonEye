@@ -49,6 +49,16 @@ class FramesTest {
     }
 
     @Test
+    fun `finds the texts of an enumeration in the options of the field too`() {
+        val label =
+            """{"name": "label", "type": "enum", "config": {"type": {"enum": {"text": ["total", "main"]}}}}"""
+
+        val columns = columnsOf("""{"schema": {"fields": [$label]}, "data": {"values": [[1, 0, null, 7]]}}""")
+
+        assertEquals(listOf(Column.Texts(listOf("main", "total", null, null))), columns)
+    }
+
+    @Test
     fun `fills a short column with missing values`() {
         val fields = """[{"name": "a", "type": "number"}, {"name": "b", "type": "string"}]"""
 
@@ -76,6 +86,13 @@ class FramesTest {
             types.mapValues { (type, _) -> read("""{"schema": {"meta": {"type": "$type"}, "fields": []}}""").type },
         )
         assertNull(read("""{"schema": {"fields": []}}""").type)
+        val shown = mapOf("logs" to Frame.Type.LOG_LINES, "trace" to Frame.Type.SPANS, "graph" to null)
+        assertEquals(
+            shown,
+            shown.mapValues { (view, _) ->
+                read("""{"schema": {"meta": {"preferredVisualisationType": "$view"}, "fields": []}}""").type
+            },
+        )
     }
 
     @Test

@@ -4,22 +4,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
@@ -34,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 
@@ -72,36 +66,6 @@ public fun PanelChart(
 }
 
 @Composable
-internal fun PanelNotices(
-    data: PanelData,
-    refused: RefusedExpressions,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier) {
-        if (data.unsupportedTransformations.isNotEmpty()) {
-            PanelNotice(
-                stringResource(R.string.chart_transformations, data.unsupportedTransformations.joinToString()),
-                Severity.INFO,
-            )
-        }
-        key(refused) { RegexNotices(refused) }
-        data.errors.forEach { (refId, message) ->
-            PanelNotice(stringResource(R.string.chart_query_failed, refId, message), Severity.CRITICAL)
-        }
-    }
-}
-
-// The panel below finds some of them in the same composition, which does not start this part again.
-@Composable
-private fun RegexNotices(refused: RefusedExpressions) {
-    val shown by produceState(refused.all, refused) { snapshotFlow { refused.all }.collect { value = it } }
-    shown.forEach { regex ->
-        val text = if (regex.isSlow) R.string.chart_slow_regex else R.string.chart_unread_regex
-        PanelNotice(stringResource(text, regex.expression), Severity.WARNING)
-    }
-}
-
-@Composable
 private fun PanelBody(
     panel: Panel,
     data: PanelData,
@@ -117,7 +81,7 @@ private fun PanelBody(
             val region = rememberRegion(zone)
             val fields = rememberFields(panel = panel, data = data, region = region, refused = refused)
             if (fields == null) {
-                CalculatingChart(modifier)
+                CalculatingPanel(modifier)
             } else {
                 val input = PlotInput(fields = fields, window = window, region = region)
                 ChartBody(

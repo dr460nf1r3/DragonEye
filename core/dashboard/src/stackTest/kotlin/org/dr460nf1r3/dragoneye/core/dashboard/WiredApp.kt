@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
 import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
@@ -70,6 +71,7 @@ internal class WiredApp private constructor(
                     feeds = FakeFeedReader(),
                     profiles = FakeProfileStore(),
                 ),
+            files = PublicFiles(authentication.http),
             threads = CalculationThreads(),
             device = zone,
         )

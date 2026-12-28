@@ -24,7 +24,7 @@ internal data class CandleMarks(
         val pen = CandlePen(frame = frame, column = column, style = style, text = text)
         return { clipRect(frame.area) { with(pen) { drawCandles(seen.candles, price, volume) } } }
     }
-}
 
-private fun PlotLayout.scaleOf(series: ChartSeries?): ValueScale? =
-    axes.firstOrNull { it.axis.key == series?.axis }?.run { values.scale }
+    private fun PlotLayout.scaleOf(series: ChartSeries?): ValueScale? =
+        axes.firstOrNull { it.axis.key == series?.axis }?.run { values.scale }
+}

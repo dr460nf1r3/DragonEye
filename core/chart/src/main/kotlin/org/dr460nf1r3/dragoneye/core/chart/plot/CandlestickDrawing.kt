@@ -20,7 +20,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.CandleMarks
 import org.dr460nf1r3.dragoneye.core.chart.draw.CandleStyle
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
@@ -134,7 +134,7 @@ internal fun CandleMessage(
     modifier: Modifier = Modifier,
 ) {
     val isCalculating = result == null || result.chart != null
-    if (isCalculating) CalculatingChart(modifier) else PanelMessage(input.messageOf(result), modifier)
+    if (isCalculating) CalculatingPanel(modifier) else PanelMessage(input.messageOf(result), modifier)
 }
 
 @Composable

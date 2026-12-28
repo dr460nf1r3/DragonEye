@@ -31,7 +31,7 @@ class FakePanelReader : PanelReader {
         panel: PanelKey,
     ): Outcome<PanelReading?> =
         error.orElse { dashboards[uid]?.find { it.panel.key == panel } }.then { found ->
-            found?.let { Outcome.Success(it.takeUnless { refused[panel] == ListedPanel.Refusal.LOG_LINES }) }
+            found?.let { Outcome.Success(it.takeUnless { refused[panel] == ListedPanel.Refusal.CONFIDENTIAL }) }
                 ?: Outcome.Failure(StackError.NotFound)
         }
 }

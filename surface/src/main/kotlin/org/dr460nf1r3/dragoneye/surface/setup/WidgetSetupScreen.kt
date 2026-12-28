@@ -160,7 +160,7 @@ private fun ChoiceRow(
 private val Refusal.hint: Int
     get() =
         when (this) {
-            Refusal.LOG_LINES -> R.string.surface_log_lines_hint
+            Refusal.CONFIDENTIAL -> R.string.surface_confidential_hint
             Refusal.TRANSFORMATION -> R.string.surface_transformation_hint
         }
 

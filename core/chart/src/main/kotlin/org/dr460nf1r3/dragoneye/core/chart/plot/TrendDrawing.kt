@@ -22,7 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.NumberPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.panel.AxisTitle
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
@@ -57,7 +57,7 @@ internal class TrendDrawing(
     ) {
         when (val trend = rememberTrend(input)) {
             null -> {
-                CalculatingChart(modifier)
+                CalculatingPanel(modifier)
             }
 
             is TrendData.Problem -> {
@@ -73,7 +73,7 @@ internal class TrendDrawing(
                     }
                 ChartWithLegend(isEmpty = trend.model.series.isEmpty(), modifier = modifier) {
                     if (shown == null) {
-                        CalculatingChart(Modifier.weight(1f))
+                        CalculatingPanel(Modifier.weight(1f))
                     } else {
                         TrendPlot(trend, shown.first)
                         ItemLegend(shown.second, content.legend)
@@ -89,7 +89,7 @@ internal class TrendDrawing(
         view: ChartView,
     ) {
         when (val trend = rememberTrend(input)) {
-            null -> CalculatingChart(Modifier.weight(1f))
+            null -> CalculatingPanel(Modifier.weight(1f))
             is TrendData.Problem -> PanelMessage(input.messageOf(trend), Modifier.weight(1f))
             is TrendData.Chart -> ZoomableTrend(trend, view)
         }
@@ -115,7 +115,7 @@ internal fun ColumnScope.ZoomableTrend(
             trend.model.seenIn(window).let { Triple(it, it.cursorRows(hasLast = false), it.cursorStops()) }
         }
     if (seen == null) {
-        CalculatingChart(Modifier.weight(1f))
+        CalculatingPanel(Modifier.weight(1f))
         return
     }
     val (model, rows, stops) = seen

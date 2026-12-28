@@ -18,7 +18,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** Text in the middle of a panel that has nothing to draw. */
 @Composable
-internal fun PanelMessage(
+public fun PanelMessage(
     text: String,
     modifier: Modifier = Modifier,
 ) {

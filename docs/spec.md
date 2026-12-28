@@ -158,6 +158,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                          |
 | `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                            |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
+| `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                        |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
 | `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                           |
@@ -199,7 +200,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:transform, core:update, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:update, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
@@ -215,6 +216,7 @@ push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:logs, core:logview, core:transform, core:ui, core:model
+core:diagram       ──▶ core:chart, core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
 core:device        ──▶ core:alerts, core:auth, core:dashboard, core:notify, core:query, core:surface, core:update,
@@ -623,7 +625,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
-- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines. After the end of the session it shows none, because the user is not known.
+- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines or the spans of a trace. After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console.
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
@@ -1237,7 +1239,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
-- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)).
+- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)) or a span of a trace (section 10 of [Panel types](specs/panel-types.md)).
 
 ## 11. Milestones
 

@@ -25,6 +25,7 @@ include(
     ":core:chart",
     ":core:dashboard",
     ":core:device",
+    ":core:diagram",
     ":core:health",
     ":core:lezer",
     ":core:logs",

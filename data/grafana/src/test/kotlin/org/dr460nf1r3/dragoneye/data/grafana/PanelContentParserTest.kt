@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -90,7 +90,7 @@ class PanelContentParserTest {
                         PanelContent.BarGauge.DisplayMode.LCD,
                     ),
                 8 to PanelContent.Table(hasHeader = true, listOf(PanelContent.Table.Sort("job", isDescending = false))),
-                13 to GeomapContent,
+                13 to PanelContent.Unsupported("acme-map", Reason.EXTERNAL_PLUGIN),
                 15 to
                     PanelContent.StateTimeline(
                         isMergingEqualValues = true,
@@ -172,6 +172,16 @@ class PanelContentParserTest {
         contents.values.filterIsInstance<PanelContent.Tile>().forEach { tile ->
             assertEquals(tile, contents.getValue(tile.typeName))
         }
+    }
+
+    @Test
+    fun `a flame graph can have only its graph`() {
+        val options = listOf("""{}""", """{"showFlameGraphOnly": false}""", """{"showFlameGraphOnly": true}""")
+
+        assertEquals(
+            listOf(false, false, true).map(::FlameGraphContent),
+            options.map { parse("""{"type": "flamegraph", "options": $it}""") },
+        )
     }
 
     @Test

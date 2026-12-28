@@ -27,7 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.withBlocks
 import org.dr460nf1r3.dragoneye.core.chart.describeStates
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
@@ -77,7 +77,7 @@ internal class StatusHistoryDrawing(
                 rememberHistory(input) { it.firstPage(content.rowsPerPage, content.legend, input.region) }
             val page = history?.shown
             if (history == null) {
-                CalculatingChart()
+                CalculatingPanel()
             } else if (page == null || history.samples > maxWidth / LEAST_WIDTH) {
                 PanelMessage(tooMany(history.samples))
             } else {
@@ -98,7 +98,7 @@ internal class StatusHistoryDrawing(
     ) {
         val history = rememberHistory(input) { it to (it.cursorRows() to it.cursorStops()) }
         if (history == null) {
-            CalculatingChart(Modifier.weight(1f))
+            CalculatingPanel(Modifier.weight(1f))
         } else if (history.shown == null) {
             PanelMessage(tooMany(history.samples), Modifier.weight(1f))
         } else {

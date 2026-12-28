@@ -27,7 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.xyLayout
 import org.dr460nf1r3.dragoneye.core.chart.operatedBy
 import org.dr460nf1r3.dragoneye.core.chart.panel.AxisTitle
 import org.dr460nf1r3.dragoneye.core.chart.panel.Calculated
-import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
@@ -57,7 +57,7 @@ internal fun ColumnScope.ZoomableXyChart(
             chart to chart.pointsIn(window).let { CursorStops(it.toList(), it, isSnapping = true) }
         }
     if (seen == null) {
-        CalculatingChart(Modifier.weight(1f))
+        CalculatingPanel(Modifier.weight(1f))
         return
     }
     val (shown, stops) = seen

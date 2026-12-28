@@ -73,9 +73,9 @@ internal class LivePanelReader
         ): Outcome<PanelReading?> {
             val dashboard = resolved.dashboard
             val answer = answers.answer(panel, viewOf(profile, resolved), periods.periodOf(dashboard))
-            return answer.then { (data, _, _, hasLogLines) ->
+            return answer.then { (data, _, _, isConfidential) ->
                 val zone = dashboard.zoneOf(panel).toZoneId(device.current())
-                Outcome.Success(PanelReading(panel, data, zone).takeUnless { hasLogLines })
+                Outcome.Success(PanelReading(panel, data, zone).takeUnless { isConfidential })
             }
         }
 

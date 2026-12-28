@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListing
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
@@ -51,12 +52,14 @@ internal class EngineBench(
     val alerts = FakeAlertListing()
     val feeds = FakeFeedReader()
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
+    val files = FakeGrafanaFiles()
     private val threads = CalculationThreads(StandardTestDispatcher(test.testScheduler))
     val panelAnswers =
         PanelAnswers(
             queries = panels,
             transformer = transformer,
             lists = PanelLists(catalog = catalog, alerts = alerts, feeds = feeds, profiles = profiles),
+            files = files,
             threads = threads,
             device = zone,
         )

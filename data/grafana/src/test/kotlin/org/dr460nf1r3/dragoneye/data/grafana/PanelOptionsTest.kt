@@ -121,7 +121,7 @@ class PanelOptionsTest {
     private inline fun <reified T : PanelContent> parse(
         type: String,
         options: String,
-    ): T = PanelContentParser.parse(json("""{"type": "$type", "options": $options}""")).cast()
+    ): T = contentOf(type, options).cast()
 
     private fun withCalculation(name: String) =
         PanelContentParser.parse(json("""{"type": "stat", "options": {"reduceOptions": {"calcs": ["$name"]}}}"""))

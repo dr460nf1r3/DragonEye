@@ -143,7 +143,7 @@ class StatWidgetScreenshotTest {
     private fun refused(
         name: String,
         size: DpSize = CARD,
-        problem: ReadProblem = ReadProblem.LOG_LINES,
+        problem: ReadProblem = ReadProblem.CONFIDENTIAL,
     ) {
         statPicture(name, Reading(problem = problem), size)
     }

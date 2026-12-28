@@ -19,8 +19,8 @@ dashboards are at the top.
 ![The list of dashboards in the setup of a widget. Two starred dashboards are at the top](images/home-screen/setup.png)
 
 The widget stores its values on the phone without encryption, so it cannot show a panel
-whose query can return log lines or parts of them. You cannot choose such a panel, and
-the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
+whose query can return log lines or parts of them, or a panel with traces. You cannot
+choose such a panel, and the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
 applies to.
 
 A panel with a transformation that the app does not have is also in the list with the
@@ -76,15 +76,15 @@ older than 30 minutes, or whose last refresh failed, is grey and always has a cl
 
 Do not rely on such a value. The text says why the refresh failed:
 
-| Text                   | What to do                                                               |
-| ---------------------- | ------------------------------------------------------------------------ |
-| Not refreshed          | Android did not start the refresh. Open the app                          |
-| Server not reachable   | Check the network. The app tries again with the next refresh             |
-| Signed out             | Open the app and sign in again                                           |
-| Not found              | The dashboard or the panel was deleted. Choose another one in the widget |
-| Cannot show log lines  | The query of the panel can return log lines. Choose another panel        |
-| Cannot show this panel | The app cannot calculate the panel. Open the dashboard to see the cause  |
-| Server error           | Open the alerts or the dashboard in the app to see the error             |
+| Text                       | What to do                                                                  |
+| -------------------------- | --------------------------------------------------------------------------- |
+| Not refreshed              | Android did not start the refresh. Open the app                             |
+| Server not reachable       | Check the network. The app tries again with the next refresh                |
+| Signed out                 | Open the app and sign in again                                              |
+| Not found                  | The dashboard or the panel was deleted. Choose another one in the widget    |
+| Cannot show logs or traces | The query of the panel can return log lines or traces. Choose another panel |
+| Cannot show this panel     | The app cannot calculate the panel. Open the dashboard to see the cause     |
+| Server error               | Open the alerts or the dashboard in the app to see the error                |
 
 If you sign out, or if the session ends, the app deletes the values of the profile. Its
 widgets then show _Signed out_ without an old value.
@@ -93,18 +93,18 @@ A widget without any value shows only the reason. It never shows `0` if the app 
 know the number. If a small widget does not have space for the whole reason, it shows a
 symbol. TalkBack still reads the reason, and a tap does the same as with the text:
 
-| Symbol                     | Reason                                           |
-| -------------------------- | ------------------------------------------------ |
-| Plus                       | Tap to set up                                    |
-| Crossed-out person         | No profile                                       |
-| Crossed-out link           | No Alertmanager in the profile                   |
-| Lock                       | Hidden by the app lock                           |
-| Hourglass                  | No value yet                                     |
-| Arrow that leaves a frame  | Signed out                                       |
-| Crossed-out cloud          | Server not reachable                             |
-| Magnifying glass with an x | Not found                                        |
-| Exclamation mark           | Server error                                     |
-| Crossed-out circle         | Cannot show log lines, or Cannot show this panel |
+| Symbol                     | Reason                                                |
+| -------------------------- | ----------------------------------------------------- |
+| Plus                       | Tap to set up                                         |
+| Crossed-out person         | No profile                                            |
+| Crossed-out link           | No Alertmanager in the profile                        |
+| Lock                       | Hidden by the app lock                                |
+| Hourglass                  | No value yet                                          |
+| Arrow that leaves a frame  | Signed out                                            |
+| Crossed-out cloud          | Server not reachable                                  |
+| Magnifying glass with an x | Not found                                             |
+| Exclamation mark           | Server error                                          |
+| Crossed-out circle         | Cannot show logs or traces, or Cannot show this panel |
 
 ## Quick Settings tile
 
