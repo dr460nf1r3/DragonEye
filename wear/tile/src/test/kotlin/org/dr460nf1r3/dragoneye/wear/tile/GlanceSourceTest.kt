@@ -23,7 +23,7 @@ class GlanceSourceTest {
         runTest {
             val glance = async { phone.glanceAt { READ_AT } }
             runCurrent()
-            assertTrue(phone.requests.single() is WatchRequest.Refresh)
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
 
             phone.data.value = content
             assertEquals(content.toGlance(READ_AT), glance.await())

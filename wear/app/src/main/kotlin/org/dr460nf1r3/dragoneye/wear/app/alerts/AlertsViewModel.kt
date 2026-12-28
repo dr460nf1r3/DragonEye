@@ -28,9 +28,6 @@ import kotlin.time.Duration.Companion.seconds
 
 private val NEW_FOR = Duration.ofMinutes(1)
 
-// A request starts the app of the phone, which then writes the items of all profiles, also for an unknown one.
-private val ANY_PROFILE = ProfileId("any")
-
 // A turn of the wrist closes and opens the screen, and the flow of the Data Layer starts with a read.
 private val KEEP_FOR = 5.seconds
 
@@ -71,7 +68,7 @@ internal class AlertsViewModel
         /** Asks the phone if the user looks at something that is not from this minute. */
         fun refreshOld() {
             val state = state.value
-            if (state == AlertsState.Missing) ask(ANY_PROFILE)
+            if (state == AlertsState.Missing) ask(profile = null)
             if (state is AlertsState.Shown && !state.alerts.reading.isFromThisMinute()) refresh()
         }
 
@@ -79,7 +76,7 @@ internal class AlertsViewModel
             (state.value as? AlertsState.Shown)?.run { ask(alerts.profile) }
         }
 
-        private fun ask(profile: ProfileId) {
+        private fun ask(profile: ProfileId?) {
             if (refresh.value is Refresh.Running) return
             refresh.value = Refresh.Running
             viewModelScope.launch {

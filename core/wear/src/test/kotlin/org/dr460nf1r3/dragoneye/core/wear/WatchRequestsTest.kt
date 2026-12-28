@@ -140,6 +140,33 @@ class WatchRequestsTest {
             assertAnswer(WatchAnswer.Failed(ReadProblem.SIGNED_OUT), bench.send(WatchRequest.Refresh(HOME.id)))
         }
 
+    @Test
+    fun `a watch without any item gets the alerts of each profile`() =
+        runTest {
+            assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh()))
+
+            assertEquals(setOf(HOME.id, WORK.id), bench.outlet.items().keys)
+        }
+
+    @Test
+    fun `one profile that fails is the answer for all, and the others still get their alerts`() =
+        runTest {
+            var reads = 0
+            bench.whileReading = { bench.server.error = if (++reads == 2) StackError.SignedOut else null }
+
+            assertAnswer(WatchAnswer.Failed(ReadProblem.SIGNED_OUT), bench.send(WatchRequest.Refresh()))
+
+            assertEquals(1, bench.details()?.run { alerts.size })
+        }
+
+    @Test
+    fun `a phone without any profile says so`() =
+        runTest {
+            val empty = WatchBench(profiles = emptyArray())
+
+            assertAnswer(WatchAnswer.Refused(Refusal.NO_PROFILE), empty.send(WatchRequest.Refresh()))
+        }
+
     private suspend fun assertRefused(
         refusal: Refusal,
         request: WatchRequest,

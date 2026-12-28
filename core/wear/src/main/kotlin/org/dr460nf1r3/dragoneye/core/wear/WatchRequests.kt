@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import javax.inject.Inject
@@ -42,7 +45,10 @@ public class WatchRequests
             }
 
         private suspend fun read(request: WatchRequest.Refresh): WatchAnswer {
-            val profile = profiles.profiles.first().find { it.id == request.profile }
-            return profile?.let { refresh.refresh(it) } ?: WatchAnswer.Refused(Refusal.NO_PROFILE)
+            val wanted = profiles.profiles.first().filter { request.profile == null || it.id == request.profile }
+            val answers = coroutineScope { wanted.map { async { refresh.refresh(it) } }.awaitAll() }
+            return answers.find { it != WatchAnswer.Refreshed }
+                ?: answers.firstOrNull()
+                ?: WatchAnswer.Refused(Refusal.NO_PROFILE)
         }
     }

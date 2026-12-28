@@ -75,6 +75,7 @@ class WatchRequestServiceTest {
     @Test
     fun `a node without the watch app gets nothing and changes nothing`() {
         assertArrayEquals(ByteArray(0), ask(node = "stranger")?.result)
+        assertArrayEquals(ByteArray(0), ask(WatchRequest.Refresh(), node = "stranger")?.result)
 
         graph.dataLayer.watches = null
         assertArrayEquals("unknown watches", ByteArray(0), ask()?.result)

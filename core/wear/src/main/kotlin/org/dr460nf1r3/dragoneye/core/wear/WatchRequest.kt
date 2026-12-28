@@ -14,11 +14,11 @@ public val UNDO_FOR: Duration = 10.seconds
 /** What the watch wants from the phone. */
 @Serializable
 public sealed interface WatchRequest {
-    /** Reads the alerts of the [profile] again. The phone then writes a new data item. */
+    /** Reads the alerts of the [profile] again. The phone then writes a new data item. Null means each profile. */
     @Serializable
     @SerialName("refresh")
     public data class Refresh(
-        val profile: ProfileId,
+        val profile: ProfileId? = null,
     ) : WatchRequest
 
     /** Changes the [alert] at once. The answer comes after the change. */

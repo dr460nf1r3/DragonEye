@@ -29,6 +29,7 @@ class WatchFormatTest {
         val requests =
             mapOf(
                 WatchRequest.Refresh(home) to """{"type":"refresh","profile":"home"}""",
+                WatchRequest.Refresh() to """{"type":"refresh"}""",
                 WatchRequest.Undo("1", WatchLock.UNLOCKED) to """{"type":"undo","id":"1","lock":"UNLOCKED"}""",
                 WatchRequest.Act(
                     id = "1",

@@ -158,7 +158,7 @@ class AlertsViewModelTest {
             viewModel.refreshOld()
             runCurrent()
 
-            assertEquals(1, phone.requests.filterIsInstance<WatchRequest.Refresh>().size)
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
         }
 
     @Test
