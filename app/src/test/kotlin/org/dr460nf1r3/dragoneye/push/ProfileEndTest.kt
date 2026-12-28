@@ -29,7 +29,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Each way in the settings that ends a login also ends the registration at the relay. The real application would start its work. */
+/**
+ * Each way in the settings that ends a login also ends the registration at the relay. The real application would start
+ * its work.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
