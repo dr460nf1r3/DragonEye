@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
@@ -95,7 +96,55 @@ class WatchItemsTest {
             bench.outlet.put(HOME.id, "{}".encodeToByteArray())
             bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
 
-            assertTrue(bench.outlet.items().isEmpty())
+            assertTrue(bench.written().isEmpty())
+        }
+
+    @Test
+    fun `a sign-out does not need to read the item that it removes`() =
+        runTest {
+            fill()
+            bench.outlet.isUnreadable = true
+
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            bench.outlet.isUnreadable = false
+            assertEquals(setOf(WORK.id), bench.written())
+        }
+
+    /** The server does not need to answer for it. */
+    @Test
+    fun `the next start does what a sign-out could not do`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            bench.logins.signedOut += HOME.id
+            bench.outlet.isBroken = true
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+            bench.outlet.isBroken = false
+            assertNotNull(bench.details())
+            bench.whileReading = { CompletableDeferred<Unit>().await() }
+
+            bench.follow(backgroundScope)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+            assertNotNull(bench.details(WORK))
+        }
+
+    @Test
+    fun `a start that cannot read the items removes what nobody may see`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            bench.logins.signedOut += HOME.id
+            bench.outlet.isUnreadable = true
+            bench.whileReading = { CompletableDeferred<Unit>().await() }
+
+            bench.follow(backgroundScope)
+            bench.outlet.isUnreadable = false
+            assertEquals(setOf(WORK.id), bench.written())
+
+            bench.outlet.isUnreadable = true
+            bench.lock.setEnabled(true)
+            bench.outlet.isUnreadable = false
+            assertEquals(emptySet<Any>(), bench.written())
         }
 
     @Test

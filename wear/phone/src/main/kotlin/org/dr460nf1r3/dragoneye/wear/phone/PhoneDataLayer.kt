@@ -13,11 +13,11 @@ internal interface PhoneDataLayer {
     /** The node of this phone. Null if nothing answers. */
     suspend fun ownNode(): String?
 
-    /** The content of each item of the [node] by its path. */
+    /** The content of each item of the [node] by its path. Null if nothing answers. */
     suspend fun items(
         node: String,
         prefix: String,
-    ): Map<String, ByteArray>
+    ): Map<String, ByteArray>?
 
     /** Replaces the item of this phone at the [path]. False if Google Play services did not take it. */
     suspend fun put(

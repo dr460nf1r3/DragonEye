@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -40,7 +41,9 @@ internal class WatchBench(
     val logins get() = phone.logins
     val items get() = phone.items
 
-    suspend fun item(profile: Profile = HOME): WatchAlerts? = outlet.items()[profile.id]
+    suspend fun item(profile: Profile = HOME): WatchAlerts? = outlet.items()?.get(profile.id)
+
+    suspend fun written(): Set<ProfileId> = outlet.items().orEmpty().keys
 
     suspend fun details(profile: Profile = HOME): WatchContent.Details? = item(profile)?.run { content?.details }
 

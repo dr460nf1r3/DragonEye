@@ -34,12 +34,9 @@ public class WatchItems
             withTimeoutOrNull(OUTLET_LIMIT) {
                 change { outlet ->
                     val items = outlet.items()
-                    val item = items[profile]
-                    if (item != null) {
-                        outlet.write(item.copy(reading = Reading(last = null, problem = problem)))
-                    } else if (profile in items) {
-                        outlet.delete(profile)
-                    }
+                    val empty = items?.get(profile)?.copy(reading = Reading(last = null, problem = problem))
+                    val isEmptied = empty != null && outlet.write(empty)
+                    if (!isEmptied && (items == null || profile in items)) outlet.delete(profile)
                 }
             }
         }

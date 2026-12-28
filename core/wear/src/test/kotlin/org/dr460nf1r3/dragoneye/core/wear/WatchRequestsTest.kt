@@ -145,7 +145,7 @@ class WatchRequestsTest {
         runTest {
             assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh()))
 
-            assertEquals(setOf(HOME.id, WORK.id), bench.outlet.items().keys)
+            assertEquals(setOf(HOME.id, WORK.id), bench.written())
         }
 
     @Test

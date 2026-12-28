@@ -14,10 +14,10 @@ internal class DataLayerOutlet
     ) : WatchOutlet {
         override suspend fun hasWatch(): Boolean = !dataLayer.watches().isNullOrEmpty()
 
-        override suspend fun items(): Map<ProfileId, WatchAlerts?> {
-            val own = dataLayer.ownNode() ?: return emptyMap()
-            return dataLayer
-                .items(node = own, prefix = WatchPaths.ITEMS)
+        override suspend fun items(): Map<ProfileId, WatchAlerts?>? {
+            val items =
+                dataLayer.ownNode()?.let { dataLayer.items(node = it, prefix = WatchPaths.ITEMS) } ?: return null
+            return items
                 .mapNotNull { (path, content) -> WatchPaths.profileOf(path)?.to(WatchAlerts.decode(content)) }
                 .toMap()
         }

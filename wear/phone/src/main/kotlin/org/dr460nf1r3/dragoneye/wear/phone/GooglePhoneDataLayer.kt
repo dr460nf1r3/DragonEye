@@ -50,12 +50,11 @@ internal class GooglePhoneDataLayer
         override suspend fun items(
             node: String,
             prefix: String,
-        ): Map<String, ByteArray> =
+        ): Map<String, ByteArray>? =
             items
                 .getDataItems(addressOf(node, prefix), DataClient.FILTER_PREFIX)
                 .resultOrNull()
                 ?.use { found -> found.associate { it.uri.path.orEmpty() to (it.data ?: ByteArray(0)) } }
-                .orEmpty()
 
         override suspend fun put(
             path: String,

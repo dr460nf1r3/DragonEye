@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isRepetitionOf
 import org.dr460nf1r3.dragoneye.core.model.next
@@ -50,27 +51,50 @@ public class WatchPublisher
             wanted += profile
         }
 
-        /** Makes the items equal to the settings, and gives the profiles whose alerts the watch still needs. */
+        /**
+         * Makes the items equal to the settings and the logins, also after a sign-out that could not do it. Gives the
+         * profiles whose alerts the watch still needs.
+         */
         internal suspend fun correct(): List<Profile> =
             items.change { outlet ->
                 val facts = sources.facts.first()
                 val items = outlet.items()
-                val known = facts.profiles.associateBy { it.id }
-                items.filter { (id, item) -> id !in known || item == null }.keys.forEach { outlet.delete(it) }
-                val new =
-                    known.values.mapNotNull { profile ->
-                        items[profile.id]?.let { facts.describe(profile, it.reading) }
-                    }
-                new.filter { it != items[it.profile] }.forEach { outlet.write(it) }
-
-                val complete = new.filter { facts.isAppLocked || it.content?.details != null }
+                val complete = if (items == null) outlet.clear(facts) else outlet.correct(items, facts)
                 facts.profiles
-                    .filter { profile -> complete.none { it.profile == profile.id } }
+                    .filter { it.id !in complete }
                     .takeIf { outlet.hasWatch() }
                     .orEmpty()
             }
 
-        // The user can sign out, choose another Grafana or delete the profile while the answer is on its way.
+        // Gives the profiles whose item has all that the watch may know.
+        private suspend fun WatchOutlet.correct(
+            items: Map<ProfileId, WatchAlerts?>,
+            facts: WatchFacts,
+        ): Set<ProfileId> {
+            val known = facts.profiles.associateBy { it.id }
+            items.filter { (id, item) -> id !in known || item == null }.keys.forEach { delete(it) }
+            val new =
+                known.values.mapNotNull { profile ->
+                    items[profile.id]?.let { facts.describe(profile, it.reading.ifSignedIn(profile.id)) }
+                }
+            new.filter { it != items[it.profile] }.forEach { write(it) }
+            return new.filter { facts.isAppLocked || it.content?.details != null }.mapTo(mutableSetOf()) { it.profile }
+        }
+
+        // Nobody can say what the items have, so the ones that can have too much go away.
+        private suspend fun WatchOutlet.clear(facts: WatchFacts): Set<ProfileId> {
+            facts.profiles
+                .map { it.id }
+                .filter { facts.isAppLocked || !sources.logins.isSignedIn(it) }
+                .forEach { delete(it) }
+            return emptySet()
+        }
+
+        private suspend fun Reading<WatchContent>.ifSignedIn(profile: ProfileId) =
+            if (sources.logins.isSignedIn(profile)) this else Reading(problem = ReadProblem.SIGNED_OUT)
+
+        // The user can sign out, choose another Grafana or delete the profile while the answer is on its way. A failure
+        // needs the old item, because it keeps the last alerts.
         private suspend fun WatchOutlet.publish(
             reader: Profile,
             answer: Outcome<List<Alert>>,
@@ -79,7 +103,9 @@ public class WatchPublisher
             val id = reader.id
             val profile = facts.profiles.find { it.id == id && it.grafanaUrl == reader.grafanaUrl } ?: return
             val valid = if (sources.logins.isSignedIn(id)) answer else Outcome.Failure(StackError.SignedOut)
-            val old = items()[id]
+            val items = items()
+            if (items == null && valid is Outcome.Failure && valid.error != StackError.SignedOut) return
+            val old = items?.get(id)
             val new = facts.describe(profile, old?.reading.next(valid, clock.instant()) { it.forWatch() })
             if (wanted.remove(id) || old == null || !new.isRepetitionOf(old)) write(new)
         }

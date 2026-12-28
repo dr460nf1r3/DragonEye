@@ -279,8 +279,13 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - A session that ends by itself is seen at the next read of the alerts. With a watch, this is at most one period of the
   background refresh.
 - A sign-out waits at most 2 seconds for Google Play services. If they do not answer in this time, the next read of the alerts
-  removes the content.
-- A failure of the network keeps the last content with its age.
+  removes the content. The next start of the process does it too and needs no answer of the server, because `WatchFollower`
+  compares each item with the logins.
+- "No item" and "not readable" are different answers of `WatchOutlet`. If the phone cannot read its items, a sign-out deletes
+  the whole item instead of its content. A start of the process then deletes the items of the profiles without a login, and with
+  the app lock on all of them, and reads the alerts again.
+- A failure of the network keeps the last content with its age. If the phone cannot read the last content, it writes nothing for
+  the failure.
 
 ### Link into the app
 

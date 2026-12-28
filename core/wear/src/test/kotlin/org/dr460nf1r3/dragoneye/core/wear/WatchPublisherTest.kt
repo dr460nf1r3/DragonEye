@@ -78,6 +78,25 @@ class WatchPublisherTest {
         }
 
     @Test
+    fun `a failure does not replace alerts that the phone cannot read`() =
+        runTest {
+            bench.server.alerts += alert()
+            bench.alerts.alerts(HOME)
+            bench.outlet.isUnreadable = true
+            bench.server.error = StackError.Server(status = 502, message = "db-1 is down")
+            bench.alerts.alerts(HOME)
+            bench.outlet.isUnreadable = false
+            assertEquals(1, bench.details()?.run { alerts.size })
+
+            bench.outlet.isUnreadable = true
+            bench.server.error = null
+            bench.server.alerts.clear()
+            bench.alerts.alerts(HOME)
+            bench.outlet.isUnreadable = false
+            assertEquals("new alerts need no old ones", 0, bench.details()?.run { alerts.size })
+        }
+
+    @Test
     fun `the same alerts again are only worth an item after ten minutes`() =
         runTest {
             bench.alerts.alerts(HOME)
@@ -130,6 +149,7 @@ class WatchPublisherTest {
     private suspend fun names() =
         bench.outlet
             .items()
+            .orEmpty()
             .values
             .map { it?.name to it?.isActive }
 }

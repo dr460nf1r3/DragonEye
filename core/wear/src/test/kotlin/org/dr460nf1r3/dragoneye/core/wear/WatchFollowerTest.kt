@@ -19,7 +19,7 @@ class WatchFollowerTest {
     fun `a watch without data gets each profile at the start`() =
         runTest(UnconfinedTestDispatcher()) {
             bench.follow(backgroundScope)
-            assertEquals(setOf(HOME.id, WORK.id), bench.outlet.items().keys)
+            assertEquals(setOf(HOME.id, WORK.id), bench.written())
         }
 
     @Test
@@ -71,7 +71,7 @@ class WatchFollowerTest {
             assertEquals(listOf(false, true), listOf(HOME, WORK).map { bench.item(it)?.isActive })
 
             bench.profiles.delete(HOME.id)
-            assertEquals(setOf(WORK.id), bench.outlet.items().keys)
+            assertEquals(setOf(WORK.id), bench.written())
         }
 
     @Test
@@ -95,7 +95,7 @@ class WatchFollowerTest {
             bench.follow(backgroundScope)
 
             assertNotNull(bench.item(HOME))
-            assertEquals(setOf(HOME.id, WORK.id), bench.outlet.items().keys)
+            assertEquals(setOf(HOME.id, WORK.id), bench.written())
         }
 
     /** The names of the last time stay on a watch that comes back. */
@@ -109,6 +109,6 @@ class WatchFollowerTest {
             bench.follow(backgroundScope)
 
             assertNull(bench.details(HOME))
-            assertEquals(setOf(HOME.id), bench.outlet.items().keys)
+            assertEquals(setOf(HOME.id), bench.written())
         }
 }

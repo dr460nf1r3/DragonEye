@@ -7,8 +7,11 @@ public interface WatchOutlet {
     /** Whether a watch of this phone has the app, also while it is not connected. */
     public suspend fun hasWatch(): Boolean
 
-    /** What this phone wrote, also before a restart. Null is the content of another version of the app. */
-    public suspend fun items(): Map<ProfileId, WatchAlerts?>
+    /**
+     * What this phone wrote, also before a restart. A content of null is the one of another version of the app. Null
+     * for all means that nobody can say what there is.
+     */
+    public suspend fun items(): Map<ProfileId, WatchAlerts?>?
 
     /** Replaces the item of the profile. False if nothing took it, and the old item then stays. */
     public suspend fun write(alerts: WatchAlerts): Boolean

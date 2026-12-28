@@ -39,7 +39,7 @@ class WatchPresenceTest {
                 graph.surfaces.state.first { it.hasWatch }
                 graph.dataLayer.contents.first { it.isNotEmpty() }
             }
-            assertEquals(setOf(SAMPLE_PROFILE.id), graph.outlet.items().keys)
+            assertEquals(setOf(SAMPLE_PROFILE.id), graph.outlet.items()?.keys)
         }
     }
 
@@ -54,7 +54,7 @@ class WatchPresenceTest {
             graph.dataLayer.watches = setOf(WATCH)
 
             assertTrue(hasWatch)
-            assertEquals(setOf(SAMPLE_PROFILE.id), graph.outlet.items().keys)
+            assertEquals(setOf(SAMPLE_PROFILE.id), graph.outlet.items()?.keys)
 
             graph.dataLayer.watches = emptySet()
             assertFalse("the app is not on the watch any more", hasWatch)
@@ -93,7 +93,7 @@ class WatchPresenceTest {
 
             backgroundScope.launch { graph.presence().follow() }
 
-            val item = graph.outlet.items().getValue(SAMPLE_PROFILE.id)
+            val item = graph.outlet.items()?.get(SAMPLE_PROFILE.id)
             assertNull(item?.name)
             assertNull(item?.content?.details)
         }

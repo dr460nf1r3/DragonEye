@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.wear.WatchOutlet
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,7 +17,7 @@ abstract class WatchOutletContract {
 
     protected abstract fun setPaired(isPaired: Boolean)
 
-    /** Makes each write fail, or work again, as missing Google Play services do. */
+    /** Makes each call fail, or work again, as missing Google Play services do. */
     protected abstract fun setBroken(isBroken: Boolean)
 
     /** Writes bytes that this version of the app did not write. */
@@ -59,6 +60,16 @@ abstract class WatchOutletContract {
 
             setBroken(false)
             assertEquals(mapOf(HOME.profile to HOME), outlet.items())
+        }
+
+    /** The phone would take it for a watch without data and write over the last alerts. */
+    @Test
+    fun `items that nobody can read are not missing`() =
+        runTest {
+            outlet.write(HOME)
+            setBroken(true)
+
+            assertNull(outlet.items())
         }
 
     /** The phone must find it, or it stays on the watch for ever. */

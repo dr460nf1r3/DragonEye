@@ -49,7 +49,7 @@ class WatchRequestServiceTest {
     @Test
     fun `a request of the watch gets its answer, and the new alerts are for the watch`() {
         assertEquals(PhoneReply.Answered(WatchAnswer.Refreshed), PhoneReply.from(ask()?.result ?: ByteArray(0)))
-        assertNotNull(runBlocking { graph.outlet.items()[SAMPLE_PROFILE.id] })
+        assertNotNull(runBlocking { graph.outlet.items()?.get(SAMPLE_PROFILE.id) })
     }
 
     /** The watch waits for the answer and not for the refresh that comes after it. */

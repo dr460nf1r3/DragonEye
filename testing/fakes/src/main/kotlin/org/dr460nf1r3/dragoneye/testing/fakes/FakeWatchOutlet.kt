@@ -11,8 +11,11 @@ class FakeWatchOutlet(
 ) : WatchOutlet {
     private val content = mutableMapOf<ProfileId, ByteArray>()
 
-    /** Nothing takes an item while it is true. */
+    /** No call does anything while it is true. */
     var isBroken = false
+
+    /** Only a read fails while it is true. */
+    var isUnreadable = false
 
     /** A call waits for it. Null for a fast one. */
     var delay: CompletableDeferred<Unit>? = null
@@ -23,7 +26,8 @@ class FakeWatchOutlet(
 
     override suspend fun hasWatch(): Boolean = isPaired
 
-    override suspend fun items(): Map<ProfileId, WatchAlerts?> = content.mapValues { WatchAlerts.decode(it.value) }
+    override suspend fun items(): Map<ProfileId, WatchAlerts?>? =
+        content.mapValues { WatchAlerts.decode(it.value) }.takeUnless { isBroken || isUnreadable }
 
     override suspend fun write(alerts: WatchAlerts): Boolean {
         delay?.await()
@@ -34,7 +38,7 @@ class FakeWatchOutlet(
     }
 
     override suspend fun delete(profile: ProfileId) {
-        content -= profile
+        if (!isBroken) content -= profile
     }
 
     /** What another version of the app wrote, or any other bytes. */

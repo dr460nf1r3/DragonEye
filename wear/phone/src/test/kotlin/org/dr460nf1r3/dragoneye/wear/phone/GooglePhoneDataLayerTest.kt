@@ -44,7 +44,7 @@ class GooglePhoneDataLayerTest {
         assertFalse(answerOf { put("/alerts/home", byteArrayOf(1)) })
         assertNull(answerOf { watches() })
         assertNull(answerOf { ownNode() })
-        assertEquals(emptyMap<String, ByteArray>(), answerOf { items(node = "1a2b", prefix = "/alerts/") })
+        assertNull(answerOf { items(node = "1a2b", prefix = "/alerts/") })
         answerOf { delete(node = "1a2b", path = "/alerts/home") }
     }
 

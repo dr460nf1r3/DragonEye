@@ -18,7 +18,7 @@ internal class FakePhoneDataLayer : PhoneDataLayer {
     /** Null if Google Play services do not answer. */
     var watches by nodes::value
 
-    /** Nothing takes an item while it is true. */
+    /** Google Play services do nothing with the items while it is true. */
     var isBroken = false
 
     override val watchChanges: Flow<Unit> = nodes.map { }
@@ -30,8 +30,11 @@ internal class FakePhoneDataLayer : PhoneDataLayer {
     override suspend fun items(
         node: String,
         prefix: String,
-    ): Map<String, ByteArray> =
-        contents.value.filterKeys { it.first == node && it.second.startsWith(prefix) }.mapKeys { it.key.second }
+    ): Map<String, ByteArray>? =
+        contents.value
+            .filterKeys { it.first == node && it.second.startsWith(prefix) }
+            .mapKeys { it.key.second }
+            .takeUnless { isBroken }
 
     override suspend fun put(
         path: String,
@@ -45,7 +48,7 @@ internal class FakePhoneDataLayer : PhoneDataLayer {
         node: String,
         path: String,
     ) {
-        contents.update { it - (node to path) }
+        if (!isBroken) contents.update { it - (node to path) }
     }
 
     fun putFrom(
