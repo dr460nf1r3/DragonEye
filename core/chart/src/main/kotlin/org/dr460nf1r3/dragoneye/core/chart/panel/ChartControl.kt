@@ -16,7 +16,15 @@ internal class ChartControl(
     private val viewport: () -> TimeRange,
     private val onViewportChange: (TimeRange) -> Unit,
     val cursor: ChartCursor,
+    val events: EventControl,
 ) {
+    /** The commands that have something to do for this chart and this user. */
+    val commands: List<ChartCommand>
+        get() =
+            ChartCommand.entries
+                .filter { it != ChartCommand.SHOW_EVENTS || events.hasEvents }
+                .filter { it != ChartCommand.ADD_ANNOTATION || events.isAddingAllowed }
+
     /** Makes the time [factor] times shorter around the [focus], and then moves it by a [fraction] of its length. */
     fun transform(
         factor: Double,
@@ -27,18 +35,35 @@ internal class ChartControl(
     }
 
     /** False if the command had nothing to do, so another part of the app can have the key. */
-    fun perform(command: ChartCommand): Boolean {
+    fun perform(command: ChartCommand): Boolean =
         when (command) {
-            ChartCommand.PREVIOUS_VALUE -> cursor.step(isLater = false)
-            ChartCommand.NEXT_VALUE -> cursor.step(isLater = true)
-            ChartCommand.EARLIER -> transform(factor = 1.0, focus = MIDDLE, fraction = -PAN_STEP)
-            ChartCommand.LATER -> transform(factor = 1.0, focus = MIDDLE, fraction = PAN_STEP)
-            ChartCommand.ZOOM_IN -> transform(factor = ZOOM_STEP, focus = focus(), fraction = 0.0)
-            ChartCommand.ZOOM_OUT -> transform(factor = 1 / ZOOM_STEP, focus = focus(), fraction = 0.0)
-            ChartCommand.HIDE_CURSOR -> return (cursor.time != null).also { cursor.hide() }
+            ChartCommand.PREVIOUS_VALUE -> stepCursor(isLater = false)
+            ChartCommand.NEXT_VALUE -> stepCursor(isLater = true)
+            ChartCommand.EARLIER -> move(-PAN_STEP)
+            ChartCommand.LATER -> move(PAN_STEP)
+            ChartCommand.ZOOM_IN -> zoomBy(ZOOM_STEP)
+            ChartCommand.ZOOM_OUT -> zoomBy(1 / ZOOM_STEP)
+            ChartCommand.HIDE_CURSOR -> (cursor.time != null).also { cursor.hide() }
+            ChartCommand.SHOW_EVENTS -> events.showAll(viewport().toWindow())
+            ChartCommand.ADD_ANNOTATION -> events.add(time().let { it..it })
         }
+
+    private fun stepCursor(isLater: Boolean): Boolean {
+        cursor.step(isLater)
         return true
     }
+
+    private fun move(fraction: Double): Boolean {
+        transform(factor = 1.0, focus = MIDDLE, fraction = fraction)
+        return true
+    }
+
+    private fun zoomBy(factor: Double): Boolean {
+        transform(factor = factor, focus = focus(), fraction = 0.0)
+        return true
+    }
+
+    private fun time(): Long = cursor.time ?: viewport().toWindow().run { first + (last - first) / 2 }
 
     // The time at the cursor is the one that the user looks at.
     private fun focus(): Double {

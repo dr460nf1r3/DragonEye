@@ -4,6 +4,6 @@ import androidx.compose.runtime.Immutable
 
 /** A list that never changes. Compose does not draw a panel again while its list is equal. */
 @Immutable
-internal data class StableList<out T>(
+public data class StableList<out T>(
     private val items: List<T>,
 ) : List<T> by items

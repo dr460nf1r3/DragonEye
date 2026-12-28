@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
@@ -31,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -44,6 +46,7 @@ private val DEFAULT_HEIGHT = 200.dp
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
  * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
+ * Only a panel with a time axis shows the [events].
  */
 @Composable
 public fun PanelChart(
@@ -52,16 +55,19 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
+    events: StableList<ChartEvent> = StableList(emptyList()),
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
-    Column(modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT))) {
+    val height = if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT)
+    Column(modifier.fillMaxWidth().then(height)) {
         PanelNotices(panel, data)
         PanelBody(
             panel = panel,
             data = data,
             range = range,
             zone = zone,
+            events = events,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
     }
@@ -87,6 +93,7 @@ private fun PanelBody(
     data: PanelData,
     range: TimeRange?,
     zone: ZoneId,
+    events: StableList<ChartEvent>,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
@@ -94,15 +101,17 @@ private fun PanelBody(
     val window = range?.toWindow()
     val text =
         descriptionText(
-            remember(panel, data, region, window) {
-                chartDescription(panel = panel, data = data, region = region, window = window)
+            remember(panel, data, region, window, events) {
+                chartDescription(panel = panel, data = data, region = region, window = window, events = events)
             },
         )
     val described = modifier.describedAs(text)
     when (val content = panel.content) {
         is PanelContent.TimeSeries -> {
+            val model = remember(fields, window) { timeSeriesModel(fields, window) }
             TimeSeriesPanel(
-                model = remember(fields, window) { timeSeriesModel(fields, window) },
+                model = model,
+                marks = rememberMarks(events, model.window),
                 content = content,
                 region = region,
                 modifier = described,
@@ -110,7 +119,14 @@ private fun PanelBody(
         }
 
         is PanelContent.StateTimeline -> {
-            TimelineBody(fields = fields, content = content, window = window, region = region, modifier = described)
+            val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
+            StateTimelinePanel(
+                model = model,
+                marks = rememberMarks(events, model.window),
+                content = content,
+                region = region,
+                modifier = described,
+            )
         }
 
         is PanelContent.Stat -> {
@@ -143,18 +159,6 @@ private fun PanelBody(
             PanelMessage(stringResource(R.string.chart_unsupported, content.typeName), modifier)
         }
     }
-}
-
-@Composable
-private fun TimelineBody(
-    fields: StableList<PanelField>,
-    content: PanelContent.StateTimeline,
-    window: LongRange?,
-    region: Region,
-    modifier: Modifier = Modifier,
-) {
-    val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
-    StateTimelinePanel(model = model, content = content, region = region, modifier = modifier)
 }
 
 @Composable

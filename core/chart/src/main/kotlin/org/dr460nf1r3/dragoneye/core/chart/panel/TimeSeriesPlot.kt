@@ -20,10 +20,14 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawAllSeries
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursor
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEventStrip
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEvents
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
+import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
+import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
@@ -40,6 +44,7 @@ internal fun TimeSeriesPlot(
     model: TimeSeriesModel,
     region: Region,
     modifier: Modifier = Modifier,
+    marks: EventMarks = EventMarks(),
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
@@ -47,13 +52,18 @@ internal fun TimeSeriesPlot(
     val colors = rememberChartColors()
     BoxWithConstraints(modifier) {
         val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
+        val strip = with(LocalDensity.current) { eventStripHeight(marks) }
         val layout =
-            remember(model, size, region, text) { plotLayout(model = model, size = size, region = region, text = text) }
+            remember(model, size, region, text, strip) {
+                plotLayout(model = model, size = size, region = region, text = text, strip = strip)
+            }
         Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
+            drawEvents(marks, layout.frame, colors)
             drawAllSeries(layout, colors)
             drawLabels(layout, colors)
+            drawEventStrip(marks = marks, frame = layout.frame, top = layout.frame.area.bottom, colors = colors)
             cursor()?.let { time ->
                 val distance = layout.frame.milliseconds(CURSOR_DISTANCE.toPx())
                 drawCursor(

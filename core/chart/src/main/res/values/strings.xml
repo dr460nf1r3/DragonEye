@@ -54,4 +54,14 @@
     <string name="chart_zoom_out">Zoom out</string>
     <string name="chart_earlier">Show earlier time</string>
     <string name="chart_later">Show later time</string>
+    <string name="chart_show_events">Show annotations and alerts</string>
+    <string name="chart_add_annotation">Add annotation</string>
+    <string name="chart_annotation">Annotation</string>
+    <string name="chart_firing">%1$s is firing</string>
+    <string name="chart_pending">%1$s is pending</string>
+    <string name="chart_firing_alerts">Firing alerts: %1$s</string>
+    <plurals name="chart_annotations">
+        <item quantity="one">%1$d annotation</item>
+        <item quantity="other">%1$d annotations</item>
+    </plurals>
 </resources>

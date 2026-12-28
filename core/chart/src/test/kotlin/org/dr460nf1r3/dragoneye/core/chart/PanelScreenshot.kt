@@ -10,9 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import java.time.ZoneOffset
 
@@ -22,12 +21,18 @@ internal val EXPANDED = DpSize(width = 760.dp, height = 320.dp)
 /** Compares the panel with its reference image. */
 internal fun capturePanel(
     name: String,
-    panel: Panel,
-    data: PanelData,
+    scene: PanelScene,
     size: DpSize = COMPACT,
 ) {
     capture(name, size) {
-        PanelChart(panel = panel, data = data, modifier = Modifier, range = SAMPLE_RANGE, zone = ZoneOffset.UTC)
+        PanelChart(
+            panel = scene.panel,
+            data = scene.data,
+            modifier = Modifier,
+            range = SAMPLE_RANGE,
+            zone = ZoneOffset.UTC,
+            events = StableList(scene.events),
+        )
     }
 }
 

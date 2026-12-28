@@ -17,6 +17,9 @@ public val AlertSeverity.look: Severity
             AlertSeverity.OTHER -> Severity.NEUTRAL
         }
 
+/** The mark of an alert whose label has this [severity]. */
+public fun alertLook(severity: String?): Severity = AlertSeverity.named(severity).look
+
 /** The word for a severity, because the mark alone does not say it. */
 @get:StringRes
 public val AlertSeverity.title: Int

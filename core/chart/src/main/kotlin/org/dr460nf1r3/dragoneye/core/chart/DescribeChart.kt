@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.shownText
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
+import org.dr460nf1r3.dragoneye.core.chart.event.within
 import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.text
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.timeLabel
 import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.chart.panel.severity
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
@@ -39,6 +41,7 @@ internal fun chartDescription(
     data: PanelData,
     region: Region,
     window: LongRange? = null,
+    events: List<ChartEvent> = emptyList(),
 ): ChartDescription {
     val fields = panelFields(panel, data, region)
     val series =
@@ -78,7 +81,16 @@ internal fun chartDescription(
                 emptyList()
             }
         }
-    return ChartDescription(title = panel.title, series = series)
+    val visible = if (window == null || !panel.content.isZoomable) emptyList() else events.within(window)
+    return ChartDescription(
+        title = panel.title,
+        series = series,
+        annotations = visible.count { it is ChartEvent.Annotation },
+        firing =
+            visible
+                .mapNotNull { event -> (event as? ChartEvent.AlertState)?.takeIf { it.isFiring }?.name }
+                .distinct(),
+    )
 }
 
 private fun describe(

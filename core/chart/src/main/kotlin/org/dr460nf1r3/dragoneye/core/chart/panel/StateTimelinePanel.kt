@@ -21,8 +21,12 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursorOnBlocks
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEventStrip
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEvents
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimelineRow
+import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.timeLabelsOf
+import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -39,10 +43,17 @@ internal fun StateTimelinePanel(
     model: TimelineModel,
     content: PanelContent.StateTimeline,
     region: Region,
+    marks: EventMarks,
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = model.rows.isEmpty(), modifier = modifier) {
-        TimelinePlot(model = model, content = content, region = region, modifier = Modifier.fillMaxWidth().weight(1f))
+        TimelinePlot(
+            model = model,
+            content = content,
+            region = region,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            marks = marks,
+        )
         if (content.legend.isVisible) {
             CompactLegend(remember(model) { legendItems(model.rows) }, LEGEND_ITEMS)
         }
@@ -56,6 +67,7 @@ internal fun TimelinePlot(
     content: PanelContent.StateTimeline,
     region: Region,
     modifier: Modifier = Modifier,
+    marks: EventMarks = EventMarks(),
     maxRowHeight: Dp = Dp.Infinity,
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
@@ -69,13 +81,16 @@ internal fun TimelinePlot(
             }
         val density = LocalDensity.current
         val lineHeight = with(density) { text.lineHeight.toDp() }
+        val stripHeight = with(density) { eventStripHeight(marks).toDp() }
         val axisHeight = lineHeight + AXIS_GAP
+        val rowsHeight = maxHeight - axisHeight - stripHeight
         val rowHeight =
-            ((maxHeight - axisHeight) / model.rows.size)
+            (rowsHeight / model.rows.size)
                 .coerceAtMost(maxRowHeight)
                 .coerceAtLeast(lineHeight * MIN_ROW_LINES)
         val left = names.maxOf { it.size.width } + with(density) { NAME_GAP.toPx() }
-        val frame = PlotFrame(rowArea(index = 0, left = left, width = width, height = 1f), model.window)
+        val visible = with(density) { (rowHeight * model.rows.size).coerceAtMost(rowsHeight).toPx() }
+        val frame = PlotFrame(rowArea(index = 0, left = left, width = width, height = visible), model.window)
         Column(input(frame)) {
             TimelineRows(
                 model = model,
@@ -83,6 +98,7 @@ internal fun TimelinePlot(
                 content = content,
                 left = left,
                 text = text,
+                marks = marks,
                 cursor = cursor,
                 modifier =
                     Modifier
@@ -91,6 +107,7 @@ internal fun TimelinePlot(
                         .fillMaxWidth()
                         .height(rowHeight * model.rows.size),
             )
+            TimelineEvents(marks, frame, Modifier.fillMaxWidth().height(stripHeight))
             TimelineAxis(
                 frame = frame,
                 region = region,
@@ -108,6 +125,7 @@ private fun TimelineRows(
     content: PanelContent.StateTimeline,
     left: Float,
     text: PlotText,
+    marks: EventMarks,
     cursor: () -> Long?,
     modifier: Modifier = Modifier,
 ) {
@@ -125,11 +143,21 @@ private fun TimelineRows(
                 colors = colors,
             )
         }
-        cursor()?.let { time ->
-            val plot = Rect(left = left, top = 0f, right = size.width, bottom = size.height)
-            drawCursorOnBlocks(x = PlotFrame(plot, model.window).xOf(time), area = plot, colors = colors)
-        }
+        val plot =
+            PlotFrame(Rect(left = left, top = 0f, right = size.width, bottom = size.height), model.window)
+        drawEvents(marks = marks, frame = plot, colors = colors, onlyLines = true)
+        cursor()?.let { time -> drawCursorOnBlocks(x = plot.xOf(time), area = plot.area, colors = colors) }
     }
+}
+
+@Composable
+private fun TimelineEvents(
+    marks: EventMarks,
+    frame: PlotFrame,
+    modifier: Modifier = Modifier,
+) {
+    val colors = rememberChartColors()
+    Canvas(modifier) { drawEventStrip(marks = marks, frame = frame, top = 0f, colors = colors) }
 }
 
 @Composable

@@ -31,6 +31,12 @@ internal class ChartCursor(
         }
     }
 
+    /** A finger that waits for something else than a value feels a long press. */
+    fun hold(time: Long) {
+        hover(time)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
     fun hover(time: Long) {
         place = stops().placeFor(time)
     }

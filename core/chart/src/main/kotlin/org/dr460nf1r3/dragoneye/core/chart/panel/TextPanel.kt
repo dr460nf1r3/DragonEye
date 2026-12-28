@@ -19,11 +19,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import org.dr460nf1r3.dragoneye.core.chart.format.markdownToHtml
+import org.dr460nf1r3.dragoneye.core.chart.format.withoutInvisibleParts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 
-// The parser removes the tags but keeps what is in them.
-private val INVISIBLE =
-    Regex("<(script|style|iframe)\\b.*?(</\\1>|$)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 private val WEB_ADDRESS = Regex("^https?://.+", RegexOption.IGNORE_CASE)
 
 /** The text of a dashboard comes from a server, so it cannot run scripts or open anything but web pages. */
@@ -81,7 +79,7 @@ private fun annotated(
 ): AnnotatedString {
     val text =
         AnnotatedString.fromHtml(
-            htmlString = html.replace(INVISIBLE, ""),
+            htmlString = html.withoutInvisibleParts(),
             linkStyles = TextLinkStyles(style = link),
             linkInteractionListener = { annotation ->
                 (annotation as? LinkAnnotation.Url)?.url?.takeIf(WEB_ADDRESS::matches)?.let(uriHandler::openUri)
