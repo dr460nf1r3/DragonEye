@@ -25,6 +25,10 @@ class LogLineDetailScreenshotTest {
         detail("Detail_json", line("""{"msg":"stopped","http":{"request":{"id":"a1"}},"tags":["disk","root"]}"""))
 
     @Test
+    fun hiddenCharacters() =
+        detail("Detail_hidden", line("\u001B[31mERROR\u001B[0m file=safe\u202Egpj.exe user=dra\u200Bgon"))
+
+    @Test
     fun longText() {
         val line = line("0123456789 ".repeat(30_000))
         pictureWithText("Detail_long", text = partsOf(line.text).first()) {
