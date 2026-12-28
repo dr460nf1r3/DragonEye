@@ -1265,7 +1265,7 @@ The owner was not available for these items, so each has the option with the bet
 12. The operator of a relay brings an own Firebase project (section 4.6). Alternative: a project of DragonEye with a central relay, which would see all fingerprints and needs an operator.
 13. A profile with a relay URL does not poll when the push fails (section 6.4).
 14. The critical alerts make a sound in the quiet hours by default (section 6.4).
-15. Signing: `apksigner` in the release job, not Gradle (section 7.6).
+15. Signing: `apksigner` in the job `Sign`, not Gradle. The job `Release` publishes the signed files and has no key (section 7.6).
 16. Triggers of the pipeline: pull requests, pushes to `main` and version tags, in a patch that is applied (section 7.6). To go back to a manual start only, reverse the patch.
 17. The counts of the widgets and the tile stay visible with the app lock on, and the values of a stat panel do not (section 10). Alternative: a setting for each widget.
 18. A value of a widget is old after 30 minutes, which is two missed refreshes (section 5.3).
