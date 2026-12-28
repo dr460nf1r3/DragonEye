@@ -30,7 +30,7 @@ class NoticeButtonTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** The wallpaper has the quietest text, so the colours of the brand alone prove nothing. */
+    // The wallpaper has the quietest text, so the colours of the brand alone prove nothing.
     private val schemes =
         RuntimeEnvironment.getApplication().let { context ->
             BRAND_SCHEMES +
