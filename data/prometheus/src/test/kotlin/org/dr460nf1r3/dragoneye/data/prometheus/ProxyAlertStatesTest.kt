@@ -24,8 +24,8 @@ import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private const val DOWN_EXPRESSION = "up == 0"
@@ -44,7 +44,7 @@ private const val RULES = """
 """
 
 class ProxyAlertStatesTest {
-    private val clock = MovedClock(START)
+    private val clock = MovedClock(START.plusSeconds(300))
     private val states = mutableListOf<String>()
     private val starts = mutableListOf<String>()
     private val http =
@@ -77,15 +77,26 @@ class ProxyAlertStatesTest {
         }
 
     @Test
-    fun `a rule that fires at once has an exact start, and an alert that still fires has no end`() =
+    fun `a rule that fires at once has an exact start, and an alert that still fires is active until now`() =
         runTest {
             states +=
                 series(DOWN + mapOf("alertname" to "Fast (all)", "alertstate" to "firing"), 285 to 1.0, 300 to 1.0)
             starts += series(DOWN + ("alertname" to "Fast (all)"), 285 to active(280), 300 to active(280))
 
             val expected =
-                state(start = 280, end = null, isFiring = true).copy(name = "Fast (all)", expression = "up < 1")
+                state(start = 280, end = 300, isFiring = true)
+                    .copy(name = "Fast (all)", expression = "up < 1", isActive = true)
             assertEquals(listOf(expected), read().byPanel[PANEL])
+        }
+
+    @Test
+    fun `a range that ends after now does not end an alert that fires`() =
+        runTest {
+            clock.now = START.plusSeconds(200)
+            states += series(DOWN + ("alertstate" to "firing"), 180 to 1.0, 195 to 1.0)
+
+            assertEquals(listOf(true), read().byPanel[PANEL]?.map { it.isActive })
+            assertEquals(START.plusSeconds(200), read().byPanel[PANEL]?.single()?.end)
         }
 
     @Test
@@ -189,11 +200,11 @@ class ProxyAlertStatesTest {
     fun `reads the rules again after a minute`() =
         runTest {
             read()
-            clock.now = START.plusSeconds(59)
+            clock.now += Duration.ofSeconds(59)
             read()
             assertEquals(1, ruleRequests())
 
-            clock.now = START.plusSeconds(60)
+            clock.now += Duration.ofSeconds(1)
             read()
             assertEquals(2, ruleRequests())
         }
@@ -210,12 +221,12 @@ class ProxyAlertStatesTest {
 
     private suspend fun read(
         expression: String = "up",
-        resolution: Duration = 1.seconds,
+        resolution: kotlin.time.Duration = 1.seconds,
     ) = source.read(SAMPLE_PROFILE, requestOf(expression, resolution)).expectSuccess()
 
     private fun requestOf(
         expression: String,
-        resolution: Duration = 1.seconds,
+        resolution: kotlin.time.Duration = 1.seconds,
     ) = AlertStateRequest(
         expressions = mapOf(PANEL to listOf(expression), PanelKey("2") to listOf("node_load1")),
         range = TimeRange(start = START, end = START.plusSeconds(300)),
@@ -224,11 +235,11 @@ class ProxyAlertStatesTest {
 
     private fun state(
         start: Long,
-        end: Long?,
+        end: Long,
         isFiring: Boolean,
     ) = ChartEvent.AlertState(
         start = START.plusSeconds(start),
-        end = end?.let(START::plusSeconds),
+        end = START.plusSeconds(end),
         name = "Down",
         severity = "critical",
         isFiring = isFiring,

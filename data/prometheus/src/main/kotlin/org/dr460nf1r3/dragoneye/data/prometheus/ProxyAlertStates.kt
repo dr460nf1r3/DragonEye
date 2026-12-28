@@ -44,7 +44,7 @@ public class ProxyAlertStates(
                 Outcome.Success(NO_STATES)
             } else {
                 val used = charts.values.flatten()
-                val steps = AlertSteps.forRequest(known.groups, used, request)
+                val steps = AlertSteps.forRequest(known.groups, used, request, clock.instant())
                 series(PrometheusApi(http, threads, profile), used, steps).then {
                     Outcome.Success(it.statesFor(charts))
                 }

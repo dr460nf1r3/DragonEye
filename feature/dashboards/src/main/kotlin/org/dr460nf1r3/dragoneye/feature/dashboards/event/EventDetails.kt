@@ -194,26 +194,23 @@ private fun LinkedText(text: String) {
 private fun ChartEvent.period(zone: ZoneId): String {
     val time = timeText(zone)
     val end = end
-    val isStartUnknown = this is ChartEvent.AlertState && !isStartKnown
+    val start = time.moment(start)
     return when {
-        isStartUnknown && end != null -> {
-            stringResource(R.string.dashboards_event_before_until, time.moment(start), time.moment(end))
+        end == null -> {
+            start
         }
 
-        isStartUnknown -> {
-            stringResource(R.string.dashboards_event_before, time.moment(start))
+        this is ChartEvent.AlertState && isActive -> {
+            val since = if (isStartKnown) R.string.dashboards_event_since else R.string.dashboards_event_before
+            stringResource(since, start, time.moment(end))
         }
 
-        end != null -> {
-            TimeRange(start, end).toWindow().text(zone)
-        }
-
-        this is ChartEvent.AlertState -> {
-            stringResource(R.string.dashboards_event_since, time.moment(start))
+        this is ChartEvent.AlertState && !isStartKnown -> {
+            stringResource(R.string.dashboards_event_before_until, start, time.moment(end))
         }
 
         else -> {
-            time.moment(start)
+            TimeRange(this.start, end).toWindow().text(zone)
         }
     }
 }

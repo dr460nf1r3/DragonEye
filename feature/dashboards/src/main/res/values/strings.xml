@@ -72,8 +72,8 @@
     <string name="dashboards_notice_alerts_incomplete_hint">Prometheus has more alerts than the app reads, so some of them are missing.</string>
     <string name="dashboards_annotation">Annotation</string>
     <string name="dashboards_event_time">Time</string>
-    <string name="dashboards_event_since">Since %1$s</string>
-    <string name="dashboards_event_before">Since before %1$s</string>
+    <string name="dashboards_event_since">Since %1$s, still active at %2$s</string>
+    <string name="dashboards_event_before">Since before %1$s, still active at %2$s</string>
     <string name="dashboards_event_before_until">Since before %1$s, until %2$s</string>
     <string name="dashboards_event_tags">Tags</string>
     <string name="dashboards_event_author">Author</string>

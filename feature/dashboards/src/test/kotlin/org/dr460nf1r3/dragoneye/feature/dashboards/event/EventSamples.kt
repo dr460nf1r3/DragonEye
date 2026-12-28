@@ -45,12 +45,13 @@ internal val FOREIGN =
 internal val FIRING =
     ChartEvent.AlertState(
         start = NOW - Duration.ofMinutes(30),
-        end = null,
+        end = NOW,
         name = "HighCpuLoad",
         severity = "critical",
         isFiring = true,
         labels = mapOf("instance" to "web-1:9100"),
         expression = "node_load1 > 0.9",
+        isActive = true,
     )
 
 /** Grafana permits everything on it, and it shows what users write. */

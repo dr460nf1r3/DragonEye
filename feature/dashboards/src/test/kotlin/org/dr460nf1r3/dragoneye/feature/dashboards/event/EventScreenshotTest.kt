@@ -42,7 +42,13 @@ private val DRAFT =
     )
 private val FORM = EventSheet.Form(id = null, draft = DRAFT, knownTags = listOf("database", "maintenance", "network"))
 private val PENDING =
-    FIRING.copy(start = NOW - Duration.ofMinutes(35), end = FIRING.start, isFiring = false, labels = emptyMap())
+    FIRING.copy(
+        start = NOW - Duration.ofMinutes(35),
+        end = FIRING.start,
+        isFiring = false,
+        isActive = false,
+        labels = emptyMap(),
+    )
 private val EVENTS = listOf(OWN, FOREIGN, PENDING, FIRING)
 private val PANEL =
     FullScreenPanelState.Content(

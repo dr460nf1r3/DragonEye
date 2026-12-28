@@ -33,7 +33,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val FIRING =
-    ChartEvent.AlertState(start = START, end = null, name = "Down", severity = "critical", isFiring = true)
+    ChartEvent.AlertState(start = START, end = START, name = "Down", severity = "critical", isFiring = true)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventExecutionTest {

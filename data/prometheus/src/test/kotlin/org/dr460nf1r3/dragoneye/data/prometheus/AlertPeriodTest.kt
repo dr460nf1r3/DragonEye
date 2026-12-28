@@ -15,15 +15,7 @@ class AlertPeriodTest {
 
         assertEquals(
             expected,
-            periodsOf(listOf(second(60), second(0), second(15), second(30), second(75)), STEP, lastStep = second(150)),
-        )
-    }
-
-    @Test
-    fun `a period has no end while the alert is active`() {
-        assertEquals(
-            listOf(AlertPeriod(start = second(135), end = null)),
-            periodsOf(listOf(second(135), second(150)), STEP, lastStep = second(150)),
+            periodsOf(listOf(second(60), second(0), second(15), second(30), second(75)), STEP),
         )
     }
 
@@ -31,7 +23,7 @@ class AlertPeriodTest {
     fun `an alert that is shorter than the step is a point`() {
         assertEquals(
             listOf(AlertPeriod(start = second(45), end = second(45))),
-            periodsOf(listOf(second(45)), STEP, lastStep = second(150)),
+            periodsOf(listOf(second(45)), STEP),
         )
     }
 

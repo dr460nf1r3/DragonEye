@@ -128,11 +128,11 @@ class EventMarksTest {
     }
 
     @Test
-    fun `an alert without an end is active until the end of the chart`() {
-        assertEquals(
-            listOf(mark(start = 150, end = 180, severity = Severity.NEUTRAL)),
-            marksOf(alert(start = 150, severity = null)).alerts,
-        )
+    fun `an alert that still fires stops where the answer of the server stops`() {
+        val firing = alert(start = 150, end = 160, severity = null).copy(isActive = true)
+
+        assertEquals(listOf(mark(start = 150, end = 160, severity = Severity.NEUTRAL)), marksOf(firing).alerts)
+        assertEquals(listOf(firing), listOf(firing).within(SAMPLE_RANGE.toWindow()))
     }
 
     @Test

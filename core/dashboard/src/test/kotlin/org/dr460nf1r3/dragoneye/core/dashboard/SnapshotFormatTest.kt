@@ -64,13 +64,14 @@ class SnapshotFormatTest {
         val alert =
             ChartEvent.AlertState(
                 start = takenAt,
-                end = null,
+                end = takenAt,
                 name = "TargetDown",
                 severity = "critical",
                 isFiring = true,
                 labels = mapOf("instance" to "missing:9100"),
                 expression = "up == 0",
                 isStartKnown = false,
+                isActive = true,
             )
         val plain = snapshotOf(PanelData(frames = emptyList(), errors = emptyMap()))
 

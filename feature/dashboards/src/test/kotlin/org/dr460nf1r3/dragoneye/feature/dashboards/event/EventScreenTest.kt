@@ -126,13 +126,15 @@ class EventScreenTest {
     @Test
     fun `an alert whose start is not known never gets a wrong one`() {
         val unknown = FIRING.copy(isStartKnown = false)
-        val ended = unknown.copy(end = NOW - Duration.ofMinutes(5), labels = mapOf("instance" to "db-1"))
+        val ended =
+            unknown.copy(end = NOW - Duration.ofMinutes(5), isActive = false, labels = mapOf("instance" to "db-1"))
         screens.viewer.shownEvents.value = DashboardEvents(mapOf(key to listOf(FIRING, unknown, ended)))
         showPanel()
         showDetails()
 
         compose.onAllNodesWithText("Since ", substring = true).assertCountEquals(3)
         compose.onAllNodesWithText("Since before", substring = true).assertCountEquals(2)
+        compose.onAllNodesWithText(", still active at", substring = true).assertCountEquals(2)
         compose.onNodeWithText(", until", substring = true).assertExists()
     }
 

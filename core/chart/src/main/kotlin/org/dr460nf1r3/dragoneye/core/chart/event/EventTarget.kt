@@ -23,7 +23,7 @@ internal fun Density.eventsAt(
         emptyList()
     } else {
         visible.filter { event ->
-            val times = event.times(frame.window)
+            val times = event.times
             place.x in frame.xOf(times.first) - reach..frame.xOf(times.last) + reach
         }
     }

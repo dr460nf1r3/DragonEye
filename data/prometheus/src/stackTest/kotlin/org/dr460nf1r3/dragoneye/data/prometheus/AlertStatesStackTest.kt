@@ -53,7 +53,7 @@ class AlertStatesStackTest {
         runTest {
             val states =
                 eventually(read = { read("""up{instance="127.0.0.1:9199"}""") }) { states ->
-                    states.any { it.isFiring && it.end == null }
+                    states.any { it.isFiring && it.isActive }
                 }
 
             assertEquals(setOf("TargetDown" to "critical"), states.map { it.name to it.severity }.toSet())
@@ -78,7 +78,7 @@ class AlertStatesStackTest {
         return seconds.toDouble().toLong()
     }
 
-    private fun AlertState.lastSecond() = checkNotNull(end) { "$this has no end" }.epochSecond
+    private fun AlertState.lastSecond() = end.epochSecond
 
     private suspend fun read(expression: String): List<AlertState> {
         val now = clock.instant()

@@ -4,6 +4,8 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_START
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import java.time.Duration
 
+private const val SAMPLE_MINUTES = 180L
+
 /** The times are the minutes after the start of the sample data. */
 internal fun annotation(
     start: Long,
@@ -26,10 +28,11 @@ internal fun alert(
     name: String = "QueueFull",
 ) = ChartEvent.AlertState(
     start = SAMPLE_START + Duration.ofMinutes(start),
-    end = end?.let { SAMPLE_START + Duration.ofMinutes(it) },
+    end = SAMPLE_START + Duration.ofMinutes(end ?: SAMPLE_MINUTES),
     name = name,
     severity = severity,
     isFiring = isFiring,
+    isActive = end == null,
 )
 
 /** Two points, a range, an alert that waited before it fired, and another one until the end. */

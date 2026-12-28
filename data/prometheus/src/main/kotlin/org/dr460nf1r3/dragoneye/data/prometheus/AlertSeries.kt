@@ -45,11 +45,12 @@ internal class AlertSeries(
         return own.filter { chartRule.isAbout(it.metric) }.flatMap { series ->
             val isFiring = series.metric[STATE_LABEL] == FIRING
             val wait = if (isFiring) rule.pendingPeriod.toJavaDuration() else Duration.ZERO
-            periodsOf(series.samples.keys, steps.step, steps.last).map { period ->
+            periodsOf(series.samples.keys, steps.step).map { period ->
                 val since = startOf(series, period, wait)
                 ChartEvent.AlertState(
                     start = since ?: period.start,
-                    end = period.end,
+                    end = if (period.end >= steps.last) steps.until else period.end,
+                    isActive = period.end >= steps.last,
                     name = rule.name,
                     severity = series.metric[SEVERITY_LABEL],
                     isFiring = isFiring,

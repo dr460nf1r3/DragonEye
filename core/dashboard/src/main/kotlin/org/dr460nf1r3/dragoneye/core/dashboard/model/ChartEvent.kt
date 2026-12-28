@@ -10,7 +10,7 @@ import java.time.Instant
 public sealed interface ChartEvent {
     public val start: Instant
 
-    /** Null for a point in time, and for an alert that was still active at the end of the period. */
+    /** Null for a point in time. */
     public val end: Instant?
 
     /** The [text], the [title] and the [tags] are from other users, so a screen shows them as plain text. */
@@ -42,8 +42,9 @@ public sealed interface ChartEvent {
     public data class AlertState(
         @Serializable(InstantSerializer::class)
         override val start: Instant,
+        /** The last time for which the server gave the state, also of an alert that [isActive]. */
         @Serializable(InstantSerializer::class)
-        override val end: Instant?,
+        override val end: Instant,
         val name: String,
         val severity: String?,
         val isFiring: Boolean,
@@ -55,5 +56,7 @@ public sealed interface ChartEvent {
         val expression: String = "",
         /** False if the alert already had this state at the [start] and nothing tells since when. */
         val isStartKnown: Boolean = true,
+        /** True if the alert still had this state at the [end]. Nobody knows until now what happened after it. */
+        val isActive: Boolean = false,
     ) : ChartEvent
 }

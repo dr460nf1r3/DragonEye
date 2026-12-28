@@ -45,7 +45,7 @@ internal fun ChartView.eventsAt(
     val distance = ((window.last - window.first) * POINT_SHARE).toLong()
     return StableList(
         events.filter { event ->
-            val times = event.times(window)
+            val times = event.times
             val slack = if (times.first == times.last) distance else 0
             cursor != null && cursor in times.first - slack..times.last + slack
         },

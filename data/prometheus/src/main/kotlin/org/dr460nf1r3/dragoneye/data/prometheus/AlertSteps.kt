@@ -14,6 +14,8 @@ internal class AlertSteps private constructor(
     val first: Instant,
     val last: Instant,
     val step: Duration,
+    /** The time of the newest state, because the server knows nothing about the time after now. */
+    val until: Instant,
 ) {
     val parameters: List<Pair<String, String>>
         get() =
@@ -32,14 +34,17 @@ internal class AlertSteps private constructor(
             groups: List<RuleGroup>,
             rules: List<ChartRule>,
             request: AlertStateRequest,
+            now: Instant,
         ): AlertSteps {
             val used = rules.map { it.rule }.toSet()
             val interval = groups.filter { group -> group.rules.any(used::contains) }.maxOf { it.interval }
             val step = maxOf(a = interval, b = request.resolution, c = SHORTEST).inWholeSeconds
+            val until = minOf(request.range.end, now)
             return AlertSteps(
                 first = Instant.ofEpochSecond(request.range.start.epochSecond / step * step),
-                last = Instant.ofEpochSecond(request.range.end.epochSecond / step * step),
+                last = Instant.ofEpochSecond(until.epochSecond / step * step),
                 step = Duration.ofSeconds(step),
+                until = until,
             )
         }
     }
