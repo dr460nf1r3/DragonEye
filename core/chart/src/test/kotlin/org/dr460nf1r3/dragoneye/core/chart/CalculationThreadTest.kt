@@ -44,12 +44,12 @@ import java.lang.reflect.Modifier.isAbstract
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h700dp")
 class CalculationThreadTest(
-    @Suppress("UNUSED_PARAMETER") type: String,
-    private val content: PanelContent,
+    type: String,
 ) {
     @get:Rule
     val compose = createComposeRule()
 
+    private val content = CONTENTS.first { it.javaClass.simpleName == type }
     private val reads = ResultReads(compose, calculating = "Calculating the chart")
     private var data by mutableStateOf(largeData(), referentialEqualityPolicy())
 
@@ -104,21 +104,21 @@ class CalculationThreadTest(
                 BarChartContent(SAMPLE_LEGEND),
             )
 
+        // `core:diagram` draws the diagrams and has a test of its own for them.
+        private val OTHERS =
+            listOf(PanelContent.Tile::class.java, PanelContent.Text::class.java, PanelContent.Diagram::class.java)
+
         @JvmStatic
         @Parameters(name = "{0}")
         fun parameters(): List<Array<Any>> {
             val missing = typesWithDrawing(PanelContent::class.java) - CONTENTS.map { it.javaClass }.toSet()
             check(missing.isEmpty()) { "Add $missing to this test." }
-            return CONTENTS.map { arrayOf(it.javaClass.simpleName, it) }
+            return CONTENTS.map { arrayOf(it.javaClass.simpleName) }
         }
 
-        // `core:diagram` draws the diagrams and has a test of its own for them.
         private fun typesWithDrawing(type: Class<*>): Set<Class<*>> =
             when {
-                listOf(PanelContent.Tile::class.java, PanelContent.Diagram::class.java).any {
-                    it.isAssignableFrom(type)
-                } ||
-                    type == PanelContent.Text::class.java -> {
+                OTHERS.any { it.isAssignableFrom(type) } -> {
                     emptySet()
                 }
 
