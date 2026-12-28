@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PieLook
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawPie
 import org.dr460nf1r3.dragoneye.core.chart.draw.itemAt
 import org.dr460nf1r3.dragoneye.core.chart.draw.pieFrame
+import org.dr460nf1r3.dragoneye.core.chart.draw.pieSlices
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
@@ -62,15 +63,18 @@ internal fun PiePlot(
             label = "Slice",
         )
         val touch = if (onSelect == null) Modifier else Modifier.slicesTouched(frame, items, onSelect)
+        val slices =
+            rememberCalculated(items.size, items, frame, content.labels, text) {
+                pieSlices(items = items, frame = frame, labels = content.labels, measure = text::measureLines)
+            }
         Canvas(
             Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.then(touch),
         ) {
             drawPie(
-                items = items,
+                slices = slices.orEmpty(),
                 frame = frame,
-                look = PieLook(content.labels, selected?.key, emphasis),
+                look = PieLook(selected?.key, emphasis),
                 colors = colors,
-                text = text,
             )
         }
         if (selected != null && frame.inner > 0) SelectedValue(selected, frame)

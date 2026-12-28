@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.chart.plot
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -11,12 +10,15 @@ import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.data.isBelowZero
 import org.dr460nf1r3.dragoneye.core.chart.data.pieItems
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargePieChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.PieChartPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.belowZero
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
+import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
@@ -36,7 +38,7 @@ internal class PieDrawing(
 
     @Composable
     override fun sentences(input: PlotInput): List<String> {
-        val items = items(input)
+        val items = items(input) ?: return listOf(stringResource(R.string.chart_calculating))
         val spoken = items.filter { !it.isBelowZero }.sortedByDescending { it.share ?: 0.0 }
         val more = spoken.size - SPOKEN_SLICES
         val end = if (more > 0) pluralStringResource(R.plurals.chart_more, count = more, more) else null
@@ -49,7 +51,8 @@ internal class PieDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        PieChartPanel(items(input), content, modifier)
+        val items = items(input)
+        if (items == null) CalculatingChart(modifier) else PieChartPanel(items, content, modifier)
     }
 
     @Composable
@@ -57,15 +60,16 @@ internal class PieDrawing(
         input: PlotInput,
         view: ChartView,
     ) {
-        LargePieChart(
-            items = items(input),
-            content = content,
-            description = view.description,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
+        val inner = Modifier.weight(1f).fillMaxWidth()
+        val items = items(input)
+        if (items == null) {
+            CalculatingChart(inner)
+        } else {
+            LargePieChart(items = items, content = content, description = view.description, modifier = inner)
+        }
     }
 
     @Composable
-    private fun items(input: PlotInput): StableList<PieItem> =
-        remember(input.fields, content) { StableList(pieItems(input.fields, content)) }
+    private fun items(input: PlotInput): StableList<PieItem>? =
+        rememberCalculated(input.fields.values, input.fields, content) { StableList(pieItems(input.fields, content)) }
 }

@@ -64,8 +64,23 @@ internal class ChartColors(
         }
 
     /** The text that has the most contrast on a mark. */
-    fun textOn(mark: Color): Color =
-        listOf(scheme.surface, scheme.onSurface, scheme.scrim).maxBy { contrastRatio(first = it, second = mark) }
+    fun textOn(mark: Color): Color {
+        val plain = strongerOn(mark = mark, first = scheme.surface, second = scheme.onSurface)
+        return strongerOn(mark = mark, first = plain, second = scheme.scrim)
+    }
+
+    private fun strongerOn(
+        mark: Color,
+        first: Color,
+        second: Color,
+    ): Color =
+        if (contrastRatio(first = first, second = mark) >=
+            contrastRatio(first = second, second = mark)
+        ) {
+            first
+        } else {
+            second
+        }
 
     // The colours of the theme do not have enough contrast with the middle of a ramp.
     private fun strongestOn(background: Color): Color =
