@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
@@ -68,9 +69,8 @@ internal fun TimeSeriesPlot(
 }
 
 @Composable
-internal fun rememberPlotText(): PlotText {
+internal fun rememberPlotText(style: TextStyle = MaterialTheme.typography.labelSmall): PlotText {
     val measurer: TextMeasurer = rememberTextMeasurer(CACHED_LABELS)
-    val style = MaterialTheme.typography.labelSmall
     val density = LocalDensity.current
     return remember(measurer, style, density) { PlotText(measurer, style, density) }
 }

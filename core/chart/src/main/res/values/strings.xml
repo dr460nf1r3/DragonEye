@@ -43,6 +43,8 @@
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>
     <string name="chart_series_value" translatable="false">%1$s: %2$s</string>
+    <string name="chart_slice" translatable="false">%1$s: %2$s, %3$s</string>
+    <string name="chart_below_zero">Not in the chart, because the value is below zero: %1$s</string>
     <string name="chart_with_state">%1$s, state %2$s</string>
     <string name="chart_state_info">info</string>
     <string name="chart_state_warning">warning</string>

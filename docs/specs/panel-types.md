@@ -221,6 +221,21 @@ transformations. Before, it had only a notice.
 
 - A sparkline cell shows the result of `timeSeriesTable`. A row with nested frames opens a sheet with its own table.
 
+### Decisions of stage 3
+
+Pie chart:
+
+- The legend is always a list. A row has the value or the percent if the legend or the labels ask for it, because a
+  label that does not fit would otherwise be lost. Full screen always has the list with both.
+- A selection stays until the user ends it. The title of the list says it, so a pie without a hole has it too.
+- A percent leaves out the values below zero. Grafana puts them into the sum, so its percents can be above 100.
+- A hidden field is not in the legend. Grafana keeps it there in grey, because its legend is a switch.
+- A dashboard can ask for any number of slices. The app stops at 1000, because more are thinner than a pixel.
+- The slices have the radius of Grafana without its margin of 16 pixels, but with space for the slice that grows. Their
+  corners are not round, and the gap has the same width everywhere.
+- The colour mode `gradient` and the links of a slice are ignored.
+- `DisplayText` has the number of its value, as `DisplayValue.numeric` in Grafana.
+
 ## 7. Stage 4: One value against another
 
 Zoom on a number axis changes only the view. It asks for no new data, and _Use for dashboard_ is not available.

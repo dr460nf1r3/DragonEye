@@ -41,6 +41,7 @@
     <string name="chart_unique_values">Alle verschiedenen Werte</string>
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: letzter Wert %2$s, Minimum %3$s, Maximum %4$s</string>
+    <string name="chart_below_zero">Nicht im Diagramm, weil der Wert unter null liegt: %1$s</string>
     <string name="chart_with_state">%1$s, Zustand %2$s</string>
     <string name="chart_state_info">Info</string>
     <string name="chart_state_warning">Warnung</string>

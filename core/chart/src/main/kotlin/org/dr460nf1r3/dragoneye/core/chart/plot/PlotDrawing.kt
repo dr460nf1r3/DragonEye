@@ -66,7 +66,7 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is PieChartContent -> {
-            TileDrawing(this)
+            PieDrawing(this)
         }
 
         is BarChartContent -> {
