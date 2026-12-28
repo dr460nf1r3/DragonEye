@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.MAX_MATCHERS
 import org.dr460nf1r3.dragoneye.core.alerts.hasSmallPatterns
+import org.dr460nf1r3.dragoneye.core.alerts.isPermitted
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +54,8 @@ internal class HistoryRoute(
             fail(call, HttpStatusCode.BadRequest, "The query has more than $MAX_MATCHERS matchers")
         } else if (query != null && !query.matchers.hasSmallPatterns()) {
             fail(call, HttpStatusCode.BadRequest, "The regular expressions of the query are too large")
+        } else if (query != null && !query.matchers.isPermitted()) {
+            fail(call, HttpStatusCode.BadRequest, "A matcher of the query is not valid or too long")
         } else if (query != null) {
             inTurn(call, user) { find(call, query, scopes.scopeOf(user)) }
         }

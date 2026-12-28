@@ -514,8 +514,11 @@ relay:
   of SQLite, for example because the disk is full.
 
 If the app or `curl` gets the status 503 with `The query takes too long`, the relay did
-not find enough entries within 20 seconds. Use a shorter time range. A query can have at
-most 50 matchers.
+not find enough entries within 20 seconds. Use a shorter time range.
+
+The relay answers a query with the status 400 if it has more than 50 matchers, if a matcher
+is not valid, or if a label name or a value has more than 1,000 characters. The app shows
+this as an error with the reason.
 
 If the phones get no push message, look for these lines:
 
