@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Test feed</title>
+    <link>https://example.org/</link>
+    <description>Fixed entries for the news panel.</description>
+    <item>
+      <title>The second entry</title>
+      <link>https://example.org/second</link>
+      <pubDate>Fri, 02 Jan 2026 08:00:00 GMT</pubDate>
+      <description>&lt;p&gt;With &lt;b&gt;markup&lt;/b&gt; and a script.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;</description>
+    </item>
+    <item>
+      <title>The first entry</title>
+      <link>https://example.org/first</link>
+      <pubDate>Thu, 01 Jan 2026 08:00:00 GMT</pubDate>
+      <description>Only text.</description>
+    </item>
+  </channel>
+</rss>
