@@ -59,13 +59,13 @@ internal fun ActionScreen(
                 edge = EdgeAction(texts.textOf(R.string.watch_undo), onClick = reactions.onUndo),
                 timeLeft = texts.undoTime(state.secondsLeft),
             ) {
-                title(texts.textOf(state.action.done), Severity.OK)
+                title(text = texts.textOf(state.action.done), mark = Severity.OK, isAnnounced = true)
             }
         }
 
         is ActionState.Ended -> {
             WatchList(edge = EdgeAction(texts.textOf(R.string.watch_close), onClick = reactions.onClose)) {
-                hint(texts, state.end)
+                hint(texts, state.end, isAnnounced = true)
                 state.target?.let { openOnPhone(texts) { reactions.onOpen(it) } }
             }
         }

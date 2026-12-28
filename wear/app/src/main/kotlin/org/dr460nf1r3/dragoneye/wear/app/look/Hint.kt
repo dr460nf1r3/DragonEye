@@ -8,8 +8,9 @@ import org.dr460nf1r3.dragoneye.wear.app.action.PhoneEnd
 internal fun WatchListScope.hint(
     texts: WatchTexts,
     end: PhoneEnd,
+    isAnnounced: Boolean = false,
 ) {
-    title(texts.textOf(end.title), end.mark)
+    title(text = texts.textOf(end.title), mark = end.mark, isAnnounced = isAnnounced)
     text(texts.textOf(end.hint))
 }
 

@@ -1,7 +1,11 @@
 package org.dr460nf1r3.dragoneye.wear.app
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -183,6 +187,25 @@ class WatchAppTest : WatchAppUser() {
         row.assertHasClickAction()
         row.performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(isHeading() and hasText(DISK)).assertExists()
+    }
+
+    /** The user does not look at the watch and waits for the result. */
+    @Test
+    fun `TalkBack says the result of an action without a touch`() {
+        tap(DISK)
+        tap("Acknowledge")
+        announces("Phone is working")
+        answer(WatchAnswer.Silenced)
+        announces("Acknowledged")
+
+        tap("Undo")
+        answer(WatchAnswer.TooLate)
+        announces("Too late to undo")
+    }
+
+    private fun announces(text: String) {
+        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        compose.onNode(hasText(text)).assert(polite)
     }
 
     private fun numbered(number: Int) =

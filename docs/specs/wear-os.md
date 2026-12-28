@@ -353,6 +353,8 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - With the app lock, an open alert closes its content at once when the new item arrives, and only the counts stay.
 - Each action has a screen of its own, which shows the answer. The user can leave it, and the request goes on. An answer
   that comes later does not open the screen again.
+- TalkBack says each state of this screen without a touch: that the phone works, and then the result. The titles are polite
+  live regions.
 - The undo offer starts with the answer `Silenced`. A ring at the edge of the display shows how much of the time is left,
   because a number in the button does not fit in German with the largest font. The ring takes the place of the clock and
   ends at both sides of the button. TalkBack reads the seconds at the ring.

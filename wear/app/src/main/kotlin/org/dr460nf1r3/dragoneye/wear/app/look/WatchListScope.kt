@@ -9,6 +9,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
@@ -36,17 +38,25 @@ internal class WatchListScope(
     private val list: TransformingLazyColumnScope,
     private val spec: TransformationSpec,
 ) {
-    /** The first part of a screen. TalkBack reads it as a heading. */
+    /**
+     * The first part of a screen. TalkBack reads it as a heading. If it is the result that the user waits for,
+     * [isAnnounced] makes TalkBack say it without a touch.
+     */
     fun title(
         text: String,
         mark: Severity? = null,
+        isAnnounced: Boolean = false,
     ) = list.item(contentType = "title") {
         ListHeader(
             modifier =
-                Modifier.fillMaxWidth().transformedHeight(this, spec).minimumVerticalContentPadding(
-                    top = ListHeaderDefaults.minimumTopListContentPadding,
-                    bottom = ListHeaderDefaults.minimumBottomListContentPadding,
-                ),
+                Modifier
+                    .semantics { if (isAnnounced) liveRegion = LiveRegionMode.Polite }
+                    .fillMaxWidth()
+                    .transformedHeight(this, spec)
+                    .minimumVerticalContentPadding(
+                        top = ListHeaderDefaults.minimumTopListContentPadding,
+                        bottom = ListHeaderDefaults.minimumBottomListContentPadding,
+                    ),
             transformation = SurfaceTransformation(spec),
         ) {
             Column(
