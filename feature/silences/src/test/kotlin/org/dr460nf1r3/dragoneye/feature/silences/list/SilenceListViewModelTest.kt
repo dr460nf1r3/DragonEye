@@ -177,6 +177,20 @@ class SilenceListViewModelTest {
         }
 
     @Test
+    fun `after a lost answer the list shows what the server has`() =
+        runTest {
+            silences.silences += first
+            val viewModel = open()
+            silences.areAnswersLost = true
+
+            viewModel.expire(first)
+            runCurrent()
+
+            assertEquals(SilenceNotice.Failed(StackError.AnswerLost), viewModel.content().notice)
+            assertEquals(listOf(SilenceState.EXPIRED), viewModel.shown().map { it.state })
+        }
+
+    @Test
     fun `a failed refresh keeps the list and shows the error`() =
         runTest {
             silences.silences += first

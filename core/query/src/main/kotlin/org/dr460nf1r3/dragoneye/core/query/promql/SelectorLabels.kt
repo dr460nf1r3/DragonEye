@@ -1,16 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.query.promql
 
-import org.dr460nf1r3.dragoneye.core.query.lezer.SyntaxNode
+import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 
 private val operators = mapOf("EqlSingle" to "=", "EqlRegex" to "=~", "Neq" to "!=", "NeqRegex" to "!~")
-
-internal fun SyntaxNode.parent(name: String): SyntaxNode? = parent?.takeIf { it.name == name }
-
-internal fun SyntaxNode.first(name: String): SyntaxNode? = children.firstOrNull()?.takeIf { it.name == name }
-
-internal fun SyntaxNode.child(name: String): SyntaxNode? = children.firstOrNull { it.name == name }
-
-internal fun SyntaxNode.textIn(query: String): String = query.substring(startIndex = start, endIndex = end)
 
 private fun SyntaxNode.unquotedIn(query: String): String = textIn(query).drop(1).dropLast(1)
 
@@ -27,7 +19,7 @@ internal fun labelsIn(
         .flatMap { kind -> braces.children.filter { it.name == kind } }
         .mapNotNull { labelOf(it, query) }
 
-private fun labelOf(
+internal fun labelOf(
     matcher: SyntaxNode,
     query: String,
 ): Label? {

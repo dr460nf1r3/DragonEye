@@ -36,6 +36,17 @@ class AnnouncedSilenceControlTest {
         }
 
     @Test
+    fun `tells a change whose answer is lost, because the server can have it`() =
+        runTest {
+            server.areAnswersLost = true
+
+            control.save(SAMPLE_PROFILE, draft)
+            control.expire(SAMPLE_PROFILE, server.silences.single().id)
+
+            assertEquals(2, changed.size)
+        }
+
+    @Test
     fun `a read and a refused write are no change`() =
         runTest {
             control.silences(SAMPLE_PROFILE)

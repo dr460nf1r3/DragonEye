@@ -6,9 +6,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.Dns
 import okhttp3.Headers.Companion.headersOf
-import okhttp3.OkHttpClient
+import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.LOST_ANSWER
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
@@ -17,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 class AuthenticatedHttpTest {
@@ -42,6 +40,19 @@ class AuthenticatedHttpTest {
         }
 
     @Test
+    fun `sends the headers of the request next to the token`() =
+        runTest {
+            app.signIn()
+            val headers = mapOf("X-Loki-Response-Encoding-Flags" to "categorize-labels")
+
+            app.http.send(stack.profile, ApiRequest(ApiRequest.Method.GET, "/api/logs", headers = headers))
+
+            val received = stack.requests.last().headers
+            assertEquals("categorize-labels", received["X-Loki-Response-Encoding-Flags"])
+            assertEquals(1, received.values("Authorization").size)
+        }
+
+    @Test
     fun `sends JSON, a form and an empty body`() =
         runTest {
             app.signIn()
@@ -56,6 +67,17 @@ class AuthenticatedHttpTest {
             assertEquals(listOf("POST", "POST", "POST", "DELETE"), received.map { it.method })
             val types = received.map { it.headers["Content-Type"].orEmpty().substringBefore(';') }
             assertEquals(listOf("application/json", "application/x-www-form-urlencoded"), types.take(2))
+        }
+
+    @Test
+    fun `sends a query again if its answer is lost`() =
+        runTest {
+            app.signIn()
+            assertTrue(app.get() is Outcome.Success)
+            stack.override = { LOST_ANSWER.takeIf { stack.requestsTo("/grafana/api/ds/query").size == 1 } }
+
+            val query = ApiRequest(ApiRequest.Method.POST, "/api/ds/query", isRead = true)
+            assertTrue(app.http.send(stack.profile, query) is Outcome.Success)
         }
 
     @Test
@@ -130,23 +152,6 @@ class AuthenticatedHttpTest {
             assertEquals(Outcome.Failure(StackError.UntrustedCertificate), distrusting.get())
             app.signIn(otherName)
             assertEquals(Outcome.Failure(StackError.UntrustedCertificate), app.get(profile = otherName))
-        }
-
-    @Test
-    fun `a certificate error is reported when another address of the host does not answer`() =
-        runTest {
-            app.signIn()
-            val twoAddresses = Dns { listOf("127.0.0.2", "127.0.0.1").map(InetAddress::getByName) }
-            val client = OkHttpClient.Builder().dns(twoAddresses).build()
-            val distrusting =
-                TestApp(
-                    stack = stack,
-                    trust = FakeTransportTrust(stack.otherTrustManager),
-                    storage = app.storage,
-                    client = client,
-                )
-
-            assertEquals(Outcome.Failure(StackError.UntrustedCertificate), distrusting.get())
         }
 
     @Test

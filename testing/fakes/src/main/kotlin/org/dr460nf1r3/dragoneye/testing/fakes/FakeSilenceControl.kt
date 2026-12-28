@@ -15,6 +15,8 @@ class FakeSilenceControl(
     /** Each call fails with this error while it is not null. */
     var error: StackError? = null,
 ) : SilenceControl {
+    /** The server does each write, but its answer does not arrive. */
+    var areAnswersLost = false
     val silences = mutableListOf<Silence>()
 
     /** Each draft that a call saved. */
@@ -26,7 +28,7 @@ class FakeSilenceControl(
         profile: Profile,
         draft: SilenceDraft,
     ): Outcome<SilenceId> =
-        error.orElse {
+        write(error) {
             saved += draft
             val silence = draft.toSilence(draft.id ?: SilenceId("silence-${saved.size}"))
             silences.removeAll { it.id == silence.id }
@@ -39,9 +41,17 @@ class FakeSilenceControl(
         id: SilenceId,
     ): Outcome<Unit> {
         val isUnknown = silences.none { it.id == id }
-        return (error ?: StackError.NotFound.takeIf { isUnknown }).orElse {
+        return write(error ?: StackError.NotFound.takeIf { isUnknown }) {
             silences.replaceAll { if (it.id == id) it.copy(state = SilenceState.EXPIRED) else it }
         }
+    }
+
+    private fun <T> write(
+        error: StackError?,
+        change: () -> T,
+    ): Outcome<T> {
+        val answer = error.orElse(change)
+        return if (areAnswersLost && answer is Outcome.Success) Outcome.Failure(StackError.AnswerLost) else answer
     }
 
     private fun SilenceDraft.toSilence(id: SilenceId) =

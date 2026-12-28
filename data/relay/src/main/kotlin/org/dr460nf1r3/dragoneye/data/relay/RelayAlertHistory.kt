@@ -22,7 +22,8 @@ public class RelayAlertHistory(
         query: HistoryQuery,
     ): Outcome<HistoryPage> {
         val body = RequestContent.Json(Json.encodeToString(query))
-        return http.send(profile, ApiRequest(ApiRequest.Method.POST, HistoryQuery.PATH, body = body)).then { page ->
+        val request = ApiRequest(method = ApiRequest.Method.POST, path = HistoryQuery.PATH, body = body, isRead = true)
+        return http.send(profile, request).then { page ->
             threads.parse { page.read(HistoryPage.serializer()) }
         }
     }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.query.log.withoutHistory
@@ -93,8 +94,8 @@ internal class QueryLogViewModel
             combine(store.log(profile), deletion, refusal) { log, deletion, refusal ->
                 QueryLogState.Content(
                     profile = profile,
-                    past = log.past.map(LoggedQuery::Past),
-                    saved = log.saved.map(LoggedQuery::Saved),
+                    past = log.past.filter { it.language == QueryLanguage.PROMQL }.map(LoggedQuery::Past),
+                    saved = log.saved.filter { it.language == QueryLanguage.PROMQL }.map(LoggedQuery::Saved),
                     deletion = deletion?.takeIf { it.profile == profile },
                     refusal = refusal,
                 )

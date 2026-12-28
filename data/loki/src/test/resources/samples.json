@@ -1,0 +1,18 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      {
+        "metric": {
+          "detected_level": "error",
+          "instance": "127.0.0.1:9199",
+          "job": "missing",
+          "request_id": "req-0002",
+          "service_name": "missing"
+        },
+        "values": [[1798411200, "1"]]
+      }
+    ]
+  }
+}

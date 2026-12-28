@@ -37,7 +37,7 @@ class SilenceActionReceiverTest {
 
     @Test
     fun `extends by one hour and says until when`() {
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         assertEquals(SILENCE_END + Duration.ofHours(1), silence().end)
         assertEquals("Silence extended", phone.single.title)
@@ -54,14 +54,14 @@ class SilenceActionReceiverTest {
 
     @Test
     fun `extends by four hours`() {
-        phone.touch("Extend 4 hours")
+        phone.touch("+4 hours")
 
         assertEquals(SILENCE_END + Duration.ofHours(4), silence().end)
     }
 
     @Test
     fun `the undo of an extension brings back the end and the countdown`() {
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         phone.touch("Undo")
 
@@ -69,7 +69,7 @@ class SilenceActionReceiverTest {
         assertEquals("Silence ends soon", phone.single.title)
         assertEquals(SILENCE_END, phone.single.countdownEnd)
         assertEquals(Duration.ofMinutes(10).toMillis(), phone.single.timeoutAfter)
-        assertEquals(listOf("Extend 1 hour", "Extend 4 hours", "End now"), phone.single.actionTitles)
+        assertEquals(listOf("+1 hour", "+4 hours", "End now"), phone.single.actionTitles)
     }
 
     @Test
@@ -90,7 +90,7 @@ class SilenceActionReceiverTest {
 
     @Test
     fun `the refresh after an action does not take the undo away`() {
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         show(SILENCE_IS_OVER)
 
@@ -103,7 +103,7 @@ class SilenceActionReceiverTest {
         phone.silences.silences += MAINTENANCE
         phone.silences.error = StackError.Forbidden("secret reason")
 
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
         assertEquals("Not extended: Not permitted", phone.single.text)
         phone.touch("End now")
         assertEquals("Not ended: Not permitted", phone.single.text)
@@ -112,7 +112,7 @@ class SilenceActionReceiverTest {
         assertEquals(emptyList<Any>(), phone.queue.silences)
 
         phone.silences.error = null
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
         assertEquals("Silence extended", phone.single.title)
     }
 
@@ -121,7 +121,7 @@ class SilenceActionReceiverTest {
         phone.now = SILENCE_END - Duration.ofMinutes(4)
         phone.silences.error = StackError.Unreachable
 
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         assertEquals("Not extended: Server not reachable", phone.single.text)
         assertEquals(Duration.ofMinutes(4).toMillis(), phone.single.timeoutAfter)
@@ -131,7 +131,7 @@ class SilenceActionReceiverTest {
     fun `an extension over many alerts is confirmed in the app`() {
         phone.source.alerts += List(11) { firing("A$it") }
 
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         assertEquals("Nothing is changed. Open the app to confirm it.", phone.single.text)
         assertEquals(phone.single.contentIntent, phone.single.action("Open").actionIntent)
@@ -142,7 +142,7 @@ class SilenceActionReceiverTest {
     fun `says that the silence was over before the touch`() {
         phone.silences.silences.replaceAll { it.copy(state = SilenceState.EXPIRED) }
 
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         assertEquals("Silence ended", phone.single.title)
         assertEquals(
@@ -159,17 +159,35 @@ class SilenceActionReceiverTest {
             object : AlertSource by phone.source {
                 override suspend fun alerts(profile: Profile): Outcome<List<Alert>> = awaitCancellation()
             }
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
         assertEquals("Extending the silence", phone.single.text)
 
         phone.pass(Duration.ofSeconds(9))
 
         assertEquals(
-            "No answer yet, so the result is not known. Open the app to check the silences.",
+            "No answer, so the result is not known. Open the app to check the silences.",
             phone.single.text,
         )
         assertEquals(listOf("Open"), phone.single.actionTitles)
         assertEquals("It corrects the notification", 1, phone.queue.silences.size)
+    }
+
+    @Test
+    fun `a lost answer offers no second extension or end, because the first one can be saved`() {
+        phone.silences.areAnswersLost = true
+
+        listOf("+1 hour", "+4 hours", "End now").forEach { action ->
+            show(SILENCE_IS_OVER)
+            show(silencePlanOf())
+            phone.queue.silences.clear()
+
+            phone.touch(action)
+
+            val text = "No answer, so the result is not known. Open the app to check the silences."
+            assertEquals(text, phone.single.text)
+            assertEquals(listOf("Open"), phone.single.actionTitles)
+            assertEquals("It corrects the notification", 1, phone.queue.silences.size)
+        }
     }
 
     @Test
@@ -186,7 +204,7 @@ class SilenceActionReceiverTest {
 
     @Test
     fun `a double touch extends only once`() {
-        val action = phone.single.action("Extend 1 hour").actionIntent
+        val action = phone.single.action("+1 hour").actionIntent
 
         repeat(2) { action.send() }
         phone.idle()
@@ -200,7 +218,7 @@ class SilenceActionReceiverTest {
         show(silencePlanOf())
         assertTrue(phone.single.isOngoing)
 
-        phone.touch("Extend 1 hour")
+        phone.touch("+1 hour")
 
         assertFalse(phone.single.isOngoing)
     }

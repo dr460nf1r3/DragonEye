@@ -17,12 +17,17 @@ in_. If Grafana is below a path, include it in the Grafana URL, for example
 ![The form for a new profile with OIDC, filled with a name, the issuer URL, the client ID and the Grafana URL](images/profiles/add-profile.png)
 
 After the first login, the app reads the data sources of Grafana. It chooses the
-default Prometheus data source and the default Alertmanager data source, or the
-first one if none is the default. To use another one, open the profile and select
-it. The list only contains data sources that your Grafana account can read. The
-Alertmanager data source can also be _None_.
+default Prometheus, Alertmanager and Loki data source, or the first one of a type
+if none is the default. To use another one, open the profile and select it. The
+list only contains data sources that your Grafana account can read. The
+Alertmanager and the Loki data source can also be _None_.
 
-![A profile that is signed in, with the choice of the Prometheus and the Alertmanager data source](images/profiles/data-sources.png)
+If you update the app from a version without a Loki data source, open the profile
+while you are signed in. The app then chooses the Loki data source and does not
+change the other ones. It does the same if you add Loki to Grafana later. If you
+select _None_, the app does not choose one again.
+
+![A profile that is signed in, with the choice of the Prometheus, the Alertmanager and the Loki data source](images/profiles/data-sources.png)
 
 If you change the Grafana URL later, the app chooses the data sources again after
 the next login, because another server has other data sources.
@@ -139,7 +144,9 @@ could turn off the question while the app is open.
 ## Sign out
 
 _Sign out_ in the profile deletes the stored tokens or the password from the
-phone, and also the token of the relay. With OIDC, the app also asks the provider
+phone, and also the token of the relay and the saved data of the
+[starred dashboards](dashboards.md#without-a-connection) and the values of the
+[widgets](home-screen.md). With OIDC, the app also asks the provider
 to revoke the refresh token, if the provider supports this. Sign-out does not change the password and does not
 revoke the token of a service account in Grafana.
 

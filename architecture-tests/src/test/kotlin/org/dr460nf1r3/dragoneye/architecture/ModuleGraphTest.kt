@@ -53,11 +53,12 @@ class ModuleGraphTest {
             modules.filterValues { import.name.startsWith("$it.") }.maxByOrNull { it.value.length }?.key
         }
 
+    // A line without an arrow is a module that needs no other one.
     private fun graphIn(text: String): Map<String, Set<String>> {
         val block = text.split("```").first { "app  " in it && ARROW in it }
         return block.trim().replace(Regex(""",\s*\n\s+"""), ", ").lines().associate { line ->
-            val (module, others) = line.split(ARROW)
-            ":${module.trim()}" to others.split(",").mapTo(mutableSetOf()) { ":${it.trim()}" }
+            val others = line.substringAfter(ARROW, missingDelimiterValue = "").split(",").filter(String::isNotBlank)
+            ":${line.substringBefore(ARROW).trim()}" to others.mapTo(mutableSetOf()) { ":${it.trim()}" }
         }
     }
 }

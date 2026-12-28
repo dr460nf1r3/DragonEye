@@ -22,7 +22,7 @@ public val StackError.severity: Severity
         when (this) {
             StackError.SignedOut -> Severity.INFO
 
-            StackError.LocalNetworkBlocked -> Severity.WARNING
+            StackError.AnswerLost, StackError.LocalNetworkBlocked -> Severity.WARNING
 
             StackError.Unreachable,
             StackError.UntrustedCertificate,
@@ -42,6 +42,7 @@ public val StackError.title: Int
     get() =
         when (this) {
             StackError.Unreachable -> R.string.ui_unreachable
+            StackError.AnswerLost -> R.string.ui_answer_lost
             StackError.LocalNetworkBlocked -> R.string.ui_local_network
             StackError.UntrustedCertificate -> R.string.ui_certificate
             StackError.SignedOut -> R.string.ui_signed_out
@@ -75,50 +76,23 @@ public fun StackError.message(): StackErrorMessage =
 @ReadOnlyComposable
 private fun StackError.explanation(): String =
     when (this) {
-        StackError.Unreachable -> {
-            stringResource(R.string.ui_unreachable_hint)
-        }
-
-        StackError.LocalNetworkBlocked -> {
-            stringResource(R.string.ui_local_network_hint)
-        }
-
-        StackError.UntrustedCertificate -> {
-            stringResource(R.string.ui_certificate_hint)
-        }
-
-        StackError.SignedOut -> {
-            stringResource(R.string.ui_signed_out_hint)
-        }
-
-        is StackError.RedirectedToLogin -> {
-            stringResource(R.string.ui_redirected_hint, host)
-        }
-
-        is StackError.Forbidden -> {
-            explanation()
-        }
-
-        StackError.NotFound -> {
-            stringResource(R.string.ui_not_found_hint)
-        }
-
-        is StackError.Server -> {
-            stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
-        }
-
-        is StackError.NoResult -> {
-            explanation()
-        }
-
-        StackError.StorageFailed -> {
-            stringResource(R.string.ui_storage_hint)
-        }
-
-        is StackError.Malformed -> {
-            stringResource(R.string.ui_malformed_hint, detail)
-        }
+        StackError.Unreachable, StackError.AnswerLost -> noAnswer(isWrite = this == StackError.AnswerLost)
+        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
+        StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
+        StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
+        is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
+        is StackError.Forbidden -> explanation()
+        StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
+        is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
+        is StackError.NoResult -> explanation()
+        StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
+        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
     }
+
+@Composable
+@ReadOnlyComposable
+private fun noAnswer(isWrite: Boolean): String =
+    stringResource(if (isWrite) R.string.ui_answer_lost_hint else R.string.ui_unreachable_hint)
 
 @Composable
 @ReadOnlyComposable
