@@ -79,7 +79,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - The tile shows the count of firing alerts by severity and the name of the most severe alert. A tap opens the watch application.
 - The complication shows the count of the active alerts (short text type). A ranged value needs an upper limit, which a
   count of alerts does not have.
-- Both read the data item. They make no request.
+- Both read the data item. Only without any item, for example after the installation, they send a `Refresh` to the phone.
 
 ## 7. Actions and the locks
 
@@ -154,7 +154,8 @@ Decisions of the proof build:
 - The backup rules are in `core:look` too. Both applications exclude the same files, and one file keeps them equal.
 - `wear/phone/lint.xml` has the only exception of Android Lint. Google Play services starts `WatchRequestService` and
   has no permission for it, so `ExportedService` cannot be satisfied. The base class of the service refuses each other
-  caller.
+  caller. `PhoneEventService` of the watch has the same rule and needs no exception, because Android Lint knows its actions
+  and not the one of a request.
 - `ModuleGraphTest` also finds a module that has no source yet. The graph in section 4.3 of the base specification permits
   an empty right side for it.
 - The watch finds the phone by the capability `dragoneye_phone` and not by its connection, because a connected phone can
