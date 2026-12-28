@@ -1116,6 +1116,7 @@ Limits:
 - No tests that only repeat the code: getters, data class fields, constants, mocks that return what the test gave them.
 - A defect gets a test that reproduces it before the correction.
 - A fake can differ from the real implementation. If a contract has rules that its types do not show, its tests are an abstract class in `testing:fakes`, and the fake and the real implementation both run them.
+- The images do not depend on the speed of the computer. Robolectric 4.18 gives a frame a time up to 15 ms before the last one if the content is composed fast, and the renderer drops such a frame, so the image is transparent. `testing:screens` has a shadow which draws each frame, and its `robolectric.properties` applies the shadow in each module that depends on it. `DrawnFrameTest` in `core:ui` proves the shadow. If an update of Robolectric corrects this, the test also passes without the shadow, which can then be removed.
 - A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
 - A test is not skipped, disabled or weakened to make a check pass.
 
