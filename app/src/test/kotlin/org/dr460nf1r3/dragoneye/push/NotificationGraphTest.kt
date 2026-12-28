@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -56,10 +57,10 @@ class NotificationGraphTest {
     fun `a new profile gets its channels, and the registration is repeated`() {
         app.addProfile()
 
-        compose.waitUntil("the profile has no channels", 10_000) {
+        compose.waitFor("the profile has no channels") {
             manager.notificationChannelGroups.any { it.name == "Home" }
         }
-        compose.waitUntil("the registration is not repeated", 10_000) {
+        compose.waitFor("the registration is not repeated") {
             val works = WorkManager.getInstance(compose.activity).getWorkInfosForUniqueWorkFlow("registration")
             runBlocking { works.first() }.any { it.state == WorkInfo.State.ENQUEUED }
         }
@@ -86,7 +87,7 @@ class NotificationGraphTest {
             work.profiles().event(profile)
         }
 
-        compose.waitUntil("the alert is still shown", 10_000) { manager.activeNotifications.isEmpty() }
+        compose.waitFor("the alert is still shown") { manager.activeNotifications.isEmpty() }
         assertEquals(ProfileNotifications(), runBlocking { work.store().state(profile.id).first() })
     }
 
