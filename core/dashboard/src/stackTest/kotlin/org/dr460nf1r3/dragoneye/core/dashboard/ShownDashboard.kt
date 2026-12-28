@@ -48,14 +48,11 @@ internal fun ResolvedDashboard.texts(): List<Pair<String, String>> =
     panels().mapNotNull { panel ->
         (panel.content as? PanelContent.Text)?.let { text ->
             panel.title to
-                CODE.replace(text.content) {
-                    it.groupValues[1]
-                        .toInt()
-                        .toChar()
-                        .toString()
-                }
+                CODE.replace(text.content, ::signOf)
         }
     }
+
+private fun signOf(code: MatchResult): String = Char(code.groupValues[1].toInt()).toString()
 
 /** The values of the label [name] in all series of a panel. */
 internal fun Map<String, PanelState>.labels(
