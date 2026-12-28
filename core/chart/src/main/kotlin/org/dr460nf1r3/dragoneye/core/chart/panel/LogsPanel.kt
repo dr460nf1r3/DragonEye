@@ -38,7 +38,31 @@ internal fun LogsPanel(
     hasDetails: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val lines = remember(data) { StableList(data.logLines().withKeys()) }
+    Calculated(
+        data.size,
+        SameObject(data),
+        calculate = { StableList(data.logLines().withKeys()) },
+        modifier = modifier,
+    ) { lines ->
+        LogsPanel(
+            lines = lines,
+            content = content,
+            range = range,
+            zone = zone,
+            hasDetails = hasDetails,
+        )
+    }
+}
+
+@Composable
+private fun LogsPanel(
+    lines: StableList<KeyedLine>,
+    content: PanelContent.Logs,
+    range: TimeRange?,
+    zone: ZoneId,
+    hasDetails: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val time = ShownTime(now = range?.end ?: lines.firstOrNull()?.run { line.time } ?: Instant.EPOCH, zone = zone)
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     val open = rememberOpenLine(openKey, lines)

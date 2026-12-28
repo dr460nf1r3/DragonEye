@@ -56,12 +56,15 @@ internal fun RowDetails(
             }
         }
         if (tables.isNotEmpty()) {
-            TablePanel(
-                fields = remember(tables, view) { view.fieldsOf(tables) },
-                content = content,
-                view = view,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+            val values = remember(row) { tables.sumOf { table -> table.fields.sumOf { it.column.size } } }
+            Calculated(values, row, view, calculate = { view.fieldsOf(tables) }) { fields ->
+                TablePanel(
+                    fields = fields,
+                    content = content,
+                    view = view,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
         }
     }
 }

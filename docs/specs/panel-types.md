@@ -154,6 +154,13 @@ transformations. Before, it had only a notice.
   dashboard has no button, because a tap on it opens full screen.
 - `PanelContent` has an empty type for each panel type of the later stages, and it shows the tile. A
   stage replaces the empty type and its line in `UndrawnTypes.kt`, so two stages do not change the same lines.
+- No calculation over a large result runs on the main thread. `rememberCalculated` in `core:chart` does each of them on
+  `CalculationThreads`: the fields, the model, the legend, the description, and the lines of a plot. Until the first
+  result, the panel shows that it calculates. During the next calculation, the last result stays, so a zoom does not
+  flash. Only one calculation runs at a time, and the next one is for the newest inputs. A result with 20,000 values or
+  less needs less time than one picture of an animation, so it has its drawing from the start.
+- `CalculationThreadTest` counts the values that the main thread reads, for each type with a drawing. A new type that is
+  not in its list fails the test.
 - `live` needs the WebSocket of Grafana Live, and `debug` shows the render events of the browser. Both are alpha types
   that Grafana hides by default. They keep the tile.
 

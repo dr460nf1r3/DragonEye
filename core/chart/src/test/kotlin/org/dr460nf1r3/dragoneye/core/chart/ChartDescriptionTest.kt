@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart
 
 import org.dr460nf1r3.dragoneye.core.chart.data.columnOf
 import org.dr460nf1r3.dragoneye.core.chart.data.dataOf
+import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
 import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
@@ -12,9 +13,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,10 +36,9 @@ class ChartDescriptionTest {
                         ChartDescription.Series(name = "db", last = "512 B"),
                     ),
             ),
-            chartDescription(
+            described(
                 panel = panelOf(options = bytes, title = "Memory"),
                 data = memory,
-                region = ENGLISH_UTC,
             ),
         )
     }
@@ -52,10 +54,9 @@ class ChartDescriptionTest {
             )
 
         val values =
-            chartDescription(
+            described(
                 panel = panelOf(gauge, bytes),
                 data = memory,
-                region = ENGLISH_UTC,
             ).series
 
         assertEquals(listOf("2 KiB", "512 B"), values.map { it.last })
@@ -65,7 +66,7 @@ class ChartDescriptionTest {
     fun `a text panel has nothing to add`() {
         val text = panelOf(PanelContent.Text(Format.MARKDOWN, "# Hi"))
 
-        assertEquals(emptyList<ChartDescription.Series>(), chartDescription(text, memory, ENGLISH_UTC).series)
+        assertEquals(emptyList<ChartDescription.Series>(), described(text, memory).series)
     }
 
     @Test
@@ -103,6 +104,17 @@ class ChartDescriptionTest {
         assertEquals("01/01 02:00", series.course?.since)
     }
 
+    private fun described(
+        panel: Panel,
+        data: PanelData,
+        window: LongRange? = null,
+    ) = chartDescription(
+        panel = panel,
+        fields = panelFields(panel, data, ENGLISH_UTC),
+        region = ENGLISH_UTC,
+        window = window,
+    )
+
     private fun states(vararg states: Pair<String, String>) =
         states.map { (text, from) -> ChartDescription.State(text, from) }
 
@@ -113,7 +125,7 @@ class ChartDescriptionTest {
     ): List<ChartDescription.Series> {
         val fields = listOf(timesOf(states.size, STEP), columnOf("job", Column.Texts(states.toList())))
         val data = dataOf(Frame(refId = "A", name = null, fields = fields))
-        return chartDescription(panel = panelOf(SAMPLE_TIMELINE), data = data, region = ENGLISH_UTC, window = window)
+        return described(panel = panelOf(SAMPLE_TIMELINE), data = data, window = window)
             .series
     }
 

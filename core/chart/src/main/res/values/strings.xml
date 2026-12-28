@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chart_calculating">Calculating the chart</string>
     <string name="chart_no_data">No data</string>
     <string name="chart_unsupported">Cannot show %1$s</string>
     <string name="chart_unsupported_plugin">This type comes from a plugin that is not a part of Grafana.</string>

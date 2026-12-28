@@ -6,14 +6,21 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
-/** A column of the result with everything that the dashboard says about it. The [index] tells it from the others. */
+/**
+ * A column of the result with everything that the dashboard says about it. The [index] tells it from the others. It is
+ * only equal to itself, because a comparison of two columns would read all of their values.
+ */
 internal data class PanelField(
     val field: Field,
     val frame: Frame,
     val name: String,
     val index: Int,
     val display: FieldDisplay,
-)
+) {
+    override fun equals(other: Any?): Boolean = this === other
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+}
 
 internal val PanelField.options: FieldOptions get() = display.options
 
