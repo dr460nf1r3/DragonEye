@@ -31,9 +31,9 @@ source and update it from another one, as long as you stay with one flavor.
 The project has a repository of its own for F-Droid clients. It is not a part of `f-droid.org`.
 The client updates the app like each other one, and the repository keeps the last three versions.
 
-The repository starts with the first release. This page then shows its link, which contains the
-fingerprint of its key. Do not add the repository from a link without a fingerprint, because the
-client then trusts the first key that it sees.
+To make use of it, add the following URL:
+
+- `https://dr460nf1r3.github.io/dragoneye/fdroid/repo?fingerprint=A1CBD497C6673F5A1712A0E86BAB82B771C740E0E21DCA4366DA893A8027663E`
 
 ### Obtainium
 
