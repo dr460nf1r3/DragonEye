@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.chart.plot.twoCandles
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent.Value
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
@@ -120,6 +121,29 @@ class CandlestickTest {
         assertEquals(1_000L, chart.seenIn(0L..500_000L).step)
     }
 
+    /** The chart moves by a half of a candle, so the number of the visible ones changes between 2,000 and 2,001. */
+    @Test
+    fun `a group is the same candle wherever the chart moves to`() {
+        val open = List(3_000) { it.toDouble() }
+        val chart = chartOf(rows(open, open))
+
+        val first = chart.seenIn(1_000L..2_000_000L)
+        assertEquals(1_001 to 2_000L, first.candles.size to first.step)
+        val groups = (0L..100L).flatMap { chart.seenIn(it * 500..it * 500 + 2_000_000).candles }
+        val changing = groups.groupBy { it.time }.filterValues { it.distinct().size > 1 }
+        assertEquals(emptyMap<Long, List<Candle>>(), changing)
+    }
+
+    @Test
+    fun `a dense part of the data still has not too many groups`() {
+        val times = List(10_000) { it * 1_000L } + 1_000_000_000L
+        val values = Numbers(List(times.size) { 1.0 })
+        val chart =
+            chartOf(frameOf(columnOf("Time", Times(times)), columnOf("open", values), columnOf("close", values)))
+
+        assertEquals(1_000, chart.seenIn(0L..10_000_000L).candles.size)
+    }
+
     @Test
     fun `a group has the direction of all its candles and its highest volume`() {
         val prices = listOf(5.0 to 6.0, 6.0 to 4.0, 4.0 to 4.5)
@@ -128,7 +152,7 @@ class CandlestickTest {
                 val price = Candle.Price(open = open, high = 9.0, low = 0.0, close = close)
                 Candle(time = 0, price = price, volume = volume, direction = UP)
             }
-        val group = candles.combined(1).single()
+        val group = candles.combined(length = 3).single()
 
         assertEquals(DOWN to 8.0, group.direction to group.volume)
         assertEquals(5.0 to 4.5, group.price?.run { open to close })

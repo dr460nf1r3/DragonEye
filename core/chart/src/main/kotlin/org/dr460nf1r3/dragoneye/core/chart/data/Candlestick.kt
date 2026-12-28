@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent.Value
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import kotlin.math.ceil
 
 // More are narrower than a pixel of a phone.
 private const val MOST_CANDLES = 1_000
@@ -31,19 +32,32 @@ internal class Candlestick(
     fun seenIn(window: LongRange): SeenCandles {
         val first = candles.countBefore { it.time < window.first }
         val last = candles.countBefore { it.time <= window.last }
-        val length = (last - first + MOST_CANDLES - 1) / MOST_CANDLES
-        val start = if (length > 1) first - first % length else first
-        val visible = candles.subList(fromIndex = start, toIndex = last)
+        val length = groupLength(window, visible = last - first)
+        val start = first - first % length
+        val end = minOf(a = candles.size, b = (last + length - 1) / length * length)
+        val visible = candles.subList(fromIndex = start, toIndex = maxOf(a = start, b = end))
         val highest = visible.mapNotNull { it.volume }.maxOrNull()?.takeIf { it > 0 && fields.hasPrice }
         val series =
             model.series.map { if (it.isOf(Value.VOLUME) && highest != null) it.withVolumeAxis(highest) else it }
         return SeenCandles(
-            candles = visible.combined(MOST_CANDLES),
-            step = step?.times(maxOf(a = length, b = 1)),
+            candles = visible.combined(length),
+            step = step?.times(length),
             model = model.copy(series = series).seenIn(window),
             price = series.firstOrNull { it.isMark && it.isOf(Value.OPEN) },
             volume = series.firstOrNull { it.isMark && it.isOf(Value.VOLUME) },
         )
+    }
+
+    // While the chart moves, the number of visible candles changes by one, but the average for this time does not.
+    // Only a part of the data that is much denser than the average has groups of its own length.
+    private fun groupLength(
+        window: LongRange,
+        visible: Int,
+    ): Int {
+        val time = if (candles.isEmpty()) 0L else candles.last().time - candles.first().time
+        val share = (window.last - window.first) / maxOf(a = time, b = 1L).toDouble()
+        val usual = lengthFor(candles.size * minOf(a = share, b = 1.0))
+        return if (visible > usual * MOST_CANDLES * 2) lengthFor(visible.toDouble()) else usual
     }
 
     /** The [number] with the unit of the field for a [value]. */
@@ -57,6 +71,8 @@ internal class Candlestick(
 
     private fun ChartSeries.isOf(value: Value): Boolean = fields.values[value]?.field === field.field
 }
+
+private fun lengthFor(count: Double): Int = ceil(count / MOST_CANDLES).toInt().coerceAtLeast(1)
 
 internal fun ChartSeries.withVolumeAxis(highest: Double): ChartSeries =
     copy(axis = axis.copy(min = 0.0, max = highest * PARTS_OF_VOLUME, lastLabel = highest))

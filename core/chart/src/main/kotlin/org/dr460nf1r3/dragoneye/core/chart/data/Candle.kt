@@ -32,14 +32,11 @@ internal fun Candle.valueOf(value: Value): Double? =
     }
 
 /**
- * At most about [count] candles for the same time. Each group of neighbours becomes one candle that has the first open
- * value, the last close value and the highest and lowest ones of its members. The groups do not depend on the visible
- * part, so they stay the same when it moves.
+ * One candle for each group of [length] neighbours. It has the first open value, the last close value and the highest
+ * and lowest ones of its members.
  */
-internal fun List<Candle>.combined(count: Int): List<Candle> {
-    val length = (size + count - 1) / count
-    return if (length <= 1) this else chunked(length) { it.toOne() }
-}
+internal fun List<Candle>.combined(length: Int): List<Candle> =
+    if (length <= 1) this else chunked(length) { it.toOne() }
 
 private fun List<Candle>.toOne(): Candle {
     val prices = mapNotNull { it.price }
