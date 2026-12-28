@@ -16,6 +16,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.runtime.annotation)
+    implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.kotlinx.coroutines.core)
 

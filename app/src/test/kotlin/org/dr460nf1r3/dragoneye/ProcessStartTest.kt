@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -95,11 +96,11 @@ class ProcessStartTest {
 
         runBlocking { graph.profiles().save(SAMPLE_PROFILE) }
 
-        compose.waitUntil("the history stays", 10_000) { !plain.exists() && encrypted.length() in 1..<entry.length }
+        compose.waitFor("the history stays") { !plain.exists() && encrypted.length() in 1..<entry.length }
     }
 
     private fun waitForWork(name: String) =
-        compose.waitUntil("$name is not scheduled", 10_000) {
+        compose.waitFor("$name is not scheduled") {
             workOf(name).any { it.state == WorkInfo.State.ENQUEUED }
         }
 

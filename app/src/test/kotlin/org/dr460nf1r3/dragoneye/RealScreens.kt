@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 
 private val FORM = hasSetTextAction() and hasText("Grafana URL")
 private val LOGIN = hasSetTextAction() and hasText("Service account token")
@@ -71,7 +72,7 @@ internal class RealScreens(
     fun waitFor(
         matcher: SemanticsMatcher,
         problem: String,
-    ) = compose.waitUntil(conditionDescription = problem, timeoutMillis = 10_000) {
+    ) = compose.waitFor(problem) {
         compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
     }
 

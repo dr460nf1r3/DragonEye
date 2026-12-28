@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +63,7 @@ class LogLineSheetTest {
     fun `shows the end of the text of a long line`() {
         show(line("word ".repeat(LONGEST / 5) + "end"))
 
-        compose.waitUntil {
+        compose.waitFor("the text is not shown") {
             compose.onAllNodesWithText("word word", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         assertShown(hasText("word end", substring = true))
@@ -72,7 +73,9 @@ class LogLineSheetTest {
     fun `a long value is cut in its row, but not in the clipboard`() {
         val value = "x".repeat(250 * 1024)
         show(LogLine(time = NOON, text = """{"payload":"$value"}""", stream = LogStream(mapOf("job" to value))))
-        compose.waitUntil { compose.onAllNodesWithText("payload", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor("the text is not shown") {
+            compose.onAllNodesWithText("payload", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
 
         listOf("job", "payload").forEach { assertShown(hasText(it) and hasText("x".repeat(SHOWN_CHARACTERS) + "…")) }
         choose("payload", action = "Copy the value")
