@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
@@ -139,7 +140,9 @@ class KeptWriterTest {
     fun `keeps only the entries that a list names`() =
         runTest {
             listOf("a", "b", "c").forEach { store.write(SAMPLE_PROFILE, keptText(it, id = it)) }
-            writer().retain(SAMPLE_PROFILE, KEPT_TEXT, setOf("b"))
+            val list = KeptKind(name = "list", version = 1, serializer = serializer<String>())
+            store.write(SAMPLE_PROFILE, keptText("b", id = "all", kind = list))
+            writer().retain(profile = SAMPLE_PROFILE, kind = KEPT_TEXT, list = list, listId = "all") { setOf(it) }
             runCurrent()
 
             assertEquals(listOf("b"), store.headers(SAMPLE_PROFILE, KEPT_TEXT).map { it.id })

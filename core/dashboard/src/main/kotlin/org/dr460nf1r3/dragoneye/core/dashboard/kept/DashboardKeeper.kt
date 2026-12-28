@@ -22,8 +22,10 @@ internal class DashboardKeeper
         ) {
             val list = Dated(dashboards, clock.instant())
             writer.save(profile, KeptEntry(KEPT_DASHBOARD_LIST, DASHBOARD_LIST, list))
-            val starred = dashboards.filter { it.isStarred }.mapTo(mutableSetOf()) { it.uid }
-            writer.retain(profile, KEPT_DASHBOARD, starred)
+            writer
+                .retain(profile = profile, kind = KEPT_DASHBOARD, list = KEPT_DASHBOARD_LIST, listId = DASHBOARD_LIST) {
+                    it.filter(DashboardSummary::isStarred).mapTo(mutableSetOf(), DashboardSummary::uid)
+                }
         }
 
         override suspend fun onStar(

@@ -85,14 +85,29 @@ public class KeptWriter(
         turn.withLock { drop(profile, kind, id) }
     }
 
-    /** Deletes the entries of the [kind] that are not in [ids]. */
-    public suspend fun retain(
+    /**
+     * Deletes the entries of the [kind] whose IDs are not in the [ids] of the [list] with the [listId]. This can wait,
+     * so it uses the [list] of the time when it runs. An entry that is newer than the [list] stays, because the [list]
+     * cannot know it.
+     */
+    public suspend fun <T> retain(
         profile: Profile,
         kind: KeptKind<*>,
-        ids: Set<String>,
+        list: KeptKind<T>,
+        listId: String,
+        ids: (T) -> Set<String>,
     ) {
         put(profile, kind, ALL) {
-            Write { store.headers(profile, kind).map { it.id }.forEach { if (it !in ids) drop(profile, kind, it) } }
+            Write {
+                waiting.take(Place(profile, list, listId))?.run()
+                store.read(profile, list, listId)?.let { (value, readAt) ->
+                    val known = ids(value)
+                    store
+                        .headers(profile, kind)
+                        .filter { it.id !in known && it.readAt <= readAt }
+                        .forEach { drop(profile, kind, it.id) }
+                }
+            }
         }
     }
 

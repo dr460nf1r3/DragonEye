@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardKeeperTest {
@@ -49,6 +50,24 @@ class DashboardKeeperTest {
             assertEquals(setOf("mail"), keptUids())
         }
 
+    /** The list loads two times, and the second one waits for its minute. */
+    @Test
+    fun `a star that is newer than the list keeps its results`() =
+        runTest {
+            val keeper = keeper()
+            val list = listOf(summary("node", isStarred = true), summary("mail", isStarred = false))
+            keeper.onDashboards(SAMPLE_PROFILE, list)
+            testScheduler.advanceTimeBy(20_000)
+            keeper.onDashboards(SAMPLE_PROFILE, list)
+            testScheduler.advanceTimeBy(10_000)
+            keeper.onStar(SAMPLE_PROFILE, "mail", isStarred = true)
+            listOf("mail", "old").forEach { store.write(SAMPLE_PROFILE, entry(it)) }
+            store.write(SAMPLE_PROFILE, entry("created", readAt = START.plusSeconds(30)))
+            testScheduler.advanceTimeBy(61_000)
+
+            assertEquals(setOf("mail", "created"), keptUids())
+        }
+
     @Test
     fun `a refusal deletes the dashboard or the list at once`() =
         runTest {
@@ -68,8 +87,10 @@ class DashboardKeeperTest {
 
     private suspend fun keptUids() = store.headers(SAMPLE_PROFILE, KEPT_DASHBOARD).map { it.id }.toSet()
 
-    private fun entry(uid: String) =
-        KeptEntry(kind = KEPT_DASHBOARD, id = uid, value = Dated(snapshot(uid, title = uid), START), title = uid)
+    private fun entry(
+        uid: String,
+        readAt: Instant = START,
+    ) = KeptEntry(kind = KEPT_DASHBOARD, id = uid, value = Dated(snapshot(uid, title = uid), readAt), title = uid)
 
     private fun summary(
         uid: String,
