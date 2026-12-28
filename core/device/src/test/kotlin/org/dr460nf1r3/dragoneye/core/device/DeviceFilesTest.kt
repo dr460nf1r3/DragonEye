@@ -32,12 +32,14 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
+    private val forgotten = mutableListOf<ProfileId>()
     private val files =
         DeviceFiles(
             context = application,
             masterKey = MemoryMasterKey(),
             logger = FakeLogger(),
             userOf = { "dragon" },
+            forgetAlerts = { forgotten += it },
         )
 
     @Test
@@ -144,6 +146,20 @@ class DeviceFilesTest {
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
 
             assertEquals("{}", stored("surfaces.json"))
+        }
+
+    @Test
+    fun `another Grafana and a delete take the alerts of the profile away`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(emptyList<ProfileId>(), forgotten)
+
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+            assertEquals("before and after the change", List(2) { SAMPLE_PROFILE.id }, forgotten)
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            assertEquals(List(3) { SAMPLE_PROFILE.id }, forgotten)
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()

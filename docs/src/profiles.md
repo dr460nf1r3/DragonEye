@@ -167,6 +167,15 @@ phone, and also the token of the relay and the saved data of the
 to revoke the refresh token, if the provider supports this. Sign-out does not change the password and does not
 revoke the token of a service account in Grafana.
 
+The app also removes the [notifications](notifications.md) of the profile and forgets which
+alerts it showed. It does the same if the session ends by itself, if you change the Grafana
+URL or if you delete the profile. After the next login, alerts that still fire can thus
+appear again.
+
+Your settings for the notifications of the profile stay when you sign out, for example the
+receivers, the matchers and the sound of its channels. They are only deleted with the
+profile. The quiet hours apply to all profiles and always stay.
+
 You are also signed out if you change the login method or one of its settings in
 the profile. With a password or a token this also happens when you change the
 Grafana URL, so that they are never sent to another server.

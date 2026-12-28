@@ -41,6 +41,10 @@ public data class ProfileNotifications(
     > = emptyMap(),
 )
 
+/** Alerts that still wait become all alerts, so the next user of the profile misses none. */
+internal fun ProfileNotifications.withoutAlerts(): ProfileNotifications =
+    copy(shown = emptyMap(), waiting = waiting.withoutNames(), silences = emptyMap())
+
 internal fun ProfileNotifications.withoutDevice(): ProfileNotifications =
     copy(
         device = null,
