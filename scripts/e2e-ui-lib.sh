@@ -197,6 +197,34 @@ write() { write_on "$(labelled "$1")" "$2" "${3:-stay}"; }
 # write_tag <tag> <text>
 write_tag() { write_on "$(tagged "$1")" "$2" swipe; }
 
+# switch_on <tag> taps a switch until the phone shows it on. A tap can change the screen without the switch, for example
+# when a keyboard closes in the same moment, so only the state of the switch shows that the tap reached it.
+switch_on() {
+	local switch taps
+	switch=$(tagged "$1")
+	for taps in 0 1 2 3; do
+		find_on_screen "$switch" swipe >/dev/null || return
+		! center "${switch}[@checked='true']" "$evidence/ui.xml" >/dev/null || return 0
+		((taps == 3)) || tap_on "$switch" swipe || return
+	done
+	echo "e2e: the switch $1 is off after $taps taps" >&2
+	return 1
+}
+
+# no_keyboard disables each input method, so that no keyboard and no dialog of a keyboard can cover a field. The
+# keyboard of Google asks about its translate box before the first text. `input text` types without an input method.
+no_keyboard() {
+	local keyboard left
+	for keyboard in $(adb shell ime list -s | tr -d '\r'); do
+		adb shell ime disable "$keyboard" >/dev/null
+	done
+	left=$(adb shell ime list -s | tr -d '\r' | paste --serial --delimiters=' ')
+	[[ -z $left ]] || {
+		echo "e2e: an input method is still enabled: $left" >&2
+		return 1
+	}
+}
+
 # on_screen prints the tags and texts of the last dump in one line. The text of a password field is not a part of it.
 on_screen() {
 	local texts='' line
