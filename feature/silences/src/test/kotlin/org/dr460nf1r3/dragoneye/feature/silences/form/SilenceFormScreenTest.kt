@@ -136,7 +136,7 @@ class SilenceFormScreenTest {
         show(SilenceFormKey(silence = "one"))
 
         find("Other time").performClick()
-        dayAlsoIfItIsToday("Tuesday, December 29, 2026").performClick()
+        compose.onNodeWithText("Tuesday, March 17, 2026").performClick()
         text("OK").performClick()
         text("OK").performClick()
         find("Save changes").performClick()
@@ -229,8 +229,6 @@ class SilenceFormScreenTest {
     }
 
     private fun text(text: String): SemanticsNodeInteraction = compose.onNodeWithText(text)
-
-    private fun dayAlsoIfItIsToday(date: String) = compose.onNodeWithText(date, substring = true)
 
     private fun find(text: String) = text(text).performScrollTo()
 }
