@@ -46,7 +46,8 @@ class SharedSecretTest {
     @Test
     fun `the webhook and the app need different secrets`() {
         val other = read(text.reversed())
-        RelaySecrets(webhook = read(text), access = other)
+        assertEquals(EACH_LOGIN, RelaySecrets(webhook = read(text), access = other).logins)
+        assertEquals(setOf(RelayUser.Login.TOKEN), RelaySecrets(webhook = read(text), access = null).logins)
 
         assertThrows(IllegalArgumentException::class.java) { RelaySecrets(webhook = read(text), access = read(text)) }
     }

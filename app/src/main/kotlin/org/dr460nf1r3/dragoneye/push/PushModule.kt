@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccountSource
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
@@ -87,9 +88,22 @@ internal interface PushModule {
             profiles: ProfileStore,
             store: NotificationStore,
             registry: DeviceRegistry,
+            accounts: RelayAccountSource,
             transports: Set<@JvmSuppressWildcards PushTransport>,
         ): PushRegistrar =
-            PushRegistrar(profiles = profiles, store = store, registry = registry, transports = transports)
+            PushRegistrar(
+                profiles = profiles,
+                store = store,
+                registry = registry,
+                accounts = accounts,
+                transports = transports,
+            )
+
+        @Provides
+        fun exit(
+            registrar: PushRegistrar,
+            @AppScope scope: CoroutineScope,
+        ): RelayExit = RelayExit(registrar, scope)
 
         /** Each transport gets it, so it cannot have the transports. */
         @Provides
@@ -130,24 +144,18 @@ internal interface PushModule {
             authentication: Authentication,
             profiles: ProfileStore,
             keptData: KeptData,
-            registrar: PushRegistrar,
-            @AppScope scope: CoroutineScope,
+            exit: RelayExit,
         ): Sessions =
             SessionsWithKeptData(
-                sessions =
-                    SessionsWithPush(
-                        sessions = authentication.sessions,
-                        profiles = profiles,
-                        registrar = registrar,
-                        scope = scope,
-                    ),
+                sessions = SessionsWithPush(sessions = authentication.sessions, profiles = profiles, exit = exit),
                 keptData = keptData,
             )
 
         @Provides
         fun relayTokens(
             authentication: Authentication,
+            exit: RelayExit,
             sync: PushSync,
-        ): RelayTokens = RelayTokensWithPush(authentication.relayTokens, sync)
+        ): RelayTokens = RelayTokensWithPush(tokens = authentication.relayTokens, exit = exit, sync = sync)
     }
 }

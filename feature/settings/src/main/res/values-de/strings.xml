@@ -103,10 +103,12 @@
     <string name="settings_relay_url">Relay-URL</string>
     <string name="settings_relay_url_hint">Optional. Das Relay speichert den Verlauf der Alerts und sendet neue an dieses Gerät.</string>
     <string name="settings_relay_token">Relay-Token</string>
-    <string name="settings_relay_token_hint">Das Zugriffstoken aus der Konfiguration des Relays. Die Anmeldung von Grafana funktioniert hier nicht.</string>
+    <string name="settings_relay_token_hint">Dein Token vom Betreiber des Relays. Die Anmeldung von Grafana funktioniert hier nicht.</string>
     <string name="settings_relay_token_saved">Ein Token ist gespeichert. Gib ein anderes ein, um es zu ersetzen.</string>
-    <string name="settings_relay_token_missing">Gib das Zugriffstoken des Relays ein</string>
-    <string name="settings_relay_token_refused">Das Relay hat dieses Token abgelehnt. Gib es noch einmal ein.</string>
+    <string name="settings_relay_token_of">Das Token des Benutzers %1$s ist gespeichert. Gib ein anderes ein, um es zu ersetzen.</string>
+    <string name="settings_relay_token_shared">Das gemeinsame Token ist gespeichert. Alle Benutzer des Relays haben es. Gib dein eigenes Token ein, um es zu ersetzen.</string>
+    <string name="settings_relay_token_missing">Gib dein Token für das Relay ein</string>
+    <string name="settings_relay_token_refused">Das Relay hat dieses Token abgelehnt. Der Betreiber hat vielleicht deinen Benutzer entfernt oder ein neues Token erstellt.</string>
     <string name="settings_relay_token_wrong">Dieser Text kann kein Token sein. Ein Token hat keine Leerzeichen.</string>
     <string name="settings_relay_not_ready">Relay nicht bereit</string>
     <string name="settings_relay_not_ready_hint">Das Profil ist gespeichert, aber ohne gültiges Token kann die App den Verlauf der Alerts nicht lesen.</string>

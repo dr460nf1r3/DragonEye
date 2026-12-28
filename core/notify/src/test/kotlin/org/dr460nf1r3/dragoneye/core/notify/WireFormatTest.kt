@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,6 +59,19 @@ class WireFormatTest {
         assertEquals(PushEndpoint.Fcm("fid-1"), Json.decodeFromString<PushEndpoint>(fcm))
         assertEquals(other, Json.encodeToString<PushEndpoint>(unifiedPush))
         assertEquals(unifiedPush, Json.decodeFromString<PushEndpoint>(other))
+    }
+
+    @Test
+    fun `a registration keeps its format`() {
+        val endpoint = """{"endpoint":{"type":"fcm","installation":"fid-1"}"""
+        val matchers = """"matchers":[{"name":"team","value":"d.*","operation":"=~"}]"""
+        val plain = DeviceRegistration(PushEndpoint.Fcm("fid-1"))
+        val matcher = LabelMatcher(name = "team", value = "d.*", operation = LabelMatcher.Operation.MATCHES)
+        val limited = plain.copy(matchers = listOf(matcher))
+
+        assertEquals("$endpoint}", Json.encodeToString(plain))
+        assertEquals("$endpoint,$matchers}", Json.encodeToString(limited))
+        assertEquals(limited, Json.decodeFromString<DeviceRegistration>("$endpoint,$matchers}"))
     }
 
     @Test

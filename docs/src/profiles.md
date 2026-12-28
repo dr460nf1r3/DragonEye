@@ -106,21 +106,29 @@ the relay:
   relay needs another host or another port than Grafana, because the app
   otherwise cannot separate the two logins. A second path on the same address,
   for example `https://example.org/relay`, does not work.
-- _Relay token_ is the access token from the configuration of the relay. The
-  field appears when you enter a relay URL. It is not the login of Grafana, and
+- _Relay token_ is your own token from the operator of the relay. The field appears when
+  you enter a relay URL. It is not the login of Grafana, and
   the app never sends the login of Grafana to the relay.
 
-When you save a new relay URL or a new token, the app asks the relay for an empty
-part of the history. If this fails, or if there is no token, the profile is saved and the form stays open:
+When you open the profile again, the text below the field has the name of the user to whom
+the token belongs. If it says that the shared token is saved, all users of the relay have
+the same token, and the operator can give you a token of your own.
 
-- If the relay refuses the token, the app deletes the token. Enter it again.
+![The relay URL and the empty field for the token, with the note that the token of the user anna is saved](images/profiles/relay.png)
+
+When you save a new relay URL or a new token, the app asks the relay to whom the token
+belongs. If this fails, or if there is no token, the profile is saved and the form stays open:
+
+- If the relay refuses the token, the app deletes the token. Enter it again. The operator
+  can also have removed your user or made a new token for you.
 - If the relay does not answer, the token stays saved. Tap _Try again_. If the
   address is wrong, correct it and enter the token again.
 - _Continue anyway_ closes the form although the relay does not work.
 
 The token is stored encrypted on the phone. The form does not show a saved token,
 only the note that there is one. Leave the field empty to keep it. A new token
-replaces the old one, which you need when the operator changes it.
+replaces the old one, which you need when the operator changes it. Before the app saves the
+new token, it removes the phone from the relay with the old one and then registers again.
 
 The token belongs to its relay URL. If you change the relay URL, the app deletes
 the token and asks for the token of the new relay. If you empty the relay URL, the

@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.silences.form
+package org.dr460nf1r3.dragoneye.core.ui.matcher
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -32,14 +32,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
-import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
+import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val LITERAL =
     KeyboardOptions(
@@ -48,30 +46,39 @@ private val LITERAL =
         imeAction = ImeAction.Next,
     )
 
+/**
+ * Changes a list of matchers. A matcher that is not valid says so after [hasInvalid], because each new one is empty.
+ * The [problem] is about the whole list.
+ */
 @Composable
-internal fun MatcherFields(
-    state: SilenceFormState.Editing,
+public fun MatcherFields(
+    matchers: Matchers,
+    hasInvalid: Boolean,
     onChange: (List<LabelMatcher>) -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes problem: Int? = null,
 ) {
-    val matchers = state.form.matchers
-    val hasInvalid = SilenceProblem.INVALID_MATCHER in state.problems
-    Section(stringResource(R.string.silences_matchers), modifier) {
-        matchers.forEachIndexed { index, matcher ->
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+        matchers.items.forEachIndexed { index, matcher ->
             MatcherCard(
                 matcher = matcher,
                 hasProblem = hasInvalid && !matcher.isValid,
-                onChange = { changed -> onChange(matchers.mapIndexed { i, old -> if (i == index) changed else old }) },
-                onRemove = { onChange(matchers.filterIndexed { i, _ -> i != index }) },
+                onChange = { changed -> onChange(matchers.items.replacing(index, changed)) },
+                onRemove = { onChange(matchers.items.filterIndexed { i, _ -> i != index }) },
             )
         }
-        if (SilenceProblem.MATCHES_EVERYTHING in state.problems) ProblemText(R.string.silences_matches_everything)
-        EdgeTextButton(onClick = { onChange(matchers + LabelMatcher(name = "", value = "")) }) {
-            Icon(painterResource(Icons.drawable.ui_add), contentDescription = null)
-            Text(stringResource(R.string.silences_add_matcher), Modifier.padding(start = MaterialTheme.spacing.iconGap))
+        problem?.let { ProblemText(it) }
+        EdgeTextButton(onClick = { onChange(matchers.items + LabelMatcher(name = "", value = "")) }) {
+            Icon(painterResource(R.drawable.ui_add), contentDescription = null)
+            Text(stringResource(R.string.ui_matcher_add), Modifier.padding(start = MaterialTheme.spacing.iconGap))
         }
     }
 }
+
+private fun List<LabelMatcher>.replacing(
+    index: Int,
+    matcher: LabelMatcher,
+) = mapIndexed { i, old -> if (i == index) matcher else old }
 
 @Composable
 private fun MatcherCard(
@@ -90,18 +97,18 @@ private fun MatcherCard(
         CardColumn {
             NameRow(
                 name = matcher.name,
-                problem = R.string.silences_no_label.takeIf { hasProblem && !hasName },
+                problem = R.string.ui_matcher_no_label.takeIf { hasProblem && !hasName },
                 onChange = { onChange(matcher.copy(name = it)) },
                 onRemove = onRemove,
             )
             OperationMenu(matcher.operation, onChoose = { onChange(matcher.copy(operation = it)) })
             LiteralField(
                 text = matcher.value,
-                label = R.string.silences_value,
+                label = R.string.ui_matcher_value,
                 isWrong = hasProblem && hasName,
                 onChange = { onChange(matcher.copy(value = it)) },
                 modifier = Modifier.fillMaxWidth(),
-                problem = R.string.silences_wrong_regex.takeIf { hasProblem && hasName },
+                problem = R.string.ui_matcher_wrong_regex.takeIf { hasProblem && hasName },
             )
         }
     }
@@ -125,15 +132,15 @@ private fun NameRow(
         ) {
             LiteralField(
                 text = name,
-                label = R.string.silences_label,
+                label = R.string.ui_matcher_label,
                 isWrong = problem != null,
                 onChange = onChange,
                 modifier = Modifier.weight(1f).semantics { message?.let(::error) },
             )
             IconButton(onRemove, Modifier.iconAtEnd()) {
                 Icon(
-                    painter = painterResource(Icons.drawable.ui_delete),
-                    contentDescription = stringResource(R.string.silences_remove_matcher, name).trim(),
+                    painter = painterResource(R.drawable.ui_delete),
+                    contentDescription = stringResource(R.string.ui_matcher_remove, name).trim(),
                 )
             }
         }
@@ -169,21 +176,26 @@ private fun OperationMenu(
     modifier: Modifier = Modifier,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    val description = stringResource(R.string.silences_operator, stringResource(operation.meaning))
+    val description = stringResource(R.string.ui_matcher_operator, stringResource(operation.meaning))
     Box(modifier) {
         FilledTonalButton(
             onClick = { isOpen = true },
             modifier = Modifier.semantics { contentDescription = description },
         ) {
             Text(
-                text = stringResource(R.string.silences_operation, operation.symbol, stringResource(operation.meaning)),
+                text =
+                    stringResource(
+                        R.string.ui_matcher_operation,
+                        operation.symbol,
+                        stringResource(operation.meaning),
+                    ),
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Icon(painterResource(Icons.drawable.ui_expand), contentDescription = null)
+            Icon(painterResource(R.drawable.ui_expand), contentDescription = null)
         }
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
             LabelMatcher.Operation.entries.forEach { choice ->
-                val text = stringResource(R.string.silences_operation, choice.symbol, stringResource(choice.meaning))
+                val text = stringResource(R.string.ui_matcher_operation, choice.symbol, stringResource(choice.meaning))
                 DropdownMenuItem(
                     onClick = {
                         onChoose(choice)
@@ -200,8 +212,8 @@ private fun OperationMenu(
 private val LabelMatcher.Operation.meaning: Int
     get() =
         when (this) {
-            LabelMatcher.Operation.EQUALS -> R.string.silences_equals
-            LabelMatcher.Operation.NOT_EQUALS -> R.string.silences_not_equals
-            LabelMatcher.Operation.MATCHES -> R.string.silences_matches
-            LabelMatcher.Operation.NOT_MATCHES -> R.string.silences_not_matches
+            LabelMatcher.Operation.EQUALS -> R.string.ui_matcher_equals
+            LabelMatcher.Operation.NOT_EQUALS -> R.string.ui_matcher_not_equals
+            LabelMatcher.Operation.MATCHES -> R.string.ui_matcher_matches
+            LabelMatcher.Operation.NOT_MATCHES -> R.string.ui_matcher_not_matches
         }

@@ -67,7 +67,7 @@ These steps are the login with OIDC. The other login methods are at the end of t
 4. The app stores the refresh token encrypted with a key from the Android Keystore. A provider can rotate the refresh token at each use, as Authelia does, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
 5. The app sends the access token as `Authorization: Bearer` to Grafana and to no other host.
 6. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
-7. The relay has its own access token (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
+7. The relay has its own token for each user (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
 
 The app does not follow redirects on API calls. A reverse proxy with forward-auth answers a request that it does not accept with a redirect to the login page, and the app must read this as "not authenticated".
 
@@ -133,7 +133,7 @@ A profile holds one stack:
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
 - UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. No screen shows logs until the follow-up of section 13 is complete.
-- Relay URL (optional). The access token of the relay is in the encrypted storage and not in the profile.
+- Relay URL (optional). The token of the relay is in the encrypted storage and not in the profile.
 - the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2)
 
 The app supports more than one profile. The way to a feature is always there, also when its data source or URL is empty. The screen of the feature then says what the profile does not have and where to set it. A button that is not there explains nothing, and a user cannot find out from it that the feature exists. A part of a screen, such as the earlier occurrences of an alert, follows the same rule: it has the button that leads to the explanation.
@@ -211,7 +211,7 @@ push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:logs, core:logview, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
-core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
+core:device        ──▶ core:alerts, core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:loki          ──▶ core:auth, core:logs, core:model
@@ -343,12 +343,13 @@ The relay is one JVM process with one SQLite file. It receives the webhook of Al
 
 #### Configuration
 
-The relay reads environment variables and has no configuration file. If a value is missing or wrong, it does not start and names the variable.
+The relay reads environment variables. Its only configuration file has the groups of the users. If a value is missing or wrong, it does not start and names the variable.
 
 | Variable                                   | Default     | Content                                                                                |
 | ------------------------------------------ | ----------- | -------------------------------------------------------------------------------------- |
 | `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE`      | required    | File with the secret of the webhook, 32 characters or more                             |
-| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        | required    | File with the access token of the app, 32 characters or more                           |
+| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        | not set     | File with the shared token of an older installation, 32 characters or more             |
+| `DRAGONEYE_RELAY_GROUPS_FILE`              | not set     | JSON object with the matchers of each group                                            |
 | `DRAGONEYE_RELAY_DATABASE`                 | required    | Path of the SQLite file                                                                |
 | `DRAGONEYE_RELAY_HOST`                     | `127.0.0.1` | Address to listen on                                                                   |
 | `DRAGONEYE_RELAY_PORT`                     | `9095`      | Port to listen on                                                                      |
@@ -356,7 +357,8 @@ The relay reads environment variables and has no configuration file. If a value 
 | `DRAGONEYE_RELAY_ALERTMANAGER_URL`         | not set     | Alertmanager without a login, for the comparison of the open entries                   |
 | `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` | not set     | File with the key of the FCM service account, with the rules of the other secret files |
 | `DRAGONEYE_RELAY_FCM_APP_FILE`             | not set     | The `google-services.json` of the same Firebase project                                |
-| `DRAGONEYE_RELAY_MAX_DEVICES`              | `100`       | Devices that can register, from 1 to 1000                                              |
+| `DRAGONEYE_RELAY_MAX_DEVICES`              | `100`       | Devices of all users, from 1 to 1000                                                   |
+| `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`     | `10`        | Devices of one user, from 1 to 1000                                                    |
 
 The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in front of Grafana.
 
@@ -368,7 +370,9 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 | `POST /api/v1/webhook/alertmanager` | webhook secret | Receives the webhook of Alertmanager, version 4. Answers 204.                             |
 | `POST /api/v1/history/query`        | access token   | Answers a `HistoryQuery` with a `HistoryPage`, the newest start first                     |
 | `GET /api/v1/push`                  | access token   | Gives the `PushOffer`: the public key of the relay and the FCM project                    |
-| `PUT /api/v1/devices/{id}`          | access token   | Registers or replaces the `PushEndpoint` of a device. Answers 204.                        |
+| `GET /api/v1/account`               | access token   | Answers the `RelayAccount` of the user: name, devices, limit of devices and `AlertScope`  |
+| `PUT /api/v2/devices/{id}`          | access token   | Registers or replaces a `DeviceRegistration`: endpoint and matchers. Answers 204.         |
+| `PUT /api/v1/devices/{id}`          | access token   | The same with only the `PushEndpoint`, for older apps                                     |
 | `DELETE /api/v1/devices/{id}`       | access token   | Removes a device. Answers 204, also for one that it does not know.                        |
 | `GET /api/v1/status`                | access token   | Answers a `RelayStatus`: version, `startedAt`, `lastWebhookAt`, `devices`, `failingTasks` |
 
@@ -376,15 +380,17 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 - The query is a `POST` with JSON, so the labels are not in the URL and not in the access log of a proxy. The matchers have the same type as in a silence.
 - A page has 100 entries by default and 500 at most. `next` is the value for `before` in the next request, and it is null on the last page. The position is an entry and not a number of entries, so a new alert does not move the pages.
 - A query has at most 50 matchers, and the relay answers 400 for more. The filter of the app has one for each label that the user touches. A query ends when the client closes the connection, and after 20 seconds with 503, because the app waits for 30 seconds.
-- The relay answers 403 for a new device above `DRAGONEYE_RELAY_MAX_DEVICES`. A known device can always change its endpoint.
+- The relay answers 403 for a new device above the limit of the user or of the relay. A known device can always change its endpoint. It answers 409 for the ID of a device of another user, and the app then makes a new ID.
+- A user can send 120 requests per minute and two history queries at the same time. The relay then answers 429 with `Retry-After`.
 - The app and the relay have separate releases, so a change to these types must stay compatible: a new field needs a default. An incompatible change gets the path `/api/v2`.
 
 #### Logins
 
 - **Webhook**: Alertmanager sends the secret as `Authorization: Bearer`, from `http_config.authorization.credentials_file`.
-- **App**: the user enters the access token of the relay in the profile, and the app sends it as `Authorization: Bearer`. All users of a relay have the same token, and each of them can read the whole history.
+- **App**: each user of the relay has an own token, which the operator makes with `dragoneye-relay user add`. The user enters it in the profile, and the app sends it as `Authorization: Bearer`. The relay stores only its SHA-256 hash. [Relay for more than one user](specs/relay-users.md) has the users, their limits, the filter and the commands.
+- **Shared token**: an installation from before the users can keep its access token file. Its devices belong to the user `shared`.
 
-The operator generates both values, for example with `openssl rand -hex 32`. The relay reads them only from files and compares them in constant time, which an architecture test checks in the source. It does not start if a value is too short, if both are the same or if each user of the machine can read or write the file. It does not log them, and it writes a line without the header and the body for each request that it refuses. To replace the token, change the file, restart the relay and enter the new token in each app.
+The operator generates the webhook secret and the shared token, for example with `openssl rand -hex 32`. The relay reads them only from files and compares them in constant time, which an architecture test checks in the source. It does not start if a value is too short, if both are the same or if each user of the machine can read or write the file. It does not log them, and it writes a line without the header and the body for each request that it refuses. `dragoneye-relay user token` replaces the token of a user without a restart and also removes the devices of the user.
 
 The relay does not accept a login of Grafana. The app would have to send a password or a token of Grafana to a second host for this, and a wrong or hostile relay URL could collect it.
 
@@ -397,7 +403,7 @@ Grafana and the relay need different hosts or ports. If the two addresses are th
 
 #### Storage
 
-- SQLite through JDBC, without a mapping library, because there are three small tables. A self-hoster has one file for the backup. The regular expressions run in Kotlin with the rules of `core:alerts`.
+- SQLite through JDBC, without a mapping library, because there are four small tables. A self-hoster has one file for the backup. The regular expressions run in Kotlin with the rules of `core:alerts`.
 - An entry is one occurrence of an alert: its fingerprint and the time of its start. Alertmanager repeats a notification and can send it twice, and both only change the entry.
 - A resolved alert that fires again soon keeps its start in Alertmanager. The entry is then open again.
 - Each hour the relay deletes the entries that ended before the retention time. An open entry is deleted if no notification came during this time. The `repeat_interval` of Alertmanager must therefore be shorter than the retention time.
@@ -419,7 +425,7 @@ If `DRAGONEYE_RELAY_ALERTMANAGER_URL` is set, the relay thus reads `/api/v2/aler
 
 #### Push
 
-The relay sends the alerts of each accepted webhook to all devices. It answers Alertmanager first, so a slow push service does not cause a repeated webhook.
+The relay sends the alerts of each accepted webhook to the devices whose user and matchers permit them, and an alert that is not permitted causes no message at all. Before each attempt it checks that the device and its user still exist. It answers Alertmanager first, so a slow push service does not cause a repeated webhook.
 
 - `PushSender` is the interface to one push service and sends one message one time. `AlertFanOut` has the rules for all of them. There is one sender for UnifiedPush and one for FCM.
 - Each device has one delivery at a time. The alerts that come in the meantime become one message, so the memory does not grow with the webhooks. A new alert ends the pause before the next attempt. At most 50 requests run at the same time.
@@ -428,7 +434,7 @@ The relay sends the alerts of each accepted webhook to all devices. It answers A
 - **UnifiedPush**: a Web Push message to the endpoint of the device, encrypted with RFC 8291 and signed with VAPID (RFC 8292). The relay makes the signing key at its first start and keeps it in the database, because a new key ends all registrations. The time to live is one day. The code uses only the JDK, because the Web Push libraries for Java have more dependencies than the two RFCs have steps. A unit test compares it with the example of RFC 8291, and a `stackTest` decrypts a message with Tink.
 - **FCM**: a data message to the Firebase installation ID through the HTTP v1 API of FCM. The relay signs in with the key of the service account and without a library of Google.
 - The signature has no contact address (`sub`), because RFC 8292 makes it optional and the relay does not know one. It is not verified that each push service accepts this.
-- An endpoint must use HTTPS and a port that exists, has no user name, and the relay follows no redirect. A private address is permitted, because a self-hosted ntfy often has one. Everybody with the access token can thus make the relay send a `POST` with an encrypted body to a host of its network, and gets no answer from there.
+- An endpoint must use HTTPS and a port that exists, has no user name, and the relay follows no redirect. A private address is permitted, because a self-hosted ntfy often has one. Each user can thus make the relay send a `POST` with an encrypted body to a host of its network, and gets no answer from there.
 - For a push server with a private certificate authority, the operator gives the JVM a trust store in `JAVA_OPTS`.
 
 | Answer of the push service                              | What the relay does                                                                                                              |
@@ -456,9 +462,9 @@ The relay needs a JRE 21 and no other service. There are three ways to get it:
 
 - `gradle :relay:distTar` makes an archive with a start script and all libraries. A release has this archive as `dragoneye-relay-<version>.tar.gz`, next to the APKs. `docs/src/relay.md` has a systemd unit for it.
 - `packages.relay` of the flake is the relay with its own JRE 21. Nix builds it from the source, with the lock of section 7.5.
-- `nixosModules.relay` runs the package as a systemd service. It has an option for each `DRAGONEYE_RELAY_*` variable, a user and a state directory of its own, and the options of systemd that take away the rights that the relay does not need. A secret is only the path of a file on the server. systemd gives the file to the service with `LoadCredential`, and an evaluation fails for a path in the Nix store.
+- `nixosModules.relay` runs the package as a systemd service. It has an option for each `DRAGONEYE_RELAY_*` variable, the command `dragoneye-relay-user` for the operator, a user and a state directory of its own, and the options of systemd that take away the rights that the relay does not need. A secret is only the path of a file on the server. systemd gives the file to the service with `LoadCredential`, and an evaluation fails for a path in the Nix store.
 
-The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It then runs the unit, the Caddy example, the commands for the secrets and the restore commands of `docs/src/relay.md`, which it reads from the page. An error in the page thus fails the check, and so does a variable of the page that the module does not set.
+The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It adds, limits and removes users, and opens a database from before the users. It then runs the unit, the Caddy example, the script and the commands for the users, the commands for the secret and the restore commands of `docs/src/relay.md`, which it reads from the page. An error in the page thus fails the check, and so does a variable of the page that the module does not set.
 
 The test stack runs the relay that Gradle builds from the checkout, because Gradle builds only what changed. The variable `DRAGONEYE_RELAY` can name another installation, for example the package.
 
@@ -582,6 +588,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 ### 5.4 Accessibility
 
 - Contrast is 4.5:1 for normal text and 3:1 for large text and chart lines.
+- The second button on an area with a meaning is `NoticeButton` of `core:ui`. It has the colour of the text of the area, because the usual colour of an outlined button is only for a surface. On the amber area of the dark theme it had 3.75:1.
 - When the system has animations removed, the app uses the standard motion scheme with no spatial movement.
 - The app follows the system contrast setting with three steps: standard, medium and high. The colours of the wallpaper come from Android with the contrast. The colours of DragonEye and of the severities have an own set for each step. A test calculates the contrast of each text and icon colour on its container for each set.
 - Touch targets are 48 x 48 dp minimum. The comparison with a reference image also checks each clickable element, so each screen in each test image has this check.
@@ -727,7 +734,7 @@ The values come from these places. Admin, Editor and Viewer can read all of them
 - Prometheus gives its version, start time, reload state and retention in `/api/v1/status/buildinfo` and `/api/v1/status/runtimeinfo`.
 - The size of the storage is only in the metrics of Prometheus. The app reads `/metrics` through the data source proxy, so it also works if Prometheus does not scrape itself.
 - The proxy refuses `/metrics` of Alertmanager for each role. The app asks Prometheus for these metrics instead, so Prometheus must scrape Alertmanager.
-- The relay answers `GET /api/v1/status` with its access token. `RelayStatus` in `core:health` is the format, and the app and the relay both use it. The relay counts the devices for each answer. An older relay does not give the number.
+- The relay answers `GET /api/v1/status` with the token of a user. `RelayStatus` in `core:health` is the format, and the app and the relay both use it. The relay counts the devices of this user for each answer. An older relay does not give the number.
 
 ### 6.4 Push (milestone 4)
 
@@ -763,11 +770,11 @@ It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. W
 - The automatic choice is FCM if the flavor, the phone and the relay have it, and otherwise UnifiedPush. The user can choose one of them or turn the notifications of a profile off.
 - FCM uses the Firebase installation ID (`fid`), which replaced the registration token in version 26 of the SDK. An app installation has one Firebase project. If two profiles have relays with different projects, only the first one can use FCM, and the other one needs UnifiedPush.
 - UnifiedPush needs a distributor on the phone, for example ntfy. The user chooses it in the settings, also if there is only one (`PushDistributors`). Each app can say that it is a distributor. It cannot read the messages, but it can drop them, and it gives the address that the relay calls. Thus the choice _Automatic_ does not register at a distributor that the user did not choose.
-- The profile leaves the relay before a logout and before it is deleted. The logout waits for this for at most 5 seconds. If the relay does not answer then, the push service or the relay ends the registration later, and a message for an unknown device has no effect.
+- The profile leaves the relay before a logout, before it is deleted and before the app saves another token of the relay. The app waits for this for at most 5 seconds. If the relay does not answer then, the push service or the relay ends the registration later, and a message for an unknown device has no effect.
 
 #### Notifications
 
-- One notification for each alert group, that is for the labels in `group_by`. Two receivers with the same group give one notification. The user can choose the receivers of a profile.
+- One notification for each alert group, that is for the labels in `group_by`. Two receivers with the same group give one notification. The user can choose the receivers of a profile and set matchers that each alert must match. The relay gets the matchers with the registration, and the app applies them too.
 - An alert is new if the app did not show its fingerprint with this start time. A silenced or ended alert leaves the notification, and the last one removes it. An alert is new again after its silence.
 - A push shows only the alerts that Alertmanager sent to the relay, so a pending route or an inhibition works also on the phone. A repeated alert shows its notification again without a sound.
 - `RefreshScope` says which alerts a refresh can show as new: everything, or the named ones. Polling, lost messages and an incomplete message use everything. An action uses no alert, and its undo the alerts of the notification.
@@ -786,7 +793,7 @@ There is one notification channel for each severity, so the user can change the 
 
 - The user can set each field to sound, silent or none. An alert with none waits, so it is in the next refresh after the quiet hours. The end of the quiet hours does not start a refresh.
 - The quiet hours have a start, an end and the days on which they start. They use the clock of the place where the phone is. A period over midnight belongs to the day of its start.
-- The rules apply on the phone and to all profiles. The relay sends all alerts and does not know the rules.
+- The rules apply on the phone and to all profiles. The relay does not know the rules and only applies the matchers of the profile.
 
 #### Silence that ends soon
 
@@ -892,7 +899,7 @@ A test that needs an alert with a known start and end sends it to the API of Ale
 
 The relay sends its messages to ntfy through Caddy, so it trusts the certificate authority of the stack and finds the host name in a file. A `stackTest` registers an endpoint, fires an alert and reads the message at ntfy. FCM needs a Google project, so no test of the stack covers it. The unit tests of its sender compare the request with the documentation of FCM HTTP v1.
 
-The stack builds the relay from the checkout with Gradle before it starts, unless `DRAGONEYE_RELAY` names another installation (section 4.6). It generates the secret of the webhook and the access token of the relay in `.dev/`.
+The stack builds the relay from the checkout with Gradle before it starts, unless `DRAGONEYE_RELAY` names another installation (section 4.6). It generates the secret of the webhook and the shared token of the relay in `.dev/`.
 
 A second command starts the emulator with the system image of the SDK:
 
@@ -1085,6 +1092,7 @@ Limits:
 
 - A `feature` module does not depend on another `feature` module.
 - A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
+- A file with a `NoticeCard` or a severity container does not use `OutlinedButton`. `NoticeButton` of `core:ui` has enough contrast there.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
@@ -1189,7 +1197,9 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
 - The credential of Grafana goes only to the Grafana URL of the profile, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
 - The app holds no key that can send a push message. The service account key of FCM is only on the relay.
-- The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with its access token (section 4.6). The two must be different.
+- The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with the token of a user (section 4.6). The webhook secret and a shared token must be different.
+- The operator of the relay limits which alerts a user gets. A user can only remove alerts from this and never add one. This does not limit what the user can read in Grafana.
+- The log of the relay has only the ID of a user. It never has a name, a token, a hash or a matcher.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock. Turning the lock off needs an unlock through `DeviceUnlock`, because it would otherwise also remove the write confirmation below.
 - Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation needs a biometric or the device credential. A higher number in a profile then needs it as well, because it would otherwise be a way around the confirmation. `ConfirmationGuard` of `core:alerts` decides this for all features and asks through the port `DeviceUnlock` of `core:model`. `PromptedUnlock` of `core:device` implements the port with the prompt that `app` attaches while the unlocked app is on the screen. Without an attached prompt it refuses, and `RemoteControl` without a guard accepts no confirmation. The undo of an action needs no unlock, because it only restores what was there before.
 - Any app and any web page can open the redirect address of the login. A login that runs ignores a redirect with another state or issuer, and without a running login the app refuses it.
@@ -1221,7 +1231,7 @@ The owner was not available for these items, so each has the option with the bet
 6. License: GPL-3.0-or-later for the files of the project, the same as the other projects of the owner. The app as a whole is under the AGPL-3.0 (section 9.5).
 7. Minimum line coverage: 70 % (section 8.2).
 8. `versionCode` is calculated from `versionName`, not from the number of commits or of the workflow run, so a build on any machine has the same number (section 7.6).
-9. Relay login: one relay token per relay. Alternative: OIDC tokens checked by the relay against the key set of the provider, which works only for OIDC profiles.
+9. Relay login: one relay token per user. OIDC at the relay waits for a release of Authelia, see section 12 of [Relay for more than one user](specs/relay-users.md).
 10. Notification actions that write are off on the lock screen by default (section 10).
 11. The acknowledgement has the comment prefix `ACK!` of karma and kthxbye (section 6.2).
 12. The operator of a relay brings an own Firebase project (section 4.6). Alternative: a project of DragonEye with a central relay, which would see all fingerprints and needs an operator.

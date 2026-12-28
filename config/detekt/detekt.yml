@@ -38,7 +38,9 @@ dragoneye:
   CommentInFunctionBody:
     excludes: ["**/*.kts"] # All code of a build script is in function bodies.
   ConsoleOutput:
-    excludes: ["**/core/device/**/AndroidLogger.kt"] # The project logger itself writes to the Android log.
+    excludes:
+      - "**/core/device/**/AndroidLogger.kt" # The project logger itself writes to the Android log.
+      - "**/relay/CommandOutput.kt" # The answer of a command goes to the terminal of the operator and not to the log.
   HardcodedColor:
     excludes: ["**/core/ui/**"] # The theme module defines the colours.
   HardcodedSpacing:

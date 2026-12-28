@@ -14,14 +14,14 @@ public data class SilenceDraft(
     val annotations: Map<String, String> = emptyMap(),
 )
 
-public fun SilenceDraft.matches(alert: Alert): Boolean = matchers.all { it.matches(alert.labels) }
+public fun SilenceDraft.matches(alert: Alert): Boolean = matchers.matchAll(alert.labels)
 
 /** An empty set means that the server accepts the draft. */
 public fun SilenceDraft.problemsAt(now: Instant): Set<SilenceProblem> =
     buildSet {
         if (!matchers.all(LabelMatcher::isValid)) {
             add(SilenceProblem.INVALID_MATCHER)
-        } else if (matchers.all { it.matches(emptyMap()) }) {
+        } else if (matchers.matchAll(emptyMap())) {
             add(SilenceProblem.MATCHES_EVERYTHING)
         }
         if (end <= maxOf(a = now, b = start ?: now)) add(SilenceProblem.ENDS_TOO_EARLY)

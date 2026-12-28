@@ -51,4 +51,17 @@
     <string name="ui_cancel">Cancel</string>
     <string name="ui_less_than_minute">&lt; 1 min</string>
     <string name="ui_no_profile">No profile</string>
+
+    <string name="ui_matcher_label">Label</string>
+    <string name="ui_matcher_value">Value</string>
+    <string name="ui_matcher_operator">Operator %1$s</string>
+    <string name="ui_matcher_equals">is</string>
+    <string name="ui_matcher_not_equals">is not</string>
+    <string name="ui_matcher_matches">matches the regular expression</string>
+    <string name="ui_matcher_not_matches">does not match the regular expression</string>
+    <string name="ui_matcher_operation" translatable="false">%1$s %2$s</string>
+    <string name="ui_matcher_add">Add matcher</string>
+    <string name="ui_matcher_remove">Remove matcher %1$s</string>
+    <string name="ui_matcher_no_label">Enter the name of a label</string>
+    <string name="ui_matcher_wrong_regex">Not a valid regular expression</string>
 </resources>

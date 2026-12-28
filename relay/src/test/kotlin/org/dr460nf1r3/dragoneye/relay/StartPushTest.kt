@@ -6,6 +6,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
@@ -33,26 +34,26 @@ class StartPushTest {
 
     private fun offerAndRegistration(project: FcmProject?): Pair<Any?, HttpStatusCode> {
         var result: Pair<Any?, HttpStatusCode>? = null
+        val file = folder.root.toPath().resolve("relay.db")
         testApplication {
-            DeviceStore(folder.root.toPath().resolve("relay.db")).use { devices ->
-                application {
-                    startPush(
-                        devices = devices,
-                        key = devices.signingKey,
-                        secrets = RelaySecrets(webhook = SharedSecret(token.reversed()), access = SharedSecret(token)),
-                        fcm = project,
-                        logger = FakeLogger(),
-                    )
+            UserStore(file).use { users ->
+                DeviceStore(file).use { devices ->
+                    val login = loginOf(users, shared = token)
+                    application { startPush(devices = devices, login = login, fcm = project, logger = FakeLogger()) }
+                    result = askForPush()
                 }
-                val offer = client.get(PushOffer.PATH) { bearerAuth(token) }.bodyAsText()
-                val answer =
-                    client.put("${DeviceId.PATH}/${PHONE.value}") {
-                        bearerAuth(token)
-                        setBody(Json.encodeToString<PushEndpoint>(PushEndpoint.Fcm("fid")))
-                    }
-                result = Json.decodeFromString<PushOffer>(offer).fcm to answer.status
             }
         }
         return checkNotNull(result)
+    }
+
+    private suspend fun ApplicationTestBuilder.askForPush(): Pair<Any?, HttpStatusCode> {
+        val offer = client.get(PushOffer.PATH) { bearerAuth(token) }.bodyAsText()
+        val answer =
+            client.put("${DeviceId.PATH}/${PHONE.value}") {
+                bearerAuth(token)
+                setBody(Json.encodeToString<PushEndpoint>(PushEndpoint.Fcm("fid")))
+            }
+        return Json.decodeFromString<PushOffer>(offer).fcm to answer.status
     }
 }

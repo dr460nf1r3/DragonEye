@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import java.time.Clock
 import java.time.Instant
@@ -55,6 +56,7 @@ class WorkApplication :
                 profiles = profiles,
                 store = store,
                 registry = FakeDeviceRegistry(),
+                accounts = FakeRelayAccountSource(),
                 transports = setOf(transport),
             )
 

@@ -36,7 +36,15 @@
     <string name="notifications_relay_unreachable">Relay nicht erreichbar</string>
     <string name="notifications_relay_unreachable_hint">Prüfe die Netzwerkverbindung, das VPN und die Relay-URL im Profil.</string>
     <string name="notifications_relay_refused">Das Relay hat das Gerät abgelehnt</string>
-    <string name="notifications_relay_refused_hint">Gib das Zugriffstoken des Relays im Profil noch einmal ein. Wenn das Token richtig ist, ist das Relay möglicherweise zu alt für Push.</string>
+    <string name="notifications_relay_refused_hint">Gib dein Token im Profil noch einmal ein. Der Betreiber hat vielleicht deinen Benutzer entfernt oder ein neues Token erstellt. Wenn das Token richtig ist, ist das Relay möglicherweise zu alt für Push.</string>
+    <string name="notifications_too_many_devices">Zu viele Geräte</string>
+    <string name="notifications_too_many_devices_hint">Entferne das Profil von einem Gerät, das du nicht mehr benutzt, oder frage den Betreiber.</string>
+    <plurals name="notifications_device_limit">
+        <item quantity="one">Du kannst %1$d Gerät haben.</item>
+        <item quantity="other">Du kannst %1$d Geräte haben.</item>
+    </plurals>
+    <string name="notifications_relay_busy">Relay nicht bereit</string>
+    <string name="notifications_relay_busy_hint">Das Relay hat zu viele Anfragen oder einen Fehler. Die App versucht es einmal am Tag erneut.</string>
     <string name="notifications_service_failed">Registrierung fehlgeschlagen</string>
     <string name="notifications_service_failed_hint">Der Push-Dienst konnte die App nicht registrieren. Die App versucht es einmal am Tag erneut.</string>
     <string name="notifications_action_required">Der Distributor braucht dich</string>
@@ -64,6 +72,17 @@
     <string name="notifications_receivers_all">Alle Empfänger</string>
     <string name="notifications_receivers_all_hint">Auch die, die später hinzukommen</string>
     <string name="notifications_receiver_gone">Nicht mehr im Alertmanager</string>
+
+    <string name="notifications_matchers">Alert-Filter</string>
+    <string name="notifications_matchers_none">Alle Alerts</string>
+    <string name="notifications_matchers_add">Füge Matcher hinzu, um weniger Benachrichtigungen zu erhalten</string>
+    <string name="notifications_matchers_hint">Nur Alerts, auf die alle Matcher zutreffen</string>
+    <string name="notifications_matchers_explanation">Du erhältst nur Benachrichtigungen für Alerts, auf die alle Matcher zutreffen. Die Listen in der App zeigen weiterhin alle Alerts.</string>
+    <string name="notifications_matchers_large">So viele Matcher oder so große reguläre Ausdrücke akzeptiert das Relay nicht. Entferne oder kürze einige.</string>
+    <string name="notifications_matchers_save">Speichern</string>
+    <string name="notifications_limits">Der Betreiber des Relays sendet dir nur Alerts mit:</string>
+    <string name="notifications_limits_or">oder</string>
+    <string name="notifications_limits_nothing">Der Betreiber des Relays sendet dir zurzeit keine Alerts.</string>
 
     <string name="notifications_severities">Schweregrade, für alle Profile</string>
     <string name="notifications_rule">%1$s, in den Ruhezeiten: %2$s</string>
