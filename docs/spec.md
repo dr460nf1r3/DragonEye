@@ -65,9 +65,10 @@ These steps are the login with OIDC. The other login methods are at the end of t
 2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is the custom scheme `org.dr460nf1r3.dragoneye:/oauth2redirect`.
 3. The provider can show a consent page. Authelia shows it at each new login. A token refresh needs no consent.
 4. The app stores the refresh token encrypted with a key from the Android Keystore. A provider can rotate the refresh token at each use, as Authelia does, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
-5. The app sends the access token as `Authorization: Bearer` to Grafana and to no other host.
-6. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
-7. The relay has its own access token (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
+5. The app calls `/api/user` of Grafana once before the session starts. Grafana 13.4 creates a new user at the first request and answers 401 to the requests that come at the same time. The app sends several requests after a login, so without this call it would renew the token, or end the session if the provider gave no refresh token. The answer does not stop the login.
+6. The app sends the access token as `Authorization: Bearer` to Grafana and to no other host.
+7. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
+8. The relay has its own access token (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
 
 The app does not follow redirects on API calls. A reverse proxy with forward-auth answers a request that it does not accept with a redirect to the login page, and the app must read this as "not authenticated".
 

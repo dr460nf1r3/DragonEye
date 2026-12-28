@@ -30,7 +30,7 @@ public class Authentication(
         VaultSessions(
             vault = vault,
             server = server,
-            browserLogin = BrowserLogin(vault, server, clock),
+            browserLogin = BrowserLogin(vault = vault, server = server, grafana = grafana, clock = clock),
             directLogin = DirectLogin(vault, grafana),
             logger = logger,
         )
