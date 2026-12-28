@@ -10,6 +10,7 @@ dependencies {
     api(project(":core:dashboard"))
     api(project(":core:model"))
     api(project(":core:look"))
+    api(project(":core:ui"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.runtime)
@@ -18,7 +19,6 @@ dependencies {
 
     implementation(project(":core:logs"))
     implementation(project(":core:logview"))
-    implementation(project(":core:ui"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.animation)

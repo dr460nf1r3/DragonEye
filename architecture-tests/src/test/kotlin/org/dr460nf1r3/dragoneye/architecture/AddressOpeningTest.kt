@@ -51,6 +51,8 @@ class AddressOpeningTest {
                 ":app/LoginBrowser" to "opens the login of the address that the user typed",
                 ":update/UpdateNotification" to "opens the release page, whose address the app makes itself",
                 ":app/LoginRedirect" to "reads the intent of the browser and opens nothing",
+                ":app/Link" to "opens a screen of the app itself, from a target of the watch",
+                ":wear:watch/GoogleWatchDataLayer" to "opens the app of the phone, at a target of the app",
             )
     }
 }
