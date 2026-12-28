@@ -9,22 +9,7 @@ private const val ALL_VALUE = "\$__all"
 private const val EMPTY_IN_LUCENE = "__empty__"
 
 /** How a value becomes a part of a text. The names are the ones that Grafana has after the colon of a reference. */
-internal enum class ValueFormat {
-    /** The default in an expression. The data source of Grafana calculates it in the browser, so the app must do it. */
-    PROMETHEUS {
-        override fun format(value: ReferencedValue): String =
-            value.partOfQuery
-                ?: if (value.isPattern) {
-                    alternatives(value.values.map(::escapePrometheusPattern))
-                } else {
-                    value.joined { escapePrometheusString(it) }
-                }
-    },
-
-    /** The default in an expression of Loki, which has the same reason. */
-    LOKI {
-        override fun format(value: ReferencedValue): String = value.partOfQuery ?: lokiText(value)
-    },
+internal enum class ValueFormat : DefaultFormat {
     REGEX {
         override fun format(value: ReferencedValue): String =
             value.fixedText ?: alternatives(value.values.map(::escapePattern))
@@ -123,8 +108,6 @@ internal enum class ValueFormat {
     },
     ;
 
-    abstract fun format(value: ReferencedValue): String
-
     /** The [arguments] are the parts after the name, as in `${job:join:;}`. Most formats have none. */
     open fun format(
         value: ReferencedValue,
@@ -133,7 +116,6 @@ internal enum class ValueFormat {
 
     companion object {
         private const val ARGUMENT_SIGN = ':'
-        private val NAMED = entries - setOf(PROMETHEUS, LOKI)
 
         /** Formats by the [name] in a reference. Grafana also uses the glob format for a name that it does not know. */
         fun format(
@@ -141,18 +123,19 @@ internal enum class ValueFormat {
             value: ReferencedValue,
         ): String {
             val parts = name.split(ARGUMENT_SIGN)
-            val format = NAMED.find { it.name.equals(parts.first(), true) } ?: GLOB
+            val format = entries.find { it.name.equals(parts.first(), true) } ?: GLOB
             return format.format(value, arguments = parts.drop(1))
         }
     }
 }
 
-private val ReferencedValue.partOfQuery: String? get() = if (isExpression) values.single() else fixedText
+/** The text of a value that is already a part of a query, so no format escapes it. */
+internal val ReferencedValue.partOfQuery: String? get() = if (isExpression) values.single() else fixedText
 
-private fun ReferencedValue.joined(change: (String) -> String): String = values.joinToString(",", transform = change)
+internal fun ReferencedValue.joined(change: (String) -> String): String = values.joinToString(",", transform = change)
 
 private fun ReferencedValue.glob(isBraced: Boolean = values.size > 1): String =
     if (isBraced) values.joinToString(",", prefix = "{", postfix = "}") else joined { it }
 
-private fun alternatives(patterns: List<String>): String =
+internal fun alternatives(patterns: List<String>): String =
     patterns.singleOrNull() ?: patterns.joinToString("|", prefix = "(", postfix = ")")

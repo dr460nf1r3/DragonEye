@@ -46,6 +46,41 @@ class InterpolationTest {
         assertEquals("""a.b\\c\"d""", using(single("""a.b\c"d""")).expression("\$job"))
     }
 
+    /** Grafana leaves these signs, and each of them can end a string of a query. */
+    @Test
+    fun `no value ends the string of a Prometheus expression`() {
+        val text = $$"""{a="$job", b='$job', c=`$job`} # $job's `$job`"""
+
+        assertEquals(
+            """{a="\x27\x60\n\r", b='\x27\x60\n\r', c=`'\x60""" + "\n\r`} # " + """\x27\x60\n\r's `\x27\x60\n\r`""",
+            using(single("'`\n\r")).expression(text),
+        )
+        assertEquals("""(\\\x27|\x60|\n)""", using(multi("'", "`", "\n")).expression("\$job"))
+    }
+
+    /** PromQL refuses `\"` there, and `\'` between double quotes. */
+    @Test
+    fun `a quote gets a code between single quotes`() {
+        val text = $$"""a{b='$job', c="$job"}"""
+
+        assertEquals("""a{b='\\\x22', c="\\\""}""", using(single("""\"""")).expression(text))
+        assertEquals("""'\\\x22\\.'""", using(multi("\".")).expression($$"'$job'"))
+    }
+
+    /** The quotes in a reference are not the ones of the query. */
+    @Test
+    fun `finds the raw strings of an expression`() {
+        val text = $$"""a{x="${f["k"]}`\"`", y='"'} `raw "${f['k']}` + b # `not` ' "raw"""" + "\n`end"
+
+        val parts = partsOf(text)
+
+        assertEquals(text, parts.joinToString("") { it.text })
+        assertEquals(
+            listOf($$"""`raw "${f['k']}""", "`end"),
+            parts.filter { it.form == StringForm.RAW }.map { it.text },
+        )
+    }
+
     @Test
     fun `escapes the values of a variable with many choices for a regular expression in a string`() {
         assertEquals("""a\\.b:9""", using(multi("a.b:9")).expression("\$job"))

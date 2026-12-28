@@ -28,6 +28,12 @@ internal fun referencesIn(text: String): List<Reference> = REFERENCE.findAll(tex
 
 internal fun namesIn(text: String): Set<String> = referencesIn(text).mapTo(mutableSetOf()) { it.name }
 
+/** The number of signs of the reference that starts at the [index], or null if there is none. */
+internal fun referenceLength(
+    text: String,
+    index: Int,
+): Int? = REFERENCE.matchAt(text, index)?.run { value.length }
+
 /** Reads the text one time, so a reference in a value stays as it is. A reference also stays if [value] gives null. */
 internal fun replaceReferences(
     text: String,

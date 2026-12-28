@@ -2,11 +2,17 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
-/** For a PromQL or a LogQL expression. */
+/**
+ * For a PromQL or a LogQL expression. The data source of Grafana puts the values into it in the browser, so the app
+ * must do it too.
+ */
 internal fun Interpolation.expression(
     text: String,
     isLogQl: Boolean = false,
-): String = replace(text, if (isLogQl) ValueFormat.LOKI else ValueFormat.PROMETHEUS)
+): String =
+    partsOf(text).joinToString("") { part ->
+        replace(part.text) { value -> if (isLogQl) lokiText(value, part.form) else promqlText(value, part.form) }
+    }
 
 /** For the other texts of a query, which have no default format of the data source. */
 internal fun Interpolation.plain(text: String): String = replace(text, ValueFormat.GLOB)

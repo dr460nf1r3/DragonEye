@@ -402,8 +402,17 @@ Tests:
 ## 16. Security
 
 - A value of a variable is data of the user. The app does not write it to the Android log. A log line has only the name.
-- A value goes into a query only through a format or an escape. A test tries `"`, `\`, `}`, a line end and `$` in a
-  value.
+- A value goes into a query only through a format or an escape. A test tries `"`, `'`, `\`, `}`, a backtick, a line end
+  and `$` in a value.
+- **Difference from Grafana**: In the default format of Prometheus and Loki, a value gets an escape for `"`, `'`, a
+  backtick, `\` and a line end, also when the variable has only one value. Grafana leaves some of them, so there a value
+  can end its string and change the query. The server reads the escape as the same sign, so a query that works in
+  Grafana finds the same data. There are two exceptions, which are the price of the rule: a text variable whose value
+  is a piece of LogQL needs the format `raw`, and a value for a regular expression in `"` must not have the escapes of
+  the string itself.
+- PromQL refuses `\"` between single quotes, so a `"` becomes `\x22` there.
+- A string between backticks has no escapes. There, a value only loses its backticks, which become `\x60`. A regular
+  expression still finds the backtick, and `|=` does not.
 - A link is checked after its variables are resolved, so a value cannot change the address into `javascript:` or
   `intent:`.
 - The regular expression of a variable comes from the server and can be slow by mistake or on purpose. It runs on the

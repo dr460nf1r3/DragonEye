@@ -5,7 +5,6 @@ import java.net.URLEncoder
 private const val BACKSLASH = """\"""
 private const val QUOTE = "\""
 private val PATTERN_SIGN = Regex("""[\\^$*+?.()|\[\]{}/]""")
-private val PROMETHEUS_PATTERN_SIGN = Regex("""[$^*{}\[\]'+?.()|]""")
 private val LUCENE_SIGN = Regex("""[!*+\-=<>\s&|()\[\]{}^~?:\\/"]""")
 
 // The other codes contain the sign `&`, so it must be the first one.
@@ -27,15 +26,6 @@ internal fun escapeHtml(value: String): String =
 
 internal fun escapeSql(value: String): String =
     value.replace("'", newValue = "''").replace(QUOTE, newValue = BACKSLASH + QUOTE)
-
-internal fun escapePrometheusString(value: String): String =
-    value.replace(BACKSLASH, newValue = """\\""").replace(QUOTE, newValue = """\$QUOTE""")
-
-// The pattern is inside a string of the expression, so each backslash of the pattern needs one for the string.
-internal fun escapePrometheusPattern(value: String): String {
-    val withoutQuotes = value.replace(BACKSLASH, newValue = """\\\\""").replace(QUOTE, newValue = """\\\$QUOTE""")
-    return PROMETHEUS_PATTERN_SIGN.replace(withoutQuotes) { sign -> """\\""" + sign.value }
-}
 
 // `URLEncoder` is for forms and differs from `encodeURIComponent`, which Grafana uses, in these signs.
 internal fun encode(value: String): String =

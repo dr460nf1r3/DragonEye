@@ -27,7 +27,7 @@ internal class Interpolation(
 
     fun replace(
         text: String,
-        default: ValueFormat,
+        default: DefaultFormat,
     ): String =
         replaceReferences(text) { reference ->
             val value = variables.valueOf(reference, globals)
@@ -39,7 +39,7 @@ internal class Interpolation(
 
     private fun globalText(
         reference: Reference,
-        default: ValueFormat,
+        default: DefaultFormat,
     ): String? =
         if (reference.name in PageAddress.NAMES) {
             globals.address?.textOf(reference, variables.addressQuery())
@@ -52,7 +52,7 @@ internal class Interpolation(
     private fun variableText(
         value: ReferencedValue,
         reference: Reference,
-        default: ValueFormat,
+        default: DefaultFormat,
     ): String {
         val text = formatted(value, reference, default)
         val variable = variables.find(reference.name)
@@ -66,6 +66,6 @@ internal class Interpolation(
     private fun formatted(
         value: ReferencedValue,
         reference: Reference,
-        default: ValueFormat,
+        default: DefaultFormat,
     ): String = reference.format?.let { formatted(value, it, globals.zone) } ?: default.format(value)
 }
