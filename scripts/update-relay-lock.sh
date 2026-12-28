@@ -14,7 +14,10 @@ gradle --gradle-user-home "$work/home" --no-daemon --no-build-cache --no-configu
 		tail --lines=40 "$work/log" >&2
 		exit 1
 	}
-grep --only-matching --perl-regexp '^Downloading \Khttps://\S+' "$work/log" | sort --unique >"$work/addresses"
+grep --only-matching --perl-regexp '^Downloading \Khttps://\S+' "$work/log" | sort --unique >"$work/addresses" || {
+	echo "update-relay-lock: the log of Gradle has no download" >&2
+	exit 1
+}
 
 # The cache of Gradle has each file as <group>/<artifact>/<version>/<SHA-1>/<file>. An address ends with the same parts,
 # with a slash for each dot of the group. This needs no second download, because Maven Central limits them.

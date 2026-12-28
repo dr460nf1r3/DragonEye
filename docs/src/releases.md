@@ -157,7 +157,7 @@ Renovate merges minor and patch updates of libraries when all checks are green a
 the release is at least 7 days old. All other updates wait for your review. In the
 group _code that runs in the pipeline_, look at the changes of each action between
 the two commits before you merge, because some actions run in the job that has the
-signing key.
+signing key or in the job that can write the release.
 
 ## Make a release
 
@@ -182,11 +182,10 @@ messages. The section has the commits of the types `feat`, `fix` and `perf`, wit
 merges. A release that has none of them gets the line _Updates of the libraries and
 internal changes_. If the section is missing, `release` and the job _Release tag_ stop.
 
-As of December 2026 a pushed tag does not start the workflow, because the triggers
-are off. See [Turn on the pipeline](#turn-on-the-pipeline). Until then, start it with
-`gh workflow run ci.yml --ref <version>`.
+The pushed tag starts the workflow. The commit of the tag must be on `main`, or the job _Release tag_
+stops the run.
 
-Once all other jobs have passed, the job _Release_ waits for the approval. Approve
+Once all other jobs have passed, the job _Sign_ waits for the approval. Approve
 it on the page of the workflow run. The job then does the following:
 
 - It compares the version with `versionName`, and the APKs and the relay with the
@@ -200,13 +199,22 @@ it on the page of the workflow run. The job then does the following:
   version before the last three, and signs the index with the second key. It fails if the
   index does not have exactly the expected versions, because `fdroid update` also ends
   without an error when it refuses each APK.
+- It gives the signed files to the next job as the artifact `signed-release`, and their checksums as
+  outputs of the job.
+
+The job _Sign_ can read the keys but cannot write to the repository. The job _Release_ can write and
+cannot read the keys. It starts after _Sign_, without a second approval, and does the following:
+
+- It compares the files of the artifact with the checksums of the job _Sign_, because each job of the
+  run can replace an artifact.
 - It creates a build provenance attestation and the GitHub release. The text of the
   release is the section of the version in `CHANGELOG.md`. It fails if the tag on GitHub moved after
   the workflow started.
 
-If the job fails, no release is created. A failure of GitHub itself can be solved by
-running the failed jobs again. If the tag is wrong, delete the tag, correct the
-problem on `main` and make a release with a new version.
+If one of the two jobs fails, no release is created. A failure of GitHub itself can be solved by
+running the failed jobs again. If only _Release_ failed, this does not sign the files again and needs no
+approval. If the tag is wrong, delete the tag, correct the problem on `main` and make a release with a new
+version.
 
 After the release, the job _Website_ publishes the book and the F-Droid repository. If it
 fails, the release stays. Run the failed job again.

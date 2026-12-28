@@ -977,17 +977,18 @@ One workflow runs for all events. A later job does not start if an earlier job f
 
 The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
-| Job             | Content                                                                                                                                      | Runs on         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Flake check     | `nix flake check`                                                                                                                            | All events      |
-| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only       |
-| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events      |
-| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events      |
-| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events      |
-| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
-| Pipeline result | One result for all jobs above                                                                                                                | All events      |
-| Release         | Signed APKs of both flavors, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release       | Tags only       |
-| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only       |
+| Job             | Content                                                                                                                                      | Runs on                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Flake check     | `nix flake check`                                                                                                                            | All events                      |
+| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only                       |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events                      |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events                      |
+| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events                      |
+| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main`, tags and a manual start |
+| Pipeline result | One result for all jobs above                                                                                                                | All events                      |
+| Sign            | Signed APKs of both flavors, the F-Droid repository and checksums, after the approval                                                        | Tags only                       |
+| Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                               | Tags only                       |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only                       |
 
 Rules for all jobs:
 
@@ -995,16 +996,17 @@ Rules for all jobs:
 - No job and no step has `continue-on-error`, because GitHub then reports success to `Pipeline result` although a check failed. A step that only runs after a failure (`failure()` or `cancelled()`) can only upload files. A check with such a condition would never run in a job that passes. `scripts/check-pipeline.sh` refuses both. A step with `always()` is permitted, because its job still fails.
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
-- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job and the job that deploys the website can write.
+- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the job `Release` and the job that deploys the website can write.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
-- A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag.
+- A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag, or a manual run. The event is a part of the concurrency group, so a manual run of a branch does not share the group of its pull request.
 - All tools come from the flake. The shell `ci` has no emulator and no system image, because these need about 9 GiB and only the end-to-end job uses them.
 - The coverage is a part of the Gradle job, because another job would have to run all tests again. The numbers of `main` are in the cache of GitHub Actions, so the comparison needs no more permissions.
 
 Rules for the end-to-end job:
 
-- The job checks the checksums of the APKs, the same as the release job, so the tested APKs are the released ones.
+- The job does not run for a pull request, because each push would take up to 90 minutes. A manual start on a branch (`gh workflow run ci.yml --ref <branch>`) runs it before the merge, and `Pipeline result` then fails if the job was skipped. A manual start on a branch never reaches the jobs `Sign`, `Release` and `Website`, which run for a tag only.
+- The job checks the checksums of the APKs, the same as the job `Sign`, so the tested APKs are the released ones.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
@@ -1020,14 +1022,16 @@ Rules for release builds:
 - `testing:baselineprofile` records the profile of the app, from the start to the first dashboard. `with-stack scripts/baseline-profile.sh` runs it on a connected device or on the emulator and writes the profile to `app/src/main/generated/baselineProfiles`. A person commits it, so a release build needs no device and stays equal. As of December 2026 no machine with KVM has run the recording, so the profile does not exist. An architecture test permits this until 30 June 2027. As soon as the profile is in the repository, the test fails if it is missing or if it has no code of the app.
 - Two builds of one commit give equal files. The job `Release build` proves it with `scripts/check-reproducible.sh`, which builds the APKs and the relay archive a second time from a clone in another directory, without the build cache. The encrypted dependency list that AGP adds for Google Play is off, because nobody else can read it.
 
-Rules for the release job:
+Rules for the jobs `Sign` and `Release`:
 
-- A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`. The release job compares the tag with `versionName` again before it signs. It also refuses to publish if the tag on GitHub moved during the wait for the approval.
-- The signing keystore and its password are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
+- The keys and the write permissions are in different jobs. `Sign` has the environment with the keys and only the permission `contents: read`. `Release` can write the release and the attestation, and has no access to the environment. `scripts/check-pipeline.sh` refuses a job that has both.
+- `Release` gets the signed files as the artifact `signed-release`, and their checksums as outputs of `Sign`: one from `scripts/sign-release.sh`, and one from `scripts/build-fdroid-repo.sh`. `scripts/publish-release.sh --check-only` compares them before the attestation, so a replaced file gets no attestation, and the last step compares them again.
+- A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`. The job `Sign` compares the tag with `versionName` again before it signs. The job `Release` refuses to publish if the tag on GitHub moved during the wait for the approval.
+- The signing keystore and its password are secrets of a GitHub environment named `release`. Only the job `Sign` uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
 - `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs have the content that the emulator tested.
-- The release job trusts only `cache.nixos.org`. It does not use the action `setup-nix`, because the jobs that run Gradle plugins can write the Nix store cache of this action, and because the action trusts the binary cache of Chaotic-Nyx, which is only for jscpd. The job uses the shell `release`, which has only the tools that sign and publish, and it is not a trusted user of Nix.
-- The job `Release build` gives the SHA-256 checksums of its APKs and of the relay archive to the release job as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses files with other checksums.
-- GitHub gives the permissions to a job and not to a step. The release job thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of this job, and a person examines each update of an action (section 7.5).
+- Both jobs trust only `cache.nixos.org`. They do not use the action `setup-nix`, because the jobs that run Gradle plugins can write the Nix store cache of this action, and because the action trusts the binary cache of Chaotic-Nyx, which is only for jscpd. The jobs use the shell `release`, which has only the tools that sign and publish, and they are not a trusted user of Nix.
+- The job `Release build` gives the SHA-256 checksums of its APKs and of the relay archive to the job `Sign` as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses files with other checksums.
+- GitHub gives the permissions to a job and not to a step. The job `Release` thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of both jobs, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
 - The release notes come from git-cliff. The release has the two APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these five files, and `scripts/publish-release.sh` refuses to publish others.
