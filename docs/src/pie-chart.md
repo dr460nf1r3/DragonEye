@@ -26,8 +26,10 @@ A percent is the share in the sum of the visible slices.
 - A field that is hidden from the visualization has no slice and no row.
 - If all values are zero, the chart is an empty grey ring or circle.
 
-By default, a panel shows at most 25 values. If the panel has its own limit, the app uses
-it up to 1000 values. The values after the limit are not a part of the sum, as in Grafana.
+If the panel has the option _Calculate_, each series has a slice, and the limit does not
+apply. With _All values_, a panel shows at most 25 values. If the panel has its own limit, the
+app uses it. A chart has at most 1000 slices. The values after the limit are not a part of the
+sum, as in Grafana.
 
 ## Options
 

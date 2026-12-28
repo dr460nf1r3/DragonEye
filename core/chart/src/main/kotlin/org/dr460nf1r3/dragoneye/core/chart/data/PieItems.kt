@@ -11,7 +11,7 @@ private const val PERCENT = 100
 
 // More slices are thinner than one pixel on each screen.
 private const val MAX_SLICES = 1000
-private const val STANDARD_SLICES = 25
+private const val STANDARD_ROWS = 25
 
 /**
  * The slices in the order in which the chart has them, and after them the values that are not numbers.
@@ -22,8 +22,9 @@ internal fun pieItems(
     fields: List<PanelField>,
     content: PieChartContent,
 ): List<PieItem> {
-    val limit = content.reduce.limit?.takeIf { it > 0 } ?: STANDARD_SLICES
-    val values = reducedValues(fields, content.reduce.copy(limit = limit.coerceAtMost(MAX_SLICES)))
+    val rows = content.reduce.limit?.takeIf { it > 0 } ?: STANDARD_ROWS
+    val limit = if (content.reduce.isShowingAllValues) rows.coerceAtMost(MAX_SLICES) else MAX_SLICES
+    val values = reducedValues(fields, content.reduce.copy(limit = limit))
     val sum = values.sumOf { it.slice ?: 0.0 }
     val names = mutableMapOf<String, Int>()
     val keyed =

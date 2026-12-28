@@ -37,8 +37,24 @@ class PieItemsTest {
     }
 
     @Test
-    fun `without a limit there are as many slices as in Grafana`() {
-        assertEquals(25, itemsOf(*Array(30) { "s$it" to 1.0 }).size)
+    fun `each calculated value has a slice, because the limit is only for rows`() {
+        val items = itemsOf(*Array(40) { "s$it" to 1.0 })
+
+        assertEquals(List(40) { "3%" }, items.map { it.percent() })
+        assertEquals(1.0, items.sumOf { it.share ?: 0.0 }, 1e-9)
+        assertEquals(40, itemsOf(*Array(40) { "s$it" to 1.0 }, limit = 5).size)
+    }
+
+    @Test
+    fun `the rows of a field have the limit of the panel, or the one of Grafana`() {
+        val fields = fieldsOf(seriesOf("a", List(40) { 1.0 }))
+
+        val sizes =
+            listOf(null, 0, 30).map { limit ->
+                pieItems(fields, PieChartContent(reduceWith(isShowingAllValues = true, limit = limit))).size
+            }
+
+        assertEquals(listOf(25, 25, 30), sizes)
     }
 
     @Test
@@ -131,8 +147,9 @@ class PieItemsTest {
         order: Order = Order.DESCENDING,
         options: FieldOptions = FieldOptions(),
         overrides: List<FieldRules.Override> = emptyList(),
+        limit: Int? = null,
     ): List<PieItem> {
-        val content = PieChartContent(reduceWith(), order = order)
+        val content = PieChartContent(reduceWith(limit = limit), order = order)
         val frames = values.map { (name, value) -> seriesOf(name, listOf(value)) }
         val fields = fieldsOf(*frames.toTypedArray(), panel = panelOf(content, options, overrides))
         return pieItems(fields, content)
