@@ -91,6 +91,9 @@ prepare_android() {
 	adb shell wm dismiss-keyguard
 	# The host names of the stack are 127.0.0.1, which is the phone itself without this.
 	adb reverse tcp:8443 tcp:8443 >/dev/null
+	# A snackbar with a button stays for 10 seconds, and a checked tap can need longer. This is the Android setting
+	# "Time to take action", which the snackbar follows.
+	adb shell settings put secure accessibility_interactive_ui_timeout_ms 60000
 	local scale
 	for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
 		adb shell settings put global "$scale" 0
@@ -117,7 +120,9 @@ sign_in() {
 		write_tag login_user_name "local" &&
 		write_tag login_password "dragon:eye" &&
 		tap_tag login_submit &&
-		see "Signed in as Local Editor"
+		see "Signed in as Local Editor" &&
+		# The app stores the data sources after one more request, and the next step ends the app.
+		see_part "Alertmanager data source" swipe
 }
 
 # The second start shows that the stored profile and login can be read again.
@@ -125,7 +130,7 @@ open_dashboard() {
 	open_app &&
 		tap "Node overview" swipe &&
 		see "Uptime" &&
-		find_on_screen '//node[contains(@text, "%")]' swipe >/dev/null
+		see_part "%" swipe
 }
 
 # The list of suggestions covers the button until it is closed.
@@ -135,14 +140,15 @@ run_query() {
 		write "PromQL query" "up" &&
 		tap "Hide suggestions" &&
 		tap "Run" &&
-		find_on_screen '//node[contains(@text, "prometheus")]' swipe >/dev/null
+		see_part "127.0.0.1:9090" swipe
 }
 
 # The step ends the silence again, because the test of the next flavor needs the alert.
+# The list groups by the name of the alert, so the name is a heading and a row shows the summary.
 acknowledge_alert() {
 	open_app &&
 		tap "Alerts" &&
-		tap "AlwaysFiring" swipe &&
+		tap "Test alert that always fires" swipe &&
 		tap "Acknowledge" swipe &&
 		tap "Undo" &&
 		see "Undone"
