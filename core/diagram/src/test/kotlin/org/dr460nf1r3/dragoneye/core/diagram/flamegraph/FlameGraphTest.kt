@@ -1,12 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -24,16 +17,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
 import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
-import org.dr460nf1r3.dragoneye.core.diagram.PanelDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
+import org.dr460nf1r3.dragoneye.core.diagram.scrollFrom
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -168,20 +159,8 @@ class FlameGraphTest {
 
     @Test
     fun `a dashboard scrolls with a finger on the panel`() {
-        val scroll = ScrollState(0)
-        compose.setContent {
-            Themed {
-                Column(Modifier.height(400.dp).verticalScroll(scroll)) {
-                    PanelDiagram(input(frame), Modifier.height(300.dp))
-                    Box(Modifier.fillMaxWidth().height(900.dp))
-                }
-            }
-        }
-        waitForBars()
+        val place = compose.scrollFrom(input(frame), DESCRIPTION)
 
-        graph.performTouchInput { swipeUp() }
-
-        val place = compose.runOnIdle { scroll.value }
         assertTrue("$place", place > 100)
     }
 

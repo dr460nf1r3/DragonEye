@@ -8,12 +8,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.diagram.canvas.canvasDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.FlameScene
 import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.flameGraphDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.geomap.geomapDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.nodegraph.nodeGraphDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramScene
+import org.dr460nf1r3.dragoneye.core.diagram.trace.TraceScene
+import org.dr460nf1r3.dragoneye.core.diagram.trace.traceDiagram
 
 @Immutable
 internal sealed interface Diagram {
@@ -36,6 +39,11 @@ internal sealed interface Diagram {
         override val description: String,
     ) : Picture
 
+    data class Spans(
+        val scene: TraceScene,
+        override val description: String,
+    ) : Picture
+
     data class Message(
         val text: String,
     ) : Diagram
@@ -50,5 +58,6 @@ internal suspend fun diagramOf(request: DiagramRequest): Diagram? =
         is CanvasContent -> canvasDiagram(request, content)
         is GeomapContent -> geomapDiagram(request, content)
         is FlameGraphContent -> flameGraphDiagram(request, content)
+        is TracesContent -> traceDiagram(request)
         is PanelContent -> null
     }

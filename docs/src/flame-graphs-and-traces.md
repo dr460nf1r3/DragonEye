@@ -43,3 +43,33 @@ Some things are different from Grafana:
   call.
 - _Own_, _Total_ and _Change_ always start with the highest value, and _Name_ starts with A.
 - The colours are blue and red for a comparison, and come from the theme of the app.
+
+## Traces
+
+The panel shows one trace as a list. Each row is a span, with its service, its operation
+and its duration. The bar below shows when the span ran, and the whole width is the whole
+trace. A span is below the one that called it.
+
+![A purchase in five services. The payment has a mark for an error](images/diagrams/trace.png)
+
+The rows move to the right for up to five levels. A deeper span shows the number of its
+level instead. The arrow next to a span hides or shows the spans below it.
+
+The search field finds a text in the operation, the service, the status, the attributes and
+the events of a span. If you enter several words, the list shows each span that has one of
+them. An ID is only found as a whole. The search also finds spans that are hidden.
+
+Tap a span to see its attributes, its events and its status. An address in the attributes
+is text, and the app does not open it.
+
+![The details of the payment, with the status, the attributes and an event](images/diagrams/trace-details.png)
+
+A span has an error if its status code is 2, or if its attribute `error` is `true`.
+
+The app needs the fields `spanID` and `startTime`. If one of them is missing, the panel
+shows its name. If a row has no ID, the panel shows _No data_. Only the first frame of the
+result is used, as in Grafana.
+
+The filters, the small graph above the spans and the links to logs, metrics and profiles are
+left out. Grafana keeps the whole tree in a search and marks the spans that match, and the
+app shows only these spans.

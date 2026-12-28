@@ -35,6 +35,8 @@ import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.SmallFlameGraph
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramPlane
 import org.dr460nf1r3.dragoneye.core.diagram.plane.LargeDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.plane.rememberPlaneState
+import org.dr460nf1r3.dragoneye.core.diagram.trace.LargeTrace
+import org.dr460nf1r3.dragoneye.core.diagram.trace.SmallTrace
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -55,6 +57,7 @@ public fun PanelDiagram(
     ) { diagram, inner ->
         when (diagram) {
             is Diagram.Drawing -> DiagramPlane(diagram.scene, rememberPlaneState(), inner.describedAs(diagram))
+            is Diagram.Spans -> SmallTrace(diagram.scene, inner.describedAs(diagram))
             is Diagram.Flames -> SmallFlameGraph(diagram.scene, inner, rowsModifier = Modifier.describedAs(diagram))
         }
     }
@@ -73,6 +76,7 @@ public fun LargePanelDiagram(
     ) { diagram, inner ->
         when (diagram) {
             is Diagram.Drawing -> LargeDiagram(diagram.scene, diagram.description, inner)
+            is Diagram.Spans -> LargeTrace(diagram.scene, inner)
             is Diagram.Flames -> LargeFlameGraph(diagram.scene, diagram.description, inner)
         }
     }

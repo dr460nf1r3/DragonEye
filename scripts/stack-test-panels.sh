@@ -48,6 +48,9 @@ panel_checks() {
 	panel_answers "TestData gives the calls of a profile" profiles "Profile" \
 		'.results.A.frames[0].data.values | [.[0], .[3]] | map(length) == [5, 5]'
 
+	panel_answers "TestData gives the spans of a trace" profiles "Trace" \
+		'.results.A.frames[0].data.values[1] == ["a", "b", "c"]'
+
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2
 }

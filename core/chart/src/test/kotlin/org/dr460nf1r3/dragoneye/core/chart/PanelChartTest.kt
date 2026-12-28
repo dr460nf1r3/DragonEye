@@ -48,7 +48,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Re
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -249,7 +248,6 @@ class PanelChartTest {
                 NewsContent,
                 LogsContent,
                 LogsTableContent,
-                TracesContent,
             )
     }
 }

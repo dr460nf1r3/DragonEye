@@ -398,6 +398,13 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 - A tap opens the attributes, the events and the status. A child list can be closed. An error has a mark.
 - A search field finds text in names and attributes. Filters, span graph and links are left out.
 - The data comes from the data source of the panel. The app has no search for traces.
+- Description: the name of the first span, the number of spans, the duration and the number of errors.
+- Decision: a card shows the first rows that fit as a whole. The search and the details are only in full screen.
+- Decision: the details are a sheet. An address in them is text, so the panel opens nothing.
+- Decision: each service has the next colour of the list that Grafana uses for packages, in the order of the spans.
+- Different from Grafana: a search shows only the spans that match, and Grafana marks them in the whole tree. Spans that
+  a data source has joined or left out have no mark of their own. The old form of a trace in one JSON field is not
+  read. A span in a circle of parents is left out, as in Grafana.
 
 ## 11. Modules
 

@@ -77,4 +77,33 @@
     <string name="diagram_search_functions">Search functions</string>
     <string name="diagram_no_function">No function has this text in its name.</string>
     <string name="diagram_no_numbers">The field “%1$s” has no numbers.</string>
+    <plurals name="diagram_spans">
+        <item quantity="one">%1$d span</item>
+        <item quantity="other">%1$d spans</item>
+    </plurals>
+    <plurals name="diagram_errors">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errors</item>
+    </plurals>
+    <string name="diagram_trace">Trace “%1$s”: %2$s</string>
+    <string name="diagram_search_spans">Search spans</string>
+    <string name="diagram_no_span">No span has this text.</string>
+    <string name="diagram_error">Error</string>
+    <string name="diagram_level">Level %1$d</string>
+    <string name="diagram_show_children">Show the spans below %1$s</string>
+    <string name="diagram_hide_children">Hide the spans below %1$s</string>
+    <string name="diagram_start">Start</string>
+    <string name="diagram_after_start">%1$s after the start</string>
+    <string name="diagram_duration">Duration</string>
+    <string name="diagram_kind">Kind</string>
+    <string name="diagram_status" translatable="false">Status</string>
+    <string name="diagram_status_message">Message</string>
+    <string name="diagram_library">Library</string>
+    <string name="diagram_trace_state">Trace state</string>
+    <string name="diagram_span_id">Span ID</string>
+    <string name="diagram_attributes">Attributes</string>
+    <string name="diagram_events">Events</string>
+    <string name="diagram_service">Service</string>
+    <string name="diagram_warnings">Warnings</string>
+    <string name="diagram_stack_traces">Stack traces</string>
 </resources>
