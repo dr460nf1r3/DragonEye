@@ -228,18 +228,18 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 
 ### Jobs
 
-| Job               | Content                                                                                        | Runs for                        |
-| ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------- |
-| `Flake check`     | `nix flake check`                                                                              | everything                      |
-| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                      | tags                            |
-| `Gradle check`    | `gradle check` and the coverage report                                                         | everything                      |
-| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                  | everything                      |
-| `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything                      |
-| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main`, tags and a manual start |
-| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything                      |
-| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                           | tags                            |
-| `Release`         | The attestation and the GitHub release with the files of `Sign`                                | tags                            |
-| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags                            |
+| Job               | Content                                                                                        | Runs for   |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ---------- |
+| `Flake check`     | `nix flake check`                                                                              | everything |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                      | tags       |
+| `Gradle check`    | `gradle check` and the coverage report                                                         | everything |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                  | everything |
+| `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | everything |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything |
+| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                           | tags       |
+| `Release`         | The attestation and the GitHub release with the files of `Sign`                                | tags       |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags       |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -270,8 +270,8 @@ Then add a branch rule for `main` that requires the check `Pipeline result`.
 
 ### Manual start
 
-A pull request does not run the job `End to end`, because it takes up to 90 minutes. To test a branch on the
-emulator before the merge, push the branch and start the workflow for it:
+A pull request runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. To run the pipeline for a
+branch that has no pull request, push the branch and start the workflow for it:
 
 ```bash
 gh workflow run ci.yml --ref <branch>

@@ -31,9 +31,9 @@ source and update it from another one, as long as you stay with one flavor.
 The project has a repository of its own for F-Droid clients. It is not a part of `f-droid.org`.
 The client updates the app like each other one, and the repository keeps the last three versions.
 
-The repository starts with the first release. This page then shows its link, which contains the
-fingerprint of its key. Do not add the repository from a link without a fingerprint, because the
-client then trusts the first key that it sees.
+To make use of it, add the following URL:
+
+- `https://dr460nf1r3.github.io/dragoneye/fdroid/repo?fingerprint=A1CBD497C6673F5A1712A0E86BAB82B771C740E0E21DCA4366DA893A8027663E`
 
 ### Obtainium
 
@@ -51,7 +51,7 @@ Without a filter, Obtainium asks which of the two files it should install.
 Download `dragoneye-<version>-full.apk` or `dragoneye-<version>-foss.apk` from the release page and
 open it on the phone. Android asks for the permission to install apps from the browser. To check
 the checksum, the origin and the certificate of the file first, see
-[Check a downloaded file](releases.md#check-a-downloaded-file).
+[Check a downloaded file](#check-a-downloaded-file).
 
 If Android says that the package conflicts with an existing one, the installed app has another
 key. This is the case if you built it yourself. You then have to uninstall it first, which deletes
@@ -97,3 +97,23 @@ After an update, the app shows a card above the dashboards until you close it.
 _Changes in this version_ in the settings shows the changes of the installed version at any time.
 This text is in the app, so it needs no network and no consent. A build that is not from a release
 has no text there.
+
+## Check a downloaded file
+
+`SHA256SUMS` only shows that the download is complete. The attestation shows that
+the workflow of the repository built the file from the tag. The relay has no signature,
+so the attestation is the only proof of its origin. To check both, run the
+following in the directory with the files:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify dragoneye-<version>-full.apk --repo dr460nf1r3/dragoneye
+gh attestation verify dragoneye-relay-<version>.tar.gz --repo dr460nf1r3/dragoneye
+```
+
+You can also check the certificate of an APK. `apksigner` is in the build tools of the Android
+SDK, and the fingerprint must be the one in `.github/signing-certificate.sha256`:
+
+```sh
+apksigner verify --print-certs dragoneye-<version>-full.apk
+```
