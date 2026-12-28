@@ -9,8 +9,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.AlertState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.Annotation
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
+import java.util.PriorityQueue
 
 private val WORST_FIRST = listOf(Severity.CRITICAL, Severity.WARNING, Severity.INFO, Severity.NEUTRAL, Severity.OK)
+
+private const val ACTIVE = Long.MAX_VALUE
 
 /** What a chart draws for its events. All alerts together are one row without an overlap. */
 @Immutable
@@ -31,54 +34,75 @@ internal fun ChartEvent.times(window: LongRange): LongRange {
 internal fun List<ChartEvent>.within(window: LongRange): List<ChartEvent> =
     filter { event -> event.times(window).let { it.first <= window.last && it.last >= window.first } }
 
+// A movement of the time only selects from the marks, because it runs for each frame.
 @Composable
 internal fun rememberMarks(
     events: StableList<ChartEvent>,
     window: LongRange,
-): EventMarks = remember(events, window) { eventMarks(events, window) }
-
-internal fun eventMarks(
-    events: List<ChartEvent>,
-    window: LongRange,
 ): EventMarks {
-    val visible = events.within(window)
-    return EventMarks(
+    val marks = remember(events) { eventMarks(events) }
+    return remember(marks, window) { marks.within(window) }
+}
+
+/** The marks for each time. An alert without an end has [ACTIVE] as its end. */
+internal fun eventMarks(events: List<ChartEvent>): EventMarks =
+    EventMarks(
         annotations =
-            visible.filterIsInstance<Annotation>().map { annotation ->
+            events.filterIsInstance<Annotation>().map { annotation ->
                 AnnotationMark(
                     start = annotation.start.toEpochMilli(),
                     end = annotation.end?.toEpochMilli(),
                     color = annotation.chartColor,
                 )
             },
-        alerts = visible.filterIsInstance<AlertState>().map { it.toMark(window) }.withoutOverlap(),
+        alerts = events.filterIsInstance<AlertState>().map { it.toMark() }.withoutOverlap(),
     )
-}
 
-private fun AlertState.toMark(window: LongRange): AlertMark {
-    val times = times(window)
-    return AlertMark(start = times.first, end = times.last, isFiring = isFiring, severity = alertLook(severity))
-}
+internal fun EventMarks.within(window: LongRange): EventMarks =
+    EventMarks(
+        annotations = annotations.filter { it.start <= window.last && it.last >= window.first },
+        alerts =
+            alerts
+                .filter { it.start <= window.last && it.end >= window.first }
+                .map { if (it.end == ACTIVE) it.copy(end = window.last) else it },
+    )
+
+private fun AlertState.toMark() =
+    AlertMark(
+        start = start.toEpochMilli(),
+        end = end?.toEpochMilli() ?: ACTIVE,
+        isFiring = isFiring,
+        severity = alertLook(severity),
+    )
 
 // A firing alert wins over a pending one, and then the worst severity wins.
 private fun List<AlertMark>.withoutOverlap(): List<AlertMark> {
-    val order = compareBy<AlertMark> { !it.isFiring }.thenBy { WORST_FIRST.indexOf(it.severity) }
+    val next = ArrayDeque(filter { it.start < it.end }.sortedBy { it.start })
+    val active = PriorityQueue(compareBy<AlertMark> { !it.isFiring }.thenBy { WORST_FIRST.indexOf(it.severity) })
     val parts =
-        (map { it.start } + map { it.end }).toSortedSet().zipWithNext { start, end ->
-            filter { it.start <= start && it.end >= end }.minWithOrNull(order)?.copy(start = start, end = end)
+        flatMap { listOf(it.start, it.end) }.toSortedSet().zipWithNext { start, end ->
+            while (next.firstOrNull()?.start == start) active += next.removeFirst()
+            while (active.peek()?.let { it.end <= start } == true) active.remove()
+            active.peek()?.copy(start = start, end = end)
         }
-    val short = filter { it.start == it.end }.filter { point -> none { it.start < it.end && point.start in it.times } }
-    return (parts.filterNotNull() + short.distinctBy { it.start })
-        .sortedBy { it.start }
-        .fold(emptyList()) { joined, part ->
-            val last = joined.lastOrNull()
+    val bars = parts.filterNotNull()
+    val short = filter { point -> point.start == point.end && bars.none { point.start in it.times } }
+    return joined((bars + short.distinctBy { it.start }).sortedBy { it.start })
+}
+
+private fun joined(parts: List<AlertMark>): List<AlertMark> =
+    buildList {
+        parts.forEach { part ->
+            val last = lastOrNull()
             if (last != null && last.end == part.start && last.isAs(part)) {
-                joined.dropLast(1) + last.copy(end = part.end)
+                this[lastIndex] = last.copy(end = part.end)
             } else {
-                joined + part
+                add(part)
             }
         }
-}
+    }
+
+private val AnnotationMark.last: Long get() = end ?: start
 
 private val AlertMark.times: LongRange get() = start..end
 

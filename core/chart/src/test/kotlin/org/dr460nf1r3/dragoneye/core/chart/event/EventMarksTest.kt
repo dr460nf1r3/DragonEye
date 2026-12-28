@@ -46,6 +46,25 @@ class EventMarksTest {
     }
 
     @Test
+    fun `an alert that ended does not hide the ones that are still active`() {
+        val marks =
+            marksOf(
+                alert(start = 5, end = 90, severity = "info"),
+                alert(start = 0, end = 60, severity = "warning"),
+                alert(start = 0, end = 10, severity = "critical"),
+            )
+
+        assertEquals(
+            listOf(
+                mark(start = 0, end = 10, severity = Severity.CRITICAL),
+                mark(start = 10, end = 60, severity = Severity.WARNING),
+                mark(start = 60, end = 90, severity = Severity.INFO),
+            ),
+            marks.alerts,
+        )
+    }
+
+    @Test
     fun `equal alerts that touch or overlap are one bar`() {
         val marks =
             marksOf(
@@ -105,7 +124,7 @@ class EventMarksTest {
         assertEquals(2, marksOf(annotation(start = -10, end = 10), alert(start = 5, end = 10)).rows)
     }
 
-    private fun marksOf(vararg events: ChartEvent) = eventMarks(events.toList(), SAMPLE_RANGE.toWindow())
+    private fun marksOf(vararg events: ChartEvent) = eventMarks(events.toList()).within(SAMPLE_RANGE.toWindow())
 
     private fun mark(
         start: Long,

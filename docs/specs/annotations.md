@@ -70,6 +70,8 @@ own code, because Grafana only links its own alerts to a panel.
   - Firing is a filled bar with the severity mark, and a light area behind the data.
   - Pending is a bar with an outline only and has no area.
   - Two alerts at the same time are one bar. Firing goes before pending, and then the highest severity counts.
+- The app prepares the marks one time for each refresh. A movement of the chart only selects from them, because it runs
+  for each frame.
 - A card has no gesture for a marker, because a tap on a card opens the panel.
 - In full screen, a tap on a marker opens a sheet with all annotations and alerts at this place. The touch target is
   48 dp high. If markers are closer together than 48 dp, the sheet lists all of them.

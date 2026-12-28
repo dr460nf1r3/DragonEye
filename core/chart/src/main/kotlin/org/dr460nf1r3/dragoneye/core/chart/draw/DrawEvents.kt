@@ -41,12 +41,13 @@ internal fun DrawScope.drawEvents(
             annotation.end?.let { drawArea(annotation.start..it, frame, colors.colorOf(annotation.color)) }
         }
     }
+    val dash = PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx()))
     marks.annotations.forEach { annotation ->
         listOfNotNull(annotation.start, annotation.end)
             .filter { it in frame.window }
             .forEach { time ->
-                if (onlyLines) drawEventLine(time = time, frame = frame, color = colors.surface, isEdge = true)
-                drawEventLine(time, frame, colors.colorOf(annotation.color))
+                if (onlyLines) drawEventLine(time = time, frame = frame, color = colors.surface, dash = null)
+                drawEventLine(time = time, frame = frame, color = colors.colorOf(annotation.color), dash = dash)
             }
     }
 }
@@ -66,20 +67,20 @@ private fun DrawScope.drawArea(
     )
 }
 
+// The edge around a line has no dash.
 private fun DrawScope.drawEventLine(
     time: Long,
     frame: PlotFrame,
     color: Color,
-    isEdge: Boolean = false,
+    dash: PathEffect?,
 ) {
     val x = frame.xOf(time)
-    val dash = PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx()))
     drawLine(
         color = color,
         start = Offset(x = x, y = frame.area.top),
         end = Offset(x = x, y = frame.area.bottom),
-        strokeWidth = (if (isEdge) EVENT_LINE + EDGE * 2 else EVENT_LINE).toPx(),
-        pathEffect = dash.takeUnless { isEdge },
+        strokeWidth = (if (dash == null) EVENT_LINE + EDGE * 2 else EVENT_LINE).toPx(),
+        pathEffect = dash,
     )
 }
 
