@@ -42,8 +42,11 @@ class DeviceFilesTest {
             masterKey = MemoryMasterKey(),
             logger = FakeLogger(),
             userOf = { "dragon" },
-            contents = setOf(KeptContent { profile, problem -> forgotten += profile to problem }),
-            forgetAlerts = { forgottenAlerts += it },
+            contents =
+                setOf(
+                    KeptContent { profile, problem -> forgotten += profile to problem },
+                    KeptContent { profile, _ -> forgottenAlerts += profile },
+                ),
         )
 
     @Test

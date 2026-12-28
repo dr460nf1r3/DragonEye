@@ -42,7 +42,12 @@ class UpdateViewModel
 
         /** Null until the phone has read the settings. */
         val state: StateFlow<UpdatesState?> =
-            combine(settings.state, profiles.profiles, surfaces.state, progress) { saved, all, surfaces, progress ->
+            combine(
+                flow = settings.state,
+                flow2 = profiles.profiles,
+                flow3 = surfaces.state,
+                flow4 = progress,
+            ) { saved, all, surfaces, progress ->
                 UpdatesState(
                     installed = installed.version.toString(),
                     isOn = saved.isOn,

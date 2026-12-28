@@ -53,7 +53,6 @@ internal object DeviceModule {
             masterKey = KeystoreMasterKey,
             logger = logger,
             userOf = { authentication.get().sessions.loginName(it) },
-            contents = contents,
-            forgetAlerts = { notifications.get().forget(it) },
+            contents = contents + KeptContent { profile, _ -> notifications.get().forget(profile) },
         )
 }
