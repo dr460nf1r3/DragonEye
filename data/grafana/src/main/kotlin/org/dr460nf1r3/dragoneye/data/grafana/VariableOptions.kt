@@ -8,9 +8,9 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 // A comma ends an option, except after a backslash.
 private val OPTION = Regex("""(?:\\,|[^,])+""")
 
-private val STEP = Regex("""(["'])(.*?)\1|\w+""")
+private val STEP = Regex("""(["'])(.*?)\1|[A-Za-z0-9_]+""")
 private val QUOTES = Regex("""["']+""")
-private val TEXT_AND_VALUE = Regex("""(.+)\s:\s(.+)""")
+private val TEXT_AND_VALUE = Regex("""(.+)[ \t\r\n]:[ \t\r\n](.+)""")
 
 /**
  * The options of a custom variable. Grafana reads them from the text, because the list `options` can be empty.

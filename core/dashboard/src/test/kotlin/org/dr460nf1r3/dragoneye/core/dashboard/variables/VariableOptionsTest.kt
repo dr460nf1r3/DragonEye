@@ -29,6 +29,11 @@ class VariableOptionsTest {
     }
 
     @Test
+    fun `a text that only looks like a named group is not one`() {
+        assertEquals(listOf("<text>a" to "<text>a"), optionsOf(regex = """/\(?<text>a/""", value = "<text>a"))
+    }
+
+    @Test
     fun `takes the named groups of different matches`() {
         val expected =
             mapOf(
@@ -53,6 +58,7 @@ class VariableOptionsTest {
                 listOf("12-lax01", "4-sjc01", "21-lhr01") to listOf("4-sjc01", "12-lax01", "21-lhr01"),
                 listOf("lax01", "sjc01", "sjc02", "lhr01") to listOf("lax01", "lhr01", "sjc01", "sjc02"),
                 listOf("4m10", "4m2", "4m1", "4m4") to listOf("4m1", "4m2", "4m4", "4m10"),
+                listOf("\u0663", "\u0661\u0660", "9") to listOf("9", "\u0661\u0660", "\u0663"),
             )
 
         val natural = Sort(Order.NATURAL, isDescending = false)

@@ -23,6 +23,8 @@ class FcmAppTest {
                 app.copy(senderId = " "),
                 app.copy(applicationId = "1-42-android-1f"),
                 app.copy(apiKey = "A" + "x".repeat(37)),
+                app.copy(apiKey = "A\u0663" + "x".repeat(37)),
+                app.copy(apiKey = "Aé" + "x".repeat(37)),
                 app.copy(apiKey = "B" + "x".repeat(38)),
             )
         assertEquals(emptyList<FcmApp>(), broken.filter(FcmApp::isUsable))

@@ -5,12 +5,10 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 
-private val LABEL_NAMES = functionPattern("""label_names\((.*)\)""")
-private val LABEL_VALUES = functionPattern("""label_values\((?:(.+),)?([^,]+)\)""")
-private val METRICS = functionPattern("""metrics\((.+)\)""")
-private val QUERY_RESULT = functionPattern("""query_result\((.+)\)""")
-
-private fun functionPattern(text: String) = Regex(text, RegexOption.DOT_MATCHES_ALL)
+private val LABEL_NAMES = Regex("""label_names\((.*)\)""", RegexOption.DOT_MATCHES_ALL)
+private val LABEL_VALUES = Regex("""label_values\((?:(.+),)?([^,]+)\)""", RegexOption.DOT_MATCHES_ALL)
+private val METRICS = Regex("""metrics\((.+)\)""", RegexOption.DOT_MATCHES_ALL)
+private val QUERY_RESULT = Regex("""query_result\((.+)\)""", RegexOption.DOT_MATCHES_ALL)
 
 /** Runs the query functions that the Prometheus data source of Grafana has for variables. */
 internal class VariableQuery(

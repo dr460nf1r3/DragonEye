@@ -42,6 +42,8 @@ class OidcFormTest {
 
     @Test
     fun `scopes without openid are refused`() {
+        val joined = filled.copy(scopes = "openid\u00a0profile")
+        assertEquals(mapOf(FormField.SCOPES to FormProblem.NO_OPENID), joined.problems())
         assertEquals(mapOf(FormField.SCOPES to FormProblem.NO_OPENID), filled.copy(scopes = "profile").problems())
     }
 
