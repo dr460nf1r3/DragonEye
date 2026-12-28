@@ -83,4 +83,5 @@
         <item quantity="one">Zeigt das erste von %1$d Histogramm, wie Grafana</item>
         <item quantity="other">Zeigt das erste von %1$d Histogrammen, wie Grafana</item>
     </plurals>
+    <string name="chart_calculating">Diagramm wird berechnet</string>
 </resources>

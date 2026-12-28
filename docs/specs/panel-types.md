@@ -219,6 +219,13 @@ transformations. Before, it had only a notice.
 - The gap between two cells is at most a quarter of a cell, and a cell has at least one pixel.
 - The low counts of a heatmap have less contrast than 3:1, because a gradient needs both ends. The count of each cell is
   in the rows below the chart. The highest count has the full contrast.
+- The palest cell of a heatmap has a contrast of at least 1.5:1 to a card and to the full screen. This is close to the
+  1.55:1 of a grid line on a light card, so a cell is as visible as the grid. The ramps of the theme start at 1.21:1
+  there. A palette thus leaves out the first part of its ramp or of its opacities until all steps have the ratio.
+- Another thread always fills the bitmap of a heatmap, because its size is that of the plot and not that of the data.
+  The axes and a loading indicator are visible until the first bitmap exists. After a zoom, the last bitmap stays
+  together with its columns until the next one is ready. A preview or an
+  image test has only one picture, so `LocalInspectionMode` fills the bitmap at once.
 - A variable can be the size or the number of the buckets of a heatmap, so `RepeatExpansion` resolves it.
 - The options of a heatmap from Grafana 8 or before are converted, as the web frontend does.
 
@@ -229,6 +236,7 @@ transformations. Before, it had only a notice.
 - Cells without two limits end where the next bucket starts. Grafana gives all of them the size of the first one.
 - The axis of a linear heatmap ends at the limits of the buckets. A heatmap without a count above zero has its axes.
 - In the opacity mode, the app ignores _Reverse_, as Grafana does, and draws the legend with the same opacity.
+- The lowest opacity is not zero as in Grafana, because such a cell would look like an empty one.
 
 - A block without a line is never paler than a contrast of 3:1, also if the fill opacity is lower.
 - The legend shows the ranges of the thresholds only for numbers without value mappings. Otherwise it shows the states

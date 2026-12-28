@@ -25,7 +25,6 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.visibleSidesOf
-import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 
 private val BAR_GAP = 1.dp
 private val NO_LABELS = PlaceLabels { _, _, _ -> emptyList() }
@@ -42,9 +41,7 @@ internal fun HistogramPlot(
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
-    val colors = rememberChartColors()
-    val text = rememberPlotText()
-    PlotBox(modifier) { size ->
+    PlotBox(modifier) { size, text, colors ->
         val full =
             remember(model, size, text) {
                 plotLayout(model = model.bars, size = size, labels = NO_LABELS, text = text)

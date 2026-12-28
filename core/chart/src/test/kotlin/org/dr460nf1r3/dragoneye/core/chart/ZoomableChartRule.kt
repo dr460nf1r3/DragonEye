@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -70,7 +71,7 @@ internal class ShownChart(
     init {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalInspectionMode provides true) {
                     Surface {
                         ZoomableChart(
                             panel = scene.panel,

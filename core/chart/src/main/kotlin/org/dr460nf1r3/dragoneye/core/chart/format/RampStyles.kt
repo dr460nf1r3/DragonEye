@@ -71,10 +71,10 @@ private val DIVERGING: Map<String, RampStyle> =
         "spectral" to Diverging(low = BLUE, high = RED),
     )
 
-private val STYLES = ONE_HUE + TWO_HUES + DIVERGING
+internal val RAMP_STYLES: Map<String, RampStyle> = ONE_HUE + TWO_HUES + DIVERGING
 
 /**
  * The style for a continuous colour mode of Grafana, for example `continuous-GrYlRd`, or for a colour scheme of its
  * heatmap, for example `Oranges`. Null for all other names.
  */
-internal fun rampStyleOf(scheme: String): RampStyle? = STYLES[scheme.removePrefix(CONTINUOUS_COLORS).lowercase()]
+internal fun rampStyleOf(scheme: String): RampStyle? = RAMP_STYLES[scheme.removePrefix(CONTINUOUS_COLORS).lowercase()]

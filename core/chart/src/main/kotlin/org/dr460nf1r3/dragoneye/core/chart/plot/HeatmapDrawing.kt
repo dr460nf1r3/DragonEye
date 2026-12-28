@@ -26,7 +26,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CountLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.HeatmapPlot
-import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
@@ -58,13 +57,9 @@ internal class HeatmapDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        val result = rememberHeatmap(input) ?: return
-        val model = result.model
-        if (model == null) {
-            PanelMessage(result.reason(), modifier)
-        } else {
+        BucketPanel(rememberHeatmap(input), modifier) { model, place ->
             val palette = rememberPalette()
-            ChartWithLegend(isEmpty = false, modifier = modifier) {
+            ChartWithLegend(isEmpty = false, modifier = place) {
                 HistogramNotice(input)
                 HeatmapPlot(
                     model = model,
@@ -84,9 +79,8 @@ internal class HeatmapDrawing(
         input: PlotInput,
         view: ChartView,
     ) {
-        val result = rememberHeatmap(input) ?: return
         HistogramNotice(input)
-        result.model?.let { Zoomable(it, view) } ?: PanelMessage(result.reason(), Modifier.weight(1f))
+        BucketPanel(rememberHeatmap(input), Modifier.weight(1f)) { model, _ -> Zoomable(model, view) }
     }
 
     @Composable
@@ -121,7 +115,7 @@ internal class HeatmapDrawing(
     @Composable
     private fun rememberHeatmap(input: PlotInput): BucketResult<HeatmapModel>? {
         val (fields, window, region) = input
-        return rememberCalculated(cells = fields.sumOf { it.field.column.size }, fields, content, window, region) {
+        return rememberCalculated(fields.sumOf { it.field.column.size }, fields, content, window, region) {
             heatmapOf(fields = fields, content = content, window = window, region = region)
         }
     }

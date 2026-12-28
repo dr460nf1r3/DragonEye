@@ -42,5 +42,6 @@ The following is ignored or different:
 - The label and the width of the Y axis are ignored.
 - Grafana 13.4 does not show values in the cells, so the app does not show them either.
 - The colours come from the theme of the app. The highest count has the strongest
-  contrast to the background, unless _Reverse_ is on.
+  contrast to the background, unless _Reverse_ is on. A cell with a low count is always
+  visible. In Grafana, the lowest opacity is zero, so such a cell looks like an empty one.
 - The gap between two cells is at most a quarter of a cell.

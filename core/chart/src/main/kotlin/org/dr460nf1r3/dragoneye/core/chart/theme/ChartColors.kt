@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.contrastRatio
 private const val DARK_SURFACE = 0.5f
 private const val MARK_CONTRAST = 3f
 private const val TEXT_CONTRAST = 4.5f
+private const val CELL_CONTRAST = 1.5f
 private const val STEPS_TO_TEXT = 20
 private const val OPAQUE = 100
 
@@ -44,7 +45,16 @@ internal class ChartColors(
         }
 
     /** The colours for areas that fill the panel, where a low value can be close to the background. */
-    fun rampOf(style: RampStyle): ColorRamp = ColorRamp(style, isDark)
+    fun rampOf(
+        style: RampStyle,
+        faintest: Double = 0.0,
+    ): ColorRamp = ColorRamp(style, isDark, faintest)
+
+    /** If a cell with the colour is as visible as the lines of the grid, on a card and in full screen. */
+    fun isVisibleCell(color: Color): Boolean =
+        listOf(scheme.surface, scheme.surfaceContainerLow).all { background ->
+            contrastRatio(first = color.compositeOver(background), second = background) >= CELL_CONTRAST
+        }
 
     /** A colour that only tells series apart does not belong to a value, so its text is neutral. */
     fun textColorOf(color: ChartColor?): Color =

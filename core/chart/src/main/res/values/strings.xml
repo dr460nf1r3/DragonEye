@@ -85,4 +85,5 @@
         <item quantity="one">Shows the first of %1$d histogram, as Grafana does</item>
         <item quantity="other">Shows the first of %1$d histograms, as Grafana does</item>
     </plurals>
+    <string name="chart_calculating">Calculating the chart</string>
 </resources>

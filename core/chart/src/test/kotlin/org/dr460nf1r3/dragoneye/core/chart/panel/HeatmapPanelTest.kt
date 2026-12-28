@@ -99,6 +99,14 @@ class HeatmapPanelTest {
     }
 
     @Test
+    fun `a tap selects the cell of the lowest count`() {
+        val shown = ShownChart(compose, WITHOUT_LEGEND)
+        shown.node.performTouchInput { click(Offset(x = width * 0.2f, y = height * 0.7f)) }
+
+        assertRead(bucket = "0 s – 1 s", count = "1")
+    }
+
+    @Test
     fun `a zoom changes the time of the panel`() {
         val shown = ShownChart(compose, WITHOUT_LEGEND)
         shown.perform("Zoom in")

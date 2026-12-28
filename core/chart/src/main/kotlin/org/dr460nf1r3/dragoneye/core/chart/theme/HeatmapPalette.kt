@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.rampStyleOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import kotlin.math.pow
 
+private const val STEPS_TO_VISIBLE = 50
 private const val DEFAULT_SCHEME = "Spectral"
 
 /**
@@ -20,10 +21,23 @@ internal fun ChartColors.heatmapPalette(colors: HeatmapContent.Colors): List<Col
     val fill = colors.fill
     return if (fill == null) {
         val style = rampStyleOf(colors.scheme) ?: rampStyleOf(DEFAULT_SCHEME) ?: RampStyle.OneHue(null)
-        val ramp = rampOf(style)
-        shares.map(ramp::colorAt).let { if (colors.isReversed) it.asReversed() else it }
+        firstVisible { faintest -> shares.map(rampOf(style, faintest)::colorAt) }
+            .let { if (colors.isReversed) it.asReversed() else it }
     } else {
         val mark = hueOf(fill)?.let { colorOf(ChartColor.Hue(it)) } ?: quietText
-        shares.map { mark.copy(alpha = it.pow(colors.exponent ?: 1.0).toFloat()) }
+        firstVisible { faintest ->
+            shares.map { share ->
+                val opacity = between(start = faintest, end = 1.0, share = share.pow(colors.exponent ?: 1.0))
+                mark.copy(alpha = opacity.toFloat())
+            }
+        }
     }
 }
+
+// Grafana starts close to the background or with no colour at all, so that few values look like none.
+private fun ChartColors.firstVisible(palette: (Double) -> List<Color>): List<Color> =
+    (0..STEPS_TO_VISIBLE)
+        .asSequence()
+        .map { palette(it.toDouble() / STEPS_TO_VISIBLE) }
+        .firstOrNull { it.all(::isVisibleCell) }
+        ?: palette(1.0)

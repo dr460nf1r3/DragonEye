@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.feature.dashboards.CHECKS
@@ -53,13 +56,14 @@ class DistributionScreenshotTest {
     @Test
     fun heatmap() = fullScreen("Panel_heatmap", REQUESTS, REQUEST_RESULT)
 
-    private fun dashboard(name: String) = picture(name) { DashboardScreen(DISTRIBUTIONS, onBack = {}, onAction = {}) }
+    private fun dashboard(name: String) =
+        distribution(name) { DashboardScreen(DISTRIBUTIONS, onBack = {}, onAction = {}) }
 
     private fun fullScreen(
         name: String,
         panel: Panel,
         result: PanelResult,
-    ) = picture(name) {
+    ) = distribution(name) {
         FullScreenPanelScreen(
             FullScreenPanelState.Content(
                 panel = panel,
@@ -75,4 +79,9 @@ class DistributionScreenshotTest {
             onAction = {},
         )
     }
+
+    private fun distribution(
+        name: String,
+        content: @Composable () -> Unit,
+    ) = picture(name) { CompositionLocalProvider(LocalInspectionMode provides true, content = content) }
 }

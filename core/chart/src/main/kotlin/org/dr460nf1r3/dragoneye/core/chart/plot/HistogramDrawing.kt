@@ -21,8 +21,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.NumberPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.HistogramPlot
-import org.dr460nf1r3.dragoneye.core.chart.panel.PanelLegend
-import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
+import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
@@ -70,14 +69,10 @@ internal class HistogramDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        val result = rememberHistogram(input) ?: return
-        val model = result.model
-        if (model == null) {
-            PanelMessage(result.reason(), modifier)
-        } else {
-            ChartWithLegend(isEmpty = model.bars.series.isEmpty(), modifier = modifier) {
+        BucketPanel(rememberHistogram(input), modifier) { model, place ->
+            ChartWithLegend(isEmpty = model.bars.series.isEmpty(), modifier = place) {
                 HistogramPlot(model, model.buckets.window, Modifier.fillMaxWidth().weight(1f))
-                PanelLegend(legendItems(model, content.legend.calculations), content.legend)
+                ItemLegend(legendItems(model, content.legend.calculations), content.legend)
             }
         }
     }
@@ -87,9 +82,7 @@ internal class HistogramDrawing(
         input: PlotInput,
         view: ChartView,
     ) {
-        val result = rememberHistogram(input) ?: return
-        val model = result.model
-        if (model == null) PanelMessage(result.reason(), Modifier.weight(1f)) else Zoomable(model, view)
+        BucketPanel(rememberHistogram(input), Modifier.weight(1f)) { model, _ -> Zoomable(model, view) }
     }
 
     @Composable
@@ -118,7 +111,7 @@ internal class HistogramDrawing(
     @Composable
     private fun rememberHistogram(input: PlotInput): BucketResult<HistogramModel>? {
         val fields = input.fields
-        return rememberCalculated(cells = fields.sumOf { it.field.column.size }, fields, content, input.region) {
+        return rememberCalculated(fields.sumOf { it.field.column.size }, fields, content, input.region) {
             histogramOf(fields, content, input.region)
         }
     }

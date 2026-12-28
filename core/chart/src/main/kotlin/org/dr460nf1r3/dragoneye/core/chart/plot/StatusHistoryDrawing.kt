@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.withBlocks
 import org.dr460nf1r3.dragoneye.core.chart.describeStates
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimelineOfDashboard
@@ -66,10 +67,13 @@ internal class StatusHistoryDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        val (samples, model) = rememberHistory(input) ?: return
         BoxWithConstraints(modifier) {
-            if (model == null || samples > maxWidth / LEAST_WIDTH) {
-                PanelMessage(tooMany(samples))
+            val history = rememberHistory(input)
+            val model = history?.model
+            if (history == null) {
+                CalculatingChart()
+            } else if (model == null || history.samples > maxWidth / LEAST_WIDTH) {
+                PanelMessage(tooMany(history.samples))
             } else {
                 TimelineOfDashboard(
                     model = model,
@@ -88,7 +92,7 @@ internal class StatusHistoryDrawing(
         input: PlotInput,
         view: ChartView,
     ) {
-        val (samples, model) = rememberHistory(input) ?: return
+        val (samples, model) = rememberHistory(input) ?: return CalculatingChart(Modifier.weight(1f))
         if (model == null) {
             PanelMessage(tooMany(samples), Modifier.weight(1f))
         } else {
@@ -125,7 +129,7 @@ internal class StatusHistoryDrawing(
     @Composable
     private fun rememberHistory(input: PlotInput): StatusHistory? {
         val (fields, window, region) = input
-        return rememberCalculated(cells = fields.sumOf { it.field.column.size }, fields, window, region) {
+        return rememberCalculated(fields.sumOf { it.field.column.size }, fields, window, region) {
             val samples = samplesInRow(fields, window)
             StatusHistory(samples, if (samples > MAX_SAMPLES) null else statusHistoryModel(fields, window, region))
         }
