@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 /** The end of a [WatchRequest], without a text of the server. */
 @Serializable
 public sealed interface WatchAnswer {
-    /** The phone read the alerts, and the new data item is on its way. */
+    /** The phone read the alerts and wrote the new data item. */
     @Serializable
     @SerialName("refreshed")
     public data object Refreshed : WatchAnswer

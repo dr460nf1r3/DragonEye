@@ -140,6 +140,22 @@ class WatchRequestsTest {
             assertAnswer(WatchAnswer.Failed(ReadProblem.SIGNED_OUT), bench.send(WatchRequest.Refresh(HOME.id)))
         }
 
+    /** The watch would wait for an item that does not come. */
+    @Test
+    fun `a refresh whose alerts do not reach the watch is a failure`() =
+        runTest {
+            val failed = WatchAnswer.Failed(ReadProblem.FAILED)
+            bench.outlet.isBroken = true
+            assertAnswer(failed, bench.send(WatchRequest.Refresh(HOME.id)))
+
+            bench.outlet.isBroken = false
+            bench.outlet.delay = CompletableDeferred()
+            assertAnswer(failed, bench.send(WatchRequest.Refresh(HOME.id)))
+
+            bench.outlet.delay = null
+            assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh(HOME.id)))
+        }
+
     @Test
     fun `a watch without any item gets the alerts of each profile`() =
         runTest {

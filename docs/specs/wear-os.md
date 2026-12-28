@@ -53,7 +53,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - `SurfaceState` gets the field `hasWatch`, so that a watch alone keeps the refresh of the surfaces active.
 - The phone marks the item as urgent. Without the mark, the Data Layer can hold an item for 30 minutes.
 - The watch can ask for a refresh with a request. The phone answers with a new data item or with a reason:
-  no network, login needed, app locked.
+  no network, login needed, server error. If Google Play services do not take the item, the answer is a failure too, also
+  if the server answered.
 - The watch shows the age of the data. Data older than 30 minutes has a stale mark, as on the widgets.
 - A change of the message format has a version number. A watch with an older version shows "Update the watch app".
 - The Data Layer can send the data through servers of Google, encrypted from end to end. The documentation page says this.

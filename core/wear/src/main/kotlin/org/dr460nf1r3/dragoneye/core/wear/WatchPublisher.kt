@@ -51,6 +51,9 @@ public class WatchPublisher
             wanted += profile
         }
 
+        /** Whether the watch has got the answer that [expect] announced. */
+        internal fun hasWritten(profile: ProfileId): Boolean = profile !in wanted
+
         /**
          * Makes the items equal to the settings and the logins, also after a sign-out that could not do it. Gives the
          * profiles whose alerts the watch still needs.
@@ -107,7 +110,8 @@ public class WatchPublisher
             if (items == null && valid is Outcome.Failure && valid.error != StackError.SignedOut) return
             val old = items?.get(id)
             val new = facts.describe(profile, old?.reading.next(valid, clock.instant()) { it.forWatch() })
-            if (wanted.remove(id) || old == null || !new.isRepetitionOf(old)) write(new)
+            val isWorthIt = id in wanted || old == null || !new.isRepetitionOf(old)
+            if (isWorthIt && write(new)) wanted -= id
         }
 
         private fun WatchAlerts.isRepetitionOf(old: WatchAlerts): Boolean =

@@ -10,6 +10,9 @@ import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.refreshAfterAction
 import javax.inject.Inject
 
+// The watch has no newer data, whatever the phone knows.
+private val NOT_WRITTEN = WatchAnswer.Failed(ReadProblem.FAILED)
+
 /** Reads the alerts for the watch. The [source] must tell the [publisher] each answer. */
 public class WatchRefresh
     @Inject
@@ -23,7 +26,7 @@ public class WatchRefresh
             return when (val answer = withTimeoutOrNull(REQUEST_LIMIT) { source.alerts(profile) }) {
                 null -> WatchAnswer.Failed(ReadProblem.UNREACHABLE)
                 is Outcome.Failure -> WatchAnswer.Failed(answer.error.toProblem())
-                is Outcome.Success -> WatchAnswer.Refreshed
+                is Outcome.Success -> if (publisher.hasWritten(profile.id)) WatchAnswer.Refreshed else NOT_WRITTEN
             }
         }
 
