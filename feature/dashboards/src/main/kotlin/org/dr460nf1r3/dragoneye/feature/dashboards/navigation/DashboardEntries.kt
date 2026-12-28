@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
@@ -28,13 +29,17 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelRoute
 
 private const val SCENE = "dashboards"
 
-/** The [transition] must be the one of the display of the app. [onSignIn] signs in to the active profile. */
+/**
+ * The [transition] must be the one of the display of the app. [onSignIn] signs in to the active profile. The [notice]
+ * is a card of the app above the dashboards, and null when the app has nothing to say.
+ */
 fun EntryProviderScope<NavKey>.dashboardEntries(
     navigator: Navigator,
     transition: SharedTransitionScope,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
+    notice: @Composable () -> Notice?,
 ) {
     entry<DashboardListKey>(
         metadata =
@@ -45,6 +50,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onOpenSettings = onOpenSettings,
             onSignIn = onSignIn,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),
+            notice = notice(),
         )
     }
     entry<DashboardKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->

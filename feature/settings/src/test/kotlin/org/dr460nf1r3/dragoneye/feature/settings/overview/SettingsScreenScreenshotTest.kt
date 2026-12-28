@@ -8,6 +8,8 @@ import org.dr460nf1r3.dragoneye.feature.settings.PHONE
 import org.dr460nf1r3.dragoneye.feature.settings.PHONE_AT_NIGHT
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.feature.settings.captureScreen
+import org.dr460nf1r3.dragoneye.feature.settings.update.NO_ACTIONS
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdatesState
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,6 +51,8 @@ class SettingsScreenScreenshotTest {
     ) = captureScreen(name) {
         SettingsScreen(
             state = state,
+            updates = UpdatesState(installed = "1.2.0"),
+            updateActions = NO_ACTIONS,
             onBack = {},
             onOpenProfile = {},
             onAddProfile = {},

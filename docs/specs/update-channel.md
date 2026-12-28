@@ -148,7 +148,10 @@ The documentation gets the page "Install and update" for users:
 
 - F-Droid: The page has the link of the repository with its fingerprint. It also links to the page that `fdroidserver`
   writes into the repository, which has the QR code.
-- The flake check `docs` compares the fingerprint on the page with `.github/fdroid-certificate.sha256`.
+- The flake check `docs` compares the fingerprint on the page with `.github/fdroid-certificate.sha256`. Until this file
+  exists, the page has no link and says so, because a link without a fingerprint is a risk and one to a missing repository
+  does not work. `scripts/check-install-page.sh` then prints the link that the page needs. The same address in a browser
+  shows the page of `fdroidserver` with the QR code.
 - Obtainium: The page has the URL of the GitHub repository and the filter `-full\.apk$` or `-foss\.apk$`. Obtainium can
   also read the F-Droid repository, with the application ID of the flavor. The names `dragoneye-<version>-<flavor>.apk`
   are thus fixed, and a test compares them with the filters.
@@ -162,7 +165,8 @@ The documentation gets the page "Install and update" for users:
 - The app sends `GET https://api.github.com/repos/dr460nf1r3/dragoneye/releases/latest`. GitHub leaves out drafts and
   prereleases there.
 - The request has no token, no cookie and no query. It has the headers `Accept`, `X-GitHub-Api-Version` and
-  `User-Agent: DragonEye`. It does not contain the installed version, the flavor, the phone or a profile.
+  `User-Agent: DragonEye`. The API version is `2026-03-10`, because GitHub ends `2022-11-28` on 10 March 2028 and then
+  answers with status 410. The endpoint of a release is the same in both. The request does not contain the installed version, the flavor, the phone or a profile.
 - GitHub sees the IP address and the time. The settings and the documentation page say this, before the check is on.
 - The client is a new `OkHttpClient` without the credentials, the trust settings and the connections of a profile. It
   trusts only the certificates of the system.
@@ -170,7 +174,8 @@ The documentation gets the page "Install and update" for users:
   identify a phone.
 - GitHub permits 60 requests per hour for one IP address. With status 403 or 429 the app waits until the next day. A
   shared address can reach this limit through other users.
-- The app reads at most 1 MB of the answer.
+- The app reads at most 1 MB of the answer, and it follows no redirect.
+- "Check now" always sends a request, also on the day of a status 403 or 429, because the user asks for it.
 
 ### Result
 
@@ -191,15 +196,19 @@ The documentation gets the page "Install and update" for users:
 - The unique work `update-check` has the policy `UPDATE`, so a start of the app does not begin the period again.
 - Turning the check on starts the first check at once. Turning it off cancels the work and deletes the stored result.
 - A failed check does not repeat on the same day and gives no notification.
+- The schedule follows the stored switch. The screens thus only write the setting, and no contract starts or stops work.
 
 ### User interface
 
 - The app asks the question in the onboarding: the app can ask GitHub once a day for a new version, and GitHub sees
   the IP address. The actions are "Turn on" and "Not now". The check is off until the user selects "Turn on".
-- The app has no onboarding today. This follow-up adds it as a short flow before the first profile: a welcome page, this
-  question, and the profile form. It has one page per step, a progress mark, and "Back". Each later question of this
-  kind gets a page there.
-- A user who has a profile from an earlier version gets the question one time as a card on the start screen.
+- The onboarding is a short flow before the first profile: a welcome page, this question, and the profile form. It has
+  one page per step, a progress mark, and "Back". Each later question of this kind gets a page there. The app shows it at
+  each start until a profile exists, and the user can leave it with "Back". After the first profile, "Back" leads to the
+  settings and not into the onboarding.
+- "Turn on" and "Not now" look the same, because the app works in the same way with each answer.
+- A user who has a profile from an earlier version gets the question as a card on the start screen, until the
+  user answers it. A user who left the onboarding before the question gets the same card.
 - The settings get the section "Updates".
 - After the answer, the section has a switch, the installed version, the time of the last successful check, and
   "Check now". A failed manual check shows the reason.
@@ -210,9 +219,13 @@ The documentation gets the page "Install and update" for users:
 - The section also has the entry "Changes in this version". It shows the section of `CHANGELOG.md` for the installed
   version, which the build puts into the APK. It needs no network and exists also while the check is off.
 - After an update, the app shows a `NoticeCard` "Updated to <version>" one time on the start screen, with the action
-  "What is new". The app shows no dialog for this.
+  "What is new". The card stays until the user closes it or the sheet. The app shows no
+  dialog for this.
+- The start screen shows one card of the app at a time, first the update and then the question. The card is above the
+  list of the dashboards. A start screen without a list shows its own message, and the card waits.
 - The app also posts one notification per version, on its own channel "App updates" with low importance and no sound.
-  The channel exists only while the check is on. A tap opens the release page in the browser.
+  A manual check counts too. Without the notification permission, the version counts as announced, so a permission that
+  comes later shows no old news. The channel exists only while the check is on. A tap opens the release page in the browser.
 - The app does not ask for the notification permission for this. Without the permission, only the card appears.
 - The notification has no data of a stack, so it is visible on the lock screen. It works the same with the app lock on.
 
@@ -226,7 +239,10 @@ The documentation gets the page "Install and update" for users:
 Existing modules:
 
 - `core:device` stores the settings in a file of its own. They are not encrypted, because they hold no secret.
-- `feature:settings` gets the section. `app` gives the installed version and the flavor.
+- `feature:settings` gets the onboarding, the section, the sheet and both cards, because they share one view model. The
+  dashboard list has a slot for a card, and `app` connects the two.
+- `app` gives the installed version and the flavor from its `BuildConfig`, and the changelog from its resources.
+- `core:ui` gets the eye of the notifications, which the welcome page shows too, and the picture of the lock screen.
 - `testing:fakes` gets a fake for each contract. `UpdateSettings` has a contract test.
 
 New lines and edges of the graph in section 4.3 of the base specification:
@@ -235,12 +251,13 @@ New lines and edges of the graph in section 4.3 of the base specification:
 app                ──▶ core:update, data:github, update
 feature:settings   ──▶ core:update
 core:device        ──▶ core:update
-update             ──▶ core:update, core:ui, core:model
-data:github        ──▶ core:update, core:model
+update             ──▶ core:update, core:ui
+data:github        ──▶ core:update
 core:update        ──▶ core:model
 ```
 
-`data:github` does not depend on `core:auth`, so no credential can reach this request. An architecture test checks that
+`data:github` gives a `CheckFailure` and not a `StackError`, because GitHub is no service of the stack and the texts for
+a `StackError` tell the user to look at the profile. `data:github` does not depend on `core:auth`, so no credential can reach this request. An architecture test checks that
 only `data:github` contains the host `api.github.com`. Both flavors have the same code, without a library of Google.
 
 ## 9. Not in this follow-up

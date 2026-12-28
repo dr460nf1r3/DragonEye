@@ -17,6 +17,7 @@ and the shortcuts. Section 12 of the specification has the open items.
   module graph and the content of each module.
 - `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
 - `surface/`: the widgets, the Quick Settings tile and the shortcuts. `core:surface` has their decisions.
+  `update/`: the daily check for a new version. `core:update` has its rules.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
   and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.
@@ -25,10 +26,9 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source of all modules and `NOTICE.md`.
 - `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable (section 9.5). A ported
   declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`.
-- `build-logic/`: the convention plugins `dragoneye.*`. All shared build
-  configuration is here, and a module only has its dependencies and namespace.
-  `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the
-  suite `stackTest`.
+- `build-logic/`: the convention plugins `dragoneye.*`. All shared build configuration is here, and a module only has its
+  dependencies and namespace. `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the suite
+  `stackTest`.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
 - `config/detekt/`, `.editorconfig`, `renovate.json`: the limits and the exceptions of

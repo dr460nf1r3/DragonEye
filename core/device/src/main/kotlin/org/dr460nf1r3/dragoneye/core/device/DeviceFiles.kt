@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileUpdateSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
@@ -24,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
+import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 import java.io.File
 
 /**
@@ -60,4 +62,5 @@ internal class DeviceFiles(
             shown::delete,
         )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
+    val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
 }

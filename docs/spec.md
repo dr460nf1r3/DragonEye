@@ -37,7 +37,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 | Prometheus access   | Through the Grafana data source proxy. Direct access is a later option.                                                         |
 | Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.                                                         |
 | Push                | Relay service in this repository. FCM and UnifiedPush.                                                                          |
-| Distribution        | APK files on GitHub releases                                                                                                    |
+| Distribution        | APK files on GitHub releases, and an own F-Droid repository on GitHub Pages                                                     |
 | Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code, application ID with the suffix `.foss`)              |
 | Order of work       | Development shell, dashboards, alerts, query console, push                                                                      |
 
@@ -143,16 +143,18 @@ The app supports more than one profile. A feature is hidden when its data source
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                             |
 | `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                               |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, parser threads, the name of the user, the ports that `core:device` implements |
-| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, unlock, Android log              |
+| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, settings, certificate trust, local network, unlock, Android log                           |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                     |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                           |
+| `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display            |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                             |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                  |
+| `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                           |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                |
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                |
 | `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                             |
@@ -163,13 +165,14 @@ The app supports more than one profile. A feature is hidden when its data source
 | `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                     |
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                  |
 | `feature:health`          | Android | Stack health                                                                                                                              |
-| `feature:settings`        | Android | Profiles, login, app lock                                                                                                                 |
+| `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates and their changes                                                                  |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                           |
 | `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                |
 | `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                  |
 | `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                             |
 | `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                      |
 | `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                    |
+| `update`                  | Android | The work that checks once a day, the notification about a new version and its channel                                                     |
 | `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                         |
 | `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                  |
 | `testing:screens`         | Android | Window sizes and the comparison with a reference image for the tests of the screens                                                       |
@@ -183,12 +186,12 @@ The modules may only have these dependencies on each other. An architecture test
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
-                       surface, push:notifications, push:work, push:unifiedpush, push:fcm,
-                       data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
+                       surface, update, push:notifications, push:work, push:unifiedpush, push:fcm,
+                       data:grafana, data:prometheus, data:alertmanager, data:relay, data:health, data:github,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:ui, core:model
+                       core:surface, core:update, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
+feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:update, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
 feature:history    ──▶ core:alerts, core:ui, core:model
@@ -196,19 +199,22 @@ feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
+update             ──▶ core:update, core:ui
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
-core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
+core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:update, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
+data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
+core:update        ──▶ core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
@@ -231,9 +237,10 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
+- `data:github` does not depend on `core:auth`, so no credential can reach GitHub. Only this module knows the host `api.github.com`, and an architecture test checks it.
 - `app` binds the `SetupGate` of `surface`, which puts the setup of a widget behind the app lock.
 - `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `app/src/main/app_shortcuts.xml`, because Android reads them without the app. A Gradle task writes the application ID of the flavor into them.
-- The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
+- The application configures WorkManager, and WorkManager starts at its first use. The push, `surface` and `update` use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
@@ -472,7 +479,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Until a profile exists, the app starts with the onboarding. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -1098,7 +1105,7 @@ Work from a subagent or a contributor is accepted only when all of these are tru
 - A page about a feature with a screen shows at least one image of this screen, in the light theme and with the width of a phone. A page has a dark or a wide image only where its text is about that. An image is next to the text that it explains, and not in a gallery at the end of the page. The alt text says what the image shows. Pages about the setup of a server or of the development environment need no image.
 - An image of the docs is a reference image of a screenshot test, so it always shows the screen as it is. `docs/src/images/<page>/` has relative symbolic links to the files in `src/test/screenshots/` of the modules, and mdBook copies the files into the book. An image is never made by hand and never copied. If no test records the state that a page needs, the scene is added to the screenshot test of the feature.
 - `docs/images.css` limits the width of the images. The name of a link to a wide image ends in `-wide.png`.
-- A flake check builds the book. A broken link in `SUMMARY.md` fails the check. It also runs `scripts/check-docs-images.sh`, which fails if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default.
+- A flake check builds the book. A broken link in `SUMMARY.md` fails the check. It also runs `scripts/check-docs-images.sh`, which fails if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default. `scripts/check-install-page.sh` compares the page "Install and update" with the key and the address of the F-Droid repository and with the names of the APKs.
 
 ### 9.4 Skills
 
@@ -1134,6 +1141,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
 - The credential of Grafana goes only to the Grafana URL of the profile, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
+- The update check is the only request to a third party that no profile configures. It is off until the user turns it on, and it contains nothing about the user, the phone or the installed version. The app has no permission to install a package. [specs/update-channel.md](specs/update-channel.md) has the design.
 - The app holds no key that can send a push message. The service account key of FCM is only on the relay.
 - The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with its access token (section 4.6). The two must be different.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock. Turning the lock off needs an unlock through `DeviceUnlock`, because it would otherwise also remove the write confirmation below.

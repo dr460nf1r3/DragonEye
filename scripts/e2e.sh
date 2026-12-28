@@ -97,7 +97,7 @@ open_app() {
 }
 
 sign_in() {
-	tap "Open settings" && tap "Add profile" &&
+	tap "Get started" && tap "Not now" &&
 		write "Name" "Stack" &&
 		tap "User and password" swipe &&
 		write "Grafana URL" "$grafana_url" swipe &&

@@ -27,9 +27,9 @@ class BaselineProfileGenerator {
     fun signIn() {
         uiAutomator {
             startApp(app())
-            onElementOrNull(FIRST_START_MILLIS) { textAsString() == "Open settings" }?.run {
+            onElementOrNull(FIRST_START_MILLIS) { textAsString() == "Get started" }?.run {
                 click()
-                tapLast("Add profile")
+                tapLast("Not now")
                 write("Stack", field = "Name")
                 swipeTo("User and password")
                 write(grafanaUrl(), field = "Grafana URL")

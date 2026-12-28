@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
+import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 
 /** The files of the phone, each one as the contract of the module that needs it. */
 @Module
@@ -36,4 +37,7 @@ internal object StoreModule {
 
     @Provides
     fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces
+
+    @Provides
+    fun updates(files: DeviceFiles): UpdateSettings = files.updates
 }

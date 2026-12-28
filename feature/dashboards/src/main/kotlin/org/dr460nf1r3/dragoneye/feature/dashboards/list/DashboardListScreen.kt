@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -47,6 +48,7 @@ internal fun DashboardListRoute(
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
+    notice: Notice? = null,
     viewModel: DashboardListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -64,6 +66,7 @@ internal fun DashboardListRoute(
                 onStar = viewModel::setStarred,
             ),
         sharedElements = sharedElements,
+        notice = notice,
         modifier = modifier,
     )
 }
@@ -76,6 +79,7 @@ internal data class DashboardListActions(
     val onStar: (uid: String, isStarred: Boolean) -> Unit,
 )
 
+/** The [notice] is above the dashboards. A screen without a list has its own message, so the notice waits. */
 @Composable
 internal fun DashboardListScreen(
     state: DashboardListState,
@@ -83,6 +87,7 @@ internal fun DashboardListScreen(
     actions: DashboardListActions,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
+    notice: Notice? = null,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -112,7 +117,13 @@ internal fun DashboardListScreen(
             }
 
             is DashboardListState.Offline -> {
-                OfflineDashboards(state = state, actions = actions, insets = insets, sharedElements = sharedElements)
+                OfflineDashboards(
+                    state = state,
+                    actions = actions,
+                    insets = insets,
+                    sharedElements = sharedElements,
+                    notice = notice,
+                )
             }
 
             is DashboardListState.Content -> {
@@ -122,6 +133,7 @@ internal fun DashboardListScreen(
                     actions = actions,
                     insets = insets,
                     sharedElements = sharedElements,
+                    notice = notice,
                 )
             }
         }
@@ -135,8 +147,10 @@ private fun SearchableGrid(
     actions: DashboardListActions,
     insets: PaddingValues,
     sharedElements: SharedElements?,
+    notice: Notice?,
 ) {
     val spacing = MaterialTheme.spacing
+    val hasCard = state.problem != null || notice != null
     val direction = LocalLayoutDirection.current
     val margins = screenPadding(insets)
     Column {
@@ -148,10 +162,16 @@ private fun SearchableGrid(
                     start = margins.calculateStartPadding(direction),
                     top = insets.calculateTopPadding() + spacing.contentTop,
                     end = margins.calculateEndPadding(direction),
-                    bottom = if (state.problem == null) spacing.sectionGap - spacing.contentTop else 0.dp,
+                    bottom = if (hasCard) 0.dp else spacing.sectionGap - spacing.contentTop,
                 ),
         )
-        DashboardGrid(state = state, actions = actions, insets = insets.withoutTop(), sharedElements = sharedElements)
+        DashboardGrid(
+            state = state,
+            actions = actions,
+            insets = insets.withoutTop(),
+            sharedElements = sharedElements,
+            notice = notice,
+        )
     }
 }
 

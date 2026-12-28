@@ -6,12 +6,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.key
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.EntryPointAccessors
@@ -33,13 +36,30 @@ internal val SIGNED_OUT = hasText("The session has ended. Sign in again to see y
 internal class RealScreens(
     private val compose: AndroidComposeTestRule<*, MainActivity>,
 ) {
+    /** Leaves the question of the update check with a no. */
+    fun openForm() {
+        waitFor(hasText("Get started"), "the first run does not welcome the user")
+        compose.onNodeWithText("Get started").performClick()
+        waitFor(hasText("Look for updates?"), "the onboarding does not ask about updates")
+        compose.onNodeWithText("Not now").performClick()
+        waitFor(FORM, "the onboarding does not end with the form")
+    }
+
     fun addProfile() {
-        waitFor(FORM, "the first run does not open the form")
+        openForm()
         compose.onNodeWithText("Token of a service account").performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText("Name")).performScrollTo().performTextInput("Home")
         compose.onNode(FORM).performScrollTo().performTextInput("https://grafana.example")
         compose.onNodeWithText("Save and sign in").performScrollTo().performClick()
         waitFor(LOGIN, "a new profile does not open the login")
+    }
+
+    /** Call it on the screen of the login, which has the settings below it. */
+    fun openUpdates(): SemanticsNodeInteraction {
+        goBack()
+        waitFor(hasText("Alerts on this phone"), "the login does not lead back to the settings")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Look for updates"))
+        return compose.onNodeWithText("Look for updates")
     }
 
     fun signInFrom(screen: String) {

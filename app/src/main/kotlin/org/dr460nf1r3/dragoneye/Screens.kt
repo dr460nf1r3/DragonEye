@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.feature.query.navigation.ruleEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.targetEntries
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
+import org.dr460nf1r3.dragoneye.feature.settings.update.startNotice
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
 import org.dr460nf1r3.dragoneye.navigation.commonLinks
@@ -37,6 +38,7 @@ internal fun screensOf(
             onOpenSettings = common.onOpenSettings,
             onSignIn = signIn,
             onOpenQuery = navigator::openQuery,
+            notice = { startNotice() },
         )
         alertEntries(navigator, navigator.alertLinks(common))
         silenceEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
