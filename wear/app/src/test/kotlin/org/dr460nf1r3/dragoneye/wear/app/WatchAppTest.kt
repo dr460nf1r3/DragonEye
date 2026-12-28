@@ -121,6 +121,20 @@ class WatchAppTest {
     }
 
     @Test
+    fun `back closes the result first and then the alert`() {
+        tap(DISK)
+        tap("Acknowledge")
+        answer(WatchAnswer.NothingToDo)
+        shows("Close")
+
+        goBack()
+        shows("The disk of db-1 is full")
+
+        goBack()
+        shows("Refresh")
+    }
+
+    @Test
     fun `an alert that ends while it is open says so`() {
         tap(DISK)
         show(SAMPLE_WATCH_ALERTS.with(alerts = emptyList()))
@@ -194,6 +208,11 @@ class WatchAppTest {
     private fun tap(text: String) {
         shows(text)
         compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    private fun goBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
     }
 

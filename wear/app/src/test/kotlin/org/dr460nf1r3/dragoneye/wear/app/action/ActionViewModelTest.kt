@@ -53,6 +53,7 @@ class ActionViewModelTest {
     fun `a second tap sends nothing, and each action has its own name`() =
         runTest {
             viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
+            runCurrent()
             viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
             runCurrent()
             assertEquals(1, phone.requests.size)

@@ -138,8 +138,8 @@ Decisions of the proof build:
 - `wear/phone/lint.xml` has the only exception of Android Lint. Google Play services starts `WatchRequestService` and
   has no permission for it, so `ExportedService` cannot be satisfied. The base class of the service refuses each other
   caller.
-- `wear:tile` has no edge to another module as of December 2026. The graph in section 4.3 of the base specification
-  permits an empty right side, and `ModuleGraphTest` also finds a module that has no source yet.
+- `ModuleGraphTest` also finds a module that has no source yet. The graph in section 4.3 of the base specification permits
+  an empty right side for it.
 - The watch finds the phone by the capability `dragoneye_phone` and not by its connection, because a connected phone can
   be without the app. A keep file protects the capability from the resource shrinker.
 - `kotlinx-coroutines-play-services` connects the tasks of Google with coroutines, so no module needs its own code for it.
@@ -163,7 +163,6 @@ These parts only test the sync, and the real data replaces them:
 
 - `SyncProof` and its paths in `core:wear`, with `PhoneLink.proof`.
 - `ProofWriter` and `ProofAtOpening` in `wear:phone`. The phone writes one urgent item each time the user opens the app.
-- `ProofScreen` and `ProofViewModel` in `wear:app`, and `countLayout` in `wear:tile`.
 
 ## 13. Shared parts
 
@@ -230,7 +229,7 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 ### Until the other packages are done
 
 `ProofLink`, `SyncProof` and `PhoneAnswer` of `core:wear` and `FakeProofLink` belong to the proof build. The work package that
-removes their last user also deletes them.
+removes their last user also deletes them. The watch side does not use them any more.
 
 ## 14. Watch side
 
