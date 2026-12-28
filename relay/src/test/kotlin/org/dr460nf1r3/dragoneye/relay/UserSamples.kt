@@ -51,6 +51,8 @@ internal suspend fun DeviceStore.save(
 
 internal suspend fun DeviceStore.all(): List<Device> = receivers(EACH_LOGIN).map(Receiver::device)
 
+internal suspend operator fun DeviceStore.contains(device: Device): Boolean = receiver(device) != null
+
 internal suspend fun DeviceStore.remove(id: DeviceId) {
     remove(SHARED, id)
 }

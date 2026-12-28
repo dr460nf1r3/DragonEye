@@ -69,7 +69,7 @@ class DeviceStore(
     /** The devices of the users who can use one of the [logins]. */
     suspend fun receivers(logins: Set<RelayUser.Login>): List<Receiver> =
         database
-            .run { read(RECEIVERS) { Receiver(toDevice(), toUser(), Json.decodeFromString(getString("filter"))) } }
+            .run { read("$RECEIVERS ORDER BY device.id") { toReceiver() } }
             .filter { it.user.login in logins }
 
     suspend fun countOf(user: RelayUser): Int = database.run { numberOf(COUNT_OF_USER, user.id) }
@@ -87,12 +87,11 @@ class DeviceStore(
         database.run { change("DELETE FROM device WHERE $SAME", device.id.value, device.user, device.endpointText()) }
     }
 
-    /** False after the end of the device or of its user, also if a command of the operator did it. */
-    suspend operator fun contains(device: Device): Boolean =
+    /** Null after the end of the device or of its user, also if a command of the operator did it. */
+    suspend fun receiver(device: Device): Receiver? =
         database.run {
-            val key = "SELECT 1 FROM device WHERE $SAME"
-            val rows = read(key, device.id.value, device.user, device.endpointText()) { getInt(1) }
-            rows.isNotEmpty()
+            read("$RECEIVERS WHERE $SAME", device.id.value, device.user, device.endpointText()) { toReceiver() }
+                .singleOrNull()
         }
 
     override fun close() {
@@ -100,13 +99,12 @@ class DeviceStore(
     }
 
     private companion object {
-        const val SAME = "id = ? AND user_id = ? AND endpoint = ?"
+        const val SAME = "device.id = ? AND user_id = ? AND endpoint = ?"
         const val COUNT_OF_USER = "SELECT count(*) FROM device WHERE user_id = ?"
         const val RECEIVERS =
             """
             SELECT relay_user.*, device.id AS device, user_id, endpoint, device.matchers AS filter
             FROM device JOIN relay_user ON relay_user.id = user_id
-            ORDER BY device.id
             """
         const val SAVE =
             """
@@ -122,6 +120,8 @@ class DeviceStore(
             query: String,
             vararg values: Any,
         ): Int = read(query, *values) { getInt(1) }.single()
+
+        fun ResultSet.toReceiver() = Receiver(toDevice(), toUser(), Json.decodeFromString(getString("filter")))
 
         fun ResultSet.toDevice(): Device =
             Device(

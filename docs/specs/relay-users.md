@@ -135,6 +135,9 @@ a user to the journal.
 - The fan-out reads the device and its user from the database before each attempt, also before the first one. A message
   that waits for another attempt is thus not sent. The check comes after the wait for a free connection. It compares the
   endpoint and the user too, so a device that moved to another user does not get the message of the first one.
+- The fan-out also reads the limits of the user again before each attempt. A message that waits keeps the labels of its
+  alerts for this, and loses the names of the alerts that the operator does not permit any more. It is not sent if no
+  name is left. A message for more than 100 alerts is still sent, because it also stands for alerts without a name.
 - The relay cannot call back a request that is already on its way to a push service.
 - `user remove shared` deletes the devices of the shared token. The relay then refuses this token, also if its file is
   still there.
