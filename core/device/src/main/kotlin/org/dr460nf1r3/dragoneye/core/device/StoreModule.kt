@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
@@ -27,6 +28,9 @@ internal object StoreModule {
 
     @Provides
     fun profiles(files: DeviceFiles): ProfileStore = files.profiles
+
+    @Provides
+    fun owners(files: DeviceFiles): ProfileOwners = files.owners
 
     @Provides
     fun appLock(files: DeviceFiles): AppLockSettings = files.appLock

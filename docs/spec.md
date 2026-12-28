@@ -204,9 +204,9 @@ feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:kept, 
 feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:history    ──▶ core:alerts, core:kept, core:ui, core:model
-feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
+feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:kept, core:ui, core:model
 feature:logs
-feature:health     ──▶ core:health, core:alerts, core:ui, core:model
+feature:health     ──▶ core:health, core:alerts, core:kept, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 offline            ──▶ core:alerts, core:auth, core:dashboard, core:kept, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:kept, core:ui, core:model

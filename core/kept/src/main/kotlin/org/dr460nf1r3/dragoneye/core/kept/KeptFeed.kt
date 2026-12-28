@@ -1,38 +1,51 @@
 package org.dr460nf1r3.dragoneye.core.kept
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
-import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.NetworkLink
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isOutage
 import kotlin.time.Duration
 
-/** Reads again and again, by the rule of [KeptAttempt]. */
+/** Reads again and again, by the rule of [KeptAttempt], and also when the profile gets another owner. */
+@OptIn(ExperimentalCoroutinesApi::class)
 public class KeptFeed<T>(
-    private val network: DeviceNetwork,
+    private val conditions: FeedConditions,
     private val attempt: KeptAttempt<T>,
 ) {
+    private val network = conditions.network
+
     /**
      * Reads one time, or again after each [interval]. After an outage, another network of the phone starts one more
-     * attempt. Collect it again for a refresh.
+     * attempt. Collect it again for a refresh. Without a value, only this shows that the feed is loading.
      */
     public fun readings(
         profile: Profile,
         interval: Duration? = null,
+    ): Flow<FeedReading<T>> = conditions.owners.owner(profile).flatMapLatest { readings(profile, it, interval) }
+
+    private fun readings(
+        profile: Profile,
+        owner: String?,
+        interval: Duration?,
     ): Flow<FeedReading<T>> =
         flow {
             var isActive = true
+            var isFirst = true
             while (isActive) {
                 val link = network.link.value
                 var problem: StackError? = null
-                attempt.readings(profile).collect { reading ->
+                attempt.readings(profile, owner).collect { reading ->
                     problem = reading.problem
-                    emit(reading)
+                    val isRequested = isFirst && reading.isLoading && reading.last == null
+                    emit(if (isRequested) FeedReading(isLoading = true) else reading)
                 }
+                isFirst = false
                 isActive = hasNextAfterWait(problem, link, interval)
             }
         }

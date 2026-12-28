@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -191,6 +192,23 @@ class AlertListViewModelTest {
             bench.sessions.setState(PROFILE.id, SIGNED_IN)
             settle()
             assertEquals(3, viewModel.content().groups.size)
+        }
+
+    @Test
+    fun `the next user sees no alert and no silence of the user before`() =
+        runTest {
+            bench.silences.silences += silence()
+            val viewModel = open()
+            bench.source.error = StackError.Unreachable
+            bench.sessions.setState(PROFILE.id, signedInAs("other"))
+            settle()
+            assertEquals(AlertListState.Failed(StackError.Unreachable), viewModel.state.value)
+
+            bench.source.error = null
+            bench.silences.error = StackError.Unreachable
+            viewModel.refresh()
+            settle()
+            assertEquals(emptyMap<Any, Any>(), viewModel.content().loaded.silences)
         }
 
     @Test

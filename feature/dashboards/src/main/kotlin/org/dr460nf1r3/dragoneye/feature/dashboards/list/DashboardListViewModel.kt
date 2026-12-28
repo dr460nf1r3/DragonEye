@@ -11,13 +11,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
@@ -29,7 +26,6 @@ internal class DashboardListViewModel
     @Inject
     constructor(
         private val profiles: ProfileStore,
-        private val sessions: Sessions,
         private val feed: DashboardListFeed,
         private val stars: StarredDashboards,
     ) : ViewModel() {
@@ -71,17 +67,16 @@ internal class DashboardListViewModel
         }
 
         private fun changedStars(): Flow<Map<String, Boolean>> =
-            profiles.active.flatMapLatest { profile -> profile?.let { stars.changes(it.id) } ?: flowOf(emptyMap()) }
+            profiles.active.flatMapLatest { profile -> profile?.let { stars.changes(it) } ?: flowOf(emptyMap()) }
 
         private fun readingsOfActiveProfile(): Flow<DashboardListReading?> =
             profiles.active.distinctUntilChanged().flatMapLatest { profile ->
                 if (profile == null) {
                     flowOf(null)
                 } else {
-                    val session = sessions.state(profile.id).map { it is SessionState.SignedIn }.distinctUntilChanged()
-                    combine(session, attempts, ::Pair)
+                    attempts
                         .flatMapLatest { feed.readings(profile) }
-                        .onEach { if (it.isFromServer) stars.forget(profile.id) }
+                        .onEach { if (it.isFromServer) stars.forget(profile) }
                 }
             }
     }

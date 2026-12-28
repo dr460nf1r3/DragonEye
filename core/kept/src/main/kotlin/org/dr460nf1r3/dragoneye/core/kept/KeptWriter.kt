@@ -5,6 +5,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.dr460nf1r3.dragoneye.core.kept.WaitingWrites.Place
+import org.dr460nf1r3.dragoneye.core.kept.WaitingWrites.Write
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -28,9 +30,8 @@ public class KeptWriter(
     /** False if the user does not want data for offline use. */
     private val isOn: suspend () -> Boolean = { true },
 ) : ProfileData {
-    private val lock = Any()
     private val turn = Mutex()
-    private val waiting = mutableMapOf<Place, Write?>()
+    private val waiting = WaitingWrites()
 
     public fun <T> save(
         profile: Profile,
@@ -56,12 +57,13 @@ public class KeptWriter(
         }
     }
 
-    public fun delete(
+    /** Does not wait for the turn of the entry, because the user can have no right to it any more. */
+    public suspend fun delete(
         profile: Profile,
         kind: KeptKind<*>,
         id: String,
     ) {
-        put(profile, kind, id) { Write { store.delete(profile, kind, id) } }
+        turn.withLock { drop(profile, kind, id) }
     }
 
     /** Deletes the entries of the [kind] that are not in [ids]. */
@@ -71,8 +73,18 @@ public class KeptWriter(
         ids: Set<String>,
     ) {
         put(profile, kind, ALL) {
-            Write { store.headers(profile, kind).map { it.id }.forEach { if (it !in ids) delete(profile, kind, it) } }
+            Write { store.headers(profile, kind).map { it.id }.forEach { if (it !in ids) drop(profile, kind, it) } }
         }
+    }
+
+    // Call it in the turn of the caller.
+    private suspend fun drop(
+        profile: Profile,
+        kind: KeptKind<*>,
+        id: String,
+    ) {
+        waiting.take(Place(profile, kind, id))
+        store.delete(profile, kind, id)
     }
 
     private fun put(
@@ -81,25 +93,19 @@ public class KeptWriter(
         id: String,
         next: (before: Write?) -> Write,
     ) {
-        val place = Place(profile = profile.id, kind = kind.name, id = id)
-        val isFirst =
-            synchronized(lock) {
-                val isKnown = place in waiting
-                waiting[place] = next(waiting[place])
-                !isKnown
-            }
-        if (isFirst) scope.launch { writeAndPause(place) }
+        val place = Place(profile, kind, id)
+        if (waiting.put(place, next)) scope.launch { writeAndPause(place) }
     }
 
     /** Writes what waits. Call it before Android can end the process. */
     public suspend fun flush() {
-        synchronized(lock) { waiting.keys.toList() }.forEach { write(it) }
+        waiting.places().forEach { write(it) }
     }
 
     /** Deletes the entries of all profiles, also the ones that wait. */
     public suspend fun clear() {
         turn.withLock {
-            synchronized(lock) { waiting.keys.forEach { waiting[it] = null } }
+            waiting.dropAll()
             store.deleteAll()
         }
     }
@@ -108,37 +114,21 @@ public class KeptWriter(
         profile: ProfileId,
         end: ProfileEnd,
     ) {
-        turn.withLock {
-            synchronized(lock) { waiting.keys.filter { it.profile == profile }.forEach { waiting[it] = null } }
-        }
+        turn.withLock { waiting.dropAll { it.profile == profile } }
     }
 
     private suspend fun writeAndPause(place: Place) {
-        while (hasWork(place)) {
+        while (waiting.hasWork(place)) {
             write(place)
             delay(PAUSE)
         }
     }
 
-    // An entry without work leaves the map, so its next value is written at once.
-    private fun hasWork(place: Place): Boolean =
-        synchronized(lock) { (waiting[place] != null).also { if (!it) waiting -= place } }
-
     // The lock is over both steps, so an older value cannot replace a newer one.
     private suspend fun write(place: Place) {
         turn.withLock {
-            val next = synchronized(lock) { waiting[place].also { if (place in waiting) waiting[place] = null } }
+            val next = waiting.take(place)
             if (next != null && isOn()) next.run()
         }
     }
-
-    private fun interface Write {
-        suspend fun run()
-    }
-
-    private data class Place(
-        val profile: ProfileId,
-        val kind: String,
-        val id: String,
-    )
 }

@@ -1,11 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.alerts
 
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 
-/** Gets all silences of a profile each time that a part of the app has read them. */
+/** Gets each answer about all silences of a profile, whichever part of the app asked. */
 public fun interface SilenceObserver {
     public suspend fun onSilences(
         profile: Profile,
-        silences: List<Silence>,
+        answer: Outcome<List<Silence>>,
     )
 }

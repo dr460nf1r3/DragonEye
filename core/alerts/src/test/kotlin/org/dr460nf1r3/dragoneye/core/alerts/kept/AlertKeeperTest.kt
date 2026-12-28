@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.kept.Dated
+import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -34,7 +35,7 @@ class AlertKeeperTest {
         runTest {
             val keeper = keeper()
             keeper.onAlerts(PROFILE, Outcome.Success(ALERTS))
-            keeper.onSilences(PROFILE, SILENCES)
+            keeper.onSilences(PROFILE, Outcome.Success(SILENCES))
             runCurrent()
 
             assertEquals(Dated(ALERTS, NOW), store.alerts(PROFILE))
@@ -47,9 +48,26 @@ class AlertKeeperTest {
             val keeper = keeper()
             keeper.onAlerts(PROFILE, Outcome.Success(emptyList()))
             keeper.onAlerts(PROFILE, Outcome.Failure(StackError.Unreachable))
+            keeper.onAlerts(PROFILE, Outcome.Failure(StackError.SignedOut))
             runCurrent()
 
             assertEquals(Dated(emptyList<Any>(), NOW), store.alerts(PROFILE))
+        }
+
+    /** The user has no right to them now, or the Alertmanager is gone. */
+    @Test
+    fun `a refusal deletes the entry at once`() =
+        runTest {
+            val keeper = keeper()
+            listOf(StackError.Forbidden(null), StackError.NotFound).forEach { error ->
+                store.write(PROFILE, KeptEntry(KEPT_ALERTS, "alertmanager", Dated(ALERTS, NOW)))
+                store.write(PROFILE, KeptEntry(KEPT_SILENCES, "alertmanager", Dated(SILENCES, NOW)))
+
+                keeper.onAlerts(PROFILE, Outcome.Failure(error))
+                assertEquals(null to SILENCES, store.alerts(PROFILE)?.value to store.silences(PROFILE)?.value)
+                keeper.onSilences(PROFILE, Outcome.Failure(error))
+                assertNull(store.silences(PROFILE))
+            }
         }
 
     @Test

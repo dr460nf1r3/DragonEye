@@ -14,9 +14,11 @@ import org.dr460nf1r3.dragoneye.core.device.network.AndroidDeviceNetwork
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
+import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import java.time.Clock
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -44,6 +46,13 @@ internal object DeviceModule {
     fun deviceNetwork(
         @ApplicationContext context: Context,
     ): DeviceNetwork = AndroidDeviceNetwork(context)
+
+    @Provides
+    fun feedConditions(
+        network: DeviceNetwork,
+        owners: ProfileOwners,
+        clock: Clock,
+    ): FeedConditions = FeedConditions(network, owners, clock)
 
     /** The [authentication] is a provider, because it stores the logins in these files. */
     @Provides

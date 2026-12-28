@@ -23,10 +23,10 @@ import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.listing.answered
 import org.dr460nf1r3.dragoneye.feature.query.listing.open
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRuleSource
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -173,8 +173,7 @@ class RulesScreenTest {
                 saved = SavedStateHandle(),
                 profiles = FakeProfileStore(SAMPLE_PROFILE),
                 source = source,
-                network = FakeDeviceNetwork(),
-                clock = MovedClock(),
+                conditions = feedConditions(MovedClock()),
             )
         compose.open(restoration) {
             RulesRoute(

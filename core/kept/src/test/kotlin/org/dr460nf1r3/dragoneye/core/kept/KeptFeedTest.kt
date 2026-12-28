@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Clock
@@ -38,7 +39,7 @@ class KeptFeedTest {
             reads++
             answer(profile)
         }
-    private val feed = KeptFeed(network, attempt)
+    private val feed = KeptFeed(feedConditions(Clock.fixed(NOW, ZoneOffset.UTC), network), attempt)
 
     @Test
     fun `gives the kept value while the server does not answer, and then the answer`() =
@@ -64,7 +65,6 @@ class KeptFeedTest {
     @Test
     fun `an error about the user or the right hides the value, also in the next attempt`() =
         runTest {
-            kept = null
             listOf(StackError.SignedOut, StackError.Forbidden(null), StackError.NotFound).forEach { error ->
                 answer = { Outcome.Success("new") }
                 assertEquals(FeedReading(NEW), readings().last())
@@ -73,6 +73,23 @@ class KeptFeedTest {
                 answer = { Outcome.Failure(StackError.Server(500, null)) }
                 assertEquals(FeedReading<String>(problem = StackError.Server(500, null)), readings().last())
             }
+        }
+
+    /** A list that reads by itself would otherwise change between the error and the loading all the time. */
+    @Test
+    fun `an error without a value stays while the feed reads again by itself, and not after a request`() =
+        runTest {
+            val error = StackError.Forbidden(null)
+            answer = { Outcome.Failure(error) }
+            val readings = mutableListOf<FeedReading<String>>()
+            val job = launch { feed.readings(SAMPLE_PROFILE, 30.seconds).collect(readings::add) }
+            runCurrent()
+            readings.clear()
+            advanceTimeBy(31.seconds)
+            job.cancel()
+            assertEquals(listOf(true, false).map { FeedReading<String>(problem = error, isLoading = it) }, readings)
+
+            assertEquals(FeedReading<String>(isLoading = true), readings().first())
         }
 
     @Test

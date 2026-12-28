@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.LabelQueries
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealthSource
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.console.Console
@@ -30,7 +31,10 @@ internal interface PrometheusModule {
         ): PromqlCatalog = ProxyPromqlCatalog(http, threads)
 
         @Provides
-        fun completion(catalog: PromqlCatalog): PromqlCompletion = PromqlCompletion(catalog)
+        fun completion(
+            catalog: PromqlCatalog,
+            owners: ProfileOwners,
+        ): PromqlCompletion = PromqlCompletion(catalog, owners)
 
         @Provides
         fun console(viewer: DashboardViewer): Console = Console(viewer)

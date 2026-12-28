@@ -54,7 +54,8 @@ class OfflineAlertsStackTest {
             val cutAt = clock.instant()
             val restarted = App()
 
-            val reading = KeptAttempt(clock, kept::alerts, restarted.source::alerts).readings(profile).last()
+            val attempt = KeptAttempt(clock, kept = kept::alerts, read = restarted.source::alerts)
+            val reading = attempt.readings(profile, owner = null).last()
             val last = checkNotNull(reading.last)
             assertEquals(StackError.Unreachable, reading.problem)
             assertEquals(alert, last.value.find { it.fingerprint == alert.fingerprint })
@@ -79,7 +80,7 @@ class OfflineAlertsStackTest {
         val writer = KeptWriter(kept, scope)
         val keeper = AlertKeeper(writer, clock)
         ObservedAlertSource(app.source, setOf(keeper)).alerts(profile).expectSuccess()
-        keeper.onSilences(profile, app.silences.silences(profile).expectSuccess())
+        keeper.onSilences(profile, app.silences.silences(profile))
         writer.flush()
         return alert
     }

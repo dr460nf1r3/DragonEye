@@ -17,11 +17,11 @@ import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.NOW
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -126,8 +126,7 @@ class StackHealthViewModelTest {
             StackHealthViewModel(
                 profiles = store,
                 source = source,
-                network = FakeDeviceNetwork(),
-                clock = Clock.fixed(NOW, ZoneOffset.UTC),
+                conditions = feedConditions(Clock.fixed(NOW, ZoneOffset.UTC)),
             )
         backgroundScope.launch { visible.collectLatest { if (it) viewModel.state.collect {} } }
         runCurrent()

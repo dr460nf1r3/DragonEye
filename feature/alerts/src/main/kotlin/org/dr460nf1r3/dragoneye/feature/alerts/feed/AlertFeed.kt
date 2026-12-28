@@ -11,17 +11,14 @@ import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
 import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.kept.KeptAttempt
 import org.dr460nf1r3.dragoneye.core.kept.KeptFeed
-import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
-import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -33,11 +30,9 @@ internal class AlertFeed
     @Inject
     constructor(
         private val profiles: ProfileStore,
-        private val sessions: Sessions,
         reader: AlertReader,
         private val changes: SilenceChanges,
-        private val clock: Clock,
-        network: DeviceNetwork,
+        private val conditions: FeedConditions,
     ) {
         /** Null until the first alerts are there. */
         var loaded: State.Loaded? = null
@@ -45,8 +40,14 @@ internal class AlertFeed
 
         private val feed =
             KeptFeed(
-                network = network,
-                attempt = KeptAttempt(clock, kept = reader::kept) { reader.read(it) { silencesOf(it) } },
+                conditions = conditions,
+                attempt =
+                    KeptAttempt(
+                        clock = conditions.clock,
+                        kept = reader::kept,
+                        complete = reader::complete,
+                        read = reader::read,
+                    ),
             )
         private val requests = MutableStateFlow(0)
 
@@ -67,15 +68,11 @@ internal class AlertFeed
                 } else if (profile.alertmanagerUid == null) {
                     flowOf(State.NoAlertmanager)
                 } else {
-                    val session = sessions.state(profile.id).map { it is SessionState.SignedIn }.distinctUntilChanged()
-                    combine(flow = session, flow2 = requests, flow3 = changes.count, transform = ::Triple)
+                    combine(flow = requests, flow2 = changes.count) { _, _ -> }
                         .flatMapLatest { feed.readings(profile, INTERVAL) }
                         .map { reading -> stateOf(profile, reading).also { loaded = it as? State.Loaded } }
                 }
             }
-
-        private fun silencesOf(profile: Profile): Map<SilenceId, Silence> =
-            loaded?.takeIf { it.profile == profile }?.silences.orEmpty()
 
         private fun stateOf(
             profile: Profile,
@@ -89,7 +86,7 @@ internal class AlertFeed
                     profile = profile,
                     alerts = last.value.alerts,
                     time = DataTime(last.readAt, isOutdated = reading.problem != null),
-                    now = clock.instant(),
+                    now = conditions.clock.instant(),
                     silences = last.value.silences,
                     isRefreshing = answered != request,
                     problem = reading.problem ?: last.value.problem,

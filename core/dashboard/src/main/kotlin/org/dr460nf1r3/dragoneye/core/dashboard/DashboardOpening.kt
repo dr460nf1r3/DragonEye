@@ -14,7 +14,10 @@ import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Clock
 import javax.inject.Inject
 
-/** Gives the kept results of a dashboard while the stack does not answer. */
+/**
+ * Gives the kept results of a dashboard while the stack does not answer. Each opening has an attempt of its own, so its
+ * memory needs no owner.
+ */
 internal class DashboardOpening
     @Inject
     constructor(
@@ -31,7 +34,7 @@ internal class DashboardOpening
                 clock = clock,
                 kept = { snapshotOf(it, uid) },
                 read = { asked -> catalog.load(asked, uid).then { Outcome.Success(OpenDashboard.Live(it)) } },
-            ).readings(profile)
+            ).readings(profile, owner = null)
 
         private suspend fun snapshotOf(
             profile: Profile,

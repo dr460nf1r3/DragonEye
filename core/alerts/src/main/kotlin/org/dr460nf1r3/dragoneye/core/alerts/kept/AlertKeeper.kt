@@ -10,9 +10,10 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.isDenial
 import java.time.Clock
 
-/** Keeps the last alerts and the last silences, from whichever part of the app they come. */
+/** Keeps the last alerts and the last silences, from whichever part of the app they come. A refusal deletes them. */
 public class AlertKeeper(
     private val writer: KeptWriter,
     private val clock: Clock,
@@ -22,22 +23,25 @@ public class AlertKeeper(
         profile: Profile,
         answer: Outcome<List<Alert>>,
     ) {
-        if (answer is Outcome.Success) save(profile, KEPT_ALERTS, answer.value)
+        keep(profile, KEPT_ALERTS, answer)
     }
 
     override suspend fun onSilences(
         profile: Profile,
-        silences: List<Silence>,
+        answer: Outcome<List<Silence>>,
     ) {
-        save(profile, KEPT_SILENCES, silences)
+        keep(profile, KEPT_SILENCES, answer)
     }
 
-    private fun <T> save(
+    private suspend fun <T> keep(
         profile: Profile,
         kind: KeptKind<T>,
-        value: T,
+        answer: Outcome<T>,
     ) {
         val id = profile.alertmanagerUid ?: return
-        writer.save(profile, KeptEntry(kind, id, Dated(value, clock.instant())))
+        when (answer) {
+            is Outcome.Success -> writer.save(profile, KeptEntry(kind, id, Dated(answer.value, clock.instant())))
+            is Outcome.Failure -> if (answer.error.isDenial) writer.delete(profile, kind, id)
+        }
     }
 }

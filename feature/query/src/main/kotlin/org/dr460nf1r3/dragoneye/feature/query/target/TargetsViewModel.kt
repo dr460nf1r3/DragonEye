@@ -9,7 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
+import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
@@ -19,7 +19,6 @@ import org.dr460nf1r3.dragoneye.core.ui.feed.ProfileFeed
 import org.dr460nf1r3.dragoneye.feature.query.listing.RefreshableModel
 import org.dr460nf1r3.dragoneye.feature.query.listing.SavedChoice
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
-import java.time.Clock
 
 private const val HEALTH = "health"
 private const val POOLS = "pools"
@@ -33,10 +32,9 @@ internal class TargetsViewModel
         saved: SavedStateHandle,
         profiles: ProfileStore,
         source: TargetSource,
-        network: DeviceNetwork,
-        clock: Clock,
+        conditions: FeedConditions,
     ) : RefreshableModel() {
-        override val feed = ProfileFeed(profiles = profiles, network = network, clock = clock, read = source::targets)
+        override val feed = ProfileFeed(profiles, conditions, source::targets)
         private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
         private val pools = SavedChoice(saved, POOLS)
         private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = "")

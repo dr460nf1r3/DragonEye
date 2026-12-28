@@ -10,14 +10,12 @@ import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.kept.silences
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
 import org.dr460nf1r3.dragoneye.core.kept.KeptAttempt
 import org.dr460nf1r3.dragoneye.core.kept.KeptFeed
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
-import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
-import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
@@ -27,15 +25,14 @@ internal class SilenceFeed
     @Inject
     constructor(
         private val profiles: ProfileStore,
-        private val sessions: Sessions,
         control: SilenceControl,
         store: KeptStore,
-        network: DeviceNetwork,
-        private val clock: Clock,
+        conditions: FeedConditions,
     ) {
+        private val clock = conditions.clock
         private val feed =
             KeptFeed<List<Silence>>(
-                network = network,
+                conditions = conditions,
                 attempt = KeptAttempt(clock, kept = { store.silences(it) }, read = control::silences),
             )
 
@@ -54,8 +51,7 @@ internal class SilenceFeed
             profile: Profile,
             requests: Flow<Any>,
         ): Flow<SilenceListState> {
-            val readings =
-                sessions.state(profile.id).combine(requests, ::Pair).flatMapLatest { feed.readings(profile) }
+            val readings = requests.flatMapLatest { feed.readings(profile) }
             return readings.combine(minutes()) { reading, now -> reading.toState(now) }
         }
 

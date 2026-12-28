@@ -23,14 +23,15 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileUpdateSettings
-import org.dr460nf1r3.dragoneye.core.device.settings.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
+import org.dr460nf1r3.dragoneye.core.device.settings.StoredProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 import java.io.File
@@ -59,9 +60,9 @@ internal class DeviceFiles(
 
     private val savedProfiles = FileProfileStore(settings.profiles())
     val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data)
-    private val owners = ProfileOwners(savedProfiles, life.userOf)
+    val owners = StoredProfileOwners(savedProfiles, life.userOf)
     val queryLogs = FileQueryLogStore(settings.queries(), owners, logger)
-    private val keptFolders = KeptFolders(File(sealed, "kept"), logger, owners::ownerFor)
+    private val keptFolders = KeptFolders(File(sealed, "kept"), logger, owners::ownerOf)
     val kept =
         EncryptedKeptStore(
             folders = keptFolders,

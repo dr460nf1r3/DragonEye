@@ -14,24 +14,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
 import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.kept.KeptAttempt
 import org.dr460nf1r3.dragoneye.core.kept.KeptFeed
-import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
-import java.time.Clock
 
 /** Reads content for the active profile when a screen opens, and again after each [refresh]. */
 public class ProfileFeed<T>(
     profiles: ProfileStore,
-    network: DeviceNetwork,
-    clock: Clock,
+    conditions: FeedConditions,
     read: suspend (Profile) -> Outcome<T>,
 ) {
-    private val feed = KeptFeed(network, KeptAttempt(clock, read = read))
+    private val feed = KeptFeed(conditions, KeptAttempt(conditions.clock, read = read))
     private val requests = Channel<Unit>(Channel.CONFLATED)
     private var hasProblem = false
 
@@ -77,22 +75,14 @@ public class ProfileFeed<T>(
 
 internal fun <T> FeedReading<T>.toState(): FeedState<T> {
     val known = last
-    return when {
-        known != null -> {
-            FeedState.Loaded(
-                content = known.value,
-                time = DataTime(known.readAt, isOutdated = problem != null),
-                isRefreshing = isLoading,
-                problem = problem,
-            )
-        }
-
-        isLoading -> {
-            FeedState.Loading
-        }
-
-        else -> {
-            problem?.let { FeedState.Failed(it) } ?: FeedState.Loading
-        }
+    return if (known != null) {
+        FeedState.Loaded(
+            content = known.value,
+            time = DataTime(known.readAt, isOutdated = problem != null),
+            isRefreshing = isLoading,
+            problem = problem,
+        )
+    } else {
+        problem?.let { FeedState.Failed(it) } ?: FeedState.Loading
     }
 }

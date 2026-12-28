@@ -49,6 +49,21 @@ class DashboardKeeperTest {
             assertEquals(setOf("mail"), keptUids())
         }
 
+    @Test
+    fun `a refusal deletes the dashboard or the list at once`() =
+        runTest {
+            val keeper = keeper()
+            keeper.onDashboards(SAMPLE_PROFILE, listOf(summary("node", isStarred = true), summary("disk", true)))
+            runCurrent()
+            listOf("node", "disk").forEach { store.write(SAMPLE_PROFILE, entry(it)) }
+
+            keeper.onRefusal(SAMPLE_PROFILE, "node")
+            assertEquals(setOf("disk"), keptUids())
+            keeper.onRefusal(SAMPLE_PROFILE, uid = null)
+            assertEquals(null, store.read(SAMPLE_PROFILE, KEPT_DASHBOARD_LIST, DASHBOARD_LIST))
+            assertEquals(setOf("disk"), keptUids())
+        }
+
     private fun TestScope.keeper() = DashboardKeeper(KeptWriter(store, backgroundScope), SchedulerClock(this))
 
     private suspend fun keptUids() = store.headers(SAMPLE_PROFILE, KEPT_DASHBOARD).map { it.id }.toSet()

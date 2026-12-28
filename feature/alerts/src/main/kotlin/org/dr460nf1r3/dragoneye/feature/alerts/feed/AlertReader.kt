@@ -5,7 +5,6 @@ import kotlinx.coroutines.coroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.kept.alerts
 import org.dr460nf1r3.dragoneye.core.alerts.kept.silences
 import org.dr460nf1r3.dragoneye.core.kept.Dated
@@ -30,11 +29,16 @@ internal class AlertReader
                 Dated(SilencedAlerts(alerts, silences.associateBy(Silence::id)), readAt)
             }
 
-        /** Without the silences, the answer has the ones of [before]. */
-        suspend fun read(
-            profile: Profile,
-            before: () -> Map<SilenceId, Silence>,
-        ): Outcome<SilencedAlerts> =
+        /** Without an answer about the silences, the alerts have the ones of the [last] reading. */
+        fun complete(
+            last: SilencedAlerts,
+            next: SilencedAlerts,
+        ): SilencedAlerts {
+            val isKnown = next.problem?.isRefusal == false
+            return if (isKnown) next.copy(silences = last.silences) else next
+        }
+
+        suspend fun read(profile: Profile): Outcome<SilencedAlerts> =
             coroutineScope {
                 val silences = async { control.silences(profile) }
                 val answer =
@@ -46,8 +50,7 @@ internal class AlertReader
                                 }
 
                                 is Outcome.Failure -> {
-                                    val known = if (all.error.isRefusal) emptyMap() else before()
-                                    SilencedAlerts(alerts, known, all.error)
+                                    SilencedAlerts(alerts, silences = emptyMap(), problem = all.error)
                                 }
                             },
                         )

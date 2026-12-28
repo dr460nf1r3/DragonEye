@@ -15,7 +15,11 @@ public val StackError.isOutage: Boolean
 
 /** True if no user is known, or if this user must not see the data. An earlier value of it must not be shown then. */
 public val StackError.isRefusal: Boolean
-    get() = this == StackError.SignedOut || this is StackError.Forbidden || this == StackError.NotFound
+    get() = this == StackError.SignedOut || isDenial
+
+/** True if the server knows the user and gives this user nothing, so the phone must not keep an earlier value. */
+public val StackError.isDenial: Boolean
+    get() = this is StackError.Forbidden || this == StackError.NotFound
 
 /** True if the server works and only this request is wrong or not permitted, so the next one can have an answer. */
 public val StackError.isOfOneRequest: Boolean

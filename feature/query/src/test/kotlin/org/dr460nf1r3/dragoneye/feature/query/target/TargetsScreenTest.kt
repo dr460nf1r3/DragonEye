@@ -28,10 +28,10 @@ import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.listing.answered
 import org.dr460nf1r3.dragoneye.feature.query.listing.open
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTargetSource
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -173,8 +173,7 @@ class TargetsScreenTest {
         saved = saved,
         profiles = FakeProfileStore(SAMPLE_PROFILE),
         source = source,
-        network = FakeDeviceNetwork(),
-        clock = MovedClock(),
+        conditions = feedConditions(MovedClock()),
     )
 
     private fun show(

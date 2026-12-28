@@ -36,4 +36,15 @@ internal class DashboardKeeper
             }
             if (!isStarred) writer.delete(profile, KEPT_DASHBOARD, uid)
         }
+
+        override suspend fun onRefusal(
+            profile: Profile,
+            uid: String?,
+        ) {
+            if (uid == null) {
+                writer.delete(profile, KEPT_DASHBOARD_LIST, DASHBOARD_LIST)
+            } else {
+                writer.delete(profile, KEPT_DASHBOARD, uid)
+            }
+        }
     }

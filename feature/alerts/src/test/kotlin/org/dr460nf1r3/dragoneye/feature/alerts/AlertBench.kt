@@ -31,6 +31,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import java.time.Clock
 import java.time.ZoneOffset
 import kotlin.time.Duration
@@ -76,11 +77,9 @@ internal class AlertBench(
     private fun feed() =
         AlertFeed(
             profiles = profiles,
-            sessions = sessions,
             reader = AlertReader(source, silences, store),
             changes = changes,
-            clock = clock,
-            network = network,
+            conditions = feedConditions(clock, network, sessions),
         )
 
     private fun control(silences: SilenceControl) =

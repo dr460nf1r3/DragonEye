@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
@@ -53,7 +54,7 @@ internal class ConsoleEnvironment {
         profiles = profiles,
         kept = KeptQueries(logs, clock),
         runs = QueryRuns(Console(viewer), periods),
-        search = SuggestionSearch(PromqlCompletion(names), logs, periods),
+        search = SuggestionSearch(PromqlCompletion(names, FakeProfileOwners()), logs, periods),
     )
 
     fun answer(state: PanelState) {

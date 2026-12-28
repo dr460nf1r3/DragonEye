@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.kept.awaitOtherThan
 import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isOutage
 
@@ -28,7 +28,7 @@ internal class DashboardConnection(
     val time: DeviceTime,
     private val network: DeviceNetwork,
     scope: CoroutineScope,
-    stars: (ProfileId) -> Flow<Boolean?>,
+    stars: (Profile) -> Flow<Boolean?>,
     load: (Flow<Int>) -> Flow<LoadedDashboard>,
 ) {
     private val attempts = MutableStateFlow(0)
@@ -47,7 +47,7 @@ internal class DashboardConnection(
     val star: Flow<Boolean?> =
         loaded
             .filterIsInstance<LoadedDashboard.Ready>()
-            .map { it.profile.id }
+            .map { it.profile }
             .distinctUntilChanged()
             .flatMapLatest(stars)
             .distinctUntilChanged()

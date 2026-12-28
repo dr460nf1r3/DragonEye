@@ -20,11 +20,11 @@ import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
 import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTargetSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -201,8 +201,7 @@ class TargetsViewModelTest {
         saved = saved,
         profiles = profiles,
         source = from,
-        network = FakeDeviceNetwork(),
-        clock = clock,
+        conditions = feedConditions(clock),
     )
 
     private fun TestScope.watch(viewModel: TargetsViewModel): Job =

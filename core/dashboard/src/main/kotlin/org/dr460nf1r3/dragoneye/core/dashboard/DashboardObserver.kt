@@ -17,4 +17,14 @@ public interface DashboardObserver {
         uid: String,
         isStarred: Boolean,
     )
+
+    /**
+     * The user has no right to the dashboard with the [uid], or Grafana does not have it. The [uid] is null for the
+     * list.
+     */
+    public suspend fun onRefusal(
+        profile: Profile,
+        uid: String?,
+    ) {
+    }
 }

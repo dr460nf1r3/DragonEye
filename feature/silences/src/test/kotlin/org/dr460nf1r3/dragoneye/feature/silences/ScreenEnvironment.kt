@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -47,11 +48,9 @@ internal class ScreenEnvironment(
             feed =
                 SilenceFeed(
                     profiles = profiles,
-                    sessions = sessions,
                     control = server,
                     store = store,
-                    network = network,
-                    clock = clock,
+                    conditions = feedConditions(clock, network, sessions),
                 ),
             actions = actions,
             drafts = drafts,

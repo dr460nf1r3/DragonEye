@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,7 +36,7 @@ class ProfileFeedTest {
     private var gate = CompletableDeferred(Unit)
     private var error: StackError? = null
     private val feed =
-        ProfileFeed(profiles, network, Clock.fixed(NOW, ZoneOffset.UTC)) { profile ->
+        ProfileFeed(profiles, feedConditions(Clock.fixed(NOW, ZoneOffset.UTC), network)) { profile ->
             reads++
             gate.await()
             error?.let { Outcome.Failure(it) } ?: Outcome.Success("${profile.name} $reads")

@@ -18,7 +18,7 @@ import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 /** After the end of a session, only the same user reads the log again. */
 internal class FileQueryLogStore(
     private val file: DataStore<StoredQueries>,
-    private val owners: ProfileOwners,
+    private val owners: StoredProfileOwners,
     private val logger: Logger,
 ) : QueryLogStore,
     ProfileData {

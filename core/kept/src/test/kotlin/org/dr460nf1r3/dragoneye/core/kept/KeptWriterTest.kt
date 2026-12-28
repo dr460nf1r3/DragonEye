@@ -107,12 +107,14 @@ class KeptWriterTest {
         }
 
     @Test
-    fun `a deletion wins over a value that waits`() =
+    fun `a deletion does not wait, and wins over a value that waits`() =
         runTest {
             val writer = writerWithWaiting("late")
             writer.delete(SAMPLE_PROFILE, KEPT_TEXT, "a")
-            advanceTimeBy(61.seconds)
+            runCurrent()
+            assertEquals(null, kept())
 
+            advanceTimeBy(61.seconds)
             assertEquals(null, kept())
         }
 

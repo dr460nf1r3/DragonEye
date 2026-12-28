@@ -36,6 +36,7 @@ class FakeDashboardViewer(
     var queries = emptyList<PanelExpression>()
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
+    val selections = mutableListOf<VariableSelection>()
     val views = mutableListOf<DashboardView>()
 
     /** Comes before [opened], like the entry of the store. */
@@ -63,6 +64,7 @@ class FakeDashboardViewer(
     ): Outcome<ResolvedDashboard> {
         earlierResolutions += earlier
         windows += window
+        selections += selection
         return resolution(dashboard, selection)
     }
 

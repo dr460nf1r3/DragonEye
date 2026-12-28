@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -321,6 +322,18 @@ class SilenceListViewModelTest {
             screens.profiles.save(PROFILE)
             runCurrent()
             assertEquals(SilenceListState.Content(emptyList(), DataTime(NOW)), viewModel.state.value)
+        }
+
+    @Test
+    fun `the next user sees no silence of the user before`() =
+        runTest {
+            silences.silences += first
+            val viewModel = open()
+            silences.error = StackError.Unreachable
+            screens.sessions.setState(PROFILE.id, signedInAs("other"))
+            runCurrent()
+
+            assertEquals(SilenceListState.Failed(StackError.Unreachable), viewModel.state.value)
         }
 
     private fun TestScope.open(environment: ScreenEnvironment = screens): SilenceListViewModel {

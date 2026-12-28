@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -22,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isRefusal
@@ -33,9 +32,9 @@ internal class DashboardLoader
     constructor(
         private val viewer: DashboardViewer,
         private val profiles: ProfileStore,
-        private val sessions: Sessions,
+        private val owners: ProfileOwners,
     ) {
-        /** Asks the server again when [attempts] or the session changes. */
+        /** Asks the server again when [attempts] or the owner of the profile changes. */
         fun load(
             uid: String,
             dashboard: OpenDashboard,
@@ -45,15 +44,12 @@ internal class DashboardLoader
                 if (profile == null) {
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {
-                    combine(isSignedIn(profile), attempts, ::Pair).flatMapLatest { (isSignedIn, _) ->
-                        dashboard.noteSession(isSignedIn)
+                    combine(owners.owner(profile), attempts, ::Pair).flatMapLatest { (owner, _) ->
+                        dashboard.noteOwner(owner)
                         ProfileLoad(profile, uid, dashboard).states()
                     }
                 }
             }
-
-        private fun isSignedIn(profile: Profile): Flow<Boolean> =
-            sessions.state(profile.id).map { it is SessionState.SignedIn }.distinctUntilChanged()
 
         private inner class ProfileLoad(
             private val profile: Profile,

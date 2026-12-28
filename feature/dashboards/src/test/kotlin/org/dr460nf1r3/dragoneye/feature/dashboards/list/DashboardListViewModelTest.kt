@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -228,6 +229,17 @@ class DashboardListViewModelTest {
             show(viewModel.state)
 
             assertEquals(DashboardListState.NoProfile, viewModel.state.value)
+        }
+
+    @Test
+    fun `the next user sees no dashboard and no star of the user before`() =
+        runTest {
+            val viewModel = open()
+            screens.catalog.error = StackError.Unreachable
+            screens.sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
+            settle()
+
+            assertEquals(DashboardListState.Failed(StackError.Unreachable), viewModel.state.value)
         }
 
     private fun TestScope.open(): DashboardListViewModel = screens.list().also { show(it.state) }

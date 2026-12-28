@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceObserver
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -18,7 +19,7 @@ import java.time.Instant
 class AnnouncedSilenceControlTest {
     private val server = FakeSilenceControl()
     private val changed = mutableListOf<ProfileId>()
-    private val seen = mutableListOf<List<Silence>>()
+    private val seen = mutableListOf<Outcome<List<Silence>>>()
     private val control =
         AnnouncedSilenceControl(server, { changed += it }, setOf(SilenceObserver { _, all -> seen += all }))
     private val draft =
@@ -51,14 +52,14 @@ class AnnouncedSilenceControlTest {
         }
 
     @Test
-    fun `the observers get each list, and a failure is no list`() =
+    fun `the observers get each answer`() =
         runTest {
             control.save(SAMPLE_PROFILE, draft)
-            val answer = control.silences(SAMPLE_PROFILE).expectSuccess()
+            val answer = control.silences(SAMPLE_PROFILE)
             server.error = StackError.Unreachable
-            control.silences(SAMPLE_PROFILE)
+            val failure = control.silences(SAMPLE_PROFILE)
 
-            assertEquals(listOf(answer), seen)
+            assertEquals(listOf(answer, failure), seen)
         }
 
     @Test

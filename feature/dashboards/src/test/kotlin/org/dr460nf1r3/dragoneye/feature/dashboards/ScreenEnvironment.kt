@@ -25,9 +25,11 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -40,11 +42,12 @@ internal class ScreenEnvironment(
     val kept = FakeKeptStore()
     val network = FakeDeviceNetwork()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
+    private val owners = FakeProfileOwners(sessions)
     val device = FakeDeviceZone(UTC)
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
-    private var stars = StarredDashboards(catalog)
+    private var stars = StarredDashboards(catalog, owners)
 
     fun serve(dashboard: Dashboard) {
         viewer.opened = Outcome.Success(OpenDashboard.Live(dashboard))
@@ -53,14 +56,13 @@ internal class ScreenEnvironment(
     /** Android ended the process, so only the saved state is left. */
     fun endProcess() {
         open = OpenDashboards()
-        stars = StarredDashboards(catalog)
+        stars = StarredDashboards(catalog, owners)
     }
 
     fun list() =
         DashboardListViewModel(
             profiles = profiles,
-            sessions = sessions,
-            feed = DashboardListFeed(catalog = catalog, store = kept, network = network, clock = clock),
+            feed = DashboardListFeed(catalog, kept, feedConditions(clock, network, sessions)),
             stars = stars,
         )
 
@@ -84,7 +86,7 @@ internal class ScreenEnvironment(
     private fun connections() =
         DashboardConnections(
             open = open,
-            loader = DashboardLoader(viewer, profiles, sessions),
+            loader = DashboardLoader(viewer, profiles, owners),
             stars = stars,
             time = DeviceTime(clock, device),
             network = network,

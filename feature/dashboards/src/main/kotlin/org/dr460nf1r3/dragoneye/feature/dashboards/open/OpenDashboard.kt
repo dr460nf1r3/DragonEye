@@ -23,7 +23,8 @@ internal class OpenDashboard(
 
     /** Tells two loads of the same dashboard apart. */
     var opening = 0
-    private var session: Session? = null
+    private var lastOwner: String? = null
+    private var isSignedIn: Boolean? = null
 
     /** The number of screens of the dashboard itself. A link can lead to a dashboard that is already open. */
     var visits = 0
@@ -40,13 +41,22 @@ internal class OpenDashboard(
         }
     }
 
-    /** The answers from before a new login can be refusals, so none of them counts. */
-    fun noteSession(isSignedIn: Boolean) {
-        val current = if (isSignedIn) Session.SIGNED_IN else Session.SIGNED_OUT
-        val previous = session
-        if (previous != null && previous != current) isOutdated = true
-        session = current
+    /**
+     * The answers from before a new login can be refusals, so none of them counts. Another owner gets nothing at all,
+     * and no choice, because the values of the variables are data too.
+     */
+    fun noteOwner(current: String?) {
+        val before = lastOwner
+        val isSignedInNow = current != null
+        if (isSignedIn?.equals(isSignedInNow) == false) isOutdated = true
+        isSignedIn = isSignedInNow
+        if (current == null) return
+        if (before != null && before != current) {
+            loaded = null
+            panels = PanelResults()
+            isOutdated = true
+            change { DashboardChoices() }
+        }
+        lastOwner = current
     }
-
-    private enum class Session { SIGNED_IN, SIGNED_OUT }
 }

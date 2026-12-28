@@ -7,15 +7,18 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -70,5 +73,27 @@ class DashboardLoaderTest {
 
             assertEquals(3, seen.size)
             assertNull(seen.last())
+        }
+
+    @Test
+    fun `the next user gets neither the dashboard nor the choices of the user before`() =
+        runTest {
+            val viewModel = screens.dashboard()
+            show(viewModel.state)
+            viewModel.choose("job", VariableValue.All)
+            viewModel.setStarred(false)
+            settle()
+
+            screens.viewer.opened = Outcome.Failure(StackError.Unreachable)
+            screens.sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
+            settle()
+            assertEquals(DashboardState.Failed(StackError.Unreachable), viewModel.state.value)
+
+            screens.serve(source)
+            viewModel.refresh()
+            settle()
+            assertNull("No result of the user before", seen.last())
+            assertEquals(VariableSelection(), screens.viewer.selections.last())
+            assertEquals(source.isStarred, (viewModel.state.value as DashboardState.Content).isStarred)
         }
 }
