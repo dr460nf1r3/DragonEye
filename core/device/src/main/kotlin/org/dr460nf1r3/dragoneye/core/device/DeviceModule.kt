@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import java.time.Clock
 import javax.inject.Provider
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -29,6 +30,9 @@ internal object DeviceModule {
     /** Only for the current moment. The zone of the phone can change, so a screen asks for it when it shows a time. */
     @Provides
     fun clock(): Clock = Clock.systemUTC()
+
+    @Provides
+    fun elapsed(): TimeSource = ElapsedTime
 
     @Provides
     fun logger(): Logger = AndroidLogger

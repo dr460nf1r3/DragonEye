@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
@@ -24,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -64,8 +66,7 @@ class PanelFillTest {
     fun `runs again after 15 minutes, or at once for another time`() =
         runTest {
             val bench = benchWithResults()
-            val view = viewOf(bench.resolvedWith("a", "b", isStarred = true), "a", refresh = 1.minutes)
-            show(bench, view)
+            val view = showRefreshed(bench, bench.resolvedWith("a", "b", isStarred = true))
             advanceTimeBy(14.minutes)
             assertEquals(1, bench.asked().count { it == "b" })
 
@@ -75,6 +76,18 @@ class PanelFillTest {
             show(bench, view.copy(window = TimeWindow(from = "now-6h", to = "now")))
             runCurrent()
             assertEquals(3, bench.asked().count { it == "b" })
+        }
+
+    @Test
+    fun `runs again also after the clock of the phone went back`() =
+        runTest {
+            val bench = benchWithResults()
+            showRefreshed(bench, bench.resolvedWith("a", "b", isStarred = true))
+            advanceTimeBy(1.seconds)
+            bench.clock.offset = Duration.ofHours(-1)
+            advanceTimeBy(16.minutes)
+
+            assertEquals(2, bench.asked().count { it == "b" })
         }
 
     @Test
@@ -140,6 +153,11 @@ class PanelFillTest {
 
             assertEquals(listOf("a", "b", "c"), bench.asked())
         }
+
+    private fun TestScope.showRefreshed(
+        bench: EngineBench,
+        resolved: ResolvedDashboard,
+    ): DashboardView = viewOf(resolved, "a", refresh = 1.minutes).also { show(bench, it) }
 
     private fun TestScope.show(
         bench: EngineBench,

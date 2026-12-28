@@ -11,8 +11,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isDenial
-import java.time.Duration
 import javax.inject.Inject
+import kotlin.time.Duration
 
 private const val QUERIES_AT_ONCE = 2
 private const val LARGEST_FILL = 100
@@ -66,7 +66,7 @@ internal class PanelFill
             val session = results.session(view) ?: return emptyList()
             val period = periods.periodOf(view.resolved.dashboard)
             return view.askedPanels(period).filter {
-                it.key !in view.widths && session.needsFill(it.key, period.now - pause)
+                it.key !in view.widths && session.needsFill(it.key, pause, period.now)
             }
         }
 
@@ -77,7 +77,7 @@ internal class PanelFill
         ): StackError? {
             val period = periods.periodOf(view.resolved.dashboard)
             val state = answers.answer(view, panel, period)
-            results.noteFill(view, panel.key, period.now)
+            results.noteFill(view, panel.key)
             if (state.isNewToStore) onResult(view)
             return (state as? PanelState.Failed)?.error
         }

@@ -20,8 +20,8 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isDenial
 import org.dr460nf1r3.dragoneye.core.model.isOfOneRequest
 import org.dr460nf1r3.dragoneye.core.model.then
-import java.time.Duration
 import javax.inject.Inject
+import kotlin.time.Duration
 
 /** Each run has its own results, because the ones of the app belong to the dashboard on the screen. */
 internal class LiveDashboardRefresh
@@ -55,7 +55,7 @@ internal class LiveDashboardRefresh
             view: DashboardView,
             last: DashboardSnapshot?,
         ): Outcome<Unit> {
-            val results = PanelResults()
+            val results = PanelResults(periods)
             last?.let { results.remember(view.profile, it) }
             results.open(view)
             val errors = mutableListOf<StackError>()

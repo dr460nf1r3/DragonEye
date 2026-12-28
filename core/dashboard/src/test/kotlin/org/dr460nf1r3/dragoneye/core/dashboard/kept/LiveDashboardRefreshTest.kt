@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
+import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
@@ -25,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -47,6 +49,21 @@ class LiveDashboardRefreshTest {
             assertEquals(listOf("a", "b two", "c"), bench.asked())
             assertEquals(node.window, bench.snapshot()?.window)
             assertEquals(setOf("a", "b", "c"), bench.savedPanels())
+        }
+
+    @Test
+    fun `asks for each panel also after the clock of the phone went back`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.catalog.dashboards += node
+            bench.refresh()
+            bench.clock.offset = Duration.ofHours(-1)
+            bench.panels.requests.clear()
+            advanceTimeBy(1.minutes)
+
+            assertEquals(DONE, bench.refresh())
+            assertEquals(3, bench.asked().size)
+            assertEquals(START.minusSeconds(3_540), bench.snapshot()?.takenAt)
         }
 
     @Test

@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -223,6 +224,7 @@ class PanelExecutionTest {
             assertEquals(listOf("a", "a"), bench.expressions())
         }
 
+    /** The clock of the phone goes back, so it cannot say how old the result is. */
     @Test
     fun `queries a panel again when its result is old, has other values or another width`() =
         runTest {
@@ -230,6 +232,7 @@ class PanelExecutionTest {
             val resolved = bench.resolvedWith("a", "b")
             bench.viewer.panels(viewOf(resolved, "a")).last()
 
+            bench.clock.offset = Duration.ofHours(-1)
             advanceTimeBy(5.minutes)
             bench.viewer.panels(viewOf(resolved, "a", "b")).last()
             assertEquals(listOf("a", "a", "b"), bench.expressions())

@@ -24,8 +24,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.isOutage
-import java.time.Duration
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val QUERIES_AT_ONCE = 4
@@ -33,7 +33,7 @@ private const val QUERIES_AT_ONCE = 4
 // The first view of a screen has no width of a panel yet. A dashboard with only closed rows never has one.
 private val LAYOUT_TIME = 1.seconds
 
-private val FILL_PAUSE = Duration.ofMinutes(15)
+private val FILL_PAUSE = 15.minutes
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
@@ -63,7 +63,7 @@ internal class PanelExecution
                         .filter { it.key in view.widths }
                 val queried = panels.filter { it.sentTargets.isNotEmpty() }
                 var states = panels.associate { it.key to firstState(it, view, session) }
-                var due = queried.filterNot { session.canReuse(it, periods.now()) }
+                var due = queried.filterNot { session.canReuse(it) }
                 val querying = MutableStateFlow(true)
                 emit(states)
                 coroutineScope {

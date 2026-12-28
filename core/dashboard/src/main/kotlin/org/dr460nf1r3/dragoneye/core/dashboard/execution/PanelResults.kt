@@ -9,19 +9,22 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isDenial
-import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.toJavaDuration
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.toKotlinDuration
 
-private val LONGEST_REUSE = Duration.ofMinutes(1)
+private val LONGEST_REUSE = 1.minutes
 
 /**
  * The last results of the open dashboard. Each scroll and each resize gives a new view, and most panels of the new
@@ -30,7 +33,9 @@ private val LONGEST_REUSE = Duration.ofMinutes(1)
 @Singleton
 internal class PanelResults
     @Inject
-    constructor() : ProfileData {
+    constructor(
+        private val periods: DashboardPeriods,
+    ) : ProfileData {
         private val current = MutableStateFlow(NOTHING)
         private val kept = MutableStateFlow<Pair<Profile, DashboardSnapshot>?>(null)
 
@@ -51,7 +56,10 @@ internal class PanelResults
             view: DashboardView,
             panel: PanelKey,
             result: Result,
-        ) = change(view) { it.with(results = it.results + (panel to result), problems = it.problems - panel) }
+        ) = change(view) { session ->
+            val marked = result.copy(mark = periods.mark())
+            session.with(results = session.results + (panel to marked), problems = session.problems - panel)
+        }
 
         /** After a refusal, the results do not have the earlier answer any more. */
         fun noteProblem(
@@ -90,8 +98,7 @@ internal class PanelResults
         fun noteFill(
             view: DashboardView,
             panel: PanelKey,
-            time: Instant,
-        ) = change(view) { it.with(fills = it.fills + (panel to time)) }
+        ) = change(view) { it.with(fills = it.fills + (panel to periods.mark())) }
 
         // An answer for a view that is no longer open does not belong to the results.
         private fun change(
@@ -112,6 +119,8 @@ internal class PanelResults
             val state: PanelState.Ready,
             /** The points that the query asked for. */
             val points: Int,
+            /** The time of the answer, or null if it is from another process. */
+            val mark: TimeMark? = null,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */
@@ -119,13 +128,13 @@ internal class PanelResults
             val view: DashboardView?,
             val isRepeated: Boolean,
             val results: Map<PanelKey, Result>,
-            val fills: Map<PanelKey, Instant> = emptyMap(),
+            val fills: Map<PanelKey, TimeMark> = emptyMap(),
             /** The error of the last attempt, for each panel whose last attempt failed. */
             val problems: Map<PanelKey, StackError> = emptyMap(),
         ) {
             fun with(
                 results: Map<PanelKey, Result> = this.results,
-                fills: Map<PanelKey, Instant> = this.fills,
+                fills: Map<PanelKey, TimeMark> = this.fills,
                 problems: Map<PanelKey, StackError> = this.problems,
             ) = Session(
                 view = view,
@@ -135,25 +144,29 @@ internal class PanelResults
                 problems = problems,
             )
 
-            /** True if the panel has neither a result nor an attempt of the fill after the [oldest] time. */
+            /**
+             * True if the panel has neither a result nor an attempt of the fill since the [pause]. A result of another
+             * process only has the time of the clock of the phone, and a time after [now] says nothing.
+             */
             fun needsFill(
                 panel: PanelKey,
-                oldest: Instant,
-            ): Boolean {
-                val last = listOfNotNull(fills[panel], results[panel]?.run { state.readAt }).maxOrNull()
-                return last == null || last <= oldest
-            }
-
-            fun canReuse(
-                panel: Panel,
+                pause: Duration,
                 now: Instant,
             ): Boolean {
+                val result = results[panel]
+                val ages =
+                    listOfNotNull(
+                        fills[panel]?.elapsedNow(),
+                        result?.run { mark?.elapsedNow() ?: state.ageAt(now) },
+                    )
+                return ages.none { it < pause }
+            }
+
+            fun canReuse(panel: Panel): Boolean {
                 val result = results[panel.key]
-                val refresh = view?.refresh?.toJavaDuration() ?: LONGEST_REUSE
-                return !isRepeated &&
-                    result != null &&
-                    result.points == view?.pointsOf(panel) &&
-                    result.state.readAt > now - refresh.coerceAtMost(LONGEST_REUSE)
+                val age = result?.mark?.elapsedNow()
+                val longest = view?.refresh?.coerceAtMost(LONGEST_REUSE) ?: LONGEST_REUSE
+                return !isRepeated && age != null && result.points == view?.pointsOf(panel) && age < longest
             }
         }
     }
@@ -168,3 +181,9 @@ private fun DashboardView.identity(): Any {
     val dashboard = resolved.dashboard.copy(isStarred = false)
     return Triple(profile, resolved.copy(dashboard = dashboard), window)
 }
+
+private fun PanelState.Ready.ageAt(now: Instant): Duration? =
+    java.time.Duration
+        .between(readAt, now)
+        .toKotlinDuration()
+        .takeUnless { it.isNegative() }

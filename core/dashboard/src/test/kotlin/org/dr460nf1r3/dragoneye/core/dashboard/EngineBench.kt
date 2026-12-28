@@ -1,7 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.testTimeSource
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
@@ -41,6 +43,7 @@ internal val START: Instant = Instant.parse("2026-12-26T12:00:00Z")
 internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class EngineBench(
     test: TestScope,
 ) {
@@ -50,9 +53,9 @@ internal class EngineBench(
     val kept = FakeKeptStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
-    val results = PanelResults()
-    private val clock = SchedulerClock(test)
-    private val periods = DashboardPeriods(clock, zone)
+    val clock = SchedulerClock(test)
+    private val periods = DashboardPeriods(clock, zone, test.testTimeSource)
+    val results = PanelResults(periods)
     private val answers = PanelAnswers(panels, results)
     val writer = KeptWriter(kept, test.backgroundScope)
     private val snapshots = SnapshotWriter(writer, results, periods)

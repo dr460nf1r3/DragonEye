@@ -1,7 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -15,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PanelReaderTest {
     private val TestScope.bench get() = EngineBench(this)
 
@@ -23,7 +26,7 @@ class PanelReaderTest {
             catalog = catalog,
             viewer = viewer,
             queries = panels,
-            periods = DashboardPeriods(SchedulerClock(test), zone),
+            periods = DashboardPeriods(SchedulerClock(test), zone, test.testTimeSource),
             device = zone,
         )
 

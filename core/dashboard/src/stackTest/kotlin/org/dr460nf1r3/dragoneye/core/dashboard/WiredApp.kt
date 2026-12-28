@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.testing.stack.stackAuthentication
 import org.junit.Assert.assertEquals
 import java.time.Clock
 import java.time.ZoneId
+import kotlin.time.TimeSource
 
 /**
  * The real login, data sources and dashboard engine, wired like Hilt does it in the app. Only what needs Android is a
@@ -44,7 +45,7 @@ internal class WiredApp private constructor(
 ) {
     private val clock = Clock.systemUTC()
     private val zone = DeviceZone(ZoneId::systemDefault)
-    private val periods = DashboardPeriods(clock, zone)
+    private val periods = DashboardPeriods(clock, zone, TimeSource.Monotonic)
     private val logger = FakeLogger()
     private val authentication = stackAuthentication(connection, storage)
     private val threads = ParserThreads()
@@ -52,7 +53,7 @@ internal class WiredApp private constructor(
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val scope = CoroutineScope(SupervisorJob())
     val writer = KeptWriter(kept, scope)
-    private val results = PanelResults()
+    private val results = PanelResults(periods)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
     private val answers = PanelAnswers(queries, results)
     private val snapshots = SnapshotWriter(writer, results, periods)
