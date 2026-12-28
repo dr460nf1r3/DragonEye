@@ -32,11 +32,15 @@ internal fun ApiRequest.addressAt(
     }
 }
 
-/** The [sign] function adds the credential. */
+/** The [sign] function adds the credential. A write has a body in each case, because only a body can be one shot. */
 internal fun ApiRequest.signedFor(
     address: HttpUrl,
     sign: (Request.Builder) -> Request.Builder,
-): Request = sign(Request.Builder().url(address).method(method.name, content())).build()
+): Request {
+    val unsigned = Request.Builder().url(address).method(method.name, content())
+    headers.forEach { (name, value) -> unsigned.header(name, value) }
+    return sign(unsigned).build()
+}
 
 internal fun List<Pair<String, String>>.toForm(): FormBody =
     fold(FormBody.Builder()) { form, (name, value) -> form.add(name, value) }.build()
@@ -49,5 +53,5 @@ private fun ApiRequest.content(): RequestBody? =
     when (body) {
         is RequestContent.Form -> body.fields.toForm()
         is RequestContent.Json -> body.text.toRequestBody(JSON)
-        null -> RequestBody.EMPTY.takeIf { method == ApiRequest.Method.POST }
-    }
+        null -> RequestBody.EMPTY.takeIf { method != ApiRequest.Method.GET }
+    }?.let { if (isRead) it else OneShotBody(it) }

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.pathSegment
 
 /** The paths of the newer API for one organization. */
 internal class NewerApi(

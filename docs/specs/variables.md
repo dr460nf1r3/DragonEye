@@ -243,6 +243,7 @@ The built-in variables are:
 - A kept value that does not exist any more follows the rules of section 4.
 - The app deletes the choices of a profile when the profile is deleted, when its user signs out, and when it gets the
   address of another Grafana. A value can be the name of a host or of a tenant. No log line has a value.
+- A choice belongs to the user who made it, as a snapshot does. Another user of the same profile does not see it.
 - The file keeps the last 100 dashboards of each profile.
 - If the file cannot be read, the dashboard opens with its saved values. If it cannot be written, the log has a line
   without the value.

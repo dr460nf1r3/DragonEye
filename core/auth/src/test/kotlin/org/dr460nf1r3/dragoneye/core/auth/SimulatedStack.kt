@@ -8,6 +8,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Protocol
@@ -28,7 +29,9 @@ import javax.net.ssl.X509TrustManager
  * An OIDC provider and Grafana on one port, and on another one a relay that only accepts [RELAY_TOKEN]. The provider
  * rotates the refresh tokens and accepts each one only once, and a test changes what it supports.
  */
-internal class SimulatedStack : ExternalResource() {
+internal class SimulatedStack(
+    private val protocol: Protocol = Protocol.HTTP_1_1,
+) : ExternalResource() {
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
     private val server = MockWebServer()
     private val relay = MockWebServer()
@@ -46,6 +49,9 @@ internal class SimulatedStack : ExternalResource() {
 
     val relayRequests = CopyOnWriteArrayList<RecordedRequest>()
     var relayOverride: MockResponse? = null
+
+    /** Replaces every answer of Grafana, as [relayOverride] does for the relay. */
+    var grafanaOverride: MockResponse? = null
 
     /** What the test changes: the answer for a path, before the simulated one. */
     var override: (RecordedRequest) -> MockResponse? = { null }
@@ -78,8 +84,10 @@ internal class SimulatedStack : ExternalResource() {
         start(relay, relayAnswers)
     }
 
+    fun stopGrafana() = server.close()
+
     override fun after() {
-        server.close()
+        stopGrafana()
         relay.close()
     }
 
@@ -89,7 +97,7 @@ internal class SimulatedStack : ExternalResource() {
     ) {
         val identity = HandshakeCertificates.Builder().heldCertificate(certificate).build()
         server.useHttps(identity.sslSocketFactory())
-        server.protocols = listOf(Protocol.HTTP_1_1)
+        server.protocols = listOf(protocol, Protocol.HTTP_1_1).distinct()
         server.dispatcher = dispatcher
         server.start()
     }
@@ -190,8 +198,11 @@ internal class SimulatedStack : ExternalResource() {
     private inner class Answers : Dispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
             requests += request
-            return override(request) ?: answer(request)
+            return grafanaOverride ?: override(request) ?: answer(request)
         }
+
+        /** MockWebServer takes the end of an HTTP/2 connection from here, and not from [dispatch]. */
+        override fun peek(): MockResponse = grafanaOverride ?: super.peek()
     }
 
     private inner class RelayAnswers : Dispatcher() {
@@ -200,10 +211,15 @@ internal class SimulatedStack : ExternalResource() {
             val isAccepted = request.headers["Authorization"] == "Bearer $RELAY_TOKEN"
             return relayOverride ?: if (isAccepted) json("{}") else MockResponse(code = 401, body = REFUSAL)
         }
+
+        override fun peek(): MockResponse = relayOverride ?: super.peek()
     }
 
     companion object {
         const val RELAY_TOKEN = "relay-secret"
+
+        /** The connection ends after the server has the request. */
+        val LOST_ANSWER = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
         private const val REFUSAL = """{"message":"Not the token of the relay"}"""
         const val TOKEN_PATH = "/token"
         const val REVOCATION_PATH = "/revoke"

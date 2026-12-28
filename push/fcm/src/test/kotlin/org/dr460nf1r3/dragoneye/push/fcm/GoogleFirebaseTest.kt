@@ -56,7 +56,7 @@ class GoogleFirebaseTest {
         assertSame(first, FirebaseApp.getInstance())
 
         firebase.start(OTHER_APP)
-        assertEquals("other", FirebaseApp.getInstance().options.projectId)
+        assertEquals("0-other", FirebaseApp.getInstance().options.projectId)
     }
 
     @Test

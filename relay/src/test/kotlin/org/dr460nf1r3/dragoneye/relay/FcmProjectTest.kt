@@ -90,7 +90,7 @@ class FcmProjectTest {
     /** The phone would register with one project, and the relay would send with the other one. */
     @Test
     fun `both files need the same project`() {
-        assertRefused(reason = "another-project") { read(app = googleServicesJson(project = "another-project")) }
+        assertRefused(reason = "0-another") { read(app = googleServicesJson(project = "0-another")) }
     }
 
     private fun read(

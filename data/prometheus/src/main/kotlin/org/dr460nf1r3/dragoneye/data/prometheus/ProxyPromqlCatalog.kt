@@ -6,6 +6,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.pathSegment
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -43,7 +44,7 @@ public class ProxyPromqlCatalog(
     ): Outcome<List<String>> =
         names(
             PrometheusApi(http, threads, profile),
-            "label/${PrometheusApi.segment(label)}/values",
+            "label/${pathSegment(label)}/values",
             PrometheusApi.filterOf(listOfNotNull(selector), range),
         )
 

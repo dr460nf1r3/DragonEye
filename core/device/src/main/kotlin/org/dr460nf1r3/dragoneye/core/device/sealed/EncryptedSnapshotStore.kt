@@ -16,14 +16,10 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
-import java.security.MessageDigest
 
-/**
- * One encrypted file for each dashboard. A server gives the UID, so the name of the file is only its digest.
- * The digests are part of the encryption, so a file is not valid in the place of another one.
- */
+/** One encrypted file for each dashboard of a user, in the [folders] that decide who owns it. */
 internal class EncryptedSnapshotStore(
-    private val directory: File,
+    private val folders: SnapshotFolders,
     private val key: Aead,
     private val logger: Logger,
     private val disk: CoroutineDispatcher = Dispatchers.IO,
@@ -32,7 +28,14 @@ internal class EncryptedSnapshotStore(
 
     /** The name of a file does not tell its dashboard, so this reads each snapshot. */
     override suspend fun list(profile: ProfileId): List<SnapshotSummary> {
-        val saved = withFiles("listed", fallback = emptyList()) { directoryOf(profile).listFiles().orEmpty().toList() }
+        val saved =
+            withFiles("listed", fallback = emptyList()) {
+                folders
+                    .ofUser(profile)
+                    ?.listFiles()
+                    .orEmpty()
+                    .toList()
+            }
         return saved.mapNotNull { file -> withFiles("read", fallback = null) { contentOf(file) } }.map { snapshot ->
             SnapshotSummary(
                 uid = snapshot.resolved.dashboard.uid,
@@ -47,19 +50,24 @@ internal class EncryptedSnapshotStore(
         uid: String,
     ): DashboardSnapshot? =
         withFiles("read", fallback = null) {
-            fileOf(profile, uid).takeIf { it.exists() }?.let(::contentOf)
+            folders
+                .ofUser(profile)
+                ?.let { folders.fileOf(it, uid) }
+                ?.takeIf { it.exists() }
+                ?.let(::contentOf)
         }
 
     override suspend fun write(
         profile: ProfileId,
         snapshot: DashboardSnapshot,
     ) {
-        val uid = snapshot.resolved.dashboard.uid
         withFiles("saved", fallback = Unit) {
-            val content = SnapshotFormat.encode(snapshot).encodeToByteArray()
-            val file = fileOf(profile, uid)
-            file.parentFile?.mkdirs()
-            AtomicFile(file).replaceContent(key.encrypt(content, contextOf(file)))
+            folders.ofUser(profile)?.let { directory ->
+                val content = SnapshotFormat.encode(snapshot).encodeToByteArray()
+                val file = folders.fileOf(directory, snapshot.resolved.dashboard.uid)
+                directory.mkdirs()
+                AtomicFile(file).replaceContent(key.encrypt(content, folders.contextOf(file)))
+            }
         }
     }
 
@@ -67,20 +75,19 @@ internal class EncryptedSnapshotStore(
         profile: ProfileId,
         uid: String,
     ) {
-        withFiles("deleted", fallback = Unit) { AtomicFile(fileOf(profile, uid)).delete() }
+        withFiles("deleted", fallback = Unit) {
+            folders.ofUser(profile)?.let { AtomicFile(folders.fileOf(it, uid)).delete() }
+        }
     }
 
     override suspend fun deleteAll(profile: ProfileId) {
-        withFiles("deleted", fallback = Unit) {
-            val isDeleted = directoryOf(profile).deleteRecursively()
-            if (!isDeleted) logger.warn("Some snapshots of a profile were not deleted")
-        }
+        withFiles("deleted", fallback = Unit) { folders.deleteAll(profile) }
     }
 
     private suspend fun <T> withFiles(
         action: String,
         fallback: T,
-        work: () -> T,
+        work: suspend () -> T,
     ): T =
         withContext(disk) {
             files.withLock {
@@ -96,20 +103,8 @@ internal class EncryptedSnapshotStore(
             }
         }
 
-    private fun directoryOf(profile: ProfileId) = File(directory, digest(profile.value))
-
-    private fun fileOf(
-        profile: ProfileId,
-        uid: String,
-    ) = File(directoryOf(profile), digest(uid))
-
     private fun contentOf(file: File): DashboardSnapshot {
-        val content = key.decrypt(AtomicFile(file).readFully(), contextOf(file))
+        val content = key.decrypt(AtomicFile(file).readFully(), folders.contextOf(file))
         return SnapshotFormat.decode(content.decodeToString())
     }
-
-    private fun contextOf(file: File): ByteArray = "${file.parentFile?.name.orEmpty()}/${file.name}".toByteArray()
-
-    private fun digest(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHexString()
 }

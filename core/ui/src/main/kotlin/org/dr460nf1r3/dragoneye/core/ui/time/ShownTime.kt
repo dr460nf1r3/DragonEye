@@ -17,7 +17,10 @@ public data class ShownTime(
 /** See [TimeText.nearMoment]. */
 @Composable
 @ReadOnlyComposable
-public fun ShownTime.moment(time: Instant): String = timeText(zone).nearMoment(time, now)
+public fun ShownTime.moment(
+    time: Instant,
+    smallest: ChronoUnit = ChronoUnit.MINUTES,
+): String = timeText(zone).nearMoment(time, now, smallest)
 
 /** See [TimeText.age]. */
 @Composable

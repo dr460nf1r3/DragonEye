@@ -115,6 +115,13 @@ class AlertListScreenScreenshotTest {
         )
 
     @Test
+    fun answerLost() =
+        window(
+            name = "List_answer_lost",
+            running = ActionState(notice = ActionNotice.Failed(ACKNOWLEDGED.attempt, StackError.AnswerLost)),
+        )
+
+    @Test
     fun running() = window("List_running", ActionState(running = setOf(ACKNOWLEDGED.attempt.action)))
 
     @Test

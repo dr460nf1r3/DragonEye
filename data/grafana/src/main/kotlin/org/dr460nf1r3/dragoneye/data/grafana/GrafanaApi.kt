@@ -10,7 +10,6 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
-import java.net.URLEncoder
 
 private const val BAD_REQUEST = 400
 
@@ -63,6 +62,3 @@ internal inline fun <T, R> List<T>.thenAll(convert: (T) -> Outcome<R>): Outcome<
     }
     return Outcome.Success(values)
 }
-
-internal fun pathSegment(text: String): String =
-    URLEncoder.encode(text, Charsets.UTF_8).replace(oldValue = "+", newValue = "%20")

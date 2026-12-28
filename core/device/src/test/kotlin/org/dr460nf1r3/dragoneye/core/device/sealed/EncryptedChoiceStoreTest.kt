@@ -20,7 +20,27 @@ import java.io.File
 class EncryptedChoiceStoreTest : ChoiceStoreContract() {
     @get:Rule
     internal val phone = SealedFilesRule()
-    override val store: ChoiceStore get() = EncryptedChoiceStore(phone.storage(), phone.logger)
+    private var user: String? = "dragon"
+    override val store: ChoiceStore get() = EncryptedChoiceStore(phone.storage(), phone.logger) { user }
+
+    /** The provider can end a session without a sign-out, and the next user can be another one. */
+    @Test
+    fun `gives a choice only to the user who made it`() =
+        runTest {
+            store.write(home, "node", choosing("a"))
+
+            user = null
+            store.write(home, "disk", choosing("b"))
+            assertNull(store.read(home, "node"))
+            user = "dragon"
+            assertEquals(listOf(choosing("a"), null), listOf("node", "disk").map { store.read(home, it) })
+
+            user = "editor"
+            assertNull(store.read(home, "node"))
+            store.write(home, "disk", choosing("c"))
+            user = "dragon"
+            assertEquals(listOf(null, null), listOf("node", "disk").map { store.read(home, it) })
+        }
 
     /** A value can be the name of a customer or of a host. */
     @Test

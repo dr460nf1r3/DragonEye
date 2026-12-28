@@ -2,12 +2,10 @@ package org.dr460nf1r3.dragoneye.core.query.filter
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
+import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 import org.dr460nf1r3.dragoneye.core.query.completion.escaped
 import org.dr460nf1r3.dragoneye.core.query.completion.isPlainName
-import org.dr460nf1r3.dragoneye.core.query.lezer.SyntaxNode
 import org.dr460nf1r3.dragoneye.core.query.promql.NodeName
-import org.dr460nf1r3.dragoneye.core.query.promql.child
-import org.dr460nf1r3.dragoneye.core.query.promql.textIn
 
 private const val QUOTE = "\""
 private val PATTERN_SIGN = Regex("""[\\^$*+?.()|\[\]{}]""")

@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
-import androidx.glance.LocalSize
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -140,10 +139,10 @@ private fun StatLines(
     if (single != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MeaningMark(single, tone, isColored)
-            Text(single.shown(), style = WidgetScale.hero(tone.content), maxLines = 1)
+            Text(single.shown(), style = mainStyle(tone, isOld = !isColored), maxLines = 1)
         }
     } else {
-        val lines = if (LocalSize.current.height >= WidgetScale.largeCard.height) StatValues.MAX_VALUES else 1
+        val lines = if (isLarge()) StatValues.MAX_VALUES else 1
         Column {
             if (stat.values.isEmpty()) StatLine(value = null, text = text, tone = tone, isColored = isColored)
             stat.values.take(lines).forEach { value ->
@@ -174,7 +173,7 @@ private fun StatLine(
             MeaningMark(value, tone, isColored)
             Text(value.shown(), style = WidgetScale.value(tone.content), maxLines = 1)
             val name = value.name.takeIf { value.text != null }
-            val rest = listOfNotNull(name, if (hidden > 0) text.more(hidden) else null).joinToString()
+            val rest = listOfNotNull(name, if (hidden > 0) text.hidden(hidden) else null).joinToString()
             if (rest.isNotEmpty()) {
                 Spacer(GlanceModifier.width(WidgetScale.spacing.iconGap))
                 Text(rest, style = WidgetScale.label(tone.content), maxLines = 1)

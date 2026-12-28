@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.data.prometheus
 
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.pathSegment
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -28,7 +29,7 @@ internal class ProxyLabelQueries(
     ): Outcome<List<String>> =
         readNames(
             api(profile, source),
-            "label/${PrometheusApi.segment(label)}/values",
+            "label/${pathSegment(label)}/values",
             PrometheusApi.filterOf(matches, range),
         )
 

@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.surface.installLauncherActivity
 import org.dr460nf1r3.dragoneye.testing.screens.pathOf
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import kotlin.reflect.KClass
 
 internal const val WIDGET = 1
@@ -32,6 +33,9 @@ internal const val WIDGET = 1
 internal val ROW = Place(layout = WidgetScale.row, space = DpSize(width = 170.dp, height = 64.dp))
 internal val CARD = Place(layout = WidgetScale.card, space = DpSize(width = 220.dp, height = 130.dp))
 internal val LARGE = Place(layout = WidgetScale.largeCard, space = DpSize(width = 300.dp, height = 200.dp))
+
+/** A widget shows a date in front of this time, which is the longest form. */
+internal val LONG_AGO: Duration = Duration.ofDays(2)
 
 internal data class Place(
     val layout: DpSize,

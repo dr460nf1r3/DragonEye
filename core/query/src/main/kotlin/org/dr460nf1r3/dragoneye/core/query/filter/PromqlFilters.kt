@@ -2,11 +2,9 @@ package org.dr460nf1r3.dragoneye.core.query.filter
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
-import org.dr460nf1r3.dragoneye.core.query.lezer.SyntaxNode
+import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 import org.dr460nf1r3.dragoneye.core.query.promql.NodeName
 import org.dr460nf1r3.dragoneye.core.query.promql.PromqlGrammar
-import org.dr460nf1r3.dragoneye.core.query.promql.child
-import org.dr460nf1r3.dragoneye.core.query.promql.textIn
 
 private val MACRO = Regex("""[$]\{__\w+\}|[$]__\w+""")
 

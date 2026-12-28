@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":data:alertmanager"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))
+    implementation(project(":data:loki"))
     implementation(project(":data:prometheus"))
     implementation(project(":data:relay"))
     implementation(project(":feature:alerts"))
@@ -108,6 +109,7 @@ dependencies {
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp)
     testImplementation(libs.robolectric)
 
     testRuntimeOnly(libs.roborazzi.compose)

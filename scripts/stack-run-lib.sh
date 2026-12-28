@@ -34,6 +34,11 @@ retry() {
 	return 1
 }
 
+# print_start prints how long each process needed, to find the cause of a slow start.
+print_start() {
+	[[ ! -s $work/start ]] || sed 's/^/      /' "$work/start"
+}
+
 # print_evidence prints the last lines that a failed command noted.
 print_evidence() {
 	tail --lines=4 "$work/evidence" | sed 's/^/      /'
@@ -47,13 +52,36 @@ has_metrics() {
 		jq --exit-status '.data.result | length > 0' >/dev/null
 }
 
+# A runner of the pipeline needs more time than a development machine, so the limit is a time and not a count.
+readonly START_LIMIT=300
+
+# processes_ready waits for all processes and records the second in which each one was ready first.
+processes_ready() {
+	local name
+	while ((SECONDS < START_LIMIT)); do
+		# process-compose writes debug lines to stderr, which would hide the evidence.
+		while read -r name; do
+			grep --quiet --line-regexp --fixed-strings "$name" "$work/ready" 2>/dev/null && continue
+			echo "$name" >>"$work/ready"
+			ready_after+="$name ${SECONDS}s, "
+		done < <(process-compose --use-uds list --output json 2>/dev/null |
+			jq --raw-output '.[] | select(.is_ready == "Ready") | .name')
+		process-compose --use-uds project is-ready >/dev/null 2>&1 && return
+		sleep 1
+	done
+	return 1
+}
+
 stack_ready() {
-	# process-compose writes debug lines to stderr, which would hide the evidence.
-	if retry process-compose --use-uds project is-ready 2>/dev/null; then
-		retry has_metrics && return
+	local ready_after=""
+	SECONDS=0
+	if processes_ready; then
+		echo "ready after: ${ready_after%, }" >"$work/start"
+		retry has_metrics && echo "metrics after: ${SECONDS}s" >>"$work/start" && return
 		note "Prometheus has no metrics of node_exporter"
 		return 1
 	fi
+	note "ready after: ${ready_after%, }"
 	note "$(process-compose --use-uds list --output json 2>/dev/null |
 		jq --raw-output '.[] | select(.is_ready != "Ready") | "\(.name): \(.status), exit code \(.exit_code)"')"
 	return 1
