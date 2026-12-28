@@ -38,7 +38,11 @@ class PieItemsTest {
 
     @Test
     fun `without a limit there are as many slices as in Grafana`() {
-        assertEquals(25, itemsOf(*Array(30) { "s$it" to 1.0 }).size)
+        val rows = PieChartContent(reduceWith(isShowingAllValues = true))
+        val fields = fieldsOf(seriesOf("a", List(30) { 1.0 }), panel = panelOf(rows))
+
+        assertEquals(25, pieItems(fields, rows).size)
+        assertEquals(30, itemsOf(*Array(30) { "s$it" to 1.0 }).size)
     }
 
     @Test

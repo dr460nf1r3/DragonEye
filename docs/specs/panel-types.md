@@ -158,9 +158,13 @@ transformations. Before, it had only a notice.
   `CalculationThreads`: the fields, the model, the legend, the description, and the lines of a plot. Until the first
   result, the panel shows that it calculates. During the next calculation, the last result stays, so a zoom does not
   flash. Only one calculation runs at a time, and the next one is for the newest inputs. A result with 20,000 values or
-  less needs less time than one picture of an animation, so it has its drawing from the start.
+  less has its drawing from the start and is calculated on the main thread. On the JVM of a computer, 1,000,000 values
+  need about 300 ms, which is about 6 ms for these.
 - `CalculationThreadTest` counts the values that the main thread reads, for each type with a drawing. A new type that is
   not in its list fails the test.
+- The limit of "All values" is not for a calculation. A stat, a gauge, a bar gauge and a pie chart then have one value for
+  each series, as in Grafana. The first three compose only the values in view, and the size of their text follows from
+  the 50 longest values.
 - `live` needs the WebSocket of Grafana Live, and `debug` shows the render events of the browser. Both are alpha types
   that Grafana hides by default. They keep the tile.
 

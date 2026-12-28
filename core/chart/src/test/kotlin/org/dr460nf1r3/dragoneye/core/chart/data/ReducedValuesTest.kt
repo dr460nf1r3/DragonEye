@@ -144,6 +144,14 @@ class ReducedValuesTest {
     }
 
     @Test
+    fun `a calculation has a value for each series`() {
+        val many = Array(40) { seriesOf("s$it", listOf(1.0)) }
+
+        assertEquals(40, valuesOf(*many, options = reduceWith()).size)
+        assertEquals(40, valuesOf(*many, options = reduceWith(limit = 2)).size)
+    }
+
+    @Test
     fun `a continuous colour mode gives each value its place on the ramp`() {
         val mapping = ValueMapping.Exact("30", ValueMapping.Display(text = null, color = "red"))
         val options =

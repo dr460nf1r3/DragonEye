@@ -21,6 +21,8 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.OpenedPages
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_REDUCE
+import org.dr460nf1r3.dragoneye.core.chart.sample.sampleBarGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
@@ -45,9 +47,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
@@ -85,6 +89,26 @@ class PanelChartTest {
         show(samplePanel(sampleStat(), title = "Up"), sampleData(sampleSeries("web", listOf(3.0))))
 
         compose.onNodeWithContentDescription("Up. web: 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each type with values has the ones of all series`() {
+        val all = SAMPLE_REDUCE.copy(limit = 2)
+        val types =
+            listOf(
+                sampleStat().copy(reduce = all),
+                sampleGauge().copy(reduce = all),
+                sampleBarGauge(DisplayMode.BASIC).copy(reduce = all),
+                PieChartContent(all),
+            )
+        var content by mutableStateOf<PanelContent>(types.first())
+        val data = sampleData(*Array(40) { sampleSeries("s$it", listOf(1.0)) })
+        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { PanelChart(samplePanel(content), data) } }
+
+        types.forEach { type ->
+            content = type
+            compose.onNodeWithContentDescription("+30 more", substring = true).assertIsDisplayed()
+        }
     }
 
     @Test
