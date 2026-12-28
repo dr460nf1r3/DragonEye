@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -83,7 +84,7 @@ class XyChartPanelTest {
         show(manyPoints(30_000))
 
         val shown = "Many. Shows 15,000 of 30,000 points. y: 30,000 points, x from 0 to 29999"
-        compose.waitUntil(10_000) {
+        compose.waitFor("The chart does not say how many points it shows") {
             compose.onAllNodesWithContentDescription(shown, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }

@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -100,7 +101,7 @@ class CalculatedTest {
 
         ready.countDown()
 
-        compose.waitUntil(TIMEOUT) {
+        compose.waitFor("The plot still calculates") {
             compose.onAllNodesWithContentDescription(CALCULATING).fetchSemanticsNodes().isEmpty()
         }
     }
@@ -141,7 +142,6 @@ class CalculatedTest {
     private companion object {
         const val MANY = 30_000
         const val CALCULATING = "Calculating the chart"
-        const val TIMEOUT = 60_000L
         val LABELS = TimePlaceLabels(ENGLISH_UTC)
     }
 }

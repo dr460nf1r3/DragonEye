@@ -39,6 +39,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,7 +94,7 @@ class CalculationThreadTest(
         assertTrue("$name shows that it calculates", isCalculating())
 
         ready.countDown()
-        compose.waitUntil(TIMEOUT) { !isCalculating() }
+        compose.waitFor("$name still calculates") { !isCalculating() }
         assertVisibleReads()
 
         ready = CountDownLatch(1)
@@ -136,7 +137,6 @@ class CalculationThreadTest(
         private const val CALCULATING = "Calculating the chart"
         private const val ROWS = 40_000
         private const val VISIBLE = 1_000
-        private const val TIMEOUT = 60_000L
 
         private val CONTENTS: List<PanelContent> =
             listOf(

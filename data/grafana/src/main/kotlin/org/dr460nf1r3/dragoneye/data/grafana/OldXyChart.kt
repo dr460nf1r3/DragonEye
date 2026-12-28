@@ -21,7 +21,7 @@ private const val FIELD = "field"
 private const val FIXED = "fixed"
 private const val AUTO = "auto"
 private const val MANUAL = "manual"
-private val LEADING_NUMBER = Regex("""^\d+(\.\d+)?""")
+private val LEADING_NUMBER = Regex("""^[0-9]+(\.[0-9]+)?""")
 
 /**
  * An XY chart with the options of Grafana 13. Before Grafana 11.1, a series named its fields without a matcher, and it

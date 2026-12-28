@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +31,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val ROWS = 5_000
-private const val PATIENCE = 5_000L
 
 /** With many values, the main thread only reads finished results. */
 @RunWith(RobolectricTestRunner::class)
@@ -88,7 +88,9 @@ class MainThreadTest {
         compose.setContent { Themed { SeriesLegend(StableList(listOf(line.copy(samples = samples))), legend) } }
 
         compose.onNodeWithText("average").assertIsDisplayed()
-        compose.waitUntil(PATIENCE) { compose.onAllNodesWithText("5000").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor("The legend has no number") {
+            compose.onAllNodesWithText("5000").fetchSemanticsNodes().isNotEmpty()
+        }
         assertEquals(0, samples.mainReads)
     }
 }

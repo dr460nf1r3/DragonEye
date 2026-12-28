@@ -9,7 +9,7 @@ private const val START = 200
 private const val DECLARATION = "<?xml"
 private const val LARGEST_CODE_POINT = 0x10FFFF
 private const val HEXADECIMAL = 16
-private val ENCODING = Regex("""^\s*<\?xml[^>]*encoding\s*=\s*["']([\w.:-]+)["']""")
+private val ENCODING = Regex("""^\s*<\?xml[^>]*encoding\s*=\s*["']([a-zA-Z0-9_.:\-]+)["']""")
 
 // The bytes of each mark as characters of ISO 8859-1.
 private val MARKS =

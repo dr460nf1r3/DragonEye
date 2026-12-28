@@ -36,6 +36,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -191,7 +192,9 @@ class BarDrawingTest {
         val names = List(30_000) { "host-$it" }
         ShownChart(compose, barScene(BARS, names, "usage" to List(30_000) { 1.0 }))
 
-        compose.waitUntil(5000) { compose.onAllNodes(isSelectable()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor("The chart has no bars") {
+            compose.onAllNodes(isSelectable()).fetchSemanticsNodes().isNotEmpty()
+        }
 
         compose.onNodeWithText("20000 more categories").assertIsDisplayed()
     }

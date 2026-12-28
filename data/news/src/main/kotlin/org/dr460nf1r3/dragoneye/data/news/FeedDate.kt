@@ -9,7 +9,9 @@ private val FORMATS = listOf(DateTimeFormatter.RFC_1123_DATE_TIME, DateTimeForma
 
 // The day of the week is not necessary, and Java refuses a date with a wrong one.
 private val MAIL_DATE =
-    Regex("""(?:[a-zA-Z]+,?\s+)?(\d{1,2}\s[a-zA-Z]{3})\s(\d\d|\d{4})\s([\d:]+)\s([a-zA-Z]+|[+-]\d{4})""")
+    Regex(
+        """(?:[a-zA-Z]+,?[ \t\r\n]+)?([0-9]{1,2} [a-zA-Z]{3}) ([0-9]{2}|[0-9]{4}) ([0-9:]+) ([a-zA-Z]+|[+\-][0-9]{4})""",
+    )
 
 private const val DIGITS_OF_SHORT_YEAR = 2
 
