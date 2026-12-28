@@ -43,11 +43,11 @@ internal class SessionCredentials(
         profile: Profile,
     ): Outcome<Credential> = credentialOf(profile) { it != refused }
 
-    /** The login name of the session that works with this [profile], or null. */
-    suspend fun userOf(profile: Profile): String? {
-        val logins = vault.read()
-        return logins.sessions[profile.id]?.takeIf { it.isFor(profile) }?.login
-    }
+    /** The login name of the session that works with this [profile], or null without one. */
+    suspend fun userOf(profile: Profile): Outcome<String?> =
+        vault.read().then { logins ->
+            Outcome.Success(logins.sessions[profile.id]?.takeIf { it.isFor(profile) }?.login)
+        }
 
     private suspend fun credentialOf(
         profile: Profile,
@@ -122,14 +122,15 @@ internal class SessionCredentials(
         )
     }
 
-    private suspend fun sessionOf(profile: Profile): Outcome<StoredSession> {
-        val session = vault.read().sessions[profile.id]
-        return when {
-            session == null -> SIGNED_OUT
-            session.isFor(profile) -> Outcome.Success(session)
-            else -> end(session, "its profile has another login or another Grafana")
+    private suspend fun sessionOf(profile: Profile): Outcome<StoredSession> =
+        vault.read().then { logins ->
+            val session = logins.sessions[profile.id]
+            when {
+                session == null -> SIGNED_OUT
+                session.isFor(profile) -> Outcome.Success(session)
+                else -> end(session, "its profile has another login or another Grafana")
+            }
         }
-    }
 
     private suspend fun end(
         session: StoredSession,

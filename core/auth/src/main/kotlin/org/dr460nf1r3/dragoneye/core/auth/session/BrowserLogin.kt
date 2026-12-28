@@ -57,25 +57,40 @@ internal class BrowserLogin(
             }
         }
 
-    suspend fun isExpected(callback: String): Boolean {
-        val logins = vault.read()
-        return logins.pending?.let { LoginRedirect.parse(callback)?.answers(it) ?: false }
-            ?: (logins.finished?.redirectDigest == Secret(callback).digest())
-    }
+    /** Also true if the phone cannot read what it expects. The user then sees the error of [complete]. */
+    suspend fun isExpected(callback: String): Boolean =
+        when (val logins = vault.read()) {
+            is Outcome.Failure -> true
+            is Outcome.Success -> logins.value.expects(callback)
+        }
+
+    private fun StoredLogins.expects(callback: String): Boolean =
+        pending?.let { LoginRedirect.parse(callback)?.answers(it) ?: false }
+            ?: (finished?.redirectDigest == Secret(callback).digest())
 
     suspend fun complete(callback: String): LoginResult {
         val digest = Secret(callback).digest()
         return completion.withLock {
-            val logins = vault.read()
-            val login = logins.pending
-            val redirect = LoginRedirect.parse(callback)
-            earlierResult(digest, logins.finished)
-                ?: if (login != null && redirect != null && redirect.answers(login)) {
-                    withContext(NonCancellable) { finish(login, redirect, digest) }
-                } else {
-                    LoginResult.StateMismatch
-                }
+            when (val logins = vault.read()) {
+                is Outcome.Failure -> LoginResult.Failed(logins.error)
+                is Outcome.Success -> complete(callback, digest, logins.value)
+            }
         }
+    }
+
+    private suspend fun complete(
+        callback: String,
+        digest: String,
+        logins: StoredLogins,
+    ): LoginResult {
+        val login = logins.pending
+        val redirect = LoginRedirect.parse(callback)
+        return earlierResult(digest, logins.finished)
+            ?: if (login != null && redirect != null && redirect.answers(login)) {
+                withContext(NonCancellable) { finish(login, redirect, digest) }
+            } else {
+                LoginResult.StateMismatch
+            }
     }
 
     private fun earlierResult(

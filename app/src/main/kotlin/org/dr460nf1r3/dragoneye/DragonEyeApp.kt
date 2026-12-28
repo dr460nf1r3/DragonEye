@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.lock.UnlockPromptHost
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.Browser
+import org.dr460nf1r3.dragoneye.shell.DataLeftNotice
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
 
@@ -33,6 +34,7 @@ internal fun DragonEyeApp(
 ) {
     val state by shell.state.collectAsStateWithLifecycle()
     val userChanges by shell.userChanges.collectAsStateWithLifecycle()
+    val isDataLeft by shell.dataLeft.collectAsStateWithLifecycle()
     val lock by appLock.state.collectAsStateWithLifecycle()
     when (val current = state) {
         ShellState.Loading -> {
@@ -51,7 +53,7 @@ internal fun DragonEyeApp(
                 ) { screens ->
                     AppLockGate(state = lock, onUnlock = appLock::unlock) {
                         UnlockPromptHost(unlock)
-                        screens()
+                        DataLeftNotice(isLeft = isDataLeft, screens = screens)
                     }
                 }
             }

@@ -182,6 +182,17 @@ still shows, and forgets which alerts it showed. It does the same if the session
 URL or if you delete the profile. After the next login, alerts that still fire can thus
 appear again.
 
+If the phone cannot write the sign-out, for example because its storage is full, you are
+signed out nevertheless. The app does not use the login any more, also not after a restart,
+and deletes it from the phone as soon as it can. Until then the message _Some data is still
+on this phone_ is above each screen. Free some space if the message stays.
+
+![The message above a screen that some data is still on the phone](images/profiles/data-left.png)
+
+If you delete a profile and the phone cannot write this, the profile stays in the list
+without its login. The page of the profile says _Not saved_. Free some space and delete
+the profile again.
+
 Your settings for the notifications of the profile stay when you sign out, for example the
 receivers, the matchers and the sound of its channels. They are only deleted with the
 profile. The quiet hours apply to all profiles and always stay.
@@ -198,6 +209,10 @@ Grafana URL, so that they are never sent to another server.
 - _Login not accepted_ means that the answer in the browser belongs to an older
   login. Start the login again. While a login runs, the app ignores such an answer. If
   the profile still waits for the browser afterwards, tap _Open the browser again_.
+- _The phone cannot read the login at the moment_ means that the Android Keystore, which
+  has the key of the login, does not answer. You are not signed out. The app tries again
+  every few seconds. If the message stays after a restart of the phone, the key is lost.
+  Then delete the data of the app in the Android settings and add your profiles again.
 - _Wrong user name or password_ and _Token not accepted_ come from Grafana. The
   text fields are empty afterwards, because the app does not keep a password that
   it cannot use.

@@ -123,7 +123,7 @@ private fun ProfileContent(
                     Text(stringResource(R.string.settings_activate))
                 }
             }
-            if (state.session is SessionState.SignedIn) {
+            if (state.session !is SessionState.SignedOut) {
                 OutlinedButton(onClick = { onAction(ProfileAction.SignOut) }) {
                     Text(stringResource(R.string.settings_sign_out))
                 }

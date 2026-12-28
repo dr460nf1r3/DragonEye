@@ -36,14 +36,15 @@ class SignOutTest {
                     localNetwork = FakeLocalNetworkAccess(),
                     network = FakeDeviceNetwork(),
                 )
+            val pending = FakePendingEnds()
             val authentication =
                 Authentication(
                     transport = transport,
                     storage = FakeSealedStorage(),
+                    endedLogins = pending,
                     clock = Clock.systemUTC(),
                     logger = FakeLogger(),
                 )
-            val pending = FakePendingEnds()
             val stores = List(2) { FakeProfileData() }
             stores.first().isFailing = true
             val sessions =

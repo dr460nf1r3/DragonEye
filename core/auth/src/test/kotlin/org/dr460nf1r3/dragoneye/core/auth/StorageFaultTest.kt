@@ -22,10 +22,10 @@ class StorageFaultTest {
         }
 
     @Test
-    fun `is signed out while the session cannot be read`() =
+    fun `does not know who is signed in while the session cannot be read`() =
         runTest {
-            assertEquals(SessionState.SignedOut, app.state())
-            assertEquals(Outcome.Failure(StackError.SignedOut), app.get())
+            assertEquals(SessionState.Unreadable, app.state())
+            assertEquals(Outcome.Failure(StackError.StorageFailed), app.get())
             assertEquals(Outcome.Failure(StackError.StorageFailed), app.sessions.signOut(stack.profile.id))
         }
 }

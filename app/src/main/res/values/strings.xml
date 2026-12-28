@@ -10,4 +10,6 @@
     <string name="app_unlock">Unlock</string>
     <string name="app_no_screen_lock">The phone has no screen lock, so the app cannot check that it is you. Set one up in the Android settings.</string>
     <string name="app_security_settings">Open security settings</string>
+    <string name="app_data_left">Some data is still on this phone</string>
+    <string name="app_data_left_hint">The app does not show it any more and tries to delete it each minute. Free storage can help.</string>
 </resources>

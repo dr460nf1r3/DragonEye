@@ -5,11 +5,13 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.auth.oidc.OidcServer
 import org.dr460nf1r3.dragoneye.core.auth.session.BrowserLogin
 import org.dr460nf1r3.dragoneye.core.auth.session.DirectLogin
+import org.dr460nf1r3.dragoneye.core.auth.session.LoginData
 import org.dr460nf1r3.dragoneye.core.auth.session.RelayConnection
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionCredentials
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionHttp
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionVault
 import org.dr460nf1r3.dragoneye.core.auth.session.VaultSessions
+import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
 
@@ -17,10 +19,11 @@ import java.time.Clock
 public class Authentication(
     transport: Transport,
     storage: SealedStorage,
+    endedLogins: EndedLogins,
     clock: Clock,
     private val logger: Logger,
 ) {
-    private val vault = SessionVault(storage, logger)
+    private val vault = SessionVault(storage, endedLogins, logger)
     private val server = OidcServer(transport)
 
     private val grafana = GrafanaServer(transport)
@@ -34,6 +37,8 @@ public class Authentication(
         SessionHttp(grafana, SessionCredentials(vault = vault, server = server, clock = clock, logger = logger))
     public val relayTokens: RelayTokens = relay
     public val relayHttp: RelayHttp = relay
+
+    internal val loginData = LoginData(vault)
 
     /** The same sessions, but each sign-out goes through the [ending]. */
     public fun sessions(ending: SessionEnding): Sessions =

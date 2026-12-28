@@ -8,13 +8,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
-import org.dr460nf1r3.dragoneye.core.auth.login
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.PendingEnds
@@ -64,7 +65,9 @@ internal class SessionEnds
 
         private fun endsOf(profile: ProfileId): Flow<ProfileId> =
             sessions
-                .login(profile)
+                .state(profile)
+                .filterNot { it is SessionState.Unreadable }
+                .map { state -> (state as? SessionState.SignedIn)?.run { user.login } }
                 .withPrevious()
                 .filter { (before, now) -> now == null || before != null }
                 .map { profile }

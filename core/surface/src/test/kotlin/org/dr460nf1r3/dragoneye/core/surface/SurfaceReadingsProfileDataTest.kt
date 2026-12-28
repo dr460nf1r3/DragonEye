@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
-import kotlinx.coroutines.flow.first
-import org.dr460nf1r3.dragoneye.core.auth.login
+import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
@@ -19,7 +19,7 @@ class SurfaceReadingsProfileDataTest : ProfileDataContract() {
             store = store,
             profiles = profiles,
             lock = FakeAppLockSettings(),
-            logins = { sessions.login(it).first() != null },
+            logins = { profile -> sessions.userName(profile).then { Outcome.Success(Unit) } },
         )
     override val data =
         SurfaceReadings(

@@ -17,9 +17,11 @@ import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
@@ -156,7 +158,9 @@ internal interface PushModule {
         /** Not from the [sessions], because their sign-out changes the surfaces. */
         @Provides
         fun surfaceLogins(authentication: Authentication): SurfaceLogins =
-            SurfaceLogins { authentication.sessions.loginName(it) != null }
+            SurfaceLogins { profile ->
+                authentication.sessions.userName(profile).then { Outcome.Success(Unit) }
+            }
 
         @Provides
         fun sessions(

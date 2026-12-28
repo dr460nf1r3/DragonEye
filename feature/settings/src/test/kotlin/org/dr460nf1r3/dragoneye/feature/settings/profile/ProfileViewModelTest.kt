@@ -148,27 +148,32 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun `a phone that cannot sign out or delete the profile says it and keeps the profile`() =
+    fun `a login that cannot be deleted from the phone ends nevertheless, and the screen says it`() =
         runTest {
-            val profiles = FakeProfileStore(HOME)
             sessions.setState(HOME.id, DRAGON)
-            val viewModel = viewModel(profiles)
+            val viewModel = viewModel(FakeProfileStore(HOME))
             sessions.signOutError = StackError.StorageFailed
 
-            listOf(viewModel::signOut, viewModel::delete).forEach { end ->
-                end()
-                val state = viewModel.content()
-                assertEquals(DRAGON to StackError.StorageFailed, state.session to state.problem)
-            }
+            viewModel.signOut()
 
-            sessions.signOutError = null
+            val state = viewModel.content()
+            assertEquals(SessionState.SignedOut to StackError.StorageFailed, state.session to state.problem)
+        }
+
+    @Test
+    fun `a profile that cannot be deleted stays, and the screen says it until the next attempt`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME)
+            val viewModel = viewModel(profiles)
             profiles.error = StackError.StorageFailed
             viewModel.delete()
             assertEquals(StackError.StorageFailed, viewModel.content().problem)
 
             profiles.error = null
-            viewModel.signOut()
-            assertEquals(null, viewModel.content().problem)
+            sessions.signOutError = StackError.StorageFailed
+            viewModel.delete()
+
+            assertEquals(emptyList<Profile>(), profiles.profiles.first())
         }
 
     private suspend fun ProfileViewModel.content() = state.first { it is ProfileState.Content } as ProfileState.Content

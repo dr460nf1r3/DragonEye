@@ -11,12 +11,15 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 public val UserIdentity.shownName: String
     get() = displayName?.ifBlank { null } ?: login
 
-/** Tells two users of one server apart, because they can have the same [shownName]. Null without a login. */
+/**
+ * Tells two users of one server apart, because they can have the same [shownName]. Null without a login that the phone
+ * can read.
+ */
 public fun Sessions.login(profile: ProfileId): Flow<String?> =
     state(profile).map { state ->
         when (state) {
             is SessionState.SignedIn -> state.user.login
-            SessionState.SignedOut -> null
+            SessionState.SignedOut, SessionState.Unreadable -> null
         }
     }
 
@@ -28,4 +31,5 @@ public suspend fun Sessions.userName(profile: ProfileId): Outcome<String> =
     when (val state = state(profile).first()) {
         is SessionState.SignedIn -> Outcome.Success(state.user.shownName)
         SessionState.SignedOut -> Outcome.Failure(StackError.SignedOut)
+        SessionState.Unreadable -> Outcome.Failure(StackError.StorageFailed)
     }

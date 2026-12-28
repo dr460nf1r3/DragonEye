@@ -24,4 +24,11 @@ class SessionTextTest {
 
         compose.onNodeWithText("Signed in as dragon").assertIsDisplayed()
     }
+
+    @Test
+    fun `a login that the phone cannot read is not shown as a sign-out`() {
+        compose.setContent { Text(SessionState.Unreadable.description()) }
+
+        compose.onNodeWithText("cannot read the login", substring = true).assertIsDisplayed()
+    }
 }

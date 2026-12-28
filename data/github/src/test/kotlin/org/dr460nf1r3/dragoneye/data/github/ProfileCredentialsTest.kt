@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -57,6 +58,7 @@ class ProfileCredentialsTest {
                     network = FakeDeviceNetwork(),
                 ),
             storage = FakeSealedStorage(),
+            endedLogins = FakePendingEnds(),
             clock = Clock.systemUTC(),
             logger = FakeLogger(),
         )

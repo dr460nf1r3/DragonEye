@@ -5,9 +5,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.Logger
-import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.PendingEnds
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -15,26 +18,48 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 private const val CONTENT = "ends of the profiles"
 
-/** The file has only the IDs of the profiles and the kinds of the ends. */
+/**
+ * The file has only the IDs of the profiles and the kinds of the ends. After the first change, the memory counts and
+ * not the file, because without free storage the file stays as it was.
+ */
 internal class FilePendingEnds(
     private val file: DataStore<StoredPendingEnds>,
     private val logger: Logger,
-) : PendingEnds {
-    private val unsaved = MutableStateFlow(emptySet<PendingEnd>())
+) : PendingEnds,
+    EndedLogins {
+    private val turn = Mutex()
+    private val changed = MutableStateFlow<StoredPendingEnds?>(null)
+    private val current = combine(file.data, changed) { saved, now -> now ?: saved }
 
-    override val ends: Flow<Set<PendingEnd>> =
-        combine(file.data, unsaved) { saved, more -> saved.ends + more }.distinctUntilChanged()
+    override val ends: Flow<Set<PendingEnd>> = current.map { it.ends }.distinctUntilChanged()
+    override val profiles: Flow<Set<ProfileId>> = current.map { it.logins }.distinctUntilChanged()
 
     override suspend fun add(end: PendingEnd) {
-        val saved = file.save(logger, CONTENT) { StoredPendingEnds(it.ends + end) }
-        if (saved is Outcome.Failure) unsaved.update { it + end }
+        change { it.copy(ends = it.ends + end, logins = it.logins + listOfNotNull(end.endedLogin())) }
     }
 
     override suspend fun remove(end: PendingEnd) {
-        val saved = file.save(logger, CONTENT) { StoredPendingEnds(it.ends - end) }
-        if (saved is Outcome.Success) unsaved.update { it - end }
+        change { it.copy(ends = it.ends - end) }
+    }
+
+    override suspend fun onDeleted(profiles: Set<ProfileId>) {
+        change { it.copy(logins = it.logins - profiles) }
+    }
+
+    private suspend fun change(edit: (StoredPendingEnds) -> StoredPendingEnds) {
+        turn.withLock {
+            val next = edit(current.first())
+            changed.value = next
+            file.save(logger, CONTENT) { next }
+        }
     }
 }
+
+private fun PendingEnd.endedLogin(): ProfileId? =
+    when (end) {
+        ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT -> profile
+        ProfileEnd.SESSION_ENDED, ProfileEnd.MOVED -> null
+    }
 
 /** True if data that the same user could read again has to go too. */
 internal fun Set<PendingEnd>.hideAll(profile: ProfileId): Boolean =

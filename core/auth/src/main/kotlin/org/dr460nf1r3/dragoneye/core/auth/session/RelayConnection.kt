@@ -27,7 +27,7 @@ internal class RelayConnection(
 ) : RelayHttp,
     RelayTokens {
     override fun isSaved(profile: Profile): Flow<Boolean> =
-        vault.logins.map { it.relayOf(profile) != null }.distinctUntilChanged()
+        vault.logins.map { it?.relayOf(profile) != null }.distinctUntilChanged()
 
     override suspend fun save(
         profile: Profile,
@@ -45,13 +45,10 @@ internal class RelayConnection(
         request: ApiRequest,
     ): Outcome<ApiResponse> =
         urlOf(profile).then { url ->
-            val relay = vault.read().relayOf(profile)
-            if (relay ==
-                null
-            ) {
-                NO_TOKEN
-            } else {
-                sendTo(url = url, token = relay.token, profile = profile, request = request)
+            vault.read().then { logins ->
+                logins.relayOf(profile)?.let { relay ->
+                    sendTo(url = url, token = relay.token, profile = profile, request = request)
+                } ?: NO_TOKEN
             }
         }
 

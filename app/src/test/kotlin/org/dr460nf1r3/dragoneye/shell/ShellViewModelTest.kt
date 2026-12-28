@@ -5,6 +5,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.AllProfileData
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
@@ -12,11 +15,13 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.dr460nf1r3.dragoneye.testing.fakes.sessionsOf
 import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
@@ -119,11 +124,34 @@ class ShellViewModelTest {
             assertEquals(2, model.userChanges.value)
         }
 
+    /** The screen of the sign-out can be closed by then. */
+    @Test
+    fun `says that data is left until a later attempt deletes it`() =
+        runTest {
+            val store = FakeProfileData().apply { isFailing = true }
+            val data = profileDataOf { setOf(store) }
+            val model = model(FakeProfileStore(SAMPLE_PROFILE), data = data)
+            data.end(SAMPLE_PROFILE.id, ProfileEnd.SIGNED_OUT) { Outcome.Success(Unit) }
+            assertEquals(true, model.dataLeft.value)
+
+            store.isFailing = false
+            data.repeat()
+
+            assertEquals(false, model.dataLeft.value)
+        }
+
     private fun SavedStateHandle.next() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
 
     private fun model(
         profiles: FakeProfileStore,
         owners: ProfileOwners = FakeProfileOwners(sessionsOf(SAMPLE_PROFILE, OTHER)),
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = ShellViewModel(profiles = profiles, appearance = FakeAppearanceSettings(), owners = owners, saved = saved)
+        data: AllProfileData = profileDataOf { emptySet() },
+    ) = ShellViewModel(
+        profiles = profiles,
+        appearance = FakeAppearanceSettings(),
+        owners = owners,
+        data = data,
+        saved = saved,
+    )
 }

@@ -495,11 +495,17 @@ A store with data of a server or a user implements `ProfileData` of `core:model`
 Each end has the same steps, and no store can prevent the end itself:
 
 1. `PendingEnds` saves the profile ID and the `ProfileEnd` in `pending-ends.json`. From then on no store shows the data of this profile. If the storage is full, the entry is in memory until the process ends.
-2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error and still has the login.
+2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error.
 3. Each store deletes its data, also after another store failed. `forget` gives an `Outcome`, and an `IOException` counts as a failure.
 4. If all stores succeeded, the entry is removed. A sign-out asks the server to revoke the token only after this step.
 
-If a store failed or the process ended before step 4, `SessionEnds` repeats the deletion at the start of the app and each minute. The settings show a message as long as data is left.
+If a store failed or the process ended before step 4, `SessionEnds` repeats the deletion at the start of the app and each minute. `DataLeftNotice` shows this above all screens as long as data is left, because the sign-out can close the screen that caused it.
+
+The login has its own entry in `pending-ends.json`, which `core:auth` reads as `EndedLogins`. `SESSION_ENDED` and `MOVED` do not make one, because `SessionCredentials` deletes such a login. `SessionVault` gives nobody a login with an entry, so a sign-out that the phone cannot write ends the session nevertheless, also in the next process. Each write of the vault deletes these logins from the file and then their entries. A new login is thus complete at once, although a store can still be busy with the data of the old one.
+
+A vault that cannot be read is not a sign-out. `Sessions.state` gives `Unreadable`, a request gives `StackError.StorageFailed`, and the vault reads its file again every 5 seconds. `SessionEnds` ignores this state, so a busy Android Keystore deletes no data.
+
+`KeySetFile` makes a new key set only if the file does not exist, or if a present master key cannot decrypt it. If the Keystore says that it has no master key although the file exists, each access fails with an `IOException` and the files stay. If the Keystore lost the master key for good, the user has to delete the data of the app in the Android settings.
 
 The deletion comes after the change, because an answer that is on its way can be saved until then. A store has to accept the same call two times. A deletion must not need a key or a readable file, because the Android Keystore can be busy.
 
@@ -507,6 +513,7 @@ An answer can also come after the deletion. `SessionHttp` of `core:auth` gives n
 
 | Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
 | ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
+| `LoginData`, the login and the relay token  | Deletes, `MOVED` see `SessionCredentials`         | Stays, the vault has deleted it before        |
 | `EncryptedKeptStore`, `KeptWriter`          | Deletes                                           | Stays, only the same user can read it         |
 | `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED` | Deletes the last run, keeps the choices       |
 | `FileQueryLogStore`                         | Deletes                                           | Stays, only the same user can read it         |

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -35,6 +36,7 @@ class ShellViewModel
         profiles: ProfileStore,
         appearance: AppearanceSettings,
         owners: ProfileOwners,
+        data: AllProfileData,
         saved: SavedStateHandle,
     ) : ViewModel() {
         private val users = saved.getMutableStateFlow(key = USERS, initialValue = Json.encodeToString(SeenUsers()))
@@ -52,6 +54,9 @@ class ShellViewModel
                 .take(1)
                 .map { ShellState.Ready(start = if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey)) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
+
+        /** True while the phone has data of an ended user that it cannot delete. */
+        val dataLeft: StateFlow<Boolean> = data.dataLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         /** Null until the file is read, because the first screen must not change its colours. */
         val colors: StateFlow<ThemeColors?> =

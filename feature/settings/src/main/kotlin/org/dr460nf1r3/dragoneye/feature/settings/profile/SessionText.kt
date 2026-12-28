@@ -13,6 +13,7 @@ internal val SessionState.severity: Severity
         when (this) {
             is SessionState.SignedIn -> Severity.OK
             SessionState.SignedOut -> Severity.NEUTRAL
+            SessionState.Unreadable -> Severity.WARNING
         }
 
 @Composable
@@ -21,4 +22,5 @@ internal fun SessionState.description(): String =
     when (this) {
         is SessionState.SignedIn -> stringResource(R.string.settings_signed_in_as, user.shownName)
         SessionState.SignedOut -> stringResource(R.string.settings_signed_out)
+        SessionState.Unreadable -> stringResource(R.string.settings_login_unreadable)
     }

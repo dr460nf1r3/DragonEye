@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
+import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.PendingEnds
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import javax.inject.Provider
@@ -51,6 +52,9 @@ internal interface ProfileDataModule {
 
         @Provides
         fun pendingEnds(files: DeviceFiles): PendingEnds = files.pendingEnds
+
+        @Provides
+        fun endedLogins(files: DeviceFiles): EndedLogins = files.pendingEnds
 
         @Provides
         fun keptStore(files: DeviceFiles): EncryptedKeptStore = files.kept

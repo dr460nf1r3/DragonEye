@@ -37,4 +37,20 @@ class FilePendingEndsTest {
             }
             inProcess { ends -> assertEquals(setOf(deletion), ends.ends.first()) }
         }
+
+    /** The stores can need longer than the login, and the user can sign in again before that. */
+    @Test
+    fun `an ended login does not wait for the other data`() =
+        runTest {
+            val lateAnswer = PendingEnd(ProfileId("lab"), ProfileEnd.SESSION_ENDED)
+            inProcess { ends -> listOf(signOut, deletion, lateAnswer).forEach { ends.add(it) } }
+            inProcess { ends ->
+                assertEquals(setOf(signOut.profile, deletion.profile), ends.profiles.first())
+                ends.onDeleted(setOf(signOut.profile))
+            }
+            inProcess { ends ->
+                assertEquals(setOf(deletion.profile), ends.profiles.first())
+                assertEquals(setOf(signOut, deletion, lateAnswer), ends.ends.first())
+            }
+        }
 }

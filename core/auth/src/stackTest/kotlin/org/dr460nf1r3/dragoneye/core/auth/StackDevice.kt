@@ -6,6 +6,7 @@ import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.ScriptedBrowser
@@ -24,7 +25,13 @@ internal class StackDevice(
     private val transport =
         stackTransport()
     private val authentication =
-        Authentication(transport = transport, storage = storage, clock = clock, logger = FakeLogger())
+        Authentication(
+            transport = transport,
+            storage = storage,
+            endedLogins = FakePendingEnds(),
+            clock = clock,
+            logger = FakeLogger(),
+        )
     private val file = storage.open("sessions", JsonDataSerializer(serializer<JsonObject>(), JsonObject(emptyMap())))
     val sessions = authentication.sessions
     val relayTokens = authentication.relayTokens

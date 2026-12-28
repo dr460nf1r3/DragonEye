@@ -31,7 +31,7 @@ class FakeSessions : Sessions {
         )
     var loginResult: LoginResult = LoginResult.SignedIn
 
-    /** The login stays while it is not null. */
+    /** The session ends nevertheless, as in the app. */
     var signOutError: StackError? = null
     val callbacks = mutableListOf<String>()
 
@@ -77,7 +77,7 @@ class FakeSessions : Sessions {
     }
 
     override suspend fun signOut(profile: ProfileId): Outcome<Unit> =
-        signOutError.orElse { setState(profile, SessionState.SignedOut) }
+        signOutError.orElse {}.also { setState(profile, SessionState.SignedOut) }
 
     private fun resultFor(
         profile: Profile,

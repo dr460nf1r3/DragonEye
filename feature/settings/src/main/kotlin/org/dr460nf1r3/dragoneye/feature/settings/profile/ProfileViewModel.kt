@@ -29,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 
 private const val PROMETHEUS = "prometheus"
@@ -88,7 +87,10 @@ class ProfileViewModel
         }
 
         fun delete() {
-            whileBusy { sessions.signOut(id).then { profiles.delete(id) } }
+            whileBusy {
+                sessions.signOut(id)
+                profiles.delete(id)
+            }
         }
 
         fun reloadSources() {

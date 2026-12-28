@@ -66,6 +66,19 @@ class SessionEndsTest {
             assertEquals(listOf(home.id to ProfileEnd.SESSION_ENDED), data.ends)
         }
 
+    /** The Android Keystore is busy for a moment. */
+    @Test
+    fun `a login that the phone cannot read is no end`() =
+        runTest(UnconfinedTestDispatcher()) {
+            listOf(home, work).forEach { sessions.setState(it.id, SIGNED_IN) }
+            sessions.setState(work.id, SessionState.Unreadable)
+            ends.follow(backgroundScope)
+
+            listOf(SessionState.Unreadable, SIGNED_IN).forEach { sessions.setState(home.id, it) }
+
+            assertEquals(emptyList<Any>(), data.ends)
+        }
+
     /** An earlier process could not complete the sign-out of the user before. */
     @Test
     fun `a deletion that is pending at the start is repeated each minute until it works`() =

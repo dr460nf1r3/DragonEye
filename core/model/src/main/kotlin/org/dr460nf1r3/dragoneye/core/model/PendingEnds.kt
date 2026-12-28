@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.Flow
 public interface PendingEnds {
     public val ends: Flow<Set<PendingEnd>>
 
-    /** Does not fail. Without free storage, the end counts until the process ends. */
+    /**
+     * After a sign-out and a deletion, the profile is also one of the [EndedLogins]. Does not fail. Without free
+     * storage, the end counts until the process ends.
+     */
     public suspend fun add(end: PendingEnd)
 
     public suspend fun remove(end: PendingEnd)

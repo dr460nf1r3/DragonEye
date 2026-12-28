@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 import java.io.IOException
 import java.time.Clock
 import java.time.Duration
@@ -95,10 +96,10 @@ public class SurfaceReadings
             change: (SurfaceState, Outcome<A>) -> SurfaceState,
         ) {
             change { state ->
-                when {
-                    !sources.isCurrent(profile) -> state
-                    sources.logins.isSignedIn(profile.id) -> change(state, answer)
-                    else -> change(state, Outcome.Failure(StackError.SignedOut))
+                if (sources.isCurrent(profile)) {
+                    change(state, sources.logins.check(profile.id).then { answer })
+                } else {
+                    state
                 }
             }
         }
