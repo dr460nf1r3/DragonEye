@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.testing.fakes
 
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
@@ -14,6 +15,9 @@ class FakeNotificationDisplay(
 ) : NotificationDisplay {
     val plans = mutableListOf<NotificationPlan>()
     val silencePlans = mutableListOf<SilencePlan>()
+
+    /** The profiles that lost their notifications. */
+    val removed = mutableListOf<ProfileId>()
 
     /** Not null while the notification is there that says that the app cannot read the alerts. */
     var unreadable: Pair<StackError, Delivery>? = null
@@ -41,5 +45,13 @@ class FakeNotificationDisplay(
         delivery: Delivery,
     ) {
         unreadable = error to delivery
+    }
+
+    override suspend fun remove(
+        profile: ProfileId,
+        isErrorKept: Boolean,
+    ) {
+        removed += profile
+        if (!isErrorKept) unreadable = null
     }
 }

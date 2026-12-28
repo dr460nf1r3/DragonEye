@@ -12,7 +12,7 @@ public fun SurfaceState.choose(
 public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widgets - widget, stats = stats - widget)
 
 /** The widgets of a deleted profile stay on the home screen, so they stay here too and can say what happened. */
-public fun SurfaceState.forget(profile: ProfileId): SurfaceState =
+internal fun SurfaceState.forget(profile: ProfileId): SurfaceState =
     copy(alerts = alerts - profile, stats = stats.filterKeys { widgets[it]?.profile != profile })
 
 /** The surfaces of the [profile] say that it has no login, and have no value of the user before. */

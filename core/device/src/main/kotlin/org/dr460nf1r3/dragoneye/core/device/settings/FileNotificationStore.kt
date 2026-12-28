@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
@@ -14,7 +16,8 @@ import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 internal class FileNotificationStore(
     private val file: DataStore<StoredNotifications>,
     private val logger: Logger,
-) : NotificationStore {
+) : NotificationStore,
+    ProfileData {
     override val rules: Flow<NotificationRules> = file.data.map { it.rules }.distinctUntilChanged()
 
     override suspend fun updateRules(change: (NotificationRules) -> NotificationRules): Outcome<Unit> =
@@ -32,7 +35,11 @@ internal class FileNotificationStore(
             stored.copy(profiles = stored.profiles + (profile to state))
         }
 
-    suspend fun delete(profile: ProfileId) {
-        file.updateData { it.copy(profiles = it.profiles - profile) }
+    /** The other ends leave the choices of the user. `NotificationBoard` takes the alerts out of the state. */
+    override suspend fun forget(
+        profile: ProfileId,
+        end: ProfileEnd,
+    ) {
+        if (end == ProfileEnd.DELETED) file.updateData { it.copy(profiles = it.profiles - profile) }
     }
 }

@@ -207,6 +207,21 @@ class ConsoleViewModelTest {
             )
         }
 
+    /** The result already says it, and a second message would cover its button. */
+    @Test
+    fun `a query without a session gives no message about the history`() =
+        runTest {
+            environment.logs.error = StackError.SignedOut
+            val viewModel = shown(ConsoleQuery("up"))
+            environment.answer(ready(CONSOLE_TABLE))
+            runCurrent()
+            assertEquals(null, viewModel.open().notice)
+
+            viewModel.save("Up")
+            runCurrent()
+            assertEquals(ConsoleNotice.NotKept(StackError.SignedOut), viewModel.open().notice)
+        }
+
     @Test
     fun `a query that the phone cannot keep still runs, and the reason is there`() =
         runTest {

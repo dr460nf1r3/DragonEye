@@ -24,6 +24,7 @@ class SilenceNotifierTest {
     private val control = FakeSilenceControl()
     private val store = FakeNotificationStore()
     private val display = FakeNotificationDisplay()
+    private val board = NotificationBoard(store, display)
     private val queue = FakeRefreshQueue()
     private var user: Outcome<String> = Outcome.Success("Dragon")
     private var now = NOW
@@ -172,7 +173,7 @@ class SilenceNotifierTest {
     private suspend fun refresh() = notifier(control).refresh(SAMPLE_PROFILE)
 
     private fun notifier(control: SilenceControl) =
-        SilenceNotifier(silences = control, store = store, display = display, queue = queue, creator = { user }) {
+        SilenceNotifier(silences = control, board = board, queue = queue, creator = { user }) {
             now.atZone(CLOCK.zone)
         }
 

@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.alerts.activeBySeverity
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.time.Clock
@@ -24,7 +26,8 @@ public class SurfaceReadings
         private val display: SurfaceDisplay,
         private val work: SurfaceWork,
         private val clock: Clock,
-    ) : AlertObserver {
+    ) : AlertObserver,
+        ProfileData {
         override suspend fun onAlerts(
             profile: Profile,
             answer: Outcome<List<Alert>>,
@@ -62,9 +65,15 @@ public class SurfaceReadings
             change { it.copy(stats = emptyMap()) }
         }
 
-        /** The file is not encrypted, so it must not keep a value of a user who left. */
-        public suspend fun onSignOut(profile: ProfileId) {
-            change { it.signOut(profile) }
+        /** The file is not encrypted, so it must not keep a value of a user who left, also after an expired login. */
+        override suspend fun forget(
+            profile: ProfileId,
+            end: ProfileEnd,
+        ) {
+            when (end) {
+                ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> change { it.signOut(profile) }
+                ProfileEnd.DELETED, ProfileEnd.MOVED -> change { it.forget(profile) }
+            }
         }
 
         // The user can sign out or choose another Grafana while the answer is on its way. The store runs the change

@@ -43,11 +43,14 @@ class ExtendSilenceStackTest {
     private val notifier =
         SilenceNotifier(
             silences = silences,
-            store =
-                FakeNotificationStore().apply {
-                    rules.value = NotificationRules(silences = SilenceRule(leadMinutes = 1))
-                },
-            display = display,
+            board =
+                NotificationBoard(
+                    store =
+                        FakeNotificationStore().apply {
+                            rules.value = NotificationRules(silences = SilenceRule(leadMinutes = 1))
+                        },
+                    display = display,
+                ),
             queue = queue,
             creator = user,
             now = { clock.instant().atZone(ZoneOffset.UTC) },

@@ -55,7 +55,7 @@ class QueryScreenGraphTest {
         app.show(ConsoleKey(ConsoleQuery("up")))
         app.signInFrom("the console")
         app.show(QueryLogKey)
-        app.waitFor(hasText("up"), "the history does not have the query")
+        app.waitFor(hasText("Queries"), "the history does not open")
         app.show(StackHealthKey)
         app.waitFor(SIGNED_OUT, "the stack health does not open")
         app.show(TargetsKey())

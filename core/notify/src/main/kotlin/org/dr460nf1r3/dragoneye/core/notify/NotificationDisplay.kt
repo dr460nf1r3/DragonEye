@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** The notifications of Android. */
@@ -28,5 +29,11 @@ public interface NotificationDisplay {
         profile: Profile,
         error: StackError,
         delivery: Delivery,
+    )
+
+    /** Removes the notifications of the profile. Only the one of [showUnreadable] has no text of an alert. */
+    public suspend fun remove(
+        profile: ProfileId,
+        isErrorKept: Boolean,
     )
 }

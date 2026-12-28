@@ -228,7 +228,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
-- `app` also adds the push to two contracts of `core:auth`. Its `Sessions` leaves the relay before a sign-out and deletes what the phone keeps of the profile, and its `RelayTokens` registers the phone after a new token. No screen thus has to know about the push.
+- `app` also adds the push to two contracts of `core:auth`. Its `Sessions` leaves the relay before a sign-out and deletes the data of the profile (section 4.7), and its `RelayTokens` registers the phone after a new token. No screen thus has to know about the push.
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
@@ -445,6 +445,36 @@ The relay needs a JRE 21 and no other service. There are three ways to get it:
 The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It then runs the unit, the Caddy example, the commands for the secrets and the restore commands of `docs/src/relay.md`, which it reads from the page. An error in the page thus fails the check, and so does a variable of the page that the module does not set.
 
 The test stack runs the relay that Gradle builds from the checkout, because Gradle builds only what changed. The variable `DRAGONEYE_RELAY` can name another installation, for example the package.
+
+### 4.7 Data of a profile
+
+A store with data of a server or a user implements `ProfileData` of `core:model`, also when the data is only in memory. `AllProfileData` calls all of them when one of these ends happens:
+
+| `ProfileEnd`    | Caller                                                                            |
+| --------------- | --------------------------------------------------------------------------------- |
+| `DELETED`       | `CascadingProfileStore`, before and after the profile goes                        |
+| `MOVED`         | `CascadingProfileStore`, before and after the profile gets another Grafana URL    |
+| `SIGNED_OUT`    | `SessionsWithProfileData`, before and after the sign-out                          |
+| `SESSION_ENDED` | `SessionEnds`, when a session ends by itself, and at each start without a session |
+
+The call after the change is necessary, because an answer that is on its way can be saved until then. A store thus has to accept the same call two times.
+
+| Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
+| ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
+| `EncryptedSnapshotStore`                    | Deletes                                           | Stays, only the same user can read it         |
+| `FileQueryLogStore`                         | Deletes                                           | Stays, only the same user can read it         |
+| `SurfaceReadings`                           | Deletes                                           | Deletes                                       |
+| `KnownDashboards`, `PanelResults` in memory | Deletes                                           | Deletes                                       |
+| `NotificationBoard`                         | Removes the notifications and the alerts in state | The same, but the message about the end stays |
+| `FileNotificationStore`                     | Deletes the choices of the user only at `DELETED` | Stays                                         |
+
+To add a store:
+
+1. Implement `ProfileData`, and decide each `ProfileEnd` in a `when` without `else`. Data that must stay after `SESSION_ENDED` needs the owner of `ProfileOwners`, which is a digest of the Grafana URL and the login name.
+2. Register the class in a Hilt module of its own Gradle module, with `@Binds`, `@IntoSet` and the return type `ProfileData`. The parameter has the type of the class and not of its contract.
+3. Add a line to the table above.
+
+`ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
 
 ## 5. User interface
 
@@ -1086,6 +1116,7 @@ Limits:
 - The app has a baseline profile of its own (section 7.6).
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
 - No two drawables have the same content. An icon of two modules is in `core:ui`.
+- Each store with data of a profile is a `ProfileData` in the set of the app (section 4.7).
 
 ### 8.5 Risks
 
@@ -1164,8 +1195,10 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
-- A sign-out and the removal of a profile delete the snapshots of the profile. Another Grafana URL also deletes them, with each login method. A session that ends by itself does not delete them, because the same user usually signs in again. Until then the app does not read them and writes no new ones, and if another user signs in, it deletes them.
-- The values of the widgets are not encrypted, so they do not stay without a session. The end of the session, a sign-out, the removal of a profile and another Grafana URL delete them. A sign-out also removes the dashboards of the profile from the app shortcuts. A shortcut that the user pinned stays, because Android does not let an app remove it.
+- A sign-out, the removal of a profile and another Grafana URL delete the data of the profile, with each login method. Section 4.7 has the stores and their contract. This includes the snapshots, the query log, the results in memory and the notifications that the user can see.
+- A session that ends by itself keeps the snapshots and the query log, because the same user usually signs in again. Until then the app does not read them and writes no new ones. If another user signs in, the app deletes the snapshots, and the first query of this user replaces the log.
+- The values of the widgets are not encrypted, so they do not stay after the end of a session. A sign-out also removes the dashboards of the profile from the app shortcuts. A shortcut that the user pinned stays, because Android does not let an app remove it.
+- A notification with the text of an alert goes when the session ends. The alerts that still fire come back after the next login.
 - HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.

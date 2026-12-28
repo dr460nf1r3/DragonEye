@@ -2,12 +2,14 @@ package org.dr460nf1r3.dragoneye.core.notify
 
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -56,3 +58,11 @@ internal fun silence(
     annotations = emptyMap(),
     state = state,
 )
+
+/** Does the [work] when the groups are read, and before the caller has them. */
+internal fun AlertSource.afterRead(work: suspend () -> Unit): AlertSource {
+    val source = this
+    return object : AlertSource by source {
+        override suspend fun groups(profile: Profile) = source.groups(profile).also { work() }
+    }
+}

@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
@@ -13,11 +14,14 @@ import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.auth.userName
+import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
+import org.dr460nf1r3.dragoneye.core.notify.NotificationBoard
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.PushEvents
@@ -28,8 +32,7 @@ import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
-import org.dr460nf1r3.dragoneye.login.KeptData
-import org.dr460nf1r3.dragoneye.login.SessionsWithKeptData
+import org.dr460nf1r3.dragoneye.login.SessionsWithProfileData
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
@@ -40,6 +43,10 @@ internal interface PushModule {
     @Binds
     fun settingsListener(sync: PushSync): PushSettingsListener
 
+    @Binds
+    @IntoSet
+    fun notificationData(board: NotificationBoard): ProfileData
+
     companion object {
         @Provides
         @Singleton
@@ -48,16 +55,21 @@ internal interface PushModule {
 
         @Provides
         @Singleton
-        fun notifier(
-            source: AlertSource,
+        fun board(
             store: NotificationStore,
             display: NotificationDisplay,
+        ): NotificationBoard = NotificationBoard(store, display)
+
+        @Provides
+        @Singleton
+        fun notifier(
+            source: AlertSource,
+            board: NotificationBoard,
             clock: Clock,
         ): AlertNotifier =
             AlertNotifier(
                 source = source,
-                store = store,
-                display = display,
+                board = board,
                 clock = clock,
                 zone = ZoneId::systemDefault,
             )
@@ -66,16 +78,14 @@ internal interface PushModule {
         @Singleton
         fun silenceNotifier(
             silences: SilenceControl,
-            store: NotificationStore,
-            display: NotificationDisplay,
+            board: NotificationBoard,
             queue: RefreshQueue,
             clock: Clock,
             sessions: Sessions,
         ): SilenceNotifier =
             SilenceNotifier(
                 silences = silences,
-                store = store,
-                display = display,
+                board = board,
                 queue = queue,
                 creator = sessions::userName,
                 now = { clock.instant().atZone(ZoneId.systemDefault()) },
@@ -129,11 +139,11 @@ internal interface PushModule {
         fun sessions(
             authentication: Authentication,
             profiles: ProfileStore,
-            keptData: KeptData,
+            data: AllProfileData,
             registrar: PushRegistrar,
             @AppScope scope: CoroutineScope,
         ): Sessions =
-            SessionsWithKeptData(
+            SessionsWithProfileData(
                 sessions =
                     SessionsWithPush(
                         sessions = authentication.sessions,
@@ -141,7 +151,7 @@ internal interface PushModule {
                         registrar = registrar,
                         scope = scope,
                     ),
-                keptData = keptData,
+                data = data,
             )
 
         @Provides

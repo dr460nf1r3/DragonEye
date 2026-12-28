@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
@@ -21,7 +22,6 @@ import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
 import org.dr460nf1r3.dragoneye.core.notify.SilenceRule
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.NotificationStoreContract
 import org.junit.Assert.assertEquals
@@ -91,12 +91,14 @@ class FileNotificationStoreTest : NotificationStoreContract() {
         }
 
     @Test
-    fun `a deleted profile takes its state with it`() =
+    fun `only a deleted profile takes the choices of the user with it`() =
         runTest {
             store.updateState(home) { registered }
+            (ProfileEnd.entries - ProfileEnd.DELETED).forEach { file.forget(home, it) }
+            assertEquals(registered, store.state(home).first())
             store.updateState(work) { registered }
 
-            CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), forgetGrafana = {}, file::delete).delete(home)
+            file.forget(home, ProfileEnd.DELETED)
 
             assertEquals(ProfileNotifications(), store.state(home).first())
             assertEquals(registered, store.state(work).first())

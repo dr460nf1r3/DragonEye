@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -72,12 +73,30 @@ class SurfaceReadingsTest {
                 )
             val signedIn = SurfaceBench(old)
 
-            signedIn.readings.onSignOut(HOME.id)
+            signedIn.readings.forget(HOME.id, ProfileEnd.SIGNED_OUT)
 
             val expected =
                 old.copy(alerts = old.alerts + (HOME.id to SIGNED_OUT), stats = old.stats + (1 to SIGNED_OUT))
             assertEquals(expected, signedIn.state)
             assertEquals(1, signedIn.display.redraws)
+        }
+
+    @Test
+    fun `a removed profile and another Grafana leave no value`() =
+        runTest {
+            listOf(ProfileEnd.DELETED, ProfileEnd.MOVED).forEach { end ->
+                val old =
+                    SurfaceState(
+                        widgets = mapOf(1 to HOME_CPU),
+                        alerts = mapOf(HOME.id to readAt(TWO_CRITICAL), OFFICE.id to readAt(TWO_CRITICAL)),
+                        stats = mapOf(1 to readAt(CPU)),
+                    )
+                val moved = SurfaceBench(old)
+
+                moved.readings.forget(HOME.id, end)
+
+                assertEquals(old.copy(alerts = old.alerts - HOME.id, stats = emptyMap()), moved.state)
+            }
         }
 
     @Test

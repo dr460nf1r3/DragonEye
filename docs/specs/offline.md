@@ -406,3 +406,11 @@ The rules "Done means" of `AGENTS.md` apply. Also:
    lock.
 10. The limits: 16 MiB per entry, 64 MiB in total, 30 days (section 7).
 11. The switch "Data for offline use" is on by default (section 8).
+
+## 15. Decisions of the implementation
+
+1. The contract for the stores of a profile is `ProfileData` in `core:model` (base specification, section 4.7). It has four ends in place of one, so each store decides in a `when` that the compiler checks.
+2. Another Grafana URL deletes the query log too. The saved queries have the names of metrics and hosts of the old server, and a sign-out deletes them for the same reason.
+3. The query log has a digest of its owner. The app has no release yet, so a log without an owner counts as damaged and starts empty.
+4. After a session that ended by itself, the alerts that the user saw count as not seen, so they come back after the next login. The message that asks for the login stays, because it has no text of an alert.
+5. An undo of a silence reads the silences before it writes one. If a silence with the same content exists, for example from the first attempt, it uses this one.

@@ -54,7 +54,7 @@ class AlertToNotificationStackTest {
     private val display = FakeNotificationDisplay()
     private val source = ProxyAlertSource(authentication.http, ParserThreads())
     private val notifier =
-        AlertNotifier(source = source, store = store, display = display, clock = clock) { ZoneOffset.UTC }
+        AlertNotifier(source = source, board = NotificationBoard(store, display), clock = clock) { ZoneOffset.UTC }
     private val phone = NtfyPhone()
     private val alert = StackAlert(mapOf("severity" to "critical"))
 

@@ -8,6 +8,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
@@ -26,8 +29,8 @@ private val LONGEST_REUSE = Duration.ofMinutes(1)
 @Singleton
 internal class PanelResults
     @Inject
-    constructor() {
-        private val current = MutableStateFlow(Session(view = null, isRepeated = false, results = emptyMap()))
+    constructor() : ProfileData {
+        private val current = MutableStateFlow(NOTHING)
 
         /** Forgets the results if the [view] shows another dashboard, other values or another time window. */
         fun open(view: DashboardView): Session =
@@ -46,6 +49,14 @@ internal class PanelResults
                 val isSame = session.view?.identity() == view.identity()
                 if (isSame) Session(session.view, session.isRepeated, session.results + (panel to result)) else session
             }
+        }
+
+        /** The screen can still be open. Its next answer is then for a view that is not open here. */
+        override suspend fun forget(
+            profile: ProfileId,
+            end: ProfileEnd,
+        ) {
+            current.update { if (it.view?.run { this.profile.id } == profile) NOTHING else it }
         }
 
         fun snapshot(
@@ -87,6 +98,8 @@ internal class PanelResults
             }
         }
     }
+
+private val NOTHING = PanelResults.Session(view = null, isRepeated = false, results = emptyMap())
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity() = Triple(profile, resolved, window)

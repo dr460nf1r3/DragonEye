@@ -41,6 +41,7 @@ internal class EngineBench(
     val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
+    val results = PanelResults()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
@@ -48,7 +49,7 @@ internal class EngineBench(
             snapshots = snapshots,
             variables = VariableResolution(labels, catalog, logger),
             execution =
-                PanelExecution(queries = panels, snapshots = snapshots, results = PanelResults(), periods = periods),
+                PanelExecution(queries = panels, snapshots = snapshots, results = results, periods = periods),
             periods = periods,
             threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
         )
@@ -112,3 +113,11 @@ internal fun periodOf(
     start: Instant,
     end: Instant,
 ): TimeRange = TimeRange(start = start, end = end)
+
+/** Each query has an answer. */
+internal fun TestScope.benchWithResults() = EngineBench(this).apply { panels.answer = { Outcome.Success(result(1.0)) } }
+
+internal suspend fun EngineBench.resolvedWith(
+    vararg keys: String,
+    isStarred: Boolean = true,
+): ResolvedDashboard = resolve(dashboard(rowOf(*keys.map { panel(it) }.toTypedArray()), isStarred = isStarred))

@@ -5,11 +5,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
-import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
@@ -26,8 +24,9 @@ class AlertNotifierTest {
     private val source = FakeAlertSource()
     private val store = FakeNotificationStore()
     private val display = FakeNotificationDisplay()
+    private val board = NotificationBoard(store, display)
     private var zone: ZoneId = ZoneOffset.UTC
-    private val notifier = AlertNotifier(source = source, store = store, display = display, clock = CLOCK) { zone }
+    private val notifier = AlertNotifier(source = source, board = board, clock = CLOCK) { zone }
     private val disk = alert("Disk")
 
     @Test
@@ -45,11 +44,8 @@ class AlertNotifierTest {
     fun `two refreshes at the same time show an alert once`() =
         runTest {
             source.groups += group(disk)
-            val slow =
-                object : AlertSource by source {
-                    override suspend fun groups(profile: Profile) = source.groups(profile).also { yield() }
-                }
-            val notifier = AlertNotifier(source = slow, store = store, display = display, clock = CLOCK) { zone }
+            val slow = source.afterRead { yield() }
+            val notifier = AlertNotifier(source = slow, board = board, clock = CLOCK) { zone }
 
             List(5) { launch { notifier.refresh(SAMPLE_PROFILE) } }.forEach { it.join() }
 

@@ -5,6 +5,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import java.time.ZoneId
 
 @Module
@@ -15,6 +18,10 @@ internal interface DashboardEngineModule {
 
     @Binds
     fun reader(reader: LivePanelReader): PanelReader
+
+    @Binds
+    @IntoSet
+    fun resultData(results: PanelResults): ProfileData
 
     companion object {
         @Provides

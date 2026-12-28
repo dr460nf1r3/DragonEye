@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -92,7 +93,7 @@ class SurfaceFollowerTest {
             with(following()) {
                 shelf.shortcuts = OF_LAST_PROCESS
 
-                dashboards.onSignOut(HOME.id)
+                dashboards.forget(HOME.id, ProfileEnd.SIGNED_OUT)
 
                 assertEquals(emptyList<String>(), titles())
             }

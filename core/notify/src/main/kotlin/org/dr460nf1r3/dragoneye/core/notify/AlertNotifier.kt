@@ -19,11 +19,12 @@ import java.time.ZoneId
  */
 public class AlertNotifier(
     private val source: AlertSource,
-    private val store: NotificationStore,
-    private val display: NotificationDisplay,
+    private val board: NotificationBoard,
     private val clock: Clock,
     private val zone: () -> ZoneId,
 ) {
+    private val store = board.store
+    private val display = board.display
     private val turn = Mutex()
 
     /**
@@ -42,13 +43,16 @@ public class AlertNotifier(
         profile: Profile,
         scope: RefreshScope,
     ): Outcome<Unit> {
+        val page = board.open(profile.id)
         val state = store.state(profile.id).first()
         return when (val groups = source.groups(profile)) {
             is Outcome.Success -> {
                 val plan = planOf(groups.value.filter { it.isFor(state.receivers) }, state, state.waiting + scope)
-                display.show(profile, plan)
-                store.updateState(profile.id) {
-                    it.copy(shown = plan.shown, waiting = RefreshScope.Alerts(plan.waiting))
+                page.change {
+                    display.show(profile, plan)
+                    store.updateState(profile.id) {
+                        it.copy(shown = plan.shown, waiting = RefreshScope.Alerts(plan.waiting))
+                    }
                 }
                 Outcome.Success(Unit)
             }

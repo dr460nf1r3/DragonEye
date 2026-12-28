@@ -43,7 +43,11 @@ back.
 The bin in the top bar deletes the complete history of the profile. The app asks
 first, because this has no undo. The saved queries stay.
 
-If you delete a profile, its history and its saved queries are deleted too.
+If you sign out, delete the profile or change its Grafana address, its history and its
+saved queries are deleted too. If the session ends without a sign-out, both lists stay
+on the phone but look empty, and the app keeps no new query. They come back as soon as
+the same user signs in. If another user signs in to the profile, the lists of the
+first user are deleted.
 
 ## Limits
 

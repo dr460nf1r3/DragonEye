@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,7 +16,9 @@ import javax.inject.Singleton
 @Singleton
 public class KnownDashboards
     @Inject
-    constructor() : DashboardObserver {
+    constructor() :
+    DashboardObserver,
+        ProfileData {
         private val mutableLists = MutableStateFlow(emptyMap<ProfileId, List<DashboardSummary>>())
         internal val lists: StateFlow<Map<ProfileId, List<DashboardSummary>>> = mutableLists.asStateFlow()
 
@@ -26,7 +30,10 @@ public class KnownDashboards
         }
 
         /** An empty list removes the shortcuts. Without a list, the ones of the last process would stay. */
-        public fun onSignOut(profile: ProfileId) {
+        override suspend fun forget(
+            profile: ProfileId,
+            end: ProfileEnd,
+        ) {
             mutableLists.update { it + (profile to emptyList()) }
         }
 

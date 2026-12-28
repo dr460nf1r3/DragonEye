@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.push.notifications
 
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
@@ -59,5 +60,15 @@ internal class AndroidNotificationDisplay
         ) {
             channels.add(profile)
             posted.post(NotificationTag.forError(profile.id), errors.cardOf(profile, error, delivery))
+        }
+
+        override suspend fun remove(
+            profile: ProfileId,
+            isErrorKept: Boolean,
+        ) {
+            val error = NotificationTag.forError(profile)
+            posted.all.keys
+                .filter { it.profile == profile && !(isErrorKept && it == error) }
+                .forEach(posted::cancel)
         }
     }

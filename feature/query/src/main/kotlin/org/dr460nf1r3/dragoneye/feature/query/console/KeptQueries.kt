@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
@@ -26,13 +27,15 @@ internal class KeptQueries
 
         fun log(profile: ProfileId): Flow<QueryLog> = logs.log(profile)
 
+        /** Without a session the history has no owner. The result of the run already tells the user to sign in. */
         suspend fun addRun(
             profile: ProfileId,
             query: ConsoleQuery,
         ) {
             val now = clock.instant()
             val written = logs.update(profile) { it.withRun(query, now) }
-            if (written is Outcome.Failure) current.value = ConsoleNotice.NotKept(written.error)
+            val error = (written as? Outcome.Failure)?.error
+            if (error != null && error != StackError.SignedOut) current.value = ConsoleNotice.NotKept(error)
         }
 
         suspend fun save(

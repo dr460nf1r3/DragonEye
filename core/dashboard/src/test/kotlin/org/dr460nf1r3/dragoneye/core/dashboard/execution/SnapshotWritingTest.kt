@@ -3,20 +3,16 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.last
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
-import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
+import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
 import org.dr460nf1r3.dragoneye.core.dashboard.result
-import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -99,13 +95,5 @@ class SnapshotWritingTest {
         return snapshot()
     }
 
-    private fun TestScope.benchWithResults() =
-        EngineBench(this).apply { panels.answer = { _: PanelRequest -> Outcome.Success(result(1.0)) } }
-
     private suspend fun EngineBench.snapshot() = snapshots.read(SAMPLE_PROFILE.id, "node")
-
-    private suspend fun EngineBench.resolvedWith(
-        vararg keys: String,
-        isStarred: Boolean = true,
-    ): ResolvedDashboard = resolve(dashboard(rowOf(*keys.map { panel(it) }.toTypedArray()), isStarred = isStarred))
 }

@@ -12,6 +12,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import java.io.File
 import java.io.IOException
@@ -23,7 +25,8 @@ internal class EncryptedSnapshotStore(
     private val key: Aead,
     private val logger: Logger,
     private val disk: CoroutineDispatcher = Dispatchers.IO,
-) : SnapshotStore {
+) : SnapshotStore,
+    ProfileData {
     private val files = Mutex()
 
     /** The name of a file does not tell its dashboard, so this reads each snapshot. */
@@ -82,6 +85,13 @@ internal class EncryptedSnapshotStore(
 
     override suspend fun deleteAll(profile: ProfileId) {
         withFiles("deleted", fallback = Unit) { folders.deleteAll(profile) }
+    }
+
+    override suspend fun forget(
+        profile: ProfileId,
+        end: ProfileEnd,
+    ) {
+        if (end != ProfileEnd.SESSION_ENDED) deleteAll(profile)
     }
 
     private suspend fun <T> withFiles(
