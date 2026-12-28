@@ -112,6 +112,36 @@ class BarChartsTest {
         assertEquals(listOf(listOf("1"), listOf("2", "5"), listOf("6")), (0..2).map { model.bars(it).map(Bar::text) })
     }
 
+    /** The cases of join() in joinDataFrames.ts. */
+    @Test
+    fun `a time that is there two times is two categories only if all frames have the same times`() {
+        val times = Column.Times(listOf(DAY, 0L, DAY))
+        val first = table("Time" to times, "in" to numbers(1.0, 2.0, 3.0))
+        val same = table("Time" to times, "out" to numbers(4.0, 5.0, 6.0))
+        val other = table("Time" to Column.Times(listOf(0L)), "out" to numbers(5.0))
+
+        assertEquals(listOf(listOf("2", "5"), listOf("1", "4"), listOf("3", "6")), textsOf(model(first, same)))
+        assertEquals(listOf(listOf("2", "5"), listOf("3")), textsOf(model(first, other)))
+        assertEquals(listOf(listOf("1", "4"), listOf("3", "6")), textsOf(model(first, same, most = 2)))
+    }
+
+    @Test
+    fun `only the first time of a frame makes categories`() {
+        val first =
+            table(
+                "Time" to Column.Times(listOf(0L, DAY)),
+                "in" to numbers(1.0, 2.0),
+                "end" to Column.Times(listOf(5 * DAY, 6 * DAY)),
+            )
+
+        val model = model(first, table("Time" to Column.Times(listOf(0L)), "out" to numbers(3.0)))
+
+        assertEquals(listOf(listOf("1", "3"), listOf("2")), textsOf(model))
+    }
+
+    private fun textsOf(model: BarChartModel) =
+        List(model.names.count) { category -> model.bars(category).map(Bar::text) }
+
     @Test
     fun `without a time only the first frame has bars`() {
         assertEquals(1, model(table("a" to texts("x"), "b" to numbers(1.0)), products).series.size)
