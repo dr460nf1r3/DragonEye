@@ -4,7 +4,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 private const val LONGEST_NAME = 500
 private const val PACKAGE = "package"
 
-private val IMPORT_PATH = Regex("""^(?:[\w.-]+/)+(?=.)""")
+private val IMPORT_PATH = Regex("""^(?:[0-9A-Za-z_.-]+/)+(?=.)""")
 
 // From the most specific form of a name to the least specific one.
 private val FORMS =

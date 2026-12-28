@@ -9,7 +9,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dimension
 
-private val NO_ALPHA = Regex("""transparent|#[\da-f]{6}00|#[\da-f]{3}0|(rgb|hsl)a\(.*,\s*0(\.0+)?\s*\)""")
+private val NO_ALPHA =
+    Regex("""transparent|#[0-9a-f]{6}00|#[0-9a-f]{3}0|(rgb|hsl)a\(.*,[ \t\r\n]*0(\.0+)?[ \t\r\n]*\)""")
 
 /**
  * What the options of a canvas are with the newest values of the data. Ported from

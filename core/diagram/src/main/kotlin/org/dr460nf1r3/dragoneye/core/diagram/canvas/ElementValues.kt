@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneArea
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneFact
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneItem
 
-private val ADDRESS = Regex("""^(?:[a-zA-Z][\w+.-]*:)?//+([^/?#]*).*|^([a-zA-Z][\w+.-]*):/.*""")
+private val ADDRESS = Regex("""^(?:[a-zA-Z][0-9A-Za-z_+.-]*:)?//+([^/?#]*).*|^([a-zA-Z][0-9A-Za-z_+.-]*):/.*""")
 
 /**
  * Gives the elements of a canvas the newest [values]. The text of a metric value is ported from

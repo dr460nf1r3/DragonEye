@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 
 private const val THICKEST = 100f
 private const val SHORTEST_DASH = 0.1f
-private val DASH_SEPARATOR = Regex("[\\s,]+")
+private val DASH_SEPARATOR = Regex("""[ \t\r\n,]+""")
 
 /** Ported from public/app/plugins/panel/nodeGraph/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
 internal fun GraphFields.edges(units: NodeGraphContent.Units): List<Graph.Edge> =

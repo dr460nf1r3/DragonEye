@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.vector.PathParser
 
 private const val MOST_CHARACTERS = 100_000
 private const val SIDES = 4
-private val VIEW_BOX = Regex("""\bviewBox\s*=\s*["']([^"']*)["']""")
-private val PATH = Regex("""<path\b[^>]*?\sd\s*=\s*["']([^"']*)["']""")
-private val SEPARATOR = Regex("[\\s,]+")
+private val VIEW_BOX = Regex("""[ \t\r\n]viewBox[ \t\r\n]*=[ \t\r\n]*["']([^"']*)["']""")
+private val PATH = Regex("""<path(?=[ \t\r\n])[^>]*?[ \t\r\n]d[ \t\r\n]*=[ \t\r\n]*["']([^"']*)["']""")
+private val SEPARATOR = Regex("""[ \t\r\n,]+""")
 
 /** The shape of an icon of Grafana. It has no colour of its own. */
 @Immutable

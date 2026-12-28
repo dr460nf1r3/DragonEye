@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 // Folders and a file with an extension. A dot at the start of a name would lead out of the folder.
-private val PATH = Regex("""([\w-][\w.-]*/)*[\w-][\w.-]*\.\w+""")
+private val PATH = Regex("""([0-9A-Za-z_-][0-9A-Za-z_.-]*/)*[0-9A-Za-z_-][0-9A-Za-z_.-]*\.[0-9A-Za-z_]+""")
 
 // The largest file of a map in Grafana has 270 kB.
 private const val MOST_BYTES = 5_000_000L
