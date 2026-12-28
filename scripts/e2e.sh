@@ -99,12 +99,13 @@ prepare_android() {
 
 open_app() {
 	adb shell am force-stop "$app"
-	adb shell am start -W -n "$app/org.dr460nf1r3.dragoneye.MainActivity" >/dev/null
+	adb shell am start -W -n "$app/org.dr460nf1r3.dragoneye.MainActivity" >/dev/null && wait_for_input
 }
 
 # The tags are in SetupTags.kt. ScriptedSetupTest does these steps without an emulator.
 sign_in() {
-	tap_tag welcome_start &&
+	open_app &&
+		tap_tag welcome_start &&
 		tap_tag updates_decline &&
 		write_tag profile_name "Stack" &&
 		tap_tag profile_password_login &&
@@ -119,16 +120,16 @@ sign_in() {
 
 # The second start shows that the stored profile and login can be read again.
 open_dashboard() {
-	open_app
-	tap "Node overview" swipe &&
+	open_app &&
+		tap "Node overview" swipe &&
 		see "Uptime" &&
 		find_on_screen '//node[contains(@text, "%")]' swipe >/dev/null
 }
 
 # The list of suggestions covers the button until it is closed.
 run_query() {
-	open_app
-	tap "Query" &&
+	open_app &&
+		tap "Query" &&
 		write "PromQL query" "up" &&
 		tap "Hide suggestions" &&
 		tap "Run" &&
@@ -137,8 +138,8 @@ run_query() {
 
 # The step ends the silence again, because the test of the next flavor needs the alert.
 acknowledge_alert() {
-	open_app
-	tap "Alerts" &&
+	open_app &&
+		tap "Alerts" &&
 		tap "AlwaysFiring" swipe &&
 		tap "Acknowledge" swipe &&
 		tap "Undo" &&
@@ -147,8 +148,8 @@ acknowledge_alert() {
 
 # No alert has this label, so the silence hides nothing from another step.
 create_silence() {
-	open_app
-	tap "Alerts" && tap "Silences" && tap "New silence" &&
+	open_app &&
+		tap "Alerts" && tap "Silences" && tap "New silence" &&
 		write "Label" "e2e" &&
 		write "Value" "silence" swipe &&
 		write "Comment" "e2e" swipe &&
@@ -158,8 +159,8 @@ create_silence() {
 
 # The profile has no relay, so the settings show that the app asks Alertmanager.
 allow_notifications() {
-	open_app
-	tap "Settings" &&
+	open_app &&
+		tap "Settings" &&
 		tap "Alerts on this phone" swipe &&
 		tap "Allow notifications" &&
 		tap "Allow" &&
@@ -196,9 +197,9 @@ install_apks() {
 test_flavor() {
 	local flavor=$1 step
 	app=$(application_id "$flavor")
-	open_app
 	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications; do
 		record "$flavor" "$step" || {
+			on_screen >&2
 			save_evidence "$flavor"
 			fail "$flavor: $step failed. The evidence is in $evidence"
 		}

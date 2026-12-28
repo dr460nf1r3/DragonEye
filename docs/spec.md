@@ -981,18 +981,18 @@ One workflow runs for all events. A later job does not start if an earlier job f
 
 The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
-| Job             | Content                                                                                                                                      | Runs on                         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Flake check     | `nix flake check`                                                                                                                            | All events                      |
-| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only                       |
-| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events                      |
-| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events                      |
-| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events                      |
-| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main`, tags and a manual start |
-| Pipeline result | One result for all jobs above                                                                                                                | All events                      |
-| Sign            | Signed APKs of both flavors, the F-Droid repository and checksums, after the approval                                                        | Tags only                       |
-| Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                               | Tags only                       |
-| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only                       |
+| Job             | Content                                                                                                                                      | Runs on    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Flake check     | `nix flake check`                                                                                                                            | All events |
+| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only  |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events |
+| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events |
+| End to end      | Both flavors on an emulator against the test stack                                                                                           | All events |
+| Pipeline result | One result for all jobs above                                                                                                                | All events |
+| Sign            | Signed APKs of both flavors, the F-Droid repository and checksums, after the approval                                                        | Tags only  |
+| Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                               | Tags only  |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only  |
 
 Rules for all jobs:
 
@@ -1009,7 +1009,7 @@ Rules for all jobs:
 
 Rules for the end-to-end job:
 
-- The job does not run for a pull request, because each push would take up to 90 minutes. A manual start on a branch (`gh workflow run ci.yml --ref <branch>`) runs it before the merge, and `Pipeline result` then fails if the job was skipped. A manual start on a branch never reaches the jobs `Sign`, `Release` and `Website`, which run for a tag only.
+- The job runs for each event, also for a pull request, so a merge and the automerge of Renovate depend on a real run of the app. It has no condition, and `Pipeline result` fails if the job was skipped. A newer push to a pull request stops the run of the push before. A manual start on a branch never reaches the jobs `Sign`, `Release` and `Website`, which run for a tag only.
 - The job checks the checksums of the APKs, the same as the job `Sign`, so the tested APKs are the released ones.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
@@ -1019,6 +1019,9 @@ Rules for the end-to-end job:
 - The other steps find English texts, also in a dialog of Android. The script thus sets the language of the emulator to `en-US` and fails if the phone keeps another one.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
 - A step ends as soon as the app has crashed or its process has ended. The script then prints the exception and its causes from the output of logcat, without the stack trace.
+- After each start of the app, the script waits until a tap can reach it. `dumpsys window` must show that the window `NotificationShade` exists and is not visible, and that the focused window belongs to the app. System UI draws the notifications and the lock screen in this window, over the whole screen, and hides it only after it has worked through its own events. A hidden shade is thus the sign that System UI has finished with the boot. If the window does not exist, System UI has not started.
+- A tap must change the hierarchy that `uiautomator dump` prints. If three dumps after the tap are equal to the one before it, the tap did not arrive, and the script taps again, at most three times in total. It never repeats a tap after a change, because the second tap could operate another element. A field that has the focus already is not tapped. After it has typed a text, the script checks that the field shows it, and compares only the length for a password.
+- A failed step also prints the tags and texts of the last dump in one line, without the tokens of the test stack and without the text of a password field.
 - As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
 Rules for release builds:
@@ -1044,7 +1047,7 @@ Rules for the jobs `Sign` and `Release`:
 
 - `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
 
-The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
+The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository.
 
 The automerge of Renovate depends on this pipeline. It runs for each pull request, so a Renovate pull request has the checks that prove it.
 

@@ -16,23 +16,41 @@ screen() {
 		</hierarchy>
 	XML
 }
-screen 0 '<node text="Name" resource-id="profile_name" content-desc="" bounds="[20,100][380,160]" />'
+field='class="android.widget.EditText" resource-id="profile_name" content-desc="" bounds="[20,100][380,200]"'
+screen 0 "<node text=\"\" focused=\"false\" password=\"false\" $field />"
 screen 1 '<node text="" content-desc="Settings" bounds="[300,40][400,140]" />'
 screen 2 '<node text="Sign in" resource-id="login_submit" content-desc="" bounds="[40,700][360,760]" />'
 echo 0 >"$work/position"
 echo 'config: mcc310-mnc260-de-rDE-ldltr-sw411dp-v36' >"$work/config"
+
+# arrives <event> fails if the phone loses this event. The file lost-<event> has the number of the next lost ones.
+arrives() {
+	local lost
+	lost=$(cat "$work/lost-$1" 2>/dev/null || echo 0)
+	((lost == 0)) || {
+		echo "$((lost - 1))" >"$work/lost-$1"
+		return 1
+	}
+}
 
 # A phone that shows the part of the screen at the position, moves it with a swipe and records each command.
 adb() {
 	local position
 	position=$(<"$work/position")
 	echo "$*" >>"$work/calls"
+	[[ $* != "shell input tap"* ]] || echo "${dumps_lost_by_tap:-0}" >"$work/lost-dump"
 	case "$*" in
+	"shell uiautomator dump"*) arrives dump ;;
 	"exec-out cat"*) cat "$work/screen-$position.xml" ;;
 	"shell input swipe"*)
 		if (($5 > $7)); then position=$((position < 2 ? position + 1 : 2)); else position=$((position > 0 ? position - 1 : 0)); fi
 		echo "$position" >"$work/position"
 		;;
+	"shell input tap 200 150") ! arrives tap || sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml" ;;
+	"shell input tap 200 730") ! arrives tap || sed --in-place 's/"Sign in" resource/"Please wait" resource/' "$work/screen-2.xml" ;;
+	"shell input text"*) ! arrives text || sed --in-place "s/text=\"\" focused/text=\"${shown:-${4//\'/}}\" focused/" "$work/screen-0.xml" ;;
+	"shell cmd statusbar collapse") ! arrives collapse || sed --in-place "/Shade/,/isVisible/s/true/false/" "$work/windows" ;;
+	"shell dumpsys window") cat "$work/windows" ;;
 	"shell pidof"*) echo "${process:-1234}" ;;
 	"shell am get-config") cat "$work/config" ;;
 	"shell start") sed --in-place "s/de-rDE/${new_language:-en-rUS}/" "$work/config" ;;
@@ -40,6 +58,31 @@ adb() {
 }
 sleep() { :; }
 called() { grep --quiet --line-regexp --fixed-strings -- "$1" "$work/calls"; }
+times() { echo "=$(grep --count --line-regexp --fixed-strings -- "$1" "$work/calls")="; }
+
+# shade <true or false> writes the windows as Android 17 prints them, with a notification shade that is visible or not.
+shade() {
+	cat >"$work/windows" <<-DUMP
+		WINDOW MANAGER WINDOWS (dumpsys window windows)
+		  Window #0 Window{5f423dc u0 NotificationShade}:
+		    mHasSurface=$1 isReadyForDisplay()=$1 mWindowRemovalAllowed=false
+		      Surface: shown=$1    isOnScreen=$1
+		    isVisible=$1
+		  Window #1 Window{47b2ba3 u0 ${focus:-org.example.app/org.example.app.MainActivity}}:
+		    isVisible=true
+		  mCurrentFocus=Window{47b2ba3 u0 ${focus:-org.example.app/org.example.app.MainActivity}}
+	DUMP
+}
+
+# phone <screen> <event> <number> gives a phone that nobody has touched and that loses this number of events.
+mkdir "$work/untouched"
+cp "$work"/screen-*.xml "$work/untouched"
+phone() {
+	cp "$work"/untouched/* "$work"
+	rm -f "$work/calls" "$work"/lost-*
+	echo "$1" >"$work/position"
+	echo "$3" >"$work/lost-$2"
+}
 
 prints "e2e: finds a description" "350 90" center "$(labelled Settings)" "$work/screen-1.xml"
 refuses "e2e: does not swipe without the order" "not on the screen after 2 seconds" tap Settings
@@ -48,8 +91,74 @@ passes "e2e: swipes to a tag at the end" tap_tag login_submit
 passes "e2e: taps the button and not the title above it" called "shell input tap 200 730"
 passes "e2e: swipes inside the window" called "shell input swipe 200 500 200 300 400"
 passes "e2e: goes back to a tag above" write_tag profile_name Stack
-passes "e2e: taps the field" called "shell input tap 200 130"
+passes "e2e: taps the field" called "shell input tap 200 150"
 passes "e2e: writes the text" called "shell input text 'Stack'"
+passes "e2e: sees the text in the field" grep --quiet 'text="Stack"' "$work/ui.xml"
+
+phone 2 tap 0
+passes "e2e: accepts a tap that changes the screen" tap_tag login_submit
+prints "e2e: does not repeat a tap that changed the screen" "=1=" times "shell input tap 200 730"
+phone 2 tap 1
+passes "e2e: repeats a tap that did not arrive" tap_tag login_submit
+prints "e2e: taps until the screen changes" "=2=" times "shell input tap 200 730"
+phone 2 tap 9
+refuses "e2e: names a tap that never arrives" "the tap on $(tagged login_submit) had no effect" tap_tag login_submit
+prints "e2e: taps three times at most" "=3=" times "shell input tap 200 730"
+# uiautomator gives no dump until the screen stands still.
+phone 2 tap 0
+dumps_lost_by_tap=5 passes "e2e: waits for a screen that moves after the tap" tap_tag login_submit
+prints "e2e: does not tap while the screen moves" "=1=" times "shell input tap 200 730"
+
+phone 0 text 1
+refuses "e2e: names a field without the text" "not on the screen after 2 seconds: the text for $(tagged profile_name)" write_tag profile_name Stack
+prints "e2e: does not type a text twice" "=1=" times "shell input text 'Stack'"
+phone 0 tap 0
+sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml"
+passes "e2e: writes into a field that has the focus" write_tag profile_name Stack
+prints "e2e: does not tap a field that has the focus" "=0=" times "shell input tap 200 150"
+phone 0 tap 0
+sed --in-place 's/password="false"/password="true"/' "$work/screen-0.xml"
+shown=••••• passes "e2e: accepts the dots of a password" write_tag profile_name Stack
+phone 0 tap 0
+sed --in-place 's/password="false"/password="true"/' "$work/screen-0.xml"
+shown=•••• refuses "e2e: refuses a password with a missing character" "the text for" write_tag profile_name Stack
+has_no_password() { ! grep --quiet Stack "$work/output"; }
+passes "e2e: does not print the text that it writes" has_no_password
+
+phone 0 tap 0
+cat >"$work/ui.xml" <<-XML
+	<hierarchy><node text="Sign in" resource-id="login_submit" content-desc=""><node text="" content-desc="Go back" />
+	<node text="Failed with eyJhbGciOi.secret" password="false" /><node text="dragon" password="true" resource-id="login_password" />
+	<node text="two&#10;lines" /></node></hierarchy>
+XML
+prints "e2e: prints the tags and texts of the screen in one line without a secret" \
+	'the screen has: Sign in | login_submit | Go back | Failed with <redacted> | login_password | two&#10;lines' on_screen
+rm "$work/ui.xml"
+prints "e2e: says that there is no screen" "the screen has: nothing" on_screen
+
+phone 0 collapse 2
+shade true
+passes "e2e: waits until System UI has closed the shade" wait_for_input
+prints "e2e: asks again when System UI did not close the shade" "=3=" times "shell cmd statusbar collapse"
+phone 0 collapse 999999
+shade true
+refuses "e2e: names an open shade" "not ready for a tap after 2 seconds: the notification shade covers the app" wait_for_input
+# e2e.sh starts an emulator, so the test takes only these functions from it.
+eval "$(function_of e2e.sh open_app)"
+eval "$(function_of e2e.sh run_query)"
+refuses "e2e: ends a step when the phone is not ready" "the notification shade covers the app" run_query
+prints "e2e: does not go on without a phone that is ready" "=0=" times "shell uiautomator dump /sdcard/ui.xml"
+phone 0 collapse 999999
+sed --in-place '/NotificationShade/,/isVisible/d' "$work/windows"
+refuses "e2e: names a System UI without a shade" "seconds: System UI has not started" wait_for_input
+phone 0 collapse 0
+for focus in "Application Not Responding: com.android.systemui" org.example.app.foss/org.example.app.MainActivity; do
+	shade false
+	refuses "e2e: names the window $focus" "seconds: the focus is on Window{47b2ba3 u0 $focus}" wait_for_input
+done
+phone 0 collapse 0
+unset focus
+
 refuses "e2e: refuses a text that never appears" "not on the screen after 2 seconds" see "Signed in as local"
 
 # log <process> <message> writes what Android writes for a crash of the process.
@@ -74,6 +183,10 @@ log org.example.app "Syntax error with eyJhbGciOi.secret"
 rm "$work/calls"
 refuses "e2e: names the crash of the app" "org.example.app crashed" see "Never"
 passes "e2e: does not wait after a crash" looked_once
+focus=com.example.launcher/.Launcher shade false
+refuses "e2e: names a crash at the start of the app" "org.example.app crashed" wait_for_input
+phone 0 text 1
+refuses "e2e: names a crash while it writes" "org.example.app crashed" write_tag profile_name Stack
 refuses "e2e: prints the exception" "java.lang.ExceptionInInitializerError" see "Never"
 refuses "e2e: prints the cause without a secret" "Caused by: java.util.regex.PatternSyntaxException: Syntax error with <redacted>" see "Never"
 refuses "e2e: prints the second line of the cause" "name}" see "Never"
