@@ -28,7 +28,5 @@ class FakeQueryLogStore : QueryLogStore {
         logs.update { all -> all.mapValues { (id, log) -> if (id == profile) log.withoutHistory() else log } }
     }
 
-    override suspend fun delete(profile: ProfileId) {
-        logs.update { it - profile }
-    }
+    override suspend fun delete(profile: ProfileId): Outcome<Unit> = error.orElse { logs.update { it - profile } }
 }

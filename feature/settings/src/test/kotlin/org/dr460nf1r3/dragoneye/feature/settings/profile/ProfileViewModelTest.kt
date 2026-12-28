@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -150,6 +151,41 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `a profile that the phone cannot delete stays with the reason, and the user can try again`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME, WORK).apply { error = StackError.StorageFailed }
+            val viewModel = viewModel(profiles)
+            viewModel.state.test {
+                awaitSettled()
+
+                viewModel.delete()
+                assertEquals(ProfileProblem.NOT_DELETED, awaitSettled { it.problem != null }.problem)
+
+                profiles.error = null
+                viewModel.delete()
+                assertEquals(ProfileState.Deleted, viewModel.state.first { it == ProfileState.Deleted })
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a data source that the phone cannot keep is a problem until the next choice`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME).apply { error = StackError.StorageFailed }
+            val viewModel = viewModel(profiles)
+            viewModel.state.test {
+                awaitSettled()
+
+                viewModel.chooseLoki(null)
+                assertEquals(ProfileProblem.NOT_SAVED, awaitSettled { it.problem != null }.problem)
+
+                profiles.error = null
+                viewModel.chooseLoki(null)
+                assertEquals(null, awaitSettled { it.problem == null }.profile.lokiUid)
+            }
+        }
+
+    @Test
     fun `the user can switch to the profile and sign out`() =
         runTest {
             sessions.setState(HOME.id, DRAGON)
@@ -196,15 +232,15 @@ class ProfileViewModelTest {
     ) : ProfileStore by store {
         val readiness = CompletableDeferred<Unit>()
 
-        override suspend fun save(profile: Profile) {
+        override suspend fun save(profile: Profile): Outcome<Unit> {
             readiness.await()
-            store.save(profile)
+            return store.save(profile)
         }
 
         override suspend fun update(
             id: ProfileId,
             change: (Profile) -> Profile,
-        ): Profile? {
+        ): Outcome<Profile?> {
             readiness.await()
             return store.update(id, change)
         }

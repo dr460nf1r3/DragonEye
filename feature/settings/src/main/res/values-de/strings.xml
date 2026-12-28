@@ -65,6 +65,8 @@
     <string name="settings_delete_title">%1$s löschen?</string>
     <string name="settings_delete_text">Die App meldet dich ab und entfernt das Profil und seine gespeicherten Dashboards von diesem Gerät. Auf dem Server ändert sich nichts.</string>
     <string name="settings_delete_confirm">Löschen</string>
+    <string name="settings_not_deleted">Profil nicht gelöscht</string>
+    <string name="settings_not_deleted_hint">Du bist abgemeldet, aber die App konnte nicht alle Daten dieses Profils von diesem Gerät löschen.</string>
     <string name="settings_keep">Behalten</string>
     <string name="settings_activate">Dieses Profil verwenden</string>
     <string name="settings_sign_in">Anmelden</string>

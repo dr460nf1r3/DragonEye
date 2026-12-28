@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileUpdateSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
+import org.dr460nf1r3.dragoneye.core.device.settings.deletion
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
@@ -75,7 +76,7 @@ internal class DeviceFiles(
             disk = disk,
         )
     val queryLogs: QueryLogStore = FileQueryLogStore(encrypted, logger, userOf)
-    private val storedProfiles = FileProfileStore(settings.profiles())
+    private val storedProfiles = FileProfileStore(settings.profiles(), logger)
     private val states = FileNotificationStore(settings.notifications(), storedProfiles, logger)
     val notifications: NotificationStore = states
     private val shown = FileSurfaceStore(settings.surfaces())
@@ -83,13 +84,14 @@ internal class DeviceFiles(
     val profiles: ProfileStore =
         CascadingProfileStore(
             storedProfiles,
-            forgetGrafana = { profile ->
-                snapshots.deleteAll(profile)
-                shown.delete(profile)
-                queryLogs.delete(profile)
-                forgetAlerts(profile)
-            },
-            states::delete,
+            ofGrafana =
+                listOf(
+                    deletion(logger, "snapshots", snapshots::deleteAll),
+                    deletion(logger, "values of the widgets", shown::delete),
+                    queryLogs::delete,
+                    deletion(logger, "alerts", forgetAlerts),
+                ),
+            ofProfile = listOf(deletion(logger, "settings of the notifications", states::delete)),
         )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
     val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)

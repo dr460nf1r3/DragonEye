@@ -23,7 +23,7 @@ abstract class QueryLogStoreContract {
     protected val work = ProfileId("work")
     protected abstract val store: QueryLogStore
 
-    /** Each write fails until [repairWrites]. */
+    /** The next write fails. */
     protected abstract fun breakWrites()
 
     protected abstract fun repairWrites()
@@ -73,6 +73,8 @@ abstract class QueryLogStoreContract {
             breakWrites()
 
             assertEquals(Outcome.Failure(StackError.StorageFailed), run(home, "down"))
+            breakWrites()
+            assertEquals(Outcome.Failure(StackError.StorageFailed), store.delete(home))
             assertEquals(listOf("up"), expressions(home))
 
             repairWrites()

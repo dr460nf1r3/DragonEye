@@ -20,9 +20,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import java.util.UUID
 
@@ -89,6 +91,7 @@ class ProfileFormViewModel
                     problems = problems,
                     isRelayTokenSaved = keepsRelayToken(form),
                     relayProblem = null,
+                    storageProblem = null,
                 )
         }
 
@@ -143,9 +146,20 @@ class ProfileFormViewModel
         ): ProfileFormState {
             val old = earlier
             if (old != null && !old.keepsSession(typed)) sessions.signOut(old.id)
-            val profile = write(editing.form, typed)
+            return when (val written = write(editing.form, typed)) {
+                is Outcome.Failure -> editing.copy(problems = emptyMap(), storageProblem = written.error)
+                is Outcome.Success -> connect(profile = written.value, editing = editing, relayToken = relayToken)
+            }
+        }
+
+        private suspend fun connect(
+            profile: Profile,
+            editing: ProfileFormState.Editing,
+            relayToken: String,
+        ): ProfileFormState {
             savedState[STORED_PROFILE] = profile.id.value
-            val problem = relay.connect(profile = profile, earlier = old, pasted = relayToken, isRetry = isRelayRetry)
+            val problem =
+                relay.connect(profile = profile, earlier = earlier, pasted = relayToken, isRetry = isRelayRetry)
             isRelayRetry = problem != null
             remember(profile)
             return if (problem == null) {
@@ -157,6 +171,7 @@ class ProfileFormViewModel
                         isRelayTokenSaved = hasRelayToken,
                         relayAccount = null,
                         relayProblem = problem,
+                        storageProblem = null,
                     )
             }
         }
@@ -165,9 +180,10 @@ class ProfileFormViewModel
         private suspend fun write(
             form: ProfileForm,
             typed: Profile,
-        ): Profile =
-            profiles.update(typed.id) { stored -> form.toProfile(stored.id, stored) }
-                ?: typed.also { profiles.save(it) }
+        ): Outcome<Profile> =
+            profiles.update(typed.id) { stored -> form.toProfile(stored.id, stored) }.then { stored ->
+                if (stored == null) profiles.save(typed).then { Outcome.Success(typed) } else Outcome.Success(stored)
+            }
 
         private suspend fun waitForAnswer(question: ProfileFormState.AskLocalNetwork) {
             mutableState.value = question

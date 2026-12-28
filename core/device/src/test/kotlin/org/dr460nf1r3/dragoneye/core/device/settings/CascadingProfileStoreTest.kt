@@ -2,9 +2,11 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -36,17 +38,43 @@ class CascadingProfileStoreTest {
         runTest {
             val saved = FakeProfileStore(SAMPLE_PROFILE)
             val left = mutableListOf<Int>()
-            val count: suspend (ProfileId) -> Unit = { left += saved.profiles.first().size }
+            val count: Deletion = { Outcome.Success(Unit).also { left += saved.profiles.first().size } }
 
-            CascadingProfileStore(saved, forgetGrafana = count, count).delete(SAMPLE_PROFILE.id)
+            CascadingProfileStore(saved, ofGrafana = listOf(count), ofProfile = listOf(count)).delete(SAMPLE_PROFILE.id)
 
             assertEquals(listOf(1, 1, 0, 0), left)
+        }
+
+    @Test
+    fun `a store that fails does not keep the data of the other ones, and the user can try again`() =
+        runTest {
+            val saved = FakeProfileStore(SAMPLE_PROFILE)
+            val moved = SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org")
+            val failure = Outcome.Failure(StackError.StorageFailed)
+            var answer: Outcome<Unit> = failure
+            var deletions = 0
+            val last: Deletion = { Outcome.Success(Unit).also { deletions++ } }
+            val profiles = CascadingProfileStore(saved, ofGrafana = listOf({ answer }, last), ofProfile = listOf(last))
+
+            assertEquals(failure, profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals(2, deletions)
+            assertEquals(failure, profiles.save(moved))
+            assertEquals(failure, profiles.update(moved.id) { moved })
+            assertEquals(4, deletions)
+            assertEquals(listOf(SAMPLE_PROFILE), saved.profiles.first())
+
+            answer = Outcome.Success(Unit)
+            assertEquals(answer, profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals(emptyList<Profile>(), saved.profiles.first())
         }
 
     private suspend fun profilesWhenForgotten(write: suspend ProfileStore.() -> Unit): List<Profile> {
         val saved = FakeProfileStore(SAMPLE_PROFILE)
         val seen = mutableListOf<Profile>()
-        CascadingProfileStore(saved, forgetGrafana = { seen += saved.profiles.first() }).write()
+        CascadingProfileStore(
+            saved,
+            ofGrafana = listOf { Outcome.Success(Unit).also { seen += saved.profiles.first() } },
+        ).write()
         return seen
     }
 }

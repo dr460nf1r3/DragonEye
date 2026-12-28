@@ -9,7 +9,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
@@ -26,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.security.ProviderException
 import java.time.Instant
 
 private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
@@ -34,12 +37,13 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val forgotten = mutableListOf<ProfileId>()
+    private val masterKey = MemoryMasterKey()
     private val files by lazy { open() }
 
     private fun open() =
         DeviceFiles(
             context = application,
-            masterKey = MemoryMasterKey(),
+            masterKey = masterKey,
             logger = FakeLogger(),
             userOf = { flowOf("dragon") },
             forgetAlerts = { forgotten += it },
@@ -117,6 +121,26 @@ class DeviceFilesTest {
             assertEquals(emptySet<String>(), filesIn(application.filesDir))
             assertEquals(setOf("keys", "sealed/queries"), filesIn(application.noBackupFilesDir))
             assertEquals(false, "web-1" in File(application.noBackupFilesDir, "sealed/queries").readText())
+        }
+
+    /** The queries of an older version need a key, and then the Keystore of the phone. */
+    @Test
+    fun `a busy keystore keeps the profile but not its other data, and the user can delete it again`() =
+        runTest {
+            val old = File(application.filesDir, "settings/queries.json")
+            old.parentFile?.mkdirs()
+            old.writeText("""{"logs":{"home":{"saved":[{"name":"Up","expression":"up","mode":"TABLE"}]}}}""")
+            masterKey.fault = ProviderException("busy")
+            files.profiles.save(SAMPLE_PROFILE)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("phone")) }
+
+            assertEquals(Outcome.Failure(StackError.StorageFailed), files.profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals("{}", stored("notifications.json"))
+            assertEquals(SAMPLE_PROFILE, files.profiles.active.first())
+
+            masterKey.fault = null
+            assertEquals(Outcome.Success(Unit), files.profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals(listOf(null, false), listOf(files.profiles.active.first(), old.exists()))
         }
 
     /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */

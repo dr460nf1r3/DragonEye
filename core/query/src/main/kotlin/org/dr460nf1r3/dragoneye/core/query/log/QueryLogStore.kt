@@ -26,5 +26,5 @@ public interface QueryLogStore {
     public suspend fun forgetHistory(profile: ProfileId)
 
     /** Removes all queries of all users. */
-    public suspend fun delete(profile: ProfileId)
+    public suspend fun delete(profile: ProfileId): Outcome<Unit>
 }

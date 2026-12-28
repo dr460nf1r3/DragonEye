@@ -6,6 +6,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -172,6 +175,25 @@ class FileQueryLogStoreTest : QueryLogStoreContract() {
             openStore()
 
             assertEquals(QueryLog(), log(home))
+        }
+
+    @Test
+    fun `an open screen gets the log as soon as the phone can read it`() =
+        runTest {
+            run(home, "up")
+            process.cancelAndJoin()
+            process = Job()
+            masterKey.fault = ProviderException("busy")
+            openStore()
+
+            val seen =
+                store
+                    .log(home)
+                    .onEach { masterKey.fault = null }
+                    .take(2)
+                    .toList()
+
+            assertEquals(listOf(0, 1), seen.map { it.past.size })
         }
 
     private fun writeOldFile() {

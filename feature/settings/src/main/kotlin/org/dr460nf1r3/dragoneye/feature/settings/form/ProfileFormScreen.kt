@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -116,6 +117,7 @@ private fun FormContent(
     val relayToken = remember { TextFieldState() }
     val save = { actions.onSave(if (state.form.problems().isEmpty()) relayToken.takeSecret() else "") }
     ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
+        state.storageProblem?.let { ErrorCard(error = it, onRetry = save, onSignIn = {}) }
         AddressFields(state, actions.onChange)
         RelayFields(
             state = state,

@@ -1,13 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 
 /** The logs belong to the user that [userOf] gives for a profile, or null without a session. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,10 +31,13 @@ internal class FileQueryLogStore(
 ) : QueryLogStore {
     private val file = storage.open(CONTENT, JsonDataSerializer(serializer<StoredQueries>(), StoredQueries()))
     private val stored: Flow<StoredQueries> =
-        file.data.catch { cause ->
-            if (cause !is IOException) throw cause
-            logger.warn("The $CONTENT cannot be read", cause)
-            emit(StoredQueries())
+        file.data.retryWhen { cause, attempt ->
+            if (cause is IOException) {
+                if (attempt == 0L) logger.warn("The $CONTENT cannot be read", cause)
+                emit(StoredQueries())
+                delay(RETRY)
+            }
+            cause is IOException
         }
 
     override fun log(profile: ProfileId): Flow<QueryLog> =
@@ -59,9 +64,7 @@ internal class FileQueryLogStore(
         file.save(logger, CONTENT) { it.withoutHistory(profile, userDigest(profile)) }
     }
 
-    override suspend fun delete(profile: ProfileId) {
-        file.updateData { it.without(profile) }
-    }
+    override suspend fun delete(profile: ProfileId): Outcome<Unit> = file.save(logger, CONTENT) { it.without(profile) }
 
     private fun logOf(
         profile: ProfileId,
@@ -72,5 +75,8 @@ internal class FileQueryLogStore(
 
     private companion object {
         const val CONTENT = "queries"
+
+        /** A busy Keystore answers again after some seconds. */
+        val RETRY = 5.seconds
     }
 }

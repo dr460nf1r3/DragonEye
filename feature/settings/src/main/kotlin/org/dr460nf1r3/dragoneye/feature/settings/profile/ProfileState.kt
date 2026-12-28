@@ -16,5 +16,14 @@ sealed interface ProfileState {
         val isActive: Boolean,
         val session: SessionState,
         val sources: SourcesState,
+        val problem: ProfileProblem? = null,
     ) : ProfileState
+}
+
+/** What the phone could not write. */
+enum class ProfileProblem {
+    NOT_SAVED,
+
+    /** At least a part of the data is still there. */
+    NOT_DELETED,
 }
