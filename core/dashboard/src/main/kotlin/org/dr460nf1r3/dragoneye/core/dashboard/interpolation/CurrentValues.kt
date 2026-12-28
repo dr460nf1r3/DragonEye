@@ -7,7 +7,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
-import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
+import org.dr460nf1r3.dragoneye.core.dashboard.time.OLD_INTERVAL_NAME
+import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticLength
 
 private const val ALL = "All"
 private const val NONE = "None"
@@ -37,7 +38,17 @@ internal class CurrentValues(
             val path = reference.path
             val whole = if (path == null) variable.reference(value) else variable.reference(value, path)
             variable.withInterval(whole, globals)
-        }
+        } ?: oldInterval(reference.name, globals)
+
+    private fun oldInterval(
+        name: String,
+        globals: Globals,
+    ): ReferencedValue? {
+        val variable = byName[name.removePrefix(OLD_INTERVAL_NAME)]?.variable
+        val isInterval = name.startsWith(OLD_INTERVAL_NAME) && variable is Variable.Interval
+        val length = if (isInterval) globals.range?.let(variable::automaticLength) else null
+        return length?.let { ReferencedValue.single(name, value = it) }
+    }
 
     /**
      * The options that the value of [name] stands for, or null if there is no such variable. A variable without a value
@@ -72,7 +83,7 @@ private fun ResolvedVariable.withInterval(
     globals: Globals,
 ): ReferencedValue =
     if (variable is Variable.Interval && value.values == listOf(AUTOMATIC_OPTION.value)) {
-        val interval = globals.valueOf(automaticIntervalOf(variable))
+        val interval = globals.range?.let(variable::automaticLength)
         value.copy(options = value.options.map { it.copy(value = interval ?: it.value) })
     } else {
         value

@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.variablesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -77,6 +78,23 @@ class SectionTest {
             assertEquals(listOf(null, SectionKey("out")), resolved.rows.flatMap { it.panels }.map { it.section })
         }
 
+    /** A row hides the variable of the dashboard with the same name, also for the length of its interval. */
+    @Test
+    fun `the automatic interval of a row has a length in its panels and queries`() =
+        runTest {
+            val host = queryVariable("host", query = "\$step \$__auto_interval_step")
+            val row =
+                section("row", panel("1", expression = "rate(x[\$step]) \$__auto_interval_step"))
+                    .copy(variables = listOf(automatic(steps = 60), host))
+            val bench = EngineBench(this)
+
+            val resolved = bench.resolve(dashboard(row, variables = listOf(automatic(steps = 6))))
+            bench.viewer.panels(viewOf(resolved, "1")).collect {}
+
+            assertEquals(listOf("1m 1m"), bench.source.queries)
+            assertEquals(listOf("rate(x[1m]) 1m"), bench.panels.requests.map { it.targets.single().expression })
+        }
+
     @Test
     fun `another value in one copy loads nothing in the other copies`() =
         runTest {
@@ -130,4 +148,14 @@ class SectionTest {
 
     private fun ResolvedDashboard.valueAt(section: String) =
         sections.getValue(SectionKey(section)).single { it.variable.name == "host" }.value
+
+    private fun automatic(steps: Int): Variable =
+        Variable.Interval(
+            name = "step",
+            label = null,
+            isHidden = false,
+            saved = chosen("\$__auto"),
+            options = emptyList(),
+            automatic = Variable.Interval.Automatic(steps = steps, minimum = "10s"),
+        )
 }

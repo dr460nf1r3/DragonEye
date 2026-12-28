@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
+import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
+import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -11,8 +13,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI_WITH_ALL
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.SINGLE
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.ZoneOffset
 
 class InterpolationTest {
     private val globals =
@@ -138,7 +142,12 @@ class InterpolationTest {
             "rate(up[2m])",
             Interpolation(
                 listOf(ResolvedVariable(step, auto.options, auto)),
-                globals.with(mapOf("__auto_interval_step" to "2m")),
+                Globals
+                    .forDashboard(
+                        dashboard(),
+                        range = TimeRange(start = START, end = START.plusSeconds(3_600)),
+                        zone = ZoneOffset.UTC,
+                    ),
             ).expression("rate(up[\$step])"),
         )
     }

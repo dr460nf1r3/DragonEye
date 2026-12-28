@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Account
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervals
 import org.dr460nf1r3.dragoneye.core.dashboard.time.momentText
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
@@ -25,6 +24,8 @@ internal class Globals(
     /** The names whose text for the user is not their value. */
     private val texts: Map<String, String> = emptyMap(),
     val address: PageAddress? = null,
+    /** Decides the length of an automatic interval. */
+    val range: TimeRange? = null,
 ) {
     /**
      * A variable query goes to Prometheus itself, so the app must replace the macros that the data source replaces in
@@ -49,7 +50,7 @@ internal class Globals(
     private fun copied(
         values: Map<String, String> = this.values,
         address: PageAddress? = this.address,
-    ) = Globals(values = values, zone = zone, texts = texts, address = address)
+    ) = Globals(values = values, zone = zone, texts = texts, address = address, range = range)
 
     /** The names of the login. Without an [account], they stay in the text. */
     fun withAccount(account: Account?): Globals =
@@ -93,8 +94,9 @@ internal class Globals(
                         "__from" to "${range.start.toEpochMilli()}",
                         "__to" to "${range.end.toEpochMilli()}",
                         "__timezone" to zone.id,
-                    ) + automaticIntervals(dashboard.variables, range),
+                    ),
                 zone = zone,
+                range = range,
                 texts = mapOf("__from" to textOf(range.start, zone), "__to" to textOf(range.end, zone)),
             )
 
