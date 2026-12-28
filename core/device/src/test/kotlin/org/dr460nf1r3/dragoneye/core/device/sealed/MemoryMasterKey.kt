@@ -12,13 +12,17 @@ internal class MemoryMasterKey : MasterKey {
     /** The next access to the key fails with it. */
     var fault: Exception? = null
 
-    fun lose() {
-        key = null
-    }
+    /** The Keystore says that it has no key, although it has one. */
+    var isHidden = false
+
+    /** The same for the next answers only. */
+    var missedAnswers = 0
 
     override fun find(): Aead? {
         fault?.let { throw it }
-        return key
+        val isMissed = isHidden || missedAnswers > 0
+        if (missedAnswers > 0) missedAnswers--
+        return key.takeUnless { isMissed }
     }
 
     override fun create(): Aead {

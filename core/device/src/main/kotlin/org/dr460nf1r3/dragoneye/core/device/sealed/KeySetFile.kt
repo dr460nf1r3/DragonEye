@@ -17,8 +17,9 @@ import java.security.ProviderException
 /**
  * The key for the files of the app, encrypted with the [masterKey]. The app asks the slow Android Keystore only once.
  *
- * If the key set cannot be decrypted any more, a new one replaces it and the user signs in again. A fault of the
- * Keystore that can end by itself is an `IOException`, because a new key set would delete the logins without a need.
+ * A new key set replaces only one that the master key cannot decrypt, and the user signs in again. Each other fault is
+ * an `IOException`, because a new key set would delete the logins without a need. A Keystore that does not know the
+ * master key is such a fault too, because it can give this answer although the key exists.
  */
 internal class KeySetFile(
     private val file: File,
@@ -47,16 +48,24 @@ internal class KeySetFile(
         return keySet.getPrimitive(ALGORITHMS, Aead::class.java)
     }
 
-    private fun read(): KeysetHandle? =
-        try {
-            masterKey
-                .find()
-                ?.takeIf { file.exists() }
-                ?.let(::decryptWith)
+    private fun read(): KeysetHandle? {
+        if (!file.exists()) return null
+        val master =
+            findMaster() ?: findMaster() ?: throw IOException("The Android Keystore does not know the master key")
+        return try {
+            decryptWith(master)
         } catch (exception: GeneralSecurityException) {
             if (exception.isTransient()) throw IOException("The Android Keystore is not ready", exception)
             logger.warn("The key of the encrypted files is lost, so the user must sign in again", exception)
             null
+        }
+    }
+
+    private fun findMaster(): Aead? =
+        try {
+            masterKey.find()
+        } catch (exception: GeneralSecurityException) {
+            throw IOException("The Android Keystore does not give the master key", exception)
         }
 
     private fun decryptWith(master: Aead): KeysetHandle =
@@ -67,18 +76,16 @@ internal class KeySetFile(
             ALGORITHMS,
         )
 
-    private fun create(): KeysetHandle {
-        val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, ALGORITHMS)
-        val encrypted =
-            TinkProtoKeysetFormat.serializeEncryptedKeyset(
-                keySet,
-                masterKey.create(),
-                PURPOSE,
-                ALGORITHMS,
-            )
-        AtomicFile(file).replaceContent(encrypted)
-        return keySet
-    }
+    private fun create(): KeysetHandle =
+        try {
+            val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, ALGORITHMS)
+            val master = masterKey.create()
+            val encrypted = TinkProtoKeysetFormat.serializeEncryptedKeyset(keySet, master, PURPOSE, ALGORITHMS)
+            AtomicFile(file).replaceContent(encrypted)
+            keySet
+        } catch (exception: GeneralSecurityException) {
+            throw IOException("The Android Keystore makes no key, or the key does not work", exception)
+        }
 
     private fun GeneralSecurityException.isTransient(): Boolean =
         generateSequence<Throwable>(this) { it.cause }.any { it is KeyStoreException && it.isTransientFailure }

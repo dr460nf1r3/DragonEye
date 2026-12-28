@@ -77,14 +77,39 @@ class EncryptedStorageTest {
             assertEquals(7, number.updateData { it })
         }
 
+    /** The Keystore can also give this answer during a fault, so it does not prove that the key is lost. */
     @Test
-    fun `starts empty when the master key is lost`() =
+    fun `keeps the content and gives an error while the keystore does not know the master key`() =
         runTest {
             phone.save("secret")
             phone.restart()
-            phone.masterKey.lose()
+
+            phone.masterKey.isHidden = true
+            assertTrue(phone.isUnreadable())
+            phone.masterKey.isHidden = false
+
+            assertEquals("secret", phone.load())
+        }
+
+    @Test
+    fun `asks a keystore that does not know the master key one more time`() =
+        runTest {
+            phone.save("secret")
+            phone.restart()
+            phone.masterKey.missedAnswers = 1
+
+            assertEquals("secret", phone.load())
+        }
+
+    @Test
+    fun `starts empty and says so when another master key is in the place of the first one`() =
+        runTest {
+            phone.save("secret")
+            phone.restart()
+            phone.masterKey.create()
 
             assertEquals("empty", phone.load())
+            assertEquals(1, phone.logger.lines.count { "is lost" in it })
 
             phone.save("next")
             phone.restart()

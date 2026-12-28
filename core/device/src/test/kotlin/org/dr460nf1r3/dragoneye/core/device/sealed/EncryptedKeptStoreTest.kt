@@ -97,7 +97,7 @@ class EncryptedKeptStoreTest : KeptStoreContract() {
             assertEquals(emptyList<File>(), files())
 
             store().write(SAMPLE_PROFILE, keptText("one"))
-            phone.masterKey.lose()
+            phone.masterKey.create()
             assertNull(store().read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
             assertEquals(emptyList<File>(), files())
         }
