@@ -6,34 +6,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private val BINDING = listOf("Binds", "IntoSet")
-private val KEYED = Regex("""Map<ProfileId\b""")
 
 private fun KoClassDeclaration.isProfileData(): Boolean = parents().any { it.name == "ProfileData" }
-
-private fun KoClassDeclaration.implementsStoreWithProfile(): Boolean {
-    val parameters = functions().flatMap { it.parameters }
-    return parents().any { it.name.endsWith("Store") } &&
-        parameters.any { it.type.name in setOf("ProfileId", "Profile") }
-}
-
-private fun KoClassDeclaration.keepsMapOfProfiles(): Boolean =
-    !hasDataModifier && properties().any { it.hasPrivateModifier && KEYED.containsMatchIn(it.text) }
 
 /**
  * Each store with data of a profile must hear of a sign-out, of the end of a session, of another Grafana and of the
  * removal of the profile (section 4.7 of the specification).
  */
 class ProfileDataTest {
-    private val classes =
-        productionFiles
-            .filterNot { it.gradlePath == RELAY || it.gradlePath.startsWith(":testing:") }
-            .flatMap { it.classes(includeNested = true) }
+    private val files = productionFiles.filterNot { it.gradlePath == RELAY || it.gradlePath.startsWith(":testing:") }
+    private val classes = files.flatMap { it.classes(includeNested = true) }
     private val registered = classes.filter { it.isProfileData() }
 
     @Test
     fun `each store of a profile is a ProfileData`() {
+        val types = typesWithProfile(classes)
         classes
-            .filter { it.implementsStoreWithProfile() || it.keepsMapOfProfiles() }
+            .filter { it.isStoreOfProfiles(types) }
             .filterNot { it.name in EXCEPTIONS }
             .assertNone("Implement ProfileData, and register the class with @Binds and @IntoSet") {
                 !it.isProfileData()
@@ -41,13 +30,14 @@ class ProfileDataTest {
     }
 
     @Test
-    fun `each file with data of a profile has a ProfileData`() {
-        classes
-            .filter { file -> file.annotations.any { it.name == "Serializable" } && KEYED.containsMatchIn(file.text) }
-            .filterNot { it.name in EXCEPTIONS }
-            .assertNone("Implement ProfileData in the class that writes this type") { file ->
-                registered.none { Regex("\\b${file.name}\\b").containsMatchIn(it.text) }
-            }
+    fun `each user of a file is a ProfileData or has nothing of a profile`() {
+        val others = files.filter { file -> file.hasStorage && file.classes().none { it.isProfileData() } }
+
+        assertEquals(
+            "Implement ProfileData, or add the reason why no data of a profile is in the file",
+            FILES.keys,
+            others.map { it.name }.toSet(),
+        )
     }
 
     @Test
@@ -87,10 +77,38 @@ class ProfileDataTest {
         val EXCEPTIONS =
             mapOf(
                 "FileProfileStore" to "It has the profiles, which the user removes one by one.",
+                "AllProfileData" to "It tells the stores, and has only the IDs of what must go.",
                 "CascadingProfileStore" to "It tells the stores.",
+                "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
                 "StoredLogins" to "The sign-out of core:auth deletes the login and the token of the relay.",
                 "SessionCredentials" to "It has only a lock for each profile.",
                 "PromqlCompletion" to "It ends with the screen of the console.",
+            )
+
+        /** The files with a way to the storage, without the ending, and the reason. */
+        val FILES =
+            mapOf(
+                "Authentication" to "It gives the vault its file.",
+                "AuthenticationModule" to "It gives the vault its file.",
+                "JsonDataSerializer" to "It is only a format.",
+                "SealedStorage" to "It is only a contract, and each user of it is in this search.",
+                "SessionVault" to "The sign-out of core:auth deletes the login and the token of the relay.",
+                "DeviceFiles" to "It only connects the stores.",
+                "StoreModule" to "It only connects the stores.",
+                "EncryptedStorage" to "It has the file of the SessionVault.",
+                "KeptFiles" to "EncryptedKeptStore is the ProfileData.",
+                "KeptFolders" to "EncryptedKeptStore is the ProfileData.",
+                "SealedEntry" to "EncryptedKeptStore is the ProfileData.",
+                "KeySetFile" to "It has only the key of all files.",
+                "FileAppLockSettings" to "The setting belongs to the phone.",
+                "FileAppearanceSettings" to "The setting belongs to the phone.",
+                "FileUpdateSettings" to "The setting belongs to the phone.",
+                "FilePendingEnds" to "It has only the IDs of what must go.",
+                "FileProfileStore" to "It has the profiles, which the user removes one by one.",
+                "FileSurfaceStore" to "SurfaceReadings is the ProfileData.",
+                "SettingsFiles" to "It opens the files, and each store that gets one is in this search.",
+                "WriteOutcome" to "It only turns an exception into an Outcome.",
+                "FcmPreferences" to "It has only the public values of the Firebase project.",
             )
     }
 }

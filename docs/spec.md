@@ -523,7 +523,13 @@ To add a store:
 4. Hide data in a file while `PendingEnds` has an end that deletes it. A store that asks `StoredProfileOwners` for its owner needs nothing for this. A store without an owner takes the flow of the pending ends, as `FileSurfaceStore` does, and `PendingEndTest` checks it.
 5. Add a line to the table above.
 
-`ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set or has no test with the contract. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
+`ProfileDataTest` in `architecture-tests` fails when one of these is no `ProfileData`:
+
+- A class that implements a contract with the suffix `Store` and takes a profile.
+- A class that has a map with a profile in its key, also as a part of the key.
+- A file of the source that uses a DataStore, `SealedStorage`, a `File` or another way to the storage of the phone. The source does not show what is in a file, so a file without data of a profile needs a reason in `FILES`.
+
+It also fails when a `ProfileData` is not in the set or has no test with the contract. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out. `ProfileStoresTest` proves with examples that the search finds each of these forms.
 
 `AppShell` starts each screen again when a profile gets another user or another address and when another profile becomes active. The view model and the text that the user typed are gone. `ShellViewModel.userChanges` counts these changes, also over the end of the process, and the same user after a new login keeps the screens. Only a screen on which the user signs in stays open. Its key implements `OwnerlessKey`.
 
@@ -671,7 +677,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
-- Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.
+- Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. A snapshot only has results of data sources that return metrics. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console.
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 

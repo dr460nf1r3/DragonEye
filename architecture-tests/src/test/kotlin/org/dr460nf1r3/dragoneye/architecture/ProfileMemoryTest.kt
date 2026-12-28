@@ -1,28 +1,14 @@
 package org.dr460nf1r3.dragoneye.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
-import com.lemonappdev.konsist.api.declaration.KoPropertyDeclaration
+import com.lemonappdev.konsist.api.provider.KoParentProvider
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private val CHANGEABLE =
-    Regex("""\bvar\b|Mutable(State|Shared)Flow|[mM]utable(Map|List|Set)|ConcurrentHashMap|Atomic""")
-private val WORD = Regex("""\w+""")
-
-private fun words(text: String): Set<String> = WORD.findAll(text).map { it.value }.toSet()
-
-private fun KoClassDeclaration.memory(): List<KoPropertyDeclaration> =
-    if (hasDataModifier) emptyList() else properties().filter { CHANGEABLE.containsMatchIn(it.text) }
-
-private fun KoClassDeclaration.contents(): List<String> =
-    if (hasDataModifier) {
-        primaryConstructor?.parameters.orEmpty().map { it.type.text }
-    } else {
-        memory().map { it.text }
-    }
-
 private fun KoClassDeclaration.isViewModel(): Boolean =
     parents().any { it.name.endsWith("ViewModel") || it.name == "RefreshableModel" }
+
+private fun KoParentProvider.isOwnerlessKey(): Boolean = parents().any { it.name == "OwnerlessKey" }
 
 /**
  * A value in memory stays when its user leaves. The next user of the profile must not get it, so each class that holds
@@ -34,20 +20,13 @@ class ProfileMemoryTest {
             .filterNot { it.gradlePath == RELAY || it.gradlePath.startsWith(":testing:") }
             .flatMap { it.classes(includeNested = true) }
 
-    // Also a type that has such a type in it.
-    private val typesWithProfile: Set<String> =
-        generateSequence(setOf("Profile", "ProfileId")) { known ->
-            val more = classes.filter { type -> type.contents().any { words(it).any(known::contains) } }
-            (known + more.map { it.name }).takeIf { it != known }
-        }.last()
+    private val typesWithProfile = typesWithProfile(classes)
 
     // AppShell takes the view models of each other screen away from the next user.
     private val modulesWithOwnerlessScreens =
         productionFiles
-            .filter { file ->
-                file.classesAndObjects().any { type -> type.parents().any { it.name == "OwnerlessKey" } }
-            }.map { it.gradlePath }
-            .toSet() + ":app"
+            .filter { file -> file.classesAndObjects().any { it.isOwnerlessKey() } }
+            .mapTo(mutableSetOf()) { it.gradlePath } + ":app"
 
     private val holders =
         classes
