@@ -217,6 +217,8 @@ The documentation gets the page "Install and update" for users:
   "Check now". A failed manual check shows the reason.
 - A new version shows a `NoticeCard` in this section, with the version, the name of the file for this flavor and the
   actions "What is new" and "Open release page". The card says that an F-Droid client offers the update by itself.
+- If a watch has the app, this card and the one after an update also name the file for the watch. See section 10 of
+  [wear-os.md](wear-os.md).
 - "What is new" opens a sheet with the changelog of the new version. When versions are between the installed and the
   new one, the sheet has the note that the release page has the changes of each version.
 - The section also has the entry "Changes in this version". It shows the section of `CHANGELOG.md` for the installed
@@ -252,7 +254,7 @@ New lines and edges of the graph in section 4.3 of the base specification:
 
 ```
 app                ──▶ core:update, data:github, update
-feature:settings   ──▶ core:update
+feature:settings   ──▶ core:surface, core:update
 core:device        ──▶ core:update
 update             ──▶ core:update, core:ui
 data:github        ──▶ core:update
@@ -268,7 +270,8 @@ only `data:github` contains the host `api.github.com`. Both flavors have the sam
 - A download or an installation of an update in the app.
 - An entry in `f-droid.org`. It needs a recipe that builds `foss` without Nix, and a comparison with the signed APK of
   this project. The pipeline already proves that two builds are equal, but only with the same tools and SDK of Nix.
-- The watch application in the repository. The F-Droid client on a phone cannot install to a watch.
+- The watch application in the repository. The F-Droid client on a phone cannot install to a watch, and the file has the
+  same application ID and version code as `full`.
 - A beta channel, translations of the metadata, a mirror of the repository.
 
 The design must not prevent them. A build for `f-droid.org` can leave out the module `update`.

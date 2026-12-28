@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeReleaseSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeUpdateDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeUpdateSettings
 import java.time.Clock
@@ -21,6 +22,7 @@ internal val NOW: Instant = Instant.parse("2026-12-27T14:30:00Z")
 internal class UpdateBench {
     val settings = FakeUpdateSettings()
     val source = FakeReleaseSource(NEWER)
+    val surfaces = FakeSurfaceStore()
     private val installed = InstalledApp(INSTALLED, flavor = "full") { "### Features\n\n- Old" }
 
     fun turnOn() {
@@ -41,5 +43,6 @@ internal class UpdateBench {
             source = source,
             installed = installed,
             profiles = profiles,
+            surfaces = surfaces,
         )
 }

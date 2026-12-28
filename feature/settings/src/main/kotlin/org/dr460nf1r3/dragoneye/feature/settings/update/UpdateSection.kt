@@ -83,7 +83,7 @@ private fun NewVersion(
     NoticeCard(
         severity = Severity.INFO,
         title = stringResource(R.string.settings_updates_available, notice.version),
-        explanation = stringResource(R.string.settings_updates_file, notice.file),
+        explanation = stringResource(R.string.settings_updates_file, notice.file).withWatch(notice.watchFile),
         modifier = modifier,
     ) {
         ChipRow(Modifier.fillMaxWidth()) {
@@ -97,6 +97,12 @@ private fun NewVersion(
         }
     }
 }
+
+/** The phone cannot install the watch app, so the user has to know that there is a second file. */
+@Composable
+@ReadOnlyComposable
+internal fun String.withWatch(file: String?): String =
+    if (file == null) this else "$this\n\n" + stringResource(R.string.settings_updates_watch, file)
 
 @Composable
 @ReadOnlyComposable

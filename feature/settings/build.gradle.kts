@@ -17,6 +17,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:model"))
+    api(project(":core:surface"))
     api(project(":core:ui"))
     api(project(":core:update"))
     api(libs.androidx.compose.foundation)

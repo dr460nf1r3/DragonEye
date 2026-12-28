@@ -25,3 +25,4 @@ internal val CHANGES =
     )
 internal val OWN_CHANGES = CHANGES.copy(version = "1.2.0", page = null, hasVersionsBetween = false)
 internal val NOTICE = UpdateNotice(version = "1.4.1", file = "dragoneye-1.4.1-full.apk", changes = CHANGES)
+internal const val WATCH_FILE = "dragoneye-1.4.1-wear.apk"

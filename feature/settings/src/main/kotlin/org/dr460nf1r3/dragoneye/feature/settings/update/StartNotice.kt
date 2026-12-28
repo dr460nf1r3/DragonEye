@@ -31,7 +31,8 @@ fun startNotice(viewModel: UpdateViewModel = hiltViewModel()): Notice? {
         }
 
         StartCard.UPDATED -> {
-            Notice { UpdatedCard(changes = viewModel.ownChanges, onClose = viewModel::keepSeen) }
+            val watchFile = state?.ownWatchFile
+            Notice { UpdatedCard(viewModel.ownChanges, onClose = viewModel::keepSeen, watchFile = watchFile) }
         }
 
         null -> {
@@ -64,12 +65,13 @@ internal fun UpdatedCard(
     changes: Changes,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    watchFile: String? = null,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     NoticeCard(
         severity = Severity.OK,
         title = stringResource(R.string.settings_updated, changes.version),
-        explanation = stringResource(R.string.settings_updated_hint),
+        explanation = stringResource(R.string.settings_updated_hint).withWatch(watchFile),
         modifier = modifier,
     ) {
         ChipRow(Modifier.fillMaxWidth()) {

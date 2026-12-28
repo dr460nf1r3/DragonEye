@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
@@ -100,6 +101,15 @@ class UpdateFlowTest {
         compose.onNodeWithText("Close").performClick()
 
         compose.onNodeWithText("Updated to 1.2.0").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the card after an update names the file for the watch`() {
+        bench.surfaces.state.value = SurfaceState(hasWatch = true)
+
+        openStartAfterUpdate()
+
+        compose.onNodeWithText("dragoneye-1.2.0-wear.apk", substring = true).assertIsDisplayed()
     }
 
     @Test

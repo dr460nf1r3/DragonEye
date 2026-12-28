@@ -12,8 +12,47 @@ server, so the phone needs the network or the VPN and not the watch. If the watc
 near the phone, the alerts can go through servers of Google. They are encrypted from end to
 end.
 
-The releases do not contain the watch app. To build and install it, see
-[Test on a real watch](watch-test.md).
+## Install and update
+
+Each release has the watch app as the file `dragoneye-<version>-wear.apk`. The phone cannot install
+it on the watch, and neither can an F-Droid client or Obtainium. You need a computer with `adb` in
+the same network as the watch.
+
+Do not install this file on the phone. It has the application ID of the phone app, so Android can
+take it as an update and replace the phone app.
+
+1. Install the phone app of the same release from any
+   [source](install.md#choose-a-source). It must be the flavor `full`. If you built the phone app yourself, build
+   the watch app on the same machine, because two apps with different signatures do not find each
+   other.
+
+2. Download the file of the watch app and [check it](releases.md#check-a-downloaded-file).
+
+3. On the watch, open the settings, tap the build number seven times to turn on the developer
+   options, and turn on wireless debugging there. Choose to pair a new device. The watch then
+   shows an address and a code:
+
+   ```sh
+   adb pair <address of the pairing>
+   ```
+
+4. Connect with the address that the page of wireless debugging shows, and install the file:
+
+   ```sh
+   adb connect <address of the watch>
+   adb -s <address of the watch> install -r dragoneye-<version>-wear.apk
+   ```
+
+5. Turn wireless debugging off again.
+
+To update the watch app, repeat this with the file of the new version. Update both apps together. If
+the phone finds a new version and your watch has the app, the phone shows the name of the file for
+the watch. It shows the name again after the update of the phone app.
+
+![The card about a new version on the phone, with the name of the file for the phone and of the one for the watch](images/watch/update.png)
+
+If `adb` says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the watch has an app with another
+signature. Uninstall it first. The watch gets its data from the phone again.
 
 ## Alerts
 
@@ -110,6 +149,6 @@ severity. It has no names and no actions, and the profiles have numbers.
 | Server not reachable       | Check the network and the VPN of the phone                                                                         |
 | No screen lock             | Set up a screen lock in the settings of the watch. Without one, everybody who holds the watch could silence alerts |
 | Turned off                 | Turn on [Actions from the watch](notification-settings.md#watch) on the phone                                      |
-| Update the watch, or phone | The two apps have different versions. Install the same version on both                                             |
+| Update the watch, or phone | The two apps have different versions. [Install](#install-and-update) the same version on both                      |
 
 If you remove the phone app, the watch deletes the alerts when it sees that no phone has the app any more.

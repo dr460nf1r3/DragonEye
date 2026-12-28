@@ -205,7 +205,8 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:update, core:wear, core:look, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:look, core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:update, core:look, core:ui, core:model
+feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:surface, core:update, core:look, core:ui,
+                       core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:look, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:look, core:ui, core:model
 feature:history    ──▶ core:alerts, core:look, core:ui, core:model
@@ -992,17 +993,17 @@ One workflow runs for all events. A later job does not start if an earlier job f
 
 The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
-| Job             | Content                                                                                                                                      | Runs on         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Flake check     | `nix flake check`                                                                                                                            | All events      |
-| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only       |
-| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events      |
-| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events      |
-| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events      |
-| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
-| Pipeline result | One result for all jobs above                                                                                                                | All events      |
-| Release         | Signed APKs of both flavors, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release       | Tags only       |
-| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only       |
+| Job             | Content                                                                                                                                                     | Runs on         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Flake check     | `nix flake check`                                                                                                                                           | All events      |
+| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                                       | Tags only       |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main`                | All events      |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                                          | All events      |
+| Release build   | Release builds of both flavors and of the watch app, not signed, and the relay archive, each built two times and compared                                   | All events      |
+| End to end      | Both flavors on an emulator against the test stack                                                                                                          | `main` and tags |
+| Pipeline result | One result for all jobs above                                                                                                                               | All events      |
+| Release         | Signed APKs of both flavors and of the watch app, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release | Tags only       |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                                        | Tags only       |
 
 Rules for all jobs:
 
@@ -1038,13 +1039,13 @@ Rules for the release job:
 
 - A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`. The release job compares the tag with `versionName` again before it signs. It also refuses to publish if the tag on GitHub moved during the wait for the approval.
 - The signing keystore and its password are secrets of a GitHub environment named `release`. Only the release job uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
-- `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs have the content that the emulator tested.
+- `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs of the phone have the content that the emulator tested. No test starts the release build of the watch app, because the pipeline has no watch. The script also refuses an APK with a wrong application ID, a wrong version or the wrong kind of device.
 - The release job trusts only `cache.nixos.org`. It does not use the action `setup-nix`, because the jobs that run Gradle plugins can write the Nix store cache of this action, and because the action trusts the binary cache of Chaotic-Nyx, which is only for jscpd. The job uses the shell `release`, which has only the tools that sign and publish, and it is not a trusted user of Nix.
 - The job `Release build` gives the SHA-256 checksums of its APKs and of the relay archive to the release job as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses files with other checksums.
 - GitHub gives the permissions to a job and not to a step. The release job thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of this job, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes come from git-cliff. The release has the two APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these five files, and `scripts/publish-release.sh` refuses to publish others.
+- The release notes come from git-cliff. The release has the three APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these six files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 
 - `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
