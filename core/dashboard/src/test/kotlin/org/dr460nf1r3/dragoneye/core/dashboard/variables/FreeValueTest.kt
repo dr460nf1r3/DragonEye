@@ -24,7 +24,7 @@ import org.junit.Test
 
 private val REFUSED = StackError.ValueRefused(setOf("job"))
 
-/** Another person can write a link, so a value that the dashboard does not offer never changes what a query asks. */
+/** Another person can write a link, so a value that the dashboard does not offer never changes how a query is built. */
 class FreeValueTest {
     private val typed = Variable.Textbox(name = "job", label = null, isHidden = false, saved = null)
     private val offered = customVariable("job", optionsOf("node", "a\"b"), MULTI_WITH_ALL)

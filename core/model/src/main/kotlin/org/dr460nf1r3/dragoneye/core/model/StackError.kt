@@ -41,7 +41,7 @@ public sealed interface StackError {
         val message: String,
     ) : NoResult
 
-    /** The app did not send a query, because a value that the dashboard does not offer could change what it asks. */
+    /** The app did not send a query, because a value that the dashboard does not offer could change its structure. */
     public data class ValueRefused(
         val variables: Set<String>,
     ) : NoResult

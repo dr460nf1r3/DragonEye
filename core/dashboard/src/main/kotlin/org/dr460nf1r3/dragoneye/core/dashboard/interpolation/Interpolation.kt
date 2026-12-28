@@ -45,7 +45,7 @@ internal class Interpolation(
         return if (write(text, writer)) writer.toString() else null
     }
 
-    /** The [text] as a query in the [language]. No free value changes what it asks. */
+    /** The [text] as a query in the [language]. No free value changes its structure. */
     fun query(
         text: String,
         language: QueryLanguage,

@@ -6,8 +6,9 @@ import java.time.ZoneId
 private val WORD = Regex("""[A-Za-z_][A-Za-z0-9_:]*|[0-9]+(\.[0-9]+)?([A-Za-z][A-Za-z0-9]*)?""")
 
 /**
- * Writes a query. A free value never changes what the query asks: in a string it gets all escapes of the string, and
- * outside of one it can only be a word. The [refused] variables have another value there.
+ * Writes a query. A free value never changes the structure of the query: in a string it gets all escapes of the string,
+ * and outside of one it can only be a word. A word such as `unless` or `inf` can still change the result. The [refused]
+ * variables have another value there.
  */
 internal class QueryWriter(
     private val language: QueryLanguage,

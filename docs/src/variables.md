@@ -59,9 +59,10 @@ selected value. The copies are next to each other or below each other, as set in
 Grafana. The direction is only visible on a screen that shows the grid. If the variable
 has no value, there is one copy with the value _None_.
 
-A dashboard has at most 1000 copies of panels and rows together, because the phone would
-run out of memory otherwise. If there are more, a notice above the panels says _Not all
-copies are shown_. Choose fewer values to see the others.
+The repeats of a dashboard can add at most 1000 panels and rows together, because the
+phone would run out of memory otherwise. Each panel in the copy of a row counts, so a row
+with nine panels has at most 101 copies. If there are more, a notice above the panels says
+_Not all copies are shown_. Choose fewer values to see the others.
 
 ## Kept values
 
@@ -88,7 +89,7 @@ the variable does not offer the value, for example for a host that is down. It w
 the value that the app keeps, and the kept value does not change until you change a
 variable.
 
-Somebody else can write a link, so its values must not change what a query does. The app
+Somebody else can write a link, so its values must not add a part to a query. The app
 has these rules for each value that the variable does not offer, also if you typed it:
 
 - Inside quotes, for example in `up{job="$job"}`, the value is only text. Quotation
@@ -96,6 +97,15 @@ has these rules for each value that the variable does not offer, also if you typ
 - Outside of quotes, for example in `rate($metric[5m])`, the value can only be a name, a
   number or a duration such as `5m`. If it is something else, the app does not send the
   query. The panel shows _Value not used_ with the name of the variable.
+- A number outside of quotes starts with a digit and has no exponent. `5` and `0.5` are
+  used, but `-5`, `.5` and `1e-5` are not.
+- In a comment of an SQL expression, the same rule applies as outside of quotes.
+
+A name can still change the result, because the app does not know which names have a
+meaning at this place. For example, in `$a $x $b` the value `unless` for `x` makes another
+operation than `and`, and `inf` as a limit removes the limit. If you open a link from
+somebody else, look at the values above the panels. A variable that is hidden in Grafana is
+not there, but a link can set it too.
 
 This is different from Grafana, which sends any text. If a text box of your dashboard
 adds a part of a query, for example `| json`, the app refuses it. Change the variable in

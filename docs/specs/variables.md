@@ -96,7 +96,11 @@ A query variable also has these fields:
 - A value from a link stays at the first load, also when it is not in the list.
 - If the value does not exist, the new value is "All" if the variable has "All", otherwise the first option.
 - Without options, the value is "All", an empty list or an empty text, in this order of preference.
-- The value `$__all`, the text `All` and the custom value of "All" in a link all mean "All".
+- The value `$__all`, the text `All` and the custom value of "All" in a link all mean "All" for a variable that has it.
+  The variable decides this and not the link, because only the variable has a type. A text box keeps each text, and a
+  variable without "All" keeps an option with the name `All`.
+- **Difference from Grafana**: If a variable has "All" and also an option with the value `All`, the text `All` in a link
+  is this option. Grafana reads it as "All", so its own link does not bring the option back.
 
 ### Functions of the data sources
 
@@ -146,6 +150,10 @@ A query variable also has these fields:
 - The text of a query, of the options of all variables, or of all copies together has at most 1,000,000 signs from
   values (`MOST_SIGNS`). A variable in a variable can double the length at each step, so 30 constants would need more
   memory than a server has. The variable or the panel then says that the text is too long.
+- A format stops while it joins the values as soon as the text is too long. A long name or argument, as in
+  `${job:join:<text>}`, is in the text one time for each value, so a check of the complete text would be too late.
+- The queries of all panels in the sheet of a filter share one limit, because the sheet has them in the memory together.
+  The sheet leaves out the queries after the limit. It then does not offer a label that only the other panels have.
 - The references of a text are read from its start to its end, sign by sign, so the time only grows with the length.
 - A label value in PromQL is always escaped, also its quotation marks. Grafana does this only with an
   experimental switch. Without it, a value with `"` breaks the query.
@@ -226,9 +234,12 @@ The built-in variables are:
   own key.
 - A copy has a stable key from the value, not from the position. A change of the values keeps the scroll position, the
   loaded data and the opened rows of the copies that remain.
-- **Difference from Grafana**: All repeats of a dashboard make at most 1000 copies together (`MOST_COPIES`), and a copy
-  of a row counts too. The first ones stay, in the order of the dashboard, and a notice above the panels says that some
-  are missing. Rows in rows count level by level. Grafana has no limit, but a phone would run out of memory.
+- **Difference from Grafana**: All repeats of a dashboard add at most 1000 panels and rows together (`MOST_COPIES`). A
+  copy of a row or a tab counts with each panel and row in it, also with the ones that have no repeat of their own. The
+  first copy is in the place of the original and counts nothing, so each panel of the dashboard is there. The first
+  copies stay, in the order of the dashboard, and a notice above the panels says that some are missing. Rows in rows
+  count level by level. Grafana has no limit, but a phone would run out of memory.
+- The cost: 100 copies of a row fit with nine panels, and with ten panels only 91 copies are there.
 
 ## 9. Variables that Grafana adds
 
@@ -434,9 +445,16 @@ Tests:
 - Outside of a string, a free value can only be a name, a number or a duration, such as `up`, `0.95` or `5m`. The
   formats that write their own quotes also work. For each other value the app does not send the query, and the panel or
   the variable names the variables. This also applies to a sign and to a text that the user typed, for example `-5` or
-  `| json`. Such a value must be an option of the variable or its saved value in Grafana.
-- A test writes random values into queries of each language, and compares the strings, the comments and the brackets with
-  the ones of a query with a value without special signs.
+  `| json`. A number starts with a digit and has no exponent, so `.5` and `1e-5` are refused too. Such a value must be
+  an option of the variable or its saved value in Grafana.
+- The cost: a word can have a meaning in the query. `unless` between two selectors and `inf` as a limit keep the
+  structure and change the result. The app does not have a list of such words, because they depend on the place and on
+  the version of the server.
+- In a comment, a quote does not keep a sign from ending it. A comment of PromQL or LogQL ends only at a line end, so a
+  free value gets the escapes of a string there. A comment of SQL takes only a word, also from a format with quotes and
+  from filters. PromQL ends a comment at a carriage return too, and LogQL only at a line feed.
+- A test writes random values of a text, a list, a filter and a group into queries of each language, and
+  compares the strings, the comments and the brackets with the ones of a query with a value without special signs.
 - **Difference from Grafana**: In the default format of Prometheus and Loki, a value that the dashboard offers also gets
   an escape for `"`, `'`, a backtick, `\` and a line end, also when the variable has only one value. Grafana leaves some
   of them, so there a value can end its string and change the query. The server reads the escape as the same sign, so a
