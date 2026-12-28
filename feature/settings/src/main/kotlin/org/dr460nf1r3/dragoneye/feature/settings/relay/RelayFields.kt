@@ -101,9 +101,17 @@ private fun RelayCard(
 ) {
     val (error, hint) =
         when (problem) {
-            is RelayProblem.Failed -> problem.error to R.string.settings_relay_failed_hint
-            is RelayProblem.TokenNotSaved -> problem.error to R.string.settings_relay_token_failed_hint
-            else -> null to R.string.settings_relay_not_ready_hint
+            is RelayProblem.Failed -> {
+                problem.error to R.string.settings_relay_failed_hint
+            }
+
+            is RelayProblem.TokenNotSaved -> {
+                problem.error to R.string.settings_relay_token_failed_hint
+            }
+
+            RelayProblem.MissingToken, RelayProblem.RefusedToken, RelayProblem.NotAToken -> {
+                null to R.string.settings_relay_not_ready_hint
+            }
         }
     val message = error?.message()
     NoticeCard(

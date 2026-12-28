@@ -126,9 +126,9 @@ private fun FormContent(
         RelayFields(
             state = state,
             token = relayToken,
-            onChangeUrl = {
+            onChangeUrl = { url ->
                 relayToken.clearSecret()
-                actions.onChange(state.form.copy(relayUrl = it))
+                actions.onChange(state.form.copy(relayUrl = url))
             },
             onSave = save,
             onSkip = actions.onSkipRelay,
