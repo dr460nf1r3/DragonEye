@@ -76,6 +76,8 @@ shade() {
 		    isVisible=$1
 		  Window #1 Window{47b2ba3 u0 ${focus:-org.example.app/org.example.app.MainActivity}}:
 		    isVisible=true
+		        InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags=INVALID sideHint=NONE
+		        InsetsSource id=1 type=navigationBars frame=${bar:-[0,2337][1080,2400]} visible=true flags= sideHint=BOTTOM
 		  mCurrentFocus=Window{47b2ba3 u0 ${focus:-org.example.app/org.example.app.MainActivity}}
 	DUMP
 }
@@ -165,6 +167,10 @@ phone 0 collapse 999999
 sed --in-place '/NotificationShade/,/isVisible/d' "$work/windows"
 refuses "e2e: names a System UI without a shade" "seconds: System UI has not started" wait_for_input
 phone 0 collapse 0
+bar="[0,0][0,0]" shade false
+refuses "e2e: names a navigation bar without a height" "seconds: System UI has not added the navigation bar" wait_for_input
+sed --in-place '/navigationBars/d' "$work/windows"
+refuses "e2e: names a missing navigation bar" "seconds: System UI has not added the navigation bar" wait_for_input
 for focus in "Application Not Responding: com.android.systemui" org.example.app.foss/org.example.app.MainActivity; do
 	shade false
 	refuses "e2e: names the window $focus" "seconds: the focus is on Window{47b2ba3 u0 $focus}" wait_for_input

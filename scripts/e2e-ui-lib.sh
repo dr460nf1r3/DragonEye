@@ -94,15 +94,18 @@ find_on_screen() {
 
 # input_blocker prints why a tap would not reach the app, and nothing if it would. The shade is a window of System UI
 # over the whole screen. System UI also uses it for the lock screen, and only hides it after it has worked through its
-# own events, so a hidden shade shows that System UI has finished with the start of the phone.
+# own events, so a hidden shade shows that System UI has finished with the start of the phone. The app moves its content
+# when System UI adds the navigation bar, so the bar must be there as well.
 input_blocker() {
 	adb shell dumpsys window | tr -d '\r' | awk -v app="${app:?}" '
 		/^ *Window #/ { is_shade = / NotificationShade}:$/ }
 		is_shade && /^ *isVisible=/ { shade = $1 }
+		/InsetsSource .*type=navigationBars / && !/frame=\[0,0\]\[0,0\]/ { has_bar = 1 }
 		sub(/^ *mCurrentFocus=/, "") { focus = $0 }
 		END {
 			if (shade == "") print "System UI has not started"
 			else if (shade != "isVisible=false") print "the notification shade covers the app"
+			else if (!has_bar) print "System UI has not added the navigation bar"
 			else if (!index(focus, " " app "/")) print "the focus is on " focus
 		}
 	'
