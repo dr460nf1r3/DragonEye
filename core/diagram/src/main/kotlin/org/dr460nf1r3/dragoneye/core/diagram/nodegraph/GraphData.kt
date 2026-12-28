@@ -37,9 +37,15 @@ internal fun List<ShownFrame>.graphFrames(): Pair<ShownFrame?, ShownFrame?> {
     return kinds[NODES] to kinds[EDGES]
 }
 
-/** The node with this [id] and all nodes that an edge connects to it. */
-internal fun Graph.connectedTo(id: String): Set<String> =
-    edges.filter { id == it.source || id == it.target }.flatMapTo(mutableSetOf(id)) { listOf(it.source, it.target) }
+/** Each node with all nodes that an edge connects to it. */
+internal fun Graph.connected(): Map<String, Set<String>> {
+    val connected = nodes.associate { it.id to mutableSetOf(it.id) }
+    edges.forEach { edge ->
+        connected.getValue(edge.source) += edge.target
+        connected.getValue(edge.target) += edge.source
+    }
+    return connected
+}
 
 private val GraphFields.kind: String?
     get() {

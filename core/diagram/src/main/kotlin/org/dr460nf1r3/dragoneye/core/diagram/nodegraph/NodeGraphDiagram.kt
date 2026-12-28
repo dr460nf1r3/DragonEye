@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.ui.unit.DpSize
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent.Layout
@@ -12,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.icon.icons
 import org.dr460nf1r3.dragoneye.core.diagram.noData
 
 private const val MOST_NODES = 200
+private const val MOST_EDGES = 1_000
 
 // A name is below its node, so nodes need more space between them in the direction of the height.
 private val GAPS_DOWN = NodeGaps(along = 170f, across = 150f)
@@ -33,11 +35,11 @@ private suspend fun drawing(
 ): Diagram {
     val words = request.words
     val isGrid = content.layout == Layout.GRID
-    val graph = all.limitedTo(MOST_NODES, isGrid).let { if (isGrid) it.copy(edges = emptyList()) else it }
+    val limited = all.limitedTo(MOST_NODES, isGrid).let { if (isGrid) it.copy(edges = emptyList()) else it }
+    val graph = limited.copy(edges = limited.edges.take(MOST_EDGES))
     val icons =
         request.input.files
             .icons(graph.nodes.filter { it.icon.isNotEmpty() }.mapTo(mutableSetOf()) { iconPath(it.icon) })
-    val hidden = all.nodes.size - graph.nodes.size
     return Diagram.Drawing(
         scene =
             NodeGraphScene(
@@ -54,13 +56,18 @@ private suspend fun drawing(
             ),
         legend = graph.legend,
         notices =
-            if (hidden == 0) {
-                emptyList()
-            } else {
-                listOf(words.getString(R.string.diagram_some_nodes, graph.nodes.size, all.nodes.size))
-            },
+            listOfNotNull(
+                words.limitOf(R.string.diagram_some_nodes, shown = graph.nodes.size, all = all.nodes.size),
+                words.limitOf(R.string.diagram_some_edges, shown = graph.edges.size, all = limited.edges.size),
+            ),
     )
 }
+
+private fun Resources.limitOf(
+    @StringRes text: Int,
+    shown: Int,
+    all: Int,
+): String? = if (shown < all) getString(text, shown, all) else null
 
 private fun layoutOf(
     graph: Graph,

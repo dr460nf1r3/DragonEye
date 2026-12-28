@@ -57,8 +57,8 @@ class HeatGridTest {
         rows: List<Pair<Offset, Float>>,
         reach: Float,
         blur: Float,
-    ) = HeatGrid(columns = 21, rows = 21).apply {
+    ) = HeatGrid(columns = 21, rows = 21, reach = reach).apply {
         rows.forEach { (at, weight) -> add(at, weight) }
-        spread(reach = reach, blur = blur)
+        spread(blur)
     }
 }

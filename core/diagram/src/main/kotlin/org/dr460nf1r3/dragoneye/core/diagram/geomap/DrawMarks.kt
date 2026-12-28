@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.diagram.geomap
 
+import androidx.collection.MutableLongSet
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -13,6 +14,10 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
 private val BORDER = 1.5.dp
 private val CHOSEN = 2.dp
 private const val DOT = 0.4f
+private const val SPOTS = 0x10000L
+private const val LAST_SPOT = 0xFFFF
+private const val SIGHTS = 0x100000000L
+private const val LAST_SIGHT = 0xFFFFFFFFL
 
 // Two marks with the same look and with less than this distance are not two marks for the eye.
 private val SAME = 2.dp
@@ -25,7 +30,7 @@ internal fun DrawScope.drawMarks(
     val shown = marks.shownIn(place, pixel = SAME.toPx(), edge = (marks.maxOfOrNull { it.radius } ?: 0f).dp.toPx() * 2)
     shown.forEach { drawMark(it, place, pen) }
     val labels = MapLabels(pen)
-    shown.filter { it.text.isNotEmpty() && it.look.label != null }.forEach { mark ->
+    shown.forEach { mark ->
         val space = if (mark.color == null) 0f else mark.radius.dp.toPx()
         with(labels) { write(text = mark.text, label = mark.look.label, at = place.toScreen(mark.at), space = space) }
     }
@@ -38,13 +43,23 @@ internal fun List<MapMark>.shownIn(
     edge: Float,
 ): List<MapMark> {
     val visible = place.visible.inflate(edge / place.view.scale)
-    val taken = HashSet<Triple<Int, Int, Int>>()
+    val taken = MutableLongSet(size)
     return filter { mark ->
         visible.contains(mark.at) &&
             place.toScreen(mark.at).run {
-                taken.add(Triple(first = (x / pixel).toInt(), second = (y / pixel).toInt(), third = mark.sight))
+                taken.add(keyOf(column = (x / pixel).toInt(), row = (y / pixel).toInt(), sight = mark.sight))
             }
     }
+}
+
+// A window has less than 65,536 columns and rows, so a mark does not need an object as its key.
+private fun keyOf(
+    column: Int,
+    row: Int,
+    sight: Int,
+): Long {
+    val spot = (column and LAST_SPOT) * SPOTS + (row and LAST_SPOT)
+    return spot * SIGHTS + (sight.toLong() and LAST_SIGHT)
 }
 
 private fun DrawScope.drawMark(
@@ -52,7 +67,7 @@ private fun DrawScope.drawMark(
     place: PlanePlace,
     pen: PlanePen,
 ) {
-    val color = pen.colors.markOf(mark.color ?: return)
+    val color = pen.markOf(mark.color ?: return)
     val radius = mark.radius.dp.toPx()
     val center = place.toScreen(mark.at) + mark.look.side * radius
     val border = BORDER.toPx().coerceAtMost(radius)

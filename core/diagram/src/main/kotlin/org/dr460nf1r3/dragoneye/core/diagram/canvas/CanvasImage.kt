@@ -31,7 +31,9 @@ internal class CanvasImage(
     val pixels: ImageBitmap,
     val size: Size,
 ) {
-    /** Draws the image into the [area] of the screen, which is the one of its file or of its first tile. */
+    private val tiles = ShaderBrush(ImageShader(pixels, TileMode.Repeated, TileMode.Repeated))
+
+    /** Draws the image into the [area], which is the one of its file or of its first tile. */
     fun DrawScope.drawImage(
         fit: Fit,
         area: Rect,
@@ -42,8 +44,7 @@ internal class CanvasImage(
             scale(scaleX = area.width / pixels.width, scaleY = area.height / pixels.height, pivot = Offset.Zero)
         }) {
             if (fit == Fit.TILE) {
-                val brush = ShaderBrush(ImageShader(pixels, TileMode.Repeated, TileMode.Repeated))
-                drawRect(brush, size = Size(width = space.width * pixels.width, height = space.height * pixels.height))
+                drawRect(tiles, size = Size(width = space.width * pixels.width, height = space.height * pixels.height))
             } else {
                 drawImage(pixels)
             }

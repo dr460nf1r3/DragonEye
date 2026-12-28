@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":core:chart"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.annotation)
+    implementation(libs.androidx.collection)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.material3)

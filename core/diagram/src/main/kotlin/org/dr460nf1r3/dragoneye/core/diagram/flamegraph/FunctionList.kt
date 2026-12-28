@@ -12,16 +12,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
+import org.dr460nf1r3.dragoneye.core.diagram.DiagramLoading
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.FactLines
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -39,22 +38,28 @@ internal fun FunctionList(
     val search = rememberTextFieldState()
     val orders = FunctionOrder.entries - if (scene.isComparison) FunctionOrder.OWN else FunctionOrder.CHANGE
     var order by rememberSaveable { mutableStateOf(orders.first()) }
-    val functions by remember(scene) {
-        derivedStateOf { scene.functions.shown(order, search.text.toString(), scene.texts::changeOf) }
-    }
+    val view = rememberFunctionView(scene, order, search)
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
         SearchField(search, stringResource(R.string.diagram_search_functions))
         ChipRow {
             Text(stringResource(R.string.diagram_sort), style = MaterialTheme.typography.labelLarge)
             ConnectedChoice(options = orders, chosen = order, onChoose = { order = it }) { stringResource(it.label) }
         }
-        if (functions.isEmpty()) {
-            PanelMessage(stringResource(R.string.diagram_no_function))
-        } else {
-            LazyColumn {
-                items(functions, key = FunctionCost::name) { function ->
-                    FunctionRow(function, scene.texts, onOpen = { onOpen(function) })
-                    HorizontalDivider()
+        when {
+            view == null -> {
+                DiagramLoading()
+            }
+
+            view.functions.isEmpty() -> {
+                PanelMessage(stringResource(R.string.diagram_no_function))
+            }
+
+            else -> {
+                LazyColumn {
+                    items(view.functions, key = FunctionCost::name) { function ->
+                        FunctionRow(function, view.texts, onOpen = { onOpen(function) })
+                        HorizontalDivider()
+                    }
                 }
             }
         }

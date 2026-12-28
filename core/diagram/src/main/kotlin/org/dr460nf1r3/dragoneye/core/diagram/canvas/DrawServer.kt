@@ -10,12 +10,13 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure.Server.Kind
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
-import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
 
 private const val SIDE = 75f
 private const val LINE = 4f
 private const val LAMP = 3.2f
 private const val LAMP_EDGE = 1.5f
+
+private val STYLE = Stroke(width = LINE, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 /**
  * Draws a server in the square of 75 units that its lines are for. A bulb does not blink. The lines are ported from
@@ -27,13 +28,11 @@ private const val LAMP_EDGE = 1.5f
 internal fun DrawScope.drawServer(
     drawn: DrawnElement,
     kind: Kind,
-    place: PlanePlace,
     pen: PlanePen,
 ) {
-    val rect = drawn.rect.shownOn(place)
+    val rect = drawn.rect
     val shape = shapeOf(kind)
     val color = pen.colors.text
-    val style = Stroke(width = LINE, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val factor = rect.minDimension / SIDE
     withTransform({
         translate(left = rect.center.x - SIDE / 2 * factor, top = rect.center.y - SIDE / 2 * factor)
@@ -41,12 +40,12 @@ internal fun DrawScope.drawServer(
     }) {
         shape.cases.forEach { case ->
             drawn.lamps.status?.let { drawPath(case, pen.colors.areaOf(it)) }
-            drawPath(case, color, style = style)
+            drawPath(case, color, style = STYLE)
         }
-        shape.lines.forEach { drawPath(it, color, style = style) }
+        shape.lines.forEach { drawPath(it, color, style = STYLE) }
         shape.lamps.forEach { lamp ->
             drawCircle(pen.colors.surface, radius = LAMP + LAMP_EDGE, center = lamp)
-            drawCircle(drawn.lamps.bulb?.let(pen.colors::markOf) ?: color, radius = LAMP, center = lamp)
+            drawCircle(drawn.lamps.bulb?.let(pen::markOf) ?: color, radius = LAMP, center = lamp)
         }
     }
 }

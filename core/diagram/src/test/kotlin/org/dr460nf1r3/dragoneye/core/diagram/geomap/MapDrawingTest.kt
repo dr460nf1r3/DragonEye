@@ -60,8 +60,13 @@ class MapDrawingTest {
             )
         val place = PlanePlace(PlaneView(center = Offset.Zero, scale = 2f), window, density = 1f)
 
-        val kept = MapTrack(stops).longEnough(place, least = 2f).map { it.at.x }
+        val pieces =
+            listOf(stops, stops.take(2)).map { near ->
+                buildList {
+                    MapTrack(near).forEachPiece(place, least = 2f) { from, to -> add(from.at.x to to.at.x) }
+                }
+            }
 
-        assertEquals(listOf(0f, 1f, 5f), kept)
+        assertEquals(listOf(listOf(0f to 1f, 1f to 5f), listOf(0f to 0f)), pieces)
     }
 }

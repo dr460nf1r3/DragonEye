@@ -33,8 +33,6 @@ internal class DrawnEdge(
     val space: Rect =
         boundsOf(way).inflate(arrow)
 
-    fun touches(node: String): Boolean = node == source.node.id || node == target.node.id
-
     private fun shortened(way: List<Offset>): List<Offset> =
         if (source == target) {
             way

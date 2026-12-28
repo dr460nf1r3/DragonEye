@@ -1,106 +1,47 @@
 package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColor
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
-import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneText
-import org.dr460nf1r3.dragoneye.core.diagram.plane.drawArrow
-import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
-import org.dr460nf1r3.dragoneye.core.diagram.plane.pointAt
 
-private const val NAME = 12f
-private const val NAME_WIDTH = 140f
-private const val NAME_GAP = 6f
-private const val LINE_HEIGHT = 16f
-private const val VALUE_SHARE = 1.75f
-private const val LABEL = 10f
-private const val LABEL_WIDTH = 80f
-private const val LABEL_LINE = 14f
-private const val ICON_SHARE = 0.6f
 private const val SELECTION_GAP = 5f
 private const val FULL_CIRCLE = 360f
 private const val TOP = -90f
-private const val ARROW_HALF = 0.4f
 private val LEAST_LINE = 1.dp
 
+/** Draws in units of the plane. */
 internal fun DrawScope.drawNode(
-    drawn: DrawnNode,
+    look: NodeLook,
+    emphasis: Emphasis,
     place: PlanePlace,
     pen: PlanePen,
-    isSelected: Boolean,
-    alpha: Float,
 ) {
-    val node = drawn.node
-    val scale = place.view.scale
-    val center = place.toScreen(drawn.center)
-    val ring = (node.ring * scale).coerceAtLeast(LEAST_LINE.toPx())
+    val node = look.drawn.node
+    val center = look.drawn.center
+    val least = LEAST_LINE.toPx() / place.view.scale
     val fill = if (node.isHighlighted) pen.colors.highlight else pen.colors.surface
-    drawCircle(fill, radius = node.radius * scale, center = center)
-    if (isSelected) {
-        val radius = (node.radius + node.ring + SELECTION_GAP / 2) * scale + LEAST_LINE.toPx()
+    drawCircle(fill, radius = node.radius, center = center)
+    if (emphasis == Emphasis.SELECTED) {
         drawCircle(
             color = pen.colors.selection,
-            radius = radius,
+            radius = node.radius + node.ring + SELECTION_GAP / 2 + least,
             center = center,
-            style = Stroke(2 * LEAST_LINE.toPx()),
+            style = Stroke(2 * least),
         )
     }
-    drawRing(node = node, center = center, radius = node.radius * scale, width = ring, pen = pen, alpha = alpha)
-    if (drawn.icon == null) {
-        writeValues(drawn = drawn, place = place, pen = pen, alpha = alpha)
-    } else {
-        val area = Rect(center, node.radius * ICON_SHARE * scale)
-        with(drawn.icon) {
-            drawIcon(area, pen.colors.textOn(area = fill, wanted = pen.colors.text).copy(alpha = alpha))
-        }
-    }
-    val below = drawn.center + Offset(x = 0f, y = node.radius + NAME_GAP)
+    drawRing(node = node, center = center, width = node.ring.coerceAtLeast(least), pen = pen, alpha = emphasis.alpha)
+    val inside = pen.colors.textOn(area = fill, wanted = pen.colors.text).copy(alpha = emphasis.alpha)
+    look.drawn.icon?.run { drawIcon(look.iconArea, inside) }
     with(pen) {
-        val text = colors.text.copy(alpha = alpha)
-        val quiet = colors.quietText.copy(alpha = alpha)
-        write(
-            text = PlaneText(text = drawn.name, size = NAME, width = NAME_WIDTH),
-            at = below,
-            place = place,
-            color = text,
-        )
-        write(
-            text = PlaneText(text = node.subtitle, size = NAME, width = NAME_WIDTH),
-            at = below + Offset(x = 0f, y = LINE_HEIGHT),
-            place = place,
-            color = quiet,
-        )
-    }
-}
-
-private fun DrawScope.writeValues(
-    drawn: DrawnNode,
-    place: PlanePlace,
-    pen: PlanePen,
-    alpha: Float,
-) {
-    val values = listOf(drawn.node.main, drawn.node.secondary).filter { it.isNotEmpty() }
-    val area = if (drawn.node.isHighlighted) pen.colors.highlight else pen.colors.surface
-    val color = pen.colors.textOn(area, pen.colors.text).copy(alpha = alpha)
-    val top = drawn.center.y - values.size * LINE_HEIGHT / 2
-    values.forEachIndexed { index, value ->
-        val at = Offset(x = drawn.center.x, y = top + index * LINE_HEIGHT)
-        with(pen) {
-            write(
-                text = PlaneText(text = value, size = NAME, width = drawn.node.radius * VALUE_SHARE),
-                at = at,
-                place = place,
-                color = color,
-            )
-        }
+        look.values.forEach { write(placed = it, place = place, color = inside) }
+        write(placed = look.name, place = place, color = colors.text.copy(alpha = emphasis.alpha))
+        write(placed = look.subtitle, place = place, color = colors.quietText.copy(alpha = emphasis.alpha))
     }
 }
 
@@ -108,82 +49,57 @@ private fun DrawScope.writeValues(
 private fun DrawScope.drawRing(
     node: Graph.Node,
     center: Offset,
-    radius: Float,
     width: Float,
     pen: PlanePen,
     alpha: Float,
 ) {
+    val style = Stroke(width)
     if (node.arcs.isEmpty()) {
-        val color = node.color?.let(pen.colors::markOf) ?: pen.colors.line
-        drawCircle(color = color, radius = radius, center = center, alpha = alpha, style = Stroke(width))
+        val color = node.color?.let(pen::markOf) ?: pen.colors.line
+        drawCircle(color = color, radius = node.radius, center = center, alpha = alpha, style = style)
     }
     var start = TOP
     node.arcs.forEach { arc ->
         val sweep = arc.share * FULL_CIRCLE
         drawArc(
-            color = pen.colors.markOf(arc.color),
+            color = pen.markOf(arc.color),
             startAngle = start,
             sweepAngle = sweep,
             useCenter = false,
-            topLeft = center - Offset(x = radius, y = radius),
-            size = Size(width = 2 * radius, height = 2 * radius),
+            topLeft = center - Offset(x = node.radius, y = node.radius),
+            size = Size(width = 2 * node.radius, height = 2 * node.radius),
             alpha = alpha,
-            style = Stroke(width),
+            style = style,
         )
         start += sweep
     }
 }
 
+/** Draws in units of the plane. */
 internal fun DrawScope.drawEdge(
-    drawn: DrawnEdge,
+    look: EdgeLook,
+    emphasis: Emphasis,
     place: PlanePlace,
     pen: PlanePen,
-    isSelected: Boolean,
-    alpha: Float,
 ) {
-    val points = drawn.line.map(place::toScreen)
-    if (points.size < 2) return
-    val edge = drawn.edge
-    val scale = place.view.scale
-    val more = listOf(isSelected, edge.isHighlighted).count { it }
+    val edge = look.drawn.edge
+    val isSelected = emphasis == Emphasis.SELECTED
     val color = edge.color(pen, isSelected)
-    drawPath(
-        path = pathOf(points),
-        color = color,
-        alpha = alpha,
-        style =
-            Stroke(
-                width = ((edge.thickness + more) * scale).coerceAtLeast(LEAST_LINE.toPx()),
-                pathEffect =
-                    if (edge.dashes.isEmpty()) {
-                        null
-                    } else {
-                        PathEffect.dashPathEffect(FloatArray(edge.dashes.size) { edge.dashes[it] * scale })
-                    },
-            ),
-    )
-    val last = points.last()
-    val along = (last - points[points.size - 2]).run { if (getDistance() == 0f) this else this / getDistance() }
-    drawArrow(
-        tail = last,
-        tip = last + along * (drawn.arrow * scale),
-        spread = ARROW_HALF,
-        color = color,
-        alpha = alpha,
-    )
-    val labels = listOf(edge.main, edge.secondary).filter { it.isNotEmpty() }
-    val middle = drawn.line.pointAt(share = 0.5f) - Offset(x = 0f, y = labels.size * LABEL_LINE / 2)
+    val wide = edge.thickness.plusIf(isSelected).plusIf(edge.isHighlighted)
+    val style = Stroke(width = wide.coerceAtLeast(LEAST_LINE.toPx() / place.view.scale), pathEffect = look.dashes)
+    drawPath(path = look.line, color = color, alpha = emphasis.alpha, style = style)
+    drawPath(look.arrow, color, alpha = emphasis.alpha)
     with(pen) {
-        val text =
-            PlaneText(
-                text = labels.joinToString("\n"),
-                size = LABEL,
-                width = LABEL_WIDTH,
-                lines = labels.size.coerceAtLeast(1),
-            )
-        write(text = text, at = middle, place = place, color = colors.text.copy(alpha = alpha), area = colors.surface)
+        write(
+            placed = look.label,
+            place = place,
+            color = colors.text.copy(alpha = emphasis.alpha),
+            area = colors.surface,
+        )
     }
 }
+
+private fun Float.plusIf(isMore: Boolean) = if (isMore) this + 1 else this
 
 private fun Graph.Edge.color(
     pen: PlanePen,
@@ -191,8 +107,8 @@ private fun Graph.Edge.color(
 ): Color =
     when {
         isSelected -> pen.colors.selection
-        color != null -> pen.colors.markOf(color)
-        isHighlighted -> pen.colors.markOf(HIGHLIGHT)
+        color != null -> pen.markOf(color)
+        isHighlighted -> pen.markOf(HIGHLIGHT)
         else -> pen.colors.line
     }
 

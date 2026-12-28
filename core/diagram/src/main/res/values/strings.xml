@@ -14,6 +14,7 @@
     <string name="diagram_graph">%1$s, %2$s</string>
     <string name="diagram_edge">From %1$s to %2$s</string>
     <string name="diagram_some_nodes">Nodes: only the first %1$d of %2$d</string>
+    <string name="diagram_some_edges">Edges: only the first %1$d of %2$d</string>
     <string name="diagram_missing_field">The frame “%1$s” has no field “%2$s”.</string>
     <string name="diagram_mixed_places">Each node needs a number in fixedX and fixedY.</string>
     <string name="diagram_missing_node">%1$s (%2$s)</string>

@@ -31,12 +31,16 @@ internal fun DrawScope.drawHeat(
     val corner = place.toScreen(Offset.Zero)
     val shift = Offset(x = corner.x.mod(cell.toFloat()) - cell, y = corner.y.mod(cell.toFloat()) - cell)
     val grid =
-        HeatGrid(columns = ceil(size.width / cell).toInt() + 2, rows = ceil(size.height / cell).toInt() + 2)
+        HeatGrid(
+            columns = ceil(size.width / cell).toInt() + 2,
+            rows = ceil(size.height / cell).toInt() + 2,
+            reach = reach / cell,
+        )
     val far = place.visible.inflate(reach / place.view.scale)
     heat.points.forEachIndexed { index, point ->
         if (far.contains(point)) grid.add((place.toScreen(point) - shift) / cell.toFloat(), heat.weights[index])
     }
-    grid.spread(reach = reach / cell, blur = heat.blur.dp.toPx() / cell)
+    grid.spread(blur = heat.blur.dp.toPx() / cell)
     val colors =
         IntArray(COLORS + 1) { step ->
             val share = step / COLORS.toFloat()

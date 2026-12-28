@@ -61,13 +61,13 @@ internal fun DrawScope.drawGraticule(
         graticuleLines(east, step).map { degrees ->
             val x = place.toScreen(GeoPoint(longitude = degrees, latitude = 0.0).onPlane()).x
             drawLine(color, start = Offset(x = x, y = space.top), end = Offset(x = x, y = space.bottom))
-            x to with(pen) { steady(texts.longitude(degrees), LABEL) }
+            x to pen.steady(texts.longitude(degrees), LABEL)
         }
     val parallels =
         graticuleLines(north, step).filter { abs(it) <= LAST_LATITUDE }.map { degrees ->
             val y = place.toScreen(GeoPoint(longitude = 0.0, latitude = degrees).onPlane()).y
             drawLine(color, start = Offset(x = space.left, y = y), end = Offset(x = space.right, y = y))
-            y to with(pen) { steady(texts.latitude(degrees), LABEL) }
+            y to pen.steady(texts.latitude(degrees), LABEL)
         }
     val below = meridians.maxOfOrNull { (_, label) -> label.size.height } ?: 0
     parallels

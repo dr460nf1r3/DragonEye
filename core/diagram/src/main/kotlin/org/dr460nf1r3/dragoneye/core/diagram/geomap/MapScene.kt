@@ -40,6 +40,6 @@ internal class MapScene(
                 is MapPart.Heat -> drawHeat(part, place, pen)
             }
         }
-        items.find { it.id == selected }?.let { drawChosen(it.area, place, pen) }
+        byId[selected]?.let { drawChosen(it.area, place, pen) }
     }
 }

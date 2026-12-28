@@ -95,6 +95,18 @@ class NodeGraphDiagramTest {
     }
 
     @Test
+    fun `a graph with many edges shows 1,000 of them and says it`() {
+        val all = Array(10_000) { "${it % 200}" to "${(it * 7 + it / 200) % 200}" }
+
+        val drawing = drawing(nodesFrame(200), edgesFrame(*all))
+
+        assertEquals("200 nodes, 1000 edges", drawing.description)
+        assertEquals(listOf("Edges: only the first 1000 of 10000"), drawing.notices)
+        val fewer = all.take(1_000).toTypedArray()
+        assertEquals(emptyList<String>(), drawing(nodesFrame(200), edgesFrame(*fewer)).notices)
+    }
+
+    @Test
     fun `an edge to its own node can be touched`() {
         val scene = drawing(nodesFrame(1), edgesFrame("0" to "0")).scene
         val line = scene.items.first().area as PlaneArea.Line

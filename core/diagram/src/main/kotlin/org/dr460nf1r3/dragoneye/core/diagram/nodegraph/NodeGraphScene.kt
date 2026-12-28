@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneScales
 import org.dr460nf1r3.dragoneye.core.diagram.plane.curveOf
+import org.dr460nf1r3.dragoneye.core.diagram.plane.onPlane
 import org.dr460nf1r3.dragoneye.core.diagram.plane.unionOf
 import kotlin.math.PI
 import kotlin.math.cos
@@ -22,7 +23,6 @@ import kotlin.math.sin
 
 private const val LOOP_POINTS = 16
 private const val MARGIN = 5f
-private const val FAR = 0.35f
 
 /** Like Grafana, it dims the nodes and the edges that have nothing to do with the selected one. */
 @Stable
@@ -37,7 +37,18 @@ internal class NodeGraphScene(
             DrawnNode(node, layout.places[index], icons[iconPath(node.icon)])
         }
     private val edges = drawnEdges(graph.edges, nodes, layout)
-    private val neighbours by lazy { nodes.associate { it.id to graph.connectedTo(it.node.id) } }
+    private val nodeLooks = nodes.map(::NodeLook)
+    private val edgeLooks = edges.mapNotNull(EdgeLook::lookOf)
+
+    // What stays bright next to a selected node or a selected edge.
+    private val near: Map<String, Set<String>> =
+        run {
+            val connected = graph.connected()
+            val byNode = nodes.associate { it.node.id to it.id }
+            nodes.associate { drawn ->
+                drawn.id to connected.getValue(drawn.node.id).mapTo(mutableSetOf(), byNode::getValue)
+            } + edges.associate { it.id to setOf(it.id, it.source.id, it.target.id) }
+        }
     private val nodeItems =
         nodes.map { drawn ->
             PlaneItem(
@@ -70,30 +81,37 @@ internal class NodeGraphScene(
         selected: String?,
         pen: PlanePen,
     ) {
-        val edge = edges.find { it.id == selected }
-        val near = if (edge == null) neighbours[selected] else setOf(edge.source.node.id, edge.target.node.id)
-        val chosen = nodes.find { it.id == selected }?.run { node.id }
-        edges.filter { it.space.overlaps(place.visible) }.forEach { drawn ->
-            val isNear = near == null || drawn == edge || chosen?.let(drawn::touches) == true
-            drawEdge(
-                drawn = drawn,
-                place = place,
-                pen = pen,
-                isSelected = drawn == edge,
-                alpha = if (isNear) 1f else FAR,
-            )
-        }
-        nodes.filter { it.space.overlaps(place.visible) }.forEach { drawn ->
-            val isNear = near == null || drawn.node.id in near
-            drawNode(
-                drawn = drawn,
-                place = place,
-                pen = pen,
-                isSelected = drawn.id == selected,
-                alpha = if (isNear) 1f else FAR,
-            )
+        onPlane(place) {
+            val visible = place.visible
+            edgeLooks.forEach { look ->
+                val emphasis = look.drawn.emphasis(selected)
+                if (look.drawn.space.overlaps(visible)) {
+                    drawEdge(look = look, emphasis = emphasis, place = place, pen = pen)
+                }
+            }
+            nodeLooks.forEach { look ->
+                val emphasis = look.drawn.emphasis(selected)
+                if (look.drawn.space.overlaps(visible)) {
+                    drawNode(look = look, emphasis = emphasis, place = place, pen = pen)
+                }
+            }
         }
     }
+
+    // Everything is near if nothing is selected.
+    private fun DrawnNode.emphasis(selected: String?) =
+        when {
+            id == selected -> Emphasis.SELECTED
+            near[selected]?.contains(id) != false -> Emphasis.NEAR
+            else -> Emphasis.FAR
+        }
+
+    private fun DrawnEdge.emphasis(selected: String?) =
+        when {
+            id == selected -> Emphasis.SELECTED
+            selected !in near || source.id == selected || target.id == selected -> Emphasis.NEAR
+            else -> Emphasis.FAR
+        }
 }
 
 internal fun drawnEdges(

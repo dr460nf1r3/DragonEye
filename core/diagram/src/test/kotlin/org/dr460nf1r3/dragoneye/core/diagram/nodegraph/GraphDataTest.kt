@@ -236,8 +236,8 @@ class GraphDataTest {
     fun `a node is connected to its neighbours`() {
         val graph = graphOf(nodesFrame(4), edgesFrame(*TRIANGLE))
 
-        assertEquals(setOf("0", "1", "2"), graph.connectedTo("0"))
-        assertEquals(setOf("3"), graph.connectedTo("3"))
+        assertEquals(setOf("0", "1", "2"), graph.connected()["0"])
+        assertEquals(setOf("3"), graph.connected()["3"])
     }
 
     private fun graphOf(vararg frames: Frame) = resultOf(*frames) as Graph

@@ -4,13 +4,13 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
-import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColors
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramScene
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneItem
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneScales
 import org.dr460nf1r3.dragoneye.core.diagram.plane.boundsOf
+import org.dr460nf1r3.dragoneye.core.diagram.plane.onPlane
 import org.dr460nf1r3.dragoneye.core.diagram.plane.unionOf
 
 private const val MARGIN = 4f
@@ -27,6 +27,10 @@ internal class CanvasScene(
     /** What is behind each element. A text needs a colour that is readable there. */
     val grounds = layers.map { drawn -> if (drawn.isOpaque) drawn else behind(drawn) }
 
+    private val looks = layers.zip(grounds) { drawn, below -> ElementLook(drawn, groundOf(below)) }
+    private val lineLooks = lines.map(::LineLook)
+    private val drawnById = elements.associateBy { it.item.id }
+
     override val items = elements.map { it.item }
     override val byId = items.associateBy(PlaneItem::id)
     override val listed: List<PlaneItem> =
@@ -40,13 +44,17 @@ internal class CanvasScene(
         selected: String?,
         pen: PlanePen,
     ) {
-        layers.zip(grounds).filter { (drawn, _) -> drawn.space.overlaps(place.visible) }.forEach { (drawn, below) ->
-            rotate(drawn.element.place.rotation, pivot = place.toScreen(drawn.rect.center)) {
-                drawElement(drawn = drawn, ground = groundOf(below, pen.colors), place = place, pen = pen)
+        val visible = place.visible
+        onPlane(place) {
+            looks.forEach { look ->
+                val drawn = look.drawn
+                if (drawn.space.overlaps(visible)) {
+                    rotate(drawn.element.place.rotation, pivot = drawn.rect.center) { drawElement(look, place, pen) }
+                }
             }
+            lineLooks.forEach { if (it.space.overlaps(visible)) drawLine(it, place, pen) }
         }
-        lines.filter { it.space.overlaps(place.visible) }.forEach { drawLine(it, place, pen) }
-        elements.find { it.item.id == selected }?.let { drawn ->
+        drawnById[selected]?.let { drawn ->
             rotate(drawn.element.place.rotation, pivot = place.toScreen(drawn.rect.center)) {
                 drawSelection(drawn.rect.shownOn(place), pen.colors.selection)
             }
@@ -57,14 +65,6 @@ internal class CanvasScene(
     private fun behind(drawn: DrawnElement): DrawnElement? =
         layers.takeWhile { it !== drawn }.lastOrNull { it.isOpaque && it.space.contains(drawn.space.center) }
 }
-
-internal fun groundOf(
-    below: DrawnElement?,
-    colors: MarkColors,
-) = Ground(
-    color = below?.fill?.takeIf { below.image == null }?.let(colors::areaOf) ?: colors.surface,
-    isImage = below?.image != null,
-)
 
 internal fun Rect.shownOn(place: PlanePlace): Rect =
     Rect(topLeft = place.toScreen(topLeft), bottomRight = place.toScreen(bottomRight))
