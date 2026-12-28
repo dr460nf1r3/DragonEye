@@ -1,12 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.logs.line
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
 private const val MEGABYTE = 1_000_000
 private const val SECOND = 1_000L
+private const val SMALL_STACK = 256L * 1024
 
 class LineFieldsTest {
     @Test
@@ -79,6 +81,11 @@ class LineFieldsTest {
     }
 
     @Test
+    fun `a sign is not a part of a character number`() {
+        assertFields("""a="\u+041" b="\u-041"""", "a" to "\\u+041", "b" to "\\u-041")
+    }
+
+    @Test
     fun `a quote without an end does not hide the next pairs`() {
         assertFields("""msg="not closed level=warn code=\"""", "msg" to "\"not", "level" to "warn", "code" to "\\\"")
     }
@@ -96,6 +103,14 @@ class LineFieldsTest {
         assertFields("a=1\nb=2", "a" to "1", "b" to "2")
     }
 
+    @Test
+    fun `a line with a hundred levels has fields, and one with more has none`() {
+        val deepest = "[".repeat(98) + "{}" + "]".repeat(98)
+
+        assertFields("""{"a":$deepest}""", "a" to deepest)
+        assertFields("""{"a":[$deepest]}""")
+    }
+
     @Test(timeout = 5 * SECOND)
     fun `deep nesting does not stop the app`() {
         val objects = "{\"a\":".repeat(20_000) + "1" + "}".repeat(20_000)
@@ -103,6 +118,29 @@ class LineFieldsTest {
 
         assertFields(objects)
         assertFields(arrays)
+    }
+
+    /** A thread of the app has a small stack, and a line can have any depth between a flat one and a refused one. */
+    @Test(timeout = 60 * SECOND)
+    fun `no depth of nesting fills the stack of a thread`() {
+        val shapes = listOf("{\"a\":" to "}", "[" to "]", "[{\"a\":" to "}]")
+        val depths = generateSequence(50) { it * 3 / 2 }.takeWhile { it < 50_000 }
+
+        depths.forEach { depth ->
+            shapes.forEach { (open, close) ->
+                val line = """{"a":${open.repeat(depth)}1${close.repeat(depth)},"b":2}"""
+                assertNull("$open with the depth $depth", failureOnSmallStack { fieldsOf(line) })
+            }
+        }
+    }
+
+    private fun failureOnSmallStack(work: () -> Unit): Throwable? {
+        var failure: Throwable? = null
+        val thread = Thread(null, work, "small stack", SMALL_STACK)
+        thread.setUncaughtExceptionHandler { _, problem -> failure = problem }
+        thread.start()
+        thread.join()
+        return failure
     }
 
     @Test
