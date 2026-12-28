@@ -67,6 +67,7 @@ internal class BarFrame(
         text: PlotText,
         isStacked: Boolean,
     ): Label? {
+        if (place.isTooThin(text)) return null
         val label = text.measure(bar.text)
         val size = label.size.toSize()
         val gap = text.pixels(LABEL_GAP)
@@ -79,6 +80,10 @@ internal class BarFrame(
             else -> null
         }
     }
+
+    // A measurement is slow, and a chart can have a thousand bars that are thinner than one digit.
+    private fun Rect.isTooThin(text: PlotText) =
+        if (isHorizontal) height < text.lineHeight * DIGITS_SHARE else width < text.digitWidth
 
     private fun TextLayoutResult.isNarrowerThan(place: Rect) =
         if (isHorizontal) size.height * DIGITS_SHARE <= place.height else size.width <= place.width

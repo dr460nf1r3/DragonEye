@@ -55,7 +55,7 @@ internal fun BarChartModel.isHorizontal(
         }
 
         Orientation.AUTO -> {
-            val name = text.widestOf(names.labels) + text.pixels(LABEL_DISTANCE)
+            val name = text.widestOf(names.longest) + text.pixels(LABEL_DISTANCE)
             val needed = maxOf(a = neededSpace(content, text, isHorizontal = false), b = name)
             !names.isTime && (size.width < size.height || needed * names.count > size.width * PLOT_SHARE)
         }

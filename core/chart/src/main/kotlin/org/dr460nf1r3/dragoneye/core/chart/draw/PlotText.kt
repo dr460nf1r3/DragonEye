@@ -18,7 +18,9 @@ internal class PlotText(
     private val style: TextStyle,
     private val density: Density,
 ) {
-    val lineHeight: Float = measure("0").size.height.toFloat()
+    private val digit = measure("1").size
+    val lineHeight: Float = digit.height.toFloat()
+    val digitWidth: Float = digit.width.toFloat()
 
     fun measure(
         text: String,

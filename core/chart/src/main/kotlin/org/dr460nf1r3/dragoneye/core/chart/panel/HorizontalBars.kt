@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.HorizontalBarLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBars
 import org.dr460nf1r3.dragoneye.core.chart.draw.neededSpace
+import org.dr460nf1r3.dragoneye.core.chart.draw.painted
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
@@ -146,6 +147,7 @@ private fun Modifier.bars(
     drawWithCache {
         val (model, content, layout, text, colors) = drawing
         val name = layout.nameOf(model.names.labels[category])
+        val radius = content.radius.toFloat()
         val marks =
             BarFrame(layout.rowArea(size.height), isHorizontal = true).marks(
                 bars = model.bars(category),
@@ -154,8 +156,9 @@ private fun Modifier.bars(
                 hasLabels = content.valueVisibility != ValueVisibility.NEVER,
                 isStacked = model.isStacked,
             )
+        val bars = marks.map { it.painted(radius = radius, isHorizontal = true, text = text, colors = colors) }
         onDrawBehind {
             drawText(name, colors.quietText, Offset(x = 0f, y = (size.height - name.size.height) / 2))
-            drawBars(marks = marks, radius = content.radius.toFloat(), isHorizontal = true, colors = colors)
+            drawBars(bars)
         }
     }

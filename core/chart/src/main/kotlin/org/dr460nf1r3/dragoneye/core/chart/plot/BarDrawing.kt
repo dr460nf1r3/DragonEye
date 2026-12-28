@@ -3,9 +3,9 @@ package org.dr460nf1r3.dragoneye.core.chart.plot
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartModel
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartResult
@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.LegendItem
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
 import org.dr460nf1r3.dragoneye.core.chart.panel.text
 import org.dr460nf1r3.dragoneye.core.chart.panel.values
@@ -43,10 +44,11 @@ internal class BarDrawing(
     @Composable
     override fun sentences(input: PlotInput): List<String> {
         val result =
-            remember(input, content) {
+            rememberCalculated(input.fields.values, input, content) {
                 barChart(fields = input.fields, content = content, region = input.region, most = SPOKEN_CATEGORIES)
             }
         return when (result) {
+            null -> listOf(stringResource(R.string.chart_calculating))
             is Unusable -> listOf(result.text())
             is BarChartResult.Ready -> result.model.sentences()
         }

@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import java.time.Duration
 
+private const val MEASURED_NAMES = 5
 private const val CUT = "\u2026"
 
 // A calendar has longer months, but these are the units of Grafana.
@@ -24,6 +25,9 @@ internal data class CategoryNames(
     val more: Int,
 ) {
     val count: Int get() = texts.size
+
+    /** One of them is the widest label. A measurement of each of a thousand is slow. */
+    val longest: List<String> = labels.sortedByDescending(String::length).take(MEASURED_NAMES)
 }
 
 /** Ported from formatShortValue in public/app/plugins/panel/barchart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */

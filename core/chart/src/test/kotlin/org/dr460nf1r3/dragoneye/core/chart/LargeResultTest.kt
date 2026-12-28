@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
@@ -59,6 +60,14 @@ class LargeResultTest {
         assertCalculated(table, PieChartContent(reduceWith())) { input -> Plot(input, PieChartContent(reduceWith())) }
 
         compose.onNodeWithContentDescription("title. a: 39999, 100%").assertIsDisplayed()
+    }
+
+    @Test
+    fun `bars and their description are calculated on another thread`() {
+        val table = tableOf("name" to Texts(watched(ROWS) { "host-$it" }), "a" to numbers(ROWS))
+        assertCalculated(table, BARS) { input -> Plot(input, BARS) }
+
+        compose.onNodeWithContentDescription("title. host-0: 0. host-1: 1", substring = true).assertIsDisplayed()
     }
 
     private fun assertCalculated(

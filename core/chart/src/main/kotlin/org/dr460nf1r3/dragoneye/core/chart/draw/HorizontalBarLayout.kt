@@ -27,7 +27,7 @@ internal class HorizontalBarLayout(
     private val width: Float,
     private val text: PlotText,
 ) {
-    private val nameWidth = minOf(a = text.widestOf(model.names.labels), b = width * LONGEST_NAME_SHARE)
+    private val nameWidth = minOf(a = text.widestOf(model.names.longest), b = width * LONGEST_NAME_SHARE)
     private val left = nameWidth + text.pixels(GAP)
     private val length: Float
     private val labels: List<Pair<Double, TextLayoutResult>>
