@@ -8,12 +8,12 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.device.sealed.snapshot
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
-import org.dr460nf1r3.dragoneye.core.surface.Dated
-import org.dr460nf1r3.dragoneye.core.surface.Reading
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger

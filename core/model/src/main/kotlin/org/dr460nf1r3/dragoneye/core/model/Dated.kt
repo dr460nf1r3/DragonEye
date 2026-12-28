@@ -1,7 +1,6 @@
-package org.dr460nf1r3.dragoneye.core.surface
+package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.serialization.Serializable
-import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import java.time.Instant
 
 @Serializable

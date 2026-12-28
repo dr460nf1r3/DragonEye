@@ -142,7 +142,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | Module                    | Type    | Content                                                                                                                                                                   |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                             |
-| `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                                                               |
+| `core:model`              | JVM     | Profile, time range, errors, the age of a value, the ports for settings, the unlock and the log                                                                           |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the ports that `core:device` implements |
 | `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                |
@@ -154,7 +154,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
 | `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon and the backup rules                                          |
-| `core:wear`               | JVM     | What the phone and the watch send to each other, and the port of the watch to the phone                                                                                   |
+| `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                           |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
@@ -222,7 +222,7 @@ data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
-core:wear          ──▶ core:model
+core:wear          ──▶ core:alerts, core:notify, core:model
 core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
 core:auth          ──▶ core:model

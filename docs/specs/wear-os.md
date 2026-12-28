@@ -27,7 +27,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 | Module       | Type    | Content                                                                                                    |
 | ------------ | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `core:wear`  | JVM     | The messages between phone and watch, their versions and their encoding.                                   |
+| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides.   |
 | `core:look`  | Android | Launcher icon, colours, type and spacing roles without a Material library, split from `core:ui` and `app`. |
 | `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                               |
 | `wear:watch` | Android | The watch side of the Data Layer.                                                                          |
@@ -62,7 +62,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - The start screen is the alert list of the active profile, with the highest severity first. A profile
   chip changes the profile when more than one exists.
-- The detail of an alert shows name, severity, start, summary and the most important labels.
+- The detail of an alert shows name, severity, start, summary and at most four labels that say where the alert is.
 - The detail has the actions "Acknowledge", "Silence 1 h" and "Open on phone". With the app lock on, the list has
   no names, and the watch shows the counts and "Open on phone" only.
 - After an action, the watch shows "Undo" for 10 seconds, as the phone does. The phone sends the request after this time.
@@ -162,3 +162,51 @@ These parts only test the sync, and the real data replaces them:
 - `SyncProof` and its paths in `core:wear`, with `PhoneLink.proof`.
 - `ProofWriter` and `ProofAtOpening` in `wear:phone`. The phone writes one urgent item each time the user opens the app.
 - `ProofScreen` and `ProofViewModel` in `wear:app`, and `countLayout` in `wear:tile`.
+
+## 13. Shared parts
+
+Work package 1 made the messages and their rules. These are its decisions.
+
+### Data
+
+- An item has a version number next to its content. One number is enough, because each side compares it with its own: a
+  higher one means that this side needs an update, and a lower one that the other side needs it. The watch thus shows
+  "Update the watch app" or "Update the phone app". A field that only adds something does not change the number.
+- The phone sends the labels `instance`, `host`, `service`, `job`, `namespace`, `pod`, `device` and `mountpoint`, at most
+  four of them. A value with `://` is not sent, because it can be the address of a server. In a name and in a summary, `…`
+  replaces such an address.
+- A name has at most 100 characters, a summary 200 and a value of a label 60. With these limits, 50 alerts are smaller
+  than 100 KB, also with Chinese text, which needs three bytes for each character.
+- Active alerts come before silenced ones, and in both parts the highest severity is first. An inhibited or muted alert
+  is not sent. The item has the total, so the watch can show "50 of 73".
+- With the app lock on, the item also has no name of the profile. A change of the lock writes all items again at once and
+  does not wait for the next refresh.
+- The Data Layer is the only store. `WatchPublisher` has no copy of what it wrote. The Data Layer gives no event for
+  equal bytes, so the time of the data is a part of the item, and an item with the same alerts is written again only
+  after 10 minutes. This saves the battery of the watch.
+- `Reading`, `Dated`, `ReadProblem` and the limit of 30 minutes are in `core:model`, because the widgets and the watch
+  have the same rule. A tile needs the time at which the data becomes old, so `WatchAlerts.currentUntil` gives it.
+
+### Actions
+
+- "The phone sends the request after this time" is taken literally: the phone waits 12 seconds, which are the 10 seconds of the
+  undo and 2 seconds for its way, and then writes the silence. The answer comes after the write. The disadvantage is that a
+  failure shows 12 seconds after the tap. A silence that is written at once and expired by the undo would show it
+  earlier, but it leaves an expired silence in Alertmanager for each undo.
+- If the process of the phone ends in this time, nothing is written. The watch gets no answer and says that it does not
+  know the result.
+- The watch must have a screen lock and be unlocked for each action, also if the phone is unlocked. The phone thus does not
+  need its own lock state for the decision.
+- The phone checks the app lock, the setting and the profile before and after the wait.
+- The limit of `ConfirmationGuard` is the one of the profile, which is 10 by default. Above it, the answer is "Confirm on
+  the phone", and nothing is written.
+- With the app lock on, a request for a refresh is still permitted, because the counts are.
+- After an action, the phone refreshes with the rule of the notification actions. This rule is `refreshAfterAction` in
+  `core:notify`.
+- "Open on phone" has the URI `org.dr460nf1r3.dragoneye.watch://alerts/<profile>/<fingerprint>`. The phone accepts only a
+  profile that it knows and a fingerprint of 16 hexadecimal digits.
+
+### Until the other packages are done
+
+`ProofLink`, `SyncProof` and `PhoneAnswer` of `core:wear` and `FakeProofLink` belong to the proof build. The work package that
+removes their last user also deletes them.

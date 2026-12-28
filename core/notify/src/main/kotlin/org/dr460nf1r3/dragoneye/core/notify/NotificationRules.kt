@@ -14,6 +14,8 @@ public data class NotificationRules(
     /** Whether a person who cannot unlock the phone can silence alerts, and extend or end silences. */
     val areLockScreenActionsEnabled: Boolean = false,
     val silences: SilenceRule = SilenceRule(),
+    /** Whether a watch can silence alerts. The watch must have a screen lock and be unlocked in each case. */
+    val areWatchActionsEnabled: Boolean = true,
 )
 
 public fun NotificationRules.ruleOf(severity: AlertSeverity): SeverityRule =

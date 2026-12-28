@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.surface
+package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.serialization.Serializable
 

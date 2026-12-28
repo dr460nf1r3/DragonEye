@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
+import org.dr460nf1r3.dragoneye.core.wear.ProofLink
 import javax.inject.Inject
 
 private const val KEEP_FOR_ROTATION = 5_000L
@@ -18,7 +18,7 @@ private const val KEEP_FOR_ROTATION = 5_000L
 internal class ProofViewModel
     @Inject
     constructor(
-        private val phone: PhoneLink,
+        private val phone: ProofLink,
     ) : ViewModel() {
         private val question = MutableStateFlow<Question>(Question.Open)
 

@@ -15,12 +15,14 @@ public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widge
 public fun SurfaceState.forget(profile: ProfileId): SurfaceState =
     copy(alerts = alerts - profile, stats = stats.filterKeys { widgets[it]?.profile != profile })
 
-/** The profiles whose alerts somebody can see. The tile always shows the [active] one. */
-internal fun SurfaceState.alertProfiles(active: ProfileId?): Set<ProfileId> =
-    buildSet {
-        widgets.values.filterIsInstance<WidgetChoice.Alerts>().forEach { add(it.profile) }
-        if (hasTile && active != null) add(active)
-    }
+/** Whether somebody can see the alerts of the [profile]. The tile always shows the [active] one. */
+internal fun SurfaceState.needsAlertsOf(
+    profile: ProfileId,
+    active: ProfileId?,
+): Boolean {
+    val isInTile = hasTile && profile == active
+    return hasWatch || isInTile || widgets.values.any { it is WidgetChoice.Alerts && it.profile == profile }
+}
 
 internal fun SurfaceState.statWidgets(): Map<WidgetChoice.Stat, List<Int>> =
     widgets.entries

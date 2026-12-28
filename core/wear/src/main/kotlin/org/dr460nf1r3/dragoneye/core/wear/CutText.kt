@@ -1,0 +1,17 @@
+package org.dr460nf1r3.dragoneye.core.wear
+
+private val CONTROL = Regex("""\p{Cntrl}+""")
+private val ADDRESS = Regex("""\w+://\S+""")
+private const val MARK = "…"
+
+/**
+ * One line of at most [length] characters. JSON writes a control character with six bytes, and a watch cannot show it.
+ * An emoji has two characters, and half of it is not valid. A URL can be the address of the server, which stays on the
+ * phone.
+ */
+internal fun String.cutTo(length: Int): String {
+    val line = replace(CONTROL, " ").replace(ADDRESS, MARK).trim()
+    if (line.length <= length) return line
+    val end = length - MARK.length
+    return line.take(if (line[end - 1].isHighSurrogate()) end - 1 else end) + MARK
+}

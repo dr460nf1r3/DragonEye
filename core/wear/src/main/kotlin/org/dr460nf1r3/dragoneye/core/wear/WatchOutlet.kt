@@ -1,0 +1,17 @@
+package org.dr460nf1r3.dragoneye.core.wear
+
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+
+/** The way of the phone to the watch, which keeps what the phone wrote. */
+public interface WatchOutlet {
+    /** Whether a watch of this phone has the app, also while it is not connected. */
+    public suspend fun hasWatch(): Boolean
+
+    /** What this phone wrote, also before a restart. Null is the content of another version of the app. */
+    public suspend fun items(): Map<ProfileId, WatchAlerts?>
+
+    /** Replaces the item of the profile. False if nothing took it, and the old item then stays. */
+    public suspend fun write(alerts: WatchAlerts): Boolean
+
+    public suspend fun delete(profile: ProfileId)
+}

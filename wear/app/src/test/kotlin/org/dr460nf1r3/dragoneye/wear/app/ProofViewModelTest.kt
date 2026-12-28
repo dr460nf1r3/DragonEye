@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.wear.PhoneAnswer
 import org.dr460nf1r3.dragoneye.core.wear.SyncProof
-import org.dr460nf1r3.dragoneye.testing.fakes.FakePhoneLink
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProofLink
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -15,7 +15,7 @@ class ProofViewModelTest {
     @get:Rule
     val main = MainDispatcher()
 
-    private val phone = FakePhoneLink()
+    private val phone = FakeProofLink()
     private val viewModel = ProofViewModel(phone)
     private val proof = SyncProof(count = 1, Instant.parse("2026-12-27T12:30:05Z"))
 

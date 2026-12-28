@@ -4,15 +4,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.wear.PHONE_CAPABILITY
 import org.dr460nf1r3.dragoneye.core.wear.PhoneAnswer
-import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
+import org.dr460nf1r3.dragoneye.core.wear.ProofLink
 import org.dr460nf1r3.dragoneye.core.wear.SyncProof
 import javax.inject.Inject
 
-internal class WatchPhoneLink
+internal class WatchProofLink
     @Inject
     constructor(
         private val dataLayer: WatchDataLayer,
-    ) : PhoneLink {
+    ) : ProofLink {
         override val proof: Flow<SyncProof?> =
             dataLayer.items(SyncProof.ITEM_PATH).map { items ->
                 items.mapNotNull(SyncProof::decode).maxByOrNull { it.writtenAt }

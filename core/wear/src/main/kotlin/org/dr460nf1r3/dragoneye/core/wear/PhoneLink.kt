@@ -7,9 +7,12 @@ public const val PHONE_CAPABILITY: String = "dragoneye_phone"
 
 /** The way of the watch to the phone. */
 public interface PhoneLink {
-    /** The newest state that a phone wrote, or null. It is stored on the watch, so it needs no connection. */
-    public val proof: Flow<SyncProof?>
+    /** Emits what the watch has at once, and again after each change. */
+    public val data: Flow<PhoneData>
 
-    /** Lets the phone write again, also while the app of the phone is closed. */
-    public suspend fun ask(): PhoneAnswer
+    /** Also works while the app of the phone is closed. It never sends a request again. */
+    public suspend fun send(request: WatchRequest): PhoneReply
+
+    /** Opens the app of the phone. False if no connected phone has the app. */
+    public suspend fun open(target: PhoneTarget): Boolean
 }

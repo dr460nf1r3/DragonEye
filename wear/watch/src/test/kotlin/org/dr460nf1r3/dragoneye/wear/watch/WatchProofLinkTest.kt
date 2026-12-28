@@ -9,9 +9,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
 
-class WatchPhoneLinkTest {
+class WatchProofLinkTest {
     private val dataLayer = FakeWatchDataLayer()
-    private val link = WatchPhoneLink(dataLayer)
+    private val link = WatchProofLink(dataLayer)
     private val old = SyncProof(count = 9, Instant.parse("2026-12-27T12:30:05Z"))
     private val new = SyncProof(count = 1, Instant.parse("2026-12-27T12:31:05Z"))
 

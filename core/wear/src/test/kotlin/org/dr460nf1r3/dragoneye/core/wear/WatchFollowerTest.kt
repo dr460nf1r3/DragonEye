@@ -1,0 +1,102 @@
+package org.dr460nf1r3.dragoneye.core.wear
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WatchFollowerTest {
+    private val bench = WatchBench().apply { server.alerts += alert() }
+
+    @Test
+    fun `a watch without data gets each profile at the start`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            assertEquals(setOf(HOME.id, WORK.id), bench.outlet.items().keys)
+        }
+
+    @Test
+    fun `the app lock removes the names at once and brings them back`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.lock.setEnabled(true)
+            assertFalse("DiskFull" in bench.outlet.textOf(HOME.id))
+            assertFalse("Work" in bench.outlet.textOf(WORK.id))
+
+            bench.lock.setEnabled(false)
+            assertEquals(1, bench.details(HOME)?.run { alerts.size })
+            assertEquals("Work", bench.item(WORK)?.name)
+        }
+
+    /** The user must not wait for a server that does not answer. */
+    @Test
+    fun `the app lock removes the names also while a request runs`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.whileReading = { CompletableDeferred<Unit>().await() }
+            bench.profiles.save(WORK.copy(id = ProfileId("new")))
+
+            bench.lock.setEnabled(true)
+
+            assertFalse("DiskFull" in bench.outlet.textOf(HOME.id))
+        }
+
+    @Test
+    fun `an answer that comes after the lock has no names`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.whileReading = { bench.lock.setEnabled(true) }
+            bench.server.alerts += named("Late", severity = "critical")
+
+            bench.alerts.alerts(HOME)
+
+            assertNull(bench.details(HOME))
+        }
+
+    @Test
+    fun `the items follow the name, the active profile and a deletion`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.profiles.save(HOME.copy(name = "Attic"))
+            assertEquals("Attic", bench.item(HOME)?.name)
+
+            bench.profiles.activate(WORK.id)
+            assertEquals(listOf(false, true), listOf(HOME, WORK).map { bench.item(it)?.isActive })
+
+            bench.profiles.delete(HOME.id)
+            assertEquals(setOf(WORK.id), bench.outlet.items().keys)
+        }
+
+    @Test
+    fun `an item of an older version is written again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.outlet.put(HOME.id, """{"version":0}""".encodeToByteArray())
+            bench.outlet.put(ProfileId("gone"), ByteArray(0))
+
+            bench.follow(backgroundScope)
+
+            assertNotNull(bench.item(HOME))
+            assertEquals(setOf(HOME.id, WORK.id), bench.outlet.items().keys)
+        }
+
+    /** The names of the last time stay on a watch that comes back. */
+    @Test
+    fun `without a watch it reads nothing but still removes the names`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.alerts.alerts(HOME)
+            bench.outlet.isPaired = false
+            bench.lock.setEnabled(true)
+
+            bench.follow(backgroundScope)
+
+            assertNull(bench.details(HOME))
+            assertEquals(setOf(HOME.id), bench.outlet.items().keys)
+        }
+}

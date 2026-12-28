@@ -5,31 +5,20 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
-import java.time.Clock
 import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 /** The classes of this module, wired as the app wires them. */
 internal class SurfaceBench(
     state: SurfaceState = SurfaceState(),
 ) {
-    private var now = NOW
-    private val clock =
-        object : Clock() {
-            override fun instant(): Instant = now
-
-            override fun getZone() = ZoneOffset.UTC
-
-            override fun withZone(zone: ZoneId) = this
-        }
+    private val clock = FakeClock(NOW)
     val server = FakeAlertSource()
     val panels = FakeStatSource()
     val store = FakeSurfaceStore(state)
@@ -59,6 +48,6 @@ internal class SurfaceBench(
     }
 
     fun pass(minutes: Long) {
-        now += Duration.ofMinutes(minutes)
+        clock.pass(Duration.ofMinutes(minutes))
     }
 }

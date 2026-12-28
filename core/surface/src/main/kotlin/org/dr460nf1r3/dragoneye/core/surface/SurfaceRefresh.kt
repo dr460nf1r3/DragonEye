@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.isFreshAt
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -25,8 +27,9 @@ public class SurfaceRefresh
             readAlerts()
             if (sources.lock.enabled.first()) readings.forgetStats() else readStats()
             val state = sources.state()
-            val counts = state.alertProfiles(sources.active()?.id).mapNotNull(state.alerts::get)
-            return (counts + state.stats.values).none { it.problem?.isPassing == true }
+            val active = sources.active()?.id
+            val counts = state.alerts.filterKeys { state.needsAlertsOf(it, active) }
+            return (counts.values + state.stats.values).none { it.problem?.isPassing == true }
         }
 
         /** True if the tile has no current value, so a refresh is useful before the next one that repeats. */
@@ -37,10 +40,10 @@ public class SurfaceRefresh
 
         private suspend fun readAlerts() {
             val state = sources.state()
-            val needed = state.alertProfiles(sources.active()?.id)
+            val active = sources.active()?.id
             for (profile in sources.profiles.profiles.first()) {
-                val isDue = state.alerts[profile.id].isDueAt(clock.instant())
-                if (profile.id in needed && profile.alertmanagerUid != null && isDue) alerts.alerts(profile)
+                val isNeeded = profile.alertmanagerUid != null && state.needsAlertsOf(profile.id, active)
+                if (isNeeded && state.alerts[profile.id].isDueAt(clock.instant())) alerts.alerts(profile)
             }
         }
 

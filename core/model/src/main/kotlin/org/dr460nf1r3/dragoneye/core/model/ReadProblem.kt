@@ -1,6 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.surface
-
-import org.dr460nf1r3.dragoneye.core.model.StackError
+package org.dr460nf1r3.dragoneye.core.model
 
 /** The reason of a failure without the text of the server, because that text could have a name or an address. */
 public enum class ReadProblem {
@@ -13,10 +11,10 @@ public enum class ReadProblem {
     ;
 
     /** True if the same request can work soon without an action of the user. */
-    internal val isPassing: Boolean get() = this == UNREACHABLE || this == FAILED
+    public val isPassing: Boolean get() = this == UNREACHABLE || this == FAILED
 }
 
-internal fun StackError.toProblem(): ReadProblem =
+public fun StackError.toProblem(): ReadProblem =
     when (this) {
         StackError.SignedOut, is StackError.RedirectedToLogin -> ReadProblem.SIGNED_OUT
 
