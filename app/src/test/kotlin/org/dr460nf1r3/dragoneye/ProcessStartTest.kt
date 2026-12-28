@@ -69,7 +69,7 @@ class ProcessStartTest {
                 surfaces.state.first().alerts[profile.id]
             }
 
-        assertEquals("a profile without an Alertmanager", ReadProblem.GONE, answer?.problem)
+        assertEquals("a profile without a login", ReadProblem.SIGNED_OUT, answer?.problem)
     }
 
     private fun waitForWork(name: String) =

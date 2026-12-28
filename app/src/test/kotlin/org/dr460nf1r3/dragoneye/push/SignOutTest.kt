@@ -1,30 +1,68 @@
 package org.dr460nf1r3.dragoneye.push
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
+import org.dr460nf1r3.dragoneye.core.surface.Dated
+import org.dr460nf1r3.dragoneye.core.surface.KnownDashboards
+import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
+import org.dr460nf1r3.dragoneye.core.surface.Reading
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceSources
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
+import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
+import org.dr460nf1r3.dragoneye.login.KeptData
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Clock
+import java.time.Instant
 import javax.net.ssl.X509TrustManager
+
+private val COUNTS =
+    Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
 
 /** The sessions as the app wires them. */
 class SignOutTest {
     private val snapshots = FakeSnapshotStore()
+    private val storeThatObeysCancellation =
+        object : SnapshotStore by snapshots {
+            override suspend fun deleteAll(profile: ProfileId) {
+                currentCoroutineContext().ensureActive()
+                snapshots.deleteAll(profile)
+            }
+        }
+    private val widgets = mapOf(1 to WidgetChoice.Alerts(HOME.id))
+    private val surfaces = FakeSurfaceStore(SurfaceState(widgets, alerts = mapOf(HOME.id to COUNTS)))
 
     @Test
     fun `a sign-out deletes the snapshots of its profile only`() =
@@ -47,6 +85,56 @@ class SignOutTest {
             assertEquals(emptyList<SnapshotSummary>(), snapshots.list(HOME.id))
         }
 
+    @Test
+    fun `a user who leaves the screen while the relay does not answer leaves no snapshot`() =
+        runTest {
+            val leaves = CompletableDeferred<Unit>()
+            val screen =
+                launch {
+                    signOut(backgroundScope) {
+                        snapshots.write(HOME.id, snapshot(uid = "late", title = "Late"))
+                        leaves.complete(Unit)
+                        awaitCancellation()
+                    }
+                }
+            leaves.await()
+
+            screen.cancelAndJoin()
+
+            assertEquals(emptyList<SnapshotSummary>(), snapshots.list(HOME.id))
+        }
+
+    @Test
+    fun `a sign-out deletes the counts of the widgets`() =
+        runTest {
+            signOut(backgroundScope)
+
+            val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
+            assertEquals(SurfaceState(widgets, alerts = mapOf(HOME.id to end)), surfaces.state.first())
+        }
+
+    private fun keptData(): KeptData {
+        val sources =
+            SurfaceSources(
+                store = surfaces,
+                profiles = FakeProfileStore(HOME),
+                lock = FakeAppLockSettings(),
+                logins = FakeSurfaceLogins(),
+            )
+        val readings =
+            SurfaceReadings(
+                sources = sources,
+                display = FakeSurfaceDisplay(),
+                work = FakeSurfaceWork(),
+                clock = Clock.systemUTC(),
+            )
+        return KeptData(
+            snapshots = storeThatObeysCancellation,
+            readings = readings,
+            dashboards = KnownDashboards(),
+        )
+    }
+
     private suspend fun signOut(
         scope: CoroutineScope,
         meanwhile: suspend () -> Unit = {},
@@ -68,7 +156,7 @@ class SignOutTest {
             PushModule.sessions(
                 authentication = authentication,
                 profiles = profiles,
-                snapshots = snapshots,
+                keptData = keptData(),
                 registrar = bench.registrar,
                 scope = scope,
             )

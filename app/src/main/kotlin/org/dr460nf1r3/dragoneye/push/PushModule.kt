@@ -11,8 +11,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.auth.userName
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
@@ -26,8 +26,10 @@ import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
-import org.dr460nf1r3.dragoneye.login.SessionsWithSnapshots
+import org.dr460nf1r3.dragoneye.login.KeptData
+import org.dr460nf1r3.dragoneye.login.SessionsWithKeptData
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
@@ -118,15 +120,20 @@ internal interface PushModule {
         ): NotificationActions =
             NotificationActions(source = source, silences = silences, clock = clock, creator = sessions::userName)
 
+        /** Not from the [sessions], because their sign-out changes the surfaces. */
+        @Provides
+        fun surfaceLogins(authentication: Authentication): SurfaceLogins =
+            SurfaceLogins { authentication.sessions.loginName(it) != null }
+
         @Provides
         fun sessions(
             authentication: Authentication,
             profiles: ProfileStore,
-            snapshots: SnapshotStore,
+            keptData: KeptData,
             registrar: PushRegistrar,
             @AppScope scope: CoroutineScope,
         ): Sessions =
-            SessionsWithSnapshots(
+            SessionsWithKeptData(
                 sessions =
                     SessionsWithPush(
                         sessions = authentication.sessions,
@@ -134,7 +141,7 @@ internal interface PushModule {
                         registrar = registrar,
                         scope = scope,
                     ),
-                snapshots = snapshots,
+                keptData = keptData,
             )
 
         @Provides
