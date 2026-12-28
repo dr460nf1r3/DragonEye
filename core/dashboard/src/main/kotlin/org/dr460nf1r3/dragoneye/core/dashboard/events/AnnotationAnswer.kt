@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 
@@ -34,7 +35,8 @@ private val Source.limit: Int?
         when (this) {
             is Source.ThisDashboard -> limit
             is Source.Tagged -> limit
-            is Source.Prometheus, Source.Unsupported -> null
+            is Source.Prometheus -> MOST_EVENTS
+            Source.Unsupported -> null
         }
 
 private val Outcome<AlertStates>.notice: EventNotice?

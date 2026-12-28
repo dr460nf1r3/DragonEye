@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
@@ -86,6 +87,19 @@ class AnnotationPeriodsTest {
             listOf(120_000L to 180_000L, 300_000L to 420_000L, 540_000L to null),
             eventsOf(SOURCE, frame).map { it.period() },
         )
+    }
+
+    /** Upstream has no limit. */
+    @Test
+    fun `gives only the newest periods of all series`() {
+        val old = frameOf(*Array(60_000) { it * 60_000L to 1.0 - it % 2 })
+        val new = frameOf(*Array(10) { (100_000 + it) * 60_000L to 1.0 - it % 2 })
+
+        val starts = eventsOf(SOURCE, new, old).map { it.start.toEpochMilli() / 60_000 }
+
+        val expected = List(5) { 100_000L + it * 2 } + List(MOST_EVENTS - 5) { 59_998L - it * 2 }
+        assertEquals(expected.toSet(), starts.toSet())
+        assertEquals(MOST_EVENTS, starts.size)
     }
 
     private fun eventsOf(

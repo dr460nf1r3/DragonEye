@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.PanelChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 
 private const val PROMETHEUS_TYPE = "prometheus"
 private const val TARGET = "target"
@@ -54,7 +55,7 @@ internal class AnnotationQueryParser(
 
     private fun ownSource(query: JsonObject): Source {
         val target = if (TARGET in query) query.group(TARGET) else query
-        val limit = target.whole("limit")?.takeIf { it > 0 } ?: DEFAULT_LIMIT
+        val limit = target.whole("limit")?.takeIf { it > 0 }?.coerceAtMost(MOST_EVENTS) ?: DEFAULT_LIMIT
         val type = target.text("type") ?: "dashboard".takeUnless { TARGET in query }
         return when {
             target.text("queryType") == "timeRegions" -> Source.Unsupported

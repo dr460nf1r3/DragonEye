@@ -75,7 +75,10 @@ class GrafanaAnnotationEditorTest {
     @Test
     fun `no change needs no request`() =
         runTest {
-            assertEquals(Outcome.Success(Unit), editor.update(SAMPLE_PROFILE, id = 12, before = draft, after = draft))
+            assertEquals(
+                Outcome.Success(Unit),
+                editor.update(profile = SAMPLE_PROFILE, id = 12, before = draft, after = draft),
+            )
 
             assertEquals(0, http.requests.size)
         }
@@ -130,7 +133,10 @@ class GrafanaAnnotationEditorTest {
             http.answer = { answer("<html>") }
 
             val after = draft.copy(text = "Reboot")
-            assertEquals(Outcome.Success(Unit), editor.update(SAMPLE_PROFILE, id = 12, before = draft, after = after))
+            assertEquals(
+                Outcome.Success(Unit),
+                editor.update(profile = SAMPLE_PROFILE, id = 12, before = draft, after = after),
+            )
             assertEquals(Outcome.Success(Unit), editor.delete(SAMPLE_PROFILE, 12))
         }
 

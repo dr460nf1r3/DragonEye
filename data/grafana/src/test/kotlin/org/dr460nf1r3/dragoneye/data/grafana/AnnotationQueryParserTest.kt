@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.PanelChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -51,6 +52,13 @@ class AnnotationQueryParserTest {
         assertEquals(expected, sourceOf("""$GRAFANA, $options"""))
         assertEquals(expected, sourceOf("""$GRAFANA, "target": {$options}"""))
         assertEquals(expected, sourceOf(""""datasource": "-- Grafana --", $options"""))
+    }
+
+    @Test
+    fun `a query cannot ask for more than the app shows`() {
+        val source = sourceOf("""$GRAFANA, "type": "dashboard", "limit": 1000000""")
+
+        assertEquals(Source.ThisDashboard(limit = MOST_EVENTS), source)
     }
 
     /** Grafana finds its own data source by its UID, by its name and by a type without a UID. */

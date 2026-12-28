@@ -1,10 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.events
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
@@ -16,6 +19,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -25,8 +30,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
+import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
@@ -159,6 +166,47 @@ class EventExecutionTest {
 
             assertEquals(0, bench.annotations.requests.size)
             assertEquals(emptyList<EventNotice>(), events.notices)
+        }
+
+    @Test
+    fun `the annotations and the panels together run four queries at once`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.annotations.answer = {
+                delay(1_000)
+                Outcome.Success(emptyList())
+            }
+            bench.panels.answer = {
+                delay(1_000)
+                Outcome.Success(PanelData(frames = emptyList(), errors = emptyMap()))
+            }
+            val keys = List(3) { "$it" }.toTypedArray()
+            val resolved = bench.resolve(dashboard(rowOf(*keys.map(::chart).toTypedArray())))
+            val queries = List(6) { query(OWN, name = "$it") }.toTypedArray()
+
+            bench.viewer.events(requestOf(resolved, *queries).copy(hasAlertStates = false)).launchIn(backgroundScope)
+            bench.viewer.panels(viewOf(resolved, *keys)).launchIn(backgroundScope)
+
+            val started = { bench.annotations.requests.size + bench.panels.requests.size }
+            runCurrent()
+            assertEquals(4, started())
+            advanceTimeBy(1_001)
+            assertEquals(8, started())
+            advanceTimeBy(1_000)
+            assertEquals(9, started())
+        }
+
+    @Test
+    fun `a notice says that an answer of Prometheus has the most annotations`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.annotations.answer = { Outcome.Success(List(MOST_EVENTS) { index -> annotation("$index") }) }
+            val resolved = bench.resolve(dashboard(rowOf(chart("1"))))
+            val prometheus = query(Source.Prometheus(sourceUid = SAMPLE_PROFILE.prometheusUid, expression = "up"))
+
+            val events = bench.viewer.events(requestOf(resolved, prometheus)).last()
+
+            assertEquals(listOf(EventNotice.Limited(prometheus.name, MOST_EVENTS)), events.notices)
         }
 
     @Test

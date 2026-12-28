@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.dr460nf1r3.dragoneye.core.dashboard.AlertStateSource
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationSource
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.waitFor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
@@ -29,6 +30,7 @@ internal class EventExecution
     constructor(
         private val annotations: AnnotationSource,
         private val alerts: AlertStateSource,
+        private val permits: QueryPermits,
         private val snapshots: SnapshotWriter,
         private val periods: DashboardPeriods,
     ) {
@@ -63,7 +65,13 @@ internal class EventExecution
             request: AnnotationRequest,
         ): AnnotationAnswer {
             val isSupported = request.query.source != AnnotationQuery.Source.Unsupported
-            val outcome = if (isSupported) annotations.read(profile, request) else Outcome.Success(emptyList())
+            val outcome =
+                if (isSupported) {
+                    permits.run { annotations.read(profile, request) }
+                } else {
+                    Outcome
+                        .Success(emptyList())
+                }
             return AnnotationAnswer(request.query, outcome)
         }
 
@@ -72,6 +80,6 @@ internal class EventExecution
             period: QueryPeriod,
             range: TimeRange,
         ): Outcome<AlertStates> =
-            request.alertStateRequest(period, range)?.let { alerts.read(request.profile, it) }
+            request.alertStateRequest(period, range)?.let { permits.run { alerts.read(request.profile, it) } }
                 ?: Outcome.Success(NO_STATES)
     }

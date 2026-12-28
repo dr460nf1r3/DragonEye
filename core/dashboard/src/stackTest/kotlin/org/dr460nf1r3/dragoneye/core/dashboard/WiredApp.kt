@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -57,17 +58,25 @@ internal class WiredApp private constructor(
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
     private val results = PanelResults()
+    private val permits = QueryPermits()
     private val writer = SnapshotWriter(snapshots, results)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             opening = DashboardOpening(catalog, snapshots),
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
-                PanelExecution(queries = queries, snapshots = writer, results = results, periods = periods),
+                PanelExecution(
+                    queries = queries,
+                    permits = permits,
+                    snapshots = writer,
+                    results = results,
+                    periods = periods,
+                ),
             events =
                 EventExecution(
                     annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
                     alerts = ProxyAlertStates(authentication.http, threads, clock),
+                    permits = permits,
                     snapshots = writer,
                     periods = periods,
                 ),

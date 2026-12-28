@@ -3,7 +3,9 @@ package org.dr460nf1r3.dragoneye.data.prometheus
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStateRequest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.AlertState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.data.prometheus.AlertServer.ServedRule
@@ -148,6 +150,24 @@ class AlertNowTest {
             assertNear(expected = NOW - 40 * MINUTE, actual = firing.start.epochSecond, distance = 15)
         }
 
+    @Test
+    fun `of too many states the active ones and then the newest ones stay`() =
+        runTest {
+            serve("Old", 15, NOW - 3 * HOUR..NOW)
+            serve("Blinking", 15, *Array(2_000) { NOW - 100 - (it + 1) * MINUTE..NOW - 100 - it * MINUTE - 40 })
+
+            val answer = answer(24.hours, resolution = 1.seconds)
+
+            val states = answer.byPanel.getValue(PANEL)
+            assertEquals(MOST_EVENTS to true, states.size to answer.isIncomplete)
+            assertEquals(listOf("Old"), states.filter { it.isActive }.map { it.name })
+            assertNear(
+                expected = NOW - 1_000 * MINUTE,
+                actual = states.first().start.epochSecond,
+                distance = 3 * MINUTE,
+            )
+        }
+
     private fun serve(
         name: String,
         interval: Long,
@@ -162,16 +182,20 @@ class AlertNowTest {
     private suspend fun read(
         length: Duration,
         after: Duration = Duration.ZERO,
-    ): List<AlertState> {
+    ): List<AlertState> = answer(length, (length / 360).coerceAtLeast(1.seconds), after).byPanel[PANEL].orEmpty()
+
+    private suspend fun answer(
+        length: Duration,
+        resolution: Duration,
+        after: Duration = Duration.ZERO,
+    ): AlertStates {
         val end = phone.now.epochSecond + after.inWholeSeconds
         val start = Instant.ofEpochSecond(end - length.inWholeSeconds)
         val range = TimeRange(start = start, end = Instant.ofEpochSecond(end))
-        val request = AlertStateRequest(mapOf(PANEL to listOf("up")), range, (length / 360).coerceAtLeast(1.seconds))
+        val request = AlertStateRequest(mapOf(PANEL to listOf("up")), range, resolution)
         return ProxyAlertStates(server.http, ParserThreads(), phone)
             .read(SAMPLE_PROFILE, request)
             .expectSuccess()
-            .byPanel[PANEL]
-            .orEmpty()
     }
 
     private fun assertNear(

@@ -6,11 +6,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import java.time.Instant
 import kotlin.time.Duration
 
 /**
- * Makes one annotation of the active samples of a series that are not farther apart than the [step].
+ * Makes one annotation of the active samples of a series that are not farther apart than the [step]. Of too many
+ * annotations it only gives the newest ones, which Grafana does not do.
  *
  * Ported from `processEvents` in `packages/grafana-prometheus/src/annotations.ts` of the plugin 13.2.5 of Grafana for
  * Prometheus (AGPL-3.0-only).
@@ -20,21 +22,32 @@ internal fun annotationsOf(
     query: AnnotationQuery,
     source: Source.Prometheus,
     step: Duration,
-): List<ChartEvent.Annotation> =
-    frames.filter { it.fields.isNotEmpty() }.flatMap { frame ->
-        val series = frame.fields.last()
-        val labels = series.labels
-        periodsOf(activeTimes(frame.fields.first(), series, source.isValueTime), step).map { (start, end) ->
-            ChartEvent.Annotation(
-                start = Instant.ofEpochMilli(start),
-                end = Instant.ofEpochMilli(end).takeIf { end > start },
-                text = source.textFormat?.let { renderLegendFormat(it, labels) }.orEmpty(),
-                tags = labels.filterKeys { it in source.tagLabels }.values.toList(),
-                color = query.color,
-                title = source.titleFormat?.let { renderLegendFormat(it, labels) },
-            )
+): List<ChartEvent.Annotation> {
+    val periods =
+        frames.filter { it.fields.isNotEmpty() }.flatMap { frame ->
+            val series = frame.fields.last()
+            periodsOf(activeTimes(frame.fields.first(), series, source.isValueTime), step).map { series.labels to it }
         }
+    val newest = compareByDescending<Pair<Map<String, String>, LongRange>> { (_, period) -> period.first }
+    val shown =
+        if (periods.size >
+            MOST_EVENTS
+        ) {
+            periods.sortedWith(newest).subList(fromIndex = 0, toIndex = MOST_EVENTS)
+        } else {
+            periods
+        }
+    return shown.map { (labels, period) ->
+        ChartEvent.Annotation(
+            start = Instant.ofEpochMilli(period.first),
+            end = Instant.ofEpochMilli(period.last).takeIf { period.last > period.first },
+            text = source.textFormat?.let { renderLegendFormat(it, labels) }.orEmpty(),
+            tags = labels.filterKeys { it in source.tagLabels }.values.toList(),
+            color = query.color,
+            title = source.titleFormat?.let { renderLegendFormat(it, labels) },
+        )
     }
+}
 
 private fun activeTimes(
     times: Field,
@@ -55,8 +68,10 @@ private fun activeTimes(
 private fun periodsOf(
     times: List<Long>,
     step: Duration,
-): List<Pair<Long, Long>> =
-    times.fold(emptyList()) { periods, time ->
-        val open = periods.lastOrNull()?.takeIf { it.second + step.inWholeMilliseconds >= time }
-        if (open == null) periods + (time to time) else periods.dropLast(1) + (open.first to time)
+): List<LongRange> =
+    buildList {
+        times.forEach { time ->
+            val open = lastOrNull()?.takeIf { it.last + step.inWholeMilliseconds >= time }
+            if (open == null) add(time..time) else this[lastIndex] = open.first..time
+        }
     }

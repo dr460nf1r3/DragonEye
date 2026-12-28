@@ -5,6 +5,9 @@ import kotlinx.serialization.Transient
 import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import java.time.Instant
 
+/** The most events of one query. A chart has fewer pixels, and more would only make the app slow. */
+public const val MOST_EVENTS: Int = 1_000
+
 /** What a chart shows next to its data. The fields without a place in a snapshot have a default. */
 @Serializable
 public sealed interface ChartEvent {

@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.TestScope
 import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -47,6 +48,7 @@ internal class EngineBench(
     val zone = FakeDeviceZone()
     val annotations = FakeAnnotationSource()
     val alerts = FakeAlertStateSource()
+    private val permits = QueryPermits()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     private val results = PanelResults()
     private val writer = SnapshotWriter(snapshots, results)
@@ -54,8 +56,22 @@ internal class EngineBench(
         LiveDashboardViewer(
             opening = DashboardOpening(catalog, snapshots),
             variables = VariableResolution(labels, catalog, logger),
-            execution = PanelExecution(queries = panels, snapshots = writer, results = results, periods = periods),
-            events = EventExecution(annotations = annotations, alerts = alerts, snapshots = writer, periods = periods),
+            execution =
+                PanelExecution(
+                    queries = panels,
+                    permits = permits,
+                    snapshots = writer,
+                    results = results,
+                    periods = periods,
+                ),
+            events =
+                EventExecution(
+                    annotations = annotations,
+                    alerts = alerts,
+                    permits = permits,
+                    snapshots = writer,
+                    periods = periods,
+                ),
             periods = periods,
             threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
         )

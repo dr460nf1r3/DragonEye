@@ -67,7 +67,7 @@
     <string name="dashboards_query_unsupported">The app cannot run this query.</string>
     <string name="dashboards_notice_unsupported_hint">The app only runs queries of Grafana itself and of the Prometheus server in the profile.</string>
     <string name="dashboards_notice_limited">%1$s: not complete</string>
-    <string name="dashboards_notice_limited_hint">The charts only have the newest annotations, because the query permits %1$d.</string>
+    <string name="dashboards_notice_limited_hint">The charts only have the newest %1$d annotations of this query.</string>
     <string name="dashboards_notice_alerts_incomplete">Alert states not complete</string>
     <string name="dashboards_notice_alerts_incomplete_hint">Prometheus has more alerts than the app reads, so some of them are missing.</string>
     <string name="dashboards_annotation">Annotation</string>

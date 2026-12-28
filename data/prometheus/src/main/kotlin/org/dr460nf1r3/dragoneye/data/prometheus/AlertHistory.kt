@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.data.prometheus
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.query.rule.ChartRule
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
@@ -12,20 +13,28 @@ private const val NAME_LABEL = "alertname"
 private const val SEVERITY_LABEL = "severity"
 private const val FIRING = "firing"
 private const val TEMPLATE = "{{"
+private val NEEDED =
+    compareByDescending<ChartEvent.AlertState> { it.isActive }.thenByDescending { it.start }
 
 /** All that Prometheus knows about the alerts of the charts. The [seriesOf] gives the series for a rule. */
 internal class AlertHistory(
     private val active: ActiveAlerts,
     private val seriesOf: Map<Rule.Alerting, AlertSeries>,
 ) {
-    fun statesFor(charts: Map<PanelKey, List<ChartRule>>): AlertStates =
-        AlertStates(
-            byPanel =
-                charts
-                    .mapValues { (_, rules) -> rules.flatMap { statesOf(it, rules) }.sortedBy { it.start } }
-                    .filterValues { it.isNotEmpty() },
-            isIncomplete = active.isFull || seriesOf.values.any { it.isFull },
+    /** Of too many states, the ones that are active and then the newest ones stay. */
+    fun statesFor(charts: Map<PanelKey, List<ChartRule>>): AlertStates {
+        val all = charts.mapValues { (_, rules) -> rules.flatMap { statesOf(it, rules) } }
+        return AlertStates(
+            byPanel = all.filterValues { it.isNotEmpty() }.mapValues { (_, states) -> mostNeeded(states) },
+            isIncomplete =
+                active.isFull || seriesOf.values.any { it.isFull } || all.values.any { it.size > MOST_EVENTS },
         )
+    }
+
+    private fun mostNeeded(states: List<ChartEvent.AlertState>): List<ChartEvent.AlertState> {
+        val shown = if (states.size > MOST_EVENTS) states.sortedWith(NEEDED).take(MOST_EVENTS) else states
+        return shown.sortedBy { it.start }
+    }
 
     private fun statesOf(
         chartRule: ChartRule,
