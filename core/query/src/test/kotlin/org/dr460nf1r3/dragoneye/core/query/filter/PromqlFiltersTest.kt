@@ -77,6 +77,17 @@ class PromqlFiltersTest {
     }
 
     @Test
+    fun `adds a filter to a selector with a quoted label name`() {
+        val query = """metric{label="val", "cenk.erdem"="muhabbet"}"""
+
+        assertEquals(
+            """metric{label="val", "cenk.erdem"="muhabbet", bar!="baz"}""",
+            withOperator(query, Operator.NOT_EQUAL),
+        )
+        assertEquals("""foo{bar!="baz"}""", withOperator("foo{}", Operator.NOT_EQUAL))
+    }
+
+    @Test
     fun `writes each operator`() {
         val values = listOf("a.b", "c")
         val expected =

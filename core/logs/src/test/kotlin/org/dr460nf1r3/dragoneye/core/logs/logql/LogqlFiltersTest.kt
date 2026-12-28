@@ -164,6 +164,34 @@ class LogqlFiltersTest {
     }
 
     @Test
+    fun `reads the other forms of a query`() {
+        assertFiltered(
+            """{instance="my-host.com:9100"}""" to """{instance="my-host.com:9100", job="grafana"}""",
+            $$"""avg(rate({x="y"} [$__interval]))+ sum(rate({}[5m]))""" to
+                $$"""avg(rate({x="y", job="grafana"} [$__interval]))+ sum(rate({job="grafana"}[5m]))""",
+            """{x="y"} and {}""" to """{x="y", job="grafana"} and {job="grafana"}""",
+            """{} | x="y"""" to """{job="grafana"} | x="y"""",
+            """sum(rate({x="y"} [5m])) + sum(rate({} | logfmt [5m]))""" to
+                """sum(rate({x="y", job="grafana"} [5m])) + sum(rate({job="grafana"} | logfmt [5m]))""",
+            """{foo="bar"} | logfmt | line_format "{{status}}"""" to
+                """{foo="bar"} | logfmt | job="grafana" | line_format "{{status}}"""",
+            """sum(rate({job="grafana"} | logfmt [5m])) + sum(rate({job="grafana"} [5m]))""" to
+                """sum(rate({job="grafana"} | logfmt [5m])) + sum(rate({job="grafana"} [5m]))""",
+            """{job=`grafana`, x!=`y`} | logfmt | caller!=`handler.go:637`""" to
+                """{job=`grafana`, x!=`y`} | logfmt | caller!=`handler.go:637`""",
+        )
+    }
+
+    @Test
+    fun `finds a filter with quotes in its value`() {
+        val filter = listOf(LogqlFilter.Text(LabelMatcher(name = "foo", value = "\"bar\"")))
+
+        listOf("""{foo=`"bar"`} | logfmt""", """{foo="\"bar\""} | logfmt""").forEach { query ->
+            assertEquals(query, withFilters(query, filter))
+        }
+    }
+
+    @Test
     fun `a query without a selector does not change`() {
         assertFiltered("vector(1)" to "vector(1)", "1 + 1" to "1 + 1")
         assertEquals("{foo=", withFilters("{foo=", emptyList()))

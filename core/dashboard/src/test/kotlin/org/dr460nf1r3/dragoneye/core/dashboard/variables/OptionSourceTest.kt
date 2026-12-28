@@ -59,6 +59,18 @@ class OptionSourceTest {
             assertEquals(listOf("app") to null, found.options.map { it.value } to found.problem)
         }
 
+    /** Prometheus and Loki do not know the names that start with two underscores. */
+    @Test
+    fun `the query has the period of the dashboard`() =
+        runTest {
+            val bench = EngineBench(this)
+            val query = $$"query_result(rate(up[$__range])) $__from"
+
+            bench.resolve(dashboard(variables = listOf(job.copy(sourceUid = "prom", query = query))))
+
+            assertEquals(listOf("query_result(rate(up[3600s])) 1798282800000"), bench.source.queries)
+        }
+
     @Test
     fun `a failed query and a data source of another type tell why there are no options`() =
         runTest {

@@ -38,6 +38,7 @@ class MetricFindQueryTest {
                     """label_values(metric{label="a, b"}, label1)""" to
                         ("label/label1/values" to """metric{label="a, b"}"""),
                     "label_values(metric,instance.test)" to ("label/instance.test/values" to "metric"),
+                    "label_values(utf8.metric,label)" to ("label/label/values" to "utf8.metric"),
                     "metrics(.*metric.*)" to ("label/__name__/values" to """{__name__=~".*metric.*"}"""),
                     """metric{label="value"}""" to ("series" to """metric{label="value"}"""),
                 )
