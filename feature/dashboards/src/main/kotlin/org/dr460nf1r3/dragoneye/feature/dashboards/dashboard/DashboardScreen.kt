@@ -55,7 +55,7 @@ internal fun DashboardRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onSignIn: () -> Unit,
-    onUseList: (ListingAction) -> Unit,
+    onUseList: (ListingAction.Leave) -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     viewModel: DashboardViewModel =

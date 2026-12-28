@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboards_list_open">Open the dashboard</string>
+    <string name="dashboards_list_recent">Recently viewed dashboards</string>
+    <string name="dashboards_list_found">Search</string>
+    <string name="dashboards_list_recent_hint">Your browser keeps this list, so the app does not have it.</string>
+    <string name="dashboards_list_old_folder">The panel names its folder in the way of an old version of Grafana. Choose the folder again in Grafana.</string>
+</resources>

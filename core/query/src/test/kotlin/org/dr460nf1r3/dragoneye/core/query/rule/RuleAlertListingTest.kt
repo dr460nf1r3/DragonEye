@@ -47,6 +47,16 @@ class RuleAlertListingTest {
         }
 
     @Test
+    fun `the number includes the rules above the limit`() =
+        runTest {
+            source.groups += group("one", TARGET_DOWN, DISK_FULL)
+
+            val items = read(AlertListContent(limit = 1))
+
+            assertEquals(2 to 1, items.count to items.sections.sumOf { it.rows.size })
+        }
+
+    @Test
     fun `an error of Prometheus is an error of the panel`() =
         runTest {
             source.error = StackError.Unreachable

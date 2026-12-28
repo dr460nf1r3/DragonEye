@@ -33,7 +33,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
@@ -240,7 +239,6 @@ class PanelChartTest {
                 StatusHistoryContent,
                 PieChartContent,
                 BarChartContent,
-                DashboardListContent,
                 AnnotationListContent,
                 NewsContent,
                 LogsContent,

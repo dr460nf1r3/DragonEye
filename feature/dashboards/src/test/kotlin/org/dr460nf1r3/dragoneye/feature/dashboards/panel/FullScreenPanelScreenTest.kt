@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -32,6 +33,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.QUIET
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
@@ -64,6 +66,7 @@ class FullScreenPanelScreenTest {
     private val opened = mutableListOf<PanelExpression>()
     private val haptics = FeltHaptics()
     private val used = mutableListOf<ListingAction>()
+    private val dashboards = mutableListOf<String>()
     private var backs = 0
     private val browsed = mutableListOf<String>()
 
@@ -212,6 +215,18 @@ class FullScreenPanelScreenTest {
         assertEquals(listOf(ListingAction.OpenRule("CertificateExpires")), used)
     }
 
+    @Test
+    fun `a link of a list opens another dashboard, or goes back to this one`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = DashboardListContent()))))
+        screens.viewer.panelStates.value = mapOf(key to answer(starred("disks", UID)))
+        show()
+
+        listOf("disks", UID).forEach { compose.onNodeWithText(it).performClick() }
+
+        assertEquals(listOf("disks"), dashboards)
+        assertEquals(1, backs)
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun pinchOpen() {
@@ -243,6 +258,7 @@ class FullScreenPanelScreenTest {
                         onBack = { backs++ },
                         onSignIn = {},
                         onOpenQuery = { opened += it },
+                        onOpenDashboard = { dashboards += it.uid },
                         onUseList = { used += it },
                         viewModel = viewModel,
                     )

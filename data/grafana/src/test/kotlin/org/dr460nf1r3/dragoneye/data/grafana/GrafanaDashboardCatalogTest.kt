@@ -69,6 +69,7 @@ class GrafanaDashboardCatalogTest {
                     folder = "DragonEye",
                     tags = listOf("dragoneye", "test"),
                     isStarred = false,
+                    folderUid = "ag8h20qbtkbggd",
                 )
             assertEquals(expected, found.first())
             assertTrue("query" to "node & co" in http.requests.single().query)

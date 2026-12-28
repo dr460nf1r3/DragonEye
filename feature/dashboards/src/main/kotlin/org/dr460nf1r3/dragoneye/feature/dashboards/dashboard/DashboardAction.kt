@@ -46,7 +46,7 @@ internal sealed interface DashboardAction {
     ) : DashboardAction
 
     data class UseList(
-        val action: ListingAction,
+        val action: ListingAction.Leave,
     ) : DashboardAction
 
     /** The [width] in pixels is null when the panel leaves the screen. */

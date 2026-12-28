@@ -308,6 +308,16 @@ full screen shows all. A snapshot keeps the rows.
 - Different from Grafana: A row has the labels that all alerts of the rule share. The number has no colour from
   thresholds and no value mapping. The states _Recovering_, _No data_ and _Error_ do not exist in Prometheus.
 
+### Decisions for the dashboard list
+
+- Grafana 9 and older saved the number of the folder. The search of Grafana 13 only gives the UID, and the API that knows
+  the number is deprecated, so the section of the search has a notice. It never shows dashboards of other folders.
+- The search asks Grafana for the text, and the app filters the tags and the folder. One answer then serves the starred
+  dashboards and a search without a text.
+- `startWith` in `core:dashboard` builds the time range and the variables of each link to a dashboard, also for the links
+  of a dashboard and of a panel. In full screen, a link to the dashboard of the panel goes back to it.
+- Different from Grafana: The panel has no star to tap. The dashboard has one at the top of its screen.
+
 ### News
 
 - The panel first shows the host of the feed and the button "Load feed". The app loads the feed only after a tap. It

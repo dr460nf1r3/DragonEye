@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -28,6 +29,10 @@ internal fun ListingPanel(
     when (val items = answer.data.items) {
         null -> {
             PanelMessage(Severity.NEUTRAL, stringResource(R.string.dashboards_panel_not_saved), modifier)
+        }
+
+        is DashboardItems -> {
+            DashboardRows(content = content, items = items, isLarge = isLarge, onAction = onAction, modifier = modifier)
         }
 
         is AlertItems -> {

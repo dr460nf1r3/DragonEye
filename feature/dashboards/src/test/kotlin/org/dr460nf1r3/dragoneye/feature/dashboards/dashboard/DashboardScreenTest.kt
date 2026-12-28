@@ -22,10 +22,13 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -35,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
@@ -46,6 +50,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.FIRING
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
@@ -77,6 +82,7 @@ class DashboardScreenTest {
     private val opened = mutableListOf<PanelKey>()
     private val haptics = FeltHaptics()
     private val used = mutableListOf<ListingAction>()
+    private val dashboards = mutableListOf<ResolvedLink.Target>()
     private var signIns = 0
 
     @Test
@@ -271,6 +277,17 @@ class DashboardScreenTest {
         assertEquals(emptyList<PanelKey>(), opened)
     }
 
+    @Test
+    fun `an entry of a dashboard list opens with the time of this dashboard`() {
+        screens.viewer.panelStates.value = mapOf(PanelKey("list") to answer(starred("disks")))
+        show(row(panel(key = "list", content = DashboardListContent())))
+
+        compose.onNodeWithText("disks").performClick()
+        compose.settle()
+
+        assertEquals(listOf(ResolvedLink.Target.OneDashboard("disks", DashboardStart(LAST_3_HOURS))), dashboards)
+    }
+
     private fun valuesAfterOpening(variable: ResolvedVariable): List<VariableValue?> {
         val chosen = mutableListOf<VariableValue?>()
         viewer.resolution = { dashboard, selection ->
@@ -297,7 +314,7 @@ class DashboardScreenTest {
                         key = DashboardKey(UID),
                         onBack = {},
                         onOpenPanel = { opened += it },
-                        onOpenDashboard = {},
+                        onOpenDashboard = { dashboards += it },
                         onSignIn = { signIns++ },
                         onUseList = { used += it },
                         viewModel = viewModel,

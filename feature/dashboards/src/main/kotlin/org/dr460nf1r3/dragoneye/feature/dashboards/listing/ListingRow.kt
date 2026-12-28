@@ -100,3 +100,17 @@ internal fun ListingHeading(
                 .semantics { heading() },
     )
 }
+
+/** A message in place of the entries of a section. */
+@Composable
+internal fun ListingNote(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.lineGap),
+    )
+}

@@ -52,7 +52,7 @@ internal class EngineBench(
         PanelAnswers(
             queries = panels,
             transformer = transformer,
-            lists = PanelLists(alerts),
+            lists = PanelLists(catalog, alerts),
             threads = threads,
             device = zone,
         )

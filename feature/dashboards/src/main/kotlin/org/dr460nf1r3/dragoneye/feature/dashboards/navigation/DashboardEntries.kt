@@ -61,6 +61,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onBack = navigator::back,
             onSignIn = links.common.onSignIn,
             onOpenQuery = links.onOpenQuery,
+            onOpenDashboard = { target -> navigator.open(DashboardKey(target.uid, target.start)) },
             onUseList = links::follow,
             modifier =
                 Modifier
@@ -72,7 +73,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
     }
 }
 
-private fun DashboardLinks.follow(action: ListingAction) {
+private fun DashboardLinks.follow(action: ListingAction.Leave) {
     when (action) {
         is ListingAction.OpenAlerts -> onOpenAlerts(action.labels)
         is ListingAction.OpenRule -> onOpenRule(action.name)

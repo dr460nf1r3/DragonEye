@@ -58,6 +58,7 @@ internal class WiredApp private constructor(
         Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     private val threads = ParserThreads()
     val sessions = authentication.sessions
+    private val rules = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
@@ -70,7 +71,7 @@ internal class WiredApp private constructor(
                         PanelAnswers(
                             queries = GrafanaPanelQueries(authentication.http, threads),
                             transformer = panelTransformer(),
-                            lists = PanelLists(RuleAlertListing(ProxyRuleSource(authentication.http, threads))),
+                            lists = PanelLists(catalog, RuleAlertListing(rules)),
                             threads = CalculationThreads(),
                             device = device,
                         ),

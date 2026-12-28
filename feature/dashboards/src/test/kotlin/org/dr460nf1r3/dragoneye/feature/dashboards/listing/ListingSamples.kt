@@ -2,9 +2,12 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.State
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import java.time.Duration
@@ -43,6 +46,18 @@ internal fun alerts(
     count = rows.size,
     unread = unread,
 )
+
+/** Starred dashboards that open with the time of this one. */
+internal fun starred(vararg titles: String) =
+    DashboardItems(
+        sections = listOf(DashboardItems.Section(DashboardItems.Kind.STARRED, titles.map(::entry))),
+        start = DashboardStart(LAST_3_HOURS),
+    )
+
+internal fun entry(
+    title: String,
+    folder: String? = null,
+) = DashboardItems.Entry(uid = title, title = title, folder = folder)
 
 internal fun answer(items: PanelItems?) =
     PanelState.Ready(PanelData(frames = emptyList(), errors = emptyMap(), items = items), RANGE)

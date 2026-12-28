@@ -5,8 +5,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.Origin
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.State
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -36,6 +38,18 @@ class ListPanelStackTest {
             assertEquals(listOf(State.FIRING, State.PENDING), states)
             assertEquals(mapOf("severity" to "warning"), rows.getValue("AlwaysFiring").labels)
             assertEquals(null, items.unread)
+        }
+
+    @Test
+    fun `a dashboard list has the dashboards of its search`() =
+        runTest {
+            val items = WiredApp().items("Dashboards of the test") as DashboardItems
+
+            val found = items.sections.single { it.kind == DashboardItems.Kind.FOUND }
+            assertEquals(listOf(DashboardItems.Kind.FOUND), items.sections.map { it.kind })
+            assertEquals("Panel lists", found.dashboards?.single { it.uid == DASHBOARD }?.title)
+            assertEquals(emptyList<String>(), found.dashboards?.map { it.title }?.filterNot { "Panel" in it })
+            assertEquals(TimeWindow(from = "now-15m", to = "now"), items.start.window)
         }
 
     private suspend fun WiredApp.items(title: String): PanelItems? {

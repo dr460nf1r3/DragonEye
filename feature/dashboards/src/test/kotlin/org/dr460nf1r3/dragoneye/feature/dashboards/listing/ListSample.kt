@@ -12,7 +12,12 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.PanelRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.picture
+
+internal const val GERMAN = "de-$PHONE"
 
 internal data class ListSample(
     val title: String,
@@ -47,3 +52,8 @@ internal fun ListSample.toFullScreen() =
     )
 
 private val ListSample.result: PanelResult get() = PanelResult(answer = items?.let(::answer), error = error)
+
+internal fun inFullScreen(
+    name: String,
+    sample: ListSample,
+) = picture(name) { FullScreenPanelScreen(sample.toFullScreen(), onAction = {}) }

@@ -16,6 +16,20 @@ internal fun ResolvedLink.Target.open(
     }
 }
 
+/** Leaves the full screen of a panel of the dashboard [uid]. A link to the same dashboard goes back to it. */
+internal fun ResolvedLink.Target.leave(
+    uid: String,
+    onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
+    onBack: () -> Unit,
+    browser: UriHandler,
+) {
+    if (this is ResolvedLink.Target.OneDashboard && this.uid == uid) {
+        onBack()
+    } else {
+        open(uid, onOpenDashboard, browser)
+    }
+}
+
 /** The only way of this module to a page outside of the app, because a server chose the [address]. */
 internal fun UriHandler.openAddress(address: String) {
     openUri(address)
