@@ -73,4 +73,5 @@
     <string name="chart_move_right">Nach rechts bewegen</string>
     <string name="chart_no_place">Kein Wert ausgewählt</string>
     <string name="chart_open_row">Zeile anzeigen</string>
+    <string name="chart_calculating">Diagramm wird berechnet</string>
 </resources>

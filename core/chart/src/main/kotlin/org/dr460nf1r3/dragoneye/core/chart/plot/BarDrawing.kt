@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.plot
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -14,15 +13,16 @@ import org.dr460nf1r3.dragoneye.core.chart.data.BarChartResult.Unusable
 import org.dr460nf1r3.dragoneye.core.chart.data.barChart
 import org.dr460nf1r3.dragoneye.core.chart.data.withBars
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarChartPanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.Calculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargeBarChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.LegendItem
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
-import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
 import org.dr460nf1r3.dragoneye.core.chart.panel.text
+import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -31,9 +31,6 @@ private const val PALETTE = "palette-classic"
 
 // Nobody listens to a hundred categories.
 private const val SPOKEN_CATEGORIES = 10
-
-// More cells than this take longer than one frame.
-private const val LARGE_RESULT = 20_000
 
 internal class BarDrawing(
     private val content: BarChartContent,
@@ -60,8 +57,8 @@ internal class BarDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        Calculated(input, modifier) { model, legend, inner ->
-            BarChartPanel(model = model, content = content, legend = legend, modifier = inner)
+        CalculatedChart(input, modifier) { model, legend ->
+            BarChartPanel(model = model, content = content, legend = legend)
         }
     }
 
@@ -70,32 +67,32 @@ internal class BarDrawing(
         input: PlotInput,
         view: ChartView,
     ) {
-        Calculated(input, Modifier.weight(1f).fillMaxWidth()) { model, _, inner ->
-            LargeBarChart(model = model, content = content, view = view, modifier = inner)
+        CalculatedChart(input, Modifier.weight(1f).fillMaxWidth()) { model, _ ->
+            LargeBarChart(model = model, content = content, view = view)
         }
     }
 
     @Composable
-    private fun Calculated(
+    private fun CalculatedChart(
         input: PlotInput,
         modifier: Modifier = Modifier,
-        chart: @Composable (BarChartModel, StableList<LegendItem>, Modifier) -> Unit,
+        chart: @Composable (BarChartModel, StableList<LegendItem>) -> Unit,
     ) {
-        val cells =
-            input.fields.sumOf { single ->
-                single.field.column.size
-                    .toLong()
-            }
-        val calculated =
-            rememberCalculated(input to content, isLarge = cells > LARGE_RESULT) {
+        Calculated(
+            values = input.fields.values,
+            input,
+            content,
+            calculate = {
                 val result = barChart(input.fields, content, input.region)
-                result to (result as? BarChartResult.Ready)?.run { model.legendItems(content.legend, input.region) }
+                val legend = (result as? BarChartResult.Ready)?.run { model.legendItems(content.legend, input.region) }
+                result to (legend ?: StableList(emptyList()))
+            },
+            modifier = modifier,
+        ) { (result, legend) ->
+            when (result) {
+                is Unusable -> PanelMessage(result.text())
+                is BarChartResult.Ready -> chart(result.model, legend)
             }
-        val (result, legend) = calculated ?: Pair(null, null)
-        when (result) {
-            null -> Box(modifier)
-            is Unusable -> PanelMessage(result.text(), modifier)
-            is BarChartResult.Ready -> chart(result.model, legend ?: StableList(emptyList()), modifier)
         }
     }
 

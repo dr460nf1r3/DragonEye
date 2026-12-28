@@ -17,7 +17,8 @@ comments:
 Compose:
   CompositionLocalAllowlist:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
-    allowedCompositionLocals: ["LocalDeviceClock"]
+    # Each chart calculates on the same threads, and only a test needs others.
+    allowedCompositionLocals: ["LocalDeviceClock", "LocalCalculationThreads"]
 
 complexity:
   CyclomaticComplexMethod:
