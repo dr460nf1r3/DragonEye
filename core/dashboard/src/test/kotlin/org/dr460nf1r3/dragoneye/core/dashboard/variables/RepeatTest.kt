@@ -116,6 +116,26 @@ class RepeatTest {
         assertEquals(expected, texts)
     }
 
+    @Test
+    fun `a filter cannot add markup to a text`() =
+        runTest {
+            val filters =
+                Variable.Filters(name = "filters", label = null, isHidden = false, saved = null, sourceUid = "prom")
+            val panel =
+                panel("8").copy(content = PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "Filters: \$filters"))
+            val dashboard = dashboard(rowOf(panel), variables = listOf(filters))
+
+            val resolved = EngineBench(this).resolve(dashboard, selecting("filters" to chosen("env|=|<a href=x>")))
+
+            val content =
+                resolved.rows
+                    .single()
+                    .panels
+                    .single()
+                    .content
+            assertEquals("Filters: env=&lt;a href=x&gt;", (content as PanelContent.Text).content)
+        }
+
     private fun expanding(
         row: Row,
         selection: VariableSelection = selecting("job" to VariableValue.All, "zone" to VariableValue.All),

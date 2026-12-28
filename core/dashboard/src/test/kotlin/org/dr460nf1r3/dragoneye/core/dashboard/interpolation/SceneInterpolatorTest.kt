@@ -150,6 +150,28 @@ class SceneInterpolatorTest {
         )
     }
 
+    /** Only a query of the data source can have the signs of the filters without a change. */
+    @Test
+    fun `the format of a reference also counts for all filters`() {
+        val text = """env="<a href=x>'b'""""
+        val interpolation = using(filters(env("x")).copy(expression = text))
+        val expected =
+            mapOf(
+                "html" to "env=&quot;&lt;a href=x&gt;&#39;b&#39;&quot;",
+                "regex" to """env="<a href=x>'b'"""",
+                "singlequote" to """'env="<a href=x>\'b\'"'""",
+                "uriencode" to "env=%22%3Ca%20href=x%3E%27b%27%22",
+                "percentencode" to "env%3D%22%3Ca%20href%3Dx%3E%27b%27%22",
+                "raw" to text,
+            )
+
+        assertEquals(expected, expected.mapValues { (format, _) -> interpolation.plain("\${filters:$format}") })
+        assertEquals(
+            listOf(text, text),
+            listOf(false, true).map { interpolation.expression("\$filters", isLogQl = it) },
+        )
+    }
+
     /** The value of a filter comes from the user or from a link, and not from the author of the dashboard. */
     @Test
     fun `a reference in the value of a filter stays`() {

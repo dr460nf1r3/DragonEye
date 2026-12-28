@@ -17,11 +17,13 @@ internal data class ReferencedValue(
     val isList: Boolean = false,
     /** Grafana expects a variable with many choices in a regular expression. */
     val isPattern: Boolean = false,
-    /**
-     * The text that the dashboard has for "All", or the filters as the data source writes them. It is already a part of
-     * a query, so no format escapes it.
-     */
+    /** The text that the dashboard has for "All". It is already a part of a query, so no format escapes it. */
     val fixedText: String? = null,
+    /**
+     * True if the value is the filters as the data source writes them. The user or a link gives their values, so only a
+     * query has the text without a format.
+     */
+    val isExpression: Boolean = false,
     /** The values in an address, if they differ from the ones in a text. */
     val inAddress: List<String>? = null,
 ) {
@@ -50,11 +52,19 @@ internal fun ResolvedVariable.reference(value: VariableValue): ReferencedValue {
     val filters = (value as? VariableValue.Filtered)?.run { addressForm() }
     return ReferencedValue(
         name = variable.name,
-        options = optionsOf(value),
+        options =
+            if (filters ==
+                null
+            ) {
+                optionsOf(value)
+            } else {
+                listOf(VariableOption(text = expression, value = expression))
+            },
         isAll = isAll,
         isList = isAll || choice.isMulti,
         isPattern = choice.isMulti || choice.hasAll,
-        fixedText = if (filters == null) choice.allValue?.takeIf { isAll && it.isNotEmpty() } else expression,
+        fixedText = choice.allValue?.takeIf { isAll && it.isNotEmpty() },
+        isExpression = filters != null,
         inAddress = filters,
     )
 }

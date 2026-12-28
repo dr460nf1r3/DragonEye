@@ -13,7 +13,7 @@ internal enum class ValueFormat {
     /** The default in an expression. The data source of Grafana calculates it in the browser, so the app must do it. */
     PROMETHEUS {
         override fun format(value: ReferencedValue): String =
-            value.fixedText
+            value.partOfQuery
                 ?: if (value.isPattern) {
                     alternatives(value.values.map(::escapePrometheusPattern))
                 } else {
@@ -23,7 +23,7 @@ internal enum class ValueFormat {
 
     /** The default in an expression of Loki, which has the same reason. */
     LOKI {
-        override fun format(value: ReferencedValue): String = value.fixedText ?: lokiText(value)
+        override fun format(value: ReferencedValue): String = value.partOfQuery ?: lokiText(value)
     },
     REGEX {
         override fun format(value: ReferencedValue): String =
@@ -146,6 +146,8 @@ internal enum class ValueFormat {
         }
     }
 }
+
+private val ReferencedValue.partOfQuery: String? get() = if (isExpression) values.single() else fixedText
 
 private fun ReferencedValue.joined(change: (String) -> String): String = values.joinToString(",", transform = change)
 
