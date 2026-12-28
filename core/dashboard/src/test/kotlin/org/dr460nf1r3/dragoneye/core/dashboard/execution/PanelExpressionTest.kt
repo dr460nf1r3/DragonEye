@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.dashboard.target
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
@@ -107,6 +108,7 @@ class PanelExpressionTest {
     fun `a panel with log lines gives each of its queries, with its own data source`() =
         runTest {
             val source = customVariable("logs", optionsOf("other-loki"))
+            val jobs = customVariable("job", optionsOf("app", "node"), MULTI, saved = chosen("app", "node"))
             val targets =
                 listOf(
                     logTarget($$"""{job=~"$job"} |= "error"""").copy(sourceUid = "\$logs"),
@@ -119,7 +121,7 @@ class PanelExpressionTest {
                 listOf(
                     PanelLogs.Lines(
                         refId = "A",
-                        expression = """{job=~"app"} |= "error"""",
+                        expression = """{job=~"app|node"} |= "error"""",
                         source = "other-loki",
                         window = LAST_HOUR,
                     ),
@@ -130,7 +132,7 @@ class PanelExpressionTest {
                         window = LAST_HOUR,
                     ),
                 )
-            assertEquals(expected, logs(EngineBench(this), panel, listOf(job, source)))
+            assertEquals(expected, logs(EngineBench(this), panel, listOf(jobs, source)))
         }
 
     @Test
