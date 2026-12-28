@@ -109,18 +109,19 @@ class LogsViewModelTest {
         }
 
     @Test
-    fun `a pull loads the visible query again, and the history does not get it twice`() =
+    fun `a pull loads the visible query again, and a history that the user deleted stays empty`() =
         runTest {
             val model = shown(LogSearch(NODE))
             model.drafts.switchTo(LogDraft.Mode.CODE)
             model.drafts.type("{job=")
+            environment.logs.update(LOGS_PROFILE.id) { QueryLog() }
 
             model.refresh()
             runCurrent()
 
             assertEquals(listOf(NODE, NODE), sent)
             assertEquals("{job=", model.open().draft.expression)
-            assertEquals(1, log().past.size)
+            assertEquals(emptyList<QueryLog.Past>(), log().past)
         }
 
     @Test
