@@ -312,14 +312,15 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 - The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type if one of its
   queries can return a part of a line, because a table, a stat or a state timeline can show a line too. One such query is
   enough, because a server-side expression gives the answer of another query under its own name. Offline, such a panel
-  shows _Not in the saved data_.
+  shows _Log lines are not saved_. The fill of the kept data and the refresh in the background do not query it.
 - A surface has the same rule, because its file is not encrypted. `PanelReader` of `core:dashboard` gives no values for a
   panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
   before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
   panel. The alerts widget and the tile store counts, and the shortcuts store titles.
 - The widget says that it cannot show log lines. In its setup, such a panel is in the list with the reason, and the user
   cannot choose it.
-- `Panel.hasLogLines` in `core:dashboard` is the only function for this rule. The snapshot and `PanelReader` both use it.
+- `Panel.hasLogLines` in `core:dashboard` is the only function for this rule. `SnapshotWriter`, `PanelFill` and
+  `PanelReader` use it.
 - `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.hasLogLines`
   gives it the query as the server got it, with the values of the variables, so a stage in a variable counts too. These
   queries can return a part of a line:

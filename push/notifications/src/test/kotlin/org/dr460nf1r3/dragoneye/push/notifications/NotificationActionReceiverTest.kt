@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.push.notifications
 
 import android.app.Activity
+import android.app.Notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
 import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
@@ -259,6 +261,21 @@ class NotificationActionReceiverTest {
         assertEquals(listOf("Open"), phone.single.actionTitles)
         assertEquals("It removes the notification of a silenced alert", 1, phone.queue.refreshes.size)
         assertTrue(isFinished)
+    }
+
+    @Test
+    fun `an action that ends after the sign-out does not bring the alert back`() {
+        phone.actionSource =
+            object : AlertSource by phone.source {
+                override suspend fun alerts(profile: Profile): Outcome<List<Alert>> {
+                    phone.board.forget(profile.id, ProfileEnd.SIGNED_OUT)
+                    return phone.source.alerts(profile)
+                }
+            }
+
+        phone.touch("Acknowledge")
+
+        assertEquals(emptyMap<String, Notification>(), phone.shown)
     }
 
     @Test

@@ -19,7 +19,7 @@ public class NotificationBoard(
     private val ends = mutableMapOf<ProfileId, Int>()
 
     /** Call it before the request whose answer the [Page] shows. */
-    internal suspend fun open(profile: ProfileId): Page = turn.withLock { Page(profile, endsOf(profile)) }
+    public suspend fun open(profile: ProfileId): Page = turn.withLock { Page(profile, endsOf(profile)) }
 
     private fun endsOf(profile: ProfileId): Int = ends[profile] ?: 0
 
@@ -37,12 +37,12 @@ public class NotificationBoard(
         }
     }
 
-    internal inner class Page(
+    public inner class Page internal constructor(
         private val profile: ProfileId,
         private val end: Int,
     ) {
         /** Does nothing after the end of the session that the page belongs to. */
-        suspend fun change(work: suspend () -> Unit) {
+        public suspend fun change(work: suspend () -> Unit) {
             turn.withLock { if (endsOf(profile) == end) work() }
         }
     }
