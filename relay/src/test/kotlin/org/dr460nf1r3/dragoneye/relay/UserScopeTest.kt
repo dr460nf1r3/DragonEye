@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.accepts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,18 +50,26 @@ class UserScopeTest {
         assertEquals(AlertScope(emptyList()), UserScopes.read(file = null).scopeOf(userOf("db")))
     }
 
-    /** The relay does not start with one of these files. */
+    /** The relay does not start with one of these files, and its log then has the error with the stack trace. */
     @Test
-    fun `names the group with an error`() {
-        val many = List(51) { """"team=\"db\""""" }
-        listOf("""{"db": ["team"]}""", """{"db": ["team=~\"(\""]}""", """{"db": $many}""").forEach { text ->
-            val message = assertThrows(IllegalArgumentException::class.java) { read(text) }.message.orEmpty()
-            assertTrue(message, "group db" in message)
-        }
-        listOf("", "[]", """{"db": "team=\"db\""}""").forEach { text ->
-            val message = assertThrows(IllegalArgumentException::class.java) { read(text) }.message.orEmpty()
-            assertTrue(message, "DRAGONEYE_RELAY_GROUPS_FILE" in message)
-        }
+    fun `an error in the file names the place, and no group and no matcher`() {
+        val many = List(51) { """"team=\"payroll\""""" }
+        val notValid = "DRAGONEYE_RELAY_GROUPS_FILE: matcher 2 of group 2 is not valid"
+        val expected =
+            mapOf(
+                """{"web": [], "payroll": ["a=b", "payroll"]}""" to notValid,
+                """{"web": [], "payroll": ["a=b", "team=~\"(payroll\""]}""" to notValid,
+                """{"payroll": $many}""" to
+                    "DRAGONEYE_RELAY_GROUPS_FILE: the matchers of group 1 are too many or too long",
+            ) +
+                listOf("", "[]", """{"payroll": "team=\"payroll\""}""").associateWith {
+                    "DRAGONEYE_RELAY_GROUPS_FILE must have an object with lists of matchers"
+                }
+
+        val errors = expected.keys.map { assertThrows(IllegalArgumentException::class.java) { read(it) } }
+
+        assertEquals(expected.values.toList(), errors.map { it.message })
+        errors.forEach { assertFalse(it.stackTraceToString(), "payroll" in it.stackTraceToString()) }
     }
 
     private fun read(text: String) = UserScopes.read(folder.newFile().apply { writeText(text) }.toPath())

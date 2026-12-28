@@ -341,6 +341,20 @@ alerts. Save the file as `/etc/dragoneye-relay/groups.json`, add
 restart the relay. A change of the file also needs a restart. The relay does not start if
 a matcher is not valid.
 
+The error is in the log of the relay, for example
+`DRAGONEYE_RELAY_GROUPS_FILE: matcher 2 of group 3 is not valid`. The log never has the name
+of a group or a matcher, so the error only has their positions in the file, counted from 1.
+To see the group and its matchers, run the following command with the number of the group:
+
+```sh
+jq --argjson group 3 'to_entries[$group - 1]' /etc/dragoneye-relay/groups.json
+```
+
+`the matchers of group 3 are too many or too long` means that the group has more than 50
+matchers, that a label name or a value has more than 1,000 characters, or that its regular
+expressions are too large. The NixOS module writes the groups in alphabetical order, so
+group 1 is the first one of the alphabet.
+
 Then name the groups of a user:
 
 ```sh
