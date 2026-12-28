@@ -63,8 +63,10 @@ start_emulator() {
 	image=$(cd "${ANDROID_HOME:?}" && echo system-images/*/*/*)
 	[ -d "$ANDROID_HOME/$image" ] || fail "the Android SDK must have exactly one system image. Use the default shell"
 	avdmanager create avd --name e2e --package "${image//\//;}" --device pixel_7 <<<no >/dev/null
+	# With 4 GiB, Android 37 stopped the launcher and the keyboard for lack of memory while the test ran, and the
+	# launcher has the gesture bar. A runner has 16 GiB, and the test stack needs about 2 GiB of them.
 	emulator -avd e2e -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect \
-		-memory 4096 -accel "${DRAGONEYE_E2E_ACCELERATION:-on}" >"$evidence/emulator.log" 2>&1 &
+		-memory 6144 -accel "${DRAGONEYE_E2E_ACCELERATION:-on}" >"$evidence/emulator.log" 2>&1 &
 	emulator_pid=$!
 	wait_for_boot
 }
