@@ -39,7 +39,7 @@
     <string name="dashboards_panel_stale">%1$s. Daten von %2$s</string>
     <string name="dashboards_panel_not_saved">Nicht in den gespeicherten Daten</string>
     <string name="dashboards_panel_too_large">Zu groß zum Speichern</string>
-    <string name="dashboards_panel_logs">Logzeilen werden nicht gespeichert</string>
+    <string name="dashboards_panel_confidential">Nur Metriken werden gespeichert</string>
     <string name="dashboards_saved_choices">Zeitraum und Variablen kannst du ändern, sobald der Server wieder antwortet.</string>
     <string name="dashboards_saved_choice_disabled">Erst verfügbar, wenn der Server wieder antwortet</string>
     <string name="dashboards_value_and_reason">%1$s. %2$s</string>

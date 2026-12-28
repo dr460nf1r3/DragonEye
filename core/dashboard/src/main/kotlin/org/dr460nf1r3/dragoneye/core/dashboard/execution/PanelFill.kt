@@ -88,7 +88,7 @@ internal fun DashboardView.askedPanels(period: QueryPeriod): List<Panel> =
     resolved.rows
         .asSequence()
         .flatMap { it.panels }
-        .filter { it.sentTargets.isNotEmpty() && !it.canHaveLogLines(targetsOf(it, period)) }
+        .filter { it.sentTargets.isNotEmpty() && !it.canBeConfidential(targetsOf(it, period)) }
         .filterIndexed { index, panel -> index < LARGEST_FILL || panel.key in widths }
         .toList()
 

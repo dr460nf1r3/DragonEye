@@ -167,12 +167,12 @@ internal class WidgetSetupViewModel
                     val stats = answer.value.filter { it.panel.content is PanelContent.Stat }
                     Content
                         .Choices(
-                            stats.map { (panel, hasPossibleLogLines) ->
+                            stats.map { (panel, isConfidential) ->
                                 SetupChoice(
                                     id = panel.key.value,
                                     title = panel.title,
                                     detail = panel.description,
-                                    hasPossibleLogLines = hasPossibleLogLines,
+                                    isConfidential = isConfidential,
                                 )
                             },
                         )

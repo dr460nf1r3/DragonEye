@@ -312,16 +312,16 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 - The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type if one of its
   queries can return a part of a line, because a table, a stat or a state timeline can show a line too. One such query is
   enough, because a server-side expression gives the answer of another query under its own name. Offline, such a panel
-  shows _Log lines are not saved_. The fill of the kept data and the refresh in the background do not query it.
+  shows _Only metrics are saved_. The fill of the kept data and the refresh in the background do not query it.
 - A surface has the same rule, because its file is not encrypted. `PanelReader` of `core:dashboard` gives no values for a
   panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
   before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
   panel. The alerts widget and the tile store counts, and the shortcuts store titles.
-- The widget says that it cannot show log lines. In its setup, such a panel is in the list with the reason, and the user
+- The widget says that it can only show metrics. In its setup, such a panel is in the list with the reason, and the user
   cannot choose it.
-- `Panel.hasLogLines` in `core:dashboard` is the only function for this rule. `SnapshotWriter`, `PanelFill` and
+- `Panel.isConfidential` in `core:dashboard` is the only function for this rule. `SnapshotWriter`, `PanelFill` and
   `PanelReader` use it.
-- `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.hasLogLines`
+- `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.isConfidential`
   gives it the query as the server got it, with the values of the variables, so a stage in a variable counts too. These
   queries can return a part of a line:
   - A query for lines.
@@ -331,12 +331,12 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
     `label_replace` only uses labels that the query already has, so the stage before it decides.
   - A query that the parser cannot read, for example because it has a variable without a value. A macro as the range, for
     example `[$__auto]`, is not an error, because the Loki plugin replaces it.
-  - A query for a data source whose type neither Grafana nor the dashboard gives.
+- A query for another data source counts too, unless its type is in the list of [the offline state](offline.md#3-what-the-device-keeps).
 - A metric query with only a selector, filters and the other stages of that list keeps its numbers and its labels in the
   snapshot.
 - If the dashboard has a wrong type for the data source and the user cannot list the data sources, the column `tsNs` marks
   the lines. Only the answer shows this, so the setup of the widget lists such a panel as usual, and the widget then says
-  that it cannot show log lines.
+  that it can only show metrics.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done

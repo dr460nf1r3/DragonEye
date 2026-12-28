@@ -33,12 +33,7 @@ internal class TargetParser(
     private fun Target.withSource(
         type: String?,
         isForLines: Boolean,
-    ): Target =
-        when (type) {
-            null -> copy(hasUnknownSource = !isServerExpression)
-            LOKI -> forLoki(isForLines)
-            else -> this
-        }
+    ): Target = copy(sourceType = type).run { if (type == LOKI) forLoki(isForLines) else this }
 
     private fun typeOf(
         target: Target,

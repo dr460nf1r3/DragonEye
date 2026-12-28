@@ -48,7 +48,7 @@ private val PANELS =
             Content.Choices(
                 listOf(
                     SetupChoice(id = "1", title = "CPU load", detail = "All cores of the node"),
-                    SetupChoice(id = "2", title = "Last error", detail = null, hasPossibleLogLines = true),
+                    SetupChoice(id = "2", title = "Last error", detail = null, isConfidential = true),
                     SetupChoice(id = "3", title = "Errors per hour", detail = null),
                 ),
             ),

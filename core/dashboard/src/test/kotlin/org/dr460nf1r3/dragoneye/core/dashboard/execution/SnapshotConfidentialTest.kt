@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SERVER_EXPRESSION_SOURCE
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -36,9 +37,9 @@ private val NUMBERS = result(1.0).frames.single()
 private val LOKI = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 40))
 private val BY_MESSAGE = LOKI.copy(expression = "sum by (msg) (rate({job=\"node\"} | json [5m]))")
 
-/** A log line is data of the user, and the specification forbids to store one, no matter which panel shows it. */
+/** A log line and a trace are data of the user, so the specification forbids to store one, whatever panel shows it. */
 @RunWith(Parameterized::class)
-class SnapshotLogLinesTest(
+class SnapshotConfidentialTest(
     type: String,
 ) {
     private val content = CONTENTS.getValue(type)
@@ -55,10 +56,30 @@ class SnapshotLogLinesTest(
     @Test
     fun `never keeps a line of a data source with a wrong type`() = assertNotKept(listOf(target("{job=\"x\"}")), LINES)
 
-    /** The type is not known if the user cannot list the data sources and the dashboard only has a name. */
+    /** The answer of such a source has no mark. The app does not know the last type, or nothing gives a type. */
     @Test
-    fun `never keeps an answer of a data source without a known type`() =
-        assertNotKept(listOf(target("up").copy(hasUnknownSource = true)), NUMBERS)
+    fun `keeps only the answers of data sources that return metrics`() {
+        val others =
+            listOf("tempo", "elasticsearch", "victoriametrics-logs-datasource", "mysql", "a-later-plugin", null)
+        others.forEach { type -> assertNotKept(listOf(target("up").copy(sourceType = type)), NUMBERS) }
+    }
+
+    /** The server gets all queries of the panel for an expression, also the hidden ones. */
+    @Test
+    fun `never keeps what an expression makes of another source`() {
+        val spans = target("").copy(sourceType = "tempo")
+        val count = target("count(A)").copy(refId = "B", sourceUid = SERVER_EXPRESSION_SOURCE, sourceType = "__expr__")
+        assertNotKept(listOf(spans, count), NUMBERS)
+    }
+
+    @Test
+    fun `keeps what an expression makes of a metric`() =
+        runTest {
+            val sum = target("\$A * 2").copy(refId = "B", sourceUid = SERVER_EXPRESSION_SOURCE, sourceType = null)
+            val kept = savedWith(EngineBench(this), listOf(target("up"), sum), result(1.0)).panels[PanelKey("lines")]
+
+            assertEquals(result(1.0).takeUnless { content is PanelContent.Logs }, kept?.data)
+        }
 
     @Test
     fun `never keeps a label that a query makes from a line`() = assertNotKept(listOf(BY_MESSAGE), NUMBERS)
@@ -84,7 +105,7 @@ class SnapshotLogLinesTest(
         val snapshot = savedWith(EngineBench(this), targets, PanelData(listOf(frame), errors = emptyMap()))
 
         assertEquals(mapOf(PanelKey("other") to result(1.0)), snapshot.panels.mapValues { it.value.data })
-        assertEquals(mapOf(PanelKey("lines") to Omission.LOG_LINES), snapshot.omitted)
+        assertEquals(mapOf(PanelKey("lines") to Omission.CONFIDENTIAL), snapshot.omitted)
         assertFalse(SECRET in KEPT_DASHBOARD.encode(snapshot))
     }
 

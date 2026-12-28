@@ -123,21 +123,21 @@ class TargetParserTest {
 
     /** A user without the right to list the data sources sees only what the dashboard has. */
     @Test
-    fun `knows that the type of a data source is not known`() {
+    fun `knows the type of a data source, or that nothing gives it`() {
         val queries =
             listOf(
-                "\"Logs\"" to true,
-                """{"uid": "logs"}""" to true,
-                """{"uid": "logs", "type": "loki"}""" to false,
-                """{"uid": "__expr__"}""" to false,
+                "\"Logs\"" to null,
+                """{"uid": "logs"}""" to null,
+                """{"uid": "logs", "type": "loki"}""" to "loki",
+                """{"uid": "traces", "type": "tempo"}""" to "tempo",
             )
 
-        queries.forEach { (source, isUnknown) ->
+        queries.forEach { (source, type) ->
             val panel = json("""{"targets": [{"refId": "A", "datasource": $source, "expr": "x"}]}""")
             val target = TargetParser(DataSourceNames(emptyList())).parse(panel).single()
-            assertEquals(source, isUnknown, target.hasUnknownSource)
+            assertEquals(source, type, target.sourceType)
         }
-        assertEquals(false, parse("""{"targets": [{"refId": "A", "expr": "x"}]}""").single().hasUnknownSource)
+        assertEquals("prometheus", parse("""{"targets": [{"refId": "A", "expr": "x"}]}""").single().sourceType)
     }
 
     private fun sources(

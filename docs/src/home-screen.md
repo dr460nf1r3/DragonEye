@@ -19,7 +19,7 @@ dashboards are at the top.
 ![The list of dashboards in the setup of a widget. Two starred dashboards are at the top](images/home-screen/setup.png)
 
 The widget stores its values on the phone without encryption, so it cannot show a panel
-whose query can return log lines or parts of them. You cannot choose such a panel, and
+whose query can return log lines or parts of them, or whose data source is not Prometheus or Loki. You cannot choose such a panel, and
 the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
 applies to.
 
@@ -78,7 +78,7 @@ Do not rely on such a value. The text says why the refresh failed:
 | Server not reachable  | Check the network. The app tries again with the next refresh             |
 | Signed out            | Open the app and sign in again                                           |
 | Not found             | The dashboard or the panel was deleted. Choose another one in the widget |
-| Cannot show log lines | The query of the panel can return log lines. Choose another panel        |
+| Can only show metrics | The query of the panel can return other data. Choose another panel       |
 | Server error          | Open the alerts or the dashboard in the app to see the error             |
 
 If you sign out, or if the session ends, the app deletes the values of the profile. Its
@@ -99,7 +99,7 @@ symbol. TalkBack still reads the reason, and a tap does the same as with the tex
 | Crossed-out cloud          | Server not reachable           |
 | Magnifying glass with an x | Not found                      |
 | Exclamation mark           | Server error                   |
-| Crossed-out circle         | Cannot show log lines          |
+| Crossed-out circle         | Can only show metrics          |
 
 ## Quick Settings tile
 

@@ -39,7 +39,7 @@
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
     <string name="dashboards_panel_too_large">Too large to save</string>
-    <string name="dashboards_panel_logs">Log lines are not saved</string>
+    <string name="dashboards_panel_confidential">Only metrics are saved</string>
     <string name="dashboards_saved_choices">You can change the time and the variables when the server answers again.</string>
     <string name="dashboards_saved_choice_disabled">Not available until the server answers again</string>
     <string name="dashboards_value_and_reason">%1$s. %2$s</string>

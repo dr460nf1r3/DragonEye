@@ -144,7 +144,7 @@ class LogsPanelStackTest {
             val stored = setOf("Up", "Lines for each job")
             assertEquals(stored, readings.map { it.panel.title }.toSet())
             assertTrue(readings.all { it.data.frames.isNotEmpty() })
-            val offered = listed.filterNot { it.hasPossibleLogLines }
+            val offered = listed.filterNot { it.isConfidential }
             assertEquals(stored, offered.map { it.panel.title }.toSet())
         }
 

@@ -137,10 +137,10 @@ private fun ChoiceRow(
     modifier: Modifier = Modifier,
 ) {
     val choice = choices.all[index]
-    val detail = if (choice.hasPossibleLogLines) stringResource(R.string.surface_log_lines_hint) else choice.detail
+    val detail = if (choice.isConfidential) stringResource(R.string.surface_confidential_hint) else choice.detail
     SegmentedListItem(
         onClick = { onChoose(choice.id) },
-        enabled = !choice.hasPossibleLogLines,
+        enabled = !choice.isConfidential,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = choices.all.size),
         modifier = modifier,
         colors = choiceColors(),

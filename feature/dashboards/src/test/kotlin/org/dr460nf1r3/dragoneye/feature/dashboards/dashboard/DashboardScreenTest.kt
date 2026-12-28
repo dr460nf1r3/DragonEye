@@ -209,13 +209,13 @@ class DashboardScreenTest {
         val panels = listOf("cpu", "memory", "disk", "journal").map(::PanelKey)
         viewer.kept =
             snapshot(source, panels = mapOf(cpu to data()), takenAt = NOW - Duration.ofMinutes(20))
-                .copy(omitted = mapOf(panels[2] to Omission.TOO_LARGE, panels[3] to Omission.LOG_LINES))
+                .copy(omitted = mapOf(panels[2] to Omission.TOO_LARGE, panels[3] to Omission.CONFIDENTIAL))
         viewer.opened = Outcome.Failure(StackError.Unreachable)
         open()
 
         compose.onNodeWithText("Server not reachable").assertIsDisplayed()
         compose.onAllNodesWithText("Saved 20 minutes ago", substring = true).onFirst().assertIsDisplayed()
-        listOf("Not in the saved data", "Too large to save", "Log lines are not saved").forEach { text ->
+        listOf("Not in the saved data", "Too large to save", "Only metrics are saved").forEach { text ->
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
         }
     }

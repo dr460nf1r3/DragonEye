@@ -126,7 +126,7 @@ public class SurfaceReadings
                     val read = value(answer.value)
                     Reading(
                         last = read?.let { Dated(it, now) },
-                        problem = ReadProblem.LOG_LINES.takeIf { read == null },
+                        problem = ReadProblem.CONFIDENTIAL.takeIf { read == null },
                     )
                 }
             }

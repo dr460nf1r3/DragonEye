@@ -73,7 +73,8 @@ class PanelReaderTest {
                     "lines" to lines,
                     "parser" to lines.copy(expression = "sum by (msg) (rate({job=\"node\"} | json [5m]))"),
                     "variable" to lines.copy(expression = "sum by (msg) (rate({job=\"node\"} \$stages [5m]))"),
-                    "unknown" to target("up").copy(hasUnknownSource = true),
+                    "traces" to target("0af7651916cd43dd").copy(sourceType = "tempo"),
+                    "unknown" to target("up").copy(sourceType = null),
                     "wrong type" to target("{job=\"node\"}"),
                     "numbers" to lines.copy(expression = "sum by (job) (rate({job=\"node\"} [5m]))"),
                 )
@@ -104,7 +105,7 @@ class PanelReaderTest {
             assertEquals(
                 "Only the answer shows that the type is wrong",
                 listOf("wrong type", "numbers"),
-                listed.filterNot { it.hasPossibleLogLines }.map { it.panel.key.value },
+                listed.filterNot { it.isConfidential }.map { it.panel.key.value },
             )
         }
 

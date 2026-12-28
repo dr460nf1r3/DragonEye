@@ -60,6 +60,7 @@ internal fun target(expression: String): Target =
         format = "time_series",
         minStep = null,
         model = JsonObject(emptyMap()),
+        sourceType = "prometheus",
     )
 
 internal fun result(value: Double): PanelData {

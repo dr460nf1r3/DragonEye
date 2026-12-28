@@ -91,11 +91,11 @@ class WidgetSetupViewModelTest {
     fun `a panel with log lines says so and cannot be chosen`() =
         runTest {
             addDashboards()
-            panels.withLogLines += PanelKey("7")
+            panels.confidential += PanelKey("7")
             val setup = open(STAT, HOME)
             setup.tap("nodes")
             val list = setup.state.value.content
-            assertEquals(listOf(true), (list as Content.Choices).all.map { it.hasPossibleLogLines })
+            assertEquals(listOf(true), (list as Content.Choices).all.map { it.isConfidential })
 
             setup.tap("7")
 

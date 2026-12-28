@@ -180,8 +180,8 @@ the Prometheus of the profile.
 ## Without a connection
 
 If the server is not reachable, a starred dashboard shows its last data and how old it is.
-A dashboard without a star has no saved data, and a panel with log lines, or with a part of a
-line in a label, never has any. See [Without a connection](offline.md) and
+A dashboard without a star has no saved data, and a panel with log lines, with a part of a
+line in a label, or with a data source other than Prometheus and Loki never has any. See [Without a connection](offline.md) and
 [Logs panel](#logs-panel).
 
 ## Supported panels
@@ -259,7 +259,7 @@ data source. Without both, there are at most 1000 lines. The panel does not load
 lines at the end of the list.
 
 The saved data of a starred dashboard never has log lines. Without a connection, a logs
-panel shows _Log lines are not saved_, and so does each other panel with log lines, for
+panel shows _Only metrics are saved_, and so does each other panel with log lines, for
 example a table. This also applies to a graph if its query makes labels from the lines:
 
 - `sum by (job) (rate({job="node"} |= "error" [5m]))` is kept, because `job` is a label

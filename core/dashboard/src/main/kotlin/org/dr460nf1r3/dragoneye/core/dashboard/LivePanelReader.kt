@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.canBeConfidential
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.isConfidential
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.requestFor
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.unseenView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
@@ -44,7 +44,7 @@ internal class LivePanelReader
                         val request = view.requestFor(panel, period)
                         ListedPanel(
                             panel,
-                            hasPossibleLogLines = request != null && panel.canHaveLogLines(request.targets),
+                            isConfidential = request != null && panel.canBeConfidential(request.targets),
                         )
                     }
                 Outcome.Success(listed)
@@ -86,7 +86,7 @@ internal class LivePanelReader
                 val zone = dashboard.zoneOf(panel).toZoneId(device.current())
                 queries.run(profile, request).then { data ->
                     val reading = PanelReading(panel, data, zone)
-                    Outcome.Success(reading.takeUnless { panel.hasLogLines(request.targets, data) })
+                    Outcome.Success(reading.takeUnless { panel.isConfidential(request.targets, data) })
                 }
             }
         }

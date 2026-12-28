@@ -12,12 +12,12 @@ internal enum class PanelAbsence(
 ) {
     NOT_SAVED(R.string.dashboards_panel_not_saved),
     TOO_LARGE(R.string.dashboards_panel_too_large),
-    LOG_LINES(R.string.dashboards_panel_logs),
+    CONFIDENTIAL(R.string.dashboards_panel_confidential),
 }
 
 internal fun DashboardSnapshot.absenceOf(panel: PanelKey): PanelAbsence? =
     when (omitted[panel]) {
         Omission.TOO_LARGE -> PanelAbsence.TOO_LARGE
-        Omission.LOG_LINES -> PanelAbsence.LOG_LINES
+        Omission.CONFIDENTIAL -> PanelAbsence.CONFIDENTIAL
         null -> PanelAbsence.NOT_SAVED.takeUnless { panel in panels }
     }

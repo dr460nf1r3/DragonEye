@@ -32,4 +32,4 @@ internal data class SetupState(
 }
 
 internal fun SetupState.isChoosable(id: String): Boolean =
-    content is Content.Choices && content.all.any { it.id == id && !it.hasPossibleLogLines }
+    content is Content.Choices && content.all.any { it.id == id && !it.isConfidential }

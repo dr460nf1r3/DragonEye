@@ -34,7 +34,7 @@ class PanelStatSourceTest {
     fun `a panel with log lines has no values`() =
         runTest {
             panels.dashboards["nodes"] = listOf(readingOf(panelOf("7", title = "Last line"), 1.0))
-            panels.withLogLines += PanelKey("7")
+            panels.confidential += PanelKey("7")
 
             assertEquals(Outcome.Success(null), source.read(HOME, HOME_CPU))
         }

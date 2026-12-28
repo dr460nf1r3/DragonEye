@@ -137,7 +137,7 @@ class StatWidgetScreenshotTest {
         name: String,
         size: DpSize = CARD,
     ) {
-        statPicture(name, Reading(problem = ReadProblem.LOG_LINES), size)
+        statPicture(name, Reading(problem = ReadProblem.CONFIDENTIAL), size)
     }
 
     private fun picture(

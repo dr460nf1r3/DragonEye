@@ -53,7 +53,7 @@ internal fun PanelResultView(
 ) {
     Box(modifier) {
         when {
-            absence == PanelAbsence.LOG_LINES -> PanelMessage(Severity.NEUTRAL, stringResource(absence.text))
+            absence == PanelAbsence.CONFIDENTIAL -> PanelMessage(Severity.NEUTRAL, stringResource(absence.text))
             panel.isStatic || result?.answer != null -> chart(result ?: PanelResult())
             absence != null -> PanelMessage(Severity.NEUTRAL, stringResource(absence.text))
             result?.error != null -> PanelError(result.error)

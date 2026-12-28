@@ -2,8 +2,8 @@ package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.askedPanels
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.canBeConfidential
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.isConfidential
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.targetsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
@@ -34,15 +34,15 @@ internal class SnapshotWriter
             val session = results.session(view)
             if (!dashboard.isStarred || range == null || session == null) return
             val panels = session.results
-            val withLines = view.panelsWithLogLines(panels, period)
+            val confidential = view.confidentialPanels(panels, period)
             val snapshot =
                 DashboardSnapshot(
                     takenAt = period.now,
                     resolved = view.resolved,
                     window = view.window,
                     range = range,
-                    panels = (panels - withLines).mapValues { (_, result) -> result.state.toSnapshot() },
-                    omitted = withLines.associateWith { Omission.LOG_LINES },
+                    panels = (panels - confidential).mapValues { (_, result) -> result.state.toSnapshot() },
+                    omitted = confidential.associateWith { Omission.CONFIDENTIAL },
                 )
             val asked = view.askedPanels(period).mapTo(mutableSetOf()) { it.key }
             writer.save(view.profile, KEPT_DASHBOARD, dashboard.uid) { last ->
@@ -57,25 +57,25 @@ internal class SnapshotWriter
             }
         }
 
-        private fun DashboardView.panelsWithLogLines(
+        private fun DashboardView.confidentialPanels(
             results: Map<PanelKey, PanelResults.Result>,
             period: QueryPeriod,
         ): Set<PanelKey> =
             resolved.rows
                 .asSequence()
                 .flatMap { it.panels }
-                .filter { canShowLogLines(it, results, period) }
+                .filter { isConfidential(it, results, period) }
                 .map { it.key }
                 .toSet()
 
-        private fun DashboardView.canShowLogLines(
+        private fun DashboardView.isConfidential(
             panel: Panel,
             results: Map<PanelKey, PanelResults.Result>,
             period: QueryPeriod,
         ): Boolean {
             val targets = targetsOf(panel, period)
             val data = results[panel.key]?.run { state.data }
-            return if (data == null) panel.canHaveLogLines(targets) else panel.hasLogLines(targets, data)
+            return if (data == null) panel.canBeConfidential(targets) else panel.isConfidential(targets, data)
         }
     }
 

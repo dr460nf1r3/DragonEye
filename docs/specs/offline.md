@@ -39,10 +39,13 @@ the dashboard list, each with its age.
 - The app does not keep results of the query console, log lines, targets, rules, stack health or the alert history.
   Without a connection, these screens show the value in memory with its age, or the error.
 - The query log of section 6.3 stays as it is, so the user can still read the old queries.
-- A panel that can show a part of a log line keeps its title and position. Its place shows "Log lines are not saved". The
-  rule is `Panel.hasLogLines`, see [the logs panel](loki-logs.md#61-the-logs-panel). `SnapshotWriter` removes the result,
-  so a log line never reaches the file.
-- A trace is content of the user like a log line. A panel with traces is never kept and follows the same rule.
+- A log line and a trace are content of the user. The rule `Panel.isConfidential` is an allow list, so a data source that
+  the app does not know is confidential. The app keeps the result of a panel only if each of its queries is one of these:
+  - A query of a data source of the type `prometheus`.
+  - A metric query of Loki without a part of a line, see [the logs panel](loki-logs.md#61-the-logs-panel).
+  - A server expression. The server gets all queries of the panel for it, so the other queries decide.
+- A confidential panel keeps its title and position. Its place shows "Only metrics are saved". `SnapshotWriter` removes the
+  result, so it never reaches the file.
 - The annotations of follow-up 3 are kept as a part of the dashboard.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
 
@@ -54,7 +57,7 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
   two of these queries at the same time, and a visible panel always goes first. This is the fill.
 - The fill uses the variables and the time range of the open dashboard. It runs again when the user changes them, and
   at the earliest 15 minutes after the last fill with the same ones.
-- It includes the panels in closed rows and leaves out the panels that can show log lines. It stops when the user leaves the
+- It includes the panels in closed rows and leaves out the confidential panels. It stops when the user leaves the
   dashboard.
 - It queries at most 100 panels, in the order of the dashboard.
 - A part of a dashboard without a new answer keeps its earlier content and its earlier age. This is the one rule of
@@ -327,7 +330,7 @@ keeps its colour.
   value of the other one.
 - `KeptWriter` with virtual time: one write per minute, the last value wins, no write after a sign-out.
 - The fill: visible panels first, two at the same time, no second fill before 15 minutes, no query without a star.
-- `SnapshotWriter` removes the result of each panel type that has a part of a log line. The test looks for the text of the
+- `SnapshotWriter` removes the result of each confidential panel. The test looks for the text of the
   line in the encoded snapshot.
 - Each row of the table in section 5, as one list of cases for all screens.
 - MockWebServer gives the failures with TLS: a refused connection, a connection that ends before and after the request
@@ -434,7 +437,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 8. `KeptStore` has no function to observe an entry. A screen reads the store one time and then lives from its own requests, so nothing would use it.
 9. The network state is in a new error `StackError.NoNetwork`. An error with its reason goes the same way as each other error, so each screen and each notification gets the right words without code of its own.
 10. `NoNetwork` counts as an outage in the same way as `Unreachable`. Only the state "no network" refuses a write before it is sent. A network without internet access can still reach a server in the same house.
-11. `KeptKind` leaves out the panels that do not fit into an entry, at each write. The rule for log lines is not here, because it needs the queries as the server got them. `SnapshotWriter` is the only class that makes a snapshot, and it applies `Panel.hasLogLines`, which the widgets also use.
+11. `KeptKind` leaves out the panels that do not fit into an entry, at each write. The rule for log lines is not here, because it needs the queries as the server got them. `SnapshotWriter` is the only class that makes a snapshot, and it applies `Panel.isConfidential`, which the widgets also use.
 12. `KeptAttempt` is one attempt with the value before it, and `KeptFeed` repeats it after a change of the network. An open dashboard uses only `KeptAttempt`. Its connection repeats the attempt, because the panels also have to load again.
 13. The 15 minutes of the fill count for each panel. If the user leaves the dashboard early, the next fill continues with the panels that have no result. An outage ends a fill.
 14. A tap on a dashboard that is not saved explains how a star keeps it. "Open anyway" is there, because the connection can be back already.
@@ -461,7 +464,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 35. `CuttableConnection` fails at the look for the address and closes its connections, as a phone without a network does. A TCP forwarder would need another port, and the addresses of the login have the port of Caddy.
 36. `OfflineStore` and `NotificationStore` have the same contract `ProfileStates` of `core:model` for the value of a profile.
 37. A saved result shows on a dashboard with a connection only if the variables have the same values. Without this rule, the values of one host stood under the name of another until the server answered.
-38. The refresh and the fill do not query a panel that can show log lines, because the phone could not keep the answer.
+38. The refresh and the fill do not query a confidential panel, because the phone could not keep the answer.
 39. `ActionRunner` shows the result of a notification action through `ShownNotifications`, as the refresh does. An answer that comes after the sign-out therefore does not bring the notification back.
 40. A `ProfileStates` store refuses a change for a profile that does not exist. The rule of the notification state is thus also the rule of the choices for the refresh.
 41. `KeptFeed` starts again for another owner of the profile, and `KeptAttempt` has its memory per owner. A feature thus needs no rule of its own for a login. `FeedConditions` has the network, the owners and the clock, because each feed needs all three.
@@ -481,3 +484,4 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 55. `AppShell` gives no screen of a user to the next one, in place of a rule in each view model. The content key of each navigation entry has the number of the user changes, so the view model, its cached state and the saved text go together. A new screen has this rule without any code. The rule also counts another active profile, because a screen with an ID of the old profile has no meaning there.
 56. `SignedOut` is a refusal for each result on a screen, also for a panel and for the query console. A chart thus does not stay under the message that asks for the login.
 57. `KeptWriter.retain` reads the kept dashboard list when it runs, up to one minute after its call, and writes a list that waits first. It does not delete an entry that is newer than the list, because the user can have made and starred this dashboard after the answer of the server.
+58. The rule for confidential panels is an allow list with `prometheus` and the metric queries of Loki. A deny list misses each new data source plugin, and a wrong entry of the allow list only means that a panel has no kept data. `METRIC_SOURCES` in `ConfidentialContent.kt` is the only place for a further type.

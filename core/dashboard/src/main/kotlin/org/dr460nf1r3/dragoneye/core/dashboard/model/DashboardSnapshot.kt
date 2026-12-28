@@ -19,5 +19,5 @@ public data class DashboardSnapshot(
     /** The panels whose result the phone must not or cannot keep. */
     val omitted: Map<PanelKey, Omission> = emptyMap(),
 ) {
-    public enum class Omission { TOO_LARGE, LOG_LINES }
+    public enum class Omission { TOO_LARGE, CONFIDENTIAL }
 }
