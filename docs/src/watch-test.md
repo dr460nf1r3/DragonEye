@@ -14,17 +14,8 @@ the two apps have the same application ID and the same signature:
 gradle :app:assembleFullDebug :wear:app:assembleDebug
 ```
 
-On the watch, open the settings, tap the build number seven times to turn on the developer
-options, and turn on wireless debugging there. Choose to pair a new device. The watch then shows an address and a
-code. The computer must be in the same network:
-
-```sh
-adb pair <address of the pairing>
-adb connect <address of the watch>
-adb devices
-```
-
-Install each app on its device, with the names from `adb devices`:
+Pair the computer with the watch, as described in [Install and update](watch.md#install-and-update).
+Then install each app on its device, with the names from `adb devices`:
 
 ```sh
 adb -s <phone> install app/build/outputs/apk/full/debug/app-full-debug.apk
@@ -55,6 +46,9 @@ Sign in to a profile with at least one firing alert, for example of the
 | 12. Wait for more than 30 minutes without a connection                    | The tile says _Old data_, and the complication has a question mark                                        |
 | 13. Connect again, then sign out on the phone                             | _Signed out_ on the watch, without an alert. The tile says _Sign in on the phone_                         |
 | 14. Sign in again, then uninstall the app of the phone                    | _Nothing from the phone_ on the watch                                                                     |
+
+To test the files of a release, install these instead. They have passed through R8, and no other test
+starts the watch app after this.
 
 Do the steps 1 to 4 also with the largest font of the watch and in German.
 

@@ -23,6 +23,7 @@ ready() {
 	mkdir signed
 	echo full >signed/dragoneye-1.2.3-full.apk
 	echo foss >signed/dragoneye-1.2.3-foss.apk
+	echo wear >signed/dragoneye-1.2.3-wear.apk
 	echo relay >signed/dragoneye-relay-1.2.3.tar.gz
 	(cd signed && sha256sum -- * >SHA256SUMS)
 	SIGNED_CHECKSUMS=$(<signed/SHA256SUMS)
@@ -35,7 +36,7 @@ no_release() { [ ! -e "$CREATED" ]; }
 
 ready
 passes "publish-release: creates the release" publish
-for text in 1.2.3 --verify-tag signed/dragoneye-1.2.3-full.apk signed/dragoneye-1.2.3-foss.apk \
+for text in 1.2.3 --verify-tag signed/dragoneye-1.2.3-full.apk signed/dragoneye-1.2.3-foss.apk signed/dragoneye-1.2.3-wear.apk \
 	signed/dragoneye-relay-1.2.3.tar.gz signed/dragoneye-fdroid.tar.gz signed/SHA256SUMS; do
 	passes "publish-release: gives $text to GitHub" grep --quiet --line-regexp --fixed-strings -e "$text" "$CREATED"
 done
@@ -48,6 +49,9 @@ refuses "publish-release: refuses another file" "must have exactly" publish
 ready
 rm signed/dragoneye-1.2.3-foss.apk
 refuses "publish-release: refuses a missing file" "must have exactly" publish
+ready
+rm signed/dragoneye-1.2.3-wear.apk
+refuses "publish-release: refuses a release without the watch app" "must have exactly" publish
 ready
 rm signed/dragoneye-relay-1.2.3.tar.gz
 refuses "publish-release: refuses a release without the relay" "must have exactly" publish

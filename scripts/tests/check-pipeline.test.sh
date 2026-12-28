@@ -117,6 +117,13 @@ refuses "check-pipeline: refuses a trace in a workflow" "must not trace" \
 refuses "check-pipeline: refuses a trace in a script" "must not trace" \
 	broken scripts/sign-release.sh 's/^set -euo pipefail/set -euxo pipefail/'
 
+for file in 'app/build/outputs/apk' 'wear/app/build/outputs/apk' 'relay/build/distributions'; do
+	refuses "check-pipeline: refuses a release build that does not give away $file" "must upload the files of a release" \
+		broken "$ci" "\\|^            $file|d"
+done
+refuses "check-pipeline: refuses to keep no R8 mapping of the watch app" "must upload the files of a release" \
+	broken "$ci" '\|^            wear/app/build/outputs/mapping|d'
+
 refuses "check-pipeline: refuses to stop a release" "stop a release" \
 	broken "$ci" 's/^  cancel-in-progress: .*/  cancel-in-progress: true/'
 refuses "check-pipeline: refuses a release without a tag" "for a tag only" \

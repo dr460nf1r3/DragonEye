@@ -3,6 +3,7 @@ import dev.detekt.gradle.Detekt
 import org.dr460nf1r3.dragoneye.buildlogic.ChangelogResource
 import org.dr460nf1r3.dragoneye.buildlogic.FlavorsSideBySide
 import org.dr460nf1r3.dragoneye.buildlogic.GoogleFreeTask
+import org.dr460nf1r3.dragoneye.buildlogic.PHONE_MANIFEST
 import org.dr460nf1r3.dragoneye.buildlogic.StaticShortcuts
 import org.dr460nf1r3.dragoneye.buildlogic.librariesOf
 
@@ -20,6 +21,8 @@ baselineProfile {
 
 val checkFlavorsSideBySide = tasks.register<FlavorsSideBySide>("checkFlavorsSideBySide")
 tasks.named("check") { dependsOn(checkFlavorsSideBySide) }
+
+val phoneManifest = configurations.consumable(PHONE_MANIFEST)
 
 androidComponents {
     // The plugin adds this build type for benchmarks, and the project has none.
@@ -42,6 +45,9 @@ androidComponents {
     }
     onVariants(selector().withBuildType("release")) { variant ->
         checkFlavorsSideBySide.configure { manifests.add(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
+    }
+    onVariants(selector().withName("fullRelease")) { variant ->
+        phoneManifest.configure { outgoing.artifact(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
     }
     onVariants(selector().withFlavor("distribution" to "foss")) { variant ->
         val check =

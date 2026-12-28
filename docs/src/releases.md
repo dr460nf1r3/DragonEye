@@ -1,14 +1,15 @@
 # Releases and signing
 
 A release consists of a tag and a GitHub release. The GitHub release has one APK for each
-flavor, the archive of the [relay](relay.md), the F-Droid repository as an archive, and a file with
+flavor, the APK of the [watch app](watch.md#install-and-update), the archive of the [relay](relay.md), the F-Droid repository as an archive, and a file with
 the SHA-256 checksums of these files. The workflow `ci.yml` makes the GitHub release from
 the tag, and then publishes this book and the F-Droid repository on GitHub Pages. As of
 December 2026 there is no release and no key yet.
 
 The APKs are signed with one key. Android installs an update only if it is signed
 with the same key as the installed app. If the key is lost, nobody can update the
-app, and each user has to uninstall it first, which deletes the profiles.
+app, and each user has to uninstall it first, which deletes the profiles. The watch app has the
+same key and the same application ID as the flavor `full`, or the two apps do not find each other.
 
 ## Create the signing key
 
@@ -191,15 +192,19 @@ it on the page of the workflow run. The job then does the following:
 
 - It compares the version with `versionName`, and the APKs and the relay with the
   checksums that the job _Release build_ gave for them.
-- It signs the APKs that the job _Release build_ made and the emulator tested. No
+- It signs the APKs that the job _Release build_ made. The emulator tested the ones of the phone,
+  and nothing starts the watch app before the release. See [Test on a real watch](watch-test.md). No
   Gradle plugin runs in the job that has the key, and the job uses no cache of
   another job.
+- It checks the application ID and the version of each APK, and that only the watch app is for a
+  watch.
 - It checks each signature with `apksigner` and compares the certificate with
   `.github/signing-certificate.sha256`.
 - It takes the F-Droid repository of the release before, adds the new APKs, removes the
   version before the last three, and signs the index with the second key. It fails if the
   index does not have exactly the expected versions, because `fdroid update` also ends
-  without an error when it refuses each APK.
+  without an error when it refuses each APK. The watch app is not in this repository, because a
+  client would offer it to a phone as an update of `full`.
 - It creates a build provenance attestation and the GitHub release. The text of the
   release is the section of the version in `CHANGELOG.md`. It fails if the tag on GitHub moved after
   the workflow started.
@@ -222,6 +227,7 @@ that has the repository:
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify dragoneye-<version>-full.apk --repo <owner>/dragoneye
+gh attestation verify dragoneye-<version>-wear.apk --repo <owner>/dragoneye
 gh attestation verify dragoneye-relay-<version>.tar.gz --repo <owner>/dragoneye
 ```
 

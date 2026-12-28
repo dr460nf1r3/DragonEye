@@ -25,9 +25,6 @@ build=$work/build
 repo=$build/repo
 mkdir -p "$repo/icons" "$build/metadata" "$work/home"
 
-# badging <APK> <attribute> prints an attribute of the first line of aapt2.
-badging() { aapt2 dump badging "$1" | sed -nE "1 s/.* $2='([^']*)'.*/\1/p"; }
-
 code=$(badging "$signed/dragoneye-$version-full.apk" versionCode)
 if [ -e "$before/$(fdroid_archive)" ]; then
 	tar --extract --gzip --no-same-owner --file "$before/$(fdroid_archive)" --directory "$work" repo
@@ -41,10 +38,11 @@ if [ -e "$before/$(fdroid_archive)" ]; then
 	# fdroidserver takes the date of each older version from it.
 	cp "$work/repo/index-v2.json" "$repo"
 fi
+# A client would offer the watch app to a phone as an update of full, because both have one application ID.
 cp "$signed/dragoneye-$version-full.apk" "$signed/dragoneye-$version-foss.apk" "$repo"
 cp --dereference fdroid/en-US/icon.png "$repo/icons/icon.png"
 
-for flavor in full foss; do
+for flavor in "${flavors[@]}"; do
 	id=$(application_id "$flavor")
 	mkdir "$build/metadata/$id"
 	cp --recursive --dereference fdroid/en-US "$build/metadata/$id"

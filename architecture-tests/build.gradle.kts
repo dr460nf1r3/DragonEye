@@ -16,7 +16,7 @@ tasks.test {
                     "**/src/**/*.kt",
                     "**/src/main/res/drawable/*",
                     "**/src/main/res/values*/*.xml",
-                    "**/build.gradle.kts",
+                    "**/*.gradle.kts",
                     "NOTICE.md",
                     "docs/spec.md",
                     "architecture-tests/screens-without-image",

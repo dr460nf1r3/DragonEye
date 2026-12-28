@@ -2,6 +2,6 @@ Name: DragonEye
 Summary: Prometheus, Grafana and Alertmanager
 AntiFeatures:
   NonFreeDep:
-    en-US: Contains the library of Firebase Cloud Messaging.
+    en-US: Contains the libraries of Firebase Cloud Messaging and of the Wearable Data Layer.
   NonFreeNet:
-    en-US: Can receive alerts through Firebase Cloud Messaging, if you set it up.
+    en-US: Can receive alerts through Firebase Cloud Messaging, if you set it up, and can send them to your watch through servers of Google.

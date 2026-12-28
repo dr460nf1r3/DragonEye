@@ -63,6 +63,20 @@ class WatchTest {
         assertEquals("Ask the phone with a WatchRequest", emptyList<String>(), asking)
     }
 
+    /** The Data Layer only connects apps with the same signature, and scripts/sign-release.sh gives both the same one. */
+    @Test
+    fun `no build script signs an app`() {
+        val scripts =
+            File(Konsist.projectRootPath)
+                .walk()
+                .onEnter { it.name != "build" && !it.name.startsWith(".") }
+                .filter { it.name.endsWith(".gradle.kts") }
+                .toList()
+        assertTrue("The test found no convention", scripts.any { it.name == "dragoneye.wear.application.gradle.kts" })
+        val signing = scripts.filter { "signingConfig" in it.readText() }.map { it.pathInProject }
+        assertEquals("Leave the key to scripts/sign-release.sh", emptyList<String>(), signing)
+    }
+
     private fun modulesOf(
         module: String,
         known: Set<String> = emptySet(),

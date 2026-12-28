@@ -110,9 +110,24 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 10. Release
 
-- The release has a second APK `dragoneye-wear-<version>.apk` with a checksum. The user installs it with adb or a
-  sideload tool, because GitHub releases cannot install to a watch. The documentation page gives the steps.
-- The pipeline builds and signs it in the release job with the same key. The release scripts and their tests handle two APKs.
+- The release has a third APK `dragoneye-<version>-wear.apk`, named like the APKs of the flavors. The user installs it
+  with adb, because neither the phone app nor an F-Droid client can install to a watch. The page "Watch" gives the steps.
+- The job `Release build` builds it two times and compares the files. The job `Release` signs it with the key of the
+  phone app, in the same step, and the checksums and the attestation cover it. There is no new secret and no new
+  environment.
+- The Data Layer needs the same application ID and signature as the flavor `full`. The watch app reads the ID and
+  the version from the build script of the phone app. The Gradle check `checkWatchMatchesPhone` compares the merged
+  release manifests, an architecture test refuses a signing configuration in a build script, and
+  `scripts/sign-release.sh` checks the ID, the version and the certificate of the signed files.
+- The two apps have the same ID and the same `versionCode`, so Android on a phone can take the watch app for an
+  update of the phone app. The release scripts thus refuse a phone APK with the watch feature and a watch APK without
+  it, and the page warns the user.
+- The F-Droid repository does not have the watch app. One package cannot have two APKs with one `versionCode`, and a client
+  would offer the file to phones.
+- After a new version, and one time after an update, the phone app shows the name of the file for the watch. Only
+  users with a watch that has the app see this. The changelog has no such text, because it would be the same in each
+  release.
+- No automatic test starts the release build of the watch app after R8. The page "Test on a real watch" has the steps.
 
 ## 11. Open
 

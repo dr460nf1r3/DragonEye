@@ -19,6 +19,8 @@ internal class MergedManifest(
             .documentElement
 
     val applicationId: String = root.getAttribute("package")
+    val versionCode: String = root.getAttributeNS(ANDROID, "versionCode")
+    val versionName: String = root.getAttributeNS(ANDROID, "versionName")
     val isInstaller = root.elements("uses-permission").any { it.getAttributeNS(ANDROID, "name") == INSTALLER }
 
     /** What belongs to the whole phone. Android 16 keeps the process and the task of each application apart. */
