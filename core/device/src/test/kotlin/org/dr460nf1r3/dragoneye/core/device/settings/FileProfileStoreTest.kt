@@ -42,16 +42,17 @@ class FileProfileStoreTest : ProfileStoreContract() {
             assertEquals(work, store.active.first())
         }
 
-    /** A file of version 0.1, from before the logs. The app must not ask the user to sign in again. */
+    /** A file from before the logs, with the rules for silences. The app must not ask the user to sign in again. */
     @Test
     fun `keeps the profiles of an older version when it adds a Loki data source`() =
         runTest {
             val login = """{"type":"password"}"""
             val common = """"alertmanagerUid":"alerts","relayUrl":null,"areUserCertificatesTrusted":true"""
+            val rules = """"silenceRules":{"acknowledgementMinutes":45,"confirmationLimit":3}"""
             val profiles =
                 listOf("home", "work").joinToString { id ->
                     """{"id":"$id","name":"$id","login":$login,"grafanaUrl":"https://$id.example.org",""" +
-                        """"prometheusUid":"main",$common}"""
+                        """"prometheusUid":"main",$common,$rules}"""
                 }
             File(folder.root, "profiles.json").writeText("""{"profiles":[$profiles],"active":"work"}""")
             val old = store.profiles.first()
@@ -61,6 +62,7 @@ class FileProfileStoreTest : ProfileStoreContract() {
             assertEquals(listOf("home" to null, "work" to null), old.map { it.name to it.lokiUid })
             assertEquals(listOf("logs", null), store.profiles.first().map { it.lokiUid })
             assertEquals(old.map { it.copy(lokiUid = null) }, store.profiles.first().map { it.copy(lokiUid = null) })
+            assertEquals(listOf(45, 45), store.profiles.first().map { it.silenceRules.acknowledgementMinutes })
             assertEquals("work", store.active.first()?.name)
         }
 

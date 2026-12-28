@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -170,6 +171,22 @@ class ProfileFlowTest {
                 .performClick()
             compose.waitForIdle()
             assertEquals(HOME.copy(lokiUid = null, isLokiDeclined = true), profiles.profiles.first().first())
+        }
+
+    /** The page is longer than the window. */
+    @Test
+    fun `the user signs out with the button below the data sources`() =
+        runTest {
+            sessions.setState(HOME.id, DRAGON)
+
+            compose
+                .onNodeWithText("Sign out")
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
+            compose.waitForIdle()
+
+            assertEquals(SessionState.SignedOut, sessions.state(HOME.id).first())
         }
 
     @Test

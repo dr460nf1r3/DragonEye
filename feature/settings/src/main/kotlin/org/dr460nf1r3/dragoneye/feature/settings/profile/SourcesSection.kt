@@ -95,7 +95,7 @@ private fun OptionalChoice(
     Section(title) { Choices(options, onChoose) }
 }
 
-// The last choice is to have no such data source, and the app then hides its feature.
+// The last choice is to have no such data source. The screen of the feature then says what the profile needs.
 private fun List<DataSource>.orNone(
     chosen: String?,
     none: String,
