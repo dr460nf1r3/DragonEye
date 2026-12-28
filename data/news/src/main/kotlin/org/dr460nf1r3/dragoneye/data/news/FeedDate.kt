@@ -8,10 +8,9 @@ import java.time.format.DateTimeFormatter
 private val FORMATS = listOf(DateTimeFormatter.RFC_1123_DATE_TIME, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
 // The day of the week is not necessary, and Java refuses a date with a wrong one.
-private val MAIL_DATE =
-    Regex(
-        """(?:[a-zA-Z]+,?[ \t\r\n]+)?([0-9]{1,2} [a-zA-Z]{3}) ([0-9]{2}|[0-9]{4}) ([0-9:]+) ([a-zA-Z]+|[+\-][0-9]{4})""",
-    )
+private const val WEEKDAY = """(?:[a-zA-Z]+,?[ \t\r\n]+)?"""
+private const val ZONE = """([a-zA-Z]+|[+\-][0-9]{4})"""
+private val MAIL_DATE = Regex("""$WEEKDAY([0-9]{1,2} [a-zA-Z]{3}) ([0-9]{2}|[0-9]{4}) ([0-9:]+) $ZONE""")
 
 private const val DIGITS_OF_SHORT_YEAR = 2
 
