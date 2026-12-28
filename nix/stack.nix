@@ -8,6 +8,8 @@ let
   probeTiming = {
     initial_delay_seconds = 1;
     period_seconds = 1;
+    # The default of one second is too short for a runner that also builds or starts the emulator.
+    timeout_seconds = 5;
     failure_threshold = 60;
   };
   ready =
@@ -76,7 +78,9 @@ let
       };
       node-exporter = {
         command = "node_exporter --web.listen-address=127.0.0.1:9100";
-        readiness_probe = ready 9100 "/metrics";
+        # Not /metrics, which collects everything for each request. process-compose ends a process whose
+        # probe fails too often, and that page is too slow on a busy runner.
+        readiness_probe = ready 9100 "/";
       };
       grafana = {
         command = oneLine [
