@@ -180,9 +180,14 @@ URL or if you delete the profile. After the next login, alerts that still fire c
 appear again.
 
 If the phone cannot delete all data of a profile, for example because its storage is full,
-the profile stays and the screen says _Profile not deleted_. You are signed out then. Tap
-_Try again_ after you freed some space. If a new Grafana URL cannot be saved, the form
-shows _Not saved_ and the profile keeps the old one.
+the profile stays in the list and you are signed out. For a profile that is not the active
+one, the screen then says _Profile not deleted_ and has the button _Try again_. For the
+active profile, the app goes back to its start screen without a message. Free some space
+and delete the profile again.
+
+If a change of a profile cannot be saved, the form shows _Not saved_ and the profile stays
+as it was. A change that also signs you out of the active profile closes the form, so look
+at the profile again after such a change.
 
 Your settings for the notifications of the profile stay when you sign out, for example the
 receivers, the matchers and the sound of its channels. They are only deleted with the

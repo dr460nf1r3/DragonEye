@@ -122,8 +122,15 @@ button, the period button, the dialog that saves a query, and the notes about an
 - The bin of the query log deletes the entries of both languages, because the question names the complete history.
 - `QueryLogStore` has `forgetHistory` for the end of a session and `delete` for the end of a profile, so one contract can
   own all deletions of a profile later. A `delete` needs the Keystore and can fail. `CascadingProfileStore` still asks
-  each other store. The profile then stays as it is, also its Grafana URL, and the screen says why and offers the same
-  action again. A sign-out and a session that ends by itself both use `KeptData` of `app`. The
+  each other store. The profile then stays as it is, also its Grafana URL.
+- A failure of a change of `ProfileStore` always means that the profiles are as before. The data goes a second time after
+  the change. If this fails, the change is a success and the failure is only in the log, because the form would
+  otherwise say that nothing is saved.
+- Two gaps are open, and the record of a pending deletion of `feat/offline-state` closes them. The sign-out before a
+  deletion closes the screens of the active profile, so the notice "Profile not deleted" appears only for another
+  profile. The same applies to "Not saved" after a change that ends the session. `ProfileEndInShellTest` shows what
+  happens. And nothing repeats a deletion that failed after the change.
+- A sign-out and a session that ends by itself both use `KeptData` of `app`. The
   start of the process does the same for each profile without a session, because the last process could end too early.
 - The file has the queries of each user below the digest of the login name, like the snapshots. The store asks for the
   user inside of the write, so a query that ran before a sign-out is not written after it.
@@ -218,14 +225,17 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
   on its own.
 - A program can write codes for a terminal, and an attacker can write characters that nobody sees or that change the
-  order of the text. `visibleText` of `core:model` removes the ANSI codes and shows each other control, direction and
-  invisible character as its number, for example `\u202E` or `\U000E0041`. It knows them by the Unicode categories for
-  control and format characters, and has a list of the other ones without a picture. A joiner or a variation selector
-  stays where an emoji or a script needs it. Between two letters of Latin, Greek or Cyrillic it is visible.
-- `visibleStart` gives the first 1000 characters of the visible text. The rows, the values, the chips of the builder, its
-  lists and the messages of an error use it. `LogTextTest` of the architecture tests refuses another text of Loki in
-  `feature:logs` and `core:logview`. The query, the buttons and the actions to copy have the exact text. A selection has
-  the text as the app shows it.
+  order of the text. `visibleText` of `core:model` is for a line: it removes the ANSI codes and shows each other
+  control, direction and invisible character as its number, for example `\u202E` or `\U000E0041`. It knows them by the
+  Unicode categories for control and format characters and for the half of a character, and has a list of the other
+  ones without a picture. A joiner or a variation selector stays where an emoji or a script needs it. Between two
+  letters of Latin, Greek or Cyrillic it is visible. `visibleStart` gives the first 1000 characters of this text, for
+  the rows and the messages of an error.
+- `visibleName` is for a label, a value, a filter and a query, because the user chooses or compares them. It leaves
+  nothing out. An ANSI code and the white space at both ends are numbers too, and an empty text is `""`. A query
+  is without the white space at its ends, because it has no effect there. `LogTextTest` of the architecture tests
+  refuses another text of Loki in `feature:logs` and `core:logview`. The query, the buttons and the actions to copy
+  have the exact text. A selection has the text as the app shows it.
 - The row has no margin at the sides, because a screen and a panel have different ones.
 - A caller can leave out the time and the level, because a logs panel has an option for each of them. Without an action, the
   row is not a button and has no minimum height.
