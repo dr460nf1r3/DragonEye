@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +21,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.atomic.AtomicInteger
 
-private const val TIMEOUT = 60_000L
 private const val COLUMNS = 300
 private const val ROWS = 70
 
@@ -52,7 +52,9 @@ class LargeResultTest {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) { Column { PanelChart(panel, data, isLarge = true) } }
         }
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("c1")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor("The table has no columns") {
+            compose.onAllNodes(hasText("c1")).fetchSemanticsNodes().isNotEmpty()
+        }
 
         compose.onNodeWithText("c1").assertIsDisplayed()
         assertTrue("${reads.get()} values", reads.get() < VISIBLE)

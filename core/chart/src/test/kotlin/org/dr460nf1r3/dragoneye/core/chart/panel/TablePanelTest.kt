@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,7 +37,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val CALCULATING = "Calculating the chart"
-private const val TIMEOUT = 60_000L
 private const val COLUMNS = 1000
 private const val FIRST_ROW = "Host: web-1, Used: 41"
 
@@ -164,7 +164,7 @@ class TablePanelTest {
         compose.setContent {
             pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) }
         }
-        compose.waitUntil(TIMEOUT) {
+        compose.waitFor("The table has no columns") {
             compose.onAllNodes(hasContentDescription(CALCULATING)).fetchSemanticsNodes().isEmpty()
         }
     }
