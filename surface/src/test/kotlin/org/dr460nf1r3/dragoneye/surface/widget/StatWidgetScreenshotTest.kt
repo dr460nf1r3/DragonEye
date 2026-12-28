@@ -135,10 +135,9 @@ class StatWidgetScreenshotTest {
 
     private fun refused(
         name: String,
-        place: Place = CARD,
+        size: DpSize = CARD,
     ) {
-        store { it.copy(stats = mapOf(WIDGET to Reading(problem = ReadProblem.LOG_LINES))) }
-        StatWidget().show(place).capture(name)
+        statPicture(name, Reading(problem = ReadProblem.LOG_LINES), size)
     }
 
     private fun picture(

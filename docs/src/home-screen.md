@@ -99,6 +99,7 @@ symbol. TalkBack still reads the reason, and a tap does the same as with the tex
 | Crossed-out cloud          | Server not reachable           |
 | Magnifying glass with an x | Not found                      |
 | Exclamation mark           | Server error                   |
+| Crossed-out circle         | Cannot show log lines          |
 
 ## Quick Settings tile
 

@@ -65,4 +65,5 @@ internal val SurfaceContent.Reason.mark: Int
             SurfaceContent.Reason.UNREACHABLE -> R.drawable.surface_unreachable
             SurfaceContent.Reason.GONE -> R.drawable.surface_gone
             SurfaceContent.Reason.FAILED -> Icons.drawable.ui_exclamation
+            SurfaceContent.Reason.LOG_LINES -> R.drawable.surface_refused
         }
