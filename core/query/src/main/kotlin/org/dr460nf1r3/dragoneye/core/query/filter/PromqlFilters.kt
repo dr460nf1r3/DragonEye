@@ -36,7 +36,7 @@ public object PromqlFilters {
         filters: List<LabelFilter>,
     ): String? {
         val tree = treeOf(query)
-        val isReadable = tree.preorder().none { it.isError || it.hasAlternatives() }
+        val isReadable = tree.preorder().none { it.isError }
         return if (isReadable && filters.all { it.operator in operators }) {
             tree.selectors().toList().asReversed().fold(query) { text, selector ->
                 text.replaceRange(
@@ -91,7 +91,4 @@ public object PromqlFilters {
     private fun withNumbers(query: String): String = MACRO.replace(query) { macro -> "9".repeat(macro.value.length) }
 
     private fun SyntaxNode.selectors(): Sequence<SyntaxNode> = preorder().filter { it.name == NodeName.SELECTOR }
-
-    // A filter behind one alternative of `{a="1" or b="2"}` would not count for the other one.
-    private fun SyntaxNode.hasAlternatives() = name == NodeName.BRACES && children.any { it.name == "Or" }
 }
