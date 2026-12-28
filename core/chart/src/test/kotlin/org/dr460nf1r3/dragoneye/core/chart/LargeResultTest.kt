@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import kotlinx.coroutines.asCoroutineDispatcher
 import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
 import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
@@ -16,6 +17,8 @@ import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.panel.LocalCalculationThreads
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
+import org.dr460nf1r3.dragoneye.core.chart.panel.TablePanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.TableView
 import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
@@ -68,6 +71,21 @@ class LargeResultTest {
         assertCalculated(table, BARS) { input -> Plot(input, BARS) }
 
         compose.onNodeWithContentDescription("title. host-0: 0. host-1: 1", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the columns of a table are measured on another thread`() {
+        val content = PanelContent.Table(hasHeader = true, sort = emptyList())
+        val columns = Array(300) { "c$it" to numbers(60) }
+        assertCalculated(tableOf(*columns), content) { input ->
+            TablePanel(
+                fields = input.fields,
+                content = content,
+                view = TableView(window = null, isLarge = true) { StableList(emptyList()) },
+            )
+        }
+
+        compose.onNodeWithText("c1").assertIsDisplayed()
     }
 
     private fun assertCalculated(

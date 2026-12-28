@@ -56,12 +56,16 @@ internal fun RowDetails(
             }
         }
         if (tables.isNotEmpty()) {
-            TablePanel(
-                fields = remember(tables, view) { view.fieldsOf(tables) },
-                content = content.copy(hasHeader = true),
-                view = view,
+            val values = remember(row) { tables.sumOf { table -> table.fields.sumOf { it.column.size } } }
+            Calculated(
+                values = values,
+                row,
+                view,
+                calculate = { view.fieldsOf(tables) },
                 modifier = Modifier.weight(1f, fill = false),
-            )
+            ) { fields ->
+                TablePanel(fields = fields, content = content.copy(hasHeader = true), view = view)
+            }
         }
     }
 }
@@ -75,9 +79,9 @@ private fun CellDetails(
 ) {
     Column(modifier.fillMaxWidth()) {
         Fact(name = name, value = cell.display.text.ifEmpty { stringResource(R.string.chart_no_data) })
-        cell.trend?.let { samples ->
+        rememberTrend(cell)?.takeIf { it.isNotEmpty() }?.let { samples ->
             Sparkline(
-                samples = StableList(samples),
+                samples = samples,
                 window = window,
                 color = rememberChartColors().colorOf(cell.color ?: ChartColor.Slot(0)),
                 modifier = Modifier.fillMaxWidth().height(TREND_HEIGHT),

@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 
-private const val MEASURED_ROWS = 50
+internal const val MEASURED_ROWS = 50
 
 /**
  * A column with its rows and with one text for each calculation of its [footer]. Two columns are only equal if they are

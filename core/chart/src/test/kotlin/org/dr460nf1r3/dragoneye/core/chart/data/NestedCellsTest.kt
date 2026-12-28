@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
@@ -38,6 +39,23 @@ class NestedCellsTest {
         assertEquals(Look.Sparkline(), column.look)
         assertEquals(samples, column.cells.first().trend)
         assertEquals(listOf("9.0%", "2.0%"), column.cells.map { it.display.text })
+    }
+
+    @Test
+    fun `a course is only read when it is drawn`() {
+        var reads = 0
+        val times = Column.Times(WatchedList(size = 1000, onRead = { reads++ }) { it.toLong() })
+        val course = tableOf("Time" to times, "Value" to Column.Numbers(List(1000) { 1.0 })).copy(value = 7.0)
+        val column = trends(FieldOptions(), course)
+
+        val cell = column.cells.single()
+
+        assertEquals("7", column.longestText())
+        assertEquals("7", cell.display.text)
+        assertEquals(0, reads)
+
+        assertEquals(1000, cell.trend?.size)
+        assertEquals(1000, reads)
     }
 
     @Test

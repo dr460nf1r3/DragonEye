@@ -58,7 +58,9 @@ class TableColumnsTest {
 
     @Test
     fun `ignores a sort by a column that does not exist`() {
-        assertEquals(columnsOf().first().cells, columnsOf(Sort("gone", isDescending = true)).first().cells)
+        val (plain, sorted) = listOf(columnsOf(), columnsOf(Sort("gone", isDescending = true)))
+
+        assertEquals(plain.first().cells.map { it.display }, sorted.first().cells.map { it.display })
     }
 
     @Test

@@ -112,16 +112,17 @@ private fun TrendCell(
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
-    val hasValue = cell.trend == null || (column.look as? Look.Sparkline)?.isValueHidden != true
+    val trend = rememberTrend(cell)
+    val hasValue = trend?.isEmpty() == true || (column.look as? Look.Sparkline)?.isValueHidden != true
     val value: @Composable (Modifier) -> Unit = { inner ->
         if (hasValue) CellText(cell = cell, color = colors.text, modifier = inner)
     }
     CellRow(column, modifier) {
         val isLast = column.alignment == CellAlignment.RIGHT
         if (!isLast) value(Modifier.widthIn(min = valueWidth))
-        cell.trend?.let { samples ->
+        if (!trend.isNullOrEmpty()) {
             Sparkline(
-                samples = StableList(samples),
+                samples = trend,
                 window = window,
                 color = colors.colorOf(cell.color ?: ChartColor.Slot(0)),
                 modifier = Modifier.weight(1f).height(TREND_HEIGHT),

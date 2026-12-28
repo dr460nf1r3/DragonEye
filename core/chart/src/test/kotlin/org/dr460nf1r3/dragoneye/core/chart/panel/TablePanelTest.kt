@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +13,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
+import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
+import org.dr460nf1r3.dragoneye.core.chart.immediateThreads
 import org.dr460nf1r3.dragoneye.core.chart.plot.assertDashboardScrolls
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
@@ -109,6 +113,18 @@ class TablePanelTest {
     }
 
     @Test
+    fun `the course of a cell is read once`() {
+        var reads = 0
+        val times = Column.Times(WatchedList(size = 100, onRead = { reads++ }) { it.toLong() })
+        val course = tableOf("Time" to times, "Value" to Column.Numbers(List(100) { 1.0 })).copy(value = 7.0)
+
+        show(sceneOf(sampleField("Trend", Column.Nested(listOf(listOf(course))))), isLarge = true)
+
+        compose.onNodeWithContentDescription("Trend: 7").assertIsDisplayed()
+        assertEquals(100, reads)
+    }
+
+    @Test
     fun `a dashboard scrolls from a table`() {
         compose.assertDashboardScrolls(sceneOf(host, used))
     }
@@ -130,6 +146,10 @@ class TablePanelTest {
         scene: PanelScene,
         isLarge: Boolean,
     ) {
-        compose.setContent { pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) } }
+        compose.setContent {
+            CompositionLocalProvider(LocalCalculationThreads provides immediateThreads()) {
+                pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) }
+            }
+        }
     }
 }

@@ -55,7 +55,7 @@ internal fun TablePanel(
         } else if (columns.all { it.cells.isEmpty() }) {
             PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         } else {
-            val openRow = { row: Int -> open = TableRow(columns, row) }
+            val openRow = { row: TableRow -> open = row }
             CellTable(
                 columns = columns,
                 content = content,
