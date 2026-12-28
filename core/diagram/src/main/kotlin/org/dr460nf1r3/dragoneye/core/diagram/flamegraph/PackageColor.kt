@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 
-// The hues of Grafana, which come from Pyroscope.
+/**
+ * The hues of Grafana, which come from Pyroscope.
+ * Ported from packages/grafana-flamegraph/src/FlameGraph/colors.ts of Grafana 13.4.0 (Apache-2.0).
+ */
 internal val PACKAGE_COLORS: List<String> =
     listOf(
         "#df8a53",

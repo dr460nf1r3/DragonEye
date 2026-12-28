@@ -14,6 +14,8 @@ does the same.
 Tap an element to see all of its values in a card. Elements that have no connection to
 it become pale. To close the card, tap a free place.
 
+If a refresh takes the selected element away, its card closes and a notice shows its name.
+
 _List_ shows all elements with their values as text. Tap an entry to go to its place
 in the diagram. If TalkBack is on, the list opens first, because the elements of a
 diagram have no order that TalkBack could follow.
@@ -53,6 +55,7 @@ Some things are different from Grafana:
 - At most 200 nodes are drawn. If there are more, a notice above the graph says so. The
   app starts at the nodes that no edge leads to, and follows the edges from there. In
   Grafana, a click on a marker shows the other nodes, which the app does not have.
+- At most 1000 edges are drawn, and a notice gives the number of all edges.
 - An edge from a node to itself is a circle at the node. Grafana does not draw it.
 - The option _Zoom mode_ is ignored, and so are data links and the sorting of the grid
   by a value.

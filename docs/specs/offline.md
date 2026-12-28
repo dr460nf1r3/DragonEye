@@ -36,11 +36,12 @@ the dashboard list, each with its age.
 | Silences                      | Each answer that a part of the app reads       | 16 MiB of JSON               |
 | Dashboard list                | Each complete list, and each accepted star     | 16 MiB of JSON               |
 
-- The app does not keep results of the query console, log lines, targets, rules, stack health or the alert history.
+- The app does not keep results of the query console, log lines, traces, targets, rules, stack health or the alert history.
   Without a connection, these screens show the value in memory with its age, or the error.
 - The query log of section 6.3 stays as it is, so the user can still read the old queries.
 - A panel of type `logs` keeps its title and position. Its place shows "Log lines are not saved". The writer removes
-  the result, not the screen, so a log line never reaches the file.
+  the result, not the screen, so a log line never reaches the file. The same applies to each panel with the spans of a
+  trace ([Panel types](panel-types.md), section 10).
 - The annotations of follow-up 3 are kept as a part of the dashboard.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
 
@@ -301,7 +302,7 @@ keeps its colour.
 
 - A queue of writes, also not as a setting.
 - Kept data for dashboards without a star.
-- Kept results of the query console, log lines, targets, rules, health and history.
+- Kept results of the query console, log lines, traces, targets, rules, health and history.
 - An export or a share of kept data.
 - Other time ranges or variables in the offline view. Only the last one is kept.
 
@@ -316,7 +317,8 @@ keeps its colour.
   value of the other one.
 - `KeptWriter` with virtual time: one write per minute, the last value wins, no write after a sign-out.
 - The fill: visible panels first, two at the same time, no second fill before 15 minutes, no query without a star.
-- The writer removes the result of a logs panel. The test looks for the text of a log line in the decrypted file.
+- The writer removes the result of a panel with log lines or spans. The test looks for the text of a log line and the tag
+  of a span in the decrypted file.
 - Each row of the table in section 5, as one list of cases for all screens.
 - MockWebServer gives the failures with TLS: a refused connection, a connection that ends before and after the request
   (`SocketEffect.CloseSocket`), a server that stalls (`SocketEffect.Stall`), an unknown certificate, a redirect, 502,

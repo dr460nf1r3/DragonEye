@@ -18,9 +18,10 @@ Follow-up 4. The app shows the panel types of Grafana 13.4, in seven stages. Two
 
 - `grafana/grafana` 13.4.0, `packages/grafana-data` (Apache-2.0): The standard transformations, the matchers, the
   reducers and the colour modes.
-- `grafana/grafana` 13.4.0, `public/app` and `packages/grafana-flamegraph` (AGPL-3.0, because `LICENSING.md` has no
-  exception for that package): The options of each panel in `panelcfg.gen.ts`, the preparation of its data, the
-  timeline, the other transformations, the location and dimension code.
+- `grafana/grafana` 13.4.0, `packages/grafana-flamegraph` (Apache-2.0, as its `package.json` says): The levels, the
+  colours and the function table of the flame graph.
+- `grafana/grafana` 13.4.0, `public/app` (AGPL-3.0): The options of each panel in `panelcfg.gen.ts`, the preparation of
+  its data, the timeline, the other transformations, the location and dimension code.
 - `grafana/grafana-prometheus-datasource` 13.2.5 (AGPL-3.0): The heatmap format of classic histograms in
   `result_transformer.ts`, and the frames of native histograms in `pkg/promlib/converter`.
 - `leeoniya/uPlot` 1.6.32 (MIT): Bars and scales, as before.
@@ -286,7 +287,7 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 - `feature:dashboards` chooses between `core:chart` and `core:diagram`, because `core:diagram` depends on `core:chart`.
 - The files of Grafana come through the port `GrafanaFiles` of `core:dashboard`. A path has only letters, digits,
   hyphens, underscores and dots between its slashes, so it cannot lead to another host or out of `public/`. A file loads
-  once per profile and session. A failure is not kept.
+  once per profile and session. A failure is not kept. A file has at most 5 MB, and the download ends at that size.
 - An icon has 5 seconds to load. Without its icon, an element shows its values.
 - The plane limits the zoom between the whole picture and 4 dp for one unit, or the limit of the type. A double tap
   zooms by 2, and from the largest size it shows all again. The plane has no handler for the back gesture, so the
@@ -296,6 +297,14 @@ elements as text. TalkBack reads this list, because a plane has no natural order
   so with a large font the user has to zoom in earlier. The list and the card have the font size of Android.
 - An entry of the list moves its element to the middle, at a size where one unit is at least 1 dp times the font scale.
 - No panel shows a data link or an action, so no address of a dashboard is opened.
+- A selection is stored by an identity that a refresh keeps, for example the ID of a node, the ID of a span or the path
+  of the names in a flame graph. Each new scene looks for it. If it is not there, the card closes and a notice names the
+  lost element. No part keeps an index into a scene outside of the scene, because the next data can have fewer elements.
+- A scene has all paths, brushes, images and texts before its first frame, so a frame makes no such object for an
+  element. The lists of functions and spans are sorted and searched outside of the main thread.
+- Each number of a dashboard or of the data has a limit where the app reads it, because a huge number, `NaN` or an
+  infinite one stops the drawing: 1,000,000 units for a place on the plane or a size, 1,000 for the radius of a node, 100
+  for the width of an edge, and 0 to 1 for the weight of a heatmap.
 
 ### Node graph
 
@@ -305,6 +314,8 @@ elements as text. TalkBack reads this list, because a plane has no natural order
   a narrow screen. The force layout uses it too. Grid and fixed positions are as in Grafana. The place of a node has no
   meaning in the data.
 - At most 200 nodes are drawn, as in Grafana. A touch on a node marks its neighbours and shows its details.
+- Decision: at most 1,000 edges are drawn, the first ones of the data. Grafana has no limit. A notice says how many are
+  missing.
 - Decision: the shape of the panel gives the direction and not the width of the window. The edges go down if the panel is
   higher than wide.
 - Decision: a layer with more nodes than 8, or than 1.2 times the square root of its nodes, gets several rows. Nodes
@@ -399,6 +410,11 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 - A search field finds text in names and attributes. Filters, span graph and links are left out.
 - The data comes from the data source of the panel. The app has no search for traces.
 - Description: the name of the first span, the number of spans, the duration and the number of errors.
+- Decision: the app never keeps a trace on the device. A span has the parameters and the headers of a request, which can
+  be a token, so it is the same class of data as a log line. `ConfidentialContent.kt` of `core:dashboard` has the one
+  rule for both. It applies to each traces panel, to a frame that the data source shows as a trace, and to a frame with
+  the field `spanID`, also in a panel of another type or in one that shows the result of such a panel. The snapshot, the
+  read in the background and the widgets use it. A flame graph is kept, because it only has the names of functions.
 - Decision: a card shows the first rows that fit as a whole. The search and the details are only in full screen.
 - Decision: the details are a sheet. An address in them is text, so the panel opens nothing.
 - Decision: each service has the next colour of the list that Grafana uses for packages, in the order of the spans.
@@ -424,7 +440,7 @@ The graph of section 4.3 gets these edges, each in the stage that first uses it:
 ```
 core:transform     ──▶ core:dashboard, core:model
 core:chart         ──▶ core:transform
-core:diagram       ──▶ core:chart, core:dashboard, core:transform, core:ui, core:model
+core:diagram       ──▶ core:chart, core:dashboard, core:ui, core:model
 data:news          ──▶ core:dashboard, core:model
 feature:dashboards ──▶ core:diagram
 app                ──▶ core:transform, data:news
@@ -545,5 +561,5 @@ The rules "Done means" of `AGENTS.md` apply to each stage. Also:
 6. `live` and `debug` keep the tile, although the scope is all types. Grafana hides them.
 7. Theme ramps in place of the colour schemes of D3. Similar schemes can look alike.
 8. Queries of other data sources are sent. Without them, the stages 6 and 7 have almost no data.
-9. The limits: 200,000 rows, 20,000 points, 200 nodes.
+9. The limits: 200,000 rows, 20,000 points, 200 nodes, 1,000 edges.
 10. Traces as a reduced list. Alternative: the tile, until the base specification includes Tempo.

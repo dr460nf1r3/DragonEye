@@ -64,6 +64,9 @@ is text, and the app does not open it.
 
 ![The details of the payment, with the status, the attributes and an event](images/diagrams/trace-details.png)
 
+The app never stores a trace on the phone. Without a connection, the panel shows
+_Not in the saved data_.
+
 A span has an error if its status code is 2, or if its attribute `error` is `true`.
 
 The app needs the fields `spanID` and `startTime`. If one of them is missing, the panel
