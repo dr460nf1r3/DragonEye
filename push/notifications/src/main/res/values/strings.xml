@@ -34,11 +34,12 @@
 
     <string name="notifications_unreadable">New alert that the app cannot read</string>
 
+    <!-- Android puts up to three actions into one row and cuts a longer label on a small phone. -->
     <string name="notifications_acknowledge">Acknowledge</string>
     <string name="notifications_acknowledging">Acknowledging</string>
     <string name="notifications_acknowledged">Acknowledged</string>
     <string name="notifications_not_acknowledged">Not acknowledged: %1$s</string>
-    <string name="notifications_silence">Silence for 1 hour</string>
+    <string name="notifications_silence">Silence 1h</string>
     <string name="notifications_silencing">Silencing</string>
     <string name="notifications_silenced">Silenced</string>
     <string name="notifications_not_silenced">Not silenced: %1$s</string>
@@ -53,8 +54,9 @@
     <string name="notifications_silence_ends">Silence ends soon</string>
     <string name="notifications_acknowledgement_ends">Acknowledgement ends soon</string>
     <string name="notifications_silence_by">By %1$s</string>
-    <string name="notifications_extend_one_hour">Extend 1 hour</string>
-    <string name="notifications_extend_four_hours">Extend 4 hours</string>
+    <!-- These three actions are also in one row. -->
+    <string name="notifications_extend_one_hour">+1 hour</string>
+    <string name="notifications_extend_four_hours">+4 hours</string>
     <string name="notifications_extending">Extending the silence</string>
     <string name="notifications_extended">Silence extended</string>
     <string name="notifications_silenced_until">Silenced until %1$s</string>

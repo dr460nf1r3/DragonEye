@@ -117,7 +117,7 @@ class SilenceCardsTest {
         runTest {
             suspend fun unlocks(): List<Boolean> {
                 display.showSilences(SAMPLE_PROFILE, silencePlanOf())
-                assertEquals(listOf("Extend 1 hour", "Extend 4 hours", "End now"), phone.single.actionTitles)
+                assertEquals(listOf("+1 hour", "+4 hours", "End now"), phone.single.actionTitles)
                 return phone.single.actions.map { it.isAuthenticationRequired }
             }
 

@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
-import androidx.glance.LocalSize
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -88,7 +87,7 @@ internal fun Counts(
     } else {
         WidgetCard(tone = tone, title = title, age = text.age(content), isOld = old != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(counts.total.toString(), style = WidgetScale.hero(tone.content))
+                Text(counts.total.toString(), style = mainStyle(tone, isOld = old != null))
                 Spacer(GlanceModifier.width(WidgetScale.spacing.partGap))
                 Severities(counts = counts, text = text, tone = tone, isColored = old == null)
             }
@@ -120,8 +119,7 @@ private fun Severities(
     tone: WidgetTone,
     isColored: Boolean,
 ) {
-    val isLarge = LocalSize.current.height >= WidgetScale.largeCard.height
-    val shown = if (isLarge || counts.bySeverity.size <= FEW_LINES) counts.bySeverity.size else FEW_LINES - 1
+    val shown = if (isLarge() || counts.bySeverity.size <= FEW_LINES) counts.bySeverity.size else FEW_LINES - 1
     Column {
         if (counts.total == 0) {
             Text(LocalContext.current.getString(R.string.surface_firing), style = WidgetScale.title(tone.content))
