@@ -100,6 +100,7 @@ class DashboardLinkTest {
                             "job" to VariableValue.Chosen(optionsOf("node", "a b&c")),
                             "site" to VariableValue.Chosen(optionsOf("\$__all")),
                         ),
+                        fromLink = setOf("job", "site"),
                     ),
             )
         assertEquals(OneDashboard("disk", expected), resolve(link).single().target)
@@ -118,6 +119,7 @@ class DashboardLinkTest {
                             "all" to VariableValue.Chosen(optionsOf("All")),
                             "each" to VariableValue.Chosen(optionsOf("\$__all")),
                         ),
+                        fromLink = setOf("host", "all", "each"),
                     ),
             )
         assertEquals(OneDashboard("disk", start), target(byHand))
@@ -159,8 +161,8 @@ class DashboardLinkTest {
 
     @Test
     fun `a link without a path changes this dashboard`() {
-        val start =
-            DashboardStart(selection = VariableSelection(mapOf("job" to VariableValue.Chosen(optionsOf("x")))))
+        val values = mapOf("job" to VariableValue.Chosen(optionsOf("x")))
+        val start = DashboardStart(selection = VariableSelection(values, fromLink = setOf("job")))
 
         assertEquals(OneDashboard("node", start), target("?var-job=x"))
     }

@@ -57,6 +57,7 @@ internal class OpenDashboard(
             ?: VariableSelection(
                 values = values + link.values,
                 sections = sections + link.sections,
+                fromLink = fromLink + link.fromLink,
             )
     }
 

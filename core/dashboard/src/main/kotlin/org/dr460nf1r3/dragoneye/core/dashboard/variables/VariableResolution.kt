@@ -164,7 +164,7 @@ internal class VariableResolution
         ) = ResolvedVariable(
             variable,
             emptyList(),
-            wanted?.let(variable::meaningOf) ?: VariableValue.Chosen(listOf(optionOf(""))),
+            wanted ?: VariableValue.Chosen(listOf(optionOf(""))),
         )
 
         // Without its options, the value cannot be checked. The panels can still have data for it.
@@ -174,7 +174,7 @@ internal class VariableResolution
             problem: VariableProblem,
         ): ResolvedVariable {
             logger.warn("The options of the variable ${variable.name} are not available, so it keeps its value")
-            val value = wanted?.let(variable::meaningOf) ?: VariableValue.Chosen(emptyList())
+            val value = wanted ?: VariableValue.Chosen(emptyList())
             return ResolvedVariable(
                 variable = variable,
                 options = value.chosenOptions(),
@@ -223,7 +223,7 @@ internal fun provisional(
     kept: KeptVariables,
 ): ResolvedVariable {
     val earlier = kept.earlierOf(variable.name)
-    val given = kept.choiceOf(variable.name)?.let(variable::meaningOf)
+    val given = kept.choiceOf(variable.name)
     val value = given ?: earlier?.value ?: variable.saved ?: VariableValue.Chosen(emptyList())
     return ResolvedVariable(
         variable = variable,

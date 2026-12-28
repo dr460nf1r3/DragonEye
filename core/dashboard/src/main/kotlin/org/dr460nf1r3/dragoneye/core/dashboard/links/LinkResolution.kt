@@ -53,14 +53,13 @@ internal class LinkResolution(
         }
     }
 
-    private fun startOf(link: DashboardLink) =
-        DashboardStart(
+    private fun startOf(link: DashboardLink): DashboardStart {
+        val values = if (link.hasVariables) variables.inLinks() else emptyMap()
+        return DashboardStart(
             window = window.takeIf { link.hasTime },
-            selection =
-                VariableSelection(
-                    if (link.hasVariables) variables.inLinks() else emptyMap(),
-                ),
+            selection = VariableSelection(values, fromLink = values.keys),
         )
+    }
 }
 
 // A constant belongs to its dashboard.

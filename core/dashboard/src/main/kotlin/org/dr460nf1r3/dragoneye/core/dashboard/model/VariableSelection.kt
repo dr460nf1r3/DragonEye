@@ -10,6 +10,8 @@ public data class VariableSelection(
     val sections: Map<SectionKey, Map<String, VariableValue>> = emptyMap(),
     /** The values from an earlier visit. They only count if the variable still offers them. */
     val kept: Set<VariableKey> = emptySet(),
+    /** The variables whose value is a text of a link. Only the dashboard tells what it means, see [startSelection]. */
+    val fromLink: Set<String> = emptySet(),
 )
 
 /**
@@ -23,7 +25,8 @@ public fun ResolvedDashboard.select(
 ): VariableSelection {
     val variables = if (key.section == null) variables else sections[key.section].orEmpty()
     val filters = variables.find { it.variable.name == key.name }?.variable as? Variable.Filters
-    val others = selection.copy(kept = selection.kept - key)
+    val fromLink = if (key.section == null) selection.fromLink - key.name else selection.fromLink
+    val others = selection.copy(kept = selection.kept - key, fromLink = fromLink)
     return if (key.section == null) {
         others.copy(values = selection.values.with(key.name, value, filters?.oldGroupName))
     } else {

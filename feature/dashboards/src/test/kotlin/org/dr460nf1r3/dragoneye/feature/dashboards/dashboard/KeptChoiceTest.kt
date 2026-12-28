@@ -87,6 +87,24 @@ class KeptChoiceTest {
             assertEquals(mapOf("job" to MYSQL, "host" to NODE), kept()?.values)
         }
 
+    /** The dashboard tells what the text means, and a later choice of an option with the same text is another value. */
+    @Test
+    fun `the old name of All in a link counts one time`() =
+        runTest {
+            val all = VariableValue.Chosen(listOf(option("All")))
+            val choice = Variable.Choice(isMulti = false, hasAll = true, allValue = null)
+            val job = queryVariable("job", query = "label_values(job)").copy(choice = choice)
+            screens.serve(source.copy(variables = listOf(job)))
+            val link = VariableSelection(mapOf("job" to all), fromLink = setOf("job"))
+            val viewModel = screens.open(start = DashboardStart(selection = link))
+            assertEquals(VariableSelection(mapOf("job" to VariableValue.All)), selections.last())
+
+            viewModel.variables.choose(VariableKey("job"), all)
+            settle()
+
+            assertEquals(VariableSelection(mapOf("job" to all)), selections.last())
+        }
+
     @Test
     fun `a link to the open dashboard keeps the values that it does not name`() =
         runTest {

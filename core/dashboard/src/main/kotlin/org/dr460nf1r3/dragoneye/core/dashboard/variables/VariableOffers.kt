@@ -256,8 +256,7 @@ private fun offerOf(
 }
 
 private fun Variable.Interval.offeredIntervals(scope: Scope): List<VariableOption> {
-    val wanted = scope.kept.choiceOf(name) ?: saved
-    val given = if (wanted == null) emptyList() else meaningOf(wanted).chosenOptions()
+    val given = scope.kept.choiceOf(name)?.chosenOptions() ?: savedOptions()
     val automatic = listOfNotNull(AUTOMATIC_OPTION.takeIf { automatic != null })
     return (automatic + options + given.map { it.withAutomaticInterval() }).distinctBy { it.value }
 }

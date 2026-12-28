@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.startSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI_WITH_ALL
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
@@ -58,7 +59,7 @@ class AddressRoundTripTest {
                     text to listOf(chosen("All"), chosen(ALL), chosen("a|b")),
                     one to listOf(chosen("All"), chosen("a")),
                     many to listOf(VariableValue.All, chosen("a", "b"), chosen()),
-                    both to listOf(VariableValue.All, chosen("All"), chosen("a", "All")),
+                    both to listOf(VariableValue.All, chosen("a", "All")),
                     query to listOf(VariableValue.All, chosen("node")),
                     step to listOf(chosen("5m")),
                     switch to listOf(chosen("All"), chosen("off")),
@@ -81,7 +82,7 @@ class AddressRoundTripTest {
         val dashboard = dashboard(variables = listOf(variable)).copy(links = listOf(link))
         val first = resolve(dashboard, VariableSelection(mapOf(variable.name to value)))
         val target = first.links.single().target as OneDashboard
-        return resolve(dashboard, target.start.selection)
+        return resolve(dashboard, dashboard.startSelection(kept = null, link = target.start.selection))
             .variables
             .single()
             .value

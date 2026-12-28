@@ -89,6 +89,9 @@ the variable does not offer the value, for example for a host that is down. It w
 the value that the app keeps, and the kept value does not change until you change a
 variable.
 
+As in Grafana, `?var-job=All` selects _All_ if the variable has it, even if it also has an
+option with the name `All`. Select such an option above the panels instead.
+
 Somebody else can write a link, so its values must not add a part to a query. The app
 has these rules for each value that the variable does not offer, also if you typed it:
 

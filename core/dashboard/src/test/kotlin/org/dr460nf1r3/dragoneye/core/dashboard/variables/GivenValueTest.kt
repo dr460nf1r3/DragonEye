@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.startSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -69,25 +70,37 @@ class GivenValueTest {
         runTest {
             val text = Variable.Textbox(name = "job", label = null, isHidden = false, saved = null)
             val plain = customVariable("job", optionsOf("a", "All"))
-            val withAll = customVariable("job", optionsOf("a", "b"), MULTI_WITH_ALL)
 
-            fun given(value: String) = selecting("job" to chosen(value))
-            assertEquals(chosen("All"), Visit(this, text).show(given("All")))
-            assertEquals(chosen("\$__all"), Visit(this, text).show(given("\$__all")))
-            assertEquals(chosen("\$__all"), Visit(this, text).show(selecting("job" to VariableValue.All)))
-            assertEquals(chosen("All"), Visit(this, plain).show(given("All")))
-            assertEquals(chosen("a"), Visit(this, plain).show(given("\$__all")))
-            assertEquals(VariableValue.All, Visit(this, withAll).show(given("All")))
-            assertEquals(VariableValue.All, Visit(this, withAll).show(given("\$__all")))
+            assertEquals(chosen("All"), Visit(this, text).follow(chosen("All")))
+            assertEquals(chosen(ALL), Visit(this, text).follow(chosen(ALL)))
+            assertEquals(chosen(ALL), Visit(this, text).follow(VariableValue.All))
+            assertEquals(chosen("All"), Visit(this, plain).follow(chosen("All")))
+            assertEquals(chosen("a"), Visit(this, plain).follow(chosen(ALL)))
         }
 
     @Test
     fun `All in a link also counts if the options cannot load`() =
         runTest {
             val visit = Visit(this, job.copy(choice = MULTI_WITH_ALL))
-            visit.bench.source.answer = { Outcome.Failure(StackError.QueryFailed("broken")) }
+            visit.bench.source.answer = { BROKEN }
 
-            assertEquals(VariableValue.All, visit.show(selecting("job" to chosen("All"))))
+            assertEquals(VariableValue.All, visit.follow(chosen("All")))
+        }
+
+    @Test
+    fun `an option All that the user selected survives a refresh that fails`() =
+        runTest {
+            val visit = Visit(this, job.copy(choice = MULTI_WITH_ALL, hasTimeRefresh = true))
+            val good = Outcome.Success(listOf("All", "a"))
+            visit.bench.source.answer = { good }
+            val given = selecting("job" to chosen("All"))
+            assertEquals(chosen("All"), visit.show(given))
+
+            visit.bench.source.answer = { BROKEN }
+            assertEquals(chosen("All"), visit.show(given, YESTERDAY))
+
+            visit.bench.source.answer = { good }
+            assertEquals(chosen("All"), visit.show(given))
         }
 
     /** Grafana had a variable of its own for the groups, and links from that time still have its name. */
@@ -167,6 +180,12 @@ class GivenValueTest {
         private val dashboard = dashboard(variables = variables.toList())
         private var earlier: EarlierResolution? = null
 
+        /** The value of the first variable after a link with a [value] for `job` opens the dashboard. */
+        suspend fun follow(value: VariableValue): VariableValue {
+            val link = selecting("job" to value).copy(fromLink = setOf("job"))
+            return show(dashboard.startSelection(kept = null, link = link))
+        }
+
         /** The value of the first variable. */
         suspend fun show(
             selection: VariableSelection,
@@ -180,6 +199,8 @@ class GivenValueTest {
     }
 
     private companion object {
+        const val ALL = "\$__all"
+        val BROKEN = Outcome.Failure(StackError.QueryFailed("broken"))
         val YESTERDAY = TimeWindow(from = "now-1d/d", to = "now-1d/d")
     }
 }

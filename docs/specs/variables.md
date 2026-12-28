@@ -99,8 +99,11 @@ A query variable also has these fields:
 - The value `$__all`, the text `All` and the custom value of "All" in a link all mean "All" for a variable that has it.
   The variable decides this and not the link, because only the variable has a type. A text box keeps each text, and a
   variable without "All" keeps an option with the name `All`.
-- **Difference from Grafana**: If a variable has "All" and also an option with the value `All`, the text `All` in a link
-  is this option. Grafana reads it as "All", so its own link does not bring the option back.
+- As in Grafana, `All` as the first value of a link means "All" also if the variable has an option with that name. At
+  another place it is the option. `$__all` counts as the last or the only value, and in front of other values it is
+  ignored. So a link that Grafana or the app writes for the option `All` alone opens with "All".
+- Only the text of a link has this meaning. The app reads it one time, when the dashboard opens
+  (`Dashboard.startSelection`). An option `All` that the user selects stays this option, also after a refresh that fails.
 
 ### Functions of the data sources
 

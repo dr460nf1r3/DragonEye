@@ -69,7 +69,7 @@ internal class LinkAddresses(
                 .associate { (name, values) -> name.removePrefix(VARIABLE_PREFIX) to valueOf(values) }
         return DashboardStart(
             window = if (from.isNullOrEmpty() || to.isNullOrEmpty()) null else TimeWindow(from = from, to = to),
-            selection = VariableSelection(values),
+            selection = VariableSelection(values, fromLink = values.keys),
         )
     }
 
