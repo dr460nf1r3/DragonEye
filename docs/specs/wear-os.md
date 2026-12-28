@@ -221,3 +221,20 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 
 `ProofLink`, `SyncProof` and `PhoneAnswer` of `core:wear` and `FakeProofLink` belong to the proof build. The work package that
 removes their last user also deletes them.
+
+## 14. Watch side
+
+### Link to the phone
+
+- The watch waits 30 seconds for an answer, although Google Play services wait for a minute. After this time, and after each
+  other failure, the reply is `NoAnswer`, because the phone can still do what the watch asked for. The watch never sends a
+  request again by itself.
+- `PhoneEventService` runs for each change of an item, also while the app is closed. It calls each `PhoneDataObserver` of
+  `wear:watch`. `wear:app` connects this set with `wear:tile`, so the tile does not depend on a Google library.
+- The watch has no file and no database of its own for the alerts. They are only in the Data Layer.
+- If the user removes a profile on the phone, the phone deletes the item, and the Data Layer deletes it on the watch.
+- If the user removes the app of the phone, nobody is left to delete the items. The watch does this itself when no phone
+  declares the capability `dragoneye_phone` any more. A phone out of reach still counts as a phone with the app. No
+  documentation says what Google Play services do with the items in this case, so this needs the test on a real watch.
+- The manifest filter for a changed capability has no path, because the documentation does not say which path such an event
+  has. The code compares the name instead.

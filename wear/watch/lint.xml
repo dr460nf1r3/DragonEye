@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Google Play services must start PhoneEventService and offers no permission for it. The base class refuses each
+         other caller. -->
+    <issue id="ExportedService">
+        <ignore path="src/main/AndroidManifest.xml" />
+    </issue>
+</lint>

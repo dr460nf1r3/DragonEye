@@ -20,9 +20,7 @@ internal class WatchProofLink
 
         override suspend fun ask(): PhoneAnswer {
             val phone = dataLayer.phoneWith(PHONE_CAPABILITY) ?: return PhoneAnswer.NoPhone
-            return when (val reply = dataLayer.request(phone, SyncProof.REQUEST_PATH)) {
-                is Reply.Content -> PhoneAnswer.from(reply.bytes)
-                is Reply.Failed -> PhoneAnswer.Failed(reply.code)
-            }
+            return dataLayer.request(phone, SyncProof.REQUEST_PATH, ByteArray(0))?.let(PhoneAnswer::from)
+                ?: PhoneAnswer.Failed(code = null)
         }
     }

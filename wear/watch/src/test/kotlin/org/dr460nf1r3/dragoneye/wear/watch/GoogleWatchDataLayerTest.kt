@@ -1,12 +1,13 @@
 package org.dr460nf1r3.dragoneye.wear.watch
 
+import android.content.Intent
 import android.os.Looper
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,14 +23,17 @@ class GoogleWatchDataLayerTest {
     private val dataLayer = GoogleWatchDataLayer(RuntimeEnvironment.getApplication())
 
     @Test
-    fun `without Google Play services the watch has no item and no phone and does not crash`() {
+    fun `without Google Play services the watch has nothing and does not crash`() {
         val end =
             CompletableFuture.supplyAsync {
                 runBlocking {
                     withTimeout(10.seconds) {
                         assertEquals(emptyList<ByteArray>(), dataLayer.items("/path").first())
                         assertNull(dataLayer.phoneWith("capability"))
-                        assertTrue(dataLayer.request(phone = "node", path = "/path") is Reply.Failed)
+                        assertFalse("nobody knows if the app is gone", dataLayer.isGone("capability"))
+                        assertNull(dataLayer.request(phone = "node", path = "/path", content = ByteArray(0)))
+                        assertFalse(dataLayer.open(phone = "node", uri = "scheme://host"))
+                        dataLayer.delete("/path")
                     }
                 }
             }
@@ -40,7 +44,17 @@ class GoogleWatchDataLayerTest {
     }
 
     @Test
-    fun `reads the item of each phone`() {
+    fun `reads the items of each phone`() {
         assertEquals("wear://*/path", uriOf("/path").toString())
+    }
+
+    /** Wear OS only forwards an intent of this kind. */
+    @Test
+    fun `the phone gets an intent that Wear OS forwards`() {
+        val intent = intentFor("scheme://host/profile")
+
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(setOf(Intent.CATEGORY_BROWSABLE), intent.categories)
+        assertEquals("scheme://host/profile", intent.dataString)
     }
 }
