@@ -52,7 +52,8 @@ end it without opening the app. See
 [Silence that ends soon](notifications.md#silence-that-ends-soon).
 
 If the server is not reachable, the action fails with a message. The app does not
-repeat it later.
+repeat it later. If the connection ends after the app sent the change, the message is
+_No answer_, and the list is read again and shows if the change is saved.
 
 ## Create or edit a silence
 
@@ -121,3 +122,4 @@ another one. The old silence is then in the list as expired.
 | _No Alertmanager_      | The profile has no Alertmanager data source. Tap _Open settings_ and choose one in the profile.               |
 | _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                            |
 | _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                      |
+| _No answer_            | The connection ended after the app sent the change. Look for the silence in the list before you save again.   |

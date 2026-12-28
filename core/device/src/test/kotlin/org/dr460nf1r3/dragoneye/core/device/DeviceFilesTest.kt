@@ -7,7 +7,7 @@ import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
-import org.dr460nf1r3.dragoneye.core.device.sealed.snapshot
+import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,6 +104,26 @@ class DeviceFilesTest {
                     .first()
                     .alerts,
             )
+        }
+
+    @Test
+    fun `another Grafana does not get the snapshots of the old one`() =
+        runTest {
+            val oidc = LoginMethod.Oidc(issuer = "https://auth.lab", clientId = "app")
+            val logins = listOf(LoginMethod.Password, LoginMethod.ServiceAccount, oidc)
+            val profiles = logins.mapIndexed { index, login -> SAMPLE_PROFILE.copy(ProfileId("$index"), login = login) }
+            profiles.forEach { profile ->
+                files.profiles.save(profile)
+                files.snapshots.write(profile.id, snapshot(uid = "node", title = "Node"))
+            }
+
+            profiles.forEach { files.profiles.save(it.copy(name = "Renamed")) }
+            assertEquals(listOf(1, 1, 1), profiles.map { files.snapshots.list(it.id).size })
+
+            profiles.drop(1).forEach { files.profiles.save(it.copy(grafanaUrl = "https://other.example.org")) }
+            assertEquals(listOf(1, 0, 0), profiles.map { files.snapshots.list(it.id).size })
+            files.profiles.save(profiles.first().copy(grafanaUrl = "https://other.example.org"))
+            assertEquals(emptyList<Any>(), files.snapshots.list(profiles.first().id))
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()

@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.userName
+import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
@@ -26,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
+import org.dr460nf1r3.dragoneye.login.SessionsWithSnapshots
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
@@ -120,14 +122,19 @@ internal interface PushModule {
         fun sessions(
             authentication: Authentication,
             profiles: ProfileStore,
+            snapshots: SnapshotStore,
             registrar: PushRegistrar,
             @AppScope scope: CoroutineScope,
         ): Sessions =
-            SessionsWithPush(
-                sessions = authentication.sessions,
-                profiles = profiles,
-                registrar = registrar,
-                scope = scope,
+            SessionsWithSnapshots(
+                sessions =
+                    SessionsWithPush(
+                        sessions = authentication.sessions,
+                        profiles = profiles,
+                        registrar = registrar,
+                        scope = scope,
+                    ),
+                snapshots = snapshots,
             )
 
         @Provides
