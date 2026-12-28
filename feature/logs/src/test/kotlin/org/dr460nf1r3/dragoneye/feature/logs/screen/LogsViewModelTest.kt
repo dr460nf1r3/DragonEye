@@ -146,9 +146,11 @@ class LogsViewModelTest {
     fun `another period runs the query again, but not a new text`() =
         runTest {
             val model = shown(LogSearch(NODE))
+            environment.logs.forgetHistory(LOGS_PROFILE.id)
             model.show(TimeWindow(from = "now-2m", to = "now"))
             runCurrent()
             assertEquals(2, model.open().lines())
+            assertEquals("The query that the user deleted does not come back", emptyList<QueryLog.Past>(), log().past)
 
             model.drafts.build(BuilderQuery(listOf(LabelMatcher(name = "job", value = "other"))))
             model.show(TimeWindow(from = "now-6h", to = "now"))
@@ -294,9 +296,9 @@ class LogsViewModelTest {
             )
 
             environment.activateWork()
+            runCurrent()
             model.run()
             model.save("Mine")
-            runCurrent()
             runCurrent()
 
             assertEquals(LogsState.NoProfile, model.state.value)

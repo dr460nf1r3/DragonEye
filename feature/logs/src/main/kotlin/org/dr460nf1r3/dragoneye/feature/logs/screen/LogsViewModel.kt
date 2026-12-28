@@ -82,11 +82,14 @@ internal class LogsViewModel
             linked.solve(scope = viewModelScope, place = place, onQuery = { run() })
         }
 
-        /** A text that never ran can be half of a query, so another period does not run it. */
+        /**
+         * A text that never ran can be half of a query, so another period does not run it. The history has no
+         * period, so it does not get the query again.
+         */
         fun show(window: TimeWindow) {
             if (window == drafts.current.window) return
             drafts.write(drafts.current.copy(window = window))
-            if (drafts.lastRun?.expression == drafts.current.expression) run()
+            if (drafts.lastRun?.expression == drafts.current.expression) run(isRepeated = true)
         }
 
         /** Changes the query of the visible lines, and runs it if Loki can. */

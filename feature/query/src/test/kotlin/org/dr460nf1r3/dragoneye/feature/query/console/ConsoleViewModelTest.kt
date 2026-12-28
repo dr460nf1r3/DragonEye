@@ -156,6 +156,19 @@ class ConsoleViewModelTest {
         }
 
     @Test
+    fun `another period does not bring a deleted query back`() =
+        runTest {
+            val viewModel = shown(ConsoleQuery("up"))
+            environment.logs.forgetHistory(SAMPLE_PROFILE.id)
+
+            viewModel.show(window = DAY)
+            runCurrent()
+
+            assertEquals(2, environment.viewer.views.size)
+            assertEquals(emptyList<QueryLog.Past>(), past())
+        }
+
+    @Test
     fun `another mode does not run a text that never ran`() =
         runTest {
             val viewModel = shown(ConsoleQuery("up"))

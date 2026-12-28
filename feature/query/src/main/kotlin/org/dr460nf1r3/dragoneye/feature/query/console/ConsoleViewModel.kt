@@ -104,15 +104,19 @@ internal class ConsoleViewModel
             return edit
         }
 
-        /** Runs the query again, but not a text that never ran, because it can be half of a query. */
+        /**
+         * Runs the query again, but not a text that never ran, because it can be half of a query. The history has the
+         * mode of a query but not its period.
+         */
         fun show(
             mode: ConsoleQuery.Mode = draft.query.value.mode,
             window: TimeWindow = draft.query.value.window,
         ) {
-            val changed = draft.query.value.copy(mode = mode, window = window)
-            if (changed == draft.query.value) return
+            val before = draft.query.value
+            val changed = before.copy(mode = mode, window = window)
+            if (changed == before) return
             draft.write(changed)
-            if (draft.lastRun?.expression == changed.expression) run()
+            if (draft.lastRun?.expression == changed.expression) run(isRepeated = mode == before.mode)
         }
 
         fun measure(width: Int) {
