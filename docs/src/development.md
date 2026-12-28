@@ -101,7 +101,10 @@ gradle :app:assembleFullDebug :app:assembleFossDebug
 ```
 
 The APKs are in `app/build/outputs/apk/full/debug/` and
-`app/build/outputs/apk/foss/debug/`.
+`app/build/outputs/apk/foss/debug/`. The flavor `foss` has the application ID
+`org.dr460nf1r3.dragoneye.foss`, so both can be installed on one phone. If you
+installed a build of `foss` from before December 2026, it has the ID of `full`. Uninstall
+it before you install a build of `full`. This deletes its profiles.
 
 Gradle does not download Android SDK packages. If the build needs a package that
 is not in `nix/android-sdk.nix`, it fails.
@@ -233,6 +236,7 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 | `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main` and tags |
 | `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything      |
 | `Release`         | Signed APKs, the relay, checksums, attestation and GitHub release, after an approval           | tags            |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags            |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -274,6 +278,8 @@ KVM, make a [release build](#release-builds) and run:
 ```sh
 with-stack scripts/e2e.sh . e2e-evidence
 ```
+
+Both flavors are installed at the same time.
 
 The script fails if `/dev/kvm` is missing. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of

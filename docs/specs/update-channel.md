@@ -17,6 +17,9 @@ Follow-up 8. Users get each release through an own F-Droid repository, and the a
 - Genuine release: The app opens a fixed page. Android checks the signature of the APK.
 - Changelog: The app shows the changes of a new version in the notice, and the changes of the installed version
   after an update. `CHANGELOG.md` is the one source for the app, the GitHub release and the F-Droid repository.
+  `scripts/changelog-section.sh` is the only code that reads a section of it.
+- Content of the changelog: Only `feat`, `fix` and `perf`, with the features first and without merges, because users
+  read it in the app and F-Droid shows only its start. A release without such a commit has one fixed line.
 
 ## 2. Reference sources
 
@@ -39,7 +42,13 @@ the code of Google.
   needs one entry only.
 - With both apps on one phone, a browser without Auth Tab lets the user choose the app for the redirect. The wrong app
   refuses it, because it has no login with that state. The user then starts the login again.
-- The static shortcuts have the application ID in `surface_shortcuts.xml`. It becomes a string resource per flavor.
+- The static shortcuts have the application ID in their intents. Android resolves the intent of a static shortcut with
+  the resources of the system (`com.android.server.pm.ShortcutParser` of Android 17), so a string resource of the app
+  does not work. The Gradle task `StaticShortcuts` writes the ID into `app/src/main/app_shortcuts.xml` for each flavor.
+- The Gradle check `checkFlavorsSideBySide` reads the merged release manifests of both flavors. It compares the
+  application IDs and refuses a provider, a permission or a scheme that both have. The scheme of the login is the only
+  exception. Android 16 keeps processes, task affinities, notification channels, widgets and jobs apart by
+  application.
 - `scripts/e2e.sh` and the recording of the baseline profile get the ID of the flavor that they start.
 - `scripts/sign-release.sh` compares the ID of each APK with its flavor, with `aapt2 dump packagename`.
 
@@ -71,7 +80,7 @@ Effect on an installed app:
 The script `scripts/build-fdroid-repo.sh` runs in the release job, after `scripts/sign-release.sh`:
 
 1. It takes the APKs of the last two versions from the repository of the release before.
-2. It checks the signature and the application ID of each APK, old and new.
+2. It checks the signature, the application ID and the version of each APK, old and new.
 3. It adds the two new APKs and writes the configuration with the fingerprint of the APK key.
 4. It runs `fdroid update`.
 5. It checks the result: `entry.jar` has the pinned certificate, `entry.json` has the checksum of `index-v2.json`, and
@@ -84,6 +93,10 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
   `releases/latest/download/dragoneye-fdroid.tar.gz` and without a token. Status 404 means that there is none. The
   build then starts empty and prints a notice. Each other error stops the release.
 - The script uses the old index only when its signature is correct. The index then keeps the date of each old version.
+- `scripts/check-fdroid-repo.sh` checks a repository. The build uses it for the old and for the new one, and the website
+  uses it again before the deployment.
+- `fdroidserver` starts with an empty environment, so its libraries do not see the tokens of the job.
+- `repo/status` of `fdroidserver` has paths of the machine. The script leaves it out.
 - The build needs no network and no Gradle. `fdroidserver` reads the finished APKs.
 - `versionCode` stays the calculation of section 7.6 of the base specification. It is equal for both flavors.
   The new `versionCode` must be higher than each one in the repository, or the script fails.
@@ -116,6 +129,8 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
 - The deploy job is the only one with `pages: write`. It uses the environment `github-pages`, which must permit the
   tags `*.*.*`. The build job has only `contents: read`.
 - One deployment runs at a time, and a newer one waits.
+- The website always takes the latest release and not the one of its tag. A second run of an old job thus cannot bring
+  back an old repository.
 - The release has a fifth file, `dragoneye-fdroid.tar.gz`. The attestation covers it, and `scripts/publish-release.sh`
   expects it. The names of the other files do not change.
 - `scripts/sign-release.sh` gives the checksums of the signed files as a step output. `scripts/publish-release.sh`
@@ -133,7 +148,10 @@ The documentation gets the page "Install and update" for users:
 
 - F-Droid: The page has the link of the repository with its fingerprint. It also links to the page that `fdroidserver`
   writes into the repository, which has the QR code.
-- The flake check `docs` compares the fingerprint on the page with `.github/fdroid-certificate.sha256`.
+- The flake check `docs` compares the fingerprint on the page with `.github/fdroid-certificate.sha256`. Until this file
+  exists, the page has no link and says so, because a link without a fingerprint is a risk and one to a missing repository
+  does not work. `scripts/check-install-page.sh` then prints the link that the page needs. The same address in a browser
+  shows the page of `fdroidserver` with the QR code.
 - Obtainium: The page has the URL of the GitHub repository and the filter `-full\.apk$` or `-foss\.apk$`. Obtainium can
   also read the F-Droid repository, with the application ID of the flavor. The names `dragoneye-<version>-<flavor>.apk`
   are thus fixed, and a test compares them with the filters.
@@ -147,7 +165,8 @@ The documentation gets the page "Install and update" for users:
 - The app sends `GET https://api.github.com/repos/dr460nf1r3/dragoneye/releases/latest`. GitHub leaves out drafts and
   prereleases there.
 - The request has no token, no cookie and no query. It has the headers `Accept`, `X-GitHub-Api-Version` and
-  `User-Agent: DragonEye`. It does not contain the installed version, the flavor, the phone or a profile.
+  `User-Agent: DragonEye`. The API version is `2026-03-10`, because GitHub ends `2022-11-28` on 10 March 2028 and then
+  answers with status 410. The endpoint of a release is the same in both. The request does not contain the installed version, the flavor, the phone or a profile.
 - GitHub sees the IP address and the time. The settings and the documentation page say this, before the check is on.
 - The client is a new `OkHttpClient` without the credentials, the trust settings and the connections of a profile. It
   trusts only the certificates of the system.
@@ -155,7 +174,8 @@ The documentation gets the page "Install and update" for users:
   identify a phone.
 - GitHub permits 60 requests per hour for one IP address. With status 403 or 429 the app waits until the next day. A
   shared address can reach this limit through other users.
-- The app reads at most 1 MB of the answer.
+- The app reads at most 1 MB of the answer, and it follows no redirect.
+- "Check now" always sends a request, also on the day of a status 403 or 429, because the user asks for it.
 
 ### Result
 
@@ -176,15 +196,22 @@ The documentation gets the page "Install and update" for users:
 - The unique work `update-check` has the policy `UPDATE`, so a start of the app does not begin the period again.
 - Turning the check on starts the first check at once. Turning it off cancels the work and deletes the stored result.
 - A failed check does not repeat on the same day and gives no notification.
+- The schedule follows the stored switch. The screens thus only write the setting, and no contract starts or stops work.
 
 ### User interface
 
 - The app asks the question in the onboarding: the app can ask GitHub once a day for a new version, and GitHub sees
   the IP address. The actions are "Turn on" and "Not now". The check is off until the user selects "Turn on".
-- The app has no onboarding today. This follow-up adds it as a short flow before the first profile: a welcome page, this
-  question, and the profile form. It has one page per step, a progress mark, and "Back". Each later question of this
-  kind gets a page there.
-- A user who has a profile from an earlier version gets the question one time as a card on the start screen.
+- The onboarding is a short flow before the first profile: a welcome page, this question, and the profile form. It has
+  one page per step, a progress mark, and "Back". Each later question of this kind gets a page there. The app shows it at
+  each start until a profile exists, and the user can leave it with "Back". After the first profile, "Back" leads to the
+  settings and not into the onboarding.
+- A link from a notification, a widget, the tile or a shortcut opens nothing until a profile exists. The onboarding stays
+  open with the text that the user typed.
+- The texts of the app are English and German. The text of a changelog stays in the language of the release.
+- "Turn on" and "Not now" look the same, because the app works in the same way with each answer.
+- A user who has a profile from an earlier version gets the question as a card on the start screen, until the
+  user answers it. A user who left the onboarding before the question gets the same card.
 - The settings get the section "Updates".
 - After the answer, the section has a switch, the installed version, the time of the last successful check, and
   "Check now". A failed manual check shows the reason.
@@ -195,9 +222,13 @@ The documentation gets the page "Install and update" for users:
 - The section also has the entry "Changes in this version". It shows the section of `CHANGELOG.md` for the installed
   version, which the build puts into the APK. It needs no network and exists also while the check is off.
 - After an update, the app shows a `NoticeCard` "Updated to <version>" one time on the start screen, with the action
-  "What is new". The app shows no dialog for this.
+  "What is new". The card stays until the user closes it or the sheet. The app shows no
+  dialog for this.
+- The start screen shows one card of the app at a time, first the update and then the question. The card is above the
+  list of the dashboards. A start screen without a list shows its own message, and the card waits.
 - The app also posts one notification per version, on its own channel "App updates" with low importance and no sound.
-  The channel exists only while the check is on. A tap opens the release page in the browser.
+  A manual check counts too. Without the notification permission, the version counts as announced, so a permission that
+  comes later shows no old news. The channel exists only while the check is on. A tap opens the release page in the browser.
 - The app does not ask for the notification permission for this. Without the permission, only the card appears.
 - The notification has no data of a stack, so it is visible on the lock screen. It works the same with the app lock on.
 
@@ -211,7 +242,10 @@ The documentation gets the page "Install and update" for users:
 Existing modules:
 
 - `core:device` stores the settings in a file of its own. They are not encrypted, because they hold no secret.
-- `feature:settings` gets the section. `app` gives the installed version and the flavor.
+- `feature:settings` gets the onboarding, the section, the sheet and both cards, because they share one view model. The
+  dashboard list has a slot for a card, and `app` connects the two.
+- `app` gives the installed version and the flavor from its `BuildConfig`, and the changelog from its resources.
+- `core:ui` gets the eye of the notifications, which the welcome page shows too, and the picture of the lock screen.
 - `testing:fakes` gets a fake for each contract. `UpdateSettings` has a contract test.
 
 New lines and edges of the graph in section 4.3 of the base specification:
@@ -220,12 +254,13 @@ New lines and edges of the graph in section 4.3 of the base specification:
 app                ──▶ core:update, data:github, update
 feature:settings   ──▶ core:update
 core:device        ──▶ core:update
-update             ──▶ core:update, core:ui, core:model
-data:github        ──▶ core:update, core:model
+update             ──▶ core:update, core:ui
+data:github        ──▶ core:update
 core:update        ──▶ core:model
 ```
 
-`data:github` does not depend on `core:auth`, so no credential can reach this request. An architecture test checks that
+`data:github` gives a `CheckFailure` and not a `StackError`, because GitHub is no service of the stack and the texts for
+a `StackError` tell the user to look at the profile. `data:github` does not depend on `core:auth`, so no credential can reach this request. An architecture test checks that
 only `data:github` contains the host `api.github.com`. Both flavors have the same code, without a library of Google.
 
 ## 9. Not in this follow-up
@@ -253,7 +288,8 @@ The design must not prevent them. A build for `f-droid.org` can leave out the mo
 - The download step: status 404 starts empty, and each other error stops the release.
 - `scripts/check-pipeline.sh` refuses a workflow where another step reads the new secrets, where another job deploys the
   website, or where the website does not wait for the release.
-- The flake check `docs` builds the site with a test repository, and finds no symbolic link in it.
+- `scripts/build-site.sh` puts a test repository next to a book, and refuses a symbolic link and a wrong signature. The
+  flake check `scripts` has this test, because it already has the tools of the repository.
 
 App:
 
@@ -264,8 +300,7 @@ App:
   switch is off, the channel, a tap that opens the fixed address, a phone without the notification permission.
 - `ProcessStartTest` proves that WorkManager still starts only one time.
 - Screen images: the question, the switch, the notice, a failed check, light and dark.
-- A Gradle check reads the merged manifest of both flavors. It refuses `REQUEST_INSTALL_PACKAGES`, and it compares the
-  application ID. A small end-to-end step installs both flavors at the same time.
+- The Gradle check `checkFlavorsSideBySide` refuses `REQUEST_INSTALL_PACKAGES` in a merged manifest. A small end-to-end step installs both flavors at the same time.
 
 The test stack needs no change. The app calls no server of the stack for this feature.
 
@@ -311,8 +346,6 @@ The rules "Done means" of `AGENTS.md` apply. Also:
   verify installations from a list of app stores. Google plans the check for all apps worldwide in 2027. The owner
   decides whether to register. A registration needs both application IDs. Without one, a user needs the advanced flow
   of Android or `adb`.
-- Whether Android reads the application ID of a static shortcut from a string resource. A test in the first work
-  package proves it. Without it, each flavor gets its own file.
 
 ## Decisions that the owner can change
 

@@ -362,10 +362,10 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 These drawables were drawn for this project and are not from an icon set.
 
-| File                                                             | Content                              |
-| ---------------------------------------------------------------- | ------------------------------------ |
-| `app/src/main/res/drawable/ic_launcher_background.xml`           | Background of the launcher icon      |
-| `app/src/main/res/drawable/ic_launcher_foreground.xml`           | Eye of the launcher icon             |
-| `app/src/main/res/drawable/ic_launcher_monochrome.xml`           | Eye of the themed launcher icon      |
-| `app/src/main/res/drawable/splash_eye.xml`                       | Animated eye at the start of the app |
-| `push/notifications/src/main/res/drawable/notifications_eye.xml` | Eye in the status bar                |
+| File                                                   | Content                              |
+| ------------------------------------------------------ | ------------------------------------ |
+| `app/src/main/res/drawable/ic_launcher_background.xml` | Background of the launcher icon      |
+| `app/src/main/res/drawable/ic_launcher_foreground.xml` | Eye of the launcher icon             |
+| `app/src/main/res/drawable/ic_launcher_monochrome.xml` | Eye of the themed launcher icon      |
+| `app/src/main/res/drawable/splash_eye.xml`             | Animated eye at the start of the app |
+| `core/ui/src/main/res/drawable/ui_eye.xml`             | Eye in the status bar                |

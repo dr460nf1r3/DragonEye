@@ -10,10 +10,15 @@ android {
         versionName = "0.1.0"
     }
 
+    buildFeatures.buildConfig = true
+
     flavorDimensions += "distribution"
     productFlavors {
         create("full") { dimension = "distribution" }
-        create("foss") { dimension = "distribution" }
+        create("foss") {
+            dimension = "distribution"
+            applicationIdSuffix = ".foss"
+        }
     }
 
     androidResources {
@@ -46,7 +51,9 @@ dependencies {
     implementation(project(":core:query"))
     implementation(project(":core:surface"))
     implementation(project(":core:ui"))
+    implementation(project(":core:update"))
     implementation(project(":data:alertmanager"))
+    implementation(project(":data:github"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))
     implementation(project(":data:loki"))
@@ -64,6 +71,7 @@ dependencies {
     implementation(project(":push:unifiedpush"))
     implementation(project(":push:work"))
     implementation(project(":surface"))
+    implementation(project(":update"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive)
     implementation(libs.androidx.adaptive.layout)
@@ -81,7 +89,6 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core)
-    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.runtime.compose)

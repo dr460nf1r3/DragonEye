@@ -15,6 +15,7 @@ dependencies {
     api(project(":core:notify"))
     api(project(":core:query"))
     api(project(":core:surface"))
+    api(project(":core:update"))
 
     implementation(project(":core:alerts"))
     implementation(libs.androidx.datastore.core)

@@ -28,7 +28,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
-                android:resource="@xml/surface_shortcuts" />
+                android:resource="@xml/app_shortcuts" />
         </activity>
         <!-- The application creates WorkManager at its first use, so its database does not delay the first screen. -->
         <provider

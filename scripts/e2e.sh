@@ -16,7 +16,6 @@ ui_timeout=${DRAGONEYE_E2E_TIMEOUT:-60}
 source "$scripts/e2e-ui-lib.sh"
 # shellcheck source=scripts/redact-lib.sh
 source "$scripts/redact-lib.sh"
-app=org.dr460nf1r3.dragoneye
 grafana_url=https://grafana.${DRAGONEYE_DOMAIN:?run it with with-stack}:8443
 ca=${DRAGONEYE_STATE:?run it with with-stack}/caddy/pki/authorities/local/root.crt
 
@@ -94,11 +93,11 @@ prepare_android() {
 
 open_app() {
 	adb shell am force-stop "$app"
-	adb shell am start -W -n "$app/.MainActivity" >/dev/null
+	adb shell am start -W -n "$app/org.dr460nf1r3.dragoneye.MainActivity" >/dev/null
 }
 
 sign_in() {
-	tap "Open settings" && tap "Add profile" &&
+	tap "Get started" && tap "Not now" &&
 		write "Name" "Stack" &&
 		tap "User and password" swipe &&
 		write "Grafana URL" "$grafana_url" swipe &&
@@ -178,9 +177,17 @@ record() {
 	return "$status"
 }
 
+# A user can have both flavors on one phone, so both are there while the first one is tested.
+install_apks() {
+	local flavor
+	for flavor in full foss; do
+		adb install --no-streaming "$work/apks/dragoneye-$version-$flavor.apk" >/dev/null || fail "$flavor was not installed"
+	done
+}
+
 test_flavor() {
 	local flavor=$1 step
-	adb install --no-streaming "$work/apks/dragoneye-$version-$flavor.apk" >/dev/null || fail "$flavor was not installed"
+	app=$(application_id "$flavor")
 	open_app
 	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications; do
 		record "$flavor" "$step" || {
@@ -197,5 +204,6 @@ start_emulator
 prepare_android
 adb logcat -v threadtime >"$evidence/logcat.txt" &
 logcat_pid=$!
+install_apks
 for flavor in full foss; do test_flavor "$flavor"; done
 echo "Both flavors passed"

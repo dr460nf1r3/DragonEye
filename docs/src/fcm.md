@@ -29,7 +29,9 @@ is off.
 1. Sign in to the [Firebase console](https://console.firebase.google.com/) and
    create a project. Google Analytics is not necessary.
 2. In the project overview, add an Android app with the package name
-   `org.dr460nf1r3.dragoneye`. The package name cannot be changed afterwards, so
+   `org.dr460nf1r3.dragoneye`. This is the
+   application ID of the flavor `full`. The flavor `foss` has another one and never
+   uses FCM. The package name cannot be changed afterwards, so
    delete the Android app and add it again if you make a mistake.
 3. Download `google-services.json`. Skip the steps of the console that change the
    code of an app, because DragonEye gets the values from the relay.

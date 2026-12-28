@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
+import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import java.io.File
 
 /** The settings that are not secret. */
@@ -65,6 +66,14 @@ internal class SettingsFiles(
             format = serializer<SurfaceState>(),
             initial = SurfaceState(),
             unreadable = SurfaceState(),
+        )
+
+    fun updates(): DataStore<UpdateState> =
+        open(
+            name = "updates.json",
+            format = serializer<UpdateState>(),
+            initial = UpdateState(),
+            unreadable = UpdateState(),
         )
 
     private fun <T> open(

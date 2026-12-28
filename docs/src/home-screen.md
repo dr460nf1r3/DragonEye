@@ -10,7 +10,7 @@ There are two widgets. _Firing alerts_ shows the number of firing alerts of one
 profile, by severity. _Stat panel_ shows the values of one panel of the type Stat.
 
 To add a widget, touch and hold the home screen, open the widgets and choose
-DragonEye. The app then asks for the profile. It leaves out this step if only one
+DragonEye, or DragonEye FOSS if you have this flavor. The app then asks for the profile. It leaves out this step if only one
 profile fits. _Firing alerts_ only lists profiles with an Alertmanager data source.
 
 For _Stat panel_, you also choose a dashboard and one of its stat panels. The starred

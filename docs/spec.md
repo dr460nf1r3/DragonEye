@@ -37,8 +37,8 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 | Prometheus access   | Through the Grafana data source proxy. Direct access is a later option.                                                         |
 | Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.                                                         |
 | Push                | Relay service in this repository. FCM and UnifiedPush.                                                                          |
-| Distribution        | APK files on GitHub releases                                                                                                    |
-| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code)                                                      |
+| Distribution        | APK files on GitHub releases, and an own F-Droid repository on GitHub Pages                                                     |
+| Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code, application ID with the suffix `.foss`)              |
 | Order of work       | Development shell, dashboards, alerts, query console, push                                                                      |
 
 ## 4. Architecture
@@ -145,7 +145,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                             |
 | `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                                                               |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the ports that `core:device` implements |
-| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
+| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, settings, certificate trust, permission for the local network, unlock, appearance, Android log                            |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
@@ -155,9 +155,11 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
+| `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                            |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
+| `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                           |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
 | `data:loki`               | JVM     | Loki HTTP API client                                                                                                                                                      |
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
@@ -170,13 +172,14 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                  |
 | `feature:logs`            | Android | The log screen                                                                                                                                                            |
 | `feature:health`          | Android | Stack health                                                                                                                                                              |
-| `feature:settings`        | Android | Profiles, login, app lock                                                                                                                                                 |
+| `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates and their changes                                                                                                  |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                           |
 | `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                |
 | `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                  |
 | `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                                                             |
 | `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                                                      |
 | `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                                                    |
+| `update`                  | Android | The work that checks once a day, the notification about a new version and its channel                                                                                     |
 | `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                                                         |
 | `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                                                  |
 | `testing:screens`         | Android | Window sizes and languages, the comparison with a reference image, the check of the touch targets, the haptics that a screen caused                                       |
@@ -190,12 +193,12 @@ The modules may only have these dependencies on each other. An architecture test
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
-                       surface, push:notifications, push:work, push:unifiedpush, push:fcm,
-                       data:grafana, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
+                       surface, update, push:notifications, push:work, push:unifiedpush, push:fcm,
+                       data:grafana, data:github, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:ui, core:model
+                       core:surface, core:update, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
+feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:update, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
 feature:history    ──▶ core:alerts, core:ui, core:model
@@ -204,6 +207,7 @@ feature:logs
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
+update             ──▶ core:update, core:ui
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
@@ -211,14 +215,17 @@ push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:logs, core:logview, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
-core:device        ──▶ core:alerts, core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
+core:device        ──▶ core:alerts, core:auth, core:dashboard, core:notify, core:query, core:surface, core:update,
+                       core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
+data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:loki          ──▶ core:auth, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
+core:update        ──▶ core:model
 core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model
 core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
@@ -248,9 +255,10 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
+- `data:github` does not depend on `core:auth`, so no credential can reach GitHub. Only this module knows the host `api.github.com`, and an architecture test checks it.
 - `app` binds the `SetupGate` of `surface`, which puts the setup of a widget behind the app lock.
-- `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `surface_shortcuts.xml`, because Android reads them without the app.
-- The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
+- `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `app/src/main/app_shortcuts.xml`, because Android reads them without the app. A Gradle task writes the application ID of the flavor into them.
+- The application configures WorkManager, and WorkManager starts at its first use. The push, `surface` and `update` use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
@@ -495,7 +503,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Until a profile exists, the app starts with the onboarding. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -973,14 +981,15 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 | Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events      |
 | End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
 | Pipeline result | One result for all jobs above                                                                                                                | All events      |
-| Release         | Signed APKs of both flavors, the relay archive, checksums, a build provenance attestation and a GitHub release                               | Tags only       |
+| Release         | Signed APKs of both flavors, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release       | Tags only       |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only       |
 
 Rules for all jobs:
 
 - `Pipeline result` is the only required check. GitHub counts a skipped job as passed, so this job names the jobs that may be skipped for each event and fails for all others. Renovate waits for all checks.
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
-- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job can write.
+- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job and the job that deploys the website can write.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
 - A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag.
@@ -1013,8 +1022,10 @@ Rules for the release job:
 - GitHub gives the permissions to a job and not to a step. The release job thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of this job, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes come from git-cliff. The release has the two APKs, the relay archive and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these four files, and `scripts/publish-release.sh` refuses to publish others.
+- The release notes come from git-cliff. The release has the two APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these five files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
+
+- `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
 
 The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
 
@@ -1158,7 +1169,7 @@ Work from a subagent or a contributor is accepted only when all of these are tru
 - A page about a feature with a screen shows at least one image of this screen, in the light theme and with the width of a phone. A page has a dark or a wide image only where its text is about that. An image is next to the text that it explains, and not in a gallery at the end of the page. The alt text says what the image shows. Pages about the setup of a server or of the development environment need no image.
 - An image of the docs is a reference image of a screenshot test, so it always shows the screen as it is. `docs/src/images/<page>/` has relative symbolic links to the files in `src/test/screenshots/` of the modules, and mdBook copies the files into the book. An image is never made by hand and never copied. If no test records the state that a page needs, the scene is added to the screenshot test of the feature.
 - `docs/images.css` limits the width of the images. The name of a link to a wide image ends in `-wide.png`.
-- A flake check builds the book. A broken link in `SUMMARY.md` fails the check. It also runs `scripts/check-docs-images.sh`, which fails if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default.
+- A flake check builds the book. A broken link in `SUMMARY.md` fails the check. It also runs `scripts/check-docs-images.sh`, which fails if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default. `scripts/check-install-page.sh` compares the page "Install and update" with the key and the address of the F-Droid repository and with the names of the APKs.
 
 ### 9.4 Skills
 
@@ -1196,6 +1207,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
 - The credential of Grafana goes only to the Grafana URL of the profile, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
+- The update check is the only request to a third party that no profile configures. It is off until the user turns it on, and it contains nothing about the user, the phone or the installed version. The app has no permission to install a package. [specs/update-channel.md](specs/update-channel.md) has the design.
 - The app holds no key that can send a push message. The service account key of FCM is only on the relay.
 - The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with the token of a user (section 4.6). The webhook secret and a shared token must be different.
 - The operator of the relay limits which alerts a user gets. A user can only remove alerts from this and never add one. This does not limit what the user can read in Grafana.
