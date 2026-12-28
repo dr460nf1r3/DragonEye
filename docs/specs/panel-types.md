@@ -235,6 +235,9 @@ Pie chart:
   corners are not round, and the gap has the same width everywhere.
 - The colour mode `gradient` and the links of a slice are ignored.
 - `DisplayText` has the number of its value, as `DisplayValue.numeric` in Grafana.
+- The limit only applies to _All values_. With a calculation, each series has a slice up to the 1000 of the app.
+- A slice with the colour of a threshold has the mark of its state, because the colour alone does not say it. The mark
+  needs a part of the slice in which it fits.
 
 Bar chart:
 
@@ -250,6 +253,11 @@ Bar chart:
 - A part below the rows belongs to the shapes of the threshold lines, because they would hide a value.
 - The legend has the steps of the thresholds, but not the items of value mappings.
 - The colour of the palette by value, the gradients and the links of a bar are ignored.
+- A bar with the colour of a threshold has the mark of its state at zero, or after its end if the bar is too short.
+- The x field can hide its axis and give it a label. Its other placements are ignored, because the names are always
+  below the bars or at their left side.
+- Several frames become one by their first time field. If all of them have the same times, each row is a category, and
+  otherwise a repeated time has its last row. Both are as in Grafana, but a row without a time has no category.
 
 Table cells:
 
@@ -258,18 +266,24 @@ Table cells:
 - A tap on a row in full screen opens a sheet with all values, a larger line, the links and the nested table. In Grafana
   a tap on a value follows its link, but a row of a phone is too narrow to hit one value among several.
 - Every address from a cell or a text panel goes through `UriHandler.openWeb`. It opens web pages only, and a link to
-  anything else is not shown. A dashboard of the same Grafana opens in the browser too.
+  anything else has a disabled button with the reason. A dashboard of the same Grafana opens in the browser too.
+- A path becomes an address of the Grafana server only after the values of the row are in it, because a value can be the
+  start of the address.
 - The variables of the dashboard are put into a link with the titles of the panels, so a snapshot has them. The
   references to a value and its row are filled when the cell is drawn.
 - `Frame.value` is the number of a series in a cell, as `DataFrameWithValue` in Grafana. Sort and colour use it.
-- A sort treats a missing value as the lowest one.
+- A sort treats a missing number as the lowest one, a missing text as an empty one and a series without a number as
+  zero. A column that is hidden can still colour the row. All of this is as in Grafana.
+- The footer of a gauge is on the right side, below its numbers. Grafana puts it on the left side if the column is
+  aligned to the right, but the numbers of its gauge stay on the right.
 - The field of the nested tables is found by its name `__nestedFrames`, because `Frame` has no `custom` options. It is
   the first column. The sheet always shows the header of its table, so `showSubframeHeaders` has no use.
 - The line has no options. The draw style, the width, the fill, the interpolation and the time range selection are
   ignored. All lines of a table have the time range of the panel.
-- The texts of a cell are only calculated when the cell is drawn, and the sort and the footers of more than 10,000 cells
-  leave the main thread. With more than 25 columns, only the ones in view are composed. A column after the 200th has a
-  fixed width, because each measurement of a text takes time.
+- The texts of a cell are only calculated when the cell is drawn. The sort, the footers and the widths of the columns
+  belong to the calculated model, and a large result leaves the main thread for them. With more than 25 columns, only
+  the ones in view are composed. A column after the 200th has a fixed width, because each measurement of a text takes
+  time.
 - A row in full screen has a height of at least 48 dp, because it is a button. A dashboard keeps the height of Grafana.
 - A screen reader says a row at once, with the name of the column before each of the first 10 values.
 

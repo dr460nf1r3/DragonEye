@@ -14,8 +14,9 @@ list. The line above the list then has the name, the value and the percent, and 
 also shows the value in its centre. A second tap on the row ends the selection, and so
 does a tap beside the slices. If a slice is too thin for a finger, use the list.
 
-The text of a slice is only shown if it fits into the slice. The legend also has the
-value or the percent if the panel shows them in the slices.
+If the thresholds give a slice its colour, the slice and its row in the list also have a mark
+for the state. The text and the mark of a slice are only shown if they fit into the slice.
+The legend also has the value or the percent if the panel shows them in the slices.
 
 ## Values without a slice
 
