@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -16,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
-import org.dr460nf1r3.dragoneye.core.chart.immediateThreads
 import org.dr460nf1r3.dragoneye.core.chart.plot.assertDashboardScrolls
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
@@ -36,6 +35,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+private const val CALCULATING = "Calculating the chart"
+private const val TIMEOUT = 60_000L
 private const val COLUMNS = 1000
 private const val FIRST_ROW = "Host: web-1, Used: 41"
 
@@ -161,9 +162,10 @@ class TablePanelTest {
         isLarge: Boolean,
     ) {
         compose.setContent {
-            CompositionLocalProvider(LocalCalculationThreads provides immediateThreads()) {
-                pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) }
-            }
+            pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) }
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasContentDescription(CALCULATING)).fetchSemanticsNodes().isEmpty()
         }
     }
 }

@@ -8,6 +8,8 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.form.captureForm
 import org.dr460nf1r3.dragoneye.feature.settings.form.problems
 import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,6 +42,15 @@ class RelayFieldsScreenshotTest {
 
     @Test
     @Config(qualifiers = LONG)
+    fun `token of a user`() = captureForm("Relay_user_light", saved.copy(relayAccount = SAMPLE_ACCOUNT))
+
+    @Test
+    @Config(qualifiers = LONG_AT_NIGHT)
+    fun `shared token at night`() =
+        captureForm("Relay_shared_dark", saved.copy(relayAccount = SAMPLE_ACCOUNT.copy(isShared = true)))
+
+    @Test
+    @Config(qualifiers = LONG)
     fun `address of Grafana`() {
         val form = withoutRelay.copy(relayUrl = withoutRelay.grafanaUrl)
         captureForm("Relay_wrong_url_light", ProfileFormState.Editing(form, isNew = false, form.problems()))
@@ -56,6 +67,10 @@ class RelayFieldsScreenshotTest {
     @Test
     @Config(qualifiers = "w400dp-h2810dp-notnight-xhdpi", fontScale = 2f)
     fun `refused token with large text`() = captureForm("Relay_refused_large_text", refused)
+
+    @Test
+    @Config(qualifiers = GERMAN + "w400dp-h1660dp-night-xhdpi")
+    fun `refused token in German`() = captureForm("Relay_refused_german", refused)
 
     @Test
     @Config(qualifiers = LONG)

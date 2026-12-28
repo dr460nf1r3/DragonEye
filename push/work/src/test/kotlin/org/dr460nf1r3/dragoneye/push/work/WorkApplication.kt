@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceRegistry
@@ -16,6 +17,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import java.time.Clock
 import java.time.Instant
@@ -39,13 +41,14 @@ class WorkApplication :
         val display = FakeNotificationDisplay()
         val transport = FakePushTransport(PushWay.UNIFIED_PUSH)
         val clock: Clock = Clock.fixed(Instant.parse("2026-12-27T06:00:00Z"), ZoneOffset.UTC)
+        private val shownNotifications =
+            ShownNotifications(store = store, display = display, profiles = profiles, isSignedIn = { true })
         private val notifier =
-            AlertNotifier(source = alerts, store = store, display = display, clock = clock) { ZoneOffset.UTC }
+            AlertNotifier(source = alerts, shown = shownNotifications, clock = clock) { ZoneOffset.UTC }
         private val silenceNotifier by lazy {
             SilenceNotifier(
                 silences = silences,
-                store = store,
-                display = display,
+                shown = shownNotifications,
                 queue = queue(),
                 creator = { Outcome.Success("Dragon") },
             ) { clock.instant().atZone(ZoneOffset.UTC) }
@@ -55,6 +58,7 @@ class WorkApplication :
                 profiles = profiles,
                 store = store,
                 registry = FakeDeviceRegistry(),
+                accounts = FakeRelayAccountSource(),
                 transports = setOf(transport),
             )
 

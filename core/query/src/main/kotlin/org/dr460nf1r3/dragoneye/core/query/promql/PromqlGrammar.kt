@@ -1,10 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.query.promql
 
-import org.dr460nf1r3.dragoneye.core.query.lezer.Grammar
-import org.dr460nf1r3.dragoneye.core.query.lezer.Parse
-import org.dr460nf1r3.dragoneye.core.query.lezer.Specializer
-import org.dr460nf1r3.dragoneye.core.query.lezer.SyntaxNode
-import org.dr460nf1r3.dragoneye.core.query.lezer.canShift
+import org.dr460nf1r3.dragoneye.core.lezer.Grammar
+import org.dr460nf1r3.dragoneye.core.lezer.Specializer
+import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 
 private const val REPETITIONS = 3
 private const val TOKEN_GROUPS = 3
@@ -86,8 +84,8 @@ internal object PromqlGrammar {
                 Specializer { word, _ ->
                     keywords[word.lowercase()]?.let { Specializer.Meaning(it, isAlternative = false) }
                 },
-                Specializer { word, stack ->
-                    contextualTerms(word).firstOrNull(stack::canShift)?.let {
+                Specializer { word, canShift ->
+                    contextualTerms(word).firstOrNull(canShift)?.let {
                         Specializer.Meaning(it, isAlternative = true)
                     }
                 },
@@ -95,7 +93,7 @@ internal object PromqlGrammar {
             ),
         )
 
-    fun parse(text: String): SyntaxNode = Parse(grammar, text).tree()
+    fun parse(text: String): SyntaxNode = grammar.parse(text)
 
     private fun contextualTerms(word: String): List<Int> {
         val name = word.lowercase()

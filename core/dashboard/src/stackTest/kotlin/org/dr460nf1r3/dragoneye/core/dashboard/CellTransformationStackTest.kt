@@ -62,7 +62,7 @@ class CellTransformationStackTest {
         }
 
     private suspend fun tableOf(title: String): Frame {
-        val state = WiredApp().statesByTitle(profile, uid = DASHBOARD).getValue(title)
+        val state = WiredApp().run { statesByTitle(profile, openWithToken(profile, DASHBOARD)) }.getValue(title)
         check(state is PanelState.Ready) { "The panel has the state $state" }
         assertEquals(emptyList<String>(), state.data.unsupportedTransformations)
         return state.data.frames.single()

@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
@@ -22,11 +24,20 @@ class PanelStatSourceTest {
         runTest {
             panels.dashboards["nodes"] = listOf(readingOf(panelOf("7", title = "Load"), 1.0, 2.0, 3.0, 4.0, 5.0))
 
-            val values = (source.read(HOME, HOME_CPU) as Outcome.Success).value
+            val values = checkNotNull((source.read(HOME, HOME_CPU) as Outcome.Success).value)
 
             assertEquals("Load", values.title)
             assertEquals(StatValue(name = "node0", text = "1", meaning = StatValue.Meaning.OK), values.values.first())
             assertEquals(StatValues.MAX_VALUES, values.values.size)
+        }
+
+    @Test
+    fun `a panel with log lines has no values`() =
+        runTest {
+            panels.dashboards["nodes"] = listOf(readingOf(panelOf("7", title = "Last line"), 1.0))
+            panels.refused += PanelKey("7") to Refusal.LOG_LINES
+
+            assertEquals(Outcome.Success(null), source.read(HOME, HOME_CPU))
         }
 
     @Test

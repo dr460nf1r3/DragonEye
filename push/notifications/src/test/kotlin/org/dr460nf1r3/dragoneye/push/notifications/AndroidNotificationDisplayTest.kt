@@ -126,7 +126,7 @@ class AndroidNotificationDisplayTest {
         runTest {
             suspend fun unlocks(): List<Boolean> {
                 display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"))))
-                assertEquals(listOf("Acknowledge", "Silence for 1 hour", "Open"), phone.single.actionTitles)
+                assertEquals(listOf("Acknowledge", "Silence 1h", "Open"), phone.single.actionTitles)
                 return phone.single.actions
                     .take(2)
                     .map { it.isAuthenticationRequired }
@@ -178,6 +178,24 @@ class AndroidNotificationDisplayTest {
             assertEquals(1, phone.shown.size)
             display.show(SAMPLE_PROFILE, planOf())
             assertTrue(phone.shown.isEmpty())
+        }
+
+    @Test
+    fun `takes everything of one profile away, also a Live Update and the result of an action`() =
+        runTest {
+            phone.source.alerts += firing("Disk")
+            phone.display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"))))
+            phone.touch("Acknowledge")
+            phone.display.showSilences(SAMPLE_PROFILE, silencePlanOf())
+            phone.display.showUnreadable(SAMPLE_PROFILE, StackError.SignedOut, Delivery.SOUND)
+            phone.display.show(OFFICE, planOf(notificationOf(firing("Web"))))
+            assertEquals(4, phone.shown.size)
+
+            phone.display.removeAlerts(SAMPLE_PROFILE.id)
+            assertEquals(setOf("home/unreadable", "office/node"), phone.shown.keys)
+
+            phone.display.removeAll(SAMPLE_PROFILE.id)
+            assertEquals(setOf("office/node"), phone.shown.keys)
         }
 
     @Test

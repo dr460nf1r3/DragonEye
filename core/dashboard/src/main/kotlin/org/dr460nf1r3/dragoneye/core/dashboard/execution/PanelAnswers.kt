@@ -4,12 +4,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.checked
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
@@ -45,32 +48,70 @@ internal class PanelAnswers
         ): Outcome<Answer> {
             val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
             return Context(view, period, round)
-                .run { queried(panel, path = listOf(panel.key)).then { transformed(panel, it) } }
-                .then { data -> Outcome.Success(Answer(data, request.range, request.maxDataPoints)) }
+                .run {
+                    queried(panel, path = listOf(panel.key)).then { raw ->
+                        transformed(panel, raw.data).then { data ->
+                            val checked = threads.stoppable { panel.checked(data) }
+                            Outcome.Success(
+                                Answer(
+                                    data = checked,
+                                    range = request.range,
+                                    points = request.maxDataPoints,
+                                    hasLogLines = raw.hasLogLines,
+                                ),
+                            )
+                        }
+                    }
+                }
         }
+
+        /** Why a surface cannot show the [panel], as far as it is known without its data. */
+        fun refusalOf(
+            panel: Panel,
+            view: DashboardView,
+            period: QueryPeriod,
+        ): Refusal? =
+            when {
+                view.canHaveLogLines(panel, period) -> Refusal.LOG_LINES
+                transformer.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
+                else -> null
+            }
 
         private suspend fun Context.queried(
             panel: Panel,
             path: List<PanelKey>,
-        ): Outcome<PanelData> {
+        ): Outcome<RawResult> {
             val request = view.requestFor(panel, period)
             val ambiguous = view.valuesFor(panel, period)?.let(panel::ambiguousVariable)
             val own =
                 when {
-                    request == null -> Outcome.Failure(invalidPeriod(view.window))
-                    ambiguous != null -> Outcome.Failure(StackError.SeveralValues(ambiguous))
-                    request.targets.isEmpty() -> Outcome.Success(NO_DATA)
-                    else -> round.answerTo(request) { queries.run(view.profile, it) }
+                    request == null -> {
+                        Outcome.Failure(invalidPeriod(view.window))
+                    }
+
+                    ambiguous != null -> {
+                        Outcome.Failure(StackError.SeveralValues(ambiguous))
+                    }
+
+                    request.targets.isEmpty() -> {
+                        Outcome.Success(RawResult(NO_DATA, panel.canHaveLogLines(emptyList())))
+                    }
+
+                    else -> {
+                        round.answerTo(request) { queries.run(view.profile, it) }.then {
+                            Outcome.Success(panel.raw(it, request))
+                        }
+                    }
                 }
             return panel.targets.mapNotNull { it.shared }.fold(own) { result, shared ->
-                result.then { data -> resultOf(shared, path).then { Outcome.Success(data + it) } }
+                result.then { raw -> resultOf(shared, path).then { Outcome.Success(raw + it) } }
             }
         }
 
         private suspend fun Context.resultOf(
             shared: SharedPanel,
             path: List<PanelKey>,
-        ): Outcome<PanelData> {
+        ): Outcome<RawResult> {
             val source = view.resolved.panelWith(shared.id)
             return when {
                 source == null -> {
@@ -84,7 +125,13 @@ internal class PanelAnswers
                 else -> {
                     with(showing(source)) {
                         queried(source, path + source.key)
-                            .then { if (shared.hasTransformations) transformed(source, it) else Outcome.Success(it) }
+                            .then { raw ->
+                                if (shared.hasTransformations) {
+                                    transformed(source, raw.data).then { Outcome.Success(raw.copy(data = it)) }
+                                } else {
+                                    Outcome.Success(raw)
+                                }
+                            }
                     }
                 }
             }
@@ -102,7 +149,7 @@ internal class PanelAnswers
                 Outcome.Success(data)
             } else {
                 val transformations = panel.transformations.map { it.with(values) }
-                threads.calculate { transformer.transform(data, transformations, zonesOf(panel)) }
+                threads.stoppable { transformer.transform(data, transformations, zonesOf(panel)) }
             }
         }
 
@@ -130,8 +177,16 @@ internal class PanelAnswers
             val data: PanelData,
             val range: TimeRange,
             val points: Int,
+            val hasLogLines: Boolean,
         )
     }
+
+private operator fun RawResult.plus(other: RawResult) = RawResult(data + other.data, hasLogLines || other.hasLogLines)
+
+private fun Panel.raw(
+    data: PanelData,
+    request: PanelRequest,
+) = RawResult(data, hasLogLines(request.targets, data))
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
@@ -143,7 +198,7 @@ private operator fun PanelData.plus(other: PanelData): PanelData =
     )
 
 // The key of a repeated panel has the values of its copy after the ID.
-private fun ResolvedDashboard.panelWith(id: String): Panel? {
+internal fun ResolvedDashboard.panelWith(id: String): Panel? {
     val panels = rows.flatMap { it.panels }
     return panels.find { it.key.value == id } ?: panels.find { it.key.value.startsWith("$id/") }
 }

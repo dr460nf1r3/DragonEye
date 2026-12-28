@@ -6,9 +6,9 @@ import kotlinx.serialization.json.contentOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 import org.dr460nf1r3.dragoneye.core.transform.TransformationProblem
 import org.dr460nf1r3.dragoneye.core.transform.keys
+import org.dr460nf1r3.dragoneye.core.transform.regexOf
 
 internal typealias RowTest = (row: Int) -> Boolean
 
@@ -94,10 +94,7 @@ private fun matching(
     column: Column,
     value: JsonPrimitive?,
 ): RowTest {
-    val pattern = value.text.orEmpty()
-    val regex =
-        DashboardRegex.parse("/$pattern/")
-            ?: throw TransformationProblem("The regular expression $pattern is not valid.")
+    val regex = regexOf("/${value.text.orEmpty()}/")
     return { row -> column.cellAt(row).plainText()?.let(regex::finds) == true }
 }
 

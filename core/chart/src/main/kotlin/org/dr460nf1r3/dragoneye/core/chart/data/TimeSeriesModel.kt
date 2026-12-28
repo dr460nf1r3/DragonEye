@@ -18,6 +18,9 @@ internal data class TimeSeriesModel(
     val window: LongRange,
 )
 
+/** The number of samples, which says how long a calculation takes. */
+internal val TimeSeriesModel.values: Int get() = series.sumOf { it.samples.size }
+
 /** Without a [window] the panel shows the time of the data. */
 internal fun timeSeriesModel(
     fields: List<PanelField>,

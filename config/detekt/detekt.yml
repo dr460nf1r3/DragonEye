@@ -17,8 +17,7 @@ comments:
 Compose:
   CompositionLocalAllowlist:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
-    # Each chart calculates on the same threads, and only a test needs others.
-    allowedCompositionLocals: ["LocalDeviceClock", "LocalCalculationThreads"]
+    allowedCompositionLocals: ["LocalDeviceClock"]
 
 complexity:
   CyclomaticComplexMethod:
@@ -39,7 +38,9 @@ dragoneye:
   CommentInFunctionBody:
     excludes: ["**/*.kts"] # All code of a build script is in function bodies.
   ConsoleOutput:
-    excludes: ["**/core/device/**/AndroidLogger.kt"] # The project logger itself writes to the Android log.
+    excludes:
+      - "**/core/device/**/AndroidLogger.kt" # The project logger itself writes to the Android log.
+      - "**/relay/CommandOutput.kt" # The answer of a command goes to the terminal of the operator and not to the log.
   HardcodedColor:
     excludes: ["**/core/ui/**"] # The theme module defines the colours.
   HardcodedSpacing:
@@ -54,7 +55,7 @@ dragoneye:
   HardcodedTextStyle:
     excludes:
       - "**/core/ui/**" # The theme module defines the type scale.
-      - "**/surface/widget/WidgetScale.kt" # Glance has its own text style, and this file makes it from the type scale.
+      - "**/surface/widget/WidgetText.kt" # Glance has its own text style, and this file makes it from the type scale.
   NotNullAssertion:
     excludes: ["**/test/**"] # A failed assertion is a failed test.
 

@@ -6,8 +6,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
-import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -46,7 +46,7 @@ internal fun panel(
         repeat = repeat,
         scope = VariableSelection(),
         transformations = emptyList(),
-        content = LogsContent,
+        content = GeomapContent,
     )
 
 internal fun target(expression: String): Target =

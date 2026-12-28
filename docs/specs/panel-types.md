@@ -152,8 +152,19 @@ transformations. Before, it had only a notice.
   without use on a phone, a missing library panel, options of an old Grafana version, an unknown calculation, or a type
   that this version of the app does not have. In full screen, a button opens the panel in the browser. A card of the
   dashboard has no button, because a tap on it opens full screen.
-- `PanelContent` has an empty type for each panel type of the later stages, also for `logs`, and it shows the tile. A
+- `PanelContent` has an empty type for each panel type of the later stages, and it shows the tile. A
   stage replaces the empty type and its line in `UndrawnTypes.kt`, so two stages do not change the same lines.
+- No calculation over a large result runs on the main thread. `rememberCalculated` in `core:chart` does each of them on
+  `CalculationThreads`: the fields, the model, the legend, the description, and the lines of a plot. Until the first
+  result, the panel shows that it calculates. During the next calculation, the last result stays, so a zoom does not
+  flash. Only one calculation runs at a time, and the next one is for the newest inputs. A result with 20,000 values or
+  less has its drawing from the start and is calculated on the main thread. On the JVM of a computer, 1,000,000 values
+  need about 300 ms, which is about 6 ms for these.
+- `CalculationThreadTest` counts the values that the main thread reads, for each type with a drawing. A new type that is
+  not in its list fails the test.
+- The limit of "All values" is not for a calculation. A stat, a gauge, a bar gauge and a pie chart then have one value for
+  each series, as in Grafana. The first three compose only the values in view, and the size of their text follows from
+  the 50 longest values.
 - `live` needs the WebSocket of Grafana Live, and `debug` shows the render events of the browser. Both are alpha types
   that Grafana hides by default. They keep the tile.
 
@@ -464,9 +475,59 @@ app                ──▶ core:transform, data:news
   redirect to another host needs a new consent. An answer is at most 1 MB, and XML with a document type is refused.
 - A feed text, a label and a name from a frame are plain text. HTML is removed and not drawn.
 - An image has at most 4096 x 4096 pixels and 5 MB, and the app decodes it in the size that it draws.
-- A regular expression can come from any editor of the dashboard. The app runs it with RE2/J, whose time grows only with
-  the length of the text. RE2/J has no look-around and no references to a group, so the engine of Android runs such an
-  expression. That engine has no time limit, and the app cannot stop it.
+- A regular expression can come from any editor of the dashboard. Its time and its memory have a limit, as the next
+  section says.
+
+### Regular expressions of a dashboard
+
+Grafana runs the expressions of a variable, an override, a value mapping, a transformation and the option _Fields_ of a
+value panel with the engine of the browser. The app has its own engine for them, in the package `regex` of
+`core:dashboard`. Neither RE2/J nor the engine of Android is an alternative, because each of them reads some patterns
+differently without an error. The app also cannot stop the engine of Android. A deadline in `CharSequence.charAt` works
+only in the engine of Java, because Android copies the text and searches it in native code.
+
+| JavaScript                                               | RE2/J                    | Engine of Java and Android          |
+| -------------------------------------------------------- | ------------------------ | ----------------------------------- |
+| `(?=)`, `(?!)`, `(?<=)`, `(?<!)`, `\1`, `\k<name>`       | refused                  | a reference to an empty group fails |
+| Groups in a repetition start empty in each round         | keep the old text        | keep the old text                   |
+| `[]` and `[^]`                                           | refused                  | refused                             |
+| `[a[b]]`, `[a&&b]` and `[[:alpha:]]` have no meaning     | `[[:alpha:]]` is a class | a union and an intersection         |
+| `\A`, `\z`, `\Q`, `\a` and `\p` are the letter           | have a meaning           | have a meaning                      |
+| `\u0041`, `[\b]`, a name such as `_a`                    | refused                  | `[\b]` and `_a` are refused         |
+| `\s` has all spaces of Unicode                           | only ASCII               | Java only ASCII, Android all        |
+| `.`, `^` and `$` know the line ends `\r`, U+2028, U+2029 | only `\n`                | also U+0085                         |
+| Flag `i` does not make `k` equal to the Kelvin sign      | equal                    | depends on the version              |
+| A sign outside of the basic plane counts as two          | one                      | one                                 |
+| `(?i)`, `(?>a)` and `a++` are errors                     | `(?i)` has a meaning     | have a meaning                      |
+
+- The engine has the grammar of ECMAScript 2025 without the flags `u` and `v`, with annex B. Grafana permits only the
+  flags `g`, `i`, `m`, `y` and `s`, in this order. `\d`, `\w` and `\b` know only ASCII.
+- A replacement has `$1`, `$&`, `` $` ``, `$'`, `$$` and `$<name>`, in _Rename fields by regex_ and in a value mapping.
+- `DashboardRegex` is the only entry point, with `parse`, `finds`, `findAll` and `replacedBy`. Its KDoc has the grammar.
+- The test `JavaScriptRegexTest` compares the engine with results of Node.js: the cases of `javascript-regex.json` and
+  12,000 random patterns with a fixed seed. The script `core/dashboard/src/test/node/javascript-regex.js` writes both.
+- The app refuses what is not valid in JavaScript, and also two groups with the same name, the form `(?i:a)`, and more
+  than 200 levels of groups. The first two are new in ECMAScript 2025, and not every browser has them.
+- An expression has one limit for all texts of one calculation: 10,000,000 steps, and 50 more for each sign of the texts.
+  A usual pattern therefore never reaches it with a large result. The text of a replacement counts too. There is no
+  limit for the length of a text, because the steps already limit the work. The search also stops when the coroutine of
+  the panel or the variable is cancelled.
+- A search keeps at most 4,000,000 numbers (16 MB) for the way back. A pattern has at most 100,000 signs. A repetition is
+  a counter and not a copy of its content, so `a{1000000000}` needs no memory.
+- A refused expression always has a message with the expression and the cause. A transformation is an error of its panel.
+  An override or a mapping has no effect, the option _Fields_ chooses
+  no field, and the panel has a notice. A variable keeps its value, and its button has a
+  mark. The app checks the overrides and the mappings outside of the main thread, before it draws the panel. The
+  drawing makes some texts itself, for example the parts of a pill. If an expression is slow only for them, the notice
+  appears with the drawing. A widget has no notices, so it shows an error and not the value.
+- A widget never shows a value that the app cannot calculate, because it has no space for a notice. This applies to a
+  missing transformation, also in a panel whose result the panel shows, to a refused expression, and to a variable with
+  several values. The widget shows _Cannot show this panel_, and the app deletes the value from before. The setup
+  of the widget lists a panel with a missing transformation with the reason, and the user cannot choose it.
+- The snapshot of a dashboard keeps the names of the missing transformations with the data, so the panel has its notice
+  without a connection too.
+- One difference to Grafana is on purpose. With the flag `g`, Grafana continues the search for the next field at the place
+  where the last one ended, so an override can miss a field. The app starts each search at the start of the name.
 
 ## 15. Done
 

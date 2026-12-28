@@ -12,8 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -35,6 +39,12 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.update.ChangesSheet
+import org.dr460nf1r3.dragoneye.feature.settings.update.ShownChanges
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateActions
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateSection
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdatesState
 
 @Composable
 internal fun SettingsRoute(
@@ -44,14 +54,26 @@ internal fun SettingsRoute(
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    updateModel: UpdateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updates by updateModel.state.collectAsStateWithLifecycle()
+    var shown by rememberSaveable { mutableStateOf<ShownChanges?>(null) }
+    val browser = LocalUriHandler.current
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
         onPauseOrDispose {}
     }
     SettingsScreen(
         state = state,
+        updates = updates,
+        updateActions =
+            UpdateActions(
+                onChoose = updateModel::choose,
+                onCheck = updateModel::check,
+                onOpenChanges = { shown = it },
+                onOpenPage = browser::openUri,
+            ),
         onBack = onBack,
         onOpenProfile = onOpenProfile,
         onAddProfile = onAddProfile,
@@ -60,11 +82,18 @@ internal fun SettingsRoute(
         onAppearanceChange = viewModel::setAppearance,
         modifier = modifier,
     )
+    val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
+    if (shown != null && changes != null) {
+        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = browser::openUri)
+    }
 }
 
+/** The [updates] are null until the phone has read them. */
 @Composable
 internal fun SettingsScreen(
     state: SettingsState,
+    updates: UpdatesState?,
+    updateActions: UpdateActions,
     onBack: () -> Unit,
     onOpenProfile: (ProfileId) -> Unit,
     onAddProfile: () -> Unit,
@@ -91,6 +120,8 @@ internal fun SettingsScreen(
             is SettingsState.Content -> {
                 SettingsList(
                     state = state,
+                    updates = updates,
+                    updateActions = updateActions,
                     insets = insets,
                     onOpenProfile = onOpenProfile,
                     onOpenNotifications = onOpenNotifications,
@@ -105,6 +136,8 @@ internal fun SettingsScreen(
 @Composable
 private fun SettingsList(
     state: SettingsState.Content,
+    updates: UpdatesState?,
+    updateActions: UpdateActions,
     insets: PaddingValues,
     onOpenProfile: (ProfileId) -> Unit,
     onOpenNotifications: () -> Unit,
@@ -136,6 +169,10 @@ private fun SettingsList(
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
+        updates?.let { known ->
+            item { SectionHeading(stringResource(R.string.settings_updates), Modifier.headingItem(isFirst = false)) }
+            item { UpdateSection(known, updateActions) }
+        }
     }
 }
 
@@ -158,6 +195,8 @@ private fun SettingsScreenPreview() {
                         ),
                     appLock = AppLockOption.ON,
                 ),
+            updates = UpdatesState(installed = "1.2.0", isOn = true),
+            updateActions = UpdateActions(onChoose = {}, onCheck = {}, onOpenChanges = {}, onOpenPage = {}),
             onBack = {},
             onOpenProfile = {},
             onAddProfile = {},

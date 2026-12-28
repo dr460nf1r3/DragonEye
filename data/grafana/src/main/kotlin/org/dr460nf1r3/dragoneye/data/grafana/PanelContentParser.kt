@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 
 // Grafana marks them as alpha and does not offer them in its list of types.
 private val BROWSER_TYPES = setOf("live", "debug")
+internal const val LOGS = "logs"
 
 /** Reads the type of a panel and its `options`. An option that is not set has the default of Grafana. */
 internal object PanelContentParser {
@@ -63,6 +64,7 @@ internal object PanelContentParser {
             "piechart" -> reduced(type, options) { pieChartOf(it, options) }
             "barchart" -> barChartOf(legendOf(options), options)
             "table" -> tableOf(options)
+            LOGS -> logsOf(options)
             "text" -> textOf(options)
             "state-timeline" -> stateTimelineOf(options)
             else -> null
@@ -117,6 +119,15 @@ internal object PanelContentParser {
                     sort.filledText("displayName")?.let { Table.Sort(it, isDescending = sort.flag("desc") == true) }
                 },
             cellHeight = cellHeights[options.text("cellHeight")] ?: Table.CellHeight.SMALL,
+        )
+
+    private fun logsOf(options: JsonObject) =
+        PanelContent.Logs(
+            hasTime = options.flag("showTime") == true,
+            hasLevel = options.flag("showLevel") != false,
+            isWrapped = options.flag("wrapLogMessage") == true,
+            isNewestFirst = options.text("sortOrder") != "Ascending",
+            hasDetails = options.flag("enableLogDetails") != false,
         )
 
     private fun textOf(options: JsonObject) =

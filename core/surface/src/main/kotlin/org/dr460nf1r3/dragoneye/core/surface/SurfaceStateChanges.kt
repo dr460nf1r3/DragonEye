@@ -15,6 +15,15 @@ public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widge
 public fun SurfaceState.forget(profile: ProfileId): SurfaceState =
     copy(alerts = alerts - profile, stats = stats.filterKeys { widgets[it]?.profile != profile })
 
+/** The surfaces of the [profile] say that it has no login, and have no value of the user before. */
+internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
+    val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
+    return copy(
+        alerts = alerts.mapValues { (owner, reading) -> if (owner == profile) end else reading },
+        stats = stats.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
+    )
+}
+
 /** The profiles whose alerts somebody can see. The tile always shows the [active] one. */
 internal fun SurfaceState.alertProfiles(active: ProfileId?): Set<ProfileId> =
     buildSet {

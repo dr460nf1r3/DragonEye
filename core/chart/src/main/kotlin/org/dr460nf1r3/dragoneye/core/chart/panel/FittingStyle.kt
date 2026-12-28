@@ -21,18 +21,29 @@ internal fun Typography.valueStyles(): List<TextStyle> =
         labelMediumEmphasized,
     ).map { it.copy(textDirection = TextDirection.ContentOrLtr) }
 
+// Each text is measured on the main thread. A shorter one is seldom wider than all of these.
+private const val MEASURED_TEXTS = 50
+
 /** The largest style in which all [texts] fit in the [space]. Equal values next to each other have equal sizes. */
 internal fun List<TextStyle>.fitting(
     texts: List<String>,
     space: DpSize,
     measurer: TextMeasurer,
     density: Density,
-): TextStyle =
-    with(density) {
+): TextStyle {
+    val longest =
+        texts
+            .asSequence()
+            .distinct()
+            .sortedByDescending { it.length }
+            .take(MEASURED_TEXTS)
+            .toList()
+    return with(density) {
         firstOrNull { style ->
-            texts.all { text ->
+            longest.all { text ->
                 val size = measurer.measure(text = text, style = style, maxLines = 1, constraints = Constraints()).size
                 size.width <= space.width.toPx() && size.height <= space.height.toPx()
             }
         } ?: last()
     }
+}

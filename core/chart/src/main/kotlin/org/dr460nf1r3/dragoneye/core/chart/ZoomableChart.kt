@@ -19,13 +19,13 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
-import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
-import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
+import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
@@ -41,9 +42,10 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
-import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
 import org.dr460nf1r3.dragoneye.core.chart.panel.labelOn
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
+import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -81,73 +83,49 @@ public fun ZoomableChart(
     zone: ZoneId = deviceZone(),
 ) {
     val region = rememberRegion(zone)
-    val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
-    val window = viewport.toWindow()
-    val description =
-        remember(panel, data, region, window) {
-            chartDescription(panel = panel, data = data, region = region, window = window)
-        }
-    val spoken =
-        (panel.content as? PanelContent.Plot)
-            ?.run { drawing().description(panel.title, PlotInput(fields, window, region)) }
+    val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
+    val fields = rememberFields(panel = panel, data = data, region = region, refused = refused)
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
     ) {
-        PanelNotices(data)
-        ZoomablePlot(
-            content = panel.content,
-            fields = fields,
-            view =
-                ChartView(
-                    viewport = viewport,
-                    onViewportChange = onViewportChange,
-                    description = spoken ?: descriptionText(description),
-                    region = region,
-                ),
-        )
+        PanelNotices(data, refused)
+        if (fields == null) {
+            CalculatingChart()
+        } else {
+            val input = PlotInput(fields = fields, window = viewport.toWindow(), region = region)
+            ZoomablePlot(
+                content = panel.content,
+                input = input,
+                view =
+                    ChartView(
+                        viewport = viewport,
+                        onViewportChange = onViewportChange,
+                        description = spokenText(panel, input) ?: panel.title,
+                        region = region,
+                    ),
+            )
+        }
     }
 }
 
 @Composable
 private fun ColumnScope.ZoomablePlot(
     content: PanelContent,
-    fields: StableList<PanelField>,
+    input: PlotInput,
     view: ChartView,
 ) {
-    val window = view.viewport.toWindow()
-    val region = view.region
     when (content) {
         is PanelContent.TimeSeries -> {
-            val model = remember(fields, window) { timeSeriesModel(fields, window) }
-            ChartWithCursor(remember(model) { model.cursorRows() to model.cursorStops() }, view) { cursor, input ->
-                TimeSeriesPlot(
-                    model = model,
-                    labels = TimePlaceLabels(region),
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    cursor = cursor,
-                    input = input,
-                )
-            }
+            LargeTimeSeries(input, view)
         }
 
         is PanelContent.StateTimeline -> {
-            val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
-            ChartWithCursor(remember(model) { model.cursorRows() to model.cursorStops() }, view) { cursor, input ->
-                TimelinePlot(
-                    model = model,
-                    content = content,
-                    region = region,
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                    maxRowHeight = MAX_ROW_HEIGHT,
-                    cursor = cursor,
-                    input = input,
-                )
-            }
+            LargeTimeline(input, content, view)
         }
 
         is PanelContent.Plot -> {
-            with(content.drawing()) { Large(PlotInput(fields, window, region), view) }
+            with(content.drawing()) { Large(input, view) }
         }
 
         is PanelContent.Stat,
@@ -161,6 +139,65 @@ private fun ColumnScope.ZoomablePlot(
         -> {
             PanelMessage(stringResource(R.string.chart_no_data))
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.LargeTimeSeries(
+    input: PlotInput,
+    view: ChartView,
+) {
+    val result =
+        rememberCalculated(input.fields.values, input) {
+            val model = timeSeriesModel(input.fields, input.window)
+            model to (model.cursorRows() to model.cursorStops())
+        }
+    WithCursor(result, view) { model, cursor, gestures ->
+        TimeSeriesPlot(
+            model = model,
+            labels = TimePlaceLabels(input.region),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            cursor = cursor,
+            input = gestures,
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.LargeTimeline(
+    input: PlotInput,
+    content: PanelContent.StateTimeline,
+    view: ChartView,
+) {
+    val result =
+        rememberCalculated(input.fields.values, input, content) {
+            val model = timelineModel(input, content)
+            model to (model.cursorRows() to model.cursorStops())
+        }
+    WithCursor(result, view) { model, cursor, gestures ->
+        TimelinePlot(
+            model = model,
+            content = content,
+            region = input.region,
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            maxRowHeight = MAX_ROW_HEIGHT,
+            cursor = cursor,
+            input = gestures,
+        )
+    }
+}
+
+@Composable
+private fun <Model : Any> ColumnScope.WithCursor(
+    result: Pair<Model, Pair<StableList<CursorRow>, CursorStops>>?,
+    view: ChartView,
+    plot: @Composable ColumnScope.(Model, cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
+) {
+    if (result == null) {
+        CalculatingChart()
+    } else {
+        val (model, values) = result
+        ChartWithCursor(values, view) { cursor, gestures -> plot(model, cursor, gestures) }
     }
 }
 

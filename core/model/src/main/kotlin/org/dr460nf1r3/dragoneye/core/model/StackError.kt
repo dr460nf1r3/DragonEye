@@ -3,6 +3,12 @@ package org.dr460nf1r3.dragoneye.core.model
 public sealed interface StackError {
     public data object Unreachable : StackError
 
+    /**
+     * A write left the phone and has no answer, so nobody knows if the server made the change. Only the next read of
+     * the state tells it. A read never has this error, because a read without an answer is [Unreachable].
+     */
+    public data object AnswerLost : StackError
+
     /** Android refuses connections to a private address until the user grants the local network permission. */
     public data object LocalNetworkBlocked : StackError
 
@@ -46,9 +52,20 @@ public sealed interface StackError {
         val limit: Int,
     ) : NoResult
 
+    /** The app does not have the transformations with these [ids], and a result without them would be wrong. */
+    public data class TransformationsMissing(
+        val ids: List<String>,
+    ) : NoResult
+
     /** The app cannot write the values of this [variable] in the language of the data source. */
     public data class SeveralValues(
         val variable: String,
+    ) : NoResult
+
+    /** The regular expression [expression] takes too long, or the app cannot read it. */
+    public data class RegexRefused(
+        val expression: String,
+        val isSlow: Boolean,
     ) : NoResult
 
     /** A panel shows the result of another panel, which has none. */

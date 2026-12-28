@@ -14,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TableOptionsTest {
-    private val panels = PanelParser(Fixtures.names)
+    private val panels = PanelParser(Fixtures.names, hasLoki = true)
     private val sum = listOf(Calculation.Standard.SUM)
 
     @Test

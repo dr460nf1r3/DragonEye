@@ -5,7 +5,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.courseIn
-import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.percentChange
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.shownText
@@ -21,7 +20,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import java.time.Duration
 import java.time.Instant
@@ -31,16 +29,15 @@ private const val MAX_EARLIER_STATES = 3
 private val SHORT_WINDOW: Duration = Duration.ofMinutes(10)
 
 /**
- * What a screen reader says about the [panel] in the [window]. Tables and texts have no series, because their content
- * is text. A plot has its own sentences.
+ * What a screen reader says about the [panel] in the [window]. Tables, texts and logs have no series, because their
+ * content is text. A plot has its own sentences.
  */
 internal fun chartDescription(
     panel: Panel,
-    data: PanelData,
+    fields: List<PanelField>,
     region: Region,
     window: LongRange? = null,
 ): ChartDescription {
-    val fields = panelFields(panel, data, region)
     val series =
         when (val content = panel.content) {
             is PanelContent.TimeSeries -> {

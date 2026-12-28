@@ -32,5 +32,8 @@ public data class Frame(
 
         /** Each row is one bucket with its limits. */
         HISTOGRAM,
+
+        /** Each row is one line of a log. */
+        LOG_LINES,
     }
 }

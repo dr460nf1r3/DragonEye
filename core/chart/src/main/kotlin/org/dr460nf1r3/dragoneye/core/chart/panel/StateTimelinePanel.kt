@@ -37,6 +37,7 @@ private val AXIS_GAP = 4.dp
 @Composable
 internal fun StateTimelinePanel(
     model: TimelineModel,
+    legend: StableList<LegendItem>,
     content: PanelContent.StateTimeline,
     region: Region,
     modifier: Modifier = Modifier,
@@ -44,7 +45,7 @@ internal fun StateTimelinePanel(
     ChartWithLegend(isEmpty = model.rows.isEmpty(), modifier = modifier) {
         TimelinePlot(model = model, content = content, region = region, modifier = Modifier.fillMaxWidth().weight(1f))
         if (content.legend.isVisible) {
-            CompactLegend(remember(model) { legendItems(model.rows) }, LEGEND_ITEMS)
+            CompactLegend(legend, LEGEND_ITEMS)
         }
     }
 }

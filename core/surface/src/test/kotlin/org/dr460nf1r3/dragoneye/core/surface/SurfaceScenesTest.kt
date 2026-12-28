@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent.Reason
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -126,7 +127,10 @@ class SurfaceScenesTest {
         (alerts(widget, WidgetPlace.HOME_SCREEN).first().content as? SurfaceContent.Missing)?.reason
 
     private fun TestScope.scenes() =
-        SurfaceScenes(SurfaceSources(store, profiles, lock), TestClock { NOW.plusMillis(currentTime) })
+        SurfaceScenes(
+            SurfaceSources(store = store, profiles = profiles, lock = lock, logins = FakeSurfaceLogins()),
+            TestClock { NOW.plusMillis(currentTime) },
+        )
 
     private class TestClock(
         private val now: () -> Instant,

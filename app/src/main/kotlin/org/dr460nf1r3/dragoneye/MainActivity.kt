@@ -7,6 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -25,6 +28,8 @@ import org.dr460nf1r3.dragoneye.login.LoginBrowser
 import org.dr460nf1r3.dragoneye.login.loginRedirect
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
 import javax.inject.Inject
+
+private val TAGS_FOR_UI_AUTOMATOR = Modifier.semantics { testTagsAsResourceId = true }
 
 /** Gets the end of a login also while the app is locked, because the lock only covers the screens. */
 @AndroidEntryPoint
@@ -59,6 +64,7 @@ class MainActivity : ComponentActivity() {
                         links = links,
                         shell = shell,
                         unlock = unlock,
+                        modifier = TAGS_FOR_UI_AUTOMATOR,
                     )
                 }
             }

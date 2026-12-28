@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,15 +18,12 @@ import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 
 // The calculation for so few values fits between two pictures of an animation.
 private const val QUICK_VALUES = 20_000
 
 private val THREADS = CalculationThreads()
-
-/** The threads of all charts. A test provides its own ones, because it must know when a calculation ends. */
-internal val LocalCalculationThreads: ProvidableCompositionLocal<CalculationThreads> =
-    compositionLocalWithComputedDefaultOf { THREADS }
 
 /**
  * The result of [calculate] for the [inputs]. With many [values] it comes from another thread. Until then the result is
@@ -39,6 +34,7 @@ internal val LocalCalculationThreads: ProvidableCompositionLocal<CalculationThre
 internal fun <T : Any> rememberCalculated(
     values: Int,
     vararg inputs: Any?,
+    threads: CalculationThreads = THREADS,
     calculate: () -> T,
 ): T? {
     val isQuick = values <= QUICK_VALUES
@@ -48,16 +44,15 @@ internal fun <T : Any> rememberCalculated(
     if (isQuick) {
         SideEffect { last.value = quick }
     } else {
-        val threads = LocalCalculationThreads.current
         val newest = rememberUpdatedState(calculation)
         LaunchedEffect(threads) {
-            snapshotFlow { newest.value }.collect { next -> last.value = threads.calculate { next() } }
+            snapshotFlow { newest.value }.collect { next -> last.value = threads.stoppable(next) }
         }
     }
     return quick ?: last.value
 }
 
-/** The [chart] of the result that [rememberCalculated] gives for the same arguments. It fills its place. */
+/** The [chart] of the result of [rememberCalculated]. It fills the place of the panel. */
 @Composable
 internal fun <T : Any> Calculated(
     values: Int,
@@ -79,5 +74,17 @@ internal fun CalculatingChart(modifier: Modifier = Modifier) {
     }
 }
 
-/** The number of values of all fields, which says how long a calculation takes. */
+/** The number of values, which says how long a calculation takes. */
+internal val PanelData.size: Int get() = frames.sumOf { frame -> frame.fields.sumOf { it.column.size } }
+
+/** The number of values of all fields. */
 internal val List<PanelField>.values: Int get() = sumOf { it.field.column.size }
+
+/** An input that is only equal to itself, because a comparison of two results would read all of their values. */
+internal data class SameObject(
+    private val value: Any,
+) {
+    override fun equals(other: Any?): Boolean = other is SameObject && other.value === value
+
+    override fun hashCode(): Int = System.identityHashCode(value)
+}

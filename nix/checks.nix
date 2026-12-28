@@ -54,6 +54,7 @@ in
     pkgs.runCommand "check-scripts"
       {
         nativeBuildInputs = pipelineTools ++ [
+          pkgs.fdroidserver
           pkgs.git-cliff
           pkgs.jdk21
           pkgs.libxml2
@@ -70,6 +71,7 @@ in
 
   docs = pkgs.runCommand "check-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
     bash ${src}/scripts/check-docs-images.sh ${src}
+    bash ${src}/scripts/check-install-page.sh ${src}
     mdbook build --dest-dir $out ${src}/docs
     # The book must have the images and not the links to them.
     [ -z "$(find $out -type l)" ]

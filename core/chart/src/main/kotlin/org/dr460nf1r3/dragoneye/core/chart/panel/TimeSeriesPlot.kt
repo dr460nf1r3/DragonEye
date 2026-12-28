@@ -8,12 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
+import org.dr460nf1r3.dragoneye.core.chart.data.values
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotLayout
@@ -42,24 +44,37 @@ internal fun TimeSeriesPlot(
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
     PlotBox(modifier) { size, text, colors ->
-        val layout =
-            remember(model, size, labels, text) { plotLayout(model = model, size = size, labels = labels, text = text) }
-        Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
-            drawGrid(layout, colors)
-            drawThresholds(layout, colors)
-            drawAllSeries(layout, colors)
-            drawLabels(layout, colors)
-            cursor()?.let { time ->
-                val distance = layout.frame.milliseconds(CURSOR_DISTANCE.toPx())
-                drawCursor(
-                    x = layout.frame.xOf(time),
-                    points = pointsAt(time = time, distance = distance, layout = layout, colors = colors),
-                    layout = layout,
-                    colors = colors,
-                )
+        Calculated(
+            values = model.values,
+            model,
+            size,
+            labels,
+            text,
+            calculate = { plotLayout(model = model, size = size, labels = labels, text = text) },
+        ) { layout ->
+            Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
+                drawGrid(layout, colors)
+                drawThresholds(layout, colors)
+                drawAllSeries(layout, colors)
+                drawLabels(layout, colors)
+                cursor()?.let { drawCursorAt(time = it, layout = layout, colors = colors) }
             }
         }
     }
+}
+
+private fun DrawScope.drawCursorAt(
+    time: Long,
+    layout: PlotLayout,
+    colors: ChartColors,
+) {
+    val distance = layout.frame.milliseconds(CURSOR_DISTANCE.toPx())
+    drawCursor(
+        x = layout.frame.xOf(time),
+        points = pointsAt(time = time, distance = distance, layout = layout, colors = colors),
+        layout = layout,
+        colors = colors,
+    )
 }
 
 @Composable

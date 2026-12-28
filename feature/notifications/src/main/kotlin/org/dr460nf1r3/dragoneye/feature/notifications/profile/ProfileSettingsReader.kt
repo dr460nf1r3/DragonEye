@@ -40,6 +40,8 @@ internal class ProfileSettingsReader
                     pollingMinutes = state.pollingMinutes,
                     receivers = receivers,
                     chosenReceivers = state.receivers,
+                    matchers = state.matchers,
+                    account = state.account.takeIf { profile.relayUrl != null },
                 )
             }
 

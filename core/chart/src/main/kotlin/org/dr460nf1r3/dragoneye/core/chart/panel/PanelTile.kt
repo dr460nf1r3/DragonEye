@@ -62,5 +62,7 @@ private val Tile.explanation: Int
             Reason.NO_LIBRARY_PANEL -> R.string.chart_unsupported_library
             Reason.OLD_OPTIONS -> R.string.chart_unsupported_old
             Reason.UNKNOWN_CALCULATION -> R.string.chart_unsupported_calculation
+            Reason.LOG_SOURCE -> R.string.chart_unsupported_log_source
+            Reason.NO_LOKI -> R.string.chart_no_loki
             null -> R.string.chart_unsupported_version
         }

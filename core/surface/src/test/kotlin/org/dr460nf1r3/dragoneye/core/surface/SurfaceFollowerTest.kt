@@ -7,6 +7,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+private val OF_LAST_PROCESS =
+    PublishedShortcuts(dynamic = listOf(DashboardShortcut(HOME.id, uid = "nodes", title = "Nodes")))
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SurfaceFollowerTest {
     @Test
@@ -75,12 +78,23 @@ class SurfaceFollowerTest {
     fun `a star of a profile whose list is unknown changes nothing`() =
         runTest(UnconfinedTestDispatcher()) {
             with(following()) {
-                shelf.shortcuts =
-                    PublishedShortcuts(dynamic = listOf(DashboardShortcut(HOME.id, uid = "nodes", title = "Nodes")))
+                shelf.shortcuts = OF_LAST_PROCESS
 
                 dashboards.onStar(HOME.id, "mail", isStarred = true)
 
                 assertEquals(listOf("Nodes"), titles())
+            }
+        }
+
+    @Test
+    fun `a sign-out removes the shortcuts, because they have the titles of the dashboards`() =
+        runTest(UnconfinedTestDispatcher()) {
+            with(following()) {
+                shelf.shortcuts = OF_LAST_PROCESS
+
+                dashboards.onSignOut(HOME.id)
+
+                assertEquals(emptyList<String>(), titles())
             }
         }
 

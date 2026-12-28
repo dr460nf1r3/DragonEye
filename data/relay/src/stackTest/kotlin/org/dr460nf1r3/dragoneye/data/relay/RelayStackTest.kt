@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
+import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistration
 import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
@@ -65,6 +66,16 @@ class RelayStackTest {
         }
 
     @Test
+    fun `the token of the stack belongs to all users`() =
+        runTest {
+            app.relayTokens.save(profile, TestStack.relayToken).expectSuccess()
+
+            val account = HttpRelayAccountSource(app.relayHttp).account(profile).expectSuccess()
+
+            assertTrue("$account", account.isShared)
+        }
+
+    @Test
     fun `the relay refuses a missing and a wrong token`() =
         runTest {
             val missing = history.find(profile, query)
@@ -89,7 +100,7 @@ class RelayStackTest {
                 )
 
             assertNull(offer.fcm)
-            registry.register(profile, device, endpoint).expectSuccess()
+            registry.register(profile, device, DeviceRegistration(endpoint)).expectSuccess()
             repeat(times = 2) { registry.remove(profile, device).expectSuccess() }
         }
 
@@ -97,7 +108,7 @@ class RelayStackTest {
     fun `the relay refuses an endpoint without a sender and a wrong token`() =
         runTest {
             app.relayTokens.save(profile, TestStack.relayToken).expectSuccess()
-            val refused = registry.register(profile, device, PushEndpoint.Fcm("fid"))
+            val refused = registry.register(profile, device, DeviceRegistration(PushEndpoint.Fcm("fid")))
             assertEquals(Outcome.Failure(StackError.Server(400, "The relay cannot send to this endpoint")), refused)
 
             app.relayTokens.save(profile, "wrong").expectSuccess()

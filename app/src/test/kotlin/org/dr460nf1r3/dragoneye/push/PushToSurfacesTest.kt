@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceRefresh
@@ -17,6 +18,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.groupOf
@@ -33,15 +35,26 @@ class PushToSurfacesTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-27T06:00:00Z"), ZoneOffset.UTC)
     private val server = FakeAlertSource()
     private val store = FakeSurfaceStore(SurfaceState(widgets = mapOf(1 to WidgetChoice.Alerts(WITH_RELAY.id))))
-    private val sources = SurfaceSources(store, FakeProfileStore(WITH_RELAY), FakeAppLockSettings())
+    private val sources =
+        SurfaceSources(
+            store = store,
+            profiles = FakeProfileStore(WITH_RELAY),
+            lock = FakeAppLockSettings(),
+            logins = FakeSurfaceLogins(),
+        )
     private val readings =
         SurfaceReadings(sources = sources, display = FakeSurfaceDisplay(), work = FakeSurfaceWork(), clock = clock)
     private val source = ObservedAlertSource(server, setOf(readings))
     private val push =
         PushModule.notifier(
             source = source,
-            store = FakeNotificationStore(),
-            display = FakeNotificationDisplay(),
+            shown =
+                ShownNotifications(
+                    store = FakeNotificationStore(),
+                    display = FakeNotificationDisplay(),
+                    profiles = FakeProfileStore(WITH_RELAY),
+                    isSignedIn = { true },
+                ),
             clock = clock,
         )
     private val refresh =

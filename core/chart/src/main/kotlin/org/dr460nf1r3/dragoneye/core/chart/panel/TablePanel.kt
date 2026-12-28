@@ -75,6 +75,6 @@ private fun rememberColumns(
     frame: Frame?,
     content: PanelContent.Table,
 ): StableList<TableColumn>? =
-    rememberCalculated(fields.values, fields, frame, content) {
+    rememberCalculated(fields.values, fields, frame?.let(::SameObject), content) {
         StableList(frame?.let { tableColumns(fields, it, content.sort) }.orEmpty())
     }

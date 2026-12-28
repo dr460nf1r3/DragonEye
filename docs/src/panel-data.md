@@ -76,12 +76,32 @@ changes the lightness with the value, so the order is also visible without
 the colours. In a light theme a higher value is darker, and in a dark theme it is lighter. A
 scheme with a middle, for example _Blue-Yellow-Red_, is strongest at both ends.
 
-## Overrides with a regular expression
+## Regular expressions
 
-The app finds a field by its name, a regular expression, its type, its query or its value,
-as Grafana does. Regular expressions with look-around or with a reference to a group
-can take very long for some texts. If a dashboard with such an expression does not
-load, write the expression without them in Grafana.
+A dashboard can have regular expressions in its variables, overrides, value mappings and
+transformations. They have the same meaning as in Grafana, which uses the rules of
+JavaScript. This includes look-around, for example `(?!test)`, and references to a
+group.
+
+The app does not use an expression in these cases:
+
+- It is not valid. For example, `(?i)web` is not valid in JavaScript. Use the flag `i`
+  after the last slash instead: `/web/i`.
+- It needs too many steps for the texts of the panel. This can happen when repetitions are inside of each
+  other, for example `(x+x+)+y`. Grafana can stop to react with such an expression.
+- It has two groups with the same name, or flags inside of a group such as `(?i:web)`.
+  Some browsers know these forms, but the app does not.
+
+If an override or a value mapping has such an expression, the panel shows a notice with the
+expression, and the data without this override or mapping. If a transformation has one, the
+panel shows an error and no data. A variable keeps the value that it has, and its button
+gets a mark. Tap the button to see the cause. A widget with such a panel shows
+_Cannot show this panel_ and no value.
+
+![The values of a variable with a message about its regular expression, which takes too long](images/panel-data/refused-expression.png)
+
+An expression with the flag `g` in an override can find more fields than in Grafana. Grafana
+skips some fields with this flag. An override does not need it.
 
 ## Panels without a drawing
 

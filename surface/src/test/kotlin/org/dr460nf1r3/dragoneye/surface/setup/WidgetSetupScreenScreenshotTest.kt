@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.surface.setup
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
@@ -41,6 +42,21 @@ private val DASHBOARDS =
         isBackPossible = true,
     )
 
+private val PANELS =
+    SetupState(
+        step = Step.PANEL,
+        content =
+            Content.Choices(
+                listOf(
+                    SetupChoice(id = "1", title = "CPU load", detail = "All cores of the node"),
+                    SetupChoice(id = "2", title = "Last error", detail = null, refusal = Refusal.LOG_LINES),
+                    SetupChoice(id = "4", title = "Load per rack", detail = null, refusal = Refusal.TRANSFORMATION),
+                    SetupChoice(id = "3", title = "Errors per hour", detail = null),
+                ),
+            ),
+        isBackPossible = true,
+    )
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -62,6 +78,17 @@ class WidgetSetupScreenScreenshotTest {
     @Test
     @Config(qualifiers = GERMAN + PHONE)
     fun german() = screen("Setup_german", DASHBOARDS.copy(isValueHidden = true))
+
+    @Test
+    fun logLines() = screen("Setup_logLines", PANELS)
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun logLinesInTheDark() = screen("Setup_logLines_dark", PANELS)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun logLinesInGerman() = screen("Setup_logLines_german", PANELS)
 
     @Test
     fun noPanel() = screen("Setup_noPanel", SetupState(Step.PANEL, Content.Choices(emptyList()), isBackPossible = true))

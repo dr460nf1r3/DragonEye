@@ -4,8 +4,8 @@ Alertmanager forgets an alert soon after it ends. The relay is a small service
 that stores each alert, so the app can show the alert history. It also wakes the
 phones that register with it when an alert starts or ends, through
 [UnifiedPush](unifiedpush.md) or through [Firebase Cloud Messaging](fcm.md) (FCM) of
-Google. The app registers the phone when a profile has the URL and the access token
-of the relay. You do not need to run the relay for the other parts of the app. Without
+Google. The app registers the phone when a profile has the URL of the relay and the
+token of a [user](#users). You do not need to run the relay for the other parts of the app. Without
 it, the app has no alert history, and it only
 [asks for new alerts at intervals](background-updates.md#polling).
 
@@ -41,36 +41,30 @@ tar -xzf dragoneye-relay.tar.gz -C /opt
 
 The relay is now in the directory `/opt/dragoneye-relay`. To update the relay, stop it,
 delete this directory and extract the new archive. The history is in another directory.
+Make a [backup](#backup) before the update, because an older relay does not open a
+database that a newer one changed.
 
 ## Secrets
 
-The relay has two secrets:
+Alertmanager sends the webhook secret with each alert. Without it, anybody who can
+reach the relay could write to the history. The tokens of the app are not in a file, see
+[Users](#users).
 
-- The webhook secret, which Alertmanager sends with each alert. Without it,
-  anybody who can reach the relay could write to the history.
-- The access token, which you enter in the app. Everybody who has it can read the
-  whole history and register a device for push messages.
-
-Create a system user and generate both files:
+Create a system user and generate the webhook secret:
 
 ```sh
 useradd --system --user-group dragoneye-relay
 install -d -m 750 -g dragoneye-relay /etc/dragoneye-relay
 umask 027
 openssl rand -hex 32 >/etc/dragoneye-relay/webhook-secret
-openssl rand -hex 32 >/etc/dragoneye-relay/access-token
 chgrp dragoneye-relay /etc/dragoneye-relay/*
 ```
 
-The relay does not start if a secret has less than 32 characters, if both are the
-same, or if each user of the machine can read or write one of the files.
+The relay does not start if the secret has less than 32 characters or if each user of the
+machine can read or write the file.
 
-To replace a secret, write a new file and restart the relay. After a new access
-token, enter it in each app. After a new webhook secret, also change the copy that
+To replace the secret, write a new file, restart the relay and change the copy that
 Alertmanager reads.
-
-> **Warning:** Never use a Grafana password or token as the access token. The
-> relay does not need a login of Grafana, and the app never sends one to it.
 
 ## Configuration
 
@@ -80,13 +74,15 @@ not start, and the message names the variable.
 | Variable                                   | Default     | Content                                                   |
 | ------------------------------------------ | ----------- | --------------------------------------------------------- |
 | `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE`      | required    | File with the webhook secret                              |
-| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        | required    | File with the access token                                |
 | `DRAGONEYE_RELAY_DATABASE`                 | required    | Path of the SQLite file, which the relay makes            |
 | `DRAGONEYE_RELAY_HOST`                     | `127.0.0.1` | Address to listen on                                      |
 | `DRAGONEYE_RELAY_PORT`                     | `9095`      | Port to listen on                                         |
 | `DRAGONEYE_RELAY_RETENTION_DAYS`           | `30`        | Days until an alert is deleted after its end              |
 | `DRAGONEYE_RELAY_ALERTMANAGER_URL`         | not set     | URL of Alertmanager, for example `http://127.0.0.1:9093`  |
-| `DRAGONEYE_RELAY_MAX_DEVICES`              | `100`       | Devices that can register for push messages, up to 1000   |
+| `DRAGONEYE_RELAY_MAX_DEVICES`              | `100`       | Devices of all users, up to 1000                          |
+| `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`     | `10`        | Devices of one user, up to 1000                           |
+| `DRAGONEYE_RELAY_GROUPS_FILE`              | not set     | File with the [groups](#groups)                           |
+| `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        | not set     | File with a [shared token](#change-from-the-shared-token) |
 | `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` | not set     | File with the key of the service account, see [FCM](#fcm) |
 | `DRAGONEYE_RELAY_FCM_APP_FILE`             | not set     | The `google-services.json` of your Firebase project       |
 
@@ -121,7 +117,6 @@ StateDirectory=dragoneye-relay
 UMask=0077
 Restart=on-failure
 Environment=DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE=/etc/dragoneye-relay/webhook-secret
-Environment=DRAGONEYE_RELAY_ACCESS_TOKEN_FILE=/etc/dragoneye-relay/access-token
 Environment=DRAGONEYE_RELAY_DATABASE=/var/lib/dragoneye-relay/history.db
 Environment=DRAGONEYE_RELAY_ALERTMANAGER_URL=http://127.0.0.1:9093
 
@@ -141,10 +136,24 @@ The start script looks for `java` in the `PATH`. If the log has the line
 the directory of the Java runtime to the unit, for example with
 `Environment=JAVA_HOME=/usr/lib/jvm/java-21-openjdk`.
 
-The unit, the commands for the secrets, the Caddy example and the restore of a backup
-on this page are tested on NixOS, with a certificate that Caddy signs itself. As of
+The unit, the script for the users, the commands for the secret, the Caddy example and the
+restore of a backup on this page are tested on NixOS, with a certificate that Caddy signs itself. As of
 December 2026 they have not been tried on another distribution, where the path of the
 Java runtime and the options of `useradd` can be different.
+
+The commands for the users need the user and the database of the unit. This script has
+both. Save it as `/usr/local/sbin/dragoneye-relay-user` and make it executable:
+
+```sh
+#!/bin/sh
+export DRAGONEYE_RELAY_DATABASE=/var/lib/dragoneye-relay/history.db
+umask 077
+exec setpriv --reuid dragoneye-relay --regid dragoneye-relay --clear-groups \
+  /opt/dragoneye-relay/bin/dragoneye-relay user "$@"
+```
+
+If the unit has `DRAGONEYE_RELAY_GROUPS_FILE`, `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER` or
+`JAVA_HOME`, also export it in the script.
 
 ### Alertmanager
 
@@ -181,13 +190,13 @@ relay.example.org {
 }
 ```
 
-Do not put forward-auth in front of the relay. The app sends the access token and
+Do not put forward-auth in front of the relay. The app sends the token of the user and
 cannot use a login page.
 
 ### Push messages
 
-The relay sends a push message to each registered device when Alertmanager sends an
-alert. The message has the fingerprints of the alerts and no label. If a push server
+The relay sends a push message to the registered devices when Alertmanager sends an
+alert that their [filter](#filter) permits. The message has the fingerprints of the alerts and no label. If a push server
 or Google says that a device is gone, the relay removes the device. If there is no
 answer, the relay tries again for about 10 minutes. The alerts that come in the meantime
 wait in the same message, and a new alert starts the next try at once.
@@ -197,9 +206,8 @@ for another try, and they are lost. Alertmanager already has its answer for them
 phone only hears of such an alert when Alertmanager repeats it after `repeat_interval` or
 when the alert ends.
 
-A device is a profile on a phone. If the relay already has
-`DRAGONEYE_RELAY_MAX_DEVICES` devices, it refuses a new one, and the app shows
-_Relay refused the phone_. The app registers once a day, and the relay deletes a device
+A device is a profile on a phone. If the user or the relay has no place for a new device,
+the relay refuses it, and the app shows _Too many devices_. The app registers once a day, and the relay deletes a device
 that did not register for 30 days. A phone that was off for longer registers again when
 you open the app.
 
@@ -270,6 +278,140 @@ the public certificates of Java.
 To replace the key, generate a new one, replace the file, restart the relay and delete
 the old key in the Google Cloud console.
 
+## Users
+
+Each person needs a user of the relay with a token. A user has nothing to do with the
+users of Grafana. The commands below run as root while the relay runs, and a change
+applies at once. The first start of the relay makes the database, so start the relay
+before you add a user.
+
+```sh
+umask 077
+dragoneye-relay-user add anna >anna.token
+```
+
+This writes the token of the new user to the file. The relay only stores a hash of the
+token and cannot show it again. Give the token to the person over a safe way and delete
+the file. The person enters it as [relay token](profiles.md#relay-token) in the profile.
+Without the redirection, the token is on the terminal. A name has up to 64 letters,
+digits, or the characters `.`, `_`, `@` and `-`.
+
+> **Warning:** Never use a Grafana password or token at the relay. The relay does not need
+> a login of Grafana, and the app never sends one to it.
+
+`dragoneye-relay-user list` shows the users:
+
+```
+NAME    LOGIN   GROUPS    MATCHERS             DEVICES  LAST REQUEST
+shared  shared  -         -                    0/100    -
+anna    token   database  severity="critical"  2/10     2026-12-27T14:05:00Z
+```
+
+The relay writes the time of the last request once per minute at most. The user `shared`
+always exists, see [Change from the shared token](#change-from-the-shared-token).
+
+To give a user a new token, for example after the loss of a phone, run
+`dragoneye-relay-user token anna >anna.token`. The old token is not valid any longer and
+the relay forgets the devices of the user. Each phone registers again when the person
+enters the new token.
+
+To remove a user, run `dragoneye-relay-user remove anna`. This also removes the token and
+all devices of the user. The relay sends no message to them after that, also if one was
+waiting for another try. A message that is already on its way to a push service can still
+arrive. The app keeps the notifications and the history that it has on the screen.
+
+A user can send 120 requests per minute. After that, the relay answers with the status
+429, and the app tries it again later.
+
+### Groups
+
+A group limits several users to the same alerts. The groups are in a JSON file, in which
+each group has a list of matchers in the notation of Alertmanager:
+
+```json
+{
+  "database": ["team=\"db\"", "severity=~\"critical|warning\""],
+  "admins": []
+}
+```
+
+A member gets an alert if it matches all matchers of the group. An empty list permits all
+alerts. Save the file as `/etc/dragoneye-relay/groups.json`, add
+`Environment=DRAGONEYE_RELAY_GROUPS_FILE=/etc/dragoneye-relay/groups.json` to the unit and
+restart the relay. A change of the file also needs a restart. The relay does not start if
+a matcher is not valid.
+
+The error is in the log of the relay, for example
+`DRAGONEYE_RELAY_GROUPS_FILE: matcher 2 of group 3 is not valid`. The log never has the name
+of a group or a matcher, so the error only has their positions in the file, counted from 1.
+To see the group and its matchers, run the following command with the number of the group:
+
+```sh
+jq --argjson group 3 'to_entries[$group - 1]' /etc/dragoneye-relay/groups.json
+```
+
+`the matchers of group 3 are too many or too long` means that the group has more than 50
+matchers, that a label name or a value has more than 1,000 characters, or that its regular
+expressions are too large. The NixOS module writes the groups in alphabetical order, so
+group 1 is the first one of the alphabet.
+
+Then name the groups of a user:
+
+```sh
+dragoneye-relay-user limit anna --group database --matcher 'severity="critical"'
+```
+
+`--group` and `--matcher` can occur more than once. They replace the list that the user
+has, and `--no-groups` and `--no-matchers` make it empty. `--max-devices 3` changes the
+limit of devices for this user, and `--max-devices default` goes back to
+`DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`. `add` has the same options, so a new user can have
+limits from the start.
+
+> **Warning:** If you remove a group from the file, its members do not get all alerts, but
+> no alerts of this group. A user without another group gets no alert at all. At its start,
+> the relay writes the ID of such a user to the log.
+
+### Filter
+
+A user gets an alert if all of these conditions are true:
+
+- The alert matches all matchers of the user.
+- The user has no group, or the alert matches all matchers of one of the groups.
+- The alert matches all matchers that the person set for this phone in the
+  [notification settings](notification-settings.md#alert-filter).
+
+The first two also limit the alert history. The person can only remove alerts with the
+third one, and it does not change the history.
+
+The list can have 50 matchers. The relay also refuses regular expressions that need much
+memory, such as `x{1000}` several times.
+
+> **Note:** The filter of the relay does not limit Grafana. A person who can sign in to
+> Grafana sees the alerts there, and in the app as well, if the role of the person permits
+> it.
+
+### Change from the shared token
+
+A relay from before the users has one access token for all phones. After the update,
+the devices of this token belong to the user `shared`, and nothing changes for the phones
+as long as `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE` is set. The user `shared` gets all alerts and
+has no limit of requests. You can give it limits like each other user.
+
+1. Make a [backup](#backup) and update the relay.
+2. Add a user for each person, who then replaces the token in the profile. This moves the
+   phone from `shared` to the new user.
+3. When `dragoneye-relay-user list` shows no device of `shared` any longer, run
+   `dragoneye-relay-user remove shared`.
+4. Remove `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE` from the unit, delete the file and restart
+   the relay.
+
+After the third step, the relay refuses the shared token, also if its file is still there.
+There is no command to add `shared` again.
+
+An app from before this change also works with the token of a user, but it does not have the
+filter for a phone. A new app works with an older relay. The phone then applies its filter
+itself.
+
 ## NixOS
 
 The flake of DragonEye has a package and a module for the relay. The package contains
@@ -287,8 +429,8 @@ its own Java runtime. Add the flake to the inputs of your system and import the 
           services.dragoneye-relay = {
             enable = true;
             webhookSecretFile = "/etc/dragoneye-relay/webhook-secret";
-            accessTokenFile = "/etc/dragoneye-relay/access-token";
             alertmanagerUrl = "http://127.0.0.1:9093";
+            groups.database = [ ''team="db"'' ];
           };
         }
       ];
@@ -298,18 +440,22 @@ its own Java runtime. Add the flake to the inputs of your system and import the 
 ```
 
 The module creates the user, starts the service `dragoneye-relay` and keeps the database
-in `/var/lib/dragoneye-relay`. It does not create the secrets, the reverse proxy or the
-receiver of Alertmanager.
+in `/var/lib/dragoneye-relay`. It also installs the command `dragoneye-relay-user`, which
+manages the [users](#users) and needs root. The module does not create the webhook secret,
+the reverse proxy or the receiver of Alertmanager. It has no option for the token of a
+user, because the token would then be in the Nix store.
 
 | Option                   | Default                               | Variable                                   |
 | ------------------------ | ------------------------------------- | ------------------------------------------ |
 | `webhookSecretFile`      | required                              | `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE`      |
-| `accessTokenFile`        | required                              | `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        |
+| `accessTokenFile`        | not set                               | `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`        |
+| `groups`                 | none                                  | `DRAGONEYE_RELAY_GROUPS_FILE`              |
 | `database`               | `/var/lib/dragoneye-relay/history.db` | `DRAGONEYE_RELAY_DATABASE`                 |
 | `host`                   | `127.0.0.1`                           | `DRAGONEYE_RELAY_HOST`                     |
 | `port`                   | `9095`                                | `DRAGONEYE_RELAY_PORT`                     |
 | `retentionDays`          | `30`                                  | `DRAGONEYE_RELAY_RETENTION_DAYS`           |
 | `maxDevices`             | `100`                                 | `DRAGONEYE_RELAY_MAX_DEVICES`              |
+| `maxDevicesPerUser`      | `10`                                  | `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`     |
 | `alertmanagerUrl`        | not set                               | `DRAGONEYE_RELAY_ALERTMANAGER_URL`         |
 | `fcm.serviceAccountFile` | not set                               | `DRAGONEYE_RELAY_FCM_SERVICE_ACCOUNT_FILE` |
 | `fcm.appFile`            | not set                               | `DRAGONEYE_RELAY_FCM_APP_FILE`             |
@@ -328,19 +474,19 @@ cannot read files in `/home` and `/root`.
 ## Check the installation
 
 The first command shows that the relay runs, the second one reads the alerts of the
-last hour with the access token:
+last hour with the token of a user:
 
 ```sh
 curl https://relay.example.org/api/v1/health
-curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/access-token)") \
+curl --header @<(printf 'Authorization: Bearer %s' "$(<anna.token)") \
   --json "$(jq -n '{range: {start: (now - 3600 | todate), end: (now | todate)}}')" \
   https://relay.example.org/api/v1/history/query
 ```
 
-The status shows whether webhooks arrive. It also needs the access token:
+The status shows whether webhooks arrive. It also needs a token:
 
 ```sh
-curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/access-token)") \
+curl --header @<(printf 'Authorization: Bearer %s' "$(<anna.token)") \
   https://relay.example.org/api/v1/status
 ```
 
@@ -353,7 +499,7 @@ curl --header @<(printf 'Authorization: Bearer %s' "$(</etc/dragoneye-relay/acce
 }
 ```
 
-`devices` is the number of registered devices. A phone counts once for each profile
+`devices` is the number of registered devices of the user of the token. A phone counts once for each profile
 that uses this relay, and a profile without notifications does not count.
 
 `lastWebhookAt` is the time of the last webhook that the relay stored. The relay
@@ -375,19 +521,29 @@ relay:
 - `Refused a webhook, because the secret is missing or wrong`: Alertmanager has
   another secret than the relay. Alertmanager does not repeat a refused webhook.
 - `Refused a request of the app, because the token is missing or wrong`: enter the
-  access token in the app again.
+  token in the app again. The user can also be removed or have a new token.
 - `Alertmanager does not give its alerts`: the relay cannot reach
   `DRAGONEYE_RELAY_ALERTMANAGER_URL`, or the address needs a login.
 - `The task cleanup fails` or `The task comparison fails`: the text after it is the error
   of SQLite, for example because the disk is full.
 
 If the app or `curl` gets the status 503 with `The query takes too long`, the relay did
-not find enough entries within 20 seconds. Use a shorter time range. A query can have at
-most 50 matchers.
+not find enough entries within 20 seconds. Use a shorter time range.
+
+The relay answers a query with the status 400 if it has more than 50 matchers, if a matcher
+is not valid, or if a label name or a value has more than 1,000 characters. The app shows
+this as an error with the reason.
 
 If the phones get no push message, look for these lines:
 
-- `Refused a new device`: the relay has `DRAGONEYE_RELAY_MAX_DEVICES` devices.
+- `Refused a new device of the user`: the user has too many devices. The log only has the ID
+  of the user, and the devices in `dragoneye-relay-user list` show who it is.
+- `Refused a new device, because the relay has`: the relay has
+  `DRAGONEYE_RELAY_MAX_DEVICES` devices.
+- `has a group that DRAGONEYE_RELAY_GROUPS_FILE does not have`: the user gets no alert of
+  this group. Correct the file or the groups of the user.
+- `devices of the shared token get no messages`: the relay has no access token file, but
+  phones still use the shared token.
 - `A push service refused a message, status unknown`: the relay could not send the message
   at all, for example because it stored a wrong address of the push server. Register the
   phone again.
@@ -406,7 +562,7 @@ Alertmanager. It reports a webhook that did not reach the relay.
 
 ## Backup
 
-The history and the devices are in one SQLite database. The backup also contains the
+The history, the users and the devices are in one SQLite database. The backup also contains the
 key for the push messages, so protect it like the secrets. Do not copy the file while the relay runs,
 because the newest entries can be in a second file. Use SQLite instead:
 

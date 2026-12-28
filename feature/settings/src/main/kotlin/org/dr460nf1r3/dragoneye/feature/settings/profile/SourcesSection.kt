@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
@@ -26,6 +27,7 @@ internal fun SourcesSection(
     profile: Profile,
     onChoosePrometheus: (String) -> Unit,
     onChooseAlertmanager: (String?) -> Unit,
+    onChooseLoki: (String?) -> Unit,
     onReload: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,9 +46,19 @@ internal fun SourcesSection(
         }
 
         is SourcesState.Loaded -> {
+            val none = stringResource(R.string.settings_no_source)
             Column(modifier, Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) {
                 PrometheusChoice(sources, profile.prometheusUid, onChoosePrometheus)
-                AlertmanagerChoice(sources, profile.alertmanagerUid, onChooseAlertmanager)
+                OptionalChoice(
+                    title = stringResource(R.string.settings_alertmanager),
+                    options = sources.alertmanager.orNone(profile.alertmanagerUid, none),
+                    onChoose = onChooseAlertmanager,
+                )
+                OptionalChoice(
+                    title = stringResource(R.string.settings_loki),
+                    options = sources.loki.orNone(profile.lokiUid, none),
+                    onChoose = onChooseLoki,
+                )
             }
         }
     }
@@ -75,20 +87,21 @@ private fun PrometheusChoice(
 }
 
 @Composable
-private fun AlertmanagerChoice(
-    sources: SourcesState.Loaded,
-    chosen: String?,
+private fun OptionalChoice(
+    title: String,
+    options: Options<String?>,
     onChoose: (String?) -> Unit,
 ) {
-    Section(stringResource(R.string.settings_alertmanager)) {
-        val none = Choice<String?>(value = null, name = stringResource(R.string.settings_no_alertmanager))
-        Choices(
-            options =
-                Options(
-                    choices = sources.alertmanager.map { Choice<String?>(value = it.uid, name = it.name) } + none,
-                    chosen = chosen,
-                ),
-            onChoose = onChoose,
-        )
-    }
+    Section(title) { Choices(options, onChoose) }
 }
+
+// The last choice is to have no such data source. The screen of the feature then says what the profile needs.
+private fun List<DataSource>.orNone(
+    chosen: String?,
+    none: String,
+): Options<String?> =
+    Options(
+        choices =
+            map { Choice<String?>(value = it.uid, name = it.name) } + Choice<String?>(value = null, name = none),
+        chosen = chosen,
+    )

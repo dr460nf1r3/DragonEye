@@ -36,6 +36,7 @@ pkgs.mkShell {
     pkgs.mdbook
     pkgs.actionlint
     pkgs.curl
+    pkgs.fdroidserver
     pkgs.gh
     pkgs.jq
     pkgs.libxml2

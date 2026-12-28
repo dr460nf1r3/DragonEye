@@ -7,6 +7,9 @@ import java.time.ZoneId
 
 /** Changes the result of a panel as its transformations say. The work can be long, so it is not for the main thread. */
 public interface PanelTransformer {
+    /** The IDs of the [transformations] that the app does not have. */
+    public fun missingIn(transformations: List<Transformation>): List<String>
+
     /**
      * The texts in the [transformations] have no variables any more. If the app does not have one of them, the result
      * is the [data] with the names of the missing ones, because the result of a part of them could look correct.
