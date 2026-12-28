@@ -352,6 +352,8 @@ in the saved data_.
   A name that does not fit to the bytes of the document is ignored.
 - A feed has at most 100 entries. A title or a text has at most 500 characters, and an entry with a link of more than
   2,048 characters has no link, because Android stops an app that sends a larger one to the browser.
+- A date of RSS can have each zone that RFC 822 names, and a year of two digits. A date with another name of a zone is
+  not shown, because the same letters can be different zones.
 - `foreignText` in `core:model` is the one place that prepares a text of a server outside of the stack. It removes the
   control characters and the signs that reverse the order of a text, and it cuts a long text.
 - An address without a value stays empty and has a message. Without the option, the panel has the blog of Grafana.

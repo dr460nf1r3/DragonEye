@@ -4,10 +4,6 @@ import org.dr460nf1r3.dragoneye.core.model.foreignText
 import java.nio.charset.Charset
 import java.nio.charset.IllegalCharsetNameException
 import java.nio.charset.UnsupportedCharsetException
-import java.time.DateTimeException
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 
 private const val START = 200
 private const val DECLARATION = "<?xml"
@@ -28,8 +24,6 @@ private val INVISIBLE = Regex("""(?is)<(script|style)\b.*?(</\1\s*>|\z)|<!--.*?(
 private val BREAK = Regex("""(?i)</?(p|br|div|li|ul|ol|tr|td|h[1-6]|blockquote|pre)\b[^>]*(>|$)""")
 private val TAG = Regex("""</?[a-zA-Z!][^>]*(>|$)""")
 private val ENTITY = Regex("""&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);""")
-
-private val DATES = listOf(DateTimeFormatter.RFC_1123_DATE_TIME, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
 private val NAMED_ENTITIES =
     mapOf(
@@ -112,13 +106,3 @@ private fun characterOf(entity: String): String? {
         }
     return number?.takeIf { it in 1..LARGEST_CODE_POINT }?.let { String(Character.toChars(it)) }
 }
-
-/** RSS and Atom have different notations. Null if the [text] has neither. */
-internal fun feedDate(text: String): Instant? =
-    DATES.firstNotNullOfOrNull { format ->
-        try {
-            OffsetDateTime.parse(text, format).toInstant()
-        } catch (_: DateTimeException) {
-            null
-        }
-    }

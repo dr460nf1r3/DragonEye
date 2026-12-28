@@ -1,10 +1,8 @@
 package org.dr460nf1r3.dragoneye.data.news
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 class FeedTextTest {
     /** Ported from public/app/plugins/panel/news/utils.test.ts of Grafana 13.4.0 (AGPL-3.0-only). */
@@ -48,17 +46,6 @@ class FeedTextTest {
         assertEquals("<rss>ä</rss>", decoded("\uFEFF<rss>ä</rss>".toByteArray(), declared = null))
         val unknown = """<?xml encoding="no-such"?>ä"""
         assertEquals(unknown, decoded(unknown.toByteArray(), declared = null))
-    }
-
-    @Test
-    fun `reads the dates of RSS and of Atom`() {
-        val expected = Instant.parse("2022-02-10T16:00:17Z")
-
-        assertEquals(expected, feedDate("Thu, 10 Feb 2022 16:00:17 +0000"))
-        assertEquals(expected, feedDate("Thu, 10 Feb 2022 16:00:17 GMT"))
-        assertEquals(expected, feedDate("2022-02-10T17:00:17+01:00"))
-        assertNull(feedDate("yesterday"))
-        assertNull(feedDate(""))
     }
 
     /** A pattern that starts its search for an end again at each tag would need minutes for such a text. */
