@@ -7,10 +7,14 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:alerts"))
     implementation(project(":core:look"))
+    implementation(project(":core:model"))
+    implementation(project(":core:notify"))
     implementation(project(":core:wear"))
     implementation(project(":wear:watch"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.ui)
@@ -18,8 +22,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.material3)
+    implementation(libs.androidx.wear.compose.navigation3)
+    implementation(libs.androidx.wear.tooling.preview)
     implementation(libs.kotlinx.coroutines.core)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)

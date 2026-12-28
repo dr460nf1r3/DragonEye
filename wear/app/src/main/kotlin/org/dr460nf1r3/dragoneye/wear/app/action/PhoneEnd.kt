@@ -1,0 +1,50 @@
+package org.dr460nf1r3.dragoneye.wear.app.action
+
+import androidx.annotation.StringRes
+import org.dr460nf1r3.dragoneye.wear.app.R
+
+/** How a request to the phone ended, if the user must know it. */
+internal enum class PhoneEnd(
+    @get:StringRes val title: Int,
+    @get:StringRes val hint: Int,
+) {
+    TAKEN_BACK(R.string.watch_taken_back, R.string.watch_taken_back_hint),
+    OPENED(R.string.watch_opened, R.string.watch_opened_hint),
+    TOO_LATE(R.string.watch_too_late, R.string.watch_too_late_hint),
+    NOTHING_TO_DO(R.string.watch_nothing_to_do, R.string.watch_nothing_to_do_hint),
+    CONFIRM_ON_PHONE(R.string.watch_confirm, R.string.watch_confirm_hint),
+
+    /** The phone wrote and got no answer. */
+    UNKNOWN(R.string.watch_unknown, R.string.watch_unknown_hint),
+
+    /** The phone can have done what the watch asked for. */
+    NO_ANSWER(R.string.watch_no_answer, R.string.watch_unknown_hint),
+
+    /** The same for a request that changes nothing. */
+    NOT_REFRESHED(R.string.watch_no_answer, R.string.watch_not_refreshed_hint),
+    NO_PHONE(R.string.watch_no_phone, R.string.watch_no_phone_hint),
+    NOT_OPENED(R.string.watch_not_opened, R.string.watch_no_phone_hint),
+    UPDATE_WATCH(R.string.watch_update_watch, R.string.watch_update_hint),
+    UPDATE_PHONE(R.string.watch_update_phone, R.string.watch_update_hint),
+    APP_LOCKED(R.string.watch_app_locked, R.string.watch_app_locked_hint),
+    TURNED_OFF(R.string.watch_turned_off, R.string.watch_turned_off_hint),
+    WATCH_LOCKED(R.string.watch_locked, R.string.watch_locked_hint),
+    WATCH_WITHOUT_LOCK(R.string.watch_without_lock, R.string.watch_without_lock_hint),
+    NOT_PERMITTED(R.string.watch_not_permitted, R.string.watch_not_permitted_hint),
+    PROFILE_GONE(R.string.watch_profile_gone, R.string.watch_profile_gone_hint),
+    NOT_UNDERSTOOD(R.string.watch_not_understood, R.string.watch_update_hint),
+    SIGNED_OUT(R.string.watch_signed_out, R.string.watch_signed_out_hint),
+    UNREACHABLE(R.string.watch_unreachable, R.string.watch_unreachable_hint),
+    FAILED(R.string.watch_failed, R.string.watch_failed_hint),
+    ;
+
+    /** The user wanted it, so the screen closes itself. */
+    val isWanted: Boolean get() = this == TAKEN_BACK || this == OPENED
+
+    /** Alertmanager can have the change, so the watch must not offer it again before it has new data. */
+    val isUnsure: Boolean get() = this == UNKNOWN || this == NO_ANSWER
+
+    /** Only the phone can go on from here. */
+    val isForPhone: Boolean
+        get() = isUnsure || this == CONFIRM_ON_PHONE || this == APP_LOCKED || this == SIGNED_OUT || this == TOO_LATE
+}

@@ -14,7 +14,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
 // Google Play services would wait for a minute.
-private val LIMIT = 30.seconds
+private val LIMIT = 20.seconds
 
 internal class WatchPhoneLink
     @Inject

@@ -1,0 +1,97 @@
+package org.dr460nf1r3.dragoneye.wear.app.alerts
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.wear.PhoneData
+import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
+import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
+import org.dr460nf1r3.dragoneye.core.wear.shown
+import org.dr460nf1r3.dragoneye.wear.app.action.PhoneEnd
+import org.dr460nf1r3.dragoneye.wear.app.action.toEnd
+import java.time.Clock
+import java.time.Duration
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+private val NEW_FOR = Duration.ofMinutes(1)
+
+// A turn of the wrist closes and opens the screen, and the flow of the Data Layer starts with a read.
+private val KEEP_FOR = 5.seconds
+
+@HiltViewModel
+internal class AlertsViewModel
+    @Inject
+    constructor(
+        private val phone: PhoneLink,
+        private val clock: Clock,
+    ) : ViewModel() {
+        // Only in memory, so the watch follows the phone when it starts again.
+        private val choice = MutableStateFlow<ProfileId?>(null)
+        private val refresh = MutableStateFlow<Refresh?>(null)
+
+        // The age of the data changes without an event.
+        private val minutes =
+            flow {
+                while (true) {
+                    emit(Unit)
+                    delay(1.minutes)
+                }
+            }
+
+        val state: StateFlow<AlertsState> =
+            combine(flow = phone.data, flow2 = choice, flow3 = refresh, flow4 = minutes) { data, choice, refresh, _ ->
+                when (data) {
+                    PhoneData.Missing -> AlertsState.Missing
+                    PhoneData.UpdateWatch -> AlertsState.UpdateWatch
+                    PhoneData.UpdatePhone -> AlertsState.UpdatePhone
+                    is PhoneData.Alerts -> data.toState(choice, refresh)
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR.inWholeMilliseconds), AlertsState.Loading)
+
+        fun choose(profile: ProfileId) {
+            choice.value = profile
+        }
+
+        /** Asks the phone if the user looks at something that is not from this minute. */
+        fun refreshOld() {
+            val reading = (state.value as? AlertsState.Shown)?.run { alerts.reading } ?: return
+            val isNew = reading.last?.run { Duration.between(readAt, clock.instant()) <= NEW_FOR } == true
+            if (!isNew || reading.problem != null) refresh()
+        }
+
+        fun refresh() {
+            val shown = state.value as? AlertsState.Shown
+            if (shown == null || refresh.value is Refresh.Running) return
+            refresh.value = Refresh.Running
+            viewModelScope.launch {
+                val end = phone.send(WatchRequest.Refresh(shown.alerts.profile)).toEnd()
+                refresh.value = end?.toFailure(phone.data.first())
+            }
+        }
+
+        private fun PhoneData.Alerts.toState(
+            choice: ProfileId?,
+            refresh: Refresh?,
+        ) = AlertsState.Shown(
+            alerts = shown(choice),
+            profiles = profiles,
+            now = clock.instant(),
+            isRefreshing = refresh is Refresh.Running,
+            problem = (refresh as? Refresh.Failed)?.takeIf { it.data == this }?.end,
+        )
+    }
+
+internal fun PhoneEnd.toFailure(data: PhoneData) =
+    Refresh.Failed(end = if (isUnsure) PhoneEnd.NOT_REFRESHED else this, data = data)

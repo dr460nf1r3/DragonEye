@@ -207,7 +207,7 @@ push:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
-wear:app           ──▶ wear:watch, core:look, core:wear
+wear:app           ──▶ wear:watch, core:look, core:wear, core:alerts, core:notify, core:model
 wear:phone         ──▶ core:wear
 wear:watch         ──▶ core:wear
 wear:tile          ──▶

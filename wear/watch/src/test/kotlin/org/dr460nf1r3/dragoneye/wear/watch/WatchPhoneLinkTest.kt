@@ -50,10 +50,10 @@ class WatchPhoneLinkTest : PhoneLinkContract() {
         }
 
     @Test
-    fun `a phone that does not answer leaves the user waiting for 30 seconds`() =
+    fun `a phone that does not answer leaves the user waiting for 20 seconds`() =
         runTest {
             assertEquals(PhoneReply.NoAnswer, link.send(REFRESH))
-            assertEquals(30_000L, currentTime)
+            assertEquals(20_000L, currentTime)
         }
 
     @Test

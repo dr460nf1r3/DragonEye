@@ -235,7 +235,7 @@ removes their last user also deletes them.
 
 ### Link to the phone
 
-- The watch waits 30 seconds for an answer, although Google Play services wait for a minute. After this time, and after each
+- The watch waits 20 seconds for an answer. The phone needs at most 16 seconds, and Google Play services wait for a minute. After this time, and after each
   other failure, the reply is `NoAnswer`, because the phone can still do what the watch asked for. The watch never sends a
   request again by itself.
 - `PhoneEventService` runs for each change of an item, also while the app is closed. It calls each `PhoneDataObserver` of
@@ -247,3 +247,29 @@ removes their last user also deletes them.
   documentation says what Google Play services do with the items in this case, so this needs the test on a real watch.
 - The manifest filter for a changed capability has no path, because the documentation does not say which path such an event
   has. The code compares the name instead.
+
+### App
+
+- Each screen is a `TransformingLazyColumn`, also a short one, because no text of some lines fits on a small round display with
+  the largest font. The crown scrolls it. The main action of a screen is its edge button: refresh, acknowledge, undo or
+  close. A label that is too long for the edge button becomes smaller instead of breaking inside a word.
+- The predictive back of the platform closes a screen (`rememberSwipeDismissableSceneStrategy`). The open screens are only
+  in the memory of the process, so no file on the watch names an alert.
+- The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
+- `PhoneData.Missing` does not say whether the phone is away, has no app or has no profile. The watch has one text for all
+  three. A failed refresh knows more and says "No phone".
+- The app asks for new data when the user opens it, if the data is older than a minute or the last attempt failed. A
+  failed request keeps the old alerts on the screen, with their age and the reason.
+- The chosen profile is not saved. After a new start the watch shows the active profile of the phone. With the app lock,
+  the profiles have numbers.
+- With the app lock, an open alert closes its content at once when the new item arrives, and only the counts stay.
+- Each action has a screen of its own, which shows the answer. The user can leave it, and the request goes on. An answer
+  that comes later does not open the screen again.
+- The undo offer starts with the answer `Silenced` and shows the seconds that are left. With the largest font in German
+  there is no space for the number.
+- After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the phone
+  writes newer data. The only offer is to open the alert on the phone.
+- A silenced alert has no action, because the phone would answer `NothingToDo`.
+- The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
+- A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could
+  have done it.

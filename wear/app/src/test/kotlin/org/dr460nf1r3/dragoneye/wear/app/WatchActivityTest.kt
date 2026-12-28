@@ -3,8 +3,6 @@ package org.dr460nf1r3.dragoneye.wear.app
 import android.content.pm.ApplicationInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -20,13 +18,8 @@ class WatchActivityTest {
     val compose = createAndroidComposeRule<WatchActivity>()
 
     @Test
-    fun `a watch without a phone says so and can ask again`() {
-        compose.onNodeWithText("Nothing from the phone").assertExists()
-
-        repeat(2) {
-            compose.onNodeWithText("Ask phone").performClick()
-            compose.waitUntil { compose.onAllNodes(hasText("No phone with the app")).fetchSemanticsNodes().size == 1 }
-        }
+    fun `a watch without Google Play services says that it got nothing`() {
+        compose.waitUntil { compose.onAllNodes(hasText("Nothing from the phone")).fetchSemanticsNodes().size == 1 }
     }
 
     @Test
