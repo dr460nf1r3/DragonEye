@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
@@ -261,17 +262,13 @@ class LogsViewModelTest {
             )
 
             environment.activateWork()
+            model.run()
+            model.save("Mine")
             runCurrent()
 
-            assertNull(model.open().result.answer)
-            model.run()
-            runCurrent()
-            assertEquals(
-                "work-loki",
-                environment.source.queries
-                    .last()
-                    .source,
-            )
+            assertEquals(LogsState.NoProfile, model.state.value)
+            assertEquals(1, environment.source.queries.size)
+            assertEquals(QueryLog(), environment.logs.log(ProfileId("work")).first())
         }
 
     @Test

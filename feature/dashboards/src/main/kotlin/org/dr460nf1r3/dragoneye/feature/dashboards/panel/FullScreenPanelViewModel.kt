@@ -61,7 +61,7 @@ internal class FullScreenPanelViewModel
         val state: StateFlow<FullScreenPanelState> =
             combine(
                 flow = connection.loaded,
-                flow2 = results().onStart { emit(last) },
+                flow2 = connection.whileOpen(results()).onStart { emit(last) },
                 flow3 = zoom.map { it?.toTimeRange() },
                 flow4 = connection.snapshotClock,
             ) { loaded, result, zoom, now ->

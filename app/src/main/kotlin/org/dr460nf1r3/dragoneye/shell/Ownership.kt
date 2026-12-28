@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.shell
 
 import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
+import org.dr460nf1r3.dragoneye.core.auth.owner.followedBy
+import org.dr460nf1r3.dragoneye.core.auth.owner.isReplacedBy
 
 /**
  * The [owner] of the open screens. The state and the view model of a screen belong to its content key, which has the
@@ -8,27 +11,19 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 internal data class Ownership(
+    /** Has the user of the last session, also after its end. */
     val owner: ScreenOwner? = null,
-    /** Who had the last session, while there is none. */
-    val formerUser: String? = null,
+    val hasSession: Boolean = false,
     val number: Int = 0,
 )
 
-/** What somebody opens or types before a login is for this login, but not if another user had the last session. */
+/** The end of the session closes the screens too. What opens after that stays only for the user of the last one. */
 internal fun Ownership.passedTo(next: ScreenOwner): Ownership {
-    val old = owner ?: ScreenOwner()
-    val isSamePlace = old.profile == next.profile && old.server == next.server
-    val lastUser = if (isSamePlace) old.user ?: formerUser else null
-    val isSame =
-        when {
-            old.profile == null -> true
-            !isSamePlace -> false
-            old.user != null -> next.user == old.user
-            else -> next.user == null || lastUser == null || next.user == lastUser
-        }
+    val last = owner ?: ScreenOwner()
+    val hasEnded = hasSession && next.user == null
     return Ownership(
-        owner = next,
-        formerUser = lastUser.takeIf { next.user == null },
-        number = if (isSame) number else number + 1,
+        owner = last.followedBy(next),
+        hasSession = next.user != null,
+        number = if (hasEnded || last.isReplacedBy(next)) number + 1 else number,
     )
 }

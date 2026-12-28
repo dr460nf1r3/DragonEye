@@ -35,6 +35,7 @@ dependencies {
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.activity.compose)

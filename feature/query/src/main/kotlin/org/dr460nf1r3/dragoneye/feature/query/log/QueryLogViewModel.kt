@@ -14,8 +14,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.query.log.withoutHistory
@@ -26,7 +27,7 @@ import javax.inject.Inject
 internal class QueryLogViewModel
     @Inject
     constructor(
-        profiles: ProfileStore,
+        private val own: OwnProfile,
         private val store: QueryLogStore,
     ) : ViewModel() {
         private val deletion = MutableStateFlow<Deletion?>(null)
@@ -34,7 +35,7 @@ internal class QueryLogViewModel
         private var refusals = 0
 
         val state: StateFlow<QueryLogState> =
-            profiles.active
+            own.profile
                 .map { it?.id }
                 .distinctUntilChanged()
                 .flatMapLatest { it?.let(::log) ?: flowOf(QueryLogState.NoProfile) }
@@ -48,8 +49,8 @@ internal class QueryLogViewModel
 
         fun deleteHistory() = change(undo = { null }) { it.withoutHistory() }
 
-        fun undo(deletion: Deletion) {
-            viewModelScope.launch {
+        fun undo(deletion: Deletion) =
+            write {
                 val again = store.update(deletion.profile) { it.withAgain(deletion.query) }
                 val rest =
                     (again as? Outcome.Failure)?.let {
@@ -57,7 +58,6 @@ internal class QueryLogViewModel
                     }
                 this@QueryLogViewModel.deletion.compareAndSet(expect = deletion, update = rest)
             }
-        }
 
         /** A newer deletion keeps its undo. */
         fun forget(deletion: Deletion) {
@@ -68,13 +68,18 @@ internal class QueryLogViewModel
             refusal.value = null
         }
 
+        // Another user of the profile must not get back what the last one deleted.
+        private fun write(block: suspend () -> Unit) {
+            viewModelScope.launch { if (own.current() != null) block() }
+        }
+
         // The change is for the profile that the user sees.
         private fun change(
             undo: (ProfileId) -> Deletion?,
             change: (QueryLog) -> QueryLog,
         ) {
             val profile = (state.value as? QueryLogState.Content)?.profile ?: return
-            viewModelScope.launch {
+            write {
                 when (val written = store.update(profile, change)) {
                     is Outcome.Failure -> {
                         refusals++
@@ -95,7 +100,7 @@ internal class QueryLogViewModel
                     profile = profile,
                     past = log.past.map(LoggedQuery::Past),
                     saved = log.saved.map(LoggedQuery::Saved),
-                    deletion = deletion?.takeIf { it.profile == profile },
+                    deletion = deletion,
                     refusal = refusal,
                 )
             }

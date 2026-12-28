@@ -11,14 +11,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
@@ -36,7 +35,7 @@ internal class ConsoleViewModel
     constructor(
         @Assisted key: ConsoleKey,
         saved: SavedStateHandle,
-        profiles: ProfileStore,
+        own: OwnProfile,
         private val kept: KeptQueries,
         private val runs: QueryRuns,
         private val search: SuggestionSearch,
@@ -59,7 +58,7 @@ internal class ConsoleViewModel
             viewModelScope.launch {
                 val repeated = draft.lastRun
                 var first = repeated ?: key.query
-                profiles.active.distinctUntilChanged().collect { profile ->
+                own.profile.collect { profile ->
                     search.close()
                     runs.forget()
                     session.value = Session(profile)

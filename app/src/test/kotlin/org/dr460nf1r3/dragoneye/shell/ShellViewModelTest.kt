@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.shell
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey

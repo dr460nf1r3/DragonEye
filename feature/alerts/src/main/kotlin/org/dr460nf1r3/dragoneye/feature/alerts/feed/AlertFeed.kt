@@ -20,9 +20,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.current
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
@@ -34,7 +35,7 @@ private val INTERVAL = 30.seconds
 internal class AlertFeed
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val sessions: Sessions,
         private val source: AlertSource,
         private val silences: SilenceControl,
@@ -51,12 +52,15 @@ internal class AlertFeed
         /** Each value is a request of the user, not a refresh by the clock. */
         val refreshes: Flow<Int> = requests
 
+        /** False when another user can have the profile of the [loaded] alerts. */
+        suspend fun hasOwner(): Boolean = own.current() != null
+
         fun refresh() {
             requests.update { it + 1 }
         }
 
         fun states(): Flow<State> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 if (profile == null) {
                     flowOf(State.NoProfile)
                 } else if (profile.alertmanagerUid == null) {

@@ -6,7 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.auth.owner.GuardedProfile
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import java.time.Clock
 import java.time.Duration
 import javax.inject.Singleton
@@ -40,6 +43,13 @@ internal object AuthenticationModule {
 
     @Provides
     fun relayHttp(authentication: Authentication): RelayHttp = authentication.relayHttp
+
+    /** It has no scope, because each view model has its own. */
+    @Provides
+    fun ownProfile(
+        profiles: ProfileStore,
+        sessions: Sessions,
+    ): OwnProfile = GuardedProfile(profiles, sessions)
 
     @Provides
     fun parserThreads(): ParserThreads = ParserThreads()

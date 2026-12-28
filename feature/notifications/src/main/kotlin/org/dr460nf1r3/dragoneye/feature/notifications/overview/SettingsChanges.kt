@@ -3,10 +3,10 @@ package org.dr460nf1r3.dragoneye.feature.notifications.overview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
@@ -16,7 +16,7 @@ import javax.inject.Inject
 internal class SettingsChanges
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val store: NotificationStore,
     ) {
         private val current = MutableStateFlow<StackError?>(null)
@@ -30,7 +30,7 @@ internal class SettingsChanges
 
         /** Changes the active profile. True if it is saved. */
         suspend fun changeProfile(change: (ProfileNotifications) -> ProfileNotifications): Boolean {
-            val profile = profiles.active.first()
+            val profile = own.current()
             return profile != null && isSaved(store.updateState(profile.id, change))
         }
 

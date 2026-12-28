@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -22,9 +21,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.isOutage
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import javax.inject.Inject
@@ -33,7 +33,7 @@ import javax.inject.Inject
 internal class DashboardListViewModel
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val sessions: Sessions,
         private val catalog: DashboardCatalog,
         private val kept: KeptDashboards,
@@ -74,15 +74,15 @@ internal class DashboardListViewModel
             isStarred: Boolean,
         ) {
             viewModelScope.launch {
-                profiles.active.first()?.let { starProblem.value = stars.set(it, uid, isStarred) }
+                own.current()?.let { starProblem.value = stars.set(it, uid, isStarred) }
             }
         }
 
         private fun changedStars(): Flow<Map<String, Boolean>> =
-            profiles.active.flatMapLatest { profile -> profile?.let { stars.changes(it.id) } ?: flowOf(emptyMap()) }
+            own.profile.flatMapLatest { profile -> profile?.let { stars.changes(it.id) } ?: flowOf(emptyMap()) }
 
         private fun listings(): Flow<Listing> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 if (profile == null) {
                     flowOf(Listing.NoProfile)
                 } else {

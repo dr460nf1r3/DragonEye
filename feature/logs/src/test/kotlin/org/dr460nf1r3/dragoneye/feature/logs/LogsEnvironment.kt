@@ -23,7 +23,9 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSettingsStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -39,6 +41,7 @@ internal class LogsEnvironment(
     profile: Profile = LOGS_PROFILE,
 ) {
     private val clock = Clock.fixed(LOGS_NOW, ZoneOffset.UTC)
+    val sessions = FakeSessions()
     val profiles = FakeProfileStore(profile)
     val source = FakeLogSource().apply { stored += List(lines, ::lineBefore) }
     val logs = FakeQueryLogStore()
@@ -62,7 +65,7 @@ internal class LogsEnvironment(
     ) = LogsViewModel(
         key = LogsKey(link),
         saved = saved,
-        profiles = profiles,
+        own = profiles.own(sessions),
         kept = KeptQueries(logs, clock),
         reader =
             LogReader(

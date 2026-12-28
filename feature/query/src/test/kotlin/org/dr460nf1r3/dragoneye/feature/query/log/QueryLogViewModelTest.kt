@@ -8,6 +8,8 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.startSession
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -35,9 +37,27 @@ class QueryLogViewModelTest {
             assertEquals(listOf("Up" to Mode.GRAPH), viewModel.content().saved.map { it.entry.name to it.mode })
 
             environment.profiles.activate(WORK.id)
+            val ofWork = shown()
+            assertEquals(listOf("down"), ofWork.past())
+            assertEquals(emptyList<LoggedQuery>(), ofWork.content().saved)
+        }
+
+    @Test
+    fun `an undo does not give a query to the next user of the profile`() =
+        runTest {
+            environment.sessions.startSession(SAMPLE_PROFILE.id, "dragon")
+            environment.run("up")
+            val viewModel = shown()
+            viewModel.deletePast("up")
             runCurrent()
-            assertEquals(listOf("down"), viewModel.past())
-            assertEquals(emptyList<LoggedQuery>(), viewModel.content().saved)
+            val deletion = checkNotNull(viewModel.content().deletion)
+
+            environment.sessions.startSession(SAMPLE_PROFILE.id, "kim")
+            viewModel.undo(deletion)
+            runCurrent()
+
+            assertEquals(QueryLogState.NoProfile, viewModel.state.value)
+            assertEquals(emptyList<String>(), shown().past())
         }
 
     @Test
@@ -170,8 +190,7 @@ class QueryLogViewModelTest {
             environment.profiles.delete(HOME.id)
             runCurrent()
 
-            assertEquals(WORK.id, viewModel.content().profile)
-            assertEquals(null, viewModel.content().deletion)
+            assertEquals(QueryLogState.NoProfile, viewModel.state.value)
         }
 
     @Test

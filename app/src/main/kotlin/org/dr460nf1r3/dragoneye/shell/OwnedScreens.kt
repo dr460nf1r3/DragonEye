@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 

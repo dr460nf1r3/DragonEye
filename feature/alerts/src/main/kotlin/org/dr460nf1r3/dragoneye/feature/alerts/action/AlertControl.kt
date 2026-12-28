@@ -44,6 +44,7 @@ internal class AlertControl
             event: ActionEvent,
             feed: AlertFeed,
         ) {
+            if (!feed.hasOwner()) return
             when (event) {
                 is ActionEvent.Start -> feed.loaded?.let { run(Attempt(it.profile, it.alerts, event.action)) }
                 is ActionEvent.ChooseSilence -> feed.loaded?.let { choose(alerts = event.alerts, firing = it.alerts) }

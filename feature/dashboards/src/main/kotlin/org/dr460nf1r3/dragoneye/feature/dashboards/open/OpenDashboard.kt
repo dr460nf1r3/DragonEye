@@ -30,6 +30,13 @@ internal class OpenDashboard(
 
     fun change(change: (DashboardChoices) -> DashboardChoices) = mutableChoices.update(change)
 
+    /** Another user must not see the results of the last one. */
+    fun forget() {
+        loaded = null
+        panels = PanelResults()
+        isOutdated = true
+    }
+
     /** Takes over what a link says, and keeps the other choices. */
     fun start(start: DashboardStart) {
         change { before ->

@@ -231,7 +231,7 @@ class ConsoleViewModelTest {
         }
 
     @Test
-    fun `another profile removes the result and runs nothing`() =
+    fun `another profile removes the result and gets no query`() =
         runTest {
             val viewModel = shown(GRAPH)
             environment.answer(ready(CONSOLE_TABLE))
@@ -242,7 +242,10 @@ class ConsoleViewModelTest {
             environment.profiles.activate(other.id)
             runCurrent()
 
-            assertEquals(ConsoleResult(), viewModel.open().result)
+            viewModel.run()
+            runCurrent()
+
+            assertEquals(ConsoleState.NoProfile, viewModel.state.value)
             assertEquals(1, environment.viewer.views.size)
         }
 

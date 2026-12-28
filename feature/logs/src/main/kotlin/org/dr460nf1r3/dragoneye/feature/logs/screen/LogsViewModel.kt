@@ -9,7 +9,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,7 +18,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
 import org.dr460nf1r3.dragoneye.core.logs.logql.appliedTo
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.query.log.withLogRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSavedLogs
 import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
@@ -41,7 +40,7 @@ internal class LogsViewModel
     constructor(
         @Assisted key: LogsKey,
         saved: SavedStateHandle,
-        profiles: ProfileStore,
+        own: OwnProfile,
         private val kept: KeptQueries,
         private val reader: LogReader,
         private val labels: LabelSearch,
@@ -66,7 +65,7 @@ internal class LogsViewModel
                 val search = key.link as? LogSearch
                 var first = repeated ?: search?.let { drafts.current }
                 var linkedSource = search?.source
-                profiles.active.distinctUntilChanged().collect { profile ->
+                own.profile.collect { profile ->
                     reader.forget()
                     val source = linkedSource ?: profile?.lokiUid
                     session.value = LogSession(profile, source)

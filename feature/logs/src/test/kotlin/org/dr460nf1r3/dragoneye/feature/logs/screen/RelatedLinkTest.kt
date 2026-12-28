@@ -87,16 +87,36 @@ class RelatedLinkTest {
         }
 
     @Test
-    fun `another profile with a data source solves the link`() =
+    fun `a data source that the profile gets later solves the link`() =
         runTest {
             environment.profiles.save(LOGS_PROFILE.copy(lokiUid = null))
             val model = shown("job" to "node")
             assertEquals(LogsState.NoSource, model.state.value)
 
-            environment.activateWork()
+            environment.profiles.save(LOGS_PROFILE)
             runCurrent()
 
-            assertEquals(listOf("work-loki" to NODE), environment.source.queries.map { it.source to it.expression })
+            assertEquals(listOf("loki" to NODE), environment.source.queries.map { it.source to it.expression })
+        }
+
+    @Test
+    fun `a link that found no data source, no label or no server asks nothing of another profile`() =
+        runTest {
+            environment.profiles.save(LOGS_PROFILE.copy(lokiUid = null))
+            val withoutSource = shown("job" to "node")
+            environment.profiles.save(LOGS_PROFILE)
+            val withoutLabel = shown("pod" to "web")
+            environment.source.failure = StackError.Unreachable
+            val failed = shown("job" to "node")
+            environment.source.failure = null
+            val before = environment.source.asked
+
+            environment.activateWork()
+            runCurrent()
+            listOf(withoutSource, withoutLabel, failed).forEach(LogsViewModel::solveLink)
+            runCurrent()
+
+            assertEquals(before, environment.source.asked)
         }
 
     private fun TestScope.shown(

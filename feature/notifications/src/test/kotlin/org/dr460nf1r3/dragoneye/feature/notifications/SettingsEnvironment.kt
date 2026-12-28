@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushDistributors
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 
 /** The view model on top of the fakes. */
 internal class SettingsEnvironment(
@@ -38,8 +39,8 @@ internal class SettingsEnvironment(
 
     fun open() =
         NotificationSettingsViewModel(
-            profiles = profiles,
-            changes = SettingsChanges(profiles, store),
+            own = profiles.own(),
+            changes = SettingsChanges(profiles.own(), store),
             store = store,
             reader = ProfileSettingsReader(store, alerts, push),
             appLock = appLock,

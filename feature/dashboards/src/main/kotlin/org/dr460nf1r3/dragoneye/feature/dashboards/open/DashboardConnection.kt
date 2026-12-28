@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -65,6 +66,13 @@ internal class DashboardConnection(
             .map { (it as? LoadedDashboard.Ready)?.snapshot != null }
             .distinctUntilChanged()
             .flatMapLatest { isSnapshot -> if (isSnapshot) minutes() else flowOf(null) }
+
+    /** The panels refresh by themselves, so their [results] end when there is no dashboard to show. */
+    fun <T> whileOpen(results: Flow<T>): Flow<T> =
+        loaded
+            .map { it !is LoadedDashboard.Failed }
+            .distinctUntilChanged()
+            .flatMapLatest { isOpen -> if (isOpen) results else emptyFlow() }
 
     /** Asks for new results, and for the dashboard itself if the last attempt to load it failed. */
     fun refresh() {

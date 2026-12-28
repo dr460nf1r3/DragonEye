@@ -4,19 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
-import org.dr460nf1r3.dragoneye.core.auth.loginNames
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
+import org.dr460nf1r3.dragoneye.core.auth.owner.owned
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
-import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
@@ -25,7 +21,6 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ShellViewModel
     @Inject
@@ -43,9 +38,9 @@ class ShellViewModel
 
         /** Null until the files are read. */
         val owner: StateFlow<ScreenOwner?> =
-            profiles.active
-                .distinctUntilChangedBy { it?.id to it?.grafanaUrl }
-                .flatMapLatest { profile -> profile?.let { ownersOf(it, sessions) } ?: flowOf(ScreenOwner()) }
+            profiles
+                .owned(sessions)
+                .map { it.owner }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Null until the file is read, because the first screen must not change its colours. */
@@ -58,13 +53,6 @@ class ShellViewModel
 
         /** Where the user signs in to the active profile. Without a profile there is only the way to add one. */
         val loginScreen: NavKey get() = active.value?.let { ProfileKey(it.id.value) } ?: SettingsKey
-
-        private fun ownersOf(
-            profile: Profile,
-            sessions: Sessions,
-        ) = sessions.loginNames(profile.id).map {
-            ScreenOwner(profile = profile.id, server = profile.grafanaUrl, user = it)
-        }
 
         private companion object {
             /** The user can leave the onboarding, and then comes to the screen that a later start shows. */

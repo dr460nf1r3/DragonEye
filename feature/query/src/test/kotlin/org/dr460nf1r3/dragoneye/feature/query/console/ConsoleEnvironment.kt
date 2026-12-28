@@ -22,7 +22,9 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -35,6 +37,7 @@ internal const val CONSOLE_WIDTH = 700
 internal class ConsoleEnvironment {
     private val clock = Clock.fixed(CONSOLE_NOW, ZoneOffset.UTC)
     private val periods = QueryPeriods(clock, FakeDeviceZone(ZoneOffset.UTC))
+    val sessions = FakeSessions()
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
     val viewer = FakeDashboardViewer()
     val logs = FakeQueryLogStore()
@@ -52,7 +55,7 @@ internal class ConsoleEnvironment {
     ) = ConsoleViewModel(
         key = ConsoleKey(query),
         saved = saved,
-        profiles = profiles,
+        own = profiles.own(sessions),
         kept = KeptQueries(logs, clock),
         runs = QueryRuns(Console(viewer), periods),
         search = SuggestionSearch(PromqlCompletion(names), logs, periods),
