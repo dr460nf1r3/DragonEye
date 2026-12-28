@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -62,6 +63,8 @@ class QueryScreenGraphTest {
         app.waitFor(hasText("up"), "the history does not have the query")
         app.show(LogsKey(LogSearch("""{job="node"}""", source = "loki")))
         app.signInFrom("the logs")
+        app.show(LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), LogSearch.LAST_HOUR)))
+        app.waitFor(hasText("Open the profile"), "the logs of a label do not say that the data source is missing")
         app.show(LogsKey())
         app.waitFor(hasText("Open the profile"), "the logs do not say that the data source is missing")
         app.show(StackHealthKey)
@@ -80,6 +83,7 @@ class QueryScreenGraphTest {
                 ConsoleKey(ConsoleQuery("up")) to hasText("Query"),
                 QueryLogKey to hasText("Queries"),
                 LogsKey(LogSearch("""{job="node"}""", source = "loki")) to hasText("Logs"),
+                LogsKey(RelatedSearch(emptyList(), LogSearch.LAST_HOUR)) to hasText("Logs"),
                 TargetsKey() to hasText("Targets"),
                 RulesKey() to hasText("Rules"),
                 StackHealthKey to hasText("Stack health"),

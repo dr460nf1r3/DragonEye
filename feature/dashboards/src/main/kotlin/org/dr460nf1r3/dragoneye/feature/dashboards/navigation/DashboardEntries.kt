@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.navigation.rememberSharedElements
@@ -31,6 +32,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
+    onOpenLogs: (PanelLogs) -> Unit,
 ) {
     entry<DashboardListKey>(
         metadata =
@@ -62,6 +64,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onBack = navigator::back,
             onSignIn = onSignIn,
             onOpenQuery = onOpenQuery,
+            onOpenLogs = onOpenLogs,
             modifier =
                 Modifier
                     .sharedWith(

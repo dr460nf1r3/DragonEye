@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -63,6 +64,19 @@ internal fun LogsScreen(
 
             LogsState.NoSource -> {
                 NoSource(actions.links.onOpenProfile, Modifier.padding(insets))
+            }
+
+            is LogsState.Failed -> {
+                ErrorState(
+                    error = state.error,
+                    onRetry = actions.onRetryLink,
+                    onSignIn = actions.links.common.onSignIn,
+                    modifier = Modifier.padding(insets),
+                )
+            }
+
+            is LogsState.NoLabels -> {
+                NoLabels(state = state, onBuild = actions.onSkipLink, modifier = Modifier.padding(insets))
             }
 
             is LogsState.Open -> {
@@ -113,6 +127,26 @@ private fun NoSource(
         modifier = modifier,
     ) {
         Button(onOpenProfile) { Text(stringResource(R.string.logs_open_profile)) }
+    }
+}
+
+@Composable
+private fun NoLabels(
+    state: LogsState.NoLabels,
+    onBuild: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EmptyState(
+        title = stringResource(R.string.logs_no_labels),
+        explanation =
+            if (state.names.isEmpty()) {
+                stringResource(R.string.logs_no_labels_none)
+            } else {
+                stringResource(R.string.logs_no_labels_hint, state.names.joinToString())
+            },
+        modifier = modifier,
+    ) {
+        Button(onBuild) { Text(stringResource(R.string.logs_build)) }
     }
 }
 

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
@@ -114,9 +115,10 @@ internal class FullScreenPanelViewModel
         ): FullScreenPanelState =
             ready.find(key)?.let { panel ->
                 val device = connection.deviceZone()
+                val shown = ready.zoomedTo(zoom, key)
                 ready
                     .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
-                    .copy(queries = feed.expressions(ready.zoomedTo(zoom, key), key))
+                    .copy(queries = feed.expressions(shown, key), logs = feed.logs(shown, key))
             } ?: FullScreenPanelState.Failed(StackError.NotFound)
 
         private fun results(): Flow<PanelResult> {

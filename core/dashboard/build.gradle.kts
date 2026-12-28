@@ -18,6 +18,7 @@ dependencies {
     "stackTestImplementation"(project(":core:auth"))
     "stackTestImplementation"(project(":core:query"))
     "stackTestImplementation"(project(":data:grafana"))
+    "stackTestImplementation"(project(":data:loki"))
     "stackTestImplementation"(project(":data:prometheus"))
     "stackTestImplementation"(project(":testing:fakes"))
     "stackTestImplementation"(libs.okhttp)

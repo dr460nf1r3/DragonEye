@@ -7,6 +7,10 @@
     <string name="logs_no_profile_hint">Lege in den Einstellungen ein Profil an, um die Logs seines Stacks zu lesen.</string>
     <string name="logs_no_source">Keine Loki-Datenquelle</string>
     <string name="logs_no_source_hint">Das Profil hat keine Loki-Datenquelle. Wähle auf der Seite des Profils eine aus, um die Logs des Stacks zu lesen.</string>
+    <string name="logs_no_labels">Keine passenden Labels</string>
+    <string name="logs_no_labels_hint">Loki kann in diesem Zeitraum mit keinem dieser Labels suchen: %1$s. Im Builder kannst du andere Labels wählen.</string>
+    <string name="logs_no_labels_none">Es gibt kein Label für die Suche. Im Builder kannst du Labels wählen.</string>
+    <string name="logs_build">Abfrage erstellen</string>
     <string name="logs_open_profile">Profil öffnen</string>
     <string name="logs_builder">Builder</string>
     <string name="logs_code">Code</string>

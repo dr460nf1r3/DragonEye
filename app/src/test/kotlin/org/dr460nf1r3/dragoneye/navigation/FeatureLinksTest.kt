@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -103,6 +105,26 @@ class FeatureLinksTest {
         assertEquals(AlertListKey(), opened { logsLinks(common).onOpenProfile() })
         assertEquals(1, login)
         assertEquals(LogsKey(LogSearch("""{job="node"}""")), opened { openLogs("""{job="node"}""") })
+    }
+
+    @Test
+    fun `an alert opens the logs of its labels around its start`() {
+        val alert = alertOf(generatorUrl = null).run { copy(labels = labels + ("job" to "node")) }
+        val window = TimeWindow(from = "-3600000", to = "900000")
+
+        val expected = LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), window))
+        assertEquals(expected, opened { alertLinks(CommonLinks()).onShowLogs(alert) })
+    }
+
+    @Test
+    fun `a panel opens its lines with its data source, or the logs of the labels of its query`() {
+        val window = TimeWindow(from = "now-7d", to = "now-1d")
+        val lines = PanelLogs.Lines(refId = "A", expression = "{job=\"node\"}", source = "loki-2", window = window)
+        val related = PanelLogs.Related(promql = "rate(up{job=~\"node|app\"}[5m])", window = window)
+
+        assertEquals(LogsKey(LogSearch("{job=\"node\"}", window, "loki-2")), opened { openLogs(lines) })
+        val matchers = listOf(LabelMatcher(name = "job", value = "node|app", LabelMatcher.Operation.MATCHES))
+        assertEquals(LogsKey(RelatedSearch(matchers, window)), opened { openLogs(related) })
     }
 
     @Test

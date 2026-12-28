@@ -26,6 +26,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.logs.LogPage
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
 import org.dr460nf1r3.dragoneye.core.logs.LogSource
@@ -37,9 +38,11 @@ import org.dr460nf1r3.dragoneye.feature.logs.LOGS_PROFILE
 import org.dr460nf1r3.dragoneye.feature.logs.LogsEnvironment
 import org.dr460nf1r3.dragoneye.feature.logs.NODE
 import org.dr460nf1r3.dragoneye.feature.logs.lineBefore
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogLink
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsLinks
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
 import org.junit.Assert.assertEquals
@@ -322,6 +325,26 @@ class LogsScreenTest {
 
     private fun list() = compose.onNode(hasScrollToNodeAction())
 
+    @Test
+    fun `a link without a common label says which labels it has and leads to the builder`() {
+        show(RelatedSearch(listOf(LabelMatcher(name = "pod", value = "web")), LogSearch.LAST_HOUR))
+        compose.onNodeWithText("labels in this period: pod.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Build a query").performClick()
+
+        compose.onNodeWithText("Add label").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a link asks for the labels again after an error`() {
+        environment.source.failure = StackError.Unreachable
+        show(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), LogSearch.LAST_HOUR))
+        environment.source.failure = null
+        compose.onNodeWithText("Try again").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(NODE), sent)
+    }
+
     private fun copied(): String? {
         val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
         return clipboard.primaryClip
@@ -331,14 +354,14 @@ class LogsScreenTest {
     }
 
     private fun show(
-        search: LogSearch? = null,
+        link: LogLink? = null,
         from: LogsEnvironment = environment,
-        model: LogsViewModel = from.open(search),
+        model: LogsViewModel = from.open(link),
     ) {
         compose.setContent {
             Themed {
                 LogsRoute(
-                    key = LogsKey(search),
+                    key = LogsKey(link),
                     onBack = { opened += "back" },
                     links = LogsLinks(onOpenLog = { opened += "log" }, onOpenProfile = { opened += "profile" }),
                     viewModel = model,

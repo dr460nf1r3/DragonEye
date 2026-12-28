@@ -15,6 +15,9 @@ internal class LogDrafts(
     val current: LogDraft get() = query.value
     var lastRun: LogDraft? by kept::lastRun
 
+    /** False while the draft is the first one, which nothing changed. */
+    val isKept: Boolean get() = kept.isKept
+
     /** The text for the field of the code mode. */
     val expression: String get() = current.expression
 

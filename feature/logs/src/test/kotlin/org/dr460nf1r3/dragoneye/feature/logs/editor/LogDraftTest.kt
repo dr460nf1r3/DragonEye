@@ -14,14 +14,14 @@ private const val PARSED = """{job="node"} | json"""
 class LogDraftTest {
     @Test
     fun `a query opens in the builder if it can show it, and else as text`() {
-        assertEquals(Mode.BUILDER, LogDraft.forSearch(null).mode)
-        assertEquals(Mode.BUILDER, LogDraft.forSearch(LogSearch(SIMPLE)).mode)
-        assertEquals(Mode.CODE, LogDraft.forSearch(LogSearch(PARSED)).mode)
+        assertEquals(Mode.BUILDER, LogDraft.forLink(null).mode)
+        assertEquals(Mode.BUILDER, LogDraft.forLink(LogSearch(SIMPLE)).mode)
+        assertEquals(Mode.CODE, LogDraft.forLink(LogSearch(PARSED)).mode)
     }
 
     @Test
     fun `a change of the mode keeps the text`() {
-        val draft = LogDraft.forSearch(LogSearch(SIMPLE))
+        val draft = LogDraft.forLink(LogSearch(SIMPLE))
 
         val code = draft.switchedTo(Mode.CODE)
 
@@ -31,7 +31,7 @@ class LogDraftTest {
 
     @Test
     fun `the builder does not open for a text that it cannot show`() {
-        val draft = LogDraft.forSearch(LogSearch(PARSED))
+        val draft = LogDraft.forLink(LogSearch(PARSED))
 
         assertEquals(draft, draft.switchedTo(Mode.BUILDER))
     }

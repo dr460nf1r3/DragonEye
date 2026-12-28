@@ -12,6 +12,10 @@ internal data class LogsActions(
     /** Null for the screen of the navigation bar, which has no screen before it. */
     val onBack: (() -> Unit)? = null,
     val links: LogsLinks = LogsLinks(),
+    /** Asks Loki for its labels again. */
+    val onRetryLink: () -> Unit = {},
+    /** Opens the empty builder in place of a link without a query. */
+    val onSkipLink: () -> Unit = {},
     val onSwitch: (LogDraft.Mode) -> Unit = {},
     val onBuild: (BuilderQuery) -> Unit = {},
     val onAskLabels: AskLabels = AskLabels { _, _ -> },

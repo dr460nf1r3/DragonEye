@@ -10,6 +10,7 @@ android {
 kotlin.compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 
 dependencies {
+    api(project(":core:alerts"))
     api(project(":core:dashboard"))
     api(project(":core:logs"))
     api(project(":core:model"))
@@ -20,7 +21,6 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
 
-    implementation(project(":core:alerts"))
     implementation(project(":core:logview"))
     implementation(project(":core:query"))
     implementation(libs.androidx.compose.runtime.annotation)

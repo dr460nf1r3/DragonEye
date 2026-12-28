@@ -29,7 +29,10 @@ import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDrafts
 import org.dr460nf1r3.dragoneye.feature.logs.editor.isRunnable
 import org.dr460nf1r3.dragoneye.feature.logs.editor.replaced
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
+import org.dr460nf1r3.dragoneye.feature.logs.read.LinkedLabels
 import org.dr460nf1r3.dragoneye.feature.logs.read.LogReader
 
 @HiltViewModel(assistedFactory = LogsViewModel.Factory::class)
@@ -43,9 +46,11 @@ internal class LogsViewModel
         private val reader: LogReader,
         private val labels: LabelSearch,
     ) : ViewModel() {
-        val drafts = LogDrafts(saved, first = LogDraft.forSearch(key.search))
+        val drafts = LogDrafts(saved, first = LogDraft.forLink(key.link))
         private val session = MutableStateFlow<LogSession?>(null)
-        private val states = LogStates(drafts = drafts, reader = reader, labels = labels, kept = kept)
+        val linked = LinkedLabels(link = key.link as? RelatedSearch, drafts = drafts, labels = labels)
+        private val states =
+            LogStates(drafts = drafts, reader = reader, labels = labels, kept = kept, linked = linked)
 
         val state: StateFlow<LogsState> =
             session.flatMapLatest(states::statesOf).stateIn(
@@ -58,19 +63,27 @@ internal class LogsViewModel
             viewModelScope.launch {
                 reader.prepare()
                 val repeated = drafts.lastRun
-                var first = repeated ?: key.search?.let { drafts.current }
-                var linkedSource = key.search?.source
+                val search = key.link as? LogSearch
+                var first = repeated ?: search?.let { drafts.current }
+                var linkedSource = search?.source
                 profiles.active.distinctUntilChanged().collect { profile ->
                     reader.forget()
                     val source = linkedSource ?: profile?.lokiUid
                     session.value = LogSession(profile, source)
                     if (profile != null) linkedSource = null
                     if (profile != null && source != null) {
+                        solveLink()
                         first?.let { run(it, isRepeated = repeated != null) }
                         first = null
                     }
                 }
             }
+        }
+
+        /** Asks Loki which labels of the link it has. */
+        fun solveLink() {
+            val place = session.value?.placeFor(reader.rangeOf(drafts.current.window)) ?: return
+            linked.solve(scope = viewModelScope, place = place, onQuery = { run() })
         }
 
         /** A text that never ran can be half of a query, so another period does not run it. */
@@ -120,9 +133,7 @@ internal class LogsViewModel
             label: String?,
             others: List<LabelMatcher>,
         ) {
-            val (profile, source) = session.value ?: return
-            if (profile == null || source == null) return
-            val place = LabelSearch.Place(profile, uid = source, range = reader.rangeOf(drafts.current.window))
+            val place = session.value?.placeFor(reader.rangeOf(drafts.current.window)) ?: return
             labels.ask(scope = viewModelScope, place = place, label = label, others = others)
         }
 

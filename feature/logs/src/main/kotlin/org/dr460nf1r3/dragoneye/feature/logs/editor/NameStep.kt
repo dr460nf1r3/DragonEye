@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import org.dr460nf1r3.dragoneye.core.logs.logql.isLabelName
 import org.dr460nf1r3.dragoneye.feature.logs.R
 
 /** The labels that Loki has. A label without a line in the period is not in the list, so the user can also write it. */

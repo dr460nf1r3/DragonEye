@@ -177,6 +177,10 @@ from the menu. The query has the values of the variables that are set in the
 dashboard, and the visible time. The button is not there if the panel has no query for
 the Prometheus of the profile.
 
+If the profile has a Loki data source, the menu has _Show logs_. It opens the
+[log screen](logs.md#from-an-alert-or-a-panel) with the labels of the first query and
+the visible time.
+
 ## Without a connection
 
 The app keeps the last data of a starred dashboard on the phone, encrypted. If the
@@ -264,6 +268,13 @@ button copies the line, and the menu of a label or a field copies its value.
 The panel shows as many lines as the query asks for, or as many as are set in the
 data source. Without both, there are at most 1000 lines. The panel does not load older
 lines at the end of the list.
+
+_Show logs_ in the menu opens the query in the [log screen](logs.md), with the values
+of the variables, the time of the panel and its data source. There, you can change the
+query and load older lines. If the panel has several queries, the menu has an entry for
+each of them.
+
+![The menu of a logs panel with two queries](images/dashboards/logs-menu.png)
 
 The app never stores log lines. Without a connection, a logs panel in a starred
 dashboard shows _Not in the saved data_, and so does each other panel with log lines, for

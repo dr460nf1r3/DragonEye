@@ -12,7 +12,6 @@ import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
@@ -35,7 +34,6 @@ class LogsViewModelTest {
     val main = MainDispatcher()
 
     private val environment = LogsEnvironment()
-    private val sent get() = environment.source.queries.map { it.expression }
 
     @Test
     fun `a link runs at once, with its period`() =
@@ -54,11 +52,11 @@ class LogsViewModelTest {
         runTest {
             val model = shown()
 
-            assertEquals(emptyList<String>(), sent)
+            assertEquals(emptyList<String>(), environment.sent)
             assertNull(model.open().result.answer)
 
             model.run()
-            assertEquals("The builder is empty", emptyList<String>(), sent)
+            assertEquals("The builder is empty", emptyList<String>(), environment.sent)
         }
 
     @Test
@@ -95,7 +93,7 @@ class LogsViewModelTest {
             model.drafts.switchTo(LogDraft.Mode.CODE)
             model.drafts.type("$NODE | json")
             runCurrent()
-            assertEquals("Only the button runs a query", emptyList<String>(), sent)
+            assertEquals("Only the button runs a query", emptyList<String>(), environment.sent)
 
             model.run()
             runCurrent()
@@ -119,7 +117,7 @@ class LogsViewModelTest {
             model.refresh()
             runCurrent()
 
-            assertEquals(listOf(NODE, NODE), sent)
+            assertEquals(listOf(NODE, NODE), environment.sent)
             assertEquals("{job=", model.open().draft.expression)
             assertEquals(emptyList<QueryLog.Past>(), log().past)
         }
@@ -136,7 +134,7 @@ class LogsViewModelTest {
             model.show(TimeWindow(from = "now-6h", to = "now"))
             runCurrent()
 
-            assertEquals(listOf(NODE, NODE), sent)
+            assertEquals(listOf(NODE, NODE), environment.sent)
         }
 
     @Test
@@ -151,7 +149,7 @@ class LogsViewModelTest {
                 )
             runCurrent()
 
-            assertEquals("""{job="node", level="info"}""", sent.last())
+            assertEquals("""{job="node", level="info"}""", environment.sent.last())
             assertEquals(LogDraft.Mode.BUILDER, model.open().draft.mode)
             model
                 .filter(
@@ -163,8 +161,8 @@ class LogsViewModelTest {
                     ),
                 )
             runCurrent()
-            assertEquals("""{job="node", level="info"} | request_id!="req-1"""", sent.last())
-            assertEquals(sent.last(), model.drafts.expression)
+            assertEquals("""{job="node", level="info"} | request_id!="req-1"""", environment.sent.last())
+            assertEquals(environment.sent.last(), model.drafts.expression)
         }
 
     @Test
@@ -178,7 +176,7 @@ class LogsViewModelTest {
                 )
             runCurrent()
 
-            assertEquals(1, sent.size)
+            assertEquals(1, environment.sent.size)
             assertEquals("""{job!="node"}""", model.open().draft.expression)
         }
 
@@ -223,7 +221,7 @@ class LogsViewModelTest {
             model.refresh()
             runCurrent()
 
-            assertEquals(NODE, sent.last())
+            assertEquals(NODE, environment.sent.last())
         }
 
     @Test
@@ -236,7 +234,7 @@ class LogsViewModelTest {
             environment.profiles.save(LOGS_PROFILE.copy(lokiUid = null))
             runCurrent()
             assertEquals(LogsState.NoSource, model.state.value)
-            assertEquals(emptyList<String>(), sent)
+            assertEquals(emptyList<String>(), environment.sent)
         }
 
     @Test
@@ -262,9 +260,7 @@ class LogsViewModelTest {
                     .source,
             )
 
-            val other = LOGS_PROFILE.copy(id = ProfileId("work"), lokiUid = "work-loki")
-            environment.profiles.save(other)
-            environment.profiles.activate(other.id)
+            environment.activateWork()
             runCurrent()
 
             assertNull(model.open().result.answer)
@@ -289,7 +285,7 @@ class LogsViewModelTest {
 
             val after = shown(LogSearch(NODE), saved)
 
-            assertEquals(listOf(NODE, NODE), sent)
+            assertEquals(listOf(NODE, NODE), environment.sent)
             assertEquals("$NODE |= \"disk\"" to LogDraft.Mode.CODE, after.open().draft.run { expression to mode })
             assertEquals(1, log().past.size)
         }

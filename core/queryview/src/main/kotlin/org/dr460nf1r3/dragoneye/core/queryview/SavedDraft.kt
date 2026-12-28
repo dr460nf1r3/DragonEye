@@ -19,6 +19,9 @@ public class SavedDraft<T : Any>(
     private val current = MutableStateFlow(read(QUERY) ?: first)
     public val query: StateFlow<T> = current.asStateFlow()
 
+    /** False until the first [write]. */
+    public val isKept: Boolean get() = QUERY in saved
+
     public var lastRun: T?
         get() = read(LAST_RUN)
         set(value) {

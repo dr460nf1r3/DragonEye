@@ -40,6 +40,7 @@ internal fun screensOf(
             onOpenSettings = common.onOpenSettings,
             onSignIn = signIn,
             onOpenQuery = navigator::openQuery,
+            onOpenLogs = navigator::openLogs,
         )
         alertEntries(navigator, transition, navigator.alertLinks(common))
         silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)

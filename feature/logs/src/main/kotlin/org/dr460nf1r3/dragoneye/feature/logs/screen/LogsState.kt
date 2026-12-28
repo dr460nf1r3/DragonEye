@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.queryview.KeptState
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelChoices
@@ -18,6 +19,16 @@ internal sealed interface LogsState {
 
     /** The profile has no Loki data source. */
     data object NoSource : LogsState
+
+    /** Loki did not say which labels it has, so the link has no query yet. */
+    data class Failed(
+        val error: StackError,
+    ) : LogsState
+
+    /** Loki has none of the labels of the link, which have these [names]. */
+    data class NoLabels(
+        val names: List<String>,
+    ) : LogsState
 
     data class Open(
         /** What the editor shows. The result can be from another query. */

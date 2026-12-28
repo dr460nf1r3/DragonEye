@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.logs.screen
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
@@ -12,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelSearch
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDrafts
 import org.dr460nf1r3.dragoneye.feature.logs.editor.builder
+import org.dr460nf1r3.dragoneye.feature.logs.read.LinkedLabels
 import org.dr460nf1r3.dragoneye.feature.logs.read.LogReader
 
 /** Puts the parts of the screen together. */
@@ -20,13 +22,14 @@ internal class LogStates(
     private val reader: LogReader,
     private val labels: LabelSearch,
     private val kept: KeptQueries,
+    private val linked: LinkedLabels,
 ) {
     fun statesOf(session: LogSession?): Flow<LogsState> =
         when {
             session == null -> flowOf(LogsState.Loading)
             session.profile == null -> flowOf(LogsState.NoProfile)
             session.source == null -> flowOf(LogsState.NoSource)
-            else -> open(session.profile)
+            else -> linked.state.flatMapLatest { if (it == null) open(session.profile) else flowOf(it) }
         }
 
     private fun open(profile: Profile): Flow<LogsState> {

@@ -36,8 +36,10 @@ internal fun LogsRoute(
         zone = deviceZone(),
         actions =
             LogsActions(
-                onBack = onBack.takeIf { key.search != null },
+                onBack = onBack.takeIf { key.link != null },
                 links = links,
+                onRetryLink = viewModel::solveLink,
+                onSkipLink = viewModel.linked::skip,
                 onSwitch = drafts::switchTo,
                 onBuild = drafts::build,
                 onAskLabels = viewModel::askLabels,

@@ -78,7 +78,7 @@ internal fun openState(
     expression: String = NGINX,
     result: LogResult = LogResult(answerOf()),
     settings: LogSettings = LogSettings(),
-    draft: LogDraft = LogDraft.forSearch(LogSearch(expression)),
+    draft: LogDraft = LogDraft.forLink(LogSearch(expression)),
 ) = LogsState.Open(
     draft = draft,
     builder = draft.expression.toBuilderQuery(),

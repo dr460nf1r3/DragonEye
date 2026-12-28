@@ -51,6 +51,7 @@ class AlertDetailScreenTest {
     private val openedLinks = mutableListOf<String>()
     private val openedSilences = mutableListOf<SilenceId>()
     private val rules = mutableListOf<Fingerprint>()
+    private val logs = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
 
     @Test
@@ -198,6 +199,14 @@ class AlertDetailScreenTest {
     }
 
     @Test
+    fun `the logs of the alert are one tap away`() {
+        show()
+        compose.onNodeWithText("Show logs").performScrollTo().performClick()
+
+        assertEquals(listOf(alert.fingerprint), logs)
+    }
+
+    @Test
     fun `the rule of the alert is one tap away`() {
         show()
         compose.onNodeWithText("Show the rule").performScrollTo().performClick()
@@ -223,6 +232,7 @@ class AlertDetailScreenTest {
                             onOpenSilence = { openedSilences += it },
                             onOpenHistory = { histories += it },
                             onOpenRule = { rules += it.fingerprint },
+                            onShowLogs = { logs += it.fingerprint },
                         ),
                     viewModel = viewModel,
                 )

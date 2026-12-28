@@ -52,6 +52,7 @@ class LogsScreenScreenshotTest {
     private val nothing = openState(result = LogResult(answerOf(emptyList())))
     private val loading = openState(result = LogResult(isRunning = true))
     private val error = openState("""{job="nginx"} json""", LogResult(problem = PARSE_ERROR))
+    private val noLabels = LogsState.NoLabels(listOf("instance", "namespace", "pod"))
     private val oneLine = lines.copy(settings = LogSettings(isWrapped = false))
 
     @Test
@@ -202,6 +203,28 @@ class LogsScreenScreenshotTest {
     fun noSourceGerman() = screen("no_source_german", LogsState.NoSource)
 
     @Test
+    fun noLabels() = screen("no_labels", noLabels)
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun noLabelsDark() = screen("no_labels_dark", noLabels)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun noLabelsLargeFont() = screen("no_labels_large_font", noLabels)
+
+    @Test
+    @Config(qualifiers = WIDE)
+    fun noLabelsWide() = screen("no_labels_wide", noLabels)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun noLabelsGerman() = screen("no_labels_german", noLabels)
+
+    @Test
+    fun linkFailed() = screen("link_failed", LogsState.Failed(StackError.Unreachable))
+
+    @Test
     fun noProfile() = screen("no_profile", LogsState.NoProfile)
 
     @Test
@@ -304,5 +327,7 @@ private fun Screen(state: LogsState) {
 @Composable
 private fun Content(state: LogsState) {
     val text = (state as? LogsState.Open)?.run { draft.expression }.orEmpty()
-    LogsScreen(state = state, text = TextFieldState(text), zone = ZoneOffset.UTC, actions = LogsActions())
+    val isFromLink = state is LogsState.NoLabels || state is LogsState.Failed
+    val actions = if (isFromLink) LogsActions(onBack = {}) else LogsActions()
+    LogsScreen(state = state, text = TextFieldState(text), zone = ZoneOffset.UTC, actions = actions)
 }

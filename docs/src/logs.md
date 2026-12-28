@@ -30,6 +30,24 @@ numbers, such as `count_over_time`, does not work in this screen.
 If Loki refuses a query, its message is below the editor. The lines of the last query
 stay, with a note that names this query.
 
+## From an alert or a panel
+
+_Show logs_ is a button of an [open alert](alerts.md#open-alert) and an entry in the
+menu of a [panel in full screen](dashboards.md#full-screen-panel). The back gesture leads
+back to the alert or the panel.
+
+A logs panel opens its own query. An alert and a panel with a Prometheus query have
+only labels, so the app asks Loki which of these labels it has, and searches with them.
+For an alert, it leaves out `alertname` and `severity`, because they describe the alert
+and not the program that writes the lines.
+
+This works if Loki and Prometheus use the same names and values for a label, for
+example `job` or `instance`. If Loki has the label with another value, the screen says
+_No lines_, and you can tap the label to change it. If Loki has none of the labels in
+the period, the screen names them, and _Build a query_ opens the builder.
+
+![The log screen after a link whose labels are not in Loki](images/logs/no-labels.png)
+
 ## Reading the lines
 
 The newest line is at the top. The colour bar and the word next to the time are the
@@ -67,4 +85,12 @@ The bookmark in the top bar saves the query with a name, and the clock next to i
 opens the [history and the saved queries](query-history.md). They share their list
 with the query console, so a name can only be there one time.
 
-The app stores the text of a query, but no log line.
+## What the app stores
+
+The app stores the text of a query. It never stores a log line on the phone.
+
+For this reason, the [saved data](dashboards.md#without-a-connection) of a starred
+dashboard leaves out each logs panel. It also leaves out each other panel that has a
+query for Loki and text in its answer, for example a table or a stat. Without a
+connection, these panels show _Not in the saved data_. A panel with only numbers from
+Loki is saved with its labels.

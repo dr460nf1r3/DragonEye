@@ -99,6 +99,7 @@
     <string name="alerts_annotations">Annotations</string>
     <string name="alerts_generator">Open in Prometheus</string>
     <string name="alerts_show_rule">Show the rule</string>
+    <string name="alerts_show_logs">Show logs</string>
     <string name="alerts_no_browser">No app can open this link.</string>
     <string name="alerts_earlier">Earlier occurrences</string>
     <string name="alerts_no_earlier">None in the last 30 days.</string>

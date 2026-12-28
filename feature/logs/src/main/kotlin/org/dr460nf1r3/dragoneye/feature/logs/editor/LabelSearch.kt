@@ -9,7 +9,8 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.logs.LogSource
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
-import org.dr460nf1r3.dragoneye.core.logs.logql.toBuilderQuery
+import org.dr460nf1r3.dragoneye.core.logs.logql.isLabelName
+import org.dr460nf1r3.dragoneye.core.logs.related.selectorFor
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -48,6 +49,13 @@ internal class LabelSearch
                 }
         }
 
+        /** The selector from those [matchers] whose labels Loki has. */
+        suspend fun selectorFor(
+            place: Place,
+            matchers: List<LabelMatcher>,
+        ): Outcome<String?> =
+            source.selectorFor(matchers = matchers, profile = place.profile, source = place.uid, range = place.range)
+
         private suspend fun Place.ask(
             label: String?,
             selector: String?,
@@ -66,9 +74,3 @@ internal class LabelSearch
     }
 
 internal fun List<String>.usableFor(label: String?): List<String> = if (label == null) filter(::isLabelName) else this
-
-/** False for a name that a selector cannot have, or that the builder cannot read again, for example `json`. */
-internal fun isLabelName(name: String): Boolean {
-    val query = BuilderQuery(listOf(LabelMatcher(name = name, value = "x")))
-    return query.isRunnable && query.toString().toBuilderQuery() == query
-}

@@ -10,10 +10,11 @@ import org.dr460nf1r3.dragoneye.core.logs.LogSource
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.logs.run.LogRuns
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
 import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelSearch
-import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogLink
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.read.LogReader
 import org.dr460nf1r3.dragoneye.feature.logs.screen.LogsViewModel
@@ -43,13 +44,23 @@ internal class LogsEnvironment(
     val logs = FakeQueryLogStore()
     val settings = FakeLogSettingsStore().apply { settings.value = LogSettings(limit = limit) }
 
+    /** The LogQL of each request for lines. */
+    val sent: List<String> get() = source.queries.map { it.expression }
+
+    /** The user changes to another profile, which has the data source `work-loki`. */
+    suspend fun activateWork() {
+        val work = LOGS_PROFILE.copy(id = ProfileId("work"), lokiUid = "work-loki")
+        profiles.save(work)
+        profiles.activate(work.id)
+    }
+
     fun open(
-        search: LogSearch? = null,
+        link: LogLink? = null,
         saved: SavedStateHandle = SavedStateHandle(),
         from: LogSource = source,
         threads: CoroutineDispatcher = Dispatchers.Main,
     ) = LogsViewModel(
-        key = LogsKey(search),
+        key = LogsKey(link),
         saved = saved,
         profiles = profiles,
         kept = KeptQueries(logs, clock),

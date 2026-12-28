@@ -50,13 +50,13 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                                                                        |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                                                                        |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query. |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                  |
-| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                           |
-| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                  |
+| Module         | Type    | Content                                                                                                                                                                                                                             |
+| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                                                                                                                             |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the selector for the labels of an alert (section 6). |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                                                                       |
+| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                |
+| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                       |
 
 `core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
@@ -129,7 +129,8 @@ button, the period button, the dialog that saves a query, and the notes about an
 - It takes the matchers of all selectors of the query and gives each one time. The name of the metric is left out.
 - A label with two different `=` values is left out, because no line can have both.
 - A label name in quotes is left out, because a label of Loki cannot have such a name.
-- The caller resolves the variables of the dashboard first, and leaves out labels that Loki does not know.
+- The caller resolves the variables of the dashboard first. `selectorFor` of `core:logs` leaves out the labels that Loki does
+  not know (section 6).
 
 ### 4.6 The paging
 
@@ -215,9 +216,9 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 
 Navigation:
 
-- The key is `LogsKey(search: LogSearch? = null)`. `LogSearch(expression, window, source)` has the LogQL text, a
-  `TimeWindow` with the last hour as its default, and the UID of a data source. A key with a search runs it at once and
-  is a screen above the others with a back button. `LogsKey()` is the destination of the navigation.
+- The key is `LogsKey(link: LogLink? = null)`. The link `LogSearch(expression, window, source)` has the LogQL text, a
+  `TimeWindow` with the last hour as its default, and the UID of a data source. Section 6 has the other link. A key with a
+  link runs its query at once and is a screen above the others with a back button. `LogsKey()` is the destination of the navigation.
 - `source` is for a panel with another data source than the profile. It counts only for the profile that is active when
   the screen opens, because a UID of one Grafana has no meaning in another one.
 - `LogsKey()` is always in the navigation. Without a data source, the screen says so and has the button that leads to the
@@ -291,14 +292,48 @@ Detail:
 
 ## 6. Links
 
-- The detail of an alert has the action "Show logs". It opens the log screen with a selector from those
-  labels of the alert that Loki also has as label names, and a time range around the start of the alert.
-  When no label of the alert exists in Loki, it opens the builder with a notice.
-- A time series panel with a Prometheus query has the action "Show logs" with the label matchers of its
-  first query and the time range of the dashboard.
+- The detail of an alert has the action "Show logs". It opens the log screen with a selector from those labels of the alert
+  that Loki also has as label names, and a time range around the start of the alert.
+- Each panel in full screen that has a query for the Prometheus of the profile has the action "Show logs". It uses the label
+  matchers of the first of these queries (section 4.5) and the period of the panel. The action exists only if the profile
+  has a Loki data source.
 - A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the panel in full screen, as for each other
   panel. An action there opens the log screen with the query after its variables are resolved, and with the data source of
   the panel.
+
+The rule for the labels:
+
+- The rule is in the JVM module `core:logs`: `Alert.logMatchers()`, `Alert.logPeriod` and `LogSource.selectorFor()`. The
+  log screen, and not the screen before it, asks Loki for its label names. The link thus opens at once, and a slow or failed
+  answer has the loading and error states of the log screen.
+- `alertname` and `severity` are left out. They describe the alert, and a stream with the label `severity` means the level
+  of its lines. A label with an empty value is left out too.
+- The period is from 1 hour before the start of the alert to 15 minutes after it. The cause is often before the start,
+  because a rule can wait before it fires. The list shows the newest line first, so a short time after the start keeps the
+  cause near the top. The period is fixed and does not move with the clock.
+- Loki gives its label names for this period. The selector has the matchers whose label is in the list and that the grammar
+  can read. The app does not compare the values, because this needs one request for each label. If Loki has the label with
+  another value, the screen shows that no line matches, and the user can change the matcher in the builder.
+- If no label is left, or if each matcher also accepts a stream without its label, the log screen does not open an empty
+  selector. It names the labels of the link, and a button opens the builder with the same period.
+- The state is over when the query is written or when the user opens the builder. After the end of the process, the app
+  does not ask Loki for the labels again and keeps the text of the user.
+
+The way to the log screen:
+
+- `LogsKey(link: LogLink? = null)` has one of two links. `LogSearch` has a finished query, and `RelatedSearch` has matchers
+  that need the rule above. Both have a period.
+- `DashboardViewer.logs()` of `core:dashboard` says what a panel can open, with the values of the variables: `PanelLogs.Lines`
+  for each query of a logs panel, or one `PanelLogs.Related` for a Prometheus query. `app` makes the key from it.
+- The actions are in the app and thus behind its lock. They use `FeatureLinks` of `app`, as all other links between two
+  screens. The log screen is above the screen that opened it, and the back gesture shows this screen.
+- The action of a panel is in the menu of the top bar, because the bar already has three icons. A logs panel with several
+  queries has one entry for each of them.
+- "Show logs" of an alert is also there without a Loki data source, as section 4.2 of the base specification says. The log
+  screen then leads to the profile. A panel does not have the action in this case, because its menu has no other entry.
+- A notification has no action "Show logs". Android shows three actions, and section 6.2 of the base specification uses them
+  for acknowledge, silence and open. A touch on the notification leads to the alert, which has the action.
+- A panel of another type with a Loki query, for example a table, has no action, because its query can give numbers.
 
 ### 6.1 The logs panel
 
@@ -346,6 +381,8 @@ The panel ignores the other options:
 
 ## 7. Not in this follow-up
 
+The eight work packages of this follow-up are done. These parts are for later:
+
 - Live tail through the WebSocket of Loki. It is the next step after this follow-up.
 - LogQL metric queries as charts.
 - Log context (the lines before and after one line), deduplication, download.
@@ -360,7 +397,8 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 - Unit tests: the selector builder with escaping, the level rule,
   the wire types against recorded responses, paging without a duplicate and without a lost line when two
   lines have the same timestamp.
-- `stackTest`: labels, values, a query with a line filter, paging, a LogQL error, a Viewer login.
+- `stackTest`: labels, values, a query with a line filter, paging, a LogQL error, a Viewer login. `AlertLogsStackTest` of
+  `core:logs` goes from an alert of the stack to its known lines, and `PanelToLogsStackTest` of `core:dashboard` from a panel.
 - The smoke test checks the Loki data source through Grafana.
 - Screen images: the list with all levels, the detail, the builder, each state, a wide window.
 - User documentation: a page "Logs" with images, and the profile page names the Loki data source.

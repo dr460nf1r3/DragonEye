@@ -5,7 +5,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.logs.logql.toBuilderQuery
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft.Mode
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogLink
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
 
 /** The query of the editor. Both modes show the same [expression], so a change of the mode loses nothing. */
 @Serializable
@@ -19,8 +21,12 @@ internal data class LogDraft(
     enum class Mode { BUILDER, CODE }
 
     companion object {
-        fun forSearch(search: LogSearch?): LogDraft =
-            if (search == null) LogDraft() else LogDraft(window = search.window).replaced(search.expression)
+        fun forLink(link: LogLink?): LogDraft =
+            when (link) {
+                null -> LogDraft()
+                is LogSearch -> LogDraft(window = link.window).replaced(link.expression)
+                is RelatedSearch -> LogDraft(window = link.window)
+            }
     }
 }
 

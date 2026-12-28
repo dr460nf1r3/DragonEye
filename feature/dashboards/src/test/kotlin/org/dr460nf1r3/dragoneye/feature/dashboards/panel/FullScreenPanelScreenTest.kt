@@ -17,6 +17,7 @@ import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -57,6 +58,7 @@ class FullScreenPanelScreenTest {
             viewer.panelStates.value = mapOf(key to ready())
         }
     private val opened = mutableListOf<PanelExpression>()
+    private val logs = mutableListOf<PanelLogs>()
     private val haptics = FeltHaptics()
     private var backs = 0
 
@@ -194,6 +196,42 @@ class FullScreenPanelScreenTest {
         compose.onNodeWithContentDescription("Open in the query console").assertDoesNotExist()
     }
 
+    @Test
+    fun `the menu opens the logs with the time of the zoom`() {
+        screens.viewer.logs = { listOf(PanelLogs.Related("up", it)) }
+        show()
+        pinchOpen()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Show logs").performClick()
+
+        val zoomed =
+            screens.viewer.views
+                .last()
+                .window
+        assertNotEquals(LAST_3_HOURS, zoomed)
+        assertEquals(listOf<PanelLogs>(PanelLogs.Related("up", zoomed)), logs)
+    }
+
+    @Test
+    fun `the user chooses one of several queries for lines`() {
+        val lines =
+            listOf("A", "B").map {
+                PanelLogs.Lines(refId = it, expression = "{job=\"$it\"}", source = "loki", window = LAST_3_HOURS)
+            }
+        screens.viewer.logs = { lines }
+        show()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Show logs of query B").performClick()
+
+        assertEquals(listOf<PanelLogs>(lines.last()), logs)
+    }
+
+    @Test
+    fun `a panel that leads to no logs has no menu`() {
+        show()
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun pinchOpen() {
@@ -219,6 +257,7 @@ class FullScreenPanelScreenTest {
                         onBack = { backs++ },
                         onSignIn = {},
                         onOpenQuery = { opened += it },
+                        onOpenLogs = { logs += it },
                         viewModel = viewModel,
                     )
                 }
