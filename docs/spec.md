@@ -23,7 +23,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana Cloud.
 - Dashboard editing.
 - Grafana-managed alert rules. Alerts come from Alertmanager only.
-- Tempo and other data sources. Loki and Wear OS are in section 13.
+- Tempo and other data sources. Loki has its own specification, [Loki logs](specs/loki-logs.md), and Wear OS is in section 13.
 - iOS.
 
 ## 3. Decisions
@@ -132,7 +132,7 @@ A profile holds one stack:
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
-- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. No screen shows logs until the follow-up of section 13 is complete.
+- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. A logs panel shows its lines only if the profile has a Loki data source, and it reads them from the data source that the dashboard gives for the panel. The log screen of [Loki logs](specs/loki-logs.md) does not exist yet.
 - Relay URL (optional). The token of the relay is in the encrypted storage and not in the profile.
 - the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2)
 
@@ -503,7 +503,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Colour**: dynamic colour from the wallpaper, with a static DragonEye scheme as the alternative. Use secondary, tertiary and the surface container levels, not primary only.
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
-- **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
+- **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `ExtendedFloatingActionButton` for the create action of a screen, through `AddButton` of `core:ui`. No screen has more than one. `FloatingActionButtonMenu` is only for a screen with several create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
 - **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Until a profile exists, the app starts with the onboarding. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
@@ -547,21 +547,21 @@ The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshLi
 
 Policy: DragonEye uses the latest Android features available. `compileSdk` and `targetSdk` follow the latest stable API level (37, Android 17, at the time of writing). A new platform or Jetpack feature that fits the app is adopted in the next milestone. Compatibility code exists only down to the minimum SDK.
 
-| Feature                    | Use in DragonEye                                                                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                                            |
-| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                                            |
-| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                                           |
-| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.                             |
-| Splash screen API          | Animated start, no custom splash activity                                                                                                                     |
-| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them.                 |
-| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, semantic colours and `MetricStyle` (API 37) |
-| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                                           |
-| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                                      |
-| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                                       |
-| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                              |
-| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                                             |
-| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the one of the app is not recorded yet (section 7.6).          |
+| Feature                    | Use in DragonEye                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                                   |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                                   |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                                  |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.                    |
+| Splash screen API          | Animated start, no custom splash activity                                                                                                            |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them.        |
+| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, a colour by severity               |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                                  |
+| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                             |
+| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                              |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                     |
+| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                                    |
+| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the one of the app is not recorded yet (section 7.6). |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
 
@@ -968,7 +968,7 @@ Renovate runs weekly and groups its updates. It merges a group without a review 
 
 The pipeline runs on GitHub Actions in the workflow `ci.yml`. The repository is public, and the triggers are on. The commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine stay the first gate.
 
-The triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, which is applied. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated. The patch can only change the triggers, so the rules also hold before the owner applies it.
+The triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, which is applied. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated. The patch can only change the triggers, so the rules also hold for a workflow without it.
 
 One workflow runs for all events. A later job does not start if an earlier job fails.
 
@@ -1034,7 +1034,7 @@ Rules for the release job:
 
 The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
 
-The automerge of Renovate depends on this pipeline. Until the triggers are on, a Renovate pull request has no checks that prove it.
+The automerge of Renovate depends on this pipeline. It runs for each pull request, so a Renovate pull request has the checks that prove it.
 
 ## 8. Code quality
 
@@ -1230,14 +1230,14 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 
 ## 11. Milestones
 
-| No. | Result                                                                                                                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors                                                                                                    |
-| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                                                                                                                              |
-| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                                                                                                                     |
-| 3   | Query console, targets, rules, stack health, links between the three services                                                                                                                                       |
-| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                                                                                                                             |
-| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Relay archive, Nix package and NixOS module of section 4.6. The final triggers and the signing key need a public repository |
+| No. | Result                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors                                                                                  |
+| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                                                                                                            |
+| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                                                                                                   |
+| 3   | Query console, targets, rules, stack health, links between the three services                                                                                                                     |
+| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                                                                                                           |
+| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Relay archive, Nix package and NixOS module of section 4.6. The signing key is an open item of section 12 |
 
 ## 12. Decisions that the owner can change
 
@@ -1258,7 +1258,7 @@ The owner was not available for these items, so each has the option with the bet
 13. A profile with a relay URL does not poll when the push fails (section 6.4).
 14. The critical alerts make a sound in the quiet hours by default (section 6.4).
 15. Signing: `apksigner` in the release job, not Gradle (section 7.6).
-16. Triggers of the pipeline: a patch that the owner applies (section 7.6).
+16. Triggers of the pipeline: pull requests, pushes to `main` and version tags, in a patch that is applied (section 7.6). To go back to a manual start only, reverse the patch.
 17. The counts of the widgets and the tile stay visible with the app lock on, and the values of a stat panel do not (section 10). Alternative: a setting for each widget.
 18. A value of a widget is old after 30 minutes, which is two missed refreshes (section 5.3).
 19. Renovate merges only minor and patch updates of libraries by itself, 7 days after their release. Updates of the actions, the Gradle plugins and processors, the flake inputs, breaking updates and security updates need a review (section 7.5).
@@ -1277,7 +1277,7 @@ The owner was not available for these items, so each has the option with the bet
 These items are open:
 
 - The signing key and the place of its copy (section 7.6). Only the owner can create it.
-- The final triggers of the pipeline (section 7.6). They need a public repository, because a private one has no budget for the runners.
+- The log screen of [Loki logs](specs/loki-logs.md). The module `feature:logs` has no code.
 - The end-to-end job on a machine with KVM (section 7.6). The development machines of the project so far have none.
 - A push message on a phone, through FCM and through a real distributor, and the actions on its lock screen. FCM needs a Firebase project of the owner, and the rest needs a phone.
 - The look of the Live Update of a silence on the lock screen and in the status bar, and how late WorkManager starts it in Doze (section 6.4). This needs a phone.
@@ -1287,9 +1287,8 @@ These items are open:
 
 These items are not planned. The design must not prevent them.
 
-- Loki logs, Grafana Explore links, Wear OS tile.
-- `MetricStyle` (section 5.3). No milestone contains it.
+- Grafana Explore links, Wear OS tile.
+- `MetricStyle` of API 37 for the notifications. They use `BigTextStyle` (section 6.4).
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
-- A nix package and a NixOS module of the relay (section 4.6), which need the archive of a release.
 - Grafana annotations and alert state changes on time series panels.
 - Critical alerts that bypass Do Not Disturb, with the system permission for this.
