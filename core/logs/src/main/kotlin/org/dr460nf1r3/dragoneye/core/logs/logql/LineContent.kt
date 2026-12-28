@@ -1,11 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.logs.logql
 
-import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
-
-private const val RANGE = "Range"
-
-private val MACRO_RANGE = Regex("""\[\s*\$(?:\w+|\{\w+\}\w*)\s*]""")
-
 // A stage that a later version of Loki adds is not in this list, so its labels count as content.
 private val STAGES_WITHOUT_CONTENT =
     setOf(
@@ -27,12 +21,9 @@ public fun hasLineContent(query: String): Boolean {
     return nodes.none { it.name == "MetricExpr" } ||
         nodes.any { node ->
             when {
-                node.isError -> !node.isInMacroRange(query)
+                node.isError -> node.parent("Range") == null
                 node.name == LogqlNodes.STAGE -> node.children.any { it.name !in STAGES_WITHOUT_CONTENT }
                 else -> false
             }
         }
 }
-
-private fun SyntaxNode.isInMacroRange(query: String): Boolean =
-    parent(RANGE)?.let { MACRO_RANGE.matches(it.textIn(query)) } == true
