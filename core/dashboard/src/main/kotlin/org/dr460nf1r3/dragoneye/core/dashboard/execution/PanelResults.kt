@@ -48,6 +48,9 @@ internal class PanelResults
             }
         }
 
+        fun hasResultOf(view: DashboardView): Boolean =
+            current.value.run { results.isNotEmpty() && this.view?.identity() == view.identity() }
+
         fun snapshot(
             view: DashboardView,
             takenAt: Instant,
@@ -89,4 +92,4 @@ internal class PanelResults
     }
 
 // The part of a view that decides which results it can show.
-private fun DashboardView.identity() = Triple(profile, resolved, window)
+internal fun DashboardView.identity(): Any = Triple(profile, resolved, window)

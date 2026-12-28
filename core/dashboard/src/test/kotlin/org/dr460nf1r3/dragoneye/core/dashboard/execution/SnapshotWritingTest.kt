@@ -9,10 +9,17 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.events.OWN
+import org.dr460nf1r3.dragoneye.core.dashboard.events.annotation
+import org.dr460nf1r3.dragoneye.core.dashboard.events.chart
+import org.dr460nf1r3.dragoneye.core.dashboard.events.query
+import org.dr460nf1r3.dragoneye.core.dashboard.events.requestOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.result
@@ -90,6 +97,40 @@ class SnapshotWritingTest {
                 benchWithResults().snapshotAfterScroll(pause = 6.minutes)?.run { panels.keys },
             )
         }
+
+    @Test
+    fun `keeps the events that are ready before or after the panels`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.resolve(dashboard(rowOf(chart("1"), chart("2")), isStarred = true))
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("early"))) }
+            bench.viewer.events(requestOf(resolved, query(OWN))).last()
+            assertNull(bench.snapshot())
+
+            bench.viewer.panels(viewOf(resolved, "1", "2")).last()
+            assertEquals(listOf("early", "early"), bench.savedNotes())
+
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("late"))) }
+            bench.viewer.events(requestOf(resolved, query(OWN)).copy(panel = PanelKey("2"))).last()
+            assertEquals(listOf("early", "late"), bench.savedNotes())
+        }
+
+    @Test
+    fun `keeps no event of another time window`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.resolve(dashboard(rowOf(chart("1")), isStarred = true))
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("zoomed"))) }
+            bench.viewer.panels(viewOf(resolved, "1")).last()
+
+            val zoomed = requestOf(resolved, query(OWN)).copy(window = TimeWindow(from = "now-5m", to = "now"))
+            bench.viewer.events(zoomed).last()
+
+            assertEquals(emptyList<String>(), bench.savedNotes())
+        }
+
+    private suspend fun EngineBench.savedNotes() =
+        snapshot()?.run { events.values.flatten().map { (it as ChartEvent.Annotation).text } }
 
     private suspend fun EngineBench.snapshotAfterScroll(pause: Duration): DashboardSnapshot? {
         val resolved = resolvedWith("a", "b")

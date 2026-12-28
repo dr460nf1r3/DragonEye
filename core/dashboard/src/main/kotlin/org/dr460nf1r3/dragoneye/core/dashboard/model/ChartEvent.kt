@@ -1,0 +1,54 @@
+package org.dr460nf1r3.dragoneye.core.dashboard.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
+import java.time.Instant
+
+/** What a chart shows next to its data. The fields without a place in a snapshot have a default. */
+@Serializable
+public sealed interface ChartEvent {
+    public val start: Instant
+
+    /** Null for a point in time, and for an alert that was still active at the end of the period. */
+    public val end: Instant?
+
+    /** The [text], the [title] and the [tags] are from other users, so a screen shows them as plain text. */
+    @Serializable
+    public data class Annotation(
+        @Serializable(InstantSerializer::class)
+        override val start: Instant,
+        @Serializable(InstantSerializer::class)
+        override val end: Instant?,
+        val text: String,
+        val tags: List<String>,
+        /** The color as the dashboard writes it, for example `red` or `rgba(0, 211, 255, 1)`. */
+        val color: String,
+        val title: String? = null,
+        /** Null if Grafana did not store the annotation, for example for the result of a query. */
+        val id: Long? = null,
+        val dashboardUid: String? = null,
+        /** Null if the annotation belongs to no panel. */
+        val panelId: Long? = null,
+        /** The login of the user that wrote the annotation. */
+        @Transient
+        val author: String? = null,
+    ) : ChartEvent
+
+    @Serializable
+    public data class AlertState(
+        @Serializable(InstantSerializer::class)
+        override val start: Instant,
+        @Serializable(InstantSerializer::class)
+        override val end: Instant?,
+        val name: String,
+        val severity: String?,
+        val isFiring: Boolean,
+        /** Only the labels that differ between the instances of the alert. */
+        @Transient
+        val labels: Map<String, String> = emptyMap(),
+        /** The expression of the rule, which tells why the alert is on the chart. */
+        @Transient
+        val expression: String = "",
+    ) : ChartEvent
+}

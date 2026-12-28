@@ -4,8 +4,10 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -13,8 +15,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAnnotationSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyAlertStates
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
@@ -50,16 +54,20 @@ internal class WiredApp private constructor(
     private val threads = ParserThreads()
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
+    private val queries = GrafanaPanelQueries(authentication.http, threads)
+    private val results = PanelResults()
+    private val writer = SnapshotWriter(snapshots, results)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
-            catalog = catalog,
-            snapshots = snapshots,
+            opening = DashboardOpening(catalog, snapshots),
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
-                PanelExecution(
-                    queries = GrafanaPanelQueries(authentication.http, threads),
-                    snapshots = snapshots,
-                    results = PanelResults(),
+                PanelExecution(queries = queries, snapshots = writer, results = results, periods = periods),
+            events =
+                EventExecution(
+                    annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
+                    alerts = ProxyAlertStates(authentication.http, threads, clock),
+                    snapshots = writer,
                     periods = periods,
                 ),
             periods = periods,

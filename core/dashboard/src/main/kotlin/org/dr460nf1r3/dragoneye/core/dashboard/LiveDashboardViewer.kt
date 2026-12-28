@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.Flow
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.expressionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
@@ -8,8 +9,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -30,27 +33,17 @@ import javax.inject.Inject
 internal class LiveDashboardViewer
     @Inject
     constructor(
-        private val catalog: DashboardCatalog,
-        private val snapshots: SnapshotStore,
+        private val opening: DashboardOpening,
         private val variables: VariableResolution,
         private val execution: PanelExecution,
+        private val events: EventExecution,
         private val periods: DashboardPeriods,
         private val threads: CalculationThreads,
     ) : DashboardViewer {
         override suspend fun open(
             profile: Profile,
             uid: String,
-        ): Outcome<OpenDashboard> =
-            when (val loaded = catalog.load(profile, uid)) {
-                is Outcome.Success -> {
-                    Outcome.Success(OpenDashboard.Live(loaded.value))
-                }
-
-                is Outcome.Failure -> {
-                    val snapshot = if (loaded.error.isOutage) snapshots.read(profile.id, uid) else null
-                    snapshot?.let { Outcome.Success(OpenDashboard.Snapshot(it)) } ?: loaded
-                }
-            }
+        ): Outcome<OpenDashboard> = opening.open(profile, uid)
 
         override suspend fun resolve(
             profile: Profile,
@@ -104,6 +97,8 @@ internal class LiveDashboardViewer
 
         override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             threads.calculate(execution.run(view))
+
+        override fun events(request: EventRequest): Flow<DashboardEvents> = threads.calculate(events.run(request))
 
         override fun expressions(
             view: DashboardView,

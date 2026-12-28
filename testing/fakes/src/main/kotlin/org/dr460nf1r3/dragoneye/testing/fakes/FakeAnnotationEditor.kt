@@ -1,0 +1,48 @@
+package org.dr460nf1r3.dragoneye.testing.fakes
+
+import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
+
+/** Keeps the annotations in memory. As in Grafana, each new one gets an ID. */
+class FakeAnnotationEditor(
+    /** Each call fails with this error while it is not null. */
+    var error: StackError? = null,
+    var knownTags: List<String> = emptyList(),
+) : AnnotationEditor {
+    val annotations = mutableMapOf<Long, AnnotationDraft>()
+
+    /** The dashboard and the panel of each annotation that a call created. */
+    val places = mutableListOf<Pair<String, Long>>()
+
+    override suspend fun create(
+        profile: Profile,
+        dashboardUid: String,
+        panelId: Long,
+        draft: AnnotationDraft,
+    ): Outcome<Long> =
+        error.orElse {
+            places += dashboardUid to panelId
+            places.size.toLong().also { annotations[it] = draft }
+        }
+
+    override suspend fun update(
+        profile: Profile,
+        id: Long,
+        draft: AnnotationDraft,
+    ): Outcome<Unit> = ifKnown(id) { annotations[id] = draft }
+
+    override suspend fun delete(
+        profile: Profile,
+        id: Long,
+    ): Outcome<Unit> = ifKnown(id) { annotations -= id }
+
+    override suspend fun tags(profile: Profile): Outcome<List<String>> = error.orElse { knownTags }
+
+    private fun ifKnown(
+        id: Long,
+        change: () -> Unit,
+    ): Outcome<Unit> = (error ?: StackError.NotFound.takeIf { id !in annotations }).orElse(change)
+}

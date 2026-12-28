@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
 
 private const val ALL = "All"
 private const val NONE = "None"
+private const val SEPARATOR = "\u0000"
 
 /**
  * Puts the values of the variables into the texts of a dashboard. A name that is neither a variable nor one of the
@@ -38,6 +39,12 @@ internal class Interpolation(
     fun source(text: String): String =
         replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() } }
 
+    /** One text for each value, if a variable in the [text] has several of them. */
+    fun each(text: String): List<String> =
+        replaceReferences(text) { reference ->
+            valueOf(reference)?.run { allText ?: values.joinToString(SEPARATOR) }
+        }.split(SEPARATOR)
+
     fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
 
     fun with(more: Map<String, String>): Interpolation =
@@ -49,7 +56,7 @@ internal class Interpolation(
      */
     fun choicesOf(name: String): List<VariableOption>? =
         variables[name]?.let { variable ->
-            variable.optionsOf(currentValue(variable)).ifEmpty {
+            variable.optionsOf(scope.valueOf(variable)).ifEmpty {
                 val text = if (variable.variable.offeredChoice.hasAll) ALL else NONE
                 listOf(VariableOption(text = text, value = ""))
             }
@@ -71,10 +78,10 @@ internal class Interpolation(
     private fun valueOf(reference: Reference): ReferencedValue? =
         variables[reference.name]
             ?.takeIf { reference.path == null }
-            ?.let { it.withInterval(it.reference(currentValue(it)), globals) }
-
-    private fun currentValue(variable: ResolvedVariable) = scope.values[variable.variable.name] ?: variable.value
+            ?.let { it.withInterval(it.reference(scope.valueOf(it)), globals) }
 }
+
+private fun VariableSelection.valueOf(variable: ResolvedVariable) = values[variable.variable.name] ?: variable.value
 
 private fun ResolvedVariable.withInterval(
     value: ReferencedValue,

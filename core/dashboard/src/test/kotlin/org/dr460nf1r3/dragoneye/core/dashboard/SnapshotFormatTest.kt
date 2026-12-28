@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -16,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
@@ -42,6 +44,46 @@ class SnapshotFormatTest {
         val snapshot = snapshotOf(PanelData(listOf(Frame(refId = "A", name = null, fields = fields)), emptyMap()))
 
         assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
+    }
+
+    @Test
+    fun `reads back the events without what the snapshot must not keep`() {
+        val note =
+            ChartEvent.Annotation(
+                start = takenAt,
+                end = takenAt.plusSeconds(60),
+                text = "Deployment",
+                tags = listOf("deploy"),
+                color = "red",
+                id = 7,
+                author = "grisu",
+            )
+        val alert =
+            ChartEvent.AlertState(
+                start = takenAt,
+                end = null,
+                name = "TargetDown",
+                severity = "critical",
+                isFiring = true,
+                labels = mapOf("instance" to "missing:9100"),
+                expression = "up == 0",
+            )
+        val plain = snapshotOf(PanelData(frames = emptyList(), errors = emptyMap()))
+
+        val text = SnapshotFormat.encode(plain.copy(events = mapOf(PanelKey("1") to listOf(note, alert))))
+
+        val expected = listOf(note.copy(author = null), alert.copy(labels = emptyMap(), expression = ""))
+        assertEquals(mapOf(PanelKey("1") to expected), SnapshotFormat.decode(text).events)
+        assertFalse("grisu" in text)
+    }
+
+    @Test
+    fun `reads a snapshot of a version without annotations`() {
+        val snapshot = snapshotOf(PanelData(frames = emptyList(), errors = emptyMap()))
+        val text = SnapshotFormat.encode(snapshot)
+
+        assertFalse("events" in text || "annotations" in text || "annotationRights" in text)
+        assertEquals(snapshot, SnapshotFormat.decode(text))
     }
 
     private fun snapshotOf(result: PanelData): DashboardSnapshot {

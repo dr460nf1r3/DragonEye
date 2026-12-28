@@ -1,0 +1,61 @@
+package org.dr460nf1r3.dragoneye.core.dashboard.execution
+
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Keeps the last result of a starred dashboard. Its panels and its events are ready at different times, so each of
+ * them writes a snapshot with what the other one has.
+ */
+@Singleton
+internal class SnapshotWriter
+    @Inject
+    constructor(
+        private val store: SnapshotStore,
+        private val results: PanelResults,
+    ) {
+        private val lock = Mutex()
+        private var kept: Pair<Any, Map<PanelKey, List<ChartEvent>>>? = null
+
+        suspend fun panelsReady(
+            view: DashboardView,
+            period: QueryPeriod,
+        ) {
+            lock.withLock { write(view, period) }
+        }
+
+        /** The [events] of one panel do not replace those of the others. */
+        suspend fun eventsReady(
+            view: DashboardView,
+            events: Map<PanelKey, List<ChartEvent>>,
+            period: QueryPeriod,
+        ) {
+            lock.withLock {
+                val before = eventsOf(view)
+                kept = view.identity() to (before + events).filterValues { it.isNotEmpty() }
+                if (eventsOf(view) != before && results.hasResultOf(view)) write(view, period)
+            }
+        }
+
+        private suspend fun write(
+            view: DashboardView,
+            period: QueryPeriod,
+        ) {
+            val range = period.rangeOf(view.window)
+            if (view.resolved.dashboard.isStarred && range != null) {
+                store.write(
+                    view.profile.id,
+                    results.snapshot(view, period.now, range).copy(events = eventsOf(view)),
+                )
+            }
+        }
+
+        private fun eventsOf(view: DashboardView) = kept?.takeIf { it.first == view.identity() }?.second.orEmpty()
+    }
