@@ -46,8 +46,8 @@ private val UNITS =
         setOf("s", "S", "seconds") to SECOND,
     ).flatMap { (names, unit) -> names.map { it to unit } }.toMap()
 
-private val PART = Regex("""(\d+)(.+)""")
-private val MILLISECONDS = Regex("""(\d+)ms$""", RegexOption.IGNORE_CASE)
+private val PART = Regex("""([0-9]+)(.+)""")
+private val MILLISECONDS = Regex("""([0-9]+)ms$""", RegexOption.IGNORE_CASE)
 
 /**
  * The largest size for people that is not above [wanted].

@@ -11,7 +11,8 @@ private const val LIMIT = "le"
 // Differences below this are errors of the calculation with floating point numbers.
 private const val SMALLEST_COUNT = 1e-9
 private val INFINITY = Regex("""([+-]?)inf(?:inity)?""", RegexOption.IGNORE_CASE)
-private val LEADING_NUMBER = Regex("""^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?""", RegexOption.IGNORE_CASE)
+private val LEADING_NUMBER =
+    Regex("""^[ \t\r\n]*[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:e[+-]?[0-9]+)?""", RegexOption.IGNORE_CASE)
 
 /**
  * Makes one table for each histogram in the [series] of a Prometheus query, with a column for each bucket. Prometheus
