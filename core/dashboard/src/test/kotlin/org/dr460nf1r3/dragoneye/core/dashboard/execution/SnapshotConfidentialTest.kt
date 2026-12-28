@@ -109,22 +109,15 @@ class SnapshotConfidentialTest(
 
     @Test
     fun `never keeps a line that another panel gives`() =
+        runTest { assertEquals(emptySet<PanelKey>(), keptOfCopy(EngineBench(this), LOKI, LINES)) }
+
+    /** The app does not know what the source is, only that the panel is for lines or spans. */
+    @Test
+    fun `keeps no panel for lines or spans that shows the numbers of another panel`() =
         runTest {
-            val bench = EngineBench(this)
-            val source = panel("source").copy(targets = listOf(LOKI))
-            bench.panels.answer = { Outcome.Success(PanelData(listOf(LINES), errors = emptyMap())) }
-            val copy = panel("copy").copy(targets = listOf(SHOWS_SOURCE), content = content)
-            val resolved = bench.resolve(dashboard(rowOf(source, copy), isStarred = true))
+            val copy = setOf(PanelKey("copy")).takeIf { content.hasResult && !isConfidential }
 
-            bench.viewer.panels(viewOf(resolved, "copy")).last()
-
-            assertEquals(
-                emptySet<PanelKey>(),
-                bench.snapshots
-                    .read(SAMPLE_PROFILE.id, "node")
-                    ?.run { answers.keys }
-                    .orEmpty(),
-            )
+            assertEquals(copy.orEmpty(), keptOfCopy(EngineBench(this), target("up"), NUMBERS))
         }
 
     @Test
@@ -135,6 +128,24 @@ class SnapshotConfidentialTest(
 
             assertEquals(result(1.0).takeIf { content.hasResult && !isConfidential }, kept)
         }
+
+    private suspend fun keptOfCopy(
+        bench: EngineBench,
+        query: Target,
+        frame: Frame,
+    ): Set<PanelKey> {
+        bench.panels.answer = { Outcome.Success(PanelData(listOf(frame), errors = emptyMap())) }
+        val source = panel("source").copy(targets = listOf(query))
+        val copy = panel("copy").copy(targets = listOf(SHOWS_SOURCE), content = content)
+        val resolved = bench.resolve(dashboard(rowOf(source, copy), isStarred = true))
+
+        bench.viewer.panels(viewOf(resolved, "copy")).last()
+
+        return bench.snapshots
+            .read(SAMPLE_PROFILE.id, "node")
+            ?.run { answers.keys }
+            .orEmpty()
+    }
 
     private fun assertNotKept(
         targets: List<Target>,
