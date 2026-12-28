@@ -1012,6 +1012,9 @@ Rules for the end-to-end job:
 - The other steps find English texts, also in a dialog of Android. The script thus sets the language of the emulator to `en-US` and fails if the phone keeps another one.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
 - A step ends as soon as the app has crashed or its process has ended. The script then prints the exception and its causes from the output of logcat, without the stack trace.
+- After each start of the app, the script waits until a tap can reach it. `dumpsys window` must show that the window `NotificationShade` exists and is not visible, and that the focused window belongs to the app. System UI draws the notifications and the lock screen in this window, over the whole screen, and hides it only after it has worked through its own events. A hidden shade is thus the sign that System UI has finished with the boot. If the window does not exist, System UI has not started.
+- A tap must change the hierarchy that `uiautomator dump` prints. If three dumps after the tap are equal to the one before it, the tap did not arrive, and the script taps again, at most three times in total. It never repeats a tap after a change, because the second tap could operate another element. A field that has the focus already is not tapped. After it has typed a text, the script checks that the field shows it, and compares only the length for a password.
+- A failed step also prints the tags and texts of the last dump in one line, without the tokens of the test stack and without the text of a password field.
 - As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
 Rules for release builds:

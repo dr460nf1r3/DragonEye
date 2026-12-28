@@ -313,7 +313,9 @@ pages, `ScriptedSetupTest` fails until `sign_in` in `scripts/e2e.sh` and
 so the script sets the language of the emulator to `en-US`.
 
 The script fails if `/dev/kvm` is missing. If the app crashes, the script stops at once and prints
-the exception and its causes. After a failure, the directory
+the exception and its causes. If a step fails, the script also prints what the screen has at
+this moment. Each tap must change something on the screen, or the script repeats it and then fails with
+`the tap on ... had no effect`. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of
 each process of the test stack without its tokens. The pipeline uploads it as an artifact.
 
