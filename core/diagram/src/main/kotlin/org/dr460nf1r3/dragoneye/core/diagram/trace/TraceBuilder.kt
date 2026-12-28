@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.trace
 
+import org.dr460nf1r3.dragoneye.core.diagram.card.uniqueIds
+
 /**
  * Null if no span has a start. A span whose parent is missing has no parent.
  * Ported from public/app/features/explore/TraceView/components/model/transform-trace-data.tsx of Grafana 13.4.0
@@ -14,13 +16,10 @@ internal fun traceOf(spans: List<Span>): Trace? {
     return rootOf(rows.map { it.span })?.let { Trace(rows = rows, root = it) }
 }
 
-private fun withOwnIds(spans: List<Span>): List<Span> {
-    val counts = HashMap<String, Int>()
-    return spans.map { span ->
-        val count = counts.merge(span.id, 1, Int::plus) ?: 1
-        if (count == 1) span else span.copy(id = "${span.id}_${count - 1}")
+private fun withOwnIds(spans: List<Span>): List<Span> =
+    uniqueIds(spans.map { it.id }).mapIndexed { row, id ->
+        spans[row].run { if (this.id == id) this else copy(id = id) }
     }
-}
 
 // A trace can be deeper than the stack of a thread, so this does not call itself.
 private fun rowsOf(children: Map<String?, List<Span>>): List<TraceRow> {

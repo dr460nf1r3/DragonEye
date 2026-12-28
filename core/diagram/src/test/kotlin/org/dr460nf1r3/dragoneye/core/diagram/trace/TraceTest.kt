@@ -53,6 +53,13 @@ class TraceTest {
     }
 
     @Test
+    fun `a number never makes the ID of another span`() {
+        val trace = read(spanOf("a", start = 1), spanOf("a", start = 2), spanOf("a_1", start = 3))
+
+        assertEquals(listOf("a", "a_2", "a_1"), trace.rows.map { it.span.id })
+    }
+
+    @Test
     fun `there is no trace without a span that has a start`() {
         assertNull(traceOf(emptyList()))
         assertNull(traceOf(listOf(spanOf("a"))))
