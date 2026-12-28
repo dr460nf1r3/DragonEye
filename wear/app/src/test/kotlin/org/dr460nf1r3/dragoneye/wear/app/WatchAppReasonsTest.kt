@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.Refusal
 import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.screens.WATCH_LARGE
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -32,6 +33,18 @@ class WatchAppReasonsTest : WatchAppUser() {
         tap("Refresh")
         reply(PhoneReply.UpdatePhone)
         shows("Update the phone")
+    }
+
+    @Test
+    fun `an alert has its actions again if only the answer was lost`() {
+        tap("DiskFull")
+        tap("Acknowledge")
+        show(SAMPLE_WATCH_ALERTS.readLater())
+        reply(PhoneReply.NoAnswer)
+        shows("No answer from the phone")
+
+        tap("Close")
+        shows("Acknowledge")
     }
 
     @Test

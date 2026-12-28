@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
@@ -100,30 +101,39 @@ internal class ActionViewModel
             screen = viewModelScope.launch { next() }
         }
 
-        // The end also counts when the user left the screen before it.
+        // The end also counts when the user left the screen before it. The new data can be faster than the answer, so
+        // the age is from before the request.
         private suspend fun ask(
             target: PhoneTarget,
             request: WatchRequest,
         ): PhoneEnd? {
             val answer =
                 viewModelScope.async {
+                    val readAt = ageOf(target.profile)
                     val end = phone.send(request).toEnd()
-                    if (end?.isUnsure == true) doubt(target)
+                    if (end?.isUnsure == true) doubt(target, readAt)
                     end
                 }
             return answer.await()
         }
 
-        private suspend fun doubt(target: PhoneTarget) {
-            val alert = target.alert ?: return
+        private suspend fun ageOf(profile: ProfileId): Instant? {
             val data = phone.data.first() as? PhoneData.Alerts
-            val readAt =
-                data
-                    ?.shown(target.profile)
-                    ?.reading
-                    ?.last
-                    ?.readAt
+            return data
+                ?.shown(profile)
+                ?.reading
+                ?.last
+                ?.readAt
+        }
+
+        // A refresh changes nothing on the server, so it can follow a lost answer. Its data ends the doubt.
+        private fun doubt(
+            target: PhoneTarget,
+            readAt: Instant?,
+        ) {
+            val alert = target.alert ?: return
             doubts.update { it + (alert to readAt) }
+            viewModelScope.launch { phone.send(WatchRequest.Refresh(target.profile)) }
         }
 
         private suspend fun offerUndo(action: NotificationAction) {

@@ -310,8 +310,8 @@ The content of an item must not outlive its user, because the Data Layer has it 
 ### Link to the phone
 
 - The watch waits 20 seconds for an answer. The phone needs at most 16 seconds, and Google Play services wait for a minute. After this time, and after each
-  other failure, the reply is `NoAnswer`, because the phone can still do what the watch asked for. The watch never sends a
-  request again by itself.
+  other failure, the reply is `NoAnswer`, because the phone can still do what the watch asked for. The watch never sends an
+  action again by itself.
 - `PhoneEventService` runs for each change of an item, also while the app is closed. It calls each `PhoneDataObserver` of
   `wear:watch`. `wear:app` connects this set with `wear:tile`, so the tile does not depend on a Google library.
 - The watch has no file and no database of its own for the alerts. They are only in the Data Layer.
@@ -354,8 +354,9 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - `ScreenScaffold` shows the clock again 2 seconds after the last scroll, also above the text of a scrolled list. Each list
   thus removes the clock as soon as its first part is more than 18 dp away from its place. `watchPicture` and
   `WatchListTest` fail if a text is in the space of the clock.
-- After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the phone
-  writes newer data. The only offer is to open the alert on the phone.
+- After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the watch has
+  data that is newer than the one from before the request. The only offer is to open the alert on the phone. The watch then
+  sends one `Refresh` for the profile, which changes nothing on the server, so the user does not have to do it.
 - A silenced alert has no action, because the phone would answer `NothingToDo`.
 - The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
 - A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could

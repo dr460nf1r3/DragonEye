@@ -127,6 +127,36 @@ class ActionViewModelTest {
             }
         }
 
+    /** The phone can have done all of it, and only its answer is lost. */
+    @Test
+    fun `the result that arrives before the answer is lost ends the doubt`() =
+        runTest {
+            viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
+            runCurrent()
+            val last = SAMPLE_WATCH_ALERTS.reading.last!!.copy(readAt = READ_AT.plusSeconds(1))
+            val newer = SAMPLE_WATCH_ALERTS.copy(reading = SAMPLE_WATCH_ALERTS.reading.copy(last = last))
+            phone.data.value = PhoneData.Alerts(listOf(newer))
+            reply(PhoneReply.NoAnswer)
+
+            assertEquals(mapOf(SAMPLE_WATCH_ALERT.fingerprint to READ_AT), viewModel.unsure.value)
+        }
+
+    @Test
+    fun `a lost answer asks one time for new data, and no other end does`() =
+        runTest {
+            viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
+            reply(WatchAnswer.NothingToDo)
+            assertEquals(1, phone.requests.size)
+
+            viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
+            reply(PhoneReply.NoAnswer)
+            assertEquals(listOf(WatchRequest.Refresh(TARGET.profile)), phone.requests.drop(2))
+
+            reply(PhoneReply.NoAnswer)
+            advanceTimeBy(60_000)
+            assertEquals("a second failure ends it", 3, phone.requests.size)
+        }
+
     @Test
     fun `an action that surely changed nothing can run again`() =
         runTest {
