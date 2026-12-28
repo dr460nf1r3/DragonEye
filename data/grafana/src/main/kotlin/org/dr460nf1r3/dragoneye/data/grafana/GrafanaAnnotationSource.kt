@@ -20,7 +20,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 private const val REFERENCE = "Anno"
-private val STEP = Regex("""Step:\s*(\w+)""")
+private val STEP = Regex("""Step:[ \t\n]*([a-zA-Z0-9_]+)""")
 private val DEFAULT_STEP = 1.minutes
 
 /** Reads the annotations that Grafana stores, and the ones that it makes from a Prometheus query. */

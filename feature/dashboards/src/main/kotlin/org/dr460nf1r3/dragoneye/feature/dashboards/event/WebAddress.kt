@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
-private val ADDRESS = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+private val ADDRESS = Regex("""https?://[^\p{Z}\p{Cc}<>"]+""", RegexOption.IGNORE_CASE)
 private const val END_OF_SENTENCE = ".,;:!?'"
 
 /** The places of the web addresses in a text of another user. Nothing else in it can open. */

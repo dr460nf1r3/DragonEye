@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
-private val NAME = Regex("""\{\{\s*(.+?)\s*\}\}""")
+private val NAME = Regex("""\{\{[ \t\n\f\r]*(.+?)[ \t\n\f\r]*\}\}""")
 
 /**
  * Puts the [labels] into a text such as `{{job}} is down`. A name without a value stays, without its braces.

@@ -70,7 +70,7 @@ class ProxySilenceControlTest {
             val silences =
                 listOf("pending", "active", "expired").map { state ->
                     val text = recorded("silences").replace(oldValue = """"active"""", newValue = """"$state"""")
-                    text.replace(Regex(""""matchers": \[[^]]*]"""), """"matchers": [$matcherTexts]""")
+                    text.replace(Regex(""""matchers": \[[^\]]*\]"""), """"matchers": [$matcherTexts]""")
                 }
 
             val found =

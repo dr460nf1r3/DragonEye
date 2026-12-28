@@ -16,6 +16,13 @@ class WebAddressTest {
     }
 
     @Test
+    fun `each kind of space ends an address`() {
+        listOf(" ", "\n", "\u00A0", "\u2003", "\u3000").forEach { space ->
+            assertEquals(listOf("https://a.example/x"), addressesIn("https://a.example/x${space}is down"))
+        }
+    }
+
+    @Test
     fun `nothing but a web address opens`() {
         val others = "javascript:alert(1) intent://scan file:///etc/hosts www.example.org mailto:a@b.example"
 

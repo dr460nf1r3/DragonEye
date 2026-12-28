@@ -4,13 +4,14 @@ import android.icu.text.IDNA
 
 private const val ASCII_END = 127
 
-// The host ends at the first of these signs, and the text before the last @ is a name for a login.
+// The host ends at the first of these signs, and the text before the last @ is a name for a login. The letters of the
+// scheme are here in both cases, because Android also takes a \u017F for an "s" if it ignores the case.
 private val PAGE =
-    Regex("""(https?)://([^/?#]*@)?(\[[0-9a-f:.]+]|[^/?#@:]+)((?::\d{1,5})?(?:[/?#].*)?)""", RegexOption.IGNORE_CASE)
+    Regex("""([hH][tT][tT][pP][sS]?)://([^/?#]*@)?(\[[0-9a-fA-F:.]+\]|[^/?#@:]+)((?::[0-9]{1,5})?(?:[/?#].*)?)""")
 
 // A browser reads a backslash as a slash, and the user cannot see the others.
-private val MISLEADING = Regex("""[\s\p{C}\\]""")
-private val ASCII_HOST = Regex("""[a-z0-9._-]+|\[.+]""")
+private val MISLEADING = Regex("""[\p{Z}\p{C}\\]""")
+private val ASCII_HOST = Regex("""[a-z0-9._-]+|\[.+\]""")
 
 /**
  * A page that a browser can open. The [address] has the [host] in ASCII, because each browser could change the

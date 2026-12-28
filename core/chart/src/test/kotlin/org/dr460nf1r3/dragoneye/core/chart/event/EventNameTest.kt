@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +29,7 @@ class EventNameTest {
     fun `a name with HTML comes from another thread`() {
         show(annotation(0, text = "<b>Restarted</b> it"))
 
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodes(hasText("Restarted it")).isShown() }
+        compose.waitFor("the text has HTML") { compose.onAllNodes(hasText("Restarted it")).isShown() }
     }
 
     @Test
