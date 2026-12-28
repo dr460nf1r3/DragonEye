@@ -18,6 +18,13 @@ internal class FlameScene(
     val texts: CostTexts,
     val isGraphOnly: Boolean,
 ) {
+    private val widest =
+        buildMap {
+            profile.names.forEachIndexed { call, name ->
+                val known = get(name)
+                if (known == null || profile.widthOf(call) > profile.widthOf(known)) put(name, call)
+            }
+        }
     private val packages = functions.associate { it.name to packageColorOf(it.name) }
 
     val isComparison: Boolean get() = profile.comparison != null
@@ -53,9 +60,12 @@ internal class FlameScene(
             later = profile.comparison?.run { total[call] },
         )
 
+    /** The [call] in a form that is valid without this scene. */
+    fun chosen(call: Int): ChosenCall {
+        val cost = costOf(call)
+        return ChosenCall(path = profile.pathOf(call), name = cost.name, facts = texts.factsOf(cost))
+    }
+
     /** The call of the function [name] with the highest cost. */
-    fun widestCallOf(name: String): Int? =
-        profile.names.indices
-            .filter { profile.names[it] == name }
-            .maxByOrNull(profile::widthOf)
+    fun widestCallOf(name: String): ChosenCall? = widest[name]?.let(::chosen)
 }

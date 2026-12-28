@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -59,16 +60,18 @@ internal class DiagramPictures(
         compose.windowPicture(name)
     }
 
-    /** After the user touched one thing with each of these [labels]. */
+    /** After the user touched one thing with each of these [labels]. The [sign] is a part of the result. */
     fun touched(
         name: String,
         vararg labels: String,
+        sign: SemanticsMatcher? = null,
     ) {
         showLarge()
         labels.forEach { label ->
             press(label)
             waitForDrawing()
         }
+        if (sign != null) compose.waitUntil { compose.onAllNodes(sign).fetchSemanticsNodes().isNotEmpty() }
         compose.windowPicture(name)
     }
 

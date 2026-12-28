@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -19,6 +21,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val QUERY = "database/sql.(*DB).Query"
+private const val FOCUS = "Focus"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,14 +42,14 @@ class FlameGraphScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun dark() = pictures().touched("flame_graph_dark", QUERY)
+    fun dark() = pictures().touched("flame_graph_dark", QUERY, sign = hasText(FOCUS))
 
     @Test
-    fun focus() = pictures().touched("flame_graph_focus", QUERY, "Focus")
+    fun focus() = pictures().touched("flame_graph_focus", QUERY, FOCUS, sign = hasText(FOCUS) and isNotEnabled())
 
     @Test
     @Config(fontScale = 2f)
-    fun largeFont() = pictures().touched("flame_graph_large_font", QUERY)
+    fun largeFont() = pictures().touched("flame_graph_large_font", QUERY, sign = hasText(FOCUS))
 
     @Test
     @Config(fontScale = 2f)
@@ -58,14 +61,14 @@ class FlameGraphScreenshotTest {
 
     @Test
     @Config(qualifiers = GERMAN + PHONE)
-    fun german() = pictures().touched("flame_graph_german", QUERY)
+    fun german() = pictures().touched("flame_graph_german", QUERY, sign = hasText("Fokussieren"))
 
     @Test
     fun changes() = pictures(changedShop()).large("flame_graph_changes")
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun comparison() = pictures(changedShop()).touched("flame_graph_comparison", QUERY)
+    fun comparison() = pictures(changedShop()).touched("flame_graph_comparison", QUERY, sign = hasText(FOCUS))
 
     @Test
     @Config(qualifiers = SMALL_PHONE)

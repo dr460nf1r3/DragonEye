@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -105,20 +108,24 @@ class FlameGraphTest {
         showGraph()
 
         tap(x = 350f, row = 1)
+        waitFor("idle")
         compose.onNodeWithText("idle").assertIsDisplayed()
         tap(x = 100f, row = 1)
+        waitFor("main")
         compose.onNodeWithText("main").assertIsDisplayed()
         compose.onNodeWithText("70 (70%)").assertIsDisplayed()
         compose.onNodeWithText("10 (10%)").assertIsDisplayed()
 
         compose.onNodeWithText("Focus").performClick()
-        waitForBars()
+        waitUntil(hasText("Focus") and isNotEnabled())
         tap(x = 350f, row = 1)
+        waitFor("70 (70%)")
         compose.onNodeWithText("70 (70%)").assertIsDisplayed()
 
         compose.onNodeWithText("Reset").performClick()
-        waitForBars()
+        waitUntil(hasText("Focus") and isEnabled())
         tap(x = 350f, row = 1)
+        waitFor("idle")
         compose.onNodeWithText("idle").assertIsDisplayed()
         compose.onNodeWithText("Reset").assertDoesNotExist()
     }
@@ -128,6 +135,7 @@ class FlameGraphTest {
         show()
 
         press("hash")
+        waitFor("Focus")
 
         graph.assertIsDisplayed()
         compose.onNodeWithText("hash").assertIsDisplayed()
@@ -137,11 +145,13 @@ class FlameGraphTest {
     fun `a function of the list ends a focus on another call`() {
         showGraph()
         tap(x = 100f, row = 1)
+        waitFor("Focus")
         compose.onNodeWithText("Focus").performClick()
         waitForBars()
 
         press("Functions")
         press("idle")
+        waitFor("Focus")
 
         compose.onNodeWithText("idle").assertIsDisplayed()
         compose.onNodeWithText("Reset").assertDoesNotExist()
@@ -166,6 +176,7 @@ class FlameGraphTest {
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("slow"))
         press("slow")
+        waitFor("Focus")
         compose.onNodeWithText("40 (40%)").assertIsDisplayed()
         compose.onNodeWithText("140 (70%)").assertIsDisplayed()
         compose.onNodeWithText("+75%").assertIsDisplayed()
@@ -212,6 +223,11 @@ class FlameGraphTest {
             compose.onAllNodes(hasContentDescription("Loading the diagram")).fetchSemanticsNodes().isEmpty()
         }
     }
+
+    private fun waitFor(text: String) = waitUntil(hasText(text))
+
+    private fun waitUntil(sign: SemanticsMatcher) =
+        compose.waitUntil { compose.onAllNodes(sign).fetchSemanticsNodes().isNotEmpty() }
 
     private fun tap(
         x: Float,

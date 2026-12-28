@@ -87,6 +87,7 @@
     </plurals>
     <string name="diagram_trace">Trace “%1$s”: %2$s</string>
     <string name="diagram_search_spans">Search spans</string>
+    <string name="diagram_lost">“%1$s” is no longer in the data.</string>
     <string name="diagram_no_span">No span has this text.</string>
     <string name="diagram_error">Error</string>
     <string name="diagram_level">Level %1$d</string>
