@@ -66,6 +66,9 @@ Do not rely on such a value. The text says why the refresh failed:
 | Cannot show log lines | The query of the panel can return log lines. Choose another panel        |
 | Server error          | Open the alerts or the dashboard in the app to see the error             |
 
+If you sign out, or if the session ends, the app deletes the values of the profile. Its
+widgets then show _Signed out_ without an old value.
+
 A widget without any value shows only the reason. It never shows `0` if the app does
 not know the number.
 

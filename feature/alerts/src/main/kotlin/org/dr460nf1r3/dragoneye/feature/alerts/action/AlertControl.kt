@@ -184,10 +184,7 @@ internal class AlertControl
             alerts: Int,
             undo: Undo,
             draft: SilenceDraft? = null,
-        ): End {
-            changes.add()
-            return End.Tell(ActionNotice.Done(attempt = attempt, alerts = alerts, end = draft?.end, undo = undo))
-        }
+        ): End = End.Tell(ActionNotice.Done(attempt = attempt, alerts = alerts, end = draft?.end, undo = undo))
 
         private suspend fun takeBack(notice: ActionNotice) {
             when (notice) {
@@ -212,13 +209,13 @@ internal class AlertControl
                 }
 
                 is Outcome.Success -> {
-                    changes.add()
                     show(ActionNotice.Undone)
                 }
             }
         }
 
         private fun show(notice: ActionNotice) {
+            if (notice.isChangePossible) changes.add()
             states.update { it.copy(notice = notice, count = it.count + 1) }
         }
 

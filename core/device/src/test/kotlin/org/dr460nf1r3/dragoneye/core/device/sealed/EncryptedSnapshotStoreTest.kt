@@ -4,6 +4,8 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.testing.fakes.SNAPSHOT_TIME
+import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,6 +23,7 @@ class EncryptedSnapshotStoreTest {
     private lateinit var directory: File
     private lateinit var store: EncryptedSnapshotStore
     private val home = ProfileId("home")
+    private var user: String? = "dragon"
 
     @Before
     fun open() {
@@ -75,7 +78,7 @@ class EncryptedSnapshotStoreTest {
         runTest {
             store.write(home, snapshot(uid = "a", title = "A"))
             val file = directory.walk().single { it.isFile }
-            val context = "${file.parentFile?.name.orEmpty()}/${file.name}".toByteArray()
+            val context = file.relativeTo(directory).path.toByteArray()
             val content = """{"version":2}""".toByteArray()
             file.writeBytes(phone.key().encrypt(content, associatedData = context))
 
@@ -142,7 +145,43 @@ class EncryptedSnapshotStoreTest {
             assertEquals(1, directory.walk().count { it.isFile })
         }
 
-    private fun restarted() = EncryptedSnapshotStore(directory, phone.key(), phone.logger)
+    @Test
+    fun `an ended session hides the snapshots until the same user is back`() =
+        runTest {
+            store.write(home, snapshot(uid = "a", title = "A"))
+            user = null
+
+            assertNull(store.read(home, "a"))
+            assertEquals(emptyList<SnapshotSummary>(), store.list(home))
+
+            user = "dragon"
+            assertEquals("A", store.read(home, "a")?.title())
+        }
+
+    @Test
+    fun `another user of the profile deletes the snapshots of the one before`() =
+        runTest {
+            store.write(home, snapshot(uid = "a", title = "A"))
+            user = "other"
+
+            assertEquals(emptyList<SnapshotSummary>(), store.list(home))
+
+            assertEquals(0, directory.walk().count { it.isFile })
+        }
+
+    /** The panel queries of an open dashboard can end after the sign-out. */
+    @Test
+    fun `a snapshot that comes after the end of the session is not written`() =
+        runTest {
+            user = null
+
+            store.write(home, snapshot(uid = "a", title = "A"))
+
+            assertEquals(0, directory.walk().count { it.isFile })
+        }
+
+    private fun restarted() =
+        EncryptedSnapshotStore(SnapshotFolders(directory, phone.logger, userOf = { user }), phone.key(), phone.logger)
 
     private fun DashboardSnapshot.title() = resolved.dashboard.title
 }

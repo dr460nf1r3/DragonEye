@@ -165,11 +165,29 @@ class SilenceActionReceiverTest {
         phone.pass(Duration.ofSeconds(9))
 
         assertEquals(
-            "No answer yet, so the result is not known. Open the app to check the silences.",
+            "No answer, so the result is not known. Open the app to check the silences.",
             phone.single.text,
         )
         assertEquals(listOf("Open"), phone.single.actionTitles)
         assertEquals("It corrects the notification", 1, phone.queue.silences.size)
+    }
+
+    @Test
+    fun `a lost answer offers no second extension or end, because the first one can be saved`() {
+        phone.silences.areAnswersLost = true
+
+        listOf("Extend 1 hour", "Extend 4 hours", "End now").forEach { action ->
+            show(SILENCE_IS_OVER)
+            show(silencePlanOf())
+            phone.queue.silences.clear()
+
+            phone.touch(action)
+
+            val text = "No answer, so the result is not known. Open the app to check the silences."
+            assertEquals(text, phone.single.text)
+            assertEquals(listOf("Open"), phone.single.actionTitles)
+            assertEquals("It corrects the notification", 1, phone.queue.silences.size)
+        }
     }
 
     @Test

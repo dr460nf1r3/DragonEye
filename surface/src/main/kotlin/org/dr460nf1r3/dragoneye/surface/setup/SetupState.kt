@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.surface.setup
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 
 internal data class SetupState(
     val step: Step = Step.PROFILE,
@@ -10,9 +11,6 @@ internal data class SetupState(
     /** The app lock is on, so the widget that the user sets up now will hide its value. */
     val isValueHidden: Boolean = false,
 ) {
-    fun isChoosable(id: String): Boolean =
-        content is Content.Choices && content.all.any { it.id == id && !it.hasPossibleLogLines }
-
     enum class Step { PROFILE, DASHBOARD, PANEL }
 
     sealed interface Content {
@@ -32,3 +30,6 @@ internal data class SetupState(
         data object Done : Content
     }
 }
+
+internal fun SetupState.isChoosable(id: String): Boolean =
+    content is Content.Choices && content.all.any { it.id == id && !it.hasPossibleLogLines }
