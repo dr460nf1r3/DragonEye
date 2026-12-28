@@ -152,7 +152,7 @@ Decisions of the proof build:
 - The launcher icon is the first content of `core:look`, because both applications show it and `DrawableTest` refuses a
   copy.
 - The backup rules are in `core:look` too. Both applications exclude the same files, and one file keeps them equal.
-- `wear/phone/lint.xml` has the only exception of Android Lint. Google Play services starts `WatchRequestService` and
+- `wear/phone/lint.xml` has one exception of Android Lint. Google Play services starts `WatchRequestService` and
   has no permission for it, so `ExportedService` cannot be satisfied. The base class of the service refuses each other
   caller. `PhoneEventService` of the watch has the same rule and needs no exception, because Android Lint knows its actions
   and not the one of a request.

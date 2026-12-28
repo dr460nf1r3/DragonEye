@@ -5,26 +5,35 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
-private const val EXCEPTIONS = "wear/phone/lint.xml"
-
-/** Each such file can turn off a check of Android Lint for a whole module. */
+/** Such a file can turn off a check of Android Lint for a whole module, or for all of them. */
 class LintFileTest {
     @Test
-    fun `one module has exceptions for Android Lint, and only for one file of it`() {
-        val files =
+    fun `only the known exceptions for Android Lint exist`() {
+        val rules =
             File(Konsist.projectRootPath)
                 .walk()
                 .onEnter { it.name != "build" && !it.name.startsWith(".") }
                 .filter { it.name == "lint.xml" }
-                .toList()
-        assertEquals("Correct the code instead", listOf(EXCEPTIONS), files.map { it.pathInProject })
+                .associate { it.pathInProject to it.rules() }
 
-        val lines = files.single().readLines().map { it.trim() }
-        val rules = lines.filter { it.startsWith("<issue") || it.startsWith("<ignore") }
-        assertEquals(
-            "Correct the code instead",
-            listOf("""<issue id="ExportedService">""", """<ignore path="src/main/AndroidManifest.xml" />"""),
-            rules,
-        )
+        assertEquals("Correct the code instead", EXCEPTIONS, rules)
+    }
+
+    private fun File.rules(): List<String> =
+        readLines().map { it.trim() }.filter { line -> RULES.any { line.startsWith(it) } }
+
+    private companion object {
+        val RULES = listOf("<issue", "<ignore", "<option")
+
+        val EXCEPTIONS =
+            mapOf(
+                "lint.xml" to
+                    listOf(
+                        """<issue id="ComposeCompositionLocalUsage">""",
+                        """<option name="allowed-composition-locals" value="LocalPanelFailure,LocalPanelLogger" />""",
+                    ),
+                "wear/phone/lint.xml" to
+                    listOf("""<issue id="ExportedService">""", """<ignore path="src/main/AndroidManifest.xml" />"""),
+            )
     }
 }
