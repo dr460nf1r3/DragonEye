@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.valuesFor
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.language
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
@@ -171,17 +172,22 @@ internal class LiveVariableEditor
         }
     }
 
-// The queries of all panels that ask the data source.
+// The queries of all panels that ask the data source. They are in the memory together, so they share one limit for what
+// the values add and one for the complete texts.
 private fun DashboardView.expressionsFor(
     uid: String,
     period: QueryPeriod,
-): List<String> =
-    resolved.rows
+): List<String> {
+    val added = TextBudget()
+    val complete = TextBudget()
+    return resolved.rows
         .asSequence()
         .flatMap { it.panels }
-        .flatMap { panel -> valuesFor(panel, period)?.let { expressionsOf(panel, uid, values = it) }.orEmpty() }
+        .flatMap { panel -> valuesFor(panel, period, added)?.let { expressionsOf(panel, uid, values = it) }.orEmpty() }
         .distinct()
+        .filter(complete::take)
         .toList()
+}
 
 private fun expressionsOf(
     panel: Panel,

@@ -83,10 +83,11 @@ internal class Interpolation(
         writer: TextWriter,
     ): Boolean {
         val variable = variables.find(reference.name)
-        val value = valueOf(reference) ?: globalOf(reference)
+        val room = budget.left
+        val value = (valueOf(reference) ?: globalOf(reference))?.copy(room = room)
         val text =
             value?.let { writer.textOf(it, reference) }
-                ?: globals.pageText(reference, variables)?.let { writer.addressOf(it, reference) }
+                ?: globals.pageText(reference, variables, room)?.let { writer.addressOf(it, reference) }
         return when {
             text == null -> {
                 writer.write(part)

@@ -69,11 +69,16 @@ internal class CurrentValues(
             if (variable == null || value == null) null else ActiveFilters(variable, value)
         }
 
-    /** The query of an address with the values of all variables. */
-    fun addressQuery(): String =
-        byName.values
-            .filter { it.isInLinks }
-            .joinToString("&") { ValueFormat.QUERYPARAM.format(it.reference(currentValue(it))) }
+    /** The query of an address with the values of all variables. A query that is longer than [room] is cut. */
+    fun addressQuery(room: Int): String =
+        buildString {
+            for (variable in byName.values.filter { it.isInLinks }) {
+                if (length > room) break
+                if (isNotEmpty()) append('&')
+                val value = variable.reference(currentValue(variable))
+                append(ValueFormat.QUERYPARAM.format(value.copy(room = room - length)))
+            }
+        }
 
     private fun currentValue(variable: ResolvedVariable) = scope.values[variable.variable.name] ?: variable.value
 }

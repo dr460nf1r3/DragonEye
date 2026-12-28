@@ -15,13 +15,13 @@ internal enum class ValueFormat {
             value.fixedText ?: alternatives(value.values.map(::escapePattern))
     },
     PIPE {
-        override fun format(value: ReferencedValue): String = value.fixedText ?: value.values.joinToString("|")
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined("|")
     },
     CSV {
-        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined { it }
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined()
     },
     RAW {
-        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined { it }
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined()
     },
     SINGLEQUOTE {
         override fun format(value: ReferencedValue): String =
@@ -33,7 +33,7 @@ internal enum class ValueFormat {
     },
     JSON {
         override fun format(value: ReferencedValue): String =
-            value.fixedText ?: if (value.isList) Json.encodeToString(value.values) else value.joined { it }
+            value.fixedText ?: if (value.isList) Json.encodeToString(value.values) else value.joined()
     },
     GLOB {
         override fun format(value: ReferencedValue): String = value.fixedText ?: value.glob()
@@ -45,7 +45,8 @@ internal enum class ValueFormat {
     QUERYPARAM {
         override fun format(value: ReferencedValue): String {
             val values = value.inAddress ?: if (value.isAll) listOf(ALL_VALUE) else value.values.ifEmpty { listOf("") }
-            return values.joinToString("&") { "var-${encode(value.name)}=${encode(it)}" }
+            val name = encode(value.name)
+            return value.joined("&", values) { "var-$name=${encode(it)}" }
         }
     },
     PERCENTENCODE {
@@ -65,7 +66,7 @@ internal enum class ValueFormat {
         ): String {
             val name = encode(arguments.firstOrNull()?.ifEmpty { null } ?: value.name)
             val prefix = encode(arguments.getOrNull(1).orEmpty())
-            return value.fixedText ?: value.values.joinToString("&") { "$name=$prefix${encode(it)}" }
+            return value.fixedText ?: value.joined("&") { "$name=$prefix${encode(it)}" }
         }
     },
     JOIN {
@@ -74,21 +75,19 @@ internal enum class ValueFormat {
         override fun format(
             value: ReferencedValue,
             arguments: List<String>,
-        ): String = value.fixedText ?: value.values.joinToString(arguments.firstOrNull() ?: ",")
+        ): String = value.fixedText ?: value.joined(arguments.firstOrNull() ?: ",")
     },
     DISTRIBUTED {
-        override fun format(value: ReferencedValue): String =
-            value.fixedText ?: value.values.joinToString(",${value.name}=")
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined(",${value.name}=")
     },
     HTML {
-        override fun format(value: ReferencedValue): String =
-            value.fixedText ?: escapeHtml(value.values.joinToString(", "))
+        override fun format(value: ReferencedValue): String = value.fixedText ?: escapeHtml(value.joined(", "))
     },
     LUCENE {
         override fun format(value: ReferencedValue): String =
             value.fixedText ?: when {
                 !value.isList -> {
-                    value.joined(::escapeLucene)
+                    value.joined(change = ::escapeLucene)
                 }
 
                 value.values.isEmpty() -> {
@@ -141,10 +140,25 @@ internal enum class ValueFormat {
 /** The text of a value that is already a part of a query, so no format escapes it. */
 internal val ReferencedValue.partOfQuery: String? get() = if (isExpression) values.single() else fixedText
 
-internal fun ReferencedValue.joined(change: (String) -> String): String = values.joinToString(",", transform = change)
+/**
+ * The [values] in one text. It stops after the room of the text, because an author can choose a long [separator], and
+ * the text then has it one time for each value.
+ */
+internal fun ReferencedValue.joined(
+    separator: String = ",",
+    values: List<String> = this.values,
+    change: (String) -> String = { it },
+): String =
+    buildString {
+        for ((index, value) in values.withIndex()) {
+            if (length > room) break
+            if (index > 0) append(separator)
+            append(change(value))
+        }
+    }
 
 private fun ReferencedValue.glob(isBraced: Boolean = values.size > 1): String =
-    if (isBraced) values.joinToString(",", prefix = "{", postfix = "}") else joined { it }
+    if (isBraced) values.joinToString(",", prefix = "{", postfix = "}") else joined()
 
 internal fun alternatives(patterns: List<String>): String =
     patterns.singleOrNull() ?: patterns.joinToString("|", prefix = "(", postfix = ")")

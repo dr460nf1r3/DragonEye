@@ -29,6 +29,8 @@ internal data class ReferencedValue(
     val isFree: Boolean = false,
     /** The values in an address, if they differ from the ones in a text. */
     val inAddress: List<String>? = null,
+    /** The most signs that the text can have. A longer one is not complete, and [TextBudget] refuses it. */
+    val room: Int = MOST_SIGNS,
 ) {
     val values: List<String> = options.map { it.value }
 

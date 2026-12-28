@@ -83,11 +83,17 @@ internal class Globals(
         }
     }
 
-    /** Null if the [reference] does not name a part of the address of the dashboard. */
+    /** Null if the [reference] does not name a part of the address of the dashboard. The text can have [room] signs. */
     fun pageText(
         reference: Reference,
         variables: CurrentValues,
-    ): String? = if (reference.name in PageAddress.NAMES) address?.textOf(reference, variables.addressQuery()) else null
+        room: Int,
+    ): String? =
+        if (reference.name in PageAddress.NAMES) {
+            address?.textOf(reference, variables.addressQuery(room), room)
+        } else {
+            null
+        }
 
     companion object {
         /** The names of Grafana that have a value in all texts of the [dashboard]. */

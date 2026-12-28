@@ -18,23 +18,28 @@ internal class PageAddress(
 ) {
     val timeQuery: String = "from=${encode(window.from)}&to=${encode(window.to)}&timezone=${encode(zone.inAddress())}"
 
-    /** Null if the [reference] does not name a part of the address. The [variableQuery] has all values. */
+    /**
+     * Null if the [reference] does not name a part of the address. The [variableQuery] has all values. If it is longer
+     * than the [room], it is not complete, so no format can make it shorter.
+     */
     fun textOf(
         reference: Reference,
         variableQuery: String,
+        room: Int,
     ): String? =
         when (reference.name) {
             "__url_time_range" -> timeQuery
             "__all_variables" -> variableQuery
-            "__url" -> pageText(reference, queries = listOf(timeQuery, variableQuery).filter { it.isNotEmpty() })
+            "__url" -> variableQuery.takeIf { it.length > room } ?: pageText(reference, variableQuery)
             else -> null
         }
 
     private fun pageText(
         reference: Reference,
-        queries: List<String>,
-    ): String =
-        when (reference.path?.text) {
+        variableQuery: String,
+    ): String {
+        val queries = listOf(timeQuery, variableQuery).filter { it.isNotEmpty() }
+        return when (reference.path?.text) {
             "params" -> {
                 selectedParameters(queries, reference.format)
             }
@@ -49,6 +54,7 @@ internal class PageAddress(
                 }
             }
         }
+    }
 
     companion object {
         val NAMES: Set<String> = setOf("__url", "__url_time_range", "__all_variables")

@@ -12,6 +12,9 @@ internal const val MOST_SIGNS: Int = 1_000_000
 internal class TextBudget {
     private val room = AtomicInteger(MOST_SIGNS)
 
+    /** How many signs a text can have at most. */
+    val left: Int get() = room.get().coerceAtLeast(0)
+
     /** False if there is no room for the [text]. A text without a sign counts too, or it could take forever. */
     fun take(text: String): Boolean = room.updateAndGet { (it - text.length - 1).coerceAtLeast(-1) } >= 0
 }

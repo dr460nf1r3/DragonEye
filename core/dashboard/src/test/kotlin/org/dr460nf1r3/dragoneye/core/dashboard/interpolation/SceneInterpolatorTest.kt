@@ -158,7 +158,7 @@ class SceneInterpolatorTest {
         assertEquals(FILTER_TEXT, interpolation.label("\$filters"))
         assertEquals(
             "var-filters=env%7C%3D%7Cprod&var-filters=region%7C%3D%7Cus",
-            interpolation.variables.addressQuery(),
+            interpolation.variables.addressQuery(room = MOST_SIGNS),
         )
     }
 

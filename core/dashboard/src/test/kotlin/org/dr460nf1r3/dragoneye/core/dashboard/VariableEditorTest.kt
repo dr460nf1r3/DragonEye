@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.MOST_SIGNS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
@@ -10,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.isSearchedByServer
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.jobVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
@@ -57,6 +59,26 @@ class VariableEditorTest {
             val scope = source.scopes.single()
             assertEquals(listOf("up{job=\"app\"}", "up{job=\"node\"}"), scope.expressions)
             assertEquals("prom" to listOf(env, inZone), scope.source to scope.filters)
+        }
+
+    /** Each copy of a panel has its own text, and the sheet has the ones of all copies in the memory. */
+    @Test
+    fun `the queries of all panels together have a limit`() =
+        runTest {
+            val long = "x".repeat(MOST_SIGNS / 3)
+            val panels = List(9) { panel("$it", expression = $$"""up{job="$job", n="$$it"}""") }.toTypedArray()
+            val job = customVariable("job", optionsOf(long)).copy(saved = chosen(long))
+            val bench = EngineBench(this)
+            val view = viewOf(bench.resolve(dashboard(rowOf(*panels), variables = listOf(job, filters))))
+            bench.source.answer = { Outcome.Success(listOf("env")) }
+
+            val _ = bench.editor.labels(view, VariableKey("filters"))
+
+            val expressions =
+                bench.source.scopes
+                    .last()
+                    .expressions
+            assertTrue("${expressions.size} queries", expressions.sumOf { it.length } < 2 * MOST_SIGNS)
         }
 
     @Test

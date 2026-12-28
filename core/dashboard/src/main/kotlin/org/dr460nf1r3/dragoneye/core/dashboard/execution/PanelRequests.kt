@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.QueryLanguage
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.language
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
@@ -127,13 +128,19 @@ internal class PanelRequests
 internal fun ResolvedDashboard.panel(key: PanelKey): Panel? =
     rows.firstNotNullOfOrNull { row -> row.panels.find { it.key == key } }
 
-/** Null if the period of the view is not valid. */
+/** Null if the period of the view is not valid. The texts of several panels in the memory share one [budget]. */
 internal fun DashboardView.valuesFor(
     panel: Panel,
     period: QueryPeriod,
+    budget: TextBudget = TextBudget(),
 ): Interpolation? =
     globalsOf(profile = profile, resolved = resolved, window = window, period = period)?.let { globals ->
-        Interpolation(resolved.variablesOf(panel), globals, panel.scope)
+        Interpolation(
+            variables = resolved.variablesOf(panel),
+            globals = globals,
+            scope = panel.scope,
+            budget = budget,
+        )
     }
 
 // Grafana also has no minimum for a panel in which each query has its own data source.
