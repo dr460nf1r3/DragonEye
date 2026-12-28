@@ -105,7 +105,7 @@ class DashboardVariablesStackTest {
                 "Label values" to "alertmanager",
                 "Metrics" to "node_memory_MemAvailable_bytes",
                 "Query result" to "alertmanager",
-                "Series" to "up{instance=&quot;127.0.0.1:9100&quot;,job=&quot;node&quot;}",
+                "Series" to """up{instance="127.0.0.1:9100",job="node"}""",
                 "Several data sources" to "alertmanager",
                 "Expression on the text" to "node",
                 "Static options" to "alertmanager",

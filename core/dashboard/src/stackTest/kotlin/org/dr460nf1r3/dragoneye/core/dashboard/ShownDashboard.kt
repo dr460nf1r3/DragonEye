@@ -11,6 +11,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.junit.Assert.assertEquals
 
+private val CODE = Regex("&#([0-9]+);")
+
 private const val PANEL_WIDTH = 1_000
 
 /** Runs the queries of all panels one time. A title that occurs again has the state of its last panel. */
@@ -41,9 +43,19 @@ internal fun viewOf(
 
 internal fun ResolvedDashboard.panels(): List<Panel> = rows.flatMap { it.panels }
 
-/** The title and the text of each text panel. */
+/** The title and the text of each text panel, with the signs that the reader sees in place of their codes. */
 internal fun ResolvedDashboard.texts(): List<Pair<String, String>> =
-    panels().mapNotNull { panel -> (panel.content as? PanelContent.Text)?.let { panel.title to it.content } }
+    panels().mapNotNull { panel ->
+        (panel.content as? PanelContent.Text)?.let { text ->
+            panel.title to
+                CODE.replace(text.content) {
+                    it.groupValues[1]
+                        .toInt()
+                        .toChar()
+                        .toString()
+                }
+        }
+    }
 
 /** The values of the label [name] in all series of a panel. */
 internal fun Map<String, PanelState>.labels(
