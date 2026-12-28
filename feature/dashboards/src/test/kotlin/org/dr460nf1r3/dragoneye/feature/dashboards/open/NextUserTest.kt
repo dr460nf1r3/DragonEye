@@ -85,16 +85,16 @@ class NextUserTest {
             viewModel.events.measure(400)
             screens.viewer.shownEvents.value = DashboardEvents(mapOf(CPU to listOf(OWN)))
             settle()
-            assertEquals(
-                mapOf(CPU to listOf(OWN)),
-                screens
-                    .shared()
-                    .events.events.byPanel,
-            )
+            assertEquals(mapOf(CPU to listOf(OWN)), kept().byPanel)
 
             screens.sessions.startSession(SAMPLE_PROFILE.id, "kim")
             settle()
 
-            assertEquals(DashboardEvents(), screens.shared().events.events)
+            assertEquals(DashboardEvents(), kept())
         }
+
+    private fun kept(): DashboardEvents {
+        val shared = screens.shared()
+        return shared.events.events
+    }
 }
