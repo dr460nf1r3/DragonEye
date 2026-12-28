@@ -47,7 +47,7 @@
         <item quantity="one">%d Ort</item>
         <item quantity="other">%d Orte</item>
     </plurals>
-    <string name="diagram_some_places">%1$s: nur die ersten %2$d von %3$d Orten</string>
+    <string name="diagram_some_places">%1$s: nur die ersten %2$d von %3$d</string>
     <plurals name="diagram_unknown_places">
         <item quantity="one">%1$s: %2$d Zeile ohne bekannten Ort</item>
         <item quantity="other">%1$s: %2$d Zeilen ohne bekannten Ort</item>

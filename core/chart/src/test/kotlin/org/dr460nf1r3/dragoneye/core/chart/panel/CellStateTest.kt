@@ -41,7 +41,7 @@ class CellStateTest {
 
     @Test
     fun `a row says the state of each value that has the colour of a state`() {
-        compose.setContent { Themed { key(look) { Table(isLarge = false) } } }
+        compose.setContent { Themed { key(look) { Table(look, isLarge = false) } } }
 
         for (next in listOf(
             Look.ColoredText,
@@ -59,24 +59,27 @@ class CellStateTest {
 
     @Test
     fun `the details of a row say it too`() {
-        compose.setContent { Themed { Table(isLarge = true) } }
+        compose.setContent { Themed { Table(look, isLarge = true) } }
 
         compose.onNodeWithContentDescription("Used: 96%, state critical").performClick()
 
         compose.onAllNodesWithContentDescription("Used: 96%, state critical").assertCountEquals(2)
     }
+}
 
-    @Composable
-    private fun Table(isLarge: Boolean) {
-        val used = sampleField("Used", Column.Numbers(listOf(96.0, 41.0)))
-        PanelChart(
-            panel =
-                samplePanel(
-                    PanelContent.Table(hasHeader = true, sort = emptyList()),
-                    LIMITS.copy(cell = CellStyle(look = look)),
-                ),
-            data = sampleData(Frame(refId = "A", name = null, fields = listOf(used))),
-            isLarge = isLarge,
-        )
-    }
+@Composable
+private fun Table(
+    look: Look,
+    isLarge: Boolean,
+) {
+    val used = sampleField("Used", Column.Numbers(listOf(96.0, 41.0)))
+    PanelChart(
+        panel =
+            samplePanel(
+                PanelContent.Table(hasHeader = true, sort = emptyList()),
+                LIMITS.copy(cell = CellStyle(look = look)),
+            ),
+        data = sampleData(Frame(refId = "A", name = null, fields = listOf(used))),
+        isLarge = isLarge,
+    )
 }

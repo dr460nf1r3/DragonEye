@@ -52,7 +52,7 @@
         <item quantity="one">%d place</item>
         <item quantity="other">%d places</item>
     </plurals>
-    <string name="diagram_some_places">%1$s: only the first %2$d of %3$d places</string>
+    <string name="diagram_some_places">%1$s: only the first %2$d of %3$d</string>
     <plurals name="diagram_unknown_places">
         <item quantity="one">%1$s: %2$d row has no known place</item>
         <item quantity="other">%1$s: %2$d rows have no known place</item>

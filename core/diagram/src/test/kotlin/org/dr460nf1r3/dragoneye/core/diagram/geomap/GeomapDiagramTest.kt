@@ -230,7 +230,7 @@ class GeomapDiagramTest {
         val drawing = drawing(markers(), resultOf(20_001))
 
         assertEquals(20_000, drawing.scene.items.size)
-        assertEquals(listOf("Cities: only the first 20000 of 20001 places"), drawing.notices)
+        assertEquals(listOf("Cities: only the first 20000 of 20001"), drawing.notices)
     }
 
     private fun resultOf(rows: Int) =

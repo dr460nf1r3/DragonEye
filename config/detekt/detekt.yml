@@ -18,6 +18,7 @@ Compose:
   CompositionLocalAllowlist:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
     # A calculation of a panel is deep below the border that shows its failure, and only the app has a log.
+    # The same two are in lint.xml.
     allowedCompositionLocals:
       ["LocalDeviceClock", "LocalPanelFailure", "LocalPanelLogger"]
 

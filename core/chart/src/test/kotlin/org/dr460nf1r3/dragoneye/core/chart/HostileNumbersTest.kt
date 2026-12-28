@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.state.LocalPanelLogger
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
@@ -103,32 +104,10 @@ class HostileNumbersTest(
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
                 CompositionLocalProvider(LocalPanelLogger provides logger) {
-                    case?.let { key(it, isLarge) { Shown(it, isLarge) } }
+                    case?.let { key(it, isLarge) { Shown(it, it.content ?: content, isLarge) } }
                 }
             }
         }
-
-    @Composable
-    private fun Shown(
-        case: HostileCase,
-        isLarge: Boolean,
-    ) {
-        val panel = samplePanel(case.content ?: content, options = case.options)
-        val data = sampleData(*case.frames.toTypedArray())
-        var viewport by remember { mutableStateOf(SAMPLE_RANGE) }
-        Column(Modifier.size(width = 380.dp, height = if (isLarge) 600.dp else 200.dp)) {
-            if (isLarge && panel.content.isZoomable) {
-                ZoomableChart(panel = panel, data = data, viewport = viewport, onViewportChange = { viewport = it })
-            } else {
-                PanelChart(
-                    panel = panel,
-                    data = data,
-                    range = SAMPLE_RANGE.takeIf { case.hasRange },
-                    isLarge = isLarge,
-                )
-            }
-        }
-    }
 
     companion object {
         private val OPERATED = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
@@ -136,5 +115,28 @@ class HostileNumbersTest(
         @JvmStatic
         @Parameters(name = "{0}")
         fun parameters() = eachChartType()
+    }
+}
+
+@Composable
+private fun Shown(
+    case: HostileCase,
+    content: PanelContent,
+    isLarge: Boolean,
+) {
+    val panel = samplePanel(content, options = case.options)
+    val data = sampleData(*case.frames.toTypedArray())
+    var viewport by remember { mutableStateOf(SAMPLE_RANGE) }
+    Column(Modifier.size(width = 380.dp, height = if (isLarge) 600.dp else 200.dp)) {
+        if (isLarge && panel.content.isZoomable) {
+            ZoomableChart(panel = panel, data = data, viewport = viewport, onViewportChange = { viewport = it })
+        } else {
+            PanelChart(
+                panel = panel,
+                data = data,
+                range = SAMPLE_RANGE.takeIf { case.hasRange },
+                isLarge = isLarge,
+            )
+        }
     }
 }

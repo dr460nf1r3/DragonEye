@@ -69,8 +69,8 @@ internal fun LargeTimelinePlot(
     style: TimelineStyle,
     region: Region,
     cursor: () -> Long?,
-    input: @Composable (PlotFrame) -> Modifier,
     modifier: Modifier = Modifier,
+    input: @Composable (PlotFrame) -> Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
         TimelinePlot(
