@@ -37,7 +37,7 @@ private val LIST_PARTS = StableList(listOf(Part.VALUE, Part.PERCENT))
 // The widest text is one of the longest ones, and to measure all of a thousand is slow.
 private const val MEASURED_TEXTS = 5
 
-/** As many rows as the height permits, and the number of the others. */
+/** As many rows as the height permits, and the number of the others. If only one fits, the number is in its line. */
 @Composable
 internal fun PieLegend(
     items: StableList<PieItem>,
@@ -58,6 +58,7 @@ internal fun PieLegend(
                     item.texts(parts).zip(widths).forEach { (text, width) ->
                         LegendText(text, Modifier.widthIn(min = width), TextAlign.End)
                     }
+                    if (fitting == 1) MoreItems(items.size - shown.size)
                 }
             }
             if (fitting > 1) MoreItems(items.size - shown.size)
