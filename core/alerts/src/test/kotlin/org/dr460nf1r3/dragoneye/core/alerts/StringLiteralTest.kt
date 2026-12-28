@@ -29,6 +29,12 @@ class StringLiteralTest {
         assertEquals("ä|ä", textOfLiteral(""""\xc3\xa4|\303\244""""))
     }
 
+    /** Prometheus does not join the two halves of a pair, as JSON does. */
+    @Test
+    fun `half of a pair is an unknown character`() {
+        assertEquals("\uFFFD|\uFFFD\uFFFD", textOfLiteral(""""\ud800|\ud83d\ude00""""))
+    }
+
     @Test
     fun `a string that Prometheus refuses has no text`() {
         listOf(
