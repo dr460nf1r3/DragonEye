@@ -164,7 +164,7 @@ private fun DeskState.after(
     }
 }
 
-private fun EventSheet.waitingFor(change: Int): EventSheet =
+internal fun EventSheet.waitingFor(change: Int): EventSheet =
     when (this) {
         is EventSheet.Details -> copy(change = change, error = null)
         is EventSheet.Form -> copy(change = change, error = null)

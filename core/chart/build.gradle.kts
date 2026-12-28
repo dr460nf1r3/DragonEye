@@ -14,6 +14,7 @@ dependencies {
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
+    api(libs.kotlinx.coroutines.core)
 
     implementation(project(":core:logs"))
     implementation(project(":core:logview"))
