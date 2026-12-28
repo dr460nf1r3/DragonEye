@@ -43,7 +43,7 @@ private fun MapView.Data.startOf(places: List<Offset>): PlaneStart? {
     if (seen.isEmpty()) return null
     val space = boundsOf(seen)
     val margin = padding / PERCENT / 2
-    val zoom = maxZoom ?: POINT_ZOOM.takeIf { space.isEmpty }
+    val zoom = maxZoom ?: POINT_ZOOM.takeIf { space.size == Size.Zero }
     return PlaneStart(
         space =
             Rect(

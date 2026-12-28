@@ -57,6 +57,16 @@ class MapStartTest {
     }
 
     @Test
+    fun `two places on one latitude or longitude are not a single point`() {
+        val places = listOf(Offset(x = 137.2f, y = 84f), Offset(x = 137.3f, y = 84f))
+
+        assertEquals(Float.POSITIVE_INFINITY, MapView.Data().startOf(listOf("Row" to places), panel)?.largest)
+        val turned = places.map { Offset(x = it.y, y = it.x) }
+        assertEquals(Float.POSITIVE_INFINITY, MapView.Data().startOf(listOf("Row" to turned), panel)?.largest)
+        assertEquals(64f, MapView.Data().startOf(listOf("Row" to places.map { places.first() }), panel)?.largest)
+    }
+
+    @Test
     fun `a layer without data shows the whole map`() {
         assertNull(MapView.Data("Planes").startOf(listOf(cars), panel))
     }
