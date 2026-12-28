@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -55,16 +56,30 @@ class LogsDashboardScreenshotTest {
         screen("Dashboard_logs_empty", PanelResult(PanelState.Ready(nothing, RANGE)))
     }
 
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("Dashboard_logs_german", lines)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun `no Loki in German`() =
+        screen(
+            name = "Dashboard_logs_german_no_loki",
+            result = PanelResult(),
+            content = PanelContent.Unsupported("logs", PanelContent.Unsupported.Reason.NO_LOKI),
+        )
+
     private fun screen(
         name: String,
         result: PanelResult,
+        content: PanelContent = PanelContent.Logs(hasTime = true, isWrapped = true),
     ) = picture(name) {
         val logs =
             panel(
                 key = "logs",
                 title = "Grafana log",
                 grid = GridPosition(x = 0, y = 0, width = 24, height = 8),
-                content = PanelContent.Logs(hasTime = true, isWrapped = true),
+                content = content,
             )
         val row =
             PanelRow(

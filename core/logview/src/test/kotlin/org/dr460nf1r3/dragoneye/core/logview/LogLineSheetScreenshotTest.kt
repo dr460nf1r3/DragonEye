@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.logview
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -33,6 +34,10 @@ class LogLineSheetScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun `wide window`() = sheet("Sheet_wide")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = sheet("Sheet_german")
 
     private fun sheet(name: String) =
         compose.windowPicture(name) { LogLineSheet(DETAILED_LINE, SHOWN_TIME, onDismiss = {}) }
