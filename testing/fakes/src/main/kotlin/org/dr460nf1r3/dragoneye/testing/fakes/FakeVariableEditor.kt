@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 import org.dr460nf1r3.dragoneye.core.dashboard.VariableEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -10,8 +11,8 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 /** The test sets what the data source has. */
 class FakeVariableEditor : VariableEditor {
     var options: (text: String) -> Outcome<List<VariableOption>> = { Outcome.Success(emptyList()) }
-    var labels: Outcome<List<String>> = Outcome.Success(emptyList())
-    var values: Outcome<List<String>> = Outcome.Success(emptyList())
+    var labels: Outcome<Suggestions> = Outcome.Success(Suggestions(emptyList()))
+    var values: Outcome<Suggestions> = Outcome.Success(Suggestions(emptyList()))
     var operators = listOf(Operator.EQUAL, Operator.NOT_EQUAL, Operator.ONE_OF)
 
     /** The variable and the label or the text of each question. */
@@ -29,13 +30,13 @@ class FakeVariableEditor : VariableEditor {
     override suspend fun labels(
         view: DashboardView,
         variable: VariableKey,
-    ): Outcome<List<String>> = labels
+    ): Outcome<Suggestions> = labels
 
     override suspend fun values(
         view: DashboardView,
         variable: VariableKey,
         label: String,
-    ): Outcome<List<String>> {
+    ): Outcome<Suggestions> {
         questions += variable to label
         return values
     }

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.variableview
 import org.dr460nf1r3.dragoneye.core.dashboard.VariableEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -18,12 +19,12 @@ public class EditorLookup(
         text: String,
     ): Outcome<List<VariableOption>> = asking { editor.search(it, variable, text) }
 
-    override suspend fun labels(variable: VariableKey): Outcome<List<String>> = asking { editor.labels(it, variable) }
+    override suspend fun labels(variable: VariableKey): Outcome<Suggestions> = asking { editor.labels(it, variable) }
 
     override suspend fun values(
         variable: VariableKey,
         label: String,
-    ): Outcome<List<String>> = asking { editor.values(it, variable, label) }
+    ): Outcome<Suggestions> = asking { editor.values(it, variable, label) }
 
     override suspend fun operators(variable: VariableKey): Outcome<List<Operator>> =
         asking { editor.operators(it, variable) }

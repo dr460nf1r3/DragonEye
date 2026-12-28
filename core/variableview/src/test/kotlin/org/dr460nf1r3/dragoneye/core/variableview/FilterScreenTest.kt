@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -28,6 +29,8 @@ import org.robolectric.annotation.Config
 
 private val JOB = LabelFilter("job", Operator.EQUAL, listOf("node"))
 private val ZONES = LabelFilter("zone", Operator.ONE_OF, listOf("a", "b", "c"))
+
+private const val NOT_COMPLETE = "The list is not complete"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h860dp")
@@ -126,10 +129,31 @@ class FilterScreenTest {
         compose.tap("Add filter")
         compose.onNodeWithText("Server not reachable").assertIsDisplayed()
 
-        bench.editor.labels = Outcome.Success(listOf("zone"))
+        bench.editor.labels = Outcome.Success(Suggestions(listOf("zone")))
         compose.tap("Try again")
 
         compose.onNodeWithText("zone").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each list says that a part of it is missing`() {
+        open(filterVariable(hasGroups = true, groups = listOf("instance")))
+        val part = Outcome.Success(Suggestions(listOf("instance", "zone"), isComplete = false))
+        compose.tap("Add filter")
+        compose.onNodeWithText(NOT_COMPLETE).assertDoesNotExist()
+        compose.tap("zone")
+        bench.editor.values = Outcome.Success(Suggestions(listOf("a"), isComplete = false))
+        compose.tap("is")
+        compose.onNodeWithText(NOT_COMPLETE).assertIsDisplayed()
+        compose.tap("a")
+
+        bench.editor.labels = part
+        compose.tap("Group by: instance")
+        compose.onNodeWithText(NOT_COMPLETE).assertIsDisplayed()
+        compose.tap("Apply")
+
+        compose.tap("Add filter")
+        compose.onNodeWithText(NOT_COMPLETE).assertIsDisplayed()
     }
 
     @Test
@@ -149,8 +173,8 @@ class FilterScreenTest {
 
     private fun open(variable: ResolvedVariable) {
         bench = VariableBench(variable)
-        bench.editor.labels = Outcome.Success(listOf("instance", "zone"))
-        bench.editor.values = Outcome.Success(listOf("a", "b"))
+        bench.editor.labels = Outcome.Success(Suggestions(listOf("instance", "zone")))
+        bench.editor.values = Outcome.Success(Suggestions(listOf("a", "b")))
         bench.open(compose)
     }
 

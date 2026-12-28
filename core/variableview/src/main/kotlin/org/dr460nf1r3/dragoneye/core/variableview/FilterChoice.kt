@@ -57,9 +57,9 @@ internal fun FilterChoice(
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
                 when (draft.step) {
                     FilterDraft.Step.LABEL -> {
-                        Answer(key, ask = { lookup.labels(key) }, onSignIn = onSignIn) { labels ->
+                        SuggestionAnswer(key, ask = { lookup.labels(key) }, onSignIn = onSignIn) { labels ->
                             Texts(
-                                StableList(labels),
+                                labels,
                                 chosen = StableList(emptyList()),
                                 onChoose = { go(draft.withLabel(it)) },
                             )
@@ -74,8 +74,12 @@ internal fun FilterChoice(
 
                     FilterDraft.Step.VALUES -> {
                         val label = draft.label.orEmpty()
-                        Answer(key to label, ask = { lookup.values(key, label) }, onSignIn = onSignIn) { values ->
-                            Values(StableList(values), draft, onChoose = { onDone(draft.toFilter(it)) })
+                        SuggestionAnswer(
+                            subject = key to label,
+                            ask = { lookup.values(key, label) },
+                            onSignIn = onSignIn,
+                        ) { values ->
+                            Values(values, draft, onChoose = { onDone(draft.toFilter(it)) })
                         }
                     }
                 }

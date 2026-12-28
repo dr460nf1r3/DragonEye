@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -60,7 +61,7 @@ class VariableScreenTest {
 
     @Test
     fun `the data source of the dashboard has the labels of a filter`() {
-        screens.editor.labels = Outcome.Success(listOf("zone"))
+        screens.editor.labels = Outcome.Success(Suggestions(listOf("zone")))
         compose.open(screens, filterVariable())
         compose.tap("Add filter")
 

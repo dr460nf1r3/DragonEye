@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableTraits
@@ -139,14 +140,32 @@ class VariableScreenshotTest {
         sheet("Variable_groups", arrayOf(grouped), "Group by: zone")
     }
 
+    @Test
+    fun suggestions() = incomplete("Filter_incomplete", tap = "Add filter")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun suggestionsGerman() = incomplete("Filter_incomplete_german", tap = "Filter hinzufügen")
+
+    private fun incomplete(
+        name: String,
+        tap: String,
+    ) {
+        val bench = VariableBench(filterVariable())
+        bench.editor.labels = Outcome.Success(Suggestions(listOf("instance", "job", "zone"), isComplete = false))
+        bench.open(compose)
+        compose.press(tap)
+        compose.windowPicture(name)
+    }
+
     private fun sheet(
         name: String,
         variables: Array<ResolvedVariable>,
         vararg taps: String,
     ) {
         val bench = VariableBench(*variables)
-        bench.editor.labels = Outcome.Success(listOf("instance", "job", "zone"))
-        bench.editor.values = Outcome.Success(listOf("mysql", "node"))
+        bench.editor.labels = Outcome.Success(Suggestions(listOf("instance", "job", "zone")))
+        bench.editor.values = Outcome.Success(Suggestions(listOf("mysql", "node")))
         bench.open(compose)
         taps.forEach(compose::press)
         compose.windowPicture(name)

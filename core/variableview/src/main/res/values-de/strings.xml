@@ -19,6 +19,8 @@
     </plurals>
     <string name="variableview_other_value">Anderer Wert</string>
     <string name="variableview_use_text">„%1$s“ verwenden</string>
+    <string name="variableview_not_complete">Die Liste ist nicht vollständig</string>
+    <string name="variableview_not_complete_hint">Die Abfragen dieses Dashboards sind zu lang, um alle zu lesen. Deshalb können Einträge einzelner Panels fehlen.</string>
     <string name="variableview_add_filter">Filter hinzufügen</string>
     <string name="variableview_change_filter">Filter ändern</string>
     <string name="variableview_remove_filter">Filter entfernen</string>

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.variableview
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -12,12 +13,12 @@ public interface VariableLookup {
         text: String,
     ): Outcome<List<VariableOption>>
 
-    public suspend fun labels(variable: VariableKey): Outcome<List<String>>
+    public suspend fun labels(variable: VariableKey): Outcome<Suggestions>
 
     public suspend fun values(
         variable: VariableKey,
         label: String,
-    ): Outcome<List<String>>
+    ): Outcome<Suggestions>
 
     public suspend fun operators(variable: VariableKey): Outcome<List<Operator>>
 
@@ -28,12 +29,13 @@ public interface VariableLookup {
             text: String,
         ): Outcome<List<VariableOption>> = Outcome.Success(emptyList())
 
-        override suspend fun labels(variable: VariableKey): Outcome<List<String>> = Outcome.Success(emptyList())
+        override suspend fun labels(variable: VariableKey): Outcome<Suggestions> =
+            Outcome.Success(Suggestions(emptyList()))
 
         override suspend fun values(
             variable: VariableKey,
             label: String,
-        ): Outcome<List<String>> = Outcome.Success(emptyList())
+        ): Outcome<Suggestions> = Outcome.Success(Suggestions(emptyList()))
 
         override suspend fun operators(variable: VariableKey): Outcome<List<Operator>> = Outcome.Success(emptyList())
     }

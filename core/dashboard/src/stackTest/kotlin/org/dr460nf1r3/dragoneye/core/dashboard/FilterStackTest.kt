@@ -63,14 +63,25 @@ class FilterStackTest {
             val view = viewOf(profile, resolved)
             val key = VariableKey("filters")
 
-            val labels = app.editor.labels(view, key).expectSuccess()
+            val labels =
+                app.editor
+                    .labels(view, key)
+                    .expectSuccess()
+                    .texts
             assertTrue("$labels", "instance" in labels && "job" !in labels)
-            assertTrue("grafana" in app.editor.values(view, key, "job").expectSuccess())
+            assertTrue(
+                "grafana" in
+                    app.editor
+                        .values(view, key, "job")
+                        .expectSuccess()
+                        .texts,
+            )
             assertEquals(
                 2,
                 app.editor
                     .values(view, key, "instance")
                     .expectSuccess()
+                    .texts
                     .size,
             )
         }

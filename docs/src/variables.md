@@ -39,6 +39,13 @@ To remove it, tap the cross next to it.
 
 ![A filter for the label job, with the values node and mysql](images/variables/filter.png)
 
+If the queries of a dashboard are very long, the app does not read all of them, and the
+sheet shows _The list is not complete_. A label or a value that only some panels have can then
+be missing in the list. In a filter you can still enter it: tap _Other value_, or type it into
+the search field.
+
+![The sheet of a filter with the notice that the list is not complete](images/variables/incomplete.png)
+
 The operators depend on the data source. _is one of_ and _is none of_ are only available
 for Prometheus. _is less than_, _is at most_, _is greater than_ and _is at least_ are only
 available for Loki. They need a number, a duration or a size, and a query with a parser

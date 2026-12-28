@@ -23,7 +23,7 @@ internal fun GroupChoice(
         modifier = modifier,
         explanation = variable.variable.traits.description,
     ) {
-        Answer(key, ask = { lookup.labels(key) }, onSignIn = onSignIn) { labels ->
+        SuggestionAnswer(key, ask = { lookup.labels(key) }, onSignIn = onSignIn) { labels ->
             SeveralOptions(
                 options = remember(labels) { labels.toOptions() },
                 kind = ListKind(isMulti = true),

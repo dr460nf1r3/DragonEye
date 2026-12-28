@@ -1,16 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.valuesFor
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.queriesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.language
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -60,14 +58,14 @@ internal class LiveVariableEditor
         override suspend fun labels(
             view: DashboardView,
             variable: VariableKey,
-        ): Outcome<List<String>> =
+        ): Outcome<Suggestions> =
             threads.calculate {
                 filtersAt(view, variable).then { place ->
                     val used = place.filters.map { it.label }
                     val all =
                         place.variable.labels?.let { Outcome.Success(it) }
                             ?: place.source.labels(view.profile, place.scopeWith(place.filters))
-                    all.then { labels -> Outcome.Success(labels.filterNot(used::contains)) }
+                    all.then { labels -> Outcome.Success(place.suggesting(labels.filterNot(used::contains))) }
                 }
             }
 
@@ -75,11 +73,13 @@ internal class LiveVariableEditor
             view: DashboardView,
             variable: VariableKey,
             label: String,
-        ): Outcome<List<String>> =
+        ): Outcome<Suggestions> =
             threads.calculate {
                 filtersAt(view, variable).then { place ->
                     val others = place.filters.filterNot { it.label == label }
-                    place.source.values(view.profile, label, place.scopeWith(others))
+                    place.source.values(view.profile, label, place.scopeWith(others)).then { values ->
+                        Outcome.Success(place.suggesting(values))
+                    }
                 }
             }
 
@@ -137,6 +137,7 @@ internal class LiveVariableEditor
                     Outcome.Failure(StackError.NotFound)
                 } else {
                     val value = place.found.value as? VariableValue.Filtered
+                    val queries = view.queriesOf(uid, place.period)
                     Outcome.Success(
                         FilterPlace(
                             variable = variable,
@@ -145,10 +146,11 @@ internal class LiveVariableEditor
                             scope =
                                 SourceVariables.Scope(
                                     source = uid,
-                                    expressions = view.expressionsFor(uid, place.period),
+                                    expressions = queries.texts,
                                     filters = emptyList(),
                                     range = place.range,
                                 ),
+                            isComplete = queries.isComplete,
                         ),
                     )
                 }
@@ -167,33 +169,10 @@ internal class LiveVariableEditor
             val source: SourceVariables,
             val filters: List<LabelFilter>,
             private val scope: SourceVariables.Scope,
+            private val isComplete: Boolean,
         ) {
             fun scopeWith(filters: List<LabelFilter>) = scope.copy(filters = filters)
+
+            fun suggesting(texts: List<String>) = Suggestions(texts, isComplete)
         }
     }
-
-// The queries of all panels that ask the data source. They are in the memory together, so they share one limit for what
-// the values add and one for the complete texts.
-private fun DashboardView.expressionsFor(
-    uid: String,
-    period: QueryPeriod,
-): List<String> {
-    val added = TextBudget()
-    val complete = TextBudget()
-    return resolved.rows
-        .asSequence()
-        .flatMap { it.panels }
-        .flatMap { panel -> valuesFor(panel, period, added)?.let { expressionsOf(panel, uid, values = it) }.orEmpty() }
-        .distinct()
-        .filter(complete::take)
-        .toList()
-}
-
-private fun expressionsOf(
-    panel: Panel,
-    uid: String,
-    values: Interpolation,
-): List<String> =
-    panel.targets
-        .filter { it.expression.isNotBlank() && values.source(it.sourceUid) == uid }
-        .mapNotNull { (values.query(it.expression, it.language) as? Outcome.Success)?.value }

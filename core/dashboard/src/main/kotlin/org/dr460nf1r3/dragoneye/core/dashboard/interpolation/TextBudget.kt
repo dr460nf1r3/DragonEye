@@ -9,8 +9,10 @@ import java.util.concurrent.atomic.AtomicInteger
 internal const val MOST_SIGNS: Int = 1_000_000
 
 /** Counts what the values add to the texts that share it. */
-internal class TextBudget {
-    private val room = AtomicInteger(MOST_SIGNS)
+internal class TextBudget(
+    most: Int = MOST_SIGNS,
+) {
+    private val room = AtomicInteger(most)
 
     /** How many signs a text can have at most. */
     val left: Int get() = room.get().coerceAtLeast(0)

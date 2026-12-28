@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -55,7 +56,7 @@ class VariableEditorTest {
 
             val found = editor.labels(view, VariableKey("filters"))
 
-            assertEquals(Outcome.Success(listOf("job")), found)
+            assertEquals(suggesting("job"), found)
             val scope = source.scopes.single()
             assertEquals(listOf("up{job=\"app\"}", "up{job=\"node\"}"), scope.expressions)
             assertEquals("prom" to listOf(env, inZone), scope.source to scope.filters)
@@ -63,22 +64,40 @@ class VariableEditorTest {
 
     /** Each copy of a panel has its own text, and the sheet has the ones of all copies in the memory. */
     @Test
-    fun `the queries of all panels together have a limit`() =
+    fun `the queries of all panels together have a limit, and the answer says that some are missing`() =
         runTest {
-            val long = "x".repeat(MOST_SIGNS / 3)
-            val panels = List(9) { panel("$it", expression = $$"""up{job="$job", n="$$it"}""") }.toTypedArray()
-            val job = customVariable("job", optionsOf(long)).copy(saved = chosen(long))
             val bench = EngineBench(this)
-            val view = viewOf(bench.resolve(dashboard(rowOf(*panels), variables = listOf(job, filters))))
-            bench.source.answer = { Outcome.Success(listOf("env")) }
 
-            val _ = bench.editor.labels(view, VariableKey("filters"))
+            val found = bench.labelsFor(List(9) { $$"""up{job="$job", n="$$it"}""" }, size = MOST_SIGNS / 3)
 
-            val expressions =
-                bench.source.scopes
-                    .last()
-                    .expressions
+            val expressions = bench.expressions()
             assertTrue("${expressions.size} queries", expressions.sumOf { it.length } < 2 * MOST_SIGNS)
+            assertFalse(found.isComplete)
+        }
+
+    @Test
+    fun `equal queries of copies count one time`() =
+        runTest {
+            val bench = EngineBench(this)
+            val copies = List(9) { $$"""up{job="$job"}""" }
+
+            val found = bench.labelsFor(copies + $$"""last{job="$job"}""", size = MOST_SIGNS / 3)
+
+            assertEquals(listOf("up{", "last{"), bench.expressions().map { it.substringBefore("job") })
+            assertTrue(found.isComplete)
+        }
+
+    /** Only the complete text tells that two queries are equal, and that costs time for each one. */
+    @Test
+    fun `the work for equal queries has a limit too`() =
+        runTest {
+            val bench = EngineBench(this)
+            val copies = List(50) { $$"""up{job="$job"}""" }
+
+            val found = bench.labelsFor(copies + "last", size = MOST_SIGNS / 2)
+
+            assertEquals(1, bench.expressions().size)
+            assertFalse(found.isComplete)
         }
 
     @Test
@@ -86,10 +105,7 @@ class VariableEditorTest {
         editing { view ->
             source.answer = { Outcome.Success(listOf("a", "b")) }
 
-            assertEquals(
-                Outcome.Success(listOf("a", "b")),
-                editor.values(view, VariableKey("filters"), "zone"),
-            )
+            assertEquals(suggesting("a", "b"), editor.values(view, VariableKey("filters"), "zone"))
             assertEquals(listOf(env), source.scopes.single().filters)
         }
 
@@ -109,7 +125,7 @@ class VariableEditorTest {
     @Test
     fun `a dashboard can name the labels itself`() =
         editing(filters.copy(labels = listOf("team", "zone"))) { view ->
-            assertEquals(Outcome.Success(listOf("team")), editor.labels(view, VariableKey("filters")))
+            assertEquals(suggesting("team"), editor.labels(view, VariableKey("filters")))
             assertEquals(0, source.scopes.size)
         }
 
@@ -146,6 +162,23 @@ class VariableEditorTest {
             assertEquals(missing, editor.labels(view, VariableKey("job")))
             assertEquals(missing, editor.operators(view, VariableKey("job")))
         }
+
+    private fun suggesting(vararg texts: String) = Outcome.Success(Suggestions(texts.toList()))
+
+    // The value of the variable has the size.
+    private suspend fun EngineBench.labelsFor(
+        queries: List<String>,
+        size: Int,
+    ): Suggestions {
+        val long = "x".repeat(size)
+        val panels = queries.mapIndexed { index, query -> panel("$index", expression = query) }.toTypedArray()
+        val job = customVariable("job", optionsOf(long)).copy(saved = chosen(long))
+        val view = viewOf(resolve(dashboard(rowOf(*panels), variables = listOf(job, filters))))
+        source.answer = { Outcome.Success(listOf("env")) }
+        return (editor.labels(view, VariableKey("filters")) as Outcome.Success).value
+    }
+
+    private fun EngineBench.expressions() = source.scopes.last().expressions
 
     private suspend fun EngineBench.resolvedFilters() =
         resolve(dashboard(variables = listOf(filters.copy(hasGroups = true)))).variables.single().variable

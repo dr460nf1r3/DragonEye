@@ -61,9 +61,19 @@ class LokiVariableStackTest {
             val view = viewOf(profile, app.openWithToken(profile, DASHBOARD))
             val key = VariableKey("filters")
 
-            val labels = app.editor.labels(view, key).expectSuccess()
+            val labels =
+                app.editor
+                    .labels(view, key)
+                    .expectSuccess()
+                    .texts
             assertTrue("$labels", labels.containsAll(listOf("instance", "job", "level", "service_name")))
-            assertEquals(listOf("missing", "node"), app.editor.values(view, key, "job").expectSuccess())
+            assertEquals(
+                listOf("missing", "node"),
+                app.editor
+                    .values(view, key, "job")
+                    .expectSuccess()
+                    .texts,
+            )
         }
 
     private fun selecting(vararg values: Pair<String, VariableValue>) = VariableSelection(mapOf(*values))

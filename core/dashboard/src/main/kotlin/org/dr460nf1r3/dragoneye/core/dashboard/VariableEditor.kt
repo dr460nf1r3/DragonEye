@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Suggestions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -19,14 +20,14 @@ public interface VariableEditor {
     public suspend fun labels(
         view: DashboardView,
         variable: VariableKey,
-    ): Outcome<List<String>>
+    ): Outcome<Suggestions>
 
     /** The values for a filter on the [label]. The other filters of the variable limit them. */
     public suspend fun values(
         view: DashboardView,
         variable: VariableKey,
         label: String,
-    ): Outcome<List<String>>
+    ): Outcome<Suggestions>
 
     /** What a filter of the variable can do, in the order in which the user sees it. */
     public suspend fun operators(

@@ -156,7 +156,9 @@ A query variable also has these fields:
 - A format stops while it joins the values as soon as the text is too long. A long name or argument, as in
   `${job:join:<text>}`, is in the text one time for each value, so a check of the complete text would be too late.
 - The queries of all panels in the sheet of a filter share one limit, because the sheet has them in the memory together.
-  The sheet leaves out the queries after the limit. It then does not offer a label that only the other panels have.
+  Equal queries, for example of copies, count one time, and writing all of them has a limit of 20,000,000 signs. The
+  sheet leaves out the queries after the limit. It then does not offer a label or a value that only the other panels
+  have, and a notice above the list says so.
 - The references of a text are read from its start to its end, sign by sign, so the time only grows with the length.
 - A label value in PromQL is always escaped, also its quotation marks. Grafana does this only with an
   experimental switch. Without it, a value with `"` breaks the query.
