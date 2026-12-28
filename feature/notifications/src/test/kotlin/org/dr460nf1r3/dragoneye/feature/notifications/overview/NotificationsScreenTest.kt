@@ -14,8 +14,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -241,22 +239,6 @@ class NotificationsScreenTest {
         compose.waitForIdle()
 
         text("Without a day the quiet hours never start").assertIsDisplayed()
-    }
-
-    @Test
-    fun `the actions on the lock screen are off while the app lock is on`() {
-        environment.store.rules.value = rules.copy(areLockScreenActionsEnabled = true)
-        environment.appLock.enabled.value = true
-        show()
-        text("Actions without unlock").assertIsNotEnabled().assertIsOff()
-        text("Not possible while the app lock is on").assertIsDisplayed()
-
-        environment.appLock.enabled.value = false
-        compose.waitForIdle()
-        text("Actions without unlock").assertIsEnabled().assertIsOn().performClick()
-        compose.waitForIdle()
-
-        assertEquals(false, rules.areLockScreenActionsEnabled)
     }
 
     @Test

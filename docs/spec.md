@@ -201,7 +201,7 @@ feature:silences   ──▶ core:alerts, core:auth, core:look, core:ui, core:mo
 feature:history    ──▶ core:alerts, core:look, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:look, core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:look, core:ui, core:model
-feature:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:model
+feature:notifications ──▶ core:notify, core:surface, core:alerts, core:look, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:look, core:ui, core:model
 push:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model

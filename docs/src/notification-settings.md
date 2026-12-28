@@ -3,8 +3,8 @@
 To open this screen, tap _Alerts on this phone_ in the settings of the app.
 
 The settings have two parts. The push service, the polling and the receivers belong
-to the active profile. The rules for the severities, the quiet hours, the silences
-and the lock screen apply to all profiles. On a wide screen the two parts are next to each other.
+to the active profile. The rules for the severities, the quiet hours, the silences,
+the lock screen and the watch apply to all profiles. On a wide screen the two parts are next to each other.
 
 Each change is saved at once. If the phone cannot save it, for example because its
 storage is full, a message at the bottom of the screen starts with _Not saved_, and the
@@ -139,6 +139,21 @@ it on the lock screen.
 
 This is not possible while the app lock is on. The app keeps your choice, and it
 applies again when you turn the app lock off.
+
+## Watch
+
+This section is only there if the app is on a watch that is paired with the phone. With
+_Actions from the watch_, you can acknowledge and silence alerts on the watch, also while the
+phone is locked. It is on by default. The watch must have a screen lock and be unlocked, or
+the phone refuses the action.
+
+![The setting Actions from the watch, which is on](images/notification-settings/watch.png)
+
+If you turn it off, the watch still shows the alerts. While the app lock is on, no action from the
+watch is possible, and the watch only gets the number of alerts. The app keeps your choice,
+and it applies again when you turn the app lock off.
+
+A version of the app without the Google libraries has no connection to a watch.
 
 ## Problems
 

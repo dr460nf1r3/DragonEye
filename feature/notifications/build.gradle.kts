@@ -13,6 +13,7 @@ dependencies {
     api(project(":core:alerts"))
     api(project(":core:model"))
     api(project(":core:notify"))
+    api(project(":core:surface"))
     api(project(":core:ui"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)
