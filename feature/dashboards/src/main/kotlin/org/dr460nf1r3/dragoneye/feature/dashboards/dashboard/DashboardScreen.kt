@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -40,6 +39,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.open
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableSheet
 import java.time.Instant
@@ -54,6 +55,7 @@ internal fun DashboardRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onSignIn: () -> Unit,
+    onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     viewModel: DashboardViewModel =
@@ -70,6 +72,7 @@ internal fun DashboardRoute(
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
             if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, browser)
+            if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },
         sharedPanel = { original, panel ->
@@ -90,20 +93,7 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
         is DashboardAction.OpenLink -> follow(action.link)
         DashboardAction.CloseLink -> follow(null)
-        is DashboardAction.OpenPanel, DashboardAction.SignIn -> Unit
-    }
-}
-
-// The view model follows the other links itself, because they do not leave the screen.
-private fun ResolvedLink.Target.open(
-    uid: String,
-    onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
-    browser: UriHandler,
-) {
-    when (this) {
-        is ResolvedLink.Target.Browser -> browser.openUri(url)
-        is ResolvedLink.Target.OneDashboard -> if (this.uid != uid) onOpenDashboard(this)
-        is ResolvedLink.Target.Dashboards -> Unit
+        is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
     }
 }
 

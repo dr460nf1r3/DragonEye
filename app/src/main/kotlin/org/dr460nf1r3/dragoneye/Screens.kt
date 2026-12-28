@@ -15,9 +15,9 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
 import org.dr460nf1r3.dragoneye.navigation.commonLinks
+import org.dr460nf1r3.dragoneye.navigation.dashboardLinks
 import org.dr460nf1r3.dragoneye.navigation.openAlert
 import org.dr460nf1r3.dragoneye.navigation.openAlertsOf
-import org.dr460nf1r3.dragoneye.navigation.openQuery
 import org.dr460nf1r3.dragoneye.navigation.openRulesThatFail
 import org.dr460nf1r3.dragoneye.navigation.openTargetsThatAreDown
 import org.dr460nf1r3.dragoneye.shell.Screens
@@ -31,13 +31,7 @@ internal fun screensOf(
     { navigator, transition ->
         val common = navigator.commonLinks(login = shell::loginScreen)
         val signIn = common.onSignIn
-        dashboardEntries(
-            navigator = navigator,
-            transition = transition,
-            onOpenSettings = common.onOpenSettings,
-            onSignIn = signIn,
-            onOpenQuery = navigator::openQuery,
-        )
+        dashboardEntries(navigator, transition, navigator.dashboardLinks(common))
         alertEntries(navigator, transition, navigator.alertLinks(common))
         silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
         historyEntries(navigator, common, onOpenAlert = navigator::openAlert)

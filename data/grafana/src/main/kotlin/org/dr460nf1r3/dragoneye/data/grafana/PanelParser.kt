@@ -10,7 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 internal class PanelParser(
-    names: DataSourceNames,
+    private val names: DataSourceNames,
 ) {
     private val targets = TargetParser(names)
 
@@ -39,7 +39,7 @@ internal class PanelParser(
         repeat = panel.filledText("repeat"),
         scope = VariableSelection(),
         transformations = transformationsOf(panel),
-        content = PanelContentParser.parse(panel),
+        content = PanelContentParser.parse(panel).withSourceUid(names),
         repeatLayout =
             RepeatLayout(
                 isVertical = panel.text("repeatDirection") == "v",

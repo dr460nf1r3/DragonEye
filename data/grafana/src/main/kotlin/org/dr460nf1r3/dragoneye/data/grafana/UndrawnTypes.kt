@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
@@ -23,7 +22,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 internal fun undrawnTypeOf(
     type: String,
     panel: JsonObject,
-): PanelContent? = chartOf(type, panel.group("options")) ?: listingOf(type) ?: diagramOf(type)
+): PanelContent? = chartOf(type, panel.group("options")) ?: listingOf(type, panel) ?: diagramOf(type)
 
 private fun chartOf(
     type: String,
@@ -67,10 +66,13 @@ private fun chartOf(
         }
     }
 
-private fun listingOf(type: String): PanelContent? =
+private fun listingOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? =
     when (type) {
         "alertlist" -> {
-            AlertListContent
+            alertListOf(panel.group("options"))
         }
 
         "dashlist" -> {

@@ -71,6 +71,7 @@ class LinkScreenTest {
                         onOpenPanel = {},
                         onOpenDashboard = { opened += it },
                         onSignIn = {},
+                        onUseList = {},
                         viewModel = viewModel,
                     )
                 }

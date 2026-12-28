@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -27,6 +28,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.QUIET
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
@@ -58,6 +63,7 @@ class FullScreenPanelScreenTest {
         }
     private val opened = mutableListOf<PanelExpression>()
     private val haptics = FeltHaptics()
+    private val used = mutableListOf<ListingAction>()
     private var backs = 0
     private val browsed = mutableListOf<String>()
 
@@ -194,6 +200,18 @@ class FullScreenPanelScreenTest {
         compose.onNodeWithContentDescription("Open in the query console").assertDoesNotExist()
     }
 
+    @Test
+    fun `a list has all of its rows, which can be used`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = AlertListContent()))))
+        screens.viewer.panelStates.value = mapOf(key to answer(alerts(QUIET)))
+        show()
+
+        compose.onAllNodesWithText("Mar 10", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("CertificateExpires").performClick()
+
+        assertEquals(listOf(ListingAction.OpenRule("CertificateExpires")), used)
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun pinchOpen() {
@@ -225,6 +243,7 @@ class FullScreenPanelScreenTest {
                         onBack = { backs++ },
                         onSignIn = {},
                         onOpenQuery = { opened += it },
+                        onUseList = { used += it },
                         viewModel = viewModel,
                     )
                 }

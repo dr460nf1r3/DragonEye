@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
@@ -193,6 +194,11 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
         HeatmapContent,
         NewsContent,
+        AlertListContent(
+            states = setOf(AlertListContent.State.FIRING),
+            groups = listOf("job"),
+            origin = AlertListContent.Origin.Source(name = "Prometheus", uid = "p1"),
+        ),
         GeomapContent,
     ).mapIndexed { index, content ->
         Panel(

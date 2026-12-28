@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import kotlin.time.Duration
 
 internal sealed interface DashboardAction {
@@ -42,6 +43,10 @@ internal sealed interface DashboardAction {
 
     data class OpenPanel(
         val key: PanelKey,
+    ) : DashboardAction
+
+    data class UseList(
+        val action: ListingAction,
     ) : DashboardAction
 
     /** The [width] in pixels is null when the panel leaves the screen. */

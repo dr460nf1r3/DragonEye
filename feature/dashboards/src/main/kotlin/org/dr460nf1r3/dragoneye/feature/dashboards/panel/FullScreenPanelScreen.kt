@@ -20,6 +20,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.openAddress
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 
 private val LOW_WINDOW = 480.dp
 
@@ -30,6 +32,7 @@ internal fun FullScreenPanelRoute(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
+    onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
@@ -66,7 +69,11 @@ internal fun FullScreenPanelRoute(
                 }
 
                 is FullScreenPanelAction.OpenBrowser -> {
-                    browser.openUri(action.address)
+                    browser.openAddress(action.address)
+                }
+
+                is FullScreenPanelAction.UseList -> {
+                    onUseList(action.action)
                 }
 
                 is FullScreenPanelAction.Zoom -> {

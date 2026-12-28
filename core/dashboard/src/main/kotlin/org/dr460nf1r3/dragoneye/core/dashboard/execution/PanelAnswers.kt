@@ -33,6 +33,7 @@ internal class PanelAnswers
     constructor(
         private val queries: PanelQueries,
         private val transformer: PanelTransformer,
+        private val lists: PanelLists,
         private val threads: CalculationThreads,
         private val device: DeviceZone,
     ) {
@@ -44,9 +45,13 @@ internal class PanelAnswers
             round: QueryRound = QueryRound(),
         ): Outcome<Answer> {
             val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
-            return Context(view, period, round)
-                .run { queried(panel, path = listOf(panel.key)).then { transformed(panel, it) } }
-                .then { data -> Outcome.Success(Answer(data, request.range, request.maxDataPoints)) }
+            val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
+            val result =
+                items?.then { Outcome.Success(NO_DATA.copy(items = it)) }
+                    ?: Context(view, period, round).run {
+                        queried(panel, path = listOf(panel.key)).then { transformed(panel, it) }
+                    }
+            return result.then { data -> Outcome.Success(Answer(data, request.range, request.maxDataPoints)) }
         }
 
         private suspend fun Context.queried(

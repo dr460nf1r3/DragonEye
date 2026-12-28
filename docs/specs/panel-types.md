@@ -282,11 +282,6 @@ A list panel has no query. Its rows are native list items and not a drawing, so 
 row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
 full screen shows all. A snapshot keeps the rows.
 
-- **Alert list:** The rules of the Prometheus data source of the profile, with their alerts. Options: number, sort
-  order, only the alerts of this dashboard, name, label filter, states, groups by label, view as a list or as a number.
-  A tap opens the alert in the app.
-- The alert list does not show rules that Grafana manages, because section 2 of the base specification excludes them. A
-  panel that names Grafana, a folder or another data source for its rules shows a notice, and no wrong "no alerts".
 - **Dashboard list:** Starred dashboards and a search with text, tags and folder, headings, folder names, and the time
   range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
   browser, which the app cannot read, so that section has a notice.
@@ -294,6 +289,24 @@ full screen shows all. A snapshot keeps the rows.
   the dashboard at the time of the annotation, with the time before and after it from the options.
 - **Logs table:** The log lines of follow-up 1 as a table with the chosen fields. A tap opens the detail of the line.
   The offline snapshot does not have the lines.
+
+### Alert list
+
+- The rules of the Prometheus data source of the profile, with their alerts. Options: number, sort order, only the
+  alerts of this dashboard, name, label filter, states, rules without alerts, groups by label, view as a list or as a
+  number. The name and the label filter can have variables.
+- The app does not read rules that Grafana manages, because section 2 of the base specification excludes them. A panel
+  that names Grafana, a folder or another data source for its rules, or that only shows states of Grafana, has a message
+  in place of the list. The app sends no request for it. A panel without a data source shows the rules of Prometheus, and
+  the full screen says that the ones of Grafana are missing. An empty list says "No alerts in Prometheus".
+- A tap on a firing row opens the alerts with its labels. Any other row opens the rules with its name, because
+  Alertmanager only knows alerts that fire.
+- `RuleAlertListing` is in `core:query`, because the rules of Prometheus and their labels are there. `data:prometheus`
+  provides it for the contract `AlertListing` of `core:dashboard`.
+- The view with a list follows the source of Grafana for the filter, the order and the groups. Prometheus gives the
+  alerts of a rule in a random order, so equal alerts are in the order of their labels.
+- Different from Grafana: A row has the labels that all alerts of the rule share. The number has no colour from
+  thresholds and no value mapping. The states _Recovering_, _No data_ and _Error_ do not exist in Prometheus.
 
 ### News
 
@@ -369,12 +382,12 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 
 | Module               | Type    | Change                                                                        |
 | -------------------- | ------- | ----------------------------------------------------------------------------- |
-| `core:dashboard`     | JVM     | Frame types, panel contents, port `PanelListings`, reducers and field names   |
+| `core:dashboard`     | JVM     | Frame types, panel contents, ports of the lists, reducers and field names     |
 | `core:transform`     | JVM     | New. The transformations, histogram buckets, heatmap cells. Implements a port |
 | `core:chart`         | Android | The types of the stages 2 to 4, the horizontal axis, `ColorRamp`              |
 | `core:diagram`       | Android | New. Plane, node graph, geomap, canvas, flame graph, traces                   |
 | `data:grafana`       | JVM     | The options of each type, dashboard list, annotations list, static files      |
-| `data:prometheus`    | JVM     | The alert list from `RuleSource`                                              |
+| `core:query`         | JVM     | The alert list from `RuleSource`, which `data:prometheus` provides            |
 | `data:news`          | JVM     | New in stage 5. The feed with an HTTP client of its own                       |
 | `feature:dashboards` | Android | The list panels, the choice between chart, diagram and list, the consent      |
 

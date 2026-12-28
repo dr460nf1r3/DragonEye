@@ -1,0 +1,61 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.listing
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelMessage
+import java.time.ZoneId
+
+/** The rows of an [answer], which can be a snapshot without them. The full screen [isLarge] and has all rows. */
+@Composable
+internal fun ListingPanel(
+    content: PanelContent.Listing,
+    answer: PanelState.Ready,
+    zone: ZoneId,
+    isLarge: Boolean,
+    onAction: (ListingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (val items = answer.data.items) {
+        null -> {
+            PanelMessage(Severity.NEUTRAL, stringResource(R.string.dashboards_panel_not_saved), modifier)
+        }
+
+        is AlertItems -> {
+            AlertRows(
+                content = content,
+                items = items,
+                time = ShownTime(now = answer.range.end, zone = zone),
+                isLarge = isLarge,
+                onAction = onAction,
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+/** All [lines] in full screen, and only the ones that fit in the dashboard. */
+@Composable
+internal fun <T : ListingLine> Lines(
+    lines: ListingLines<T>,
+    isLarge: Boolean,
+    modifier: Modifier = Modifier,
+    line: @Composable (T) -> Unit,
+) {
+    if (isLarge) {
+        LazyColumn(modifier.fillMaxSize()) {
+            items(lines.values, contentType = { it.role }) { line(it) }
+        }
+    } else {
+        FittingLines(lines, modifier.fillMaxSize(), line)
+    }
+}

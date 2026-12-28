@@ -179,6 +179,7 @@ private fun Band(
             isSnapshot = state.snapshot != null,
             zone = state.zoneOf(panel.key),
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },
+            onUseList = { onAction(DashboardAction.UseList(it)) },
             modifier = sharedPanel(Modifier.reportWidth(panel, onAction), panel.key),
         )
     }

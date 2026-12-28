@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardLinks
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
@@ -29,6 +30,14 @@ internal fun Navigator.commonLinks(login: () -> NavKey): CommonLinks =
         onOpenSettings = { open(SettingsKey) },
         onSignIn = { open(login()) },
         onOpenStackHealth = { open(StackHealthKey) },
+    )
+
+internal fun Navigator.dashboardLinks(common: CommonLinks): DashboardLinks =
+    DashboardLinks(
+        common = common,
+        onOpenQuery = ::openQuery,
+        onOpenAlerts = { labels -> openAlertsOf(labels.map { (name, value) -> LabelMatcher(name, value) }) },
+        onOpenRule = { name -> open(RulesKey(search = name)) },
     )
 
 internal fun Navigator.alertLinks(common: CommonLinks): AlertLinks =

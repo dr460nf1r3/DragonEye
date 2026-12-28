@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -41,6 +42,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.FIRING
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
@@ -71,6 +76,7 @@ class DashboardScreenTest {
     private val viewer = screens.viewer
     private val opened = mutableListOf<PanelKey>()
     private val haptics = FeltHaptics()
+    private val used = mutableListOf<ListingAction>()
     private var signIns = 0
 
     @Test
@@ -253,6 +259,18 @@ class DashboardScreenTest {
         assertTrue(PanelKey("panel 0") !in viewer.views.last().widths)
     }
 
+    @Test
+    fun `a tap on a row of a list does not open the panel`() {
+        screens.viewer.panelStates.value = mapOf(PanelKey("alerts") to answer(alerts(FIRING)))
+        show(row(panel(key = "alerts", content = AlertListContent())))
+
+        compose.onNodeWithText("TargetDown").performClick()
+        compose.settle()
+
+        assertEquals(listOf(ListingAction.OpenAlerts(mapOf("alertname" to "TargetDown") + FIRING.labels)), used)
+        assertEquals(emptyList<PanelKey>(), opened)
+    }
+
     private fun valuesAfterOpening(variable: ResolvedVariable): List<VariableValue?> {
         val chosen = mutableListOf<VariableValue?>()
         viewer.resolution = { dashboard, selection ->
@@ -281,6 +299,7 @@ class DashboardScreenTest {
                         onOpenPanel = { opened += it },
                         onOpenDashboard = {},
                         onSignIn = { signIns++ },
+                        onUseList = { used += it },
                         viewModel = viewModel,
                     )
                 }
