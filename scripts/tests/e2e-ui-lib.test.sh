@@ -43,22 +43,31 @@ adb() {
 	"shell uiautomator dump"*) arrives dump ;;
 	"exec-out cat"*)
 		cat "$work/screen-$position.xml"
-		if [[ -n ${moves:-} ]]; then
-			arrives move && sed --in-place 's/\[40,700\]\[360,760\]/[40,637][360,697]/' "$work/screen-2.xml"
-			[[ $moves != always ]] || sed --in-place "s/\[40,[0-9]*\]\[360,/[40,$((RANDOM % 600))][360,/" "$work/screen-2.xml"
-		fi
+		case ${moves:-} in
+		once) ! arrives move || sed --in-place 's/\[40,700\]\[360,760\]/[40,637][360,697]/' "$work/screen-2.xml" ;;
+		always) sed --in-place 's/\[40,700\]/[40,higher]/; s/\[40,600\]/[40,700]/; s/higher/600/' "$work/screen-2.xml" ;;
+		esac
 		;;
 	"shell input swipe"*)
 		if (($5 > $7)); then position=$((position < 2 ? position + 1 : 2)); else position=$((position > 0 ? position - 1 : 0)); fi
 		echo "$position" >"$work/position"
 		;;
 	"shell input tap 200 150") ! arrives tap || sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml" ;;
+	"shell input tap 200 320")
+		if arrives switch; then
+			sed --in-place 's/checked="false"/checked="true"/' "$work/screen-0.xml"
+		else
+			sed --in-place 's/Sign in/Sign in again/' "$work/screen-0.xml"
+		fi
+		;;
 	"shell input tap 200 730" | "shell input tap 200 667") ! arrives tap || sed --in-place 's/"Sign in" resource/"Please wait" resource/' "$work/screen-2.xml" ;;
 	"shell input text"*) ! arrives text || sed --in-place "s/text=\"\" focused/text=\"${shown:-${4//\'/}}\" focused/" "$work/screen-0.xml" ;;
 	"shell cmd statusbar collapse") ! arrives collapse || sed --in-place "/Shade/,/isVisible/s/true/false/" "$work/windows" ;;
 	"shell dumpsys window") cat "$work/windows" ;;
 	"shell pidof"*) echo "${process:-1234}" ;;
 	"shell am get-config") cat "$work/config" ;;
+	"shell ime list -s") cat "$work/keyboards" ;;
+	"shell ime disable"*) [[ ${keyboards:-} = stay ]] || sed --in-place "\\|^$4\$|d" "$work/keyboards" ;;
 	"shell start") sed --in-place "s/de-rDE/${new_language:-en-rUS}/" "$work/config" ;;
 	esac
 }
@@ -130,6 +139,31 @@ sed --in-place 's/focused="false"/focused="true"/' "$work/screen-0.xml"
 passes "e2e: writes into a field that has the focus" write_tag profile_name Stack
 prints "e2e: does not tap a field that has the focus" "=0=" times "shell input tap 200 150"
 phone 0 tap 0
+# with_switch <true or false> adds a switch in that state to the first part of the screen.
+with_switch() {
+	local switch="resource-id=\"profile_user_certificates\" checkable=\"true\" checked=\"$1\""
+	sed --in-place "s|</node>|<node text=\"\" $switch content-desc=\"\" bounds=\"[20,300][380,340]\" /></node>|" "$work/screen-0.xml"
+}
+# The first tap changes the screen, but not the switch.
+phone 0 switch 1
+with_switch false
+passes "e2e: turns on a switch after a tap that only changed the screen" switch_on profile_user_certificates
+prints "e2e: taps a switch until the phone shows it on" "=2=" times "shell input tap 200 320"
+phone 0 switch 9
+with_switch false
+refuses "e2e: names a switch that stays off" "the switch profile_user_certificates is off after 3 taps" switch_on profile_user_certificates
+prints "e2e: taps a switch three times at most" "=3=" times "shell input tap 200 320"
+phone 0 tap 0
+with_switch true
+passes "e2e: accepts a switch that is on" switch_on profile_user_certificates
+prints "e2e: does not tap a switch that is on" "=0=" times "shell input tap 200 320"
+phone 0 tap 0
+printf '%s\n' com.example.keys/.Keyboard com.example.voice/.Typing >"$work/keyboards"
+passes "e2e: leaves the phone without a keyboard" no_keyboard
+passes "e2e: disables each input method" called "shell ime disable com.example.voice/.Typing"
+printf '%s\n' com.example.keys/.Keyboard >"$work/keyboards"
+keyboards=stay refuses "e2e: names an input method that stays" "still enabled: com.example.keys/.Keyboard" no_keyboard
+phone 0 tap 0
 sed --in-place 's/password="false"/password="true"/' "$work/screen-0.xml"
 shown=••••• passes "e2e: accepts the dots of a password" write_tag profile_name Stack
 phone 0 tap 0
@@ -173,6 +207,9 @@ phone 0 collapse 0
 unset focus
 
 refuses "e2e: refuses a text that never appears" "not on the screen after 2 seconds" see "Signed in as local"
+echo 0 >"$work/position"
+passes "e2e: finds a part of a description, which is where a chart has its values" see_part "etting" swipe
+refuses "e2e: refuses a part that never appears" 'not on the screen after 2 seconds: a text with "56.8%"' see_part "56.8%"
 
 # log <process> <message> writes what Android writes for a crash of the process.
 log() {
