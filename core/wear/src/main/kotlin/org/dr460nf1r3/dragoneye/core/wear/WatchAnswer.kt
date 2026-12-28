@@ -16,12 +16,12 @@ public sealed interface WatchAnswer {
     @SerialName("silenced")
     public data object Silenced : WatchAnswer
 
-    /** The user stopped the action, and nothing changed. */
+    /** The silence of the action is over. */
     @Serializable
     @SerialName("taken-back")
     public data object TakenBack : WatchAnswer
 
-    /** The undo came after the change. */
+    /** The time of the undo is over, or the phone knows no silence of the action. A silence that exists stays. */
     @Serializable
     @SerialName("too-late")
     public data object TooLate : WatchAnswer
@@ -48,7 +48,10 @@ public sealed interface WatchAnswer {
         val problem: ReadProblem,
     ) : WatchAnswer
 
-    /** Alertmanager did not answer in time, so the silence can exist. */
+    /**
+     * The change left the phone and nobody knows its end, so Alertmanager can have it. This is also the end of an undo.
+     * The watch must not offer the same again, and the next data item shows the truth.
+     */
     @Serializable
     @SerialName("unknown")
     public data object Unknown : WatchAnswer

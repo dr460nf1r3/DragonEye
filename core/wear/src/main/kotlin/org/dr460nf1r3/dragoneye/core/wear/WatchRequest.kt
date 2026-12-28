@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** How long the watch offers the undo of an [WatchRequest.Act]. */
+/** How long the watch offers the undo of a [WatchRequest.Act] after the answer [WatchAnswer.Silenced]. */
 public val UNDO_FOR: Duration = 10.seconds
 
 /** What the watch wants from the phone. */
@@ -21,14 +21,11 @@ public sealed interface WatchRequest {
         val profile: ProfileId,
     ) : WatchRequest
 
-    /**
-     * Changes the [alert] after the time for the undo. The answer comes after the change, so the watch waits for it
-     * longer than [UNDO_FOR].
-     */
+    /** Changes the [alert] at once. The answer comes after the change. */
     @Serializable
     @SerialName("act")
     public data class Act(
-        /** A new random name for each action, which [Undo] needs. */
+        /** A new random name for each action, which [Undo] needs. The phone does nothing for one that it knows. */
         val id: String,
         val profile: ProfileId,
         val alert: Fingerprint,
@@ -36,11 +33,12 @@ public sealed interface WatchRequest {
         val lock: WatchLock,
     ) : WatchRequest
 
-    /** Stops the [Act] with this [id], which then ends with [WatchAnswer.TakenBack]. */
+    /** Ends the silence that the [Act] with this [id] made. The phone tries it one time. */
     @Serializable
     @SerialName("undo")
     public data class Undo(
         val id: String,
+        val lock: WatchLock,
     ) : WatchRequest
 
     public fun toBytes(): ByteArray = WatchFormat.encode(serializer(), this)
