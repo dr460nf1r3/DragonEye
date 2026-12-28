@@ -21,6 +21,7 @@ internal class BarChartModel(
     val colorOf: ((category: Int) -> ChartColor?)?,
 ) {
     val places: CategoryPlaces = CategoryPlaces(names.count)
+    val states: BarStates = BarStates.forBars(series, names.count, colorOf)
     val isStacked: Boolean = stacking != Mode.NONE
 
     /** The size of the thinnest bar as a part of the space of its category. */

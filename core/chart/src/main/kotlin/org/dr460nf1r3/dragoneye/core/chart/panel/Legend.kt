@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,11 +127,6 @@ internal fun LegendText(
         overflow = TextOverflow.MiddleEllipsis,
         modifier = modifier,
     )
-}
-
-@Composable
-internal fun MoreItems(count: Int) {
-    if (count > 0) LegendText(pluralStringResource(R.plurals.chart_more, count = count, count))
 }
 
 /** The same line, block or shape as in the plot. Without an [item] only its space. */

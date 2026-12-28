@@ -10,8 +10,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,7 +142,7 @@ private fun GraphControls(
         }
     }
     if (state.focus.identity.isNotEmpty()) {
-        TextButton(onClick = { state.focus.clear() }) { Text(stringResource(R.string.diagram_reset)) }
+        OutlinedButton(onClick = { state.focus.clear() }) { Text(stringResource(R.string.diagram_reset)) }
     }
 }
 

@@ -26,7 +26,7 @@ internal fun BarChartModel.legendItems(
             val numbers = (single.field.field.column as Column.Numbers).values
             LegendItem(
                 name = single.field.name,
-                color = colorAt(single, names.count - 1),
+                color = states.colorOf(single),
                 values = legend.calculations.distinct().associateWith { single.field.calculatedText(numbers, it) },
                 isFilled = true,
             )
@@ -42,7 +42,10 @@ internal fun BarChartModel.legendItems(
     return StableList(fields + steps)
 }
 
-/** The values of one category, or dashes without one. The mark has the colour of the bar. */
+/**
+ * The values of one category, or dashes without one. The mark has the colour of the bar. Without a category it is
+ * neutral if the bars have different colours, because the one of a single bar would say that all of them are like it.
+ */
 internal fun BarChartModel.cursorRows(): StableList<CursorRow> =
     StableList(
         series.filterNot { it.field.isHiddenInTooltip }.map { single ->
@@ -53,7 +56,7 @@ internal fun BarChartModel.cursorRows(): StableList<CursorRow> =
                     mark =
                         LegendItem(
                             single.field.name,
-                            colorAt(single, category ?: names.count - 1),
+                            if (category == null) states.colorOf(single) else colorAt(single, category),
                             isFilled = true,
                         ),
                 )

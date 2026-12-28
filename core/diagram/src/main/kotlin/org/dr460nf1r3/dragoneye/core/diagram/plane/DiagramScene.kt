@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.plane
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColors
 
 /** What one type of diagram has on the plane. The scene never changes, and new data gives a new one. */
 @Stable
@@ -24,6 +25,18 @@ internal interface DiagramScene {
 
     /** Null shows all elements first. */
     val start: PlaneStart? get() = null
+
+    /** The size of the names on the plane, or null if a reader does not need them. */
+    val nameSize: Float? get() = null
+
+    /** Whether a plane needs the [imagesAt] a place. */
+    val hasImages: Boolean get() = false
+
+    /** What a frame has no time for. Another thread calls this, and the pen has the last images. */
+    fun imagesAt(
+        place: PlanePlace,
+        colors: MarkColors,
+    ): List<PlaneImage> = emptyList()
 
     /** Draws what is visible in the [place]. The [selected] element has a mark. */
     fun DrawScope.draw(

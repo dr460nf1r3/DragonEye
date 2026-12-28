@@ -24,6 +24,9 @@ internal sealed interface ChartColor {
         val share: Double,
     ) : ChartColor
 
+    /** The colour of a series whose values have different ones, as long as no value is selected. */
+    data object Several : ChartColor
+
     data class Meaning(
         override val severity: Severity,
     ) : ChartColor

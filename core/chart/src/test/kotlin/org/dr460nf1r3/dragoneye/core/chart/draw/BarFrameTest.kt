@@ -1,8 +1,17 @@
 package org.dr460nf1r3.dragoneye.core.chart.draw
 
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import org.dr460nf1r3.dragoneye.core.chart.BARS
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartModel
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartResult
@@ -13,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.math.LinearScale
+import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
@@ -162,6 +172,36 @@ class BarFrameTest {
 
         assertEquals(32f, model.neededSpace(content, text, isHorizontal = false), EXACT)
         assertTrue(model.neededSpace(always, text, isHorizontal = false) > 60f)
+    }
+
+    @Test
+    fun `the lines behind a text end at it, but only if the text is not on the bar`() {
+        val outside = pixelsWith(marks(50.0, options = STATES).single())
+        val inside = pixelsWith(marks(100.0).single())
+
+        assertEquals(Color.Transparent, outside.first)
+        assertEquals(Color.Red, outside.second)
+        assertEquals(Color.Red, inside.first)
+    }
+
+    // The colours at the left edge of the label and at the left edge of the space, which was red before.
+    private fun pixelsWith(mark: BarMark): Pair<Color, Color> {
+        val image = ImageBitmap(width = SPACE.width.toInt(), height = SPACE.height.toInt())
+        val painted =
+            mark.painted(radius = 0f, isHorizontal = false, text = text, colors = ChartColors(lightColorScheme()))
+        CanvasDrawScope().draw(
+            density = Density(1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image),
+            size = SPACE.size,
+        ) {
+            drawRect(Color.Red)
+            drawBars(listOf(painted.copy(area = Path(), line = Path())))
+        }
+        val label = requireNotNull(mark.label).area
+        return image.toPixelMap().run {
+            get(x = label.left.toInt(), y = label.top.toInt()) to get(x = 0, y = label.top.toInt())
+        }
     }
 
     private fun isHorizontal(

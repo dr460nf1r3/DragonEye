@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.chart.draw
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -14,8 +16,18 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 private const val PERCENT = 100f
 private val MIN_LINE_WIDTH = 1.5.dp
 private val CORNER = 3.dp
+private val TEXT_EDGE = 2.dp
 
-internal fun DrawScope.drawBars(bars: List<PaintedBar>) {
+/** The lines behind the bars end at a text that is not on its bar. Only the [background] is there. */
+internal fun DrawScope.drawBars(
+    bars: List<PaintedBar>,
+    background: Color = Color.Transparent,
+) {
+    bars.forEach { bar ->
+        bar.outside.forEach { area ->
+            drawRect(color = background, topLeft = area.topLeft, size = area.size, blendMode = BlendMode.Src)
+        }
+    }
     bars.forEach { bar ->
         drawPath(bar.area, bar.color, alpha = bar.opacity)
         drawPath(bar.line, bar.color, style = bar.stroke)
@@ -40,6 +52,7 @@ internal fun BarMark.painted(
     val color = colors.colorOf(bar.color)
     val opacity = style.fillOpacity / PERCENT
     val background = lerp(start = colors.surface, stop = color, fraction = opacity)
+    val places = listOfNotNull(label?.takeIf { !it.isInside }?.area, state?.takeIf { !it.isInside }?.area)
     return PaintedBar(
         area = outline(corner, inset = 0f, isHorizontal),
         line = outline(corner, inset = stroke / 2, isHorizontal),
@@ -61,6 +74,7 @@ internal fun BarMark.painted(
                     color = if (isInside) colors.textOn(background) else color,
                 )
             },
+        outside = places.map { it.inflate(text.pixels(TEXT_EDGE)) },
     )
 }
 

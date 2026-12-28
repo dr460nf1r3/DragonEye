@@ -12,7 +12,7 @@ private const val SMALLEST = 1e-3f
 @Immutable
 internal class PlaneWindow(
     private val content: Rect,
-    private val size: Size,
+    val size: Size,
     private val margin: Float,
     val scales: PlaneScales,
 ) {

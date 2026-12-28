@@ -103,7 +103,7 @@ class BarDrawingTest {
     fun `a dashboard has the categories that fit, and the number of the others`() {
         compose.showSmall(barScene(BARS, List(80) { "host-$it" }, "usage" to List(80) { it.toDouble() }))
 
-        val more = compose.onNodeWithText("more categories", substring = true, useUnmergedTree = true)
+        val more = compose.onNodeWithText(" more", substring = true, useUnmergedTree = true)
         val (text, chart) = listOf(more, compose.onRoot()).map { it.getUnclippedBoundsInRoot() }
         assertTrue("$text in $chart", text.bottom <= chart.bottom && text.top > chart.top && text.bottom > text.top)
     }
@@ -120,7 +120,7 @@ class BarDrawingTest {
         repeat(8) { step ->
             height = 150.dp + 5.dp * step
             compose.waitForIdle()
-            val text = compose.onNodeWithText("more categories", substring = true, useUnmergedTree = true)
+            val text = compose.onNodeWithText(" more", substring = true, useUnmergedTree = true)
             val chart = compose.onNodeWithTag("panel").getUnclippedBoundsInRoot()
             val bounds = text.getUnclippedBoundsInRoot()
             assertTrue("$bounds in $chart", bounds.bottom <= chart.bottom && bounds.bottom - bounds.top > 10.dp)
@@ -139,7 +139,7 @@ class BarDrawingTest {
     fun `a dashboard has no number if all categories fit`() {
         compose.showSmall(two)
 
-        compose.onNodeWithText("more categories", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(" more", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -206,7 +206,17 @@ class BarDrawingTest {
             compose.onAllNodes(isSelectable()).fetchSemanticsNodes().isNotEmpty()
         }
 
-        compose.onNodeWithText("20000 more categories").assertIsDisplayed()
+        compose.onNodeWithText("+20000 more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the others have the worst state of their bars`() {
+        val names = List(80) { "host-$it" }
+        compose.showSmall(barScene(BARS, names, "usage" to List(80) { if (it == 70) 99.0 else 10.0 }, options = LIMITS))
+
+        compose
+            .onNode(hasContentDescription(" more, state critical", substring = true), useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     private fun PanelScene.with(orientation: Orientation) =

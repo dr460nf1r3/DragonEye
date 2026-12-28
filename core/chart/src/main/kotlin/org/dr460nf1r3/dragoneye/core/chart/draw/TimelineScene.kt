@@ -54,17 +54,19 @@ internal class TimelineScene(
     val rows: List<Row> =
         model.rows.mapIndexed { index, row ->
             val area = frame.area.copy(top = index * height, bottom = (index + 1) * height)
+            val blocks =
+                blocksOf(
+                    row = row,
+                    frame = PlotFrame(area, model.blockWindow),
+                    style = style,
+                    text = text,
+                    colors = colors,
+                )
             Row(
                 name = names[index],
                 place = Offset(x = 0f, y = area.center.y - names[index].size.height / 2),
-                blocks =
-                    blocksOf(
-                        row = row,
-                        frame = PlotFrame(area, model.blockWindow),
-                        style = style,
-                        text = text,
-                        colors = colors,
-                    ),
+                blocks = blocks,
+                marks = runMarksOf(blocks, area, text),
             )
         }
     val timeLabels: List<Pair<Float, TextLayoutResult>> =
@@ -74,6 +76,7 @@ internal class TimelineScene(
         val name: TextLayoutResult,
         val place: Offset,
         val blocks: List<TimelineBlock>,
+        val marks: List<RunMark>,
     )
 }
 
@@ -85,6 +88,7 @@ internal fun DrawScope.drawTimeline(
     scene.rows.forEach { row ->
         drawText(row.name, colors.quietText, row.place)
         row.blocks.forEach { drawTimelineBlock(it) }
+        row.marks.forEach { drawRunMark(it) }
     }
     if (cursor != null) {
         val area = scene.frame.area.copy(right = size.width)

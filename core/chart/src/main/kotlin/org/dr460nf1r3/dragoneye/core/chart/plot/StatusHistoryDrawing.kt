@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription
 import org.dr460nf1r3.dragoneye.core.chart.ChartWithCursor
-import org.dr460nf1r3.dragoneye.core.chart.MAX_ROW_HEIGHT
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.StatusHistory
@@ -30,10 +29,12 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
+import org.dr460nf1r3.dragoneye.core.chart.panel.LargeTimelinePlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
+import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePage
+import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
@@ -96,21 +97,21 @@ internal class StatusHistoryDrawing(
         input: PlotInput,
         view: ChartView,
     ) {
-        val history = rememberHistory(input) { it to (it.cursorRows() to it.cursorStops()) }
+        val history = rememberHistory(input) { it.allRows(input.region) to (it.cursorRows() to it.cursorStops()) }
         if (history == null) {
             CalculatingPanel(Modifier.weight(1f))
         } else if (history.shown == null) {
             PanelMessage(tooMany(history.samples), Modifier.weight(1f))
         } else {
-            val (model, values) = history.shown
-            Zoomable(model = model, values = values, samples = history.samples, view = view)
+            val (page, values) = history.shown
+            Zoomable(page = page, values = values, samples = history.samples, view = view)
         }
     }
 
     // The message keeps the gestures, because a shorter time can have space for its samples.
     @Composable
     private fun ColumnScope.Zoomable(
-        model: TimelineModel,
+        page: TimelinePage,
         values: Pair<StableList<CursorRow>, CursorStops>,
         samples: Int,
         view: ChartView,
@@ -119,13 +120,12 @@ internal class StatusHistoryDrawing(
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 if (samples > maxWidth / LEAST_WIDTH) {
                     val area = Rect(offset = Offset.Zero, size = constraints.toSize())
-                    PanelMessage(tooMany(samples), input(PlotFrame(area, model.window)))
+                    PanelMessage(tooMany(samples), input(PlotFrame(area, page.model.window)))
                 } else {
-                    TimelinePlot(
-                        model = model,
+                    LargeTimelinePlot(
+                        page = page,
                         style = content.style,
                         region = view.region,
-                        maxRowHeight = MAX_ROW_HEIGHT,
                         cursor = cursor,
                         input = input,
                     )

@@ -52,9 +52,19 @@ class HeatmapPanelTest {
 
     @Test
     fun `empty buckets are not a panel without data`() {
-        show(FEW_BUCKETS.copy(data = sampleData(rows("1" to listOf(0.0, 0.0)))))
+        show(ALL_ZERO)
 
         assertSays("All buckets are empty")
+        compose.onNodeWithText("All buckets are empty", substring = true, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the full screen says that all buckets are empty, and can still be zoomed`() {
+        val shown = ShownChart(compose, ALL_ZERO)
+        compose.onNodeWithText("All buckets are empty", substring = true).assertIsDisplayed()
+
+        shown.perform("Zoom in")
+        assertNotEquals(SAMPLE_RANGE, shown.viewport)
     }
 
     @Test
@@ -134,6 +144,8 @@ class HeatmapPanelTest {
             }
         }
 }
+
+private val ALL_ZERO = FEW_BUCKETS.copy(data = sampleData(rows("1" to listOf(0.0, 0.0))))
 
 // The legend also has the highest count.
 private val WITHOUT_LEGEND =

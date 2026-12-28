@@ -42,6 +42,7 @@ internal class ChartColors(
             is ChartColor.Hue -> palette.fixed(color.degrees)
             is ChartColor.Ramp -> rampOf(color.style).colorAt(color.share).withContrast(MARK_CONTRAST)
             is ChartColor.Meaning -> colorOf(color.severity)
+            ChartColor.Several -> quietText
         }
 
     /** The colours for areas that fill the panel, where a low value can be close to the background. */
@@ -61,7 +62,7 @@ internal class ChartColors(
         when (color) {
             is ChartColor.Ramp -> rampOf(color.style).colorAt(color.share).withContrast(TEXT_CONTRAST)
             is ChartColor.Meaning -> colorOf(color)
-            is ChartColor.Slot, is ChartColor.Hue, null -> text
+            is ChartColor.Slot, is ChartColor.Hue, ChartColor.Several, null -> text
         }
 
     fun colorOf(severity: Severity): Color = scheme.colorOf(severity)

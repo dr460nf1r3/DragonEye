@@ -115,7 +115,9 @@ reason is one of these:
 - The panel was saved by an old version of Grafana. Open the dashboard in Grafana and
   save it.
 - The panel has a calculation that the app does not know.
-- This version of the app has no drawing for the type.
+- This version of the app has no drawing for the type. This applies to the annotations list (`annolist`), and
+  to the logs table (`logstable`), a type in development that Grafana 13.4 does not offer in its list of panels.
+  Use a logs panel or a table instead.
 
 Tap the panel to open it in full screen, and then tap _Open in Grafana_. The panel
 opens in the browser with the time range and the variables of the app. The browser does

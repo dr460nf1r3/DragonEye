@@ -38,7 +38,7 @@ public class MarkColors(
     /** An area that has text on it. */
     public fun areaOf(color: MarkColor): Color =
         when (color.reason) {
-            is ChartColor.Slot, is ChartColor.Hue -> colors.colorOf(color.reason)
+            is ChartColor.Slot, is ChartColor.Hue, ChartColor.Several -> colors.colorOf(color.reason)
             is ChartColor.Ramp, is ChartColor.Meaning -> colors.containerOf(color.reason).color
         }
 

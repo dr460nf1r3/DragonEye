@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CountLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.HeatmapPlot
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
@@ -56,7 +57,12 @@ internal class HeatmapDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        BucketPanel(rememberHeatmap(input), modifier) { model, place ->
+        val heatmap = rememberHeatmap(input) { it.summary() }
+        if (heatmap?.run { second?.isEmpty } == true) {
+            PanelMessage(stringResource(R.string.chart_heatmap_empty), modifier)
+            return
+        }
+        BucketPanel(heatmap?.first, modifier) { model, place ->
             val palette = rememberPalette()
             ChartWithLegend(isEmpty = false, modifier = place) {
                 HistogramNotice(input)
@@ -79,7 +85,11 @@ internal class HeatmapDrawing(
         view: ChartView,
     ) {
         HistogramNotice(input)
-        BucketPanel(rememberHeatmap(input), Modifier.weight(1f)) { model, _ -> Zoomable(model, view) }
+        val heatmap = rememberHeatmap(input) { it.summary() }
+        if (heatmap?.run { second?.isEmpty } == true) {
+            PanelNotice(stringResource(R.string.chart_heatmap_empty), Severity.INFO)
+        }
+        BucketPanel(heatmap?.first, Modifier.weight(1f)) { model, _ -> Zoomable(model, view) }
     }
 
     @Composable
@@ -110,9 +120,6 @@ internal class HeatmapDrawing(
             }
         }
     }
-
-    @Composable
-    private fun rememberHeatmap(input: PlotInput): BucketResult<HeatmapModel>? = rememberHeatmap(input) {}?.first
 
     @Composable
     private fun <T : Any> rememberHeatmap(

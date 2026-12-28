@@ -114,8 +114,9 @@ private fun rowText(row: TableRow): String {
     val named = row.columns.filterNot { it.hasTables }
     val values =
         named.take(SPOKEN_VALUES).map { column ->
-            val value = column.shownText(row.cellOf(column)).ifEmpty { stringResource(R.string.chart_no_data) }
-            stringResource(R.string.chart_series_value, column.title, value)
+            val cell = row.cellOf(column)
+            val value = column.shownText(cell).ifEmpty { stringResource(R.string.chart_no_data) }
+            stringResource(R.string.chart_series_value, column.title, value.withState(cell.color))
         }
     val more = named.size - values.size
     val end = if (more > 0) listOf(pluralStringResource(R.plurals.chart_more, count = more, more)) else emptyList()

@@ -69,7 +69,7 @@ internal fun LargeBarChart(
                         input = input,
                     )
                 }
-                MoreCategories(model.names.more)
+                MoreCategories(model, model.names.texts.indices)
             }
         }
     }

@@ -41,6 +41,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.isList
 import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
 import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
@@ -78,6 +79,7 @@ internal fun FullScreenPanel(
         PanelResultView(
             panel = state.panel,
             result = state.result,
+            isErrorAbove = state.stackProblem != null,
             isSnapshot = state.snapshot != null,
             zone = state.zone,
             isLarge = true,
@@ -99,15 +101,17 @@ internal fun FullScreenPanel(
     }
 }
 
+// An error of the whole server is above the panel, and not in it too.
+private val FullScreenPanelState.Content.stackProblem: StackError?
+    get() = problem?.takeIf { it.isStackWide && snapshot == null }
+
 @Composable
 private fun PanelStatus(
     state: FullScreenPanelState.Content,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    val problem = state.problem
-    if (state.snapshot != null) {
-        SnapshotNotice(state.snapshot)
-    } else if (problem != null && problem.isStackWide) {
+    state.snapshot?.let { SnapshotNotice(it) }
+    state.stackProblem?.let { problem ->
         ErrorCard(
             error = problem,
             onRetry = { onAction(FullScreenPanelAction.Refresh) },

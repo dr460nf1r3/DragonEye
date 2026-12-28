@@ -1,0 +1,613 @@
+{
+  "alertlist": {
+    "alertName": "a",
+    "maxItems": 5,
+    "datasource": "a",
+    "folder": {
+      "title": "a",
+      "uid": "b"
+    },
+    "sortOrder": 1,
+    "stateFilter": {
+      "firing": true,
+      "pending": true,
+      "inactive": true,
+      "normal": true,
+      "noData": true
+    },
+    "viewMode": "list",
+    "groupMode": "custom",
+    "groupBy": ["a"],
+    "alertInstanceLabelFilter": "{a=\"b\"}",
+    "showInstances": true,
+    "showInactiveAlerts": true,
+    "dashboardAlerts": true
+  },
+  "barchart": {
+    "xField": "a",
+    "colorByField": "b",
+    "orientation": "horizontal",
+    "stacking": "normal",
+    "barWidth": 0.5,
+    "groupWidth": 0.5,
+    "showValue": "always",
+    "xTickLabelRotation": 45,
+    "xTickLabelMaxLength": 5,
+    "xTickLabelSpacing": 100,
+    "fullHighlight": true,
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "candlestick": {
+    "mode": "candles",
+    "candleStyle": "candles",
+    "colorStrategy": "open-close",
+    "includeAllFields": true,
+    "fields": {
+      "open": "a",
+      "high": "b",
+      "low": "c",
+      "close": "d",
+      "volume": "e"
+    },
+    "colors": {
+      "up": "green",
+      "down": "red",
+      "flat": "blue"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "canvas": {
+    "root": {
+      "elements": [
+        {
+          "type": "ellipse",
+          "name": "a",
+          "constraint": {
+            "horizontal": "left"
+          },
+          "placement": {
+            "left": 1,
+            "right": 1,
+            "top": 1,
+            "bottom": 1,
+            "width": 1,
+            "height": 1,
+            "rotation": 1
+          },
+          "background": {
+            "color": {
+              "field": "a",
+              "fixed": "red"
+            },
+            "image": {
+              "mode": "fixed",
+              "fixed": "a"
+            },
+            "size": "cover"
+          },
+          "border": {
+            "color": {
+              "fixed": "red"
+            },
+            "width": 1,
+            "radius": 1
+          },
+          "links": [
+            {
+              "title": "a",
+              "url": "b"
+            }
+          ],
+          "config": {
+            "size": 1,
+            "text": {
+              "mode": "field",
+              "field": "a"
+            },
+            "color": {
+              "fixed": "red"
+            },
+            "align": "left",
+            "valign": "top",
+            "type": "a"
+          },
+          "connections": [
+            {
+              "source": {
+                "x": 1,
+                "y": 1
+              },
+              "target": {
+                "x": 1,
+                "y": 1
+              },
+              "targetName": "a",
+              "color": {
+                "fixed": "red"
+              },
+              "size": {
+                "fixed": 1,
+                "min": 1,
+                "max": 1
+              },
+              "path": "straight",
+              "radius": {
+                "fixed": 1
+              },
+              "lineStyle": {
+                "style": "dashed",
+                "animate": true
+              },
+              "vertices": [
+                {
+                  "x": 1,
+                  "y": 1
+                }
+              ],
+              "sourceOriginal": {
+                "x": 1,
+                "y": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "dashlist": {
+    "maxItems": 5,
+    "query": "a",
+    "tags": ["a"],
+    "folderUID": "a",
+    "showStarred": true,
+    "showSearch": true,
+    "showHeadings": true,
+    "showRecentlyViewed": true,
+    "showFolderNames": true,
+    "keepTime": true,
+    "includeVars": true
+  },
+  "flamegraph": {
+    "showFlameGraphOnly": true
+  },
+  "geomap": {
+    "view": {
+      "id": "coords",
+      "lat": 1,
+      "lon": 1,
+      "zoom": 1,
+      "layer": "a",
+      "lastOnly": true,
+      "padding": 1
+    },
+    "basemap": {
+      "type": "default",
+      "config": {
+        "theme": "auto"
+      }
+    },
+    "layers": [
+      {
+        "type": "markers",
+        "name": "a",
+        "opacity": 1,
+        "filterData": {
+          "id": "byRefId",
+          "options": "A"
+        },
+        "location": {
+          "mode": "coords",
+          "latitude": "a",
+          "longitude": "b"
+        },
+        "config": {
+          "showLegend": true,
+          "style": {
+            "size": {
+              "field": "a",
+              "fixed": 1,
+              "min": 1,
+              "max": 1
+            },
+            "color": {
+              "field": "a",
+              "fixed": "red"
+            },
+            "opacity": 1,
+            "symbol": {
+              "mode": "fixed",
+              "fixed": "img/icons/marker/circle.svg"
+            },
+            "symbolAlign": {
+              "horizontal": "left"
+            },
+            "rotation": {
+              "field": "a",
+              "fixed": 1,
+              "min": 1,
+              "max": 1
+            },
+            "text": {
+              "mode": "field",
+              "fixed": "a"
+            },
+            "lineWidth": 1,
+            "textConfig": {
+              "fontSize": 1,
+              "offsetX": 1,
+              "textAlign": "left",
+              "textBaseline": "top"
+            }
+          }
+        }
+      },
+      {
+        "type": "heatmap",
+        "config": {
+          "weight": {
+            "fixed": 1,
+            "min": 1,
+            "max": 1
+          },
+          "radius": 1,
+          "blur": 1
+        }
+      },
+      {
+        "type": "geojson",
+        "config": {
+          "src": "public/a.json",
+          "style": {
+            "size": {
+              "field": "a",
+              "fixed": 1,
+              "min": 1,
+              "max": 1
+            },
+            "color": {
+              "field": "a",
+              "fixed": "red"
+            },
+            "opacity": 1,
+            "symbol": {
+              "mode": "fixed",
+              "fixed": "img/icons/marker/circle.svg"
+            },
+            "symbolAlign": {
+              "horizontal": "left"
+            },
+            "rotation": {
+              "field": "a",
+              "fixed": 1,
+              "min": 1,
+              "max": 1
+            },
+            "text": {
+              "mode": "field",
+              "fixed": "a"
+            },
+            "lineWidth": 1,
+            "textConfig": {
+              "fontSize": 1,
+              "offsetX": 1,
+              "textAlign": "left",
+              "textBaseline": "top"
+            }
+          },
+          "rules": [
+            {
+              "style": {
+                "size": {
+                  "field": "a",
+                  "fixed": 1,
+                  "min": 1,
+                  "max": 1
+                },
+                "color": {
+                  "field": "a",
+                  "fixed": "red"
+                },
+                "opacity": 1,
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "symbolAlign": {
+                  "horizontal": "left"
+                },
+                "rotation": {
+                  "field": "a",
+                  "fixed": 1,
+                  "min": 1,
+                  "max": 1
+                },
+                "text": {
+                  "mode": "field",
+                  "fixed": "a"
+                },
+                "lineWidth": 1,
+                "textConfig": {
+                  "fontSize": 1,
+                  "offsetX": 1,
+                  "textAlign": "left",
+                  "textBaseline": "top"
+                }
+              },
+              "check": {
+                "property": "a",
+                "operation": "eq",
+                "value": "b"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "network",
+        "config": {
+          "arrow": 1,
+          "showLegend": true,
+          "edgeStyle": {
+            "size": {
+              "field": "a",
+              "fixed": 1,
+              "min": 1,
+              "max": 1
+            },
+            "color": {
+              "field": "a",
+              "fixed": "red"
+            },
+            "opacity": 1,
+            "symbol": {
+              "mode": "fixed",
+              "fixed": "img/icons/marker/circle.svg"
+            },
+            "symbolAlign": {
+              "horizontal": "left"
+            },
+            "rotation": {
+              "field": "a",
+              "fixed": 1,
+              "min": 1,
+              "max": 1
+            },
+            "text": {
+              "mode": "field",
+              "fixed": "a"
+            },
+            "lineWidth": 1,
+            "textConfig": {
+              "fontSize": 1,
+              "offsetX": 1,
+              "textAlign": "left",
+              "textBaseline": "top"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "heatmap": {
+    "calculate": true,
+    "calculation": {
+      "xBuckets": {
+        "mode": "count",
+        "value": "5"
+      },
+      "yBuckets": {
+        "mode": "size",
+        "value": "5",
+        "scale": {
+          "type": "log",
+          "log": 2
+        }
+      }
+    },
+    "color": {
+      "mode": "scheme",
+      "scheme": "Oranges",
+      "steps": 5,
+      "min": 1,
+      "max": 9,
+      "reverse": true,
+      "exponent": 0.5,
+      "fill": "red",
+      "scale": "exponential"
+    },
+    "cellGap": 1,
+    "cellValues": {
+      "unit": "s",
+      "decimals": 1
+    },
+    "filterValues": {
+      "le": 1
+    },
+    "rowsFrame": {
+      "value": "a",
+      "layout": "auto"
+    },
+    "showValue": "auto",
+    "legend": {
+      "show": true
+    },
+    "yAxis": {
+      "unit": "s",
+      "decimals": 1,
+      "reverse": true,
+      "axisPlacement": "left",
+      "min": 1,
+      "max": 9
+    },
+    "exemplars": {
+      "color": "red"
+    }
+  },
+  "histogram": {
+    "bucketCount": 5,
+    "bucketSize": 1,
+    "bucketOffset": 1,
+    "combine": true,
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "news": {
+    "feedUrl": "https://news.example.org/feed.xml",
+    "showImage": true
+  },
+  "nodeGraph": {
+    "layoutAlgorithm": "grid",
+    "nodes": {
+      "mainStatUnit": "s",
+      "secondaryStatUnit": "s",
+      "arcs": [
+        {
+          "field": "a",
+          "color": "red"
+        }
+      ]
+    },
+    "edges": {
+      "mainStatUnit": "s",
+      "secondaryStatUnit": "s"
+    }
+  },
+  "piechart": {
+    "pieType": "donut",
+    "sort": "asc",
+    "displayLabels": ["name"],
+    "reduceOptions": {
+      "calcs": ["last"],
+      "fields": "/a/",
+      "values": true,
+      "limit": 3
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "state-timeline": {
+    "mergeValues": true,
+    "alignValue": "left",
+    "rowHeight": 0.5,
+    "showValue": "auto",
+    "perPage": 5,
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "status-history": {
+    "colWidth": 0.5,
+    "rowHeight": 0.5,
+    "showValue": "auto",
+    "perPage": 5,
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "traces": {
+    "createFocusSpanLink": "a",
+    "spanFilters": {
+      "tags": [
+        {
+          "key": "a",
+          "value": "b"
+        }
+      ]
+    }
+  },
+  "trend": {
+    "xField": "a",
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  },
+  "xychart": {
+    "mapping": "manual",
+    "series": [
+      {
+        "name": {
+          "fixed": "a"
+        },
+        "frame": {
+          "matcher": {
+            "id": "byIndex",
+            "options": 0
+          }
+        },
+        "x": {
+          "matcher": {
+            "id": "byName",
+            "options": "a"
+          }
+        },
+        "y": {
+          "matcher": {
+            "id": "byName",
+            "options": "b"
+          }
+        },
+        "size": {
+          "matcher": {
+            "id": "byName",
+            "options": "c"
+          }
+        },
+        "color": {
+          "matcher": {
+            "id": "byName",
+            "options": "d"
+          }
+        }
+      }
+    ],
+    "legend": {
+      "showLegend": true,
+      "displayMode": "table",
+      "placement": "right",
+      "calcs": ["last"],
+      "values": ["value"],
+      "limit": 3
+    }
+  }
+}

@@ -58,7 +58,7 @@ class DrawTimelineTest {
 
         assertEquals(1f, line.lineWidth)
         assertEquals("${rectOf(x = 10.5f..89.5f, y = 25.5f..74.5f)}", "${line.rect}")
-        assertEquals(colors.fillOf(line.color, opacity = 70, hasLine = true), fill.color)
+        assertEquals(colors.fillOf(line.color, opacity = 70, hasLine = false), fill.color)
     }
 
     @Test

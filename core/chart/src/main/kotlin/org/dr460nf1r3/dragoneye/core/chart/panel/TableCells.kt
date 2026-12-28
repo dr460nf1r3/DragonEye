@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.gradientOf
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.ValueMode
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment as CellAlignment
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -118,6 +119,7 @@ private fun TrendCell(
         if (hasValue) CellText(cell = cell, color = colors.text, modifier = inner)
     }
     CellRow(column, modifier) {
+        cell.color?.severity?.let { SeverityIcon(it) }
         val isLast = column.alignment == CellAlignment.RIGHT
         if (!isLast) value(Modifier.widthIn(min = valueWidth))
         if (!trend.isNullOrEmpty()) {
@@ -189,6 +191,7 @@ private fun GaugeCell(
             .coerceIn(minimumValue = 0f, maximumValue = 1f)
     val bar = BarShape(color = color, ranges = column.ranges, mode = look.displayMode, isVertical = false)
     CellRow(column, modifier) {
+        color.severity?.let { SeverityIcon(it) }
         AnimatedBar(bar = bar, share = share, modifier = Modifier.weight(1f).height(BAR_HEIGHT))
         if (look.valueMode != ValueMode.HIDDEN) {
             val text = if (look.valueMode == ValueMode.COLOR) colors.textColorOf(color) else colors.text
@@ -226,18 +229,25 @@ private fun PillText(
 ) {
     val colors = rememberChartColors()
     val background = colors.colorOf(pill.color)
-    Text(
-        text = pill.text,
-        color = colors.textOn(background),
-        style = MaterialTheme.typography.labelMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    val color = colors.textOn(background)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
+        verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
                 .clip(MaterialTheme.shapes.small)
                 .background(background)
                 .padding(horizontal = 6.dp, vertical = 1.dp),
-    )
+    ) {
+        pill.color.severity?.let { SeverityIcon(it, color = color) }
+        Text(
+            text = pill.text,
+            color = color,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable

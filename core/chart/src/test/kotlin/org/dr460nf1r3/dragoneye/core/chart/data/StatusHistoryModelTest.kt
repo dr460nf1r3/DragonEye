@@ -138,7 +138,7 @@ class StatusHistoryModelTest {
             listOf("row 0", "row 1"),
             rowsOf(pages.getValue(2)),
         )
-        assertEquals(listOf(3, 1, 1), pages.values.map { it.count })
+        assertEquals(listOf(3, 0, 0), pages.values.map { it.rowsAfter(it.model.rows.size) })
         assertEquals(model, pages.getValue(null).model)
         assertEquals(1, pages.getValue(2).legend.count { it.name == "2" })
         assertEquals(emptyList<Any>(), model.firstPage(2, SAMPLE_LEGEND.copy(isVisible = false), ENGLISH_UTC).legend)

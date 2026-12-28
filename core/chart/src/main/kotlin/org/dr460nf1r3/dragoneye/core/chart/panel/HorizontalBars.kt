@@ -17,6 +17,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,7 +88,7 @@ internal fun HorizontalBars(
                 selection = selection,
             )
             Spacer(Modifier.fillMaxWidth().height(axisHeight).drawBehind { layout.drawAxis(this, colors) })
-            MoreCategories(model.names.more + model.names.count - shown)
+            MoreCategories(model, model.firstRows(shown))
         }
     }
 }
@@ -103,6 +105,7 @@ private fun ColumnScope.BarRows(
     val rows =
         modifier
             .fillMaxWidth()
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .plotBehind(layout, drawing.colors)
             .padding(bottom = layout.markHeight)
             .titleAbove(layout, drawing.colors)
@@ -115,14 +118,15 @@ private fun ColumnScope.BarRows(
             items(categories.count()) { category ->
                 val isSelected = category == selection.category
                 val description = drawing.model.sentence(category)
+                val background = if (isSelected) drawing.colors.track else Color.Transparent
                 Spacer(
                     Modifier
                         .fillMaxWidth()
-                        .background(if (isSelected) drawing.colors.track else Color.Transparent)
+                        .background(background)
                         .selectable(isSelected) { selection.onChoose(category.takeUnless { isSelected }) }
                         .semantics { contentDescription = description }
                         .height(height)
-                        .bars(category, drawing),
+                        .bars(category, drawing, background),
                 )
             }
         }
@@ -166,6 +170,7 @@ private data class BarRowDrawing(
 private fun Modifier.bars(
     category: Int,
     drawing: BarRowDrawing,
+    background: Color = Color.Transparent,
 ): Modifier =
     drawWithCache {
         val (model, content, layout, text, colors) = drawing
@@ -184,6 +189,6 @@ private fun Modifier.bars(
             name?.let {
                 drawText(it, colors.quietText, Offset(x = layout.nameLeft, y = (size.height - it.size.height) / 2))
             }
-            drawBars(bars)
+            drawBars(bars, background)
         }
     }

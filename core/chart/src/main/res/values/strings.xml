@@ -55,9 +55,9 @@
         <item quantity="one">The chart has at most %1$d slices. %2$d value is missing</item>
         <item quantity="other">The chart has at most %1$d slices. %2$d values are missing</item>
     </plurals>
-    <plurals name="chart_more_categories">
-        <item quantity="one">%1$d more category</item>
-        <item quantity="other">%1$d more categories</item>
+    <plurals name="chart_errors">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errors</item>
     </plurals>
     <string name="chart_no_categories">The data has no text and no time for the categories</string>
     <string name="chart_no_numbers">The data has no numbers</string>
@@ -90,7 +90,6 @@
         <item quantity="one">Too many samples to show. The query returned %1$d sample for a series and should return fewer.</item>
         <item quantity="other">Too many samples to show. The query returned %1$d samples for a series and should return fewer.</item>
     </plurals>
-    <string name="chart_first_page">Page 1 of %1$d</string>
     <string name="chart_too_many_buckets">Too many buckets to show. A larger bucket gives fewer of them.</string>
     <string name="chart_histogram_total">%1$s: %2$s values from %3$s to %4$s. The fullest bucket goes from %5$s to %6$s and has %7$s</string>
     <string name="chart_bucket">Bucket</string>

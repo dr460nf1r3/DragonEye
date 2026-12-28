@@ -81,6 +81,6 @@ private fun Look.space(): Dp =
     when (this) {
         Look.Plain, Look.Links -> 0.dp
         Look.ColoredText, is Look.ColoredBackground -> MARK_SPACE
-        is Look.Gauge, is Look.Sparkline -> DRAWING_SPACE
-        Look.Pill -> PILL_SPACE
+        is Look.Gauge, is Look.Sparkline -> DRAWING_SPACE + MARK_SPACE
+        Look.Pill -> PILL_SPACE + MARK_SPACE
     }

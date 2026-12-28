@@ -1,11 +1,15 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.chart.panel.FittingRows
+import org.dr460nf1r3.dragoneye.core.chart.panel.MoreItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
@@ -13,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.ZoneId
@@ -74,4 +79,24 @@ internal fun <T : ListingLine> Lines(
     } else {
         FittingLines(lines, modifier.fillMaxSize(), line)
     }
+}
+
+@Composable
+private fun <T : ListingLine> FittingLines(
+    lines: ListingLines<T>,
+    modifier: Modifier = Modifier,
+    line: @Composable (T) -> Unit,
+) {
+    FittingRows(
+        count = lines.values.size,
+        more = { shown ->
+            MoreItems(
+                count = lines.hiddenAfter(shown),
+                modifier = Modifier.padding(top = MaterialTheme.spacing.lineGap),
+                worst = lines.worstAfter(shown),
+            )
+        },
+        modifier = modifier,
+        lastOf = lines::withoutLastHeading,
+    ) { line(lines.values[it]) }
 }

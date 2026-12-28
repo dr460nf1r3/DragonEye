@@ -34,13 +34,14 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
+import org.dr460nf1r3.dragoneye.core.chart.panel.LargeTimelinePlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
-import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.ViewAxis
+import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
@@ -195,15 +196,14 @@ private fun ColumnScope.LargeTimeline(
     val result =
         rememberCalculated(input, content) {
             val model = timelineModel(input, content)
-            model to (model.cursorRows() to model.cursorStops())
+            model.allRows(input.region) to (model.cursorRows() to model.cursorStops())
         }
-    WithCursor(result, view) { model, cursor, gestures ->
-        TimelinePlot(
-            model = model,
+    WithCursor(result, view) { page, cursor, gestures ->
+        LargeTimelinePlot(
+            page = page,
             style = content.style,
             region = input.region,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-            maxRowHeight = MAX_ROW_HEIGHT,
             cursor = cursor,
             input = gestures,
         )

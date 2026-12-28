@@ -67,7 +67,7 @@ class AlertRowsTest {
         val rows = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().count { it.layoutInfo.isPlaced }
         val hidden = 1_000 - rows
         check(rows > 1)
-        compose.onNodeWithText("$hidden more").assertIsDisplayed()
+        compose.onNodeWithText("+$hidden more").assertIsDisplayed()
     }
 
     @Test

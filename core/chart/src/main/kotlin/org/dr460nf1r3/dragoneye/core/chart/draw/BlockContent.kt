@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineState
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.ValueAlignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.ValueVisibility
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 private const val MIN_CHARACTERS = 2
 private const val ELLIPSIS = "\u2026"
@@ -22,7 +23,7 @@ internal class BlockContent(
     private val text: PlotText,
 ) {
     private val padding = text.pixels(PADDING)
-    private val severity = (state.color as? ChartColor.Meaning)?.severity
+    val severity: Severity? = (state.color as? ChartColor.Meaning)?.severity
     private val diameter = if (severity == null) 0f else text.lineHeight * STATE_SHARE
     private val hasMark = severity != null && area.width >= diameter + 2 * padding
     private val markSpace = if (hasMark) diameter + padding else 0f

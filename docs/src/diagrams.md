@@ -24,7 +24,8 @@ If a keyboard is connected, press the Tab key until the diagram is focused. The 
 keys move it, plus and minus zoom, and Escape shows all of it.
 
 Texts that would be smaller than 8 sp on the screen are not drawn. In a canvas, a bar is
-in the place of such a text. Zoom in to see the texts.
+in the place of such a text. Zoom in to see the texts. If the names of a node graph are too small in the
+dashboard, a line below the graph says that they are in full screen.
 
 ## Node graph
 

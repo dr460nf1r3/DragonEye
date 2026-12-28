@@ -8,7 +8,10 @@ internal data class HeatmapSummary(
     val fullest: HeatmapCell?,
     /** The time of the [fullest] cell. */
     val time: Long,
-)
+) {
+    /** Whether no cell has a colour, so the plot would look like one without data. */
+    val isEmpty: Boolean get() = fullest == null
+}
 
 /** Null without a bucket. */
 internal fun HeatmapModel.summary(): HeatmapSummary? {

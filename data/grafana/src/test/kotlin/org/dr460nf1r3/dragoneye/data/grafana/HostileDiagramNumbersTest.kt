@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import org.junit.Assert.assertEquals
@@ -47,48 +45,23 @@ class HostileDiagramNumbersTest {
         val wrong =
             panels.flatMap { (type, options) ->
                 val source = json(options)
-                source.paths().flatMap { path ->
-                    hostile
-                        .filterNot { number -> isLimited(contentOf(type, source.with(path, number).toString())) }
-                        .map { "$type $path = $it" }
+                source.numbers().flatMap { path ->
+                    val unlimited =
+                        hostile.filterNot { isLimited(contentOf(type, source.with(path, valueOf(it)).toString())) }
+                    unlimited.map { "$type $path = $it" }
                 }
             }
 
         assertEquals(emptyList<String>(), wrong)
     }
 
+    private fun JsonElement.numbers() =
+        paths().filter { path -> (valueAt(path) as? JsonPrimitive)?.run { !isString && doubleOrNull != null } == true }
+
+    private fun valueOf(number: String) = json("""{"value": $number}""").getValue("value")
+
     private fun isLimited(content: Any): Boolean =
         Regex("""(?<==)-?(\d[\d.E+-]*|NaN|Infinity)""")
             .findAll(content.toString())
             .all { it.value.toDouble().run { isFinite() && abs(this) <= MOST } }
-
-    private fun JsonElement.paths(): List<List<String>> =
-        when (this) {
-            is JsonObject -> entries.flatMap { (name, value) -> value.paths().map { listOf(name) + it } }
-            is JsonArray -> flatMapIndexed { index, value -> value.paths().map { listOf("$index") + it } }
-            is JsonPrimitive -> if (isString || doubleOrNull == null) emptyList() else listOf(emptyList())
-        }
-
-    private fun JsonElement.with(
-        path: List<String>,
-        number: String,
-    ): JsonElement {
-        if (path.isEmpty()) return json("""{"value": $number}""").getValue("value")
-        val rest = path.drop(1)
-        return when (this) {
-            is JsonObject -> {
-                JsonObject(plus(path.first() to getValue(path.first()).with(rest, number)))
-            }
-
-            is JsonArray -> {
-                JsonArray(
-                    mapIndexed { index, value -> if ("$index" == path.first()) value.with(rest, number) else value },
-                )
-            }
-
-            is JsonPrimitive -> {
-                this
-            }
-        }
-    }
 }

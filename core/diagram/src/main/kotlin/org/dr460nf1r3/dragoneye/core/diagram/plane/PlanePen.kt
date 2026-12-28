@@ -3,7 +3,10 @@ package org.dr460nf1r3.dragoneye.core.diagram.plane
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -32,7 +35,6 @@ import kotlin.math.ceil
 // Two texts for each of the 200 nodes and the 200 edges that a graph usually has at most.
 private const val KEPT_TEXTS = 1_024
 private const val KEPT_COLORS = 4_096
-private const val SMALLEST_TEXT = 8f
 private const val LARGEST_TEXT = 100f
 
 // The limit of Android for a text without a limit of its height is higher.
@@ -50,6 +52,9 @@ internal class PlanePen(
     private val style: TextStyle,
     private val screen: Density,
 ) {
+    /** The last images of a scene. They can be for another view than the one that is on the screen. */
+    var images: List<PlaneImage> by mutableStateOf(emptyList())
+
     /** The lines without gaps. */
     val strokes: Strokes = Strokes()
 
@@ -86,7 +91,7 @@ internal class PlanePen(
     fun isLegible(
         size: Float,
         place: PlanePlace,
-    ): Boolean = size * place.view.scale >= SMALLEST_TEXT * screen.fontScale * place.density
+    ): Boolean = place.isLegible(size, screen.fontScale)
 
     /**
      * Draws the [placed] text on the plane. The letters have their size of the plane, so a zoom only scales them and

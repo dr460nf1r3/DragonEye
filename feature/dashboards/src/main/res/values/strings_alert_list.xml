@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="dashboards_list_more">
-        <item quantity="one">%1$d more</item>
-        <item quantity="other">%1$d more</item>
-    </plurals>
     <string name="dashboards_alerts_empty">No alerts in Prometheus</string>
     <string name="dashboards_alerts_also_grafana">This panel also asks for the alerts that Grafana manages. The app does not read them.</string>
     <string name="dashboards_alerts_of_grafana">Alerts of Grafana</string>

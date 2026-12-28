@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,7 +57,12 @@ internal fun VerticalBars(
             Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
                 cursor()?.let { drawCategory(place = it, model = model, frame = plot.frame, color = colors.track) }
             }
-            Canvas(Modifier.fillMaxSize().then(input(plot.frame))) {
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .then(input(plot.frame))
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+            ) {
                 drawGrid(plot, colors)
                 drawThresholds(plot, colors)
                 clipToPlot(plot.frame) { drawBars(bars) }

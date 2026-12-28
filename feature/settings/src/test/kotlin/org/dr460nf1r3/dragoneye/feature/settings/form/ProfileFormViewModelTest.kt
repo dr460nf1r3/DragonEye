@@ -115,14 +115,27 @@ class ProfileFormViewModelTest {
         }
 
     @Test
-    fun `a new address keeps the permitted feeds`() =
+    fun `the permitted feeds stay for a new name, but not for another Grafana`() =
         runTest {
             profiles.save(HOME.copy(feedHosts = setOf("feed.example.org")))
 
+            edit { it.copy(name = "House") }
+            assertEquals(
+                setOf("feed.example.org"),
+                profiles.profiles
+                    .first()
+                    .single()
+                    .feedHosts,
+            )
             edit { it.copy(grafanaUrl = "https://other.example") }
 
-            val changed = profiles.profiles.first().single()
-            assertEquals(setOf("feed.example.org"), changed.feedHosts)
+            assertEquals(
+                emptySet<String>(),
+                profiles.profiles
+                    .first()
+                    .single()
+                    .feedHosts,
+            )
         }
 
     @Test

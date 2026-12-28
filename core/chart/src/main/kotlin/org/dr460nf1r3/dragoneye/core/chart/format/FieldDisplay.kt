@@ -30,6 +30,10 @@ internal class FieldDisplay(
     /** Whether the colour of a value shows its place between the lowest and the highest one. */
     val isRamp: Boolean get() = ramp != null
 
+    /** Whether two values can have different colours. */
+    val hasColors: Boolean =
+        isRamp || options.run { color == null || color?.mode == THRESHOLD_COLORS || !mappings.isNullOrEmpty() }
+
     private val format = unitFormatOf(options.unit, region)
 
     /** The number of decimals of an axis tick is a hint, which the options of the dashboard overrule. */

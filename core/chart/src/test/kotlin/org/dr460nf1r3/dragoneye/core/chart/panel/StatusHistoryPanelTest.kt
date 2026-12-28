@@ -5,11 +5,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.CHECKS
+import org.dr460nf1r3.dragoneye.core.chart.HISTORY
 import org.dr460nf1r3.dragoneye.core.chart.OUTAGE_HISTORY
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.chart.ShownChart
+import org.dr460nf1r3.dragoneye.core.chart.data.NO_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
@@ -25,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +77,17 @@ class StatusHistoryPanelTest {
         compose
             .onNodeWithText("Too many samples to show. The query returned 180 samples", substring = true)
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `the full screen says what the colours mean, also if the dashboard hides the legend`() {
+        val hidden = CHECKS.run { copy(panel = panel.copy(content = HISTORY.copy(legend = NO_LEGEND))) }
+
+        ShownChart(compose, hidden)
+
+        listOf("Up", "Slow", "Down").forEach { state ->
+            assertTrue(state, compose.onAllNodesWithText(state).fetchSemanticsNodes().isNotEmpty())
+        }
     }
 
     private fun show(

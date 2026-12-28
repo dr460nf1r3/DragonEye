@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingLine.Role
 
 internal sealed interface AlertLine : ListingLine {
@@ -15,5 +16,6 @@ internal sealed interface AlertLine : ListingLine {
         val row: AlertItems.Row,
     ) : AlertLine {
         override val role: Role get() = Role.ENTRY
+        override val state: Severity get() = row.state.mark
     }
 }

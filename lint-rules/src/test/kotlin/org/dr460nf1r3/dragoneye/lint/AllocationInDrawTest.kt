@@ -18,6 +18,10 @@ class AllocationInDrawTest {
             "fun DrawScope.drawLine() { points?.filter { it.x > 0 } }",
             "fun DrawScope.drawLine() { val all = listOf(1, 2) }",
             "fun ContentDrawScope.drawLine() { val paint = Paint() }",
+            "fun DrawScope.drawHeat() { val colors = IntArray(64) { it } }",
+            "fun DrawScope.drawHeat() { val warmth = FloatArray(64) }",
+            "fun DrawScope.drawHeat() { drawImage(Bitmap.createBitmap(1, 1, config).image) }",
+            "fun DrawScope.drawHeat() { drawImage(bitmap.asImageBitmap()) }",
             "fun drawLine(scope: DrawScope) { with(scope) { drawPath(Path(), color) } }",
             correction = "Make it with the layout or in drawWithCache",
         )

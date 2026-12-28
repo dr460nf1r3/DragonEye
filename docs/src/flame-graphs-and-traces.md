@@ -70,7 +70,8 @@ recognizes a trace if the data source marks it as a trace or if it has the field
 If a query gives this field another name, the app stores the result as it does for other
 panels.
 
-A span has an error if its status code is 2, or if its attribute `error` is `true`.
+A span has an error if its status code is 2, or if its attribute `error` is `true`. In the dashboard, the last
+line has the number of the spans that have no space, and how many errors they have.
 
 The app needs the fields `spanID` and `startTime`. If one of them is missing, the panel
 shows its name. If a row has no ID, the panel shows _No data_. Only the first frame of the

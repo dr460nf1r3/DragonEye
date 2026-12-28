@@ -52,7 +52,7 @@ lines of Kotlin in the main source, medium up to about 900, and large is more th
 | Dashboard list (`dashlist`)         | tile, search and stars exist | 5     | small  | full    |
 | Annotations list (`annolist`)       | tile                         | 5     | small  | full    |
 | News (`news`)                       | tile                         | 5     | medium | full    |
-| Logs table (`logstable`)            | tile                         | 5     | medium | full    |
+| Logs table (`logstable`)            | tile                         | none  | none   | tile    |
 | Logs (`logs`)                       | follow-up 1                  | none  | none   | full    |
 | Node graph (`nodeGraph`)            | tile                         | 6     | large  | reduced |
 | Geomap (`geomap`)                   | tile                         | 6     | large  | reduced |
@@ -64,8 +64,11 @@ lines of Kotlin in the main source, medium up to about 900, and large is more th
 - "Full" means that each option which changes a value or its place works. The mouse options of the tooltip, the
   gradients and the exemplars are left out in all types, and the documentation lists them.
 - Stage 1 comes first. The stages 2 to 6 each need only stage 1, so the owner can change their order.
-- The annotations list also needs follow-up 3, and the logs table needs follow-up 1. Without them, the type keeps the
-  tile. Stage 7 needs the plane of stage 6.
+- The annotations list also needs follow-up 3. Without it, the type keeps the tile. Stage 7 needs the plane of stage 6.
+- The logs table keeps the tile, although the logs panel of follow-up 1 exists. Grafana 13.4 marks the type as `beta`, its
+  schema as `experimental`, and hides it from the list of panels (`hideFromList` in `plugin.json`), so a user cannot
+  choose it. Its options still change. The tile has the button to Grafana. As soon as Grafana offers the type, it can be
+  the table of stage 3 with the fields of a log line.
 
 ## 4. Stage 1: Data and axes
 
@@ -210,7 +213,8 @@ transformations. Before, it had only a notice.
 - Status history asks for at most one column per 8 dp. If it still gets more than one sample per 2 dp, it shows the
   message of Grafana that the query returns too many points.
 - The state timeline also gets the line width, the fill opacity and the axis label. `perPage` works for both. A
-  dashboard shows the first page and its number of pages. Full screen has no pages and scrolls the rows.
+  dashboard shows the rows of the first page that fit and the number of all others. Full screen has no pages and scrolls
+  the rows.
 
 ### Decisions of stage 2
 
@@ -220,6 +224,10 @@ transformations. Before, it had only a notice.
   The step is the shortest distance between two samples of one series. A single sample gets a tenth of the time.
 - With more samples than one per 2 dp, the message replaces the chart. In full screen, the message keeps the gestures,
   so the user can zoom in until the blocks fit. Above 1,000 samples in a row, the app does not calculate the blocks.
+- A state timeline uses a second time field as the end of each state, and applies `spanNulls` and `insertNulls`, as
+  Grafana does. A state without a length keeps 1 ms.
+- Blocks that are too narrow for a mark have one mark for each run of the same state, in the middle of the run. OK has none.
+  If two marks would touch, the worse state keeps its mark. Full screen always has the legend of the states.
 - The dashboard draws the first page, but the colours, the legend and the TalkBack text come from all rows.
 - Panels with more than 5,000 values are calculated in the background, and the last chart stays until the next is ready.
 - A histogram uses the model of the time series with one place for each bucket, so stacking, colours and legend are the
@@ -723,6 +731,31 @@ app                ──▶ core:transform, data:news
 
 ## 14. Security
 
+### One panel never ends the app
+
+- `PanelBoundary` in `core:chart` is around each panel. A calculation that throws, also an `Error`, is an error state of
+  this panel, and the log gets only the type of the error. New data starts the
+  calculation again. `PanelWork` in `core:dashboard` does the same for the queries and the transformations of a panel.
+- An exception in the layout or in a drawing cannot be caught there. So the inputs have limits, and `HostileNumbersTest` of
+  `core:chart` and of `core:diagram` draws each type as a card and in full screen with extreme numbers, times and options.
+- The limits: 100 decimals, 100 levels of nested JSON, 100 panels for one result of `-- Dashboard --`,
+  5,000,000 cells of a frame, 20,000 places of a map layer, 2,048 signs of an address. A panel above a limit has a
+  message or a notice.
+- The result of a `-- Dashboard --` source is calculated once in each round. A panel is visited once.
+- `openWeb` in `core:ui` is the only function that opens an address of a dashboard. It refuses what is not HTTP or HTTPS.
+- An address is never resolved while the screen is drawn. `isLocalAddress` reads only the text, and it knows the short forms
+  `127.1` and `2130706433` that a browser accepts. It refuses leading zeros, because systems read them differently.
+- The permission for the server of a news feed ends when the Grafana address of the profile changes.
+
+### A problem is always visible
+
+- No state is shown by its colour only. A mark or a text is next to it, also for TalkBack.
+- A card that has no space for all of its entries ends with their number, and with the mark of the worst state in them.
+  `MoreItems` and `FittingRows` in `core:chart` do this for all types.
+- A mark that stands for several bars with different colours is neutral. The green one of the last bar said that all are fine.
+
+### Requests, texts and images
+
 - The app never sends a request because of an action, a button or a link in the options of a panel.
 - The feed uses a separate HTTP client without credentials, cookies and user certificates. Only HTTPS is permitted. A
   redirect to another host needs a new consent. An answer is at most 1 MB, and XML with a document type is refused.
@@ -789,6 +822,10 @@ The rules "Done means" of `AGENTS.md` apply to each stage. Also:
 - A stage is released with its documentation page.
 - A heatmap with 250 columns and 160 buckets, and a dashboard with ten new panels, scroll on a device without a visible
   stop. This and TalkBack for the heatmap, the pie chart and one diagram are manual tests.
+
+- `NoticeTest` compares the origin lines in the sources with `NOTICE.md`, in both directions. It cannot find a ported file
+  that has no origin line, because nothing in the text shows where it is from. There is no cheap signal for this, so a
+  review has to compare new files with the source of Grafana.
 
 ## 16. Open
 

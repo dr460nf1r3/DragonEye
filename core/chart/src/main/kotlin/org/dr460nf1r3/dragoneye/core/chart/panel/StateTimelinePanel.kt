@@ -1,19 +1,22 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.chart.MAX_ROW_HEIGHT
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
@@ -22,14 +25,15 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.TimelineScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeAxis
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeline
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val LEGEND_ITEMS = 8
 private const val MIN_ROW_LINES = 1.7f
 private val AXIS_GAP = 4.dp
 
 /**
- * One row for each series, below each other. Many rows scroll above the time axis. A panel in a dashboard has no
- * gestures for the pages, so it only has the first one. Full screen has all rows.
+ * One row for each series, below each other, and the number of the rows that have no space. A panel in a dashboard has
+ * no gestures of its own, because they would stop the dashboard. Full screen has all rows.
  */
 @Composable
 internal fun StateTimelinePanel(
@@ -39,13 +43,64 @@ internal fun StateTimelinePanel(
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = page.model.rows.isEmpty(), modifier = modifier) {
-        TimelinePlot(model = page.model, style = style, region = region, modifier = Modifier.fillMaxWidth().weight(1f))
-        if (page.count > 1) LegendText(stringResource(R.string.chart_first_page, page.count))
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val line = with(LocalDensity.current) { rememberPlotText().lineHeight.toDp() }
+            val shown = page.rowsIn(maxHeight - line - AXIS_GAP, line)
+            val model = remember(page, shown) { page.model.run { copy(rows = rows.take(shown)) } }
+            Column {
+                TimelinePlot(
+                    model = model,
+                    style = style,
+                    region = region,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    isScrolling = false,
+                )
+                MoreItems(count = page.rowsAfter(shown), worst = page.worstAfter(shown))
+            }
+        }
         if (page.legend.isNotEmpty()) CompactLegend(page.legend, LEGEND_ITEMS)
     }
 }
 
-/** The rows with their time axis. The [input] gets the place of a row, because it turns a touch into a time. */
+/** The rows of a whole screen and what their colours mean. */
+@Composable
+internal fun LargeTimelinePlot(
+    page: TimelinePage,
+    style: TimelineStyle,
+    region: Region,
+    cursor: () -> Long?,
+    input: @Composable (PlotFrame) -> Modifier,
+    modifier: Modifier = Modifier,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+        TimelinePlot(
+            model = page.model,
+            style = style,
+            region = region,
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            maxRowHeight = MAX_ROW_HEIGHT,
+            cursor = cursor,
+            input = input,
+        )
+        if (page.legend.isNotEmpty()) CompactLegend(page.legend, LEGEND_ITEMS)
+    }
+}
+
+// The line with the number of the other rows needs space too.
+private fun TimelinePage.rowsIn(
+    height: Dp,
+    line: Dp,
+): Int {
+    val least = line * MIN_ROW_LINES
+    val count = model.rows.size
+    val isComplete = rowsAfter(count) == 0 && least * count <= height
+    return if (isComplete) count else ((height - line) / least).toInt().coerceIn(1..count)
+}
+
+/**
+ * The rows with their time axis. The [input] gets the place of a row, because it turns a touch into a time. If the plot
+ * [isScrolling], a row has at least the height that its text needs.
+ */
 @Composable
 internal fun TimelinePlot(
     model: TimelineModel,
@@ -53,6 +108,7 @@ internal fun TimelinePlot(
     region: Region,
     modifier: Modifier = Modifier,
     maxRowHeight: Dp = Dp.Infinity,
+    isScrolling: Boolean = true,
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
@@ -65,7 +121,7 @@ internal fun TimelinePlot(
                 val rowHeight =
                     ((box.height.toDp() - axisHeight) / model.rows.size)
                         .coerceAtMost(maxRowHeight)
-                        .coerceAtLeast(lineHeight * MIN_ROW_LINES)
+                        .coerceAtLeast(if (isScrolling) lineHeight * MIN_ROW_LINES else 1.dp)
                 (rowHeight * model.rows.size).roundToPx().toFloat()
             }
         Calculated(
@@ -91,7 +147,7 @@ internal fun TimelinePlot(
                 Canvas(
                     Modifier
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState(), enabled = isScrolling)
                         .fillMaxWidth()
                         .height(with(density) { scene.size.height.toDp() }),
                 ) {

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -187,6 +188,19 @@ class FlameGraphTest {
         val place = compose.scrollFrom(input(frame), DESCRIPTION)
 
         assertTrue("$place", place > 100)
+    }
+
+    @Test
+    fun `the widest calls of a row have a name and an action, for a user without a touch`() {
+        showGraph()
+
+        val row = compose.onNodeWithContentDescription("main (70), idle (30)").fetchSemanticsNode()
+        val actions = row.config[SemanticsActions.CustomActions]
+        assertEquals(listOf("main", "idle"), actions.map { it.label.substringBefore(" ") })
+        compose.runOnIdle { actions.last().action() }
+        waitFor("Focus")
+
+        compose.onNodeWithText("idle").assertIsDisplayed()
     }
 
     private fun input(

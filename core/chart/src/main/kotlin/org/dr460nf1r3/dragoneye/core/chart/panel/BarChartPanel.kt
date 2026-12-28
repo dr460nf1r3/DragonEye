@@ -52,7 +52,7 @@ internal fun BarChartPanel(
                         cursor = { null },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
-                    MoreCategories(model.names.more + model.names.count - model.places.indicesIn(window).count())
+                    MoreCategories(model, shown = model.places.indicesIn(window))
                 }
             }
         }
@@ -70,12 +70,18 @@ internal fun BarChartModel.firstWindow(fitting: Float): LongRange {
     return if (names.isTime) all.last - length..all.last else all.first..all.first + length
 }
 
+/** The number of the categories that are not [shown], and their worst state. */
 @Composable
 internal fun MoreCategories(
-    count: Int,
+    model: BarChartModel,
+    shown: IntRange,
     modifier: Modifier = Modifier,
 ) {
-    if (count > 0) LegendText(pluralStringResource(R.plurals.chart_more_categories, count = count, count), modifier)
+    MoreItems(
+        count = model.names.more + model.names.count - shown.count(),
+        modifier = modifier,
+        worst = remember(model, shown) { model.states.worstOutside(shown) },
+    )
 }
 
 /** The name of the [category] and its values, for a screen reader. */

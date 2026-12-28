@@ -168,7 +168,8 @@ could turn off the question while the app is open.
 
 A [news panel](news.md) loads its feed from a server that is not a part of your stack. The profile lists each server
 that you permitted for such a feed. Tap the bin next to a server to take the permission back. The panel then asks again.
-If you permitted no server, the list is not there.
+If you permitted no server, the list is not there. The list is empty again after you change the Grafana address of the
+profile, because another Grafana has other dashboards.
 
 ## Sign out
 

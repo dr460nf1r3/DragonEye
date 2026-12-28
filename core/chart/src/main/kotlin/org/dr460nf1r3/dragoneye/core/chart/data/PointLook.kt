@@ -78,7 +78,7 @@ internal class PointLook(
         return when (val color = cell?.let(::colorOf)) {
             null -> series.ownColor
             is ChartColor.Ramp -> color.copy(share = round(color.share * RAMP_STEPS) / RAMP_STEPS)
-            is ChartColor.Slot, is ChartColor.Hue, is ChartColor.Meaning -> color
+            is ChartColor.Slot, is ChartColor.Hue, is ChartColor.Meaning, ChartColor.Several -> color
         }
     }
 

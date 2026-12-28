@@ -256,6 +256,15 @@ class FullScreenPanelScreenTest {
         assertEquals(1, backs)
     }
 
+    @Test
+    fun `an error of the whole server is there only once`() {
+        screens.viewer.panelStates.value = mapOf(key to PanelState.Failed(StackError.Unreachable))
+        show()
+
+        compose.onNodeWithText("Server not reachable").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun pinchOpen() {

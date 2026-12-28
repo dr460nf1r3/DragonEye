@@ -19,6 +19,9 @@ private val GAP = 1.dp
 private val CORNER = 4.dp
 private val MIN_WIDTH = 1.5.dp
 
+// A thinner line does not show a block whose fill is close to the background.
+private val VISIBLE_LINE = 2.dp
+
 /**
  * One block for each state or sample in the frame, with its text if there is space.
  * Ported from public/app/core/components/TimelineChart/timeline.ts of Grafana 13.4.0 (AGPL-3.0-only).
@@ -43,7 +46,12 @@ internal fun blocksOf(
                 bottom = frame.area.center.y + height / 2,
             )
         val color = colors.colorOf(span.value.color)
-        val fill = colors.fillOf(mark = color, opacity = graph?.fillOpacity ?: OPAQUE, hasLine = lineWidth > 0)
+        val fill =
+            colors.fillOf(
+                mark = color,
+                opacity = graph?.fillOpacity ?: OPAQUE,
+                hasLine = lineWidth >= text.pixels(VISIBLE_LINE),
+            )
         TimelineBlock(
             area = area,
             corner = CornerRadius(minOf(a = text.pixels(CORNER), b = area.width / 2)),

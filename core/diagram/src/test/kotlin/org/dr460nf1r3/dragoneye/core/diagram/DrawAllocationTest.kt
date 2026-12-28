@@ -90,6 +90,7 @@ class DrawAllocationTest {
     ): Long {
         val state = PlaneState().apply { size = SPACE }
         state.show(drawing.scene, DENSITY)
+        pen.images = drawing.scene.imagesAt(state.place, pen.colors)
         val scope = CanvasDrawScope()
 
         fun costOfDraw() =

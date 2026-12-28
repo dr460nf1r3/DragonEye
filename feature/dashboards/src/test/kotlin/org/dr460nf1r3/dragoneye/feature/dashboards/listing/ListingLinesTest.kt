@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,20 +30,15 @@ class ListingLinesTest {
     }
 
     @Test
-    fun `all lines are visible if they fit exactly`() {
-        assertEquals(5, groups.fittingIn(space = 200, heights = listOf(20, 60, 60, 20, 40), more = 15))
-    }
-
-    @Test
-    fun `the number of the others needs space too`() {
-        assertEquals(2, groups.fittingIn(space = 154, heights = listOf(20, 60, 60, 20), more = 15))
-        assertEquals(3, groups.fittingIn(space = 155, heights = listOf(20, 60, 60, 20), more = 15))
-    }
-
-    @Test
     fun `a heading is not the last line`() {
-        assertEquals(3, groups.fittingIn(space = 180, heights = listOf(20, 60, 60, 20, 40), more = 15))
-        assertEquals(0, groups.fittingIn(space = 50, heights = listOf(20, 60), more = 15))
+        assertEquals(listOf(0, 0, 2, 3, 3, 5), (0..5).map(groups::withoutLastHeading))
+    }
+
+    @Test
+    fun `the last line has the worst state of the others`() {
+        val states = (0..5).map(groups::worstAfter)
+
+        assertEquals(listOf(Severity.CRITICAL, Severity.CRITICAL, Severity.WARNING, null, null, null), states)
     }
 
     @Test

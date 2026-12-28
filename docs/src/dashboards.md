@@ -120,29 +120,36 @@ with the time of the data above the chart.
 
 ![A dashboard in which the panel Uptime shows a server error above its last data, and the panel Data centers has a type that the app cannot show](images/dashboards/errors.png)
 
+If the data of a panel stops a calculation of the app, the panel shows _This panel cannot be drawn_, and the
+other panels are not affected. The app tries it again with the next data.
+
 An error that concerns the whole server, for example an ended session, is shown
 once at the top of the dashboard.
 
 ## Full-screen panel
 
-Time series, state timeline, status history, histogram and heatmap panels can be zoomed in full screen:
+Time series, state timeline, status history, candlestick, histogram and heatmap panels can be zoomed
+in full screen:
 
 - Zoom with two fingers and move the chart with one finger. The app then loads the
   data for the visible time, so a zoomed chart has more detail.
 - Tap the chart to see the values at that time. To move the cursor, press and hold
-  the chart and then move your finger.
+  the chart and then move your finger. In a histogram, the cursor is on a bucket.
 - _Reset zoom_ goes back to the time range of the dashboard.
 - _Use for dashboard_ sets the visible time as the time range of the dashboard and
   goes back to it. This is not available for a panel with a time shift, because
   its time is not the one of the dashboard.
 
-While the chart is zoomed, it does not refresh by itself. The other panel types
-are shown larger, but cannot be zoomed. A single value does not fill the whole
-screen.
+While the chart is zoomed, it does not refresh by itself.
+
+[Bar charts](bar-chart.md), [trend and XY charts](value-charts.md), [node graphs, canvases and
+geomaps](diagrams.md) can also be zoomed, but their zoom only changes the view and loads no new
+data. All other panel types are shown larger and cannot be zoomed. A single value does not fill the
+whole screen.
 
 In a state timeline, a state has a mark and a text next to its colour if it is wide
-enough. For a short state, zoom in or tap it. The cursor shows the states of all rows
-at that time as text.
+enough. If short states of the same kind are next to each other, they have one mark together. For a
+short state, zoom in or tap it. The cursor shows the states of all rows at that time as text.
 
 ![A state timeline in full screen, with the time at the top and the states of each server as coloured bars](images/dashboards/full-screen-timeline.png)
 
@@ -243,9 +250,16 @@ interface of Grafana uses.
 | Logs        | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
 | Text        | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
-These panel types have a page of their own: [bar chart](bar-chart.md), [heatmap](heatmap.md),
-[histogram](histogram.md), [pie chart](pie-chart.md),
-[state timeline and status history](status-history.md) and [table](table.md).
+These panel types have a page of their own: [alert list](alert-list.md), [bar chart](bar-chart.md),
+[candlestick](candlestick.md), [canvas, geomap and node graph](diagrams.md),
+[dashboard list](dashboard-list.md), [flame graph and traces](flame-graphs-and-traces.md),
+[heatmap](heatmap.md), [histogram](histogram.md), [news](news.md), [pie chart](pie-chart.md),
+[state timeline and status history](status-history.md), [table](table.md), and
+[trend and XY chart](value-charts.md).
+
+If a card has no space for all rows, categories or levels, its last line has the number of the ones that
+are missing, for example _+6 more_. If one of these has a problem, the line has the mark of the worst
+one. Open the panel in full screen to see them.
 
 A panel of another type shows its type and [the reason](panel-data.md#panels-without-a-drawing).
 

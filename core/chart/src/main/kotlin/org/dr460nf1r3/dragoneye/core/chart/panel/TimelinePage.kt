@@ -2,16 +2,25 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
+import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
+import org.dr460nf1r3.dragoneye.core.chart.data.worst
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 /** The rows of one page with their [legend], which is empty if the dashboard does not want one. */
 @Immutable
-internal data class TimelinePage(
+internal class TimelinePage(
     val model: TimelineModel,
     val legend: StableList<LegendItem>,
-    val count: Int,
-)
+    private val states: List<Severity?>,
+) {
+    /** The number of the rows that are not there if the page has only its first [shown] rows. */
+    fun rowsAfter(shown: Int): Int = states.size - shown
+
+    /** The worst state of these rows in the whole time of the panel. */
+    fun worstAfter(shown: Int): Severity? = states.getOrNull(shown)
+}
 
 /**
  * The rows that a dashboard shows. Each row keeps the colours that it has in full screen.
@@ -22,11 +31,20 @@ internal fun TimelineModel.firstPage(
     legend: LegendOptions,
     region: Region,
 ): TimelinePage {
-    val size = rowsPerPage?.takeIf { it > 0 }
-    val shown = if (size == null) rows else rows.take(size)
+    val shown = rowsPerPage?.takeIf { it > 0 }?.let(rows::take) ?: rows
     return TimelinePage(
         model = copy(rows = shown),
         legend = if (legend.isVisible) legendItems(shown, region) else StableList(emptyList()),
-        count = if (size == null) 1 else Math.ceilDiv(rows.size, size),
+        states = rows.map { it.worstState() }.runningReduceFromEnd(),
     )
 }
+
+/** All rows. Only the legend says what the colours mean there, so it does not depend on the dashboard. */
+internal fun TimelineModel.allRows(region: Region): TimelinePage =
+    TimelinePage(model = this, legend = legendItems(rows, region), states = emptyList())
+
+private fun TimelineRow.worstState(): Severity? = spans.map { it.value.color.severity }.worst()
+
+// The worst state from each row to the last one.
+private fun List<Severity?>.runningReduceFromEnd(): List<Severity?> =
+    asReversed().runningReduce { below, state -> listOf(below, state).worst() }.asReversed()

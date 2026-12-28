@@ -9,6 +9,11 @@ internal class Trace(
     val start: Double = rows.minOf { it.span.start }
     val duration: Double = rows.maxOf { it.span.end } - start
 
+    private val errors = rows.runningFold(0) { sum, row -> if (row.span.isError) sum + 1 else sum }
+
+    /** The number of the errors after the first [count] rows. */
+    fun errorsAfter(count: Int): Int = errors.last() - errors[count]
+
     /** The rows without the ones below a [closed] span, or all rows with one of the words of a [search]. */
     fun shown(
         closed: Set<String>,

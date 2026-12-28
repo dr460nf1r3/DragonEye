@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +88,7 @@ internal fun SliceList(
             val colors = MaterialTheme.colorScheme
             LegendRow(
                 Modifier
+                    .beyondEdges(MaterialTheme.spacing.iconGap)
                     .clip(MaterialTheme.shapes.small)
                     .background(if (isSelected) colors.secondaryContainer else Color.Transparent)
                     .selectable(selected = isSelected, onClick = { onSelect(item.takeUnless { isSelected }) })
@@ -105,6 +107,15 @@ internal fun SliceList(
         }
     }
 }
+
+// The colour of a selected row is wider than the texts, so that these start where all other texts start.
+private fun Modifier.beyondEdges(space: Dp) =
+    layout { measurable, constraints ->
+        val left = space.roundToPx()
+        val width = constraints.maxWidth + 2 * left
+        val row = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(width = constraints.maxWidth, height = row.height) { row.placeRelative(x = -left, y = 0) }
+    }
 
 @Composable
 private fun RowScope.SliceName(

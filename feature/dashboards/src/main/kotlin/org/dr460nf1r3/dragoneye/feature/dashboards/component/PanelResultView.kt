@@ -50,6 +50,7 @@ internal fun PanelResultView(
     onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
     isLarge: Boolean = false,
+    isErrorAbove: Boolean = false,
     chart: @Composable (PanelResult) -> Unit,
 ) {
     val answer = result?.answer
@@ -69,7 +70,7 @@ internal fun PanelResultView(
             }
 
             result?.error != null -> {
-                PanelError(result.error)
+                if (!isErrorAbove) PanelError(result.error)
             }
 
             else -> {

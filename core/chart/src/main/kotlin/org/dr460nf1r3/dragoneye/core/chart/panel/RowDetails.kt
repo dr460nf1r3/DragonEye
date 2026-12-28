@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,10 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
@@ -27,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
+import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -81,7 +86,7 @@ private fun CellDetails(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Fact(name = name, value = cell.display.text.ifEmpty { stringResource(R.string.chart_no_data) })
+        CellFact(name, cell)
         rememberTrend(cell)?.takeIf { it.isNotEmpty() }?.let { samples ->
             Sparkline(
                 samples = samples,
@@ -90,7 +95,29 @@ private fun CellDetails(
                 modifier = Modifier.fillMaxWidth().height(TREND_HEIGHT),
             )
         }
-        cell.links.forEach { link -> LinkButton(link) }
+        VisibleSizes {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap)) {
+                cell.links.forEach { link -> LinkButton(link) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CellFact(
+    name: String,
+    cell: TableCell,
+    modifier: Modifier = Modifier,
+) {
+    val value = cell.display.text.ifEmpty { stringResource(R.string.chart_no_data) }
+    val spoken = stringResource(R.string.chart_series_value, name, value.withState(cell.color))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
+        verticalAlignment = Alignment.Bottom,
+        modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        cell.color?.severity?.let { SeverityIcon(it, Modifier.padding(bottom = MaterialTheme.spacing.iconGap)) }
+        Fact(name = name, value = value)
     }
 }
 

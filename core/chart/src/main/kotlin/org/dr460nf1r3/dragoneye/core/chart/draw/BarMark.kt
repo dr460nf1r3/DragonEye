@@ -20,7 +20,9 @@ internal data class BarMark(
         val center: Offset,
         val diameter: Float,
         val isInside: Boolean,
-    )
+    ) {
+        val area: Rect get() = Rect(center = center, radius = diameter / 2)
+    }
 
     /** The value of the bar. It is after the end of the bar, or inside it. */
     data class Label(

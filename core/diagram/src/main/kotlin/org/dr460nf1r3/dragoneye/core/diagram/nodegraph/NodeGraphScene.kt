@@ -32,6 +32,7 @@ internal class NodeGraphScene(
     icons: Map<String, SvgIcon>,
     words: Resources,
 ) : DiagramScene {
+    override val nameSize: Float get() = NODE_NAME
     private val nodes =
         graph.nodes.mapIndexed { index, node ->
             DrawnNode(node, layout.places[index], icons[iconPath(node.icon)])

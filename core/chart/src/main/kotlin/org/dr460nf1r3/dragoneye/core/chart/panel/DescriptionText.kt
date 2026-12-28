@@ -42,11 +42,11 @@ private fun Series.sentence(): String {
 /** The text of a value with the meaning of its [color], which a screen reader does not see. */
 @Composable
 @ReadOnlyComposable
-internal fun String.withState(color: ChartColor): String = color.severity?.let { withState(it) } ?: this
+internal fun String.withState(color: ChartColor?): String = color?.severity?.let { withState(it) } ?: this
 
 @Composable
 @ReadOnlyComposable
-private fun String.withState(severity: Severity) = stringResource(R.string.chart_with_state, this, severity.text())
+internal fun String.withState(severity: Severity) = stringResource(R.string.chart_with_state, this, severity.text())
 
 @Composable
 private fun Course.sentence(

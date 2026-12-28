@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.DpSize
@@ -31,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.LargeFlameGraph
 import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.SmallFlameGraph
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramPlane
 import org.dr460nf1r3.dragoneye.core.diagram.plane.LargeDiagram
+import org.dr460nf1r3.dragoneye.core.diagram.plane.isLegible
 import org.dr460nf1r3.dragoneye.core.diagram.plane.rememberPlaneState
 import org.dr460nf1r3.dragoneye.core.diagram.trace.LargeTrace
 import org.dr460nf1r3.dragoneye.core.diagram.trace.SmallTrace
@@ -54,11 +59,7 @@ public fun PanelDiagram(
     ) { diagram, inner ->
         when (diagram) {
             is Diagram.Drawing -> {
-                DiagramPlane(
-                    diagram.scene,
-                    rememberPlaneState(diagram.scene),
-                    inner.describedAs(diagram),
-                )
+                SmallDiagram(diagram, inner)
             }
 
             is Diagram.Spans -> {
@@ -129,6 +130,27 @@ private fun LoadedDiagram(
                 }
             }
         }
+    }
+}
+
+// The names of a large graph are too small in a card, and circles without a name say nothing about them.
+@Composable
+private fun SmallDiagram(
+    diagram: Diagram.Drawing,
+    modifier: Modifier = Modifier,
+) {
+    val scene = diagram.scene
+    val state = rememberPlaneState(scene)
+    val fontScale = LocalDensity.current.fontScale
+    val isNameless by remember(scene, state, fontScale) {
+        derivedStateOf {
+            val size = scene.nameSize
+            size != null && !state.size.isEmpty() && !state.place.isLegible(size, fontScale)
+        }
+    }
+    Column(modifier) {
+        DiagramPlane(scene, state, Modifier.fillMaxWidth().weight(1f).describedAs(diagram))
+        if (isNameless) PanelNotice(stringResource(R.string.diagram_names_in_full_screen), Severity.INFO)
     }
 }
 

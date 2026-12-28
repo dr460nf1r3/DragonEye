@@ -9,6 +9,7 @@
     <string name="diagram_right">Move right</string>
     <string name="diagram_up">Move up</string>
     <string name="diagram_down">Move down</string>
+    <string name="diagram_names_in_full_screen">Open the panel to read the names.</string>
     <string name="diagram_no_data">No data</string>
     <string name="diagram_graph">%1$s, %2$s</string>
     <string name="diagram_edge">From %1$s to %2$s</string>

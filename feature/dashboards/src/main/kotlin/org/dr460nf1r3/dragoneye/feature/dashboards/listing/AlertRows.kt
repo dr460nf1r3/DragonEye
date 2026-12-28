@@ -204,7 +204,7 @@ private fun countText(row: AlertItems.Row): String? {
 
 private fun Map<String, String>.text() = entries.joinToString { (name, value) -> "$name: $value" }
 
-private val State.mark: Severity
+internal val State.mark: Severity
     get() =
         when (this) {
             State.FIRING -> Severity.CRITICAL

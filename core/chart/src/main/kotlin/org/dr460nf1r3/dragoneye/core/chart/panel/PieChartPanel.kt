@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -88,10 +87,7 @@ internal fun LargePieChart(
             },
             legend = {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
-                    ReadOut(
-                        text = selected?.sentence() ?: stringResource(R.string.chart_no_place),
-                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.iconGap),
-                    )
+                    ReadOut(selected?.sentence() ?: stringResource(R.string.chart_no_place))
                     SliceList(items, selected, onSelect)
                 }
             },
