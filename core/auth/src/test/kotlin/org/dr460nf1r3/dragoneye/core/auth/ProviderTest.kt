@@ -50,6 +50,21 @@ class ProviderTest {
         }
 
     @Test
+    fun `gives the access token to no user info endpoint of a third server`() =
+        runTest {
+            stack.metadata = mapOf("userinfo_endpoint" to JsonPrimitive("${stack.relayUrl}/userinfo"))
+            stack.identityClaims = USER_CLAIMS
+
+            app.signIn()
+
+            assertEquals(emptyList<Any>(), stack.relayRequests)
+            assertEquals(SessionState.SignedIn(dragon), app.state())
+
+            stack.identityClaims = mapOf("sub" to null)
+            assertLoginFails("The provider gave no ID token for this login")
+        }
+
+    @Test
     fun `refuses the user info of another user`() =
         runTest {
             stack.override = { request ->

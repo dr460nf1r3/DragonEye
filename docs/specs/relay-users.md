@@ -120,7 +120,9 @@ arguments of a process.
   in the notation of Alertmanager. An empty list permits all alerts. The file has no secret.
 - `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`: from 1 to 1000, default 10.
 
-The relay does not start if a matcher in the groups file is not valid. A change of the file needs a restart of the
+The relay does not start if a matcher in the groups file is not valid. The error names the setting, the kind of the
+error and the positions of the group and of the matcher in the file. It has no name and no matcher, because it goes into
+the log (section 9). A change of the file needs a restart of the
 relay. If a user has a group that the file does not have, the relay writes the ID of the user to the log at its start.
 
 The NixOS module gets `maxDevicesPerUser` and `groups`, which is an attribute set of lists. `accessTokenFile` can be

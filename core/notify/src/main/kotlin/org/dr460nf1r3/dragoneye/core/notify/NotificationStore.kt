@@ -13,7 +13,10 @@ public interface NotificationStore {
 
     public fun state(profile: ProfileId): Flow<ProfileNotifications>
 
-    /** Two changes at the same time are both kept. The state stays as it is if the device cannot write it. */
+    /**
+     * Two changes at the same time are both kept. The state stays as it is if the device cannot write it. A change for
+     * a profile that does not exist fails too, because an answer for it can come after its delete.
+     */
     public suspend fun updateState(
         profile: ProfileId,
         change: (ProfileNotifications) -> ProfileNotifications,

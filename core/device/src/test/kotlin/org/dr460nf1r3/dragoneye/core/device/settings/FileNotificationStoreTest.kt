@@ -21,7 +21,6 @@ import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
 import org.dr460nf1r3.dragoneye.core.notify.SilenceRule
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.NotificationStoreContract
 import org.junit.Assert.assertEquals
@@ -57,7 +56,11 @@ class FileNotificationStoreTest : NotificationStoreContract() {
     fun openStore() {
         val logger = FakeLogger()
         file =
-            FileNotificationStore(SettingsFiles(folder.root, CoroutineScope(process), logger).notifications(), logger)
+            FileNotificationStore(
+                file = SettingsFiles(folder.root, CoroutineScope(process), logger).notifications(),
+                profiles = profiles,
+                logger = logger,
+            )
     }
 
     /**
@@ -96,7 +99,7 @@ class FileNotificationStoreTest : NotificationStoreContract() {
             store.updateState(home) { registered }
             store.updateState(work) { registered }
 
-            CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), forgetGrafana = {}, file::delete).delete(home)
+            CascadingProfileStore(profiles, forgetGrafana = {}, file::delete).delete(home)
 
             assertEquals(ProfileNotifications(), store.state(home).first())
             assertEquals(registered, store.state(work).first())

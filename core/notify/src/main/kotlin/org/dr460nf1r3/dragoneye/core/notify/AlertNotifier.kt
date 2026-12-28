@@ -22,11 +22,12 @@ import java.time.ZoneId
  */
 public class AlertNotifier(
     private val source: AlertSource,
-    private val store: NotificationStore,
-    private val display: NotificationDisplay,
+    private val shown: ShownNotifications,
     private val clock: Clock,
     private val zone: () -> ZoneId,
 ) {
+    private val store = shown.store
+    private val display = shown.display
     private val turn = Mutex()
 
     /**
@@ -38,7 +39,7 @@ public class AlertNotifier(
         scope: RefreshScope = RefreshScope.Everything(),
     ): Outcome<Unit> =
         turn.withLock {
-            if (display.canShow()) showAlerts(profile, scope) else keep(profile, scope)
+            if (display.canShow()) showAlerts(profile, scope) else shown.keep(profile, scope)
         }
 
     private suspend fun showAlerts(
@@ -51,30 +52,22 @@ public class AlertNotifier(
                 val all = state.waiting + scope
                 val permitted = groups.value.filter { it.isFor(state.receivers) }.limitedTo(state.scopeFor(all))
                 val plan = planOf(permitted, state, all)
-                display.show(profile, plan)
-                store.updateState(profile.id) {
-                    it.copy(shown = plan.shown, waiting = RefreshScope.Alerts(plan.waiting))
+                shown.change(profile) {
+                    display.show(profile, plan)
+                    store.updateState(profile.id) {
+                        it.copy(shown = plan.shown, waiting = RefreshScope.Alerts(plan.waiting))
+                    }
                 }
                 Outcome.Success(Unit)
             }
 
             is Outcome.Failure -> {
-                keep(profile, scope)
+                shown.keep(profile, scope)
                 if (scope.hasNews(state)) report(profile, groups.error)
                 groups
             }
         }
     }
-
-    // No other message names these alerts again until Alertmanager repeats them.
-    private suspend fun keep(
-        profile: Profile,
-        scope: RefreshScope,
-    ): Outcome<Unit> =
-        store.updateState(profile.id) { state ->
-            val all = state.waiting + scope
-            state.copy(waiting = if (all is RefreshScope.Alerts) RefreshScope.naming(all.fingerprints) else all)
-        }
 
     private suspend fun planOf(
         groups: List<AlertGroup>,
@@ -91,7 +84,7 @@ public class AlertNotifier(
         error: StackError,
     ) {
         val delivery = store.rules.first().deliveryOf(UNKNOWN_SEVERITY, clock.instant().atZone(zone()))
-        if (delivery != Delivery.NONE) display.showUnreadable(profile, error, delivery)
+        if (delivery != Delivery.NONE) shown.report(profile) { display.showUnreadable(profile, error, delivery) }
     }
 
     private fun RefreshScope.hasNews(state: ProfileNotifications): Boolean =
