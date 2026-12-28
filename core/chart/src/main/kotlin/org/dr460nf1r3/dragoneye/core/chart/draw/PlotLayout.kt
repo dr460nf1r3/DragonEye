@@ -2,8 +2,10 @@ package org.dr460nf1r3.dragoneye.core.chart.draw
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.data.AxisName
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
@@ -20,6 +22,7 @@ internal data class PlotLayout(
     val axes: List<AxisLayout>,
     val timeLabels: List<Pair<Float, TextLayoutResult>>,
     val shapes: List<SeriesShape>,
+    val marks: DrawScope.() -> Unit = {},
 )
 
 internal fun plotLayout(
@@ -28,20 +31,41 @@ internal fun plotLayout(
     labels: PlaceLabels,
     text: PlotText,
 ): PlotLayout {
+    val layout = axesLayout(model = model, size = size, labels = labels, text = text)
+    return layout.copy(shapes = layout.seriesShapes(text))
+}
+
+private fun PlotLayout.seriesShapes(text: PlotText): List<SeriesShape> =
+    axes.flatMap { layout ->
+        layout.axis.drawnSeries.map { series ->
+            seriesShape(series = series, frame = frame, scale = layout.values.scale, text = text)
+        }
+    }
+
+/** The axes without a drawing of the series, for a chart that has another one. */
+internal fun axesLayout(
+    model: TimeSeriesModel,
+    size: Size,
+    labels: PlaceLabels,
+    text: PlotText,
+): PlotLayout {
     val axes = axisLayouts(axes = model.axes, window = model.window, height = plotHeight(size, text), text = text)
     val frame = PlotFrame(area = plotArea(axes, size, text), window = model.window)
-    return PlotLayout(
-        frame = frame,
-        axes = axes,
-        timeLabels = labels.labelsOf(frame = frame, text = text, width = size.width),
-        shapes =
-            axes.flatMap { layout ->
-                layout.axis.series.map { series ->
-                    seriesShape(series = series, frame = frame, scale = layout.values.scale, text = text)
-                }
-            },
-    )
+    return axes.layoutIn(frame = frame, size = size, labels = labels, text = text)
 }
+
+internal fun List<AxisLayout>.layoutIn(
+    frame: PlotFrame,
+    size: Size,
+    labels: PlaceLabels,
+    text: PlotText,
+): PlotLayout =
+    PlotLayout(
+        frame = frame,
+        axes = this,
+        timeLabels = labels.labelsOf(frame = frame, text = text, width = size.width),
+        shapes = emptyList(),
+    )
 
 /**
  * The height of a plot between its labels, which have a half line above it and [linesBelow] it. Without a line, the
@@ -101,12 +125,37 @@ internal fun axisLayouts(
         AxisLayout(
             axis = axis,
             values = values,
-            ticks = if (isLabelled) values.ticks.zip(axis.labels(values).map { text.measure(it) }) else emptyList(),
-            title = axis.title()?.takeIf { isLabelled }?.let { text.measure(it, maxWidth = height) },
+            ticks =
+                if (isLabelled) {
+                    values.ticks
+                        .zip(axis.labels(values).map { text.measure(it) })
+                        .upTo(axis.key.lastLabel)
+                } else {
+                    emptyList()
+                },
+            title =
+                axis.key.title
+                    ?.takeIf { isLabelled }
+                    ?.measured(height, text),
             isRight = axis === right,
             thresholdDash = text.thresholdDash(),
         )
     }
 }
 
-internal fun ChartAxis.title(): String? = key.style.label?.ifEmpty { null }
+// Ported from CandlestickPanel in public/app/plugins/panel/candlestick/CandlestickPanel.tsx of Grafana 13.4.0
+// (AGPL-3.0-only).
+private fun <T> List<Pair<Double, T>>.upTo(last: Double?): List<Pair<Double, T>> {
+    val end = if (last == null) -1 else indexOfFirst { (value, _) -> value >= last }
+    return if (end < 0) this else take(end + 1)
+}
+
+private fun AxisName.measured(
+    height: Float,
+    text: PlotText,
+): TextLayoutResult? =
+    if (isOwn) {
+        text.measure(this.text).takeIf { it.size.width <= height }
+    } else {
+        text.measure(this.text, maxWidth = height)
+    }

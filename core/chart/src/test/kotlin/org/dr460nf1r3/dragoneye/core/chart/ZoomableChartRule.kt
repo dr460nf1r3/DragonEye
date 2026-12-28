@@ -61,11 +61,13 @@ internal val OUTAGE_HISTORY = OUTAGE.copy(panel = samplePanel(StatusHistoryConte
 
 /**
  * A zoomable chart on the screen, with the time that the caller would keep. It has no ripple, because the sparks of a
- * ripple are at another place in each image.
+ * ripple are at another place in each image. The chart has its results at once, unless it [isCalculating] them on
+ * another thread as the app does.
  */
 internal class ShownChart(
     private val compose: ComposeContentTestRule,
     scene: PanelScene,
+    isCalculating: Boolean = false,
 ) {
     val haptics = FeltHaptics()
     var viewport by mutableStateOf(SAMPLE_RANGE)
@@ -77,7 +79,7 @@ internal class ShownChart(
             DragonEyeTheme(isMotionRemoved = true) {
                 CompositionLocalProvider(
                     LocalHapticFeedback provides haptics,
-                    LocalInspectionMode provides true,
+                    LocalInspectionMode provides !isCalculating,
                     LocalRippleConfiguration provides null,
                 ) {
                     Surface {

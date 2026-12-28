@@ -51,6 +51,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChips
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -179,10 +180,18 @@ private fun Band(
             isSnapshot = state.snapshot != null,
             zone = state.zoneOf(panel.key),
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },
+            onUseList = { onAction(it.toDashboardAction()) },
             modifier = sharedPanel(Modifier.reportWidth(panel, onAction), panel.key),
         )
     }
 }
+
+private fun ListingAction.toDashboardAction(): DashboardAction =
+    when (this) {
+        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
+        is ListingAction.Leave -> DashboardAction.UseList(this)
+    }
 
 // The queries need the width, and only the panels on the screen are queried.
 @Composable

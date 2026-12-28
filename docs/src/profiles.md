@@ -164,6 +164,12 @@ If the [app lock](#app-lock) is on, you must unlock with your fingerprint, your 
 the screen lock of the phone to save a higher number of alerts. Otherwise somebody else
 could turn off the question while the app is open.
 
+## Feeds of news panels
+
+A [news panel](news.md) loads its feed from a server that is not a part of your stack. The profile lists each server
+that you permitted for such a feed. Tap the bin next to a server to take the permission back. The panel then asks again.
+If you permitted no server, the list is not there.
+
 ## Sign out
 
 _Sign out_ in the profile deletes the stored tokens or the password from the

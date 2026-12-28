@@ -20,8 +20,24 @@ internal fun CursorLegend(
     axis: ViewAxis,
     modifier: Modifier = Modifier,
 ) {
+    CursorValues(
+        title = cursor?.let(axis::textOf) ?: stringResource(axis.restingTitle()),
+        rows = rows,
+        cursor = cursor,
+        modifier = modifier,
+    )
+}
+
+/** The [title] says what the values of the [rows] belong to. */
+@Composable
+internal fun CursorValues(
+    title: String,
+    rows: StableList<CursorRow>,
+    cursor: Long?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
-        ReadOut(cursor?.let(axis::textOf) ?: stringResource(axis.restingTitle()))
+        ReadOut(title)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
             items(rows) { row ->
                 val value = row.valueAt(cursor)

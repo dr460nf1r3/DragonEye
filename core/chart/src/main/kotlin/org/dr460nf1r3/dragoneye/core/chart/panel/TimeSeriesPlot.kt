@@ -11,6 +11,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
+import org.dr460nf1r3.dragoneye.core.chart.draw.PlotMarks
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawAllSeries
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursor
@@ -28,16 +29,21 @@ internal fun TimeSeriesPlot(
     labels: PlaceLabels,
     modifier: Modifier = Modifier,
     cursor: () -> Long? = { null },
+    marks: PlotMarks = PlotMarks.NONE,
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
     SeriesPlot(
-        inputs = StableList(listOf(model, labels)),
-        layoutOf = { size, text -> plotLayout(model = model, size = size, labels = labels, text = text) },
+        inputs = StableList(listOf(model, labels, marks)),
+        layoutOf = { size, text ->
+            val layout = plotLayout(model = model, size = size, labels = labels, text = text)
+            layout.copy(marks = marks.drawingIn(layout, text))
+        },
         modifier = modifier,
         input = input,
         draw = { layout, colors ->
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
+            layout.marks(this)
             drawAllSeries(layout, colors)
             drawLabels(layout, colors)
             cursor()?.let { drawCursor(time = it, layout = layout, colors = colors) }

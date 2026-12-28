@@ -1,35 +1,38 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
-/** The types of the core of Grafana that the app has no options for. Null for any other type. */
-internal fun undrawnTypeOf(type: String): PanelContent? = chartOf(type) ?: listingOf(type) ?: diagramOf(type)
+private const val OPTIONS = "options"
 
-private fun chartOf(type: String): PanelContent? =
+/** The types of the core of Grafana that have their options in files of their own, or none. Null for any other type. */
+internal fun undrawnTypeOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? = chartOf(type, panel.group(OPTIONS)) ?: listingOf(type, panel) ?: diagramOf(type)
+
+private fun chartOf(
+    type: String,
+    options: JsonObject,
+): PanelContent? =
     when (type) {
         "trend" -> {
-            TrendContent
+            trendOf(options)
         }
 
-        "xychart" -> {
-            XyChartContent
+        in XY_CHART_TYPES -> {
+            xyChartOf(options)
         }
 
         "candlestick" -> {
-            CandlestickContent
+            candlestickOf(options)
         }
 
         else -> {
@@ -37,14 +40,17 @@ private fun chartOf(type: String): PanelContent? =
         }
     }
 
-private fun listingOf(type: String): PanelContent? =
+private fun listingOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? =
     when (type) {
         "alertlist" -> {
-            AlertListContent
+            alertListOf(panel.group(OPTIONS))
         }
 
         "dashlist" -> {
-            DashboardListContent
+            dashboardListOf(panel)
         }
 
         "annolist" -> {
@@ -52,7 +58,7 @@ private fun listingOf(type: String): PanelContent? =
         }
 
         "news" -> {
-            NewsContent
+            newsOf(panel.group(OPTIONS))
         }
 
         "logstable" -> {

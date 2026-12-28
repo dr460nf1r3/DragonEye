@@ -12,7 +12,7 @@ private const val QUOTED_GROUP = 3
 
 // An index in brackets, a name in quotes and brackets, or a name between dots.
 private val PART =
-    Regex("""[^.\[\]]+|\[(?:(-?\d+)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))""")
+    Regex("""[^.\[\]]+|\[(?:(-?[0-9]+)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))""")
 private val ESCAPED = Regex("""\\(\\)?""")
 
 /** A path such as `a.b[0]["c d"]`. It has the form that the function `get` of the library Lodash reads. */

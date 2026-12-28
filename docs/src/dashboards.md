@@ -184,7 +184,9 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 504, the app shows this data and how old it is.
 
 - Only starred dashboards that you opened in the app are kept.
-- Only panels that were loaded have data. The others show _Not in the saved data_.
+- Only panels that were loaded have data. The others show _Not in the saved data_. An alert
+  list and a news panel always show this message, because the app does not keep alerts and
+  news.
 - A panel with log lines, or with a part of a line in a label, is not kept. See
   [Logs panel](#logs-panel) for the queries that this applies to.
 - The time range and the variables stay as they were when the data was saved.

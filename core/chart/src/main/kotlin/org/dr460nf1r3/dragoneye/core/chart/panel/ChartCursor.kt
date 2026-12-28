@@ -22,7 +22,7 @@ internal class ChartCursor(
 
     /** A finger feels each new value, because it covers the cursor. */
     fun touch(
-        time: Long,
+        time: Long?,
         height: Float? = null,
     ) {
         val before = this.time?.let(stops()::stopBefore)
@@ -35,11 +35,12 @@ internal class ChartCursor(
         }
     }
 
+    /** Null is a place without a value, where the cursor disappears. */
     fun hover(
-        time: Long,
+        time: Long?,
         height: Float? = null,
     ) {
-        place = stops().placeFor(time)
+        if (time == null) hide() else place = stops().placeFor(time)
         this.height.value = height
     }
 

@@ -41,6 +41,7 @@ include(
     ":data:grafana",
     ":data:health",
     ":data:loki",
+    ":data:news",
     ":data:prometheus",
     ":data:relay",
     ":feature:alerts",

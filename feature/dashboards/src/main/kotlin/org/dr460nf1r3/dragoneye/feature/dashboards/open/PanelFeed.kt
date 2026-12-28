@@ -57,6 +57,6 @@ internal class PanelFeed
         private fun DashboardView.queriedPanels(): Set<PanelKey> =
             resolved.rows
                 .flatMap { it.panels }
-                .filter { panel -> panel.key in widths && panel.sentTargets.isNotEmpty() }
+                .filter { panel -> panel.key in widths && panel.isRead }
                 .mapTo(mutableSetOf()) { it.key }
     }

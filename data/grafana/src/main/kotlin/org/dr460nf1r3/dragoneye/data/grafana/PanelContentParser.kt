@@ -36,7 +36,7 @@ internal object PanelContentParser {
             }
 
             else -> {
-                drawnTypeOf(type, panel) ?: undrawnTypeOf(type)
+                drawnTypeOf(type, panel) ?: undrawnTypeOf(type, panel)
                     ?: PanelContent.Unsupported(
                         typeName = type,
                         reason = if (type in BROWSER_TYPES) Reason.BROWSER_ONLY else Reason.EXTERNAL_PLUGIN,

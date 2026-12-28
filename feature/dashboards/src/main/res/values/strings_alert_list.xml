@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="dashboards_list_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <string name="dashboards_alerts_empty">No alerts in Prometheus</string>
+    <string name="dashboards_alerts_also_grafana">This panel also asks for the alerts that Grafana manages. The app does not read them.</string>
+    <string name="dashboards_alerts_of_grafana">Alerts of Grafana</string>
+    <string name="dashboards_alerts_of_folder">Alerts of the folder %1$s</string>
+    <string name="dashboards_alerts_of_grafana_hint">Grafana manages these alerts. The app only reads the alerts of Prometheus.</string>
+    <string name="dashboards_alerts_of_source">Alerts of %1$s</string>
+    <string name="dashboards_alerts_of_source_hint">The app only reads the alerts of the Prometheus in your profile.</string>
+    <string name="dashboards_alerts_states">Only states of Grafana</string>
+    <string name="dashboards_alerts_states_hint">An alert of Prometheus never has one of the states that this panel shows.</string>
+    <plurals name="dashboards_alerts_rules">
+        <item quantity="one">alert rule in Prometheus</item>
+        <item quantity="other">alert rules in Prometheus</item>
+    </plurals>
+    <string name="dashboards_alerts_no_group">Without a group</string>
+    <string name="dashboards_alerts_firing">Firing</string>
+    <string name="dashboards_alerts_pending">Pending</string>
+    <string name="dashboards_alerts_inactive">Inactive</string>
+    <string name="dashboards_alerts_since">%1$s since %2$s</string>
+    <plurals name="dashboards_alerts_count">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <plurals name="dashboards_alerts_hidden">
+        <item quantity="one">%1$d filtered out</item>
+        <item quantity="other">%1$d filtered out</item>
+    </plurals>
+    <string name="dashboards_alerts_open">Show the alerts</string>
+    <string name="dashboards_alerts_rule">Show the rule</string>
+</resources>

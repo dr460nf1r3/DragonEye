@@ -23,7 +23,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,7 +78,7 @@ class SmallResultTest(
         val panel = samplePanel(content, title = name)
         val data = sampleData(*frames)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 Column {
                     PanelChart(panel = panel, data = data, modifier = Modifier.height(150.dp), isLarge = true)
                     if (content.isZoomable) {

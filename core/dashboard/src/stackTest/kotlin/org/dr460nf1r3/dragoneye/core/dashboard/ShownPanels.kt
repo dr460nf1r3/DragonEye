@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.last
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -23,4 +24,15 @@ internal suspend fun WiredApp.statesByTitle(
         )
     val states = viewer.panels(view).last()
     return panels.associate { it.title to states.getValue(it.key) }
+}
+
+/** The answer for the panel with the [title], which must have one. */
+internal suspend fun WiredApp.dataOf(
+    title: String,
+    profile: Profile,
+    resolved: ResolvedDashboard,
+): PanelData {
+    val state = statesByTitle(profile, resolved).getValue(title)
+    check(state is PanelState.Ready) { "The panel has the state $state" }
+    return state.data
 }

@@ -10,9 +10,9 @@ private const val FULL_DATE = "YYYY-MM-DD HH:mm:ss"
 private const val FULL_DATE_WITH_FRACTION = "YYYY-MM-DD HH:mm:ss.SSS"
 private const val RELATIVE = "now"
 private val UNIX_FORMATS = setOf("X", "x")
-private val DIGITS = Regex("""\d+""")
+private val DIGITS = Regex("""[0-9]+""")
 private val ISO_8601 =
-    Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3,})?(?:Z|[-+]\d{2}:?\d{2})""")
+    Regex("""[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3,})?(?:Z|[-+][0-9]{2}:?[0-9]{2})""")
 
 /**
  * Makes times of the values of a column. The [format] is one of Moment.js, and a text without a zone is in the [zone].

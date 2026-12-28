@@ -17,7 +17,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 
 private const val SMALLEST_SHARE = 0.05
-private const val NO_VALUE = "\u2013"
+internal const val NO_VALUE = "\u2013"
 
 /** One series below the chart. The [valueAt] gives its value at the cursor, or the last one without a cursor. */
 internal data class CursorRow(
@@ -33,7 +33,7 @@ internal fun TimeSeriesModel.cursorRows(hasLast: Boolean = true): StableList<Cur
     val distance = ((window.last - window.first) * SMALLEST_SHARE).toLong()
     return StableList(
         cursorSeries().map { series ->
-            val mark = LegendItem(series.field.name, series.color)
+            val mark = if (series.isMark) null else LegendItem(series.field.name, series.color)
             CursorRow(series.field.name) { cursor ->
                 val hasValue = cursor != null || hasLast
                 CursorValue(if (hasValue) series.textAt(cursor, distance) else NO_VALUE, mark)

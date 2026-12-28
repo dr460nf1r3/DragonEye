@@ -147,13 +147,10 @@ class LogsPanelStackTest {
         title: String,
         vararg values: Pair<String, VariableValue>,
     ): List<LogLine> {
-        val state =
-            app
-                .statesByTitle(profile, app.openWithToken(profile, UID, selection = VariableSelection(values.toMap())))
-                .getValue(title)
-        check(state is PanelState.Ready) { "The panel has the state $state" }
-        assertEquals(emptyMap<String, String>(), state.data.errors)
-        return state.data.logLines()
+        val resolved = app.openWithToken(profile, UID, selection = VariableSelection(values.toMap()))
+        val data = app.dataOf(title, profile, resolved)
+        assertEquals(emptyMap<String, String>(), data.errors)
+        return data.logLines()
     }
 
     private fun PanelData.labels() = frames.flatMap { it.fields }.flatMap { it.labels.values }

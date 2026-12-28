@@ -37,6 +37,17 @@ panel_checks() {
 		'.results.A.frames | length > 2 and all(.[]; .schema.fields[1].labels.le | length > 0)'
 	panel_answers "TestData gives the categories of a chart" categories "Units and price" \
 		'.results.A.frames | length == 1 and .[0].data.values == [["apple","pear","plum"],[14,19,3],[2,1,0]]'
+	panel_answers "TestData gives the rising speed of an engine" xy "Engine" \
+		'.results.A.frames[0].data.values[0] | length == 21 and . == (sort | unique)'
+	panel_answers "TestData gives three numbers for each point" xy "Load against temperature" \
+		'.results.A.frames[0].data.values | length == 3 and all(.[]; length == 50)'
+	panel_answers "TestData gives the prices and the volume of each minute" xy "Price" \
+		'.results.A.frames[0].data.values | length == 6 and .[1][1:] == .[4][:-1]'
+
+	check "panels: Prometheus has the rules of the alert list" retry json \
+		'[.data.groups[].rules[] | select(.type == "alerting" and .state != "inactive").name] | index("AlwaysFiring") and index("AlwaysPending")' \
+		api "$(token viewer access_token)" "$GRAFANA_URL/api/datasources/proxy/uid/prometheus/api/v1/rules"
+	endpoint GET "$GRAFANA_URL" "/api/search?type=dash-db&query=Panel" 200 'any(.[]; .uid == "dragoneye-lists")'
 
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2

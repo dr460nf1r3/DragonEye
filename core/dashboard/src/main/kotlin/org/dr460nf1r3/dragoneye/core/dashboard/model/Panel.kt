@@ -24,4 +24,12 @@ public data class Panel(
 ) {
     /** Empty for a type that shows no result, for example a text, although a dashboard can have old queries for it. */
     val sentTargets: List<Target> get() = if (content.hasResult) targets else emptyList()
+
+    /** True if the panel shows something that a server gives, which is the result of a query or a list. */
+    val isRead: Boolean
+        get() = sentTargets.isNotEmpty() || content.isList
 }
+
+/** Rows that no query gives. The app does not read anything for a type that it does not show. */
+public val PanelContent.isList: Boolean
+    get() = this is PanelContent.Listing && this !is PanelContent.Tile && !hasResult

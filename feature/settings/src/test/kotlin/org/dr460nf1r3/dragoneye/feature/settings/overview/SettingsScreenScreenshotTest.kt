@@ -81,6 +81,6 @@ private fun Screen(state: SettingsState) {
         onAddProfile = {},
         onOpenNotifications = {},
         onAppLockChange = {},
-        onAppearanceChange = {},
+        appearanceActions = AppearanceActions(),
     )
 }

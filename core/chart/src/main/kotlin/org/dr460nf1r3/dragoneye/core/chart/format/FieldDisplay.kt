@@ -54,9 +54,14 @@ internal class FieldDisplay(
     fun mappingOf(cell: CellValue): ValueMapping.Display? = options.mappings.orEmpty().displayOf(cell, refused)
 
     /** The same options with another unit, for a number that a calculation gives. */
-    fun withUnit(unit: String): FieldDisplay =
+    fun withUnit(unit: String): FieldDisplay = withOptions(options.copy(unit = unit))
+
+    fun withOptions(
+        options: FieldOptions,
+        range: Bounds = this.range,
+    ): FieldDisplay =
         FieldDisplay(
-            options = options.copy(unit = unit),
+            options = options,
             range = range,
             region = region,
             hasMilliseconds = hasMilliseconds,

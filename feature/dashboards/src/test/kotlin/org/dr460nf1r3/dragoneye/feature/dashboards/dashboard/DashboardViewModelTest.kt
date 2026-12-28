@@ -83,7 +83,7 @@ class DashboardViewModelTest {
             viewer.panelStates.value = emptyMap()
             settle()
 
-            assertShows(ready(), viewModel.content().results[CPU]?.answer)
+            assertShows(expected = ready(), answer = viewModel.content().results[CPU]?.answer)
         }
 
     @Test
@@ -94,7 +94,7 @@ class DashboardViewModelTest {
             settle()
 
             val result = viewModel.content().results.getValue(CPU)
-            assertShows(ready(), result.answer)
+            assertShows(expected = ready(), answer = result.answer)
             assertEquals(StackError.Server(500, null), result.error)
             assertNull(viewModel.content().problem)
         }
@@ -371,7 +371,7 @@ class DashboardViewModelTest {
             settle()
 
             val result = viewModel.content().results.getValue(CPU)
-            assertShows(ready(), result.answer)
+            assertShows(expected = ready(), answer = result.answer)
             assertTrue(result.isLoading)
         }
 

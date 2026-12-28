@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
 
@@ -32,6 +33,7 @@ internal fun PanelCard(
     isSnapshot: Boolean,
     zone: ZoneId,
     onOpen: () -> Unit,
+    onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openLabel = stringResource(R.string.dashboards_open_panel)
@@ -54,7 +56,13 @@ internal fun PanelCard(
             }
             StaleMark(result, zone)
             Box(Modifier.fillMaxWidth()) {
-                PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone)
+                PanelResultView(
+                    panel = panel,
+                    result = result,
+                    isSnapshot = isSnapshot,
+                    zone = zone,
+                    onUseList = onUseList,
+                )
             }
         }
     }

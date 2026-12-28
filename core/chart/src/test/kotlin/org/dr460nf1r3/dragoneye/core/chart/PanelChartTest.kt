@@ -29,19 +29,15 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -52,9 +48,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
-import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -286,13 +280,7 @@ class PanelChartTest {
     private companion object {
         val UNDRAWN: List<PanelContent.Tile> =
             listOf(
-                TrendContent,
-                XyChartContent,
-                CandlestickContent,
-                AlertListContent,
-                DashboardListContent,
                 AnnotationListContent,
-                NewsContent,
                 LogsTableContent,
                 NodeGraphContent,
                 GeomapContent,

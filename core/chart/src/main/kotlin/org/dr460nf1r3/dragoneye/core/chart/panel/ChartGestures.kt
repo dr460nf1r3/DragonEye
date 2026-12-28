@@ -22,8 +22,10 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 internal fun Modifier.chartGestures(
     frame: PlotFrame,
     control: ChartControl,
+    placeAt: (Offset) -> Long? = { frame.time(it.x) },
 ): Modifier {
     val currentFrame by rememberUpdatedState(frame)
+    val currentPlaceAt by rememberUpdatedState(placeAt)
     return pointerInput(control) {
         detectTransformGestures { centroid, pan, zoom, _ ->
             val area = currentFrame.area
@@ -35,31 +37,27 @@ internal fun Modifier.chartGestures(
             )
         }
     }.pointerInput(control) {
-        detectTapGestures { control.cursor.touch(currentFrame, it) }
+        detectTapGestures { control.cursor.touch(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) }
     }.pointerInput(control) {
         detectDragGesturesAfterLongPress(
-            onDragStart = { control.cursor.touch(currentFrame, it) },
+            onDragStart = { control.cursor.touch(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) },
             onDrag = { change, _ ->
                 change.consume()
-                control.cursor.touch(currentFrame, change.position)
+                val place = change.position
+                control.cursor.touch(time = currentPlaceAt(place), height = currentFrame.heightAt(place.y))
             },
         )
     }.pointerInput(control) {
         detectHover(
-            onMove = { control.cursor.hover(time = currentFrame.time(it.x), height = currentFrame.heightAt(it.y)) },
+            onMove = { control.cursor.hover(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) },
             onExit = control.cursor::hide,
         )
     }
 }
 
-private fun ChartCursor.touch(
-    frame: PlotFrame,
-    place: Offset,
-) = touch(time = frame.time(place.x), height = frame.heightAt(place.y))
-
 // With a button down the mouse moves the time axis, as a finger does.
 private suspend fun PointerInputScope.detectHover(
-    onMove: (place: Offset) -> Unit,
+    onMove: (Offset) -> Unit,
     onExit: () -> Unit,
 ) {
     awaitPointerEventScope {

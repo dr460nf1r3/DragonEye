@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -52,6 +54,27 @@ class SnapshotFormatTest {
             }
         val frame = Frame(refId = "A", name = null, fields = fields, type = Frame.Type.HEATMAP_ROWS)
         val snapshot = snapshotOf(PanelData(listOf(frame), emptyMap(), unsupportedTransformations = listOf("spatial")))
+
+        assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
+    }
+
+    @Test
+    fun `reads back the rows of a list`() {
+        val row =
+            AlertItems.Row(
+                name = "TargetDown",
+                state = AlertListContent.State.FIRING,
+                since = takenAt,
+                labels = mapOf("job" to "node"),
+                alerts = AlertItems.Alerts(shown = 1, hidden = 2),
+            )
+        val items =
+            AlertItems(
+                sections = listOf(AlertItems.Section(mapOf("job" to "node"), listOf(row, row.copy(since = null)))),
+                count = 2,
+                unread = AlertItems.Unread(AlertItems.Unread.Kind.FOLDER, "Linux"),
+            )
+        val snapshot = snapshotOf(PanelData(frames = emptyList(), errors = emptyMap(), items = items))
 
         assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
     }

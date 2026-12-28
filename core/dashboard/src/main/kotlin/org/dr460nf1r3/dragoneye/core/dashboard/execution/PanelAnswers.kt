@@ -36,6 +36,7 @@ internal class PanelAnswers
     constructor(
         private val queries: PanelQueries,
         private val transformer: PanelTransformer,
+        private val lists: PanelLists,
         private val threads: CalculationThreads,
         private val device: DeviceZone,
     ) {
@@ -47,22 +48,20 @@ internal class PanelAnswers
             round: QueryRound = QueryRound(),
         ): Outcome<Answer> {
             val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
-            return Context(view, period, round)
-                .run {
-                    queried(panel, path = listOf(panel.key)).then { raw ->
-                        transformed(panel, raw.data).then { data ->
-                            val checked = threads.stoppable { panel.checked(data) }
-                            Outcome.Success(
-                                Answer(
-                                    data = checked,
-                                    range = request.range,
-                                    points = request.maxDataPoints,
-                                    hasLogLines = raw.hasLogLines,
-                                ),
-                            )
-                        }
-                    }
-                }
+            val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
+            val result =
+                items?.then { Outcome.Success(RawResult(NO_DATA.copy(items = it), hasLogLines = false)) }
+                    ?: Context(view, period, round).drawn(panel)
+            return result.then { raw ->
+                Outcome.Success(
+                    Answer(
+                        data = raw.data,
+                        range = request.range,
+                        points = request.maxDataPoints,
+                        hasLogLines = raw.hasLogLines,
+                    ),
+                )
+            }
         }
 
         /** Why a surface cannot show the [panel], as far as it is known without its data. */
@@ -75,6 +74,13 @@ internal class PanelAnswers
                 view.canHaveLogLines(panel, period) -> Refusal.LOG_LINES
                 transformer.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
                 else -> null
+            }
+
+        private suspend fun Context.drawn(panel: Panel): Outcome<RawResult> =
+            queried(panel, path = listOf(panel.key)).then { raw ->
+                transformed(panel, raw.data).then { data ->
+                    Outcome.Success(raw.copy(data = threads.stoppable { panel.checked(data) }))
+                }
             }
 
         private suspend fun Context.queried(

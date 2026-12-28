@@ -33,7 +33,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
@@ -153,6 +152,8 @@ internal class DashboardViewModel
             }
         }
 
+        fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)
+
         /** Only the visible panels are queried. The [width] is null when the panel leaves the screen. */
         fun showPanel(
             key: PanelKey,
@@ -167,7 +168,16 @@ internal class DashboardViewModel
 
         private fun panels(): Flow<PanelResults> {
             var followed = connection.refreshes.value
-            return queries()
+            val queries =
+                combine(
+                    flow = connection.ready,
+                    flow2 = widths.debounce(SCROLL_REST_MILLIS),
+                    flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
+                    flow4 = connection.refreshes,
+                ) { ready, widths, refresh, refreshes ->
+                    ready.toQuery(widths = widths, refresh = refresh, refreshes = refreshes)
+                }
+            return queries
                 .distinctUntilChanged()
                 .transformLatest { query ->
                     val isManual = query.refreshes != followed
@@ -175,16 +185,6 @@ internal class DashboardViewModel
                     emitAll(feed.follow(query, dashboard.panels, isManual).onEach { dashboard.panels = it })
                 }
         }
-
-        private fun queries(): Flow<PanelQuery> =
-            combine(
-                flow = connection.ready,
-                flow2 = widths.debounce(SCROLL_REST_MILLIS),
-                flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
-                flow4 = connection.refreshes,
-            ) { ready, widths, refresh, refreshes ->
-                ready.toQuery(widths = widths, refresh = refresh, refreshes = refreshes)
-            }
 
         @AssistedFactory
         fun interface Factory {

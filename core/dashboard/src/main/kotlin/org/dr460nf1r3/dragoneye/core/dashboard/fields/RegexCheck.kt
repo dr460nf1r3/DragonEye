@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
+import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
@@ -32,7 +33,10 @@ internal fun Panel.checked(data: PanelData): PanelData {
 
 /** The rules without the overrides that need one of the [refused] expressions. */
 public fun FieldRules.without(refused: List<RefusedRegex>): FieldRules =
-    copy(overrides = overrides.filterNot { override -> override.matcher.expressions().any { it isIn refused } })
+    copy(overrides = overrides.filterNot { override -> override.matcher.needs(refused) })
+
+/** Whether the matcher has one of the [refused] expressions, so nothing can ask it for a field. */
+public fun Matcher.needs(refused: List<RefusedRegex>): Boolean = expressions().any { it isIn refused }
 
 /** The options without the mappings that need one of the [refused] expressions. */
 public fun FieldOptions.without(refused: List<RefusedRegex>): FieldOptions =
@@ -77,7 +81,9 @@ private val PanelContent.fieldExpressions: List<String>
             (this as? PanelContent.Stat)?.reduce
                 ?: (this as? PanelContent.Gauge)?.reduce
                 ?: (this as? PanelContent.BarGauge)?.reduce
-        return listOfNotNull(reduce?.fields).filter(String::isNotEmpty)
+        val matchers =
+            (this as? XyChartContent)?.series.orEmpty().flatMap { listOfNotNull(it.x, it.y, it.size, it.color) }
+        return listOfNotNull(reduce?.fields).filter(String::isNotEmpty) + matchers.flatMap { it.expressions() }
     }
 
 private fun List<String>.refusedFor(texts: Sequence<String>): List<RefusedRegex> =

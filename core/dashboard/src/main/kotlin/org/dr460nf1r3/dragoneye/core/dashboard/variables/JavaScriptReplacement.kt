@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 // A name has a limit, so a text with many open names does not need a search to its end for each of them.
-private val REFERENCE = Regex("""\$(?:([$&`'])|(\d\d?)|<([^>]{0,1000})>)""")
+private val REFERENCE = Regex("""\$(?:([$&`'])|([0-9][0-9]?)|<([^>]{0,1000})>)""")
 
 /** Replaces the first place or all places as `String.replace` of JavaScript does, with `$1`, `$&` or `$<name>`. */
 public fun String.replacedBy(

@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -14,12 +15,16 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
 import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
@@ -52,11 +57,19 @@ internal class WiredApp private constructor(
         Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     private val threads = ParserThreads()
     val sessions = authentication.sessions
+    private val rules = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val answers =
         PanelAnswers(
             queries = GrafanaPanelQueries(authentication.http, threads),
             transformer = panelTransformer(),
+            lists =
+                PanelLists(
+                    catalog = catalog,
+                    alerts = RuleAlertListing(rules),
+                    feeds = FakeFeedReader(),
+                    profiles = FakeProfileStore(),
+                ),
             threads = CalculationThreads(),
             device = zone,
         )

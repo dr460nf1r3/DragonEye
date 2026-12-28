@@ -2,9 +2,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
@@ -206,7 +208,13 @@ internal val EACH_PANEL: List<Panel> =
             calculation = HeatmapContent.Calculation(time = HeatmapContent.Buckets("5m"), scale = Scale.Logarithmic(2)),
             colors = HeatmapContent.Colors(fill = "red", exponent = null),
         ),
-        NewsContent,
+        NewsContent("https://feed.example.org/news.xml"),
+        DashboardListContent(tags = listOf("os"), folder = DashboardListContent.Folder.One("linux")),
+        AlertListContent(
+            states = setOf(AlertListContent.State.FIRING),
+            groups = listOf("job"),
+            origin = AlertListContent.Origin.Source(name = "Prometheus", uid = "p1"),
+        ),
         GeomapContent,
         LogsTableContent,
     ).mapIndexed { index, content ->

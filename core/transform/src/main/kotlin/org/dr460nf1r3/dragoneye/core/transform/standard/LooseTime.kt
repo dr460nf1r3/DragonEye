@@ -6,10 +6,11 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 private const val TIME_PARTS = 5
-private const val TIME = """(?:[T ](\d{1,2})(?::?(\d{2})(?::?(\d{2})(?:\.(\d+))?)?)?)? ?(Z|[-+]\d{2}(?::?\d{2})?)?"""
-private val YEAR_FIRST = Regex("""(\d{4})(?:([-/])(\d{1,2})(?:\2(\d{1,2}))?)?$TIME""")
-private val COMPACT = Regex("""(\d{4})()(\d{2})(\d{2})$TIME""")
-private val MONTH_FIRST = Regex("""(\d{1,2})/(\d{1,2})/(\d{4})$TIME""")
+private const val TIME =
+    """(?:[T ]([0-9]{1,2})(?::?([0-9]{2})(?::?([0-9]{2})(?:\.([0-9]+))?)?)?)? ?(Z|[-+][0-9]{2}(?::?[0-9]{2})?)?"""
+private val YEAR_FIRST = Regex("""([0-9]{4})(?:([-/])([0-9]{1,2})(?:\2([0-9]{1,2}))?)?$TIME""")
+private val COMPACT = Regex("""([0-9]{4})()([0-9]{2})([0-9]{2})$TIME""")
+private val MONTH_FIRST = Regex("""([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})$TIME""")
 
 /**
  * Reads a time in one of the forms that Grafana tries when the format does not fit. A time without an offset is in the

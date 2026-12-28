@@ -10,8 +10,8 @@ private const val CONTROL_BITS = 0x1f
 private val HEX_CODE = Regex("""x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})""")
 private val OCTAL_CODE = Regex("""[0-3][0-7]{0,2}|[4-7][0-7]?""")
 private val CONTROL = Regex("""c([A-Za-z])""")
-private val CONTROL_IN_SET = Regex("""c(\w)""")
-private val NUMBER = Regex("""[1-9]\d*""")
+private val CONTROL_IN_SET = Regex("""c([A-Za-z0-9_])""")
+private val NUMBER = Regex("""[1-9][0-9]*""")
 
 private val CLASSES =
     mapOf(

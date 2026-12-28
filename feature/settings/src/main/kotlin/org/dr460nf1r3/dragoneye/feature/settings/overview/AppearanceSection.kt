@@ -25,20 +25,20 @@ import org.dr460nf1r3.dragoneye.feature.settings.R
 @Composable
 internal fun AppearanceChoices(
     appearance: Appearance,
-    onChange: (Appearance) -> Unit,
+    actions: AppearanceActions,
     modifier: Modifier = Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
         ConnectedChoice(
             options = ThemeMode.entries,
             chosen = appearance.mode,
-            onChoose = { onChange(appearance.copy(mode = it)) },
+            onChoose = actions.onChooseMode,
             isFilled = true,
         ) { stringResource(it.label) }
         ConnectedChoice(
             options = ThemeColors.entries,
             chosen = appearance.colors,
-            onChoose = { onChange(appearance.copy(colors = it)) },
+            onChoose = actions.onChooseColors,
             isFilled = true,
         ) { stringResource(it.label) }
     }

@@ -10,9 +10,15 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -25,9 +31,12 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+
+private const val FEED = "https://feed.example.org/news.xml"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SnapshotWritingTest {
@@ -108,6 +117,24 @@ class SnapshotWritingTest {
                 setOf(PanelKey("b")),
                 benchWithResults().snapshotAfterScroll(pause = 6.minutes)?.run { panels.keys },
             )
+        }
+
+    @Test
+    fun `keeps the rows of a dashboard list, and no alerts and no news`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.alerts.answer = Outcome.Success(AlertItems(sections = emptyList(), count = 3))
+            val contents =
+                mapOf("alerts" to AlertListContent(), "news" to NewsContent(FEED), "list" to DashboardListContent())
+            val lists = contents.map { (key, content) -> panel(key).copy(content = content) }.toTypedArray()
+            val resolved = bench.resolve(dashboard(rowOf(*lists), isStarred = true))
+
+            val shown = bench.viewer.panels(viewOf(resolved, *contents.keys.toTypedArray())).last()
+
+            assertEquals(3, shown.values.count { (it as PanelState.Ready).data.items != null })
+            val kept = checkNotNull(bench.snapshot()).panels
+            assertEquals(setOf(PanelKey("list")), kept.keys)
+            assertTrue(kept.getValue(PanelKey("list")).items is DashboardItems)
         }
 
     private suspend fun EngineBench.snapshotAfterScroll(pause: Duration): DashboardSnapshot? {

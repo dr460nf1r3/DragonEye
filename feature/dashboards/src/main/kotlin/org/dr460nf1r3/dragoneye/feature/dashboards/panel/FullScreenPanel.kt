@@ -38,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isList
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
@@ -74,6 +75,8 @@ internal fun FullScreenPanel(
             result = state.result,
             isSnapshot = state.snapshot != null,
             zone = state.zone,
+            isLarge = true,
+            onUseList = { onAction(FullScreenPanelAction.UseList(it)) },
             chart = { PanelDrawing(state, it, onAction) },
             modifier =
                 Modifier.weight(1f).fillMaxWidth().onSpaceChanged(state.panel.content) {
@@ -106,7 +109,7 @@ private fun PanelStatus(
             onSignIn = { onAction(FullScreenPanelAction.SignIn) },
         )
     }
-    if (state.viewport != null && !state.panel.isStatic) {
+    if (state.viewport != null && !state.panel.isStatic && !state.panel.content.isList) {
         Text(
             text = state.viewport.toWindow().text(state.zone),
             style = MaterialTheme.typography.titleSmallEmphasized,

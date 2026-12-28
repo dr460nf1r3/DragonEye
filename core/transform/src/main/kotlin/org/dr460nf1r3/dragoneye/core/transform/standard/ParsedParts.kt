@@ -11,7 +11,7 @@ private const val YEARS_OF_CENTURY = 100
 // A year of two digits up to this one is in this century.
 private const val LAST_YEAR = 60
 
-private const val UP_TO_TWO_DIGITS = """\d{1,2}"""
+private const val UP_TO_TWO_DIGITS = """[0-9]{1,2}"""
 
 /** Puts what a token found into the parts of a time. */
 internal typealias PartReader = DateParts.(String) -> DateParts
@@ -31,23 +31,23 @@ private val MONTH_NAMES: Map<String, Int> =
 /** For each token, what it finds and what it means. */
 internal val PARSED_PARTS: Map<String, Pair<String, PartReader>> =
     buildMap {
-        put("YYYY", """\d{4}""" to { copy(year = it.toInt()) })
-        put("YY", """\d{2}""" to { copy(year = fullYear(it.toInt())) })
-        put("DDD", """\d{1,3}""" to { copy(dayOfYear = it.toInt()) })
-        put("DDDD", """\d{3}""" to { copy(dayOfYear = it.toInt()) })
-        put("Do", """\d{1,2}(?:st|nd|rd|th)""" to { copy(day = it.dropLast(2).toInt()) })
-        put(FRACTION, """\d{1,9}""" to { copy(nanosecond = nanosecondsOf(it)) })
+        put("YYYY", """[0-9]{4}""" to { copy(year = it.toInt()) })
+        put("YY", """[0-9]{2}""" to { copy(year = fullYear(it.toInt())) })
+        put("DDD", """[0-9]{1,3}""" to { copy(dayOfYear = it.toInt()) })
+        put("DDDD", """[0-9]{3}""" to { copy(dayOfYear = it.toInt()) })
+        put("Do", """[0-9]{1,2}(?:st|nd|rd|th)""" to { copy(day = it.dropLast(2).toInt()) })
+        put(FRACTION, """[0-9]{1,9}""" to { copy(nanosecond = nanosecondsOf(it)) })
         putAll("MMMM", "MMM", pattern = MONTH_NAMES.keys.joinToString("|")) {
             copy(month = MONTH_NAMES.getValue(it.lowercase(Locale.ROOT)))
         }
-        putAll("dddd", "ddd", "dd", "d", pattern = """[a-z]+|\d""") { this }
+        putAll("dddd", "ddd", "dd", "d", pattern = """[a-z]+|[0-9]""") { this }
         putAll("MM", "M") { copy(month = it.toInt()) }
         putAll("DD", "D") { copy(day = it.toInt()) }
         putAll("HH", "H", "hh", "h") { copy(hour = it.toInt()) }
         putAll("kk", "k") { copy(hour = it.toInt() % HOURS_OF_DAY) }
         putAll("mm", "m") { copy(minute = it.toInt()) }
         putAll("ss", "s") { copy(second = it.toInt()) }
-        putAll("ZZ", "Z", pattern = """[-+]\d{2}:?\d{2}""") { copy(offset = it) }
+        putAll("ZZ", "Z", pattern = """[-+][0-9]{2}:?[0-9]{2}""") { copy(offset = it) }
         putAll("A", "a", pattern = "am|pm") { copy(isAfternoon = it.startsWith('p', ignoreCase = true)) }
     }
 

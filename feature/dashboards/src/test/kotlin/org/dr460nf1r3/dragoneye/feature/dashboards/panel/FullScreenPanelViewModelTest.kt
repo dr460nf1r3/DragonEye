@@ -64,7 +64,7 @@ class FullScreenPanelViewModelTest {
             val first = screens.panel("cpu").state.value as FullScreenPanelState.Content
 
             assertEquals(cpu, first.panel)
-            assertShows(ready(), first.result.answer)
+            assertShows(expected = ready(), answer = first.result.answer)
             assertEquals(RANGE, first.viewport)
         }
 
@@ -93,13 +93,13 @@ class FullScreenPanelViewModelTest {
             }
             testScheduler.runCurrent()
             assertEquals(LAST_HOUR, viewModel.content().viewport)
-            assertShows(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
             settle()
 
             assertEquals(views + 1, viewer.views.size)
             assertEquals(LAST_HOUR_WINDOW, viewer.views.last().window)
             assertNull("A fixed time never has new data", viewer.views.last().refresh)
-            assertShows(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
         }
 
     @Test

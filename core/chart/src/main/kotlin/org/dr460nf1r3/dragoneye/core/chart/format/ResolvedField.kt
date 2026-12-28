@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PointStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 
@@ -58,6 +59,7 @@ private fun FieldOptions.changedBy(override: FieldOptions) =
         noValue = override.noValue ?: noValue,
         color = override.color ?: color,
         graph = merged(base = graph, override = override.graph) { style, change -> style.changedBy(change) },
+        points = merged(base = points, override = override.points) { style, change -> style.changedBy(change) },
         cell = merged(base = cell, override = override.cell) { style, change -> style.changedBy(change) },
         visibility = merged(base = visibility, override = override.visibility) { all, change -> all.changedBy(change) },
         hasOwnRange = override.hasOwnRange ?: hasOwnRange,
@@ -95,6 +97,17 @@ private fun GraphStyle.changedBy(override: GraphStyle) =
         thresholds = override.thresholds ?: thresholds,
         transform = override.transform ?: transform,
         longestStepMilliseconds = override.longestStepMilliseconds ?: longestStepMilliseconds,
+    )
+
+private fun PointStyle.changedBy(override: PointStyle) =
+    PointStyle(
+        marks = override.marks ?: marks,
+        shape = override.shape ?: shape,
+        diameter = override.diameter ?: diameter,
+        smallest = override.smallest ?: smallest,
+        largest = override.largest ?: largest,
+        outlineWidth = override.outlineWidth ?: outlineWidth,
+        line = override.line ?: line,
     )
 
 private fun GraphStyle.Axis.changedBy(override: GraphStyle.Axis) =

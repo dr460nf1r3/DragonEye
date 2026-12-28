@@ -13,6 +13,8 @@ private const val MIDDLE = 0.5
 internal class ChartControl(
     private val axis: () -> ViewAxis,
     val cursor: ChartCursor,
+    /** Gives the place on the axis for a cursor that is another thing, for example the number of a point. */
+    private val placeOf: (Long) -> Long = { it },
 ) {
     /** Makes the window [factor] times shorter around the [focus], and then moves it by a [fraction] of its length. */
     fun transform(
@@ -42,6 +44,6 @@ internal class ChartControl(
     // The place of the cursor is the one that the user looks at.
     private fun focus(): Double {
         val window = axis().window
-        return cursor.time?.let { (it - window.first).toDouble() / (window.last - window.first) } ?: MIDDLE
+        return cursor.time?.let { (placeOf(it) - window.first).toDouble() / (window.last - window.first) } ?: MIDDLE
     }
 }

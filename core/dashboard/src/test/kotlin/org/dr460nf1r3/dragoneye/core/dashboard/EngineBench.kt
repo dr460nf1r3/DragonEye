@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -19,12 +20,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListing
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelTransformer
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
@@ -44,8 +48,18 @@ internal class EngineBench(
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
     val transformer = FakePanelTransformer()
+    val alerts = FakeAlertListing()
+    val feeds = FakeFeedReader()
+    val profiles = FakeProfileStore(SAMPLE_PROFILE)
     private val threads = CalculationThreads(StandardTestDispatcher(test.testScheduler))
-    val panelAnswers = PanelAnswers(queries = panels, transformer = transformer, threads = threads, device = zone)
+    val panelAnswers =
+        PanelAnswers(
+            queries = panels,
+            transformer = transformer,
+            lists = PanelLists(catalog = catalog, alerts = alerts, feeds = feeds, profiles = profiles),
+            threads = threads,
+            device = zone,
+        )
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     val viewer: DashboardViewer =
         LiveDashboardViewer(

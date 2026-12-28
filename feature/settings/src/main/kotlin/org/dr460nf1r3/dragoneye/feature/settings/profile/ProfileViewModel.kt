@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -96,18 +95,8 @@ class ProfileViewModel
             attempt.update { it + 1 }
         }
 
-        fun choosePrometheus(uid: String) {
-            viewModelScope.launch { change { it.copy(prometheusUid = uid) } }
-        }
-
-        /** Null leaves this profile without alerts. */
-        fun chooseAlertmanager(uid: String?) {
-            viewModelScope.launch { change { it.copy(alertmanagerUid = uid) } }
-        }
-
-        /** Null leaves this profile without logs, and the app then proposes none. */
-        fun chooseLoki(uid: String?) {
-            viewModelScope.launch { change { it.copy(lokiUid = uid, isLokiDeclined = uid == null) } }
+        internal fun change(choice: ProfileAction.Change) {
+            viewModelScope.launch { change(choice::applyTo) }
         }
 
         private fun whileBusy(action: suspend () -> Unit) {
@@ -119,7 +108,7 @@ class ProfileViewModel
         }
 
         private suspend fun change(edit: (Profile) -> Profile) {
-            profile.first()?.let { profiles.save(edit(it)) }
+            profiles.update(id, edit)
         }
 
         // Loads again when the session or the server changes, but not when the user chooses a data source.
@@ -172,7 +161,7 @@ internal fun List<DataSource>.toChoice(): SourcesState.Loaded =
     )
 
 internal fun Profile.withoutSources(): Profile =
-    copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null, isLokiDeclined = false)
+    copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null, isLokiDeclined = false, feedHosts = emptySet())
 
 // A profile without a Prometheus data source is new, so the user did not choose anything yet.
 internal fun Profile.withMetrics(sources: SourcesState.Loaded): Profile =

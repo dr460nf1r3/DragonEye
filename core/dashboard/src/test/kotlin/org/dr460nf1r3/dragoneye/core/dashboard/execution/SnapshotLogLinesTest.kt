@@ -50,6 +50,9 @@ class SnapshotLogLinesTest(
     private val content = CONTENTS.getValue(type)
     private val isForLines = content is PanelContent.Logs || content is LogsTableContent
 
+    // The rows of a dashboard list do not come from a query.
+    private val DashboardSnapshot.answers get() = panels.filterValues { it.items == null }
+
     @Test
     fun `never keeps a line of a Loki query`() = assertNotKept(listOf(LOKI, target("up").copy(refId = "B")), LINES)
 
@@ -99,7 +102,7 @@ class SnapshotLogLinesTest(
                 emptySet<PanelKey>(),
                 bench.snapshots
                     .read(SAMPLE_PROFILE.id, "node")
-                    ?.run { panels.keys }
+                    ?.run { answers.keys }
                     .orEmpty(),
             )
         }
@@ -108,7 +111,7 @@ class SnapshotLogLinesTest(
     fun `keeps the numbers of a metric query, but no panel for lines`() =
         runTest {
             val metric = LOKI.copy(expression = $$"""sum(rate({job="node"} |= "error" [$__auto]))""")
-            val kept = savedWith(EngineBench(this), listOf(metric), result(1.0)).panels[PanelKey("lines")]
+            val kept = savedWith(EngineBench(this), listOf(metric), result(1.0)).answers[PanelKey("lines")]
 
             assertEquals(result(1.0).takeIf { content.hasResult && !isForLines }, kept)
         }
@@ -127,7 +130,7 @@ class SnapshotLogLinesTest(
                 transformations = transformations,
             )
 
-        assertEquals(mapOf(PanelKey("other") to result(1.0)), snapshot.panels)
+        assertEquals(mapOf(PanelKey("other") to result(1.0)), snapshot.answers)
         assertFalse(SECRET in SnapshotFormat.encode(snapshot))
     }
 

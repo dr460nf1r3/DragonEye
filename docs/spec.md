@@ -166,6 +166,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
 | `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                             |
 | `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                          |
+| `data:news`               | JVM     | Client of the feeds of the news panel, without the login                                                                                                                  |
 | `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                                                  |
 | `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                                                         |
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                                                |
@@ -195,7 +196,7 @@ The modules may only have these dependencies on each other. An architecture test
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
                        surface, update, push:notifications, push:work, push:unifiedpush, push:fcm,
-                       data:grafana, data:github, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
+                       data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:transform, core:update, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
@@ -225,6 +226,7 @@ data:loki          ──▶ core:auth, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
+data:news          ──▶ core:dashboard, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:update        ──▶ core:model
 core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model

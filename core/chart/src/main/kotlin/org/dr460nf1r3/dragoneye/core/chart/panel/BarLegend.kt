@@ -11,8 +11,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 
-private const val NO_VALUE = "\u2013"
-
 /**
  * The fields of the bars. If the thresholds give the bars their colours, the steps of the thresholds are in the legend
  * too, but a table has no space for them.

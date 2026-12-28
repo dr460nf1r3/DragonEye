@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.transform.rows
 import java.time.ZoneId
 
 private val REFERENCE =
-    Regex("""\$\{__data\.fields(?:\.(\w+)|\["((?:[^"\\]|\\.)*)"]|\['((?:[^'\\]|\\.)*)'])\}""")
+    Regex("""\$\{__data\.fields(?:\.([A-Za-z0-9_]+)|\["((?:[^"\\]|\\.)*)"]|\['((?:[^'\\]|\\.)*)'])\}""")
 private val ESCAPED = Regex("""\\(.)""")
 
 /**

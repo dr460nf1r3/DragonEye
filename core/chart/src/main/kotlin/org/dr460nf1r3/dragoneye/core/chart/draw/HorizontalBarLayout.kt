@@ -53,7 +53,7 @@ internal class HorizontalBarLayout(
         length = maxOf(a = space - (shown?.lastLabelWidth(space) ?: 0f) / 2, b = 1f)
         val values = model.axes.associateWith { it.fittingAxis(length) }
         labels = if (shown == null) emptyList() else labelsOf(shown, values.getValue(shown))
-        title = shown?.title()?.let { text.measure(it, maxWidth = length) }
+        title = shown?.run { key.title }?.let { text.measure(it.text, maxWidth = length) }
         axisHeight = listOfNotNull(labels.firstOrNull(), title).size * (text.lineHeight + text.pixels(GAP))
         axes =
             values.map { (axis, layout) ->

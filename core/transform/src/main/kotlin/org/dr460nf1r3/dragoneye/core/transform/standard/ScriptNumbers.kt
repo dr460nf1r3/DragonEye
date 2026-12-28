@@ -5,9 +5,10 @@ import kotlinx.serialization.json.booleanOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
-private val LEADING_INTEGER = Regex("""\s*([+-]?\d+).*""", RegexOption.DOT_MATCHES_ALL)
-private val LEADING_NUMBER = Regex("""\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?).*""", RegexOption.DOT_MATCHES_ALL)
-private val NUMBER = Regex("""[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?""")
+private val LEADING_INTEGER = Regex("""\s*([+-]?[0-9]+).*""", RegexOption.DOT_MATCHES_ALL)
+private val LEADING_NUMBER =
+    Regex("""\s*([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?).*""", RegexOption.DOT_MATCHES_ALL)
+private val NUMBER = Regex("""[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?""")
 
 /** What `parseInt` of JavaScript gives, or null for NaN. */
 internal fun leadingInteger(text: String): Long? =

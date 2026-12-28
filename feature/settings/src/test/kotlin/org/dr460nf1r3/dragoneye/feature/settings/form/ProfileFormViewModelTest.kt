@@ -115,6 +115,17 @@ class ProfileFormViewModelTest {
         }
 
     @Test
+    fun `a new address keeps the permitted feeds`() =
+        runTest {
+            profiles.save(HOME.copy(feedHosts = setOf("feed.example.org")))
+
+            edit { it.copy(grafanaUrl = "https://other.example") }
+
+            val changed = profiles.profiles.first().single()
+            assertEquals(setOf("feed.example.org"), changed.feedHosts)
+        }
+
+    @Test
     fun `another issuer or client ends the session`() =
         runTest {
             edit { it.copy(oidc = it.oidc.copy(issuer = "https://auth.other.example")) }
@@ -181,6 +192,22 @@ class ProfileFormViewModelTest {
                     .single()
                     .isLokiDeclined,
             )
+        }
+
+    /** The answer of Grafana can come after the user opened the form. */
+    @Test
+    fun `a data source that is stored while the form is open stays`() =
+        runTest {
+            profiles.save(HOME.copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null))
+            val viewModel = viewModel(HOME.id)
+
+            profiles.save(HOME)
+            viewModel.change(HOME.toForm().copy(name = "House"))
+            viewModel.save(relayToken = "")
+
+            val expected = HOME.copy(name = "House")
+            assertEquals(listOf(expected), profiles.profiles.first())
+            assertEquals(ProfileFormState.Saved(expected, isNew = false), viewModel.state.value)
         }
 
     @Test

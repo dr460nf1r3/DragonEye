@@ -23,18 +23,24 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.After
@@ -126,8 +132,7 @@ class CalculationThreadTest(
             listOf(
                 sampleField("Time", Times(Watched(ROWS) { start + it })),
                 sampleField("Line", Texts(Watched(ROWS) { "text ${it * names / ROWS}" })),
-                sampleField("value", Numbers(Watched(ROWS) { it.toDouble() })),
-            )
+            ) + listOf("value", "open", "close").map { sampleField(it, Numbers(Watched(ROWS, Int::toDouble))) }
         return sampleData(Frame(refId = "A", name = null, fields = fields))
     }
 
@@ -167,12 +172,19 @@ class CalculationThreadTest(
                 HeatmapContent(calculation = HeatmapContent.Calculation()),
                 HistogramContent(SAMPLE_LEGEND),
                 StatusHistoryContent(SAMPLE_LEGEND),
+                TrendContent(SAMPLE_LEGEND),
+                XyChartContent(SAMPLE_LEGEND),
+                CandlestickContent(SAMPLE_LEGEND),
             )
+
+        // The module of the dashboards draws them, and their rows do not come from the columns of a result.
+        private val LISTS: Set<Class<*>> =
+            setOf(AlertListContent::class.java, DashboardListContent::class.java, NewsContent::class.java)
 
         @JvmStatic
         @Parameters(name = "{0}")
         fun parameters(): List<Array<Any>> {
-            val missing = typesWithDrawing(PanelContent::class.java) - CONTENTS.map { it.javaClass }.toSet()
+            val missing = typesWithDrawing(PanelContent::class.java) - CONTENTS.map { it.javaClass }.toSet() - LISTS
             check(missing.isEmpty()) { "Add $missing to this test." }
             return CONTENTS.map { arrayOf(it.javaClass.simpleName, it) }
         }

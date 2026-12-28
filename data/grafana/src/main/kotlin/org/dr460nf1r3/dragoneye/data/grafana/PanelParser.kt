@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 internal class PanelParser(
-    names: DataSourceNames,
+    private val names: DataSourceNames,
     private val hasLoki: Boolean,
 ) {
     private val targets = TargetParser(names)
@@ -21,9 +21,14 @@ internal class PanelParser(
     fun parse(
         panel: JsonObject,
         key: PanelKey,
+    ): Panel = panelOf(withNewXyOptions(panel), key)
+
+    private fun panelOf(
+        panel: JsonObject,
+        key: PanelKey,
     ): Panel {
         val targets = targets.parse(panel)
-        val content = PanelContentParser.parse(panel).shownWith(targets)
+        val content = PanelContentParser.parse(panel).withSourceUid(names).shownWith(targets)
         return Panel(
             key = key,
             title = panel.text("title").orEmpty(),

@@ -23,7 +23,6 @@ internal class VerticalBarLayout(
         window: LongRange,
         content: BarChartContent,
     ): PlotLayout {
-        val frame = PlotFrame(area, window)
         val labels =
             CategoryPlaceLabels(
                 places = model.places,
@@ -31,17 +30,8 @@ internal class VerticalBarLayout(
                 distance = content.labelDistance,
                 isFromEnd = model.names.isTime || content.labelDistance < 0,
             )
-        return PlotLayout(
-            frame = frame,
-            axes = axes,
-            timeLabels =
-                if (model.names.isHidden) {
-                    emptyList()
-                } else {
-                    labels.labelsOf(frame = frame, text = text, width = size.width)
-                },
-            shapes = emptyList(),
-        )
+        val names = if (model.names.isHidden) PlaceLabels { _, _, _ -> emptyList() } else labels
+        return axes.layoutIn(frame = PlotFrame(area, window), size = size, labels = names, text = text)
     }
 
     fun marks(

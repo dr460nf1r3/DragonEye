@@ -14,12 +14,16 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.chart.panel.openWeb
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 
 private val LOW_WINDOW = 480.dp
 
@@ -30,6 +34,8 @@ internal fun FullScreenPanelRoute(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
+    onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
+    onUseList: (ListingAction.Leave) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
@@ -66,7 +72,13 @@ internal fun FullScreenPanelRoute(
                 }
 
                 is FullScreenPanelAction.OpenBrowser -> {
-                    browser.openUri(action.address)
+                    browser.openWeb(action.address)
+                }
+
+                is FullScreenPanelAction.UseList -> {
+                    action.action.follow(onUseList, viewModel::permitFeed) { target ->
+                        target.leave(uid = uid, onOpenDashboard = onOpenDashboard, onBack = onBack, browser = browser)
+                    }
                 }
 
                 is FullScreenPanelAction.Zoom -> {
@@ -80,6 +92,18 @@ internal fun FullScreenPanelRoute(
         },
         modifier = modifier,
     )
+}
+
+private fun ListingAction.follow(
+    onUseList: (ListingAction.Leave) -> Unit,
+    onPermitFeed: (String) -> Unit,
+    onOpenLink: (ResolvedLink.Target) -> Unit,
+) {
+    when (this) {
+        is ListingAction.OpenLink -> onOpenLink(link.target)
+        is ListingAction.PermitFeed -> onPermitFeed(host)
+        is ListingAction.Leave -> onUseList(this)
+    }
 }
 
 /** A phone on its side has little height, so there the actions are in the bar at the top. */

@@ -368,6 +368,15 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 ### Trend
 
 - The time series panel with a number field as x axis. For other than one frame with rising x values, it shows an error.
+- The numbers of the x field become places of the axis, so the drawing of the time series does the rest. The thresholds
+  of _Connect null values_ and _Disconnect values_ are distances in the unit of x. On a logarithmic axis, a distance has
+  no fixed size, so they have no effect.
+- Regular distances of x never make a gap. The step of a query is a time and not a number.
+- The app sees rising values as Grafana does: it looks at 50 samples and not at each value.
+- Different from Grafana: The axis ends at the first and the last number, and a logarithmic one at a power. An axis with
+  the scale _Symlog_ is linear. Without a frame, the panel says "No data". An x field without numbers has its own text.
+- A chart of more than 2,000 values is calculated on another thread and shows a text until it is ready. While a finger
+  moves it, each calculation comes to its end, and the next one is for the newest place. The chart draws the first, last, lowest and highest value of each part of the axis, so no peak is lost.
 
 ### XY chart
 
@@ -375,8 +384,30 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   square, line style, colour by a field, axis options, legend. The old format `xychart2` is read too.
 - A touch selects the nearest point within 24 dp of the finger. A list below the chart in full screen shows the fields
   of this point.
+- The places of the points on the screen also come from another thread. All points of a series share the objects of the
+  drawing, so the drawing of a point makes none.
 - More than 20,000 points are drawn with a notice that names the limit and the total. The app draws every n-th point.
+- The engine checks the regular expressions that find the fields of a series before the drawing. One that is too slow or
+  not valid finds no field, and the panel names it.
 - Description: the number of points, and the range of x and y for each series.
+- The cursor is a point and not a place on the axis, because many points can have the same place. _Next value_ goes from
+  left to right through the visible points of all series.
+- The options of the old format become the new ones before anything reads them. A fixed size or colour of a series
+  becomes an override of its field, as in the migration of Grafana.
+- A field for the size or the colour has one scale for all series. The area of a point shows its value. In the legend, a
+  series with a colour field has the colour of its highest value.
+- All series with the same unit share one vertical axis, also those without a unit. The first series decides the scale,
+  the lowest minimum and the highest maximum are the limits, and the first title counts.
+- If a value mapping of the colour field has a colour, only the mappings decide. A value without one is grey, also if the
+  field has thresholds.
+- If the dashboard gives an axis no title, the app makes one from the names of the fields. Such a title is never cut:
+  without space for the whole text it is left out, and the description has the names. A title of the dashboard stays and
+  can lose its end.
+- Different from Grafana: The vertical axis fits the visible points. The outline of a point is at least 1 dp wide, so a
+  pale point stays visible. Two series with the same name keep all words of it. The panel hides a point that has no
+  place on a logarithmic axis. A colour ramp has 64 steps. Mappings that only have a text leave the colour to the
+  field, thresholds in percent have colours, and a ramp keeps the minimum and the maximum of the field. Without a value
+  for the colour, a point has the colour of its series.
 
 ### Candlestick
 
@@ -386,18 +417,26 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   and flat use the hues of the panel.
 - Below 4 dp for each candle, the app draws OHLC bars without a body. The cursor shows all five values.
 - Description: the last period with its values and direction, and the lowest and highest value of the chart.
+- The five values stay series of the time series model, which gives them their axes, the cursor and the list of values.
+  The panel draws the candles in the place of these series. The additional fields are lines above them.
+- More than 1,000 visible candles are narrower than a pixel. Neighbours then become one candle with the first open
+  value, the last close value, the highest and lowest price and the highest volume. The groups stay the same while the
+  user moves the chart.
+- With prices, the volume has the lower seventh of the chart and an axis from zero that ends at the highest visible
+  volume. The bars are pale and have an edge in the full colour.
+- Different from Grafana: The body is filled or not by its own open and close value for both colour strategies. Only the
+  first candle of the data can have the colour for _flat_, and in Grafana this is the first visible one. A row without a
+  time is left out, and so is a price without an open or a close value. The price fields and the volume are not in the
+  legend, because a candle has no single colour.
 
 ## 8. Stage 5: Lists
 
 A list panel has no query. Its rows are native list items and not a drawing, so they need no separate description. Each
 row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
-full screen shows all. A snapshot keeps the rows.
+full screen shows all. A snapshot keeps the rows of a dashboard list only. The alerts screen keeps no alert on the phone,
+because an old one is misleading, and an alert list follows it. A feed is not data of the stack. These panels show _Not
+in the saved data_.
 
-- **Alert list:** The rules of the Prometheus data source of the profile, with their alerts. Options: number, sort
-  order, only the alerts of this dashboard, name, label filter, states, groups by label, view as a list or as a number.
-  A tap opens the alert in the app.
-- The alert list does not show rules that Grafana manages, because section 2 of the base specification excludes them. A
-  panel that names Grafana, a folder or another data source for its rules shows a notice, and no wrong "no alerts".
 - **Dashboard list:** Starred dashboards and a search with text, tags and folder, headings, folder names, and the time
   range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
   browser, which the app cannot read, so that section has a notice.
@@ -406,6 +445,34 @@ full screen shows all. A snapshot keeps the rows.
 - **Logs table:** The log lines of follow-up 1 as a table with the chosen fields. A tap opens the detail of the line.
   The offline snapshot does not have the lines.
 
+### Alert list
+
+- The rules of the Prometheus data source of the profile, with their alerts. Options: number, sort order, only the
+  alerts of this dashboard, name, label filter, states, rules without alerts, groups by label, view as a list or as a
+  number. The name and the label filter can have variables.
+- The app does not read rules that Grafana manages, because section 2 of the base specification excludes them. A panel
+  that names Grafana, a folder or another data source for its rules, or that only shows states of Grafana, has a message
+  in place of the list. The app sends no request for it. A panel without a data source shows the rules of Prometheus, and
+  the full screen says that the ones of Grafana are missing. An empty list says "No alerts in Prometheus".
+- A tap on a firing row opens the alerts with its labels. Any other row opens the rules with its name, because
+  Alertmanager only knows alerts that fire.
+- `RuleAlertListing` is in `core:query`, because the rules of Prometheus and their labels are there. `data:prometheus`
+  provides it for the contract `AlertListing` of `core:dashboard`.
+- The view with a list follows the source of Grafana for the filter, the order and the groups. Prometheus gives the
+  alerts of a rule in a random order, so equal alerts are in the order of their labels.
+- Different from Grafana: A row has the labels that all alerts of the rule share. The number has no colour from
+  thresholds and no value mapping. The states _Recovering_, _No data_ and _Error_ do not exist in Prometheus.
+
+### Decisions for the dashboard list
+
+- Grafana 9 and older saved the number of the folder. The search of Grafana 13 only gives the UID, and the API that knows
+  the number is deprecated, so the section of the search has a notice. It never shows dashboards of other folders.
+- The search asks Grafana for the text, and the app filters the tags and the folder. One answer then serves the starred
+  dashboards and a search without a text.
+- `startWith` in `core:dashboard` builds the time range and the variables of each link to a dashboard, also for the links
+  of a dashboard and of a panel. In full screen, a link to the dashboard of the panel goes back to it.
+- Different from Grafana: The panel has no star to tap. The dashboard has one at the top of its screen.
+
 ### News
 
 - The panel first shows the host of the feed and the button "Load feed". The app loads the feed only after a tap. It
@@ -413,6 +480,40 @@ full screen shows all. A snapshot keeps the rows.
 - Grafana has no proxy for feeds, so the app asks the host directly. Section 14 has the rules.
 - RSS and Atom are supported. A row has the title, the date and the first lines as plain text. A tap opens the browser.
 - Images are not loaded, because each could be at another host. `showImage` is thus ignored.
+
+### Decisions for the news panel
+
+- `Profile.feedHosts` keeps the consent, so it ends with the profile. A host has its port if this is not 443. The consent
+  is not a part of the stack, so a new host does not load the dashboard again.
+- A feed on a private address is permitted after the consent for its host, for example a blog in the home network,
+  because the app is for stacks that the user operates. The consent is for a name and not for the address behind it. The
+  question thus shows the exact host and port. If the host is an address of the private or the loopback range, a
+  sentence says that it is in the local network. The app does not look up a name for this sentence.
+- `HttpFeedReader` in `data:news` has its own `OkHttpClient` and no edge to `core:auth`. It removes the cookies, the
+  authenticator and the cache of the client that it gets, and a test gives it a client that has them.
+- The app follows at most 5 redirects itself, because it has to check the host of each one. One request takes at most
+  15 seconds.
+- The answer of a server stays in memory for 5 minutes, also an error. A feed that needs the consent and a server that
+  is not reachable are asked again at the next refresh.
+- `FeedDocument` uses the pull parser `KtXmlReader` of the library XmlUtil. The library is written in Kotlin and has one
+  JAR for the JVM and for Android, so the tests of the module run the parser of the phone. Alternative: the parser of the
+  framework behind an interface. This needs an Android module, a second implementation for the stack test and Robolectric.
+  The library of the framework's parser cannot be a dependency, because Android has the same classes and prefers its own.
+- `isHarmless` examines the text before the parser gets it, because the parser reads a whole document type before it
+  reports it, and because its time for the attributes of one tag grows with their square. A document type is refused at
+  each place outside of a comment or a CDATA part, and a tag can have 32 attributes. The parser can go 50 elements deep.
+- The byte order mark is stronger than the encoding of the server, and that one is stronger than the name in the document.
+  A name that does not fit to the bytes of the document is ignored.
+- A feed has at most 100 entries. A title or a text has at most 500 characters, and an entry with a link of more than
+  2,048 characters has no link, because Android stops an app that sends a larger one to the browser.
+- A date of RSS can have each zone that RFC 822 names, and a year of two digits. A date with another name of a zone is
+  not shown, because the same letters can be different zones.
+- `foreignText` in `core:model` is the one place that prepares a text of a server outside of the stack. It removes the
+  control characters and the signs that reverse the order of a text, and it cuts a long text.
+- An address without a value stays empty and has a message. Without the option, the panel has the blog of Grafana.
+- Different from Grafana: An entry of Atom links to its `alternate` page and not to the first link of any kind. An entry
+  without content has its `summary`, and one without a date of publication the date of its update. The panel has no
+  image and asks for the consent.
 
 ## 9. Stage 6: Diagrams
 
@@ -480,12 +581,12 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 
 | Module               | Type    | Change                                                                        |
 | -------------------- | ------- | ----------------------------------------------------------------------------- |
-| `core:dashboard`     | JVM     | Frame types, panel contents, port `PanelListings`, reducers and field names   |
+| `core:dashboard`     | JVM     | Frame types, panel contents, ports of the lists, reducers and field names     |
 | `core:transform`     | JVM     | New. The transformations, histogram buckets, heatmap cells. Implements a port |
 | `core:chart`         | Android | The types of the stages 2 to 4, the horizontal axis, `ColorRamp`              |
 | `core:diagram`       | Android | New. Plane, node graph, geomap, canvas, flame graph, traces                   |
 | `data:grafana`       | JVM     | The options of each type, dashboard list, annotations list, static files      |
-| `data:prometheus`    | JVM     | The alert list from `RuleSource`                                              |
+| `core:query`         | JVM     | The alert list from `RuleSource`, which `data:prometheus` provides            |
 | `data:news`          | JVM     | New in stage 5. The feed with an HTTP client of its own                       |
 | `feature:dashboards` | Android | The list panels, the choice between chart, diagram and list, the consent      |
 

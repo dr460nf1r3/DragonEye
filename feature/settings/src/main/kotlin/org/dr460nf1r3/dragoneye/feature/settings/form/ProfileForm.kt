@@ -76,6 +76,7 @@ internal fun ProfileForm.toProfile(
         silenceRules = silences.toRules(),
         lokiUid = known?.lokiUid,
         isLokiDeclined = known?.isLokiDeclined ?: false,
+        feedHosts = earlier?.feedHosts.orEmpty(),
     )
 }
 

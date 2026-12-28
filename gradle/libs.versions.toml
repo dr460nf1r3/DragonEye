@@ -50,6 +50,7 @@ uiautomator = "2.4.1"
 unifiedpush = "3.3.6"
 window = "1.5.1"
 work = "2.12.0"
+xmlutil = "1.0.2.1"
 
 [libraries]
 androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
@@ -142,6 +143,7 @@ tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "
 tink-webpush = { module = "com.google.crypto.tink:apps-webpush", version.ref = "tink-webpush" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 unifiedpush = { module = "org.unifiedpush.android:connector", version.ref = "unifiedpush" }
+xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlutil" }
 
 gradle-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 gradle-baseline-profile = { module = "androidx.benchmark:benchmark-baseline-profile-gradle-plugin", version.ref = "benchmark" }

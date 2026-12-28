@@ -46,7 +46,7 @@ internal fun DrawScope.drawAllSeries(
     ) {
         var index = 0
         layout.axes.forEach { axis ->
-            axis.axis.series.forEach { series -> drawSeries(series, layout.shapes[index++], colors) }
+            axis.axis.drawnSeries.forEach { series -> drawSeries(series, layout.shapes[index++], colors) }
         }
     }
 }
@@ -91,7 +91,7 @@ internal fun DrawScope.drawCursor(
     val x = layout.frame.xOf(time)
     drawCursorLine(x = x, area = area, color = colors.quietText, width = MIN_LINE_WIDTH)
     layout.axes.forEach { axis ->
-        axis.axis.series.forEach { series ->
+        axis.axis.drawnSeries.forEach { series ->
             val top =
                 series.extents.valueNear(time, distance)?.run { top.takeIf { it.isFinite() } }
             val y = top?.let { layout.frame.yOf(it, axis.values.scale) }

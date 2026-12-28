@@ -5,20 +5,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 /** Puts the values of the open dashboard into its links. A link that leads nowhere is left out. */
 internal class LinkResolution(
     private val addresses: LinkAddresses,
-    variables: List<ResolvedVariable>,
+    private val variables: List<ResolvedVariable>,
     globals: Globals,
     private val window: TimeWindow,
 ) {
-    private val given = givenIn(variables)
     private val timeQuery = timeQueryOf(window)
     private val variableQuery = variableQueryOf(variables)
 
@@ -58,11 +55,8 @@ internal class LinkResolution(
     }
 
     private fun startOf(link: DashboardLink) =
-        DashboardStart(
+        startWith(
             window = window.takeIf { link.hasTime },
-            selection =
-                VariableSelection(
-                    if (link.hasVariables) given.associate { it.variable.name to it.value } else emptyMap(),
-                ),
+            variables = variables.takeIf { link.hasVariables },
         )
 }

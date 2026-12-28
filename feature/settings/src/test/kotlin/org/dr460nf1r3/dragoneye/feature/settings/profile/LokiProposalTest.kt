@@ -57,7 +57,7 @@ class LokiProposalTest {
             val profiles = FakeProfileStore(HOME)
             val viewModel = viewModel(profiles, MAIN_PROMETHEUS, LOGS)
 
-            viewModel.chooseLoki(null)
+            viewModel.change(ProfileAction.ChooseLoki(null))
 
             assertEquals(HOME.copy(lokiUid = null, isLokiDeclined = true), profiles.afterLoading(viewModel))
         }
@@ -68,7 +68,7 @@ class LokiProposalTest {
             val profiles = FakeProfileStore(undecided.copy(isLokiDeclined = true))
             val viewModel = viewModel(profiles, MAIN_PROMETHEUS, LOGS, OLD_LOGS)
 
-            viewModel.chooseLoki(OLD_LOGS.uid)
+            viewModel.change(ProfileAction.ChooseLoki(OLD_LOGS.uid))
 
             assertEquals(HOME.copy(lokiUid = OLD_LOGS.uid), profiles.afterLoading(viewModel))
         }
@@ -90,10 +90,10 @@ class LokiProposalTest {
                 var state = awaitItem()
                 while (!state.isLoaded()) state = awaitItem()
 
-                viewModel.chooseLoki(OLD_LOGS.uid)
+                viewModel.change(ProfileAction.ChooseLoki(OLD_LOGS.uid))
                 assertEquals(true, awaitItem().isLoaded())
 
-                viewModel.chooseLoki(null)
+                viewModel.change(ProfileAction.ChooseLoki(null))
                 assertEquals(true, awaitItem().isLoaded())
             }
         }
