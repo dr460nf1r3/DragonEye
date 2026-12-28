@@ -40,7 +40,7 @@ class RelaySetup
             val isUnproven = isRetry || earlier?.relayUrl != profile.relayUrl || pasted.isNotBlank()
             val change = changeToken(profile, pasted, isOldOneUseless = isUnproven && !hasToken(profile))
             return when {
-                change is Outcome.Failure -> change.error.problemOfToken()
+                change is Outcome.Failure -> change.error.problemOfToken(isPasted = pasted.isNotBlank())
                 profile.relayUrl == null -> null
                 !hasToken(profile) -> RelayProblem.MissingToken
                 isUnproven -> askWithToken(profile)
@@ -80,8 +80,12 @@ class RelaySetup
                 RelayProblem.Failed(error)
             }
 
-        private fun StackError.problemOfToken(): RelayProblem =
-            if (this is StackError.Malformed) RelayProblem.NotAToken else RelayProblem.Failed(this)
+        private fun StackError.problemOfToken(isPasted: Boolean): RelayProblem =
+            when {
+                this is StackError.Malformed -> RelayProblem.NotAToken
+                isPasted -> RelayProblem.TokenNotSaved(this)
+                else -> RelayProblem.Failed(this)
+            }
 
         private companion object {
             /** Alertmanager did not exist at this time, so the answer has no alert. */

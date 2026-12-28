@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val PASTED = "pasted-token"
+private const val NEW = "new-token"
 private const val OTHER_URL = "https://other.example.org"
 
 @RunWith(RobolectricTestRunner::class)
@@ -211,16 +212,22 @@ class ProfileFormRelayTest {
             assertEquals(0, accounts.requests)
         }
 
+    /** The old token can work, so its answer says nothing about the new one. */
     @Test
-    fun `a token that cannot be saved is an error`() =
+    fun `a new token that cannot be saved is not mistaken for the old one`() =
         runTest {
-            tokens.error = StackError.StorageFailed
-            profiles = FakeProfileStore(connected)
+            connect()
             val viewModel = open()
+            tokens.error = StackError.StorageFailed
 
-            viewModel.save(PASTED)
+            viewModel.save(NEW)
+            assertEquals(RelayProblem.TokenNotSaved(StackError.StorageFailed), viewModel.editing.relayProblem)
+            assertEquals(PASTED, tokens.tokenOf(HOME.id))
 
-            assertEquals(RelayProblem.Failed(StackError.StorageFailed), viewModel.editing.relayProblem)
+            tokens.error = null
+            viewModel.save(NEW)
+            assertTrue(viewModel.state.value is ProfileFormState.Saved)
+            assertEquals(NEW, tokens.tokenOf(HOME.id))
         }
 
     @Test

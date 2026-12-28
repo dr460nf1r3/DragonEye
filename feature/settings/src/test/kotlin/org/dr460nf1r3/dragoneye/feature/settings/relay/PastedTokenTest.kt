@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.RELAY_URL
@@ -54,13 +55,14 @@ class PastedTokenTest {
         listOf(
             editing.copy(storageProblem = failure),
             editing.copy(problems = mapOf(FormField.CONFIRMATION_LIMIT to FormProblem.LOCKED)),
-            editing.copy(relayProblem = RelayProblem.Failed(failure)),
+            editing.copy(relayProblem = RelayProblem.TokenNotSaved(failure)),
+            editing.copy(isRelayTokenSaved = true, relayProblem = RelayProblem.TokenNotSaved(failure)),
         ).forEach { answer ->
             become(answer)
             save()
         }
 
-        assertEquals(List(4) { PASTED }, sent)
+        assertEquals(List(5) { PASTED }, sent)
     }
 
     @Test
@@ -78,6 +80,17 @@ class PastedTokenTest {
         save()
 
         assertEquals(listOf(PASTED, "", "", ""), sent)
+    }
+
+    /** Another address can be another server, which must not get the token. */
+    @Test
+    fun `a token leaves the field when the address of the relay changes`() {
+        become(editing.copy(storageProblem = StackError.StorageFailed))
+
+        compose.onNodeWithText("Relay URL").performScrollTo().performTextReplacement("https://other.example.org")
+        save()
+
+        assertEquals(listOf(PASTED, ""), sent)
     }
 
     private fun become(answer: ProfileFormState) {

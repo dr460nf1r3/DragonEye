@@ -11,6 +11,11 @@ sealed interface RelayProblem {
 
     data object NotAToken : RelayProblem
 
+    /** The phone can still have an older token for the same relay, so this one must stay in the field. */
+    data class TokenNotSaved(
+        val error: StackError,
+    ) : RelayProblem
+
     data class Failed(
         val error: StackError,
     ) : RelayProblem

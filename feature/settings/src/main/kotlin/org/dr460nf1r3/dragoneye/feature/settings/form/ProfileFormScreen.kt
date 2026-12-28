@@ -71,7 +71,8 @@ internal fun ProfileFormRoute(
 
 /**
  * The [step] is null outside of the onboarding. The token of the relay is not saveable, so Android never writes it to
- * the saved state. The field keeps it until the app saved it or the relay refused it.
+ * the saved state. The field keeps it until the app saved it, the relay refused it or the user
+ * changes the address of the relay.
  */
 @Composable
 internal fun ProfileFormScreen(
@@ -125,7 +126,10 @@ private fun FormContent(
         RelayFields(
             state = state,
             token = relayToken,
-            onChangeUrl = { actions.onChange(state.form.copy(relayUrl = it)) },
+            onChangeUrl = {
+                relayToken.clearSecret()
+                actions.onChange(state.form.copy(relayUrl = it))
+            },
             onSave = save,
             onSkip = actions.onSkipRelay,
         )

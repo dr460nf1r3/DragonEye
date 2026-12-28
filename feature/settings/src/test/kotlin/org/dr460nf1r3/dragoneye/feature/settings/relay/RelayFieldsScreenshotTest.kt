@@ -74,6 +74,14 @@ class RelayFieldsScreenshotTest {
 
     @Test
     @Config(qualifiers = LONG)
+    fun `token that is not saved`() =
+        captureForm(
+            "Relay_not_saved_light",
+            saved.copy(relayProblem = RelayProblem.TokenNotSaved(StackError.StorageFailed)),
+        )
+
+    @Test
+    @Config(qualifiers = LONG)
     fun `relay without an answer`() =
         captureForm("Relay_unreachable_light", saved.copy(relayProblem = RelayProblem.Failed(StackError.Unreachable)))
 }

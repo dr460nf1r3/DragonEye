@@ -88,6 +88,7 @@ private val RelayProblem.tokenMessage: Int?
             RelayProblem.MissingToken -> R.string.settings_relay_token_missing
             RelayProblem.RefusedToken -> R.string.settings_relay_token_refused
             RelayProblem.NotAToken -> R.string.settings_relay_token_wrong
+            is RelayProblem.TokenNotSaved -> R.string.settings_relay_token_not_saved
             is RelayProblem.Failed -> null
         }
 
@@ -98,14 +99,18 @@ private fun RelayCard(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val error = (problem as? RelayProblem.Failed)?.error
+    val (error, hint) =
+        when (problem) {
+            is RelayProblem.Failed -> problem.error to R.string.settings_relay_failed_hint
+            is RelayProblem.TokenNotSaved -> problem.error to R.string.settings_relay_token_failed_hint
+            else -> null to R.string.settings_relay_not_ready_hint
+        }
     val message = error?.message()
     NoticeCard(
         severity = Severity.WARNING,
         title = message?.title ?: stringResource(R.string.settings_relay_not_ready),
         explanation =
-            message?.let { stringResource(R.string.settings_relay_failed_hint, it.explanation) }
-                ?: stringResource(R.string.settings_relay_not_ready_hint),
+            message?.let { stringResource(hint, it.explanation) } ?: stringResource(hint),
         modifier = modifier,
     ) {
         ChipRow {
