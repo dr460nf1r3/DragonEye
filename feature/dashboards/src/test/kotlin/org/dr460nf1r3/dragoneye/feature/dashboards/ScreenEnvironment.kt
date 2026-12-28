@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -61,7 +62,7 @@ internal class ScreenEnvironment(
 
     fun list() =
         DashboardListViewModel(
-            profiles = profiles,
+            own = profiles.own(sessions),
             feed = DashboardListFeed(catalog, kept, feedConditions(clock, network, sessions)),
             stars = stars,
         )
@@ -86,7 +87,7 @@ internal class ScreenEnvironment(
     private fun connections() =
         DashboardConnections(
             open = open,
-            loader = DashboardLoader(viewer, profiles, owners),
+            loader = DashboardLoader(viewer, profiles.own(sessions), owners),
             stars = stars,
             time = DeviceTime(clock, device),
             network = network,

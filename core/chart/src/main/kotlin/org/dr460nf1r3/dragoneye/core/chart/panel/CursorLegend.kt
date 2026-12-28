@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.dateTimeText
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** All [rows] with their value at the [cursor], or with their last value without one. */

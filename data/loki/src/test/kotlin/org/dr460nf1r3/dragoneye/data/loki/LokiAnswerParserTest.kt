@@ -84,6 +84,15 @@ class LokiAnswerParserTest {
         assertEquals(Outcome.Success(listOf("a", "b")), names("""{"status": "success", "data": ["b", "a"]}"""))
     }
 
+    /** The name is the key of a row in a list, and two equal keys stop the app. */
+    @Test
+    fun `a name that the server gives two times is there once`() {
+        assertEquals(
+            Outcome.Success(listOf("a", "b")),
+            names("""{"status": "success", "data": ["b", "a", "b", "a"]}"""),
+        )
+    }
+
     /** The message of a JSON exception quotes the answer, and a log line must not get into an error. */
     @Test
     fun `an unexpected answer is an error without a part of the answer`() {

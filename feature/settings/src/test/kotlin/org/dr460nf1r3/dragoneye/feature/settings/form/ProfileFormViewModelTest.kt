@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -10,6 +12,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.feature.settings.CancellableProfileStore
+import org.dr460nf1r3.dragoneye.feature.settings.ClosingSessions
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
@@ -59,7 +63,7 @@ class ProfileFormViewModelTest {
                     grafanaUrl = "https://lab.example/grafana",
                 ),
             )
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val saved = viewModel.state.value as ProfileFormState.Saved
             val expected =
@@ -84,7 +88,7 @@ class ProfileFormViewModelTest {
             val form = ProfileForm(name = " ", oidc = oidc, grafanaUrl = "https://a b")
 
             viewModel.change(form)
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val problems =
                 mapOf(
@@ -170,6 +174,27 @@ class ProfileFormViewModelTest {
         }
 
     @Test
+    fun `another Grafana is stored also when the end of the session closes the form`() =
+        runTest {
+            lateinit var viewModel: ProfileFormViewModel
+            viewModel =
+                ProfileFormViewModel(
+                    id = HOME.id.value,
+                    profiles = CancellableProfileStore(profiles),
+                    sessions = ClosingSessions(sessions) { viewModel.viewModelScope.cancel() },
+                    relay = NO_RELAY,
+                    checks = saveChecks(localNetwork, appLock, unlock),
+                    savedState = savedState,
+                )
+            val form = (viewModel.state.value as ProfileFormState.Editing).form
+            viewModel.change(form.copy(grafanaUrl = "https://other.example", method = FormMethod.PASSWORD))
+
+            viewModel.save()
+
+            assertEquals("https://other.example", profiles.active.first()?.grafanaUrl)
+        }
+
+    @Test
     fun `another name keeps the data sources, also the choice of none`() =
         runTest {
             edit { it.copy(name = "House") }
@@ -195,7 +220,7 @@ class ProfileFormViewModelTest {
 
             profiles.save(HOME)
             viewModel.change(HOME.toForm().copy(name = "House"))
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val expected = HOME.copy(name = "House")
             assertEquals(listOf(expected), profiles.profiles.first())
@@ -310,12 +335,12 @@ class ProfileFormViewModelTest {
     fun `a phone that cannot end the session or save the profile says it and changes nothing`() =
         runTest {
             sessions.signOutError = StackError.StorageFailed
-            assertEquals(StackError.StorageFailed, edit { it.copy(oidc = OTHER_CLIENT) }.editing().saveProblem)
+            assertEquals(StackError.StorageFailed, edit { it.copy(oidc = OTHER_CLIENT) }.editing().storageProblem)
 
             sessions.signOutError = null
             profiles.error = StackError.StorageFailed
             val viewModel = edit { it.copy(name = "House") }
-            assertEquals(StackError.StorageFailed, viewModel.editing().saveProblem)
+            assertEquals(StackError.StorageFailed, viewModel.editing().storageProblem)
             assertEquals(listOf(HOME), profiles.profiles.first())
 
             profiles.error = null
@@ -334,7 +359,7 @@ class ProfileFormViewModelTest {
     private fun edit(change: (ProfileForm) -> ProfileForm): ProfileFormViewModel {
         val viewModel = viewModel(HOME.id, SavedStateHandle())
         viewModel.change(change((viewModel.state.value as ProfileFormState.Editing).form))
-        viewModel.save(relayToken = "")
+        viewModel.save()
         return viewModel
     }
 

@@ -25,8 +25,9 @@ private const val LONG_AT_NIGHT = "w400dp-h1590dp-night-xhdpi"
 class RelayFieldsScreenshotTest {
     private val withoutRelay = HOME.copy(login = LoginMethod.Password).toForm()
     private val withRelay = withoutRelay.copy(relayUrl = RELAY_URL)
-    private val saved = ProfileFormState.Editing(withRelay, isNew = false, isRelayTokenSaved = true)
-    private val refused = ProfileFormState.Editing(withRelay, isNew = false, relayProblem = RelayProblem.RefusedToken)
+    private val saved = ProfileFormState.Editing(withRelay, isNew = false, relay = RelayState.Kept())
+    private val refused = ProfileFormState.Editing(withRelay, isNew = false, relay = RelayProblem.RefusedToken)
+    private val notSaved = saved.copy(relay = RelayProblem.TokenNotSaved(StackError.StorageFailed))
 
     @Test
     @Config(qualifiers = LONG)
@@ -42,12 +43,12 @@ class RelayFieldsScreenshotTest {
 
     @Test
     @Config(qualifiers = LONG)
-    fun `token of a user`() = captureForm("Relay_user_light", saved.copy(relayAccount = SAMPLE_ACCOUNT))
+    fun `token of a user`() = captureForm("Relay_user_light", saved.copy(relay = RelayState.Kept(SAMPLE_ACCOUNT)))
 
     @Test
     @Config(qualifiers = LONG_AT_NIGHT)
     fun `shared token at night`() =
-        captureForm("Relay_shared_dark", saved.copy(relayAccount = SAMPLE_ACCOUNT.copy(isShared = true)))
+        captureForm("Relay_shared_dark", saved.copy(relay = RelayState.Kept(SAMPLE_ACCOUNT.copy(isShared = true))))
 
     @Test
     @Config(qualifiers = LONG)
@@ -74,6 +75,18 @@ class RelayFieldsScreenshotTest {
 
     @Test
     @Config(qualifiers = LONG)
+    fun `token that is not saved`() = captureForm("Relay_not_saved_light", notSaved, relayToken = "0123456789abcdef")
+
+    @Test
+    @Config(qualifiers = LONG)
+    fun `token to enter again`() = captureForm("Relay_enter_again_light", notSaved)
+
+    @Test
+    @Config(qualifiers = GERMAN + "w400dp-h1660dp-night-xhdpi")
+    fun `token to enter again in German`() = captureForm("Relay_enter_again_german", notSaved)
+
+    @Test
+    @Config(qualifiers = LONG)
     fun `relay without an answer`() =
-        captureForm("Relay_unreachable_light", saved.copy(relayProblem = RelayProblem.Failed(StackError.Unreachable)))
+        captureForm("Relay_unreachable_light", saved.copy(relay = RelayProblem.Failed(StackError.Unreachable)))
 }

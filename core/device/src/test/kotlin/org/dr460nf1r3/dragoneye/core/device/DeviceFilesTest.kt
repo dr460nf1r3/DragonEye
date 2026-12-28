@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
 import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,6 +30,11 @@ import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.time.Clock
 import java.time.ZoneOffset
+
+private const val OLD_QUERIES = """{"logs":{"home":{"saved":[{"name":"Up","expression":"web-1","mode":"TABLE"}]}}}"""
+private const val OLD_PROFILE =
+    """{"id":"home","name":"Home","login":{"type":"password"},"grafanaUrl":"https://grafana.example.org",""" +
+        """"prometheusUid":"main","alertmanagerUid":"alerts","relayUrl":null,"areUserCertificatesTrusted":true}"""
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
@@ -58,6 +64,22 @@ class DeviceFilesTest {
             assertEquals(setOf("settings/app-lock.json"), filesIn(application.filesDir))
             assertEquals(null, files.profiles.active.first())
         }
+
+    /** The user is only known until the end of the session, so the start of the app gives the old queries to them. */
+    @Test
+    fun `the start of the app moves the queries of an older version to the encrypted file of their user`() {
+        val settings = File(application.filesDir, "settings").apply { mkdirs() }
+        File(settings, "profiles.json").writeText("""{"profiles":[$OLD_PROFILE],"active":"home"}""")
+        File(settings, "queries.json").writeText(OLD_QUERIES)
+        val disk = StandardTestDispatcher()
+
+        start(disk)
+        disk.scheduler.advanceUntilIdle()
+
+        assertEquals(setOf("settings/profiles.json"), filesIn(application.filesDir))
+        assertEquals(setOf("keys", "sealed/queries"), filesIn(application.noBackupFilesDir))
+        assertFalse("web-1" in File(application.noBackupFilesDir, "sealed/queries").readText())
+    }
 
     /** The stores of the other modules are in the set of the app too. */
     @Test

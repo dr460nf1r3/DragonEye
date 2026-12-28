@@ -24,7 +24,8 @@ After the first login, the app reads the data sources of Grafana. It chooses the
 default Prometheus, Alertmanager and Loki data source, or the first one of a type
 if none is the default. To use another one, open the profile and select it. The
 list only contains data sources that your Grafana account can read. The
-Alertmanager and the Loki data source can also be _None_.
+Alertmanager and the Loki data source can also be _None_. Without a Loki data
+source, the screen [_Logs_](logs.md) has no lines.
 
 If you update the app from a version without a Loki data source, open the profile
 while you are signed in. The app then chooses the Loki data source and does not
@@ -138,7 +139,12 @@ belongs. If this fails, or if there is no token, the profile is saved and the fo
   can also have removed your user or made a new token for you.
 - If the relay does not answer, the token stays saved. Tap _Try again_. If the
   address is wrong, correct it and enter the token again.
-- _Continue anyway_ closes the form although the relay does not work.
+- If the phone cannot save the token, or if the text cannot be a token, the text stays in the
+  field, also when you rotate the phone. Free some space or correct the text, and save again.
+  If you empty the field, the form says _Enter the token again_ and you cannot save, because
+  the app does not use an older token without a question.
+- _Continue anyway_ closes the form although the relay does not work. If the phone still has
+  an older token for the same relay, the app uses that one.
 
 The token is stored encrypted on the phone. The form does not show a saved token,
 only the note that there is one. Leave the field empty to keep it. A new token
@@ -147,7 +153,8 @@ new token, it removes the phone from the relay with the old one and then registe
 
 The token belongs to its relay URL. If you change the relay URL, the app deletes
 the token and asks for the token of the new relay. If you empty the relay URL, the
-app only deletes the token. The token is also deleted when you sign out or when a
+app only deletes the token. A change of the relay URL also empties the field, so enter the
+token after the address. The token is also deleted when you sign out or when a
 change of the profile ends your session, so you must enter it again afterwards.
 
 ## Rules for silences
@@ -175,7 +182,7 @@ Sign-out also deletes what the app got from the server or wrote for this profile
 
 - the data for the use [without a connection](offline.md)
 - the values of the [widgets](home-screen.md)
-- the [query history and the saved queries](query-history.md)
+- the [query history](query-history.md), but not the saved queries
 
 The app also removes the [notifications](notifications.md) of the profile that Android
 still shows, and forgets which alerts it showed. It does the same if the session ends by itself, if you change the Grafana
@@ -184,14 +191,19 @@ appear again.
 
 If the phone cannot write the sign-out, for example because its storage is full, you are
 signed out nevertheless. The app does not use the login any more, also not after a restart,
-and deletes it from the phone as soon as it can. Until then the message _Some data is still
-on this phone_ is above each screen. Free some space if the message stays.
+and deletes it from the phone as soon as it can. The same applies to a deleted profile: it is
+gone from the list at once, and the app deletes the rest later. Until then the message _Some
+data is still on this phone_ is above each screen. Free some space if the message stays.
 
 ![The message above a screen that some data is still on the phone](images/profiles/data-left.png)
 
-If you delete a profile and the phone cannot write this, the profile stays in the list
-without its login. The page of the profile says _Not saved_. Free some space and delete
-the profile again.
+If a change of a profile cannot be saved, the form shows _Not saved_ and the profile stays
+as it was. If the change also signs you out of the active profile, the form closes without
+this message, so look at the profile again after such a change.
+
+If the page of the profile says that the phone cannot read the login, restart the phone. If the
+message stays, the phone has lost the key of the encrypted files. Then open the settings of the
+app in Android, tap _Storage_ and _Clear storage_, and set up your profiles again.
 
 Your settings for the notifications of the profile stay when you sign out, for example the
 receivers, the matchers and the sound of its channels. They are only deleted with the
@@ -200,6 +212,22 @@ profile. The quiet hours apply to all profiles and always stay.
 You are also signed out if you change the login method or one of its settings in
 the profile. With a password or a token this also happens when you change the
 Grafana URL, so that they are never sent to another server.
+
+## Open screens
+
+The app closes all open screens and shows the list of the dashboards if you do one of the
+following:
+
+- make another profile active
+- sign out, or sign in as another user
+- change the Grafana URL of the active profile, or delete this profile
+
+The same happens if the session ends by itself. Texts that you typed and did not save,
+filters and searches are gone then, so the next user of the phone does not see them.
+
+If you open a notification or a widget without a session, its screen stays open while you
+sign in. If another user than the last one signs in, the app closes it as well. The
+[app lock](#app-lock) does not close any screen.
 
 ## If the login fails
 

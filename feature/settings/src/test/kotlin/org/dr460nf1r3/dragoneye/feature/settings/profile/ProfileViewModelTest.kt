@@ -1,18 +1,23 @@
 package org.dr460nf1r3.dragoneye.feature.settings.profile
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.ALERTS
+import org.dr460nf1r3.dragoneye.feature.settings.CancellableProfileStore
+import org.dr460nf1r3.dragoneye.feature.settings.ClosingSessions
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.LOGS
@@ -132,6 +137,37 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `a delete ends also when the end of the session closes the screen`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME, WORK)
+            sessions.setState(HOME.id, DRAGON)
+            lateinit var viewModel: ProfileViewModel
+            val closing = ClosingSessions(sessions) { viewModel.viewModelScope.cancel() }
+            viewModel = viewModel(CancellableProfileStore(profiles), closing)
+
+            viewModel.delete()
+
+            assertEquals(listOf(WORK), profiles.profiles.first())
+        }
+
+    @Test
+    fun `a data source that the phone cannot keep is a problem until the next choice`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME).apply { error = StackError.StorageFailed }
+            val viewModel = viewModel(profiles)
+            viewModel.state.test {
+                awaitSettled()
+
+                viewModel.chooseLoki(null)
+                assertEquals(StackError.StorageFailed, awaitSettled { it.problem != null }.problem)
+
+                profiles.error = null
+                viewModel.chooseLoki(null)
+                assertEquals(null, awaitSettled { it.problem == null }.profile.lokiUid)
+            }
+        }
+
+    @Test
     fun `the user can switch to the profile and sign out`() =
         runTest {
             sessions.setState(HOME.id, DRAGON)
@@ -161,15 +197,10 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun `a profile that cannot be deleted stays, and the screen says it until the next attempt`() =
+    fun `a login that cannot be deleted from the phone does not keep the profile`() =
         runTest {
             val profiles = FakeProfileStore(HOME)
             val viewModel = viewModel(profiles)
-            profiles.error = StackError.StorageFailed
-            viewModel.delete()
-            assertEquals(StackError.StorageFailed, viewModel.content().problem)
-
-            profiles.error = null
             sessions.signOutError = StackError.StorageFailed
             viewModel.delete()
 
@@ -183,8 +214,10 @@ class ProfileViewModelTest {
         sources: SourcesState,
     ) = ProfileState.Content(profile = HOME, isActive = false, session = session, sources = sources)
 
-    private fun viewModel(profiles: ProfileStore) =
-        ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
+    private fun viewModel(
+        profiles: ProfileStore,
+        sessions: Sessions = this.sessions,
+    ) = ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
 
     // Skips the states in between, for example the one that has the session but not yet its data sources.
     private suspend fun ReceiveTurbine<ProfileState>.awaitSettled(

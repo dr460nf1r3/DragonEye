@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.FileLogSettingsStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FilePendingEnds
@@ -28,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.StoredProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
+import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
@@ -54,17 +56,25 @@ internal class DeviceFiles(
     private val scope = CoroutineScope(SupervisorJob() + disk)
     private val sealed = context.noBackupFilesDir
     private val key = KeySetFile(File(sealed, "keys"), masterKey, logger)
-    private val settings = SettingsFiles(File(context.filesDir, "settings"), scope, logger)
+    private val plain = File(context.filesDir, "settings")
+    private val settings = SettingsFiles(plain, scope, logger)
+    private val encrypted =
+        EncryptedStorage(
+            directory = File(sealed, "sealed"),
+            key = key,
+            scope = scope,
+            logger = logger,
+            plainFiles = mapOf("queries" to File(plain, "queries.json")),
+        )
 
-    val sealedStorage: SealedStorage =
-        EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
+    val sealedStorage: SealedStorage = encrypted
 
-    private val savedProfiles = FileProfileStore(settings.profiles(), logger)
-    val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data)
+    val savedProfiles = FileProfileStore(settings.profiles(), logger)
     val pendingEnds = FilePendingEnds(settings.pendingEnds(), logger)
+    val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data, pendingEnds.ends)
     val owners = StoredProfileOwners(savedProfiles, life.userOf)
     private val fileOwners = StoredProfileOwners(savedProfiles, life.userOf, pendingEnds.ends)
-    val queryLogs = FileQueryLogStore(settings.queries(), fileOwners, logger)
+    val queryLogs = FileQueryLogStore(encrypted, logger, fileOwners)
     val offline =
         FileOfflineStore(
             file = settings.offline(),
@@ -99,12 +109,17 @@ internal class DeviceFiles(
         )
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
+    val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance: AppearanceSettings =
         FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
 
     init {
         scope.launch { deleteUnwanted() }
+        scope.launch {
+            encrypted.movePlainFiles()
+            if (encrypted.has("queries")) queryLogs.adoptOldLogs()
+        }
     }
 
     // Versions before the kept data had the directory. The process can end between the choice of the user and the

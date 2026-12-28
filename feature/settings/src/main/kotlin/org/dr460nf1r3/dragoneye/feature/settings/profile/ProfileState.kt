@@ -17,7 +17,6 @@ sealed interface ProfileState {
         val isActive: Boolean,
         val session: SessionState,
         val sources: SourcesState,
-        /** Why the phone could not sign out or delete the profile. */
         val problem: StackError? = null,
     ) : ProfileState
 }

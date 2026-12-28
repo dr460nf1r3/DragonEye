@@ -168,9 +168,6 @@ class ConsoleScreenScreenshotTest {
     @Config(qualifiers = WIDE)
     fun noResultWide() = screen("No_result_wide", nothing)
 
-    @Test
-    fun save() = picture("Console_Save") { SaveDialog(isKnown = { false }, onSave = {}, onDismiss = {}) }
-
     private fun open(
         query: ConsoleQuery,
         result: ConsoleResult = ConsoleResult(),

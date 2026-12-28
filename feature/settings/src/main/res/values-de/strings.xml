@@ -7,7 +7,7 @@
     <string name="settings_active">Aktiv</string>
     <string name="settings_signed_in_as">Angemeldet als %1$s</string>
     <string name="settings_signed_out">Abgemeldet</string>
-    <string name="settings_login_unreadable">Die Anmeldung lässt sich gerade nicht lesen. Die App versucht es erneut.</string>
+    <string name="settings_login_unreadable">Die Anmeldung lässt sich gerade nicht lesen. Die App versucht es erneut. Wenn diese Meldung nach einem Neustart des Geräts bleibt, öffne in Android die Einstellungen der App, tippe auf „Speicher“ und dann auf „Speicherinhalt löschen“ und richte deine Profile neu ein.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Alerts auf diesem Gerät</string>
     <string name="settings_alerts_hint">Wie neue Alerts dich erreichen, welche einen Ton haben, und die Ruhezeiten</string>
@@ -184,6 +184,9 @@
     <string name="settings_relay_token_missing">Gib dein Token für das Relay ein</string>
     <string name="settings_relay_token_refused">Das Relay hat dieses Token abgelehnt. Der Betreiber hat vielleicht deinen Benutzer entfernt oder ein neues Token erstellt.</string>
     <string name="settings_relay_token_wrong">Dieser Text kann kein Token sein. Ein Token hat keine Leerzeichen.</string>
+    <string name="settings_relay_token_not_saved">Dieses Token ist noch nicht gespeichert</string>
+    <string name="settings_relay_token_again">Gib das Token noch einmal ein</string>
+    <string name="settings_relay_token_failed_hint">Das Profil ist gespeichert, aber das Token des Relays nicht. %1$s</string>
     <string name="settings_relay_not_ready">Relay nicht bereit</string>
     <string name="settings_relay_not_ready_hint">Das Profil ist gespeichert, aber ohne gültiges Token kann die App den Verlauf der Alerts nicht lesen.</string>
     <string name="settings_relay_failed_hint">Das Profil ist gespeichert, aber die Prüfung des Relays ist fehlgeschlagen. %1$s</string>

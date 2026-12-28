@@ -22,6 +22,7 @@ class ErrorKindTest {
             StackError.Server(500, null),
             StackError.QueryFailed("parse error"),
             StackError.StorageFailed,
+            StackError.AnswerTooLarge,
             StackError.Malformed("no fields"),
         )
 
@@ -44,6 +45,7 @@ class ErrorKindTest {
                 StackError.Forbidden(null),
                 StackError.NotFound,
                 StackError.QueryFailed("parse error"),
+                StackError.AnswerTooLarge,
                 StackError.Malformed("no fields"),
                 StackError.Server(400, null),
             )

@@ -189,9 +189,15 @@ class DashboardListViewModelTest {
             screens.catalog.error = StackError.Unreachable
             screens.profiles.save(work)
             screens.profiles.activate(work.id)
+            viewModel.setStarred(UID, isStarred = false)
             settle()
 
-            assertEquals(DashboardListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(DashboardListState.NoProfile, viewModel.state.value)
+            assertTrue(
+                screens.catalog.summaries
+                    .single { it.uid == UID }
+                    .isStarred,
+            )
         }
 
     @Test
@@ -239,7 +245,7 @@ class DashboardListViewModelTest {
             screens.sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
             settle()
 
-            assertEquals(DashboardListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(DashboardListState.NoProfile, viewModel.state.value)
         }
 
     private fun TestScope.open(): DashboardListViewModel = screens.list().also { show(it.state) }

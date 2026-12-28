@@ -1,9 +1,13 @@
 package org.dr460nf1r3.dragoneye
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.logsEntries
 import org.dr460nf1r3.dragoneye.feature.notifications.navigation.NotificationSettingsKey
 import org.dr460nf1r3.dragoneye.feature.notifications.navigation.notificationEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.consoleEntries
@@ -16,8 +20,10 @@ import org.dr460nf1r3.dragoneye.feature.settings.update.startNotice
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
 import org.dr460nf1r3.dragoneye.navigation.commonLinks
+import org.dr460nf1r3.dragoneye.navigation.logsLinks
 import org.dr460nf1r3.dragoneye.navigation.openAlert
 import org.dr460nf1r3.dragoneye.navigation.openAlertsOf
+import org.dr460nf1r3.dragoneye.navigation.openLogs
 import org.dr460nf1r3.dragoneye.navigation.openQuery
 import org.dr460nf1r3.dragoneye.navigation.openRulesThatFail
 import org.dr460nf1r3.dragoneye.navigation.openTargetsThatAreDown
@@ -32,19 +38,29 @@ internal fun screensOf(
     { navigator, transition ->
         val common = navigator.commonLinks(login = shell::loginScreen)
         val signIn = common.onSignIn
+        val isSignedOut = @Composable {
+            val owner by shell.owner.collectAsStateWithLifecycle()
+            owner?.user == null && owner?.profile != null
+        }
         dashboardEntries(
             navigator = navigator,
             transition = transition,
-            onOpenSettings = common.onOpenSettings,
-            onSignIn = signIn,
+            common = common,
             onOpenQuery = navigator::openQuery,
+            onOpenLogs = navigator::openLogs,
             notice = { startNotice() },
         )
         alertEntries(navigator, transition, navigator.alertLinks(common))
         silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
         historyEntries(navigator, common, onOpenAlert = navigator::openAlert)
-        consoleEntries(navigator, common)
-        queryLogEntries(navigator)
+        consoleEntries(navigator, common, isSignedOut)
+        logsEntries(navigator, navigator.logsLinks(common), isSignedOut)
+        queryLogEntries(
+            navigator = navigator,
+            onOpenLogs = navigator::openLogs,
+            onSignIn = signIn,
+            isSignedOut = isSignedOut,
+        )
         targetEntries(navigator, onSignIn = signIn)
         ruleEntries(navigator, onSignIn = signIn, onOpenAlerts = navigator::openAlertsOf)
         stackHealthEntries(

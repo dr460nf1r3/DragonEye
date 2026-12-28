@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -85,17 +86,14 @@ class StackHealthViewModelTest {
         }
 
     @Test
-    fun `another profile never shows the values of the one before`() =
+    fun `another profile never shows the values of the one before and reads nothing`() =
         runTest {
             val viewModel = shown()
-            gate = CompletableDeferred()
             profiles.activate(office.id)
             runCurrent()
-            assertEquals(FeedState.Loading, viewModel.state.value)
 
-            gate.complete(Unit)
-            runCurrent()
-            assertEquals(loaded(office, HEALTHY), viewModel.state.value)
+            assertEquals(FeedState.NoProfile, viewModel.state.value)
+            assertEquals(1, fake.reads)
         }
 
     @Test
@@ -124,7 +122,7 @@ class StackHealthViewModelTest {
     private fun TestScope.shown(store: FakeProfileStore = profiles): StackHealthViewModel {
         val viewModel =
             StackHealthViewModel(
-                profiles = store,
+                own = store.own(),
                 source = source,
                 conditions = feedConditions(Clock.fixed(NOW, ZoneOffset.UTC)),
             )

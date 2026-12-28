@@ -199,16 +199,14 @@ class AlertListViewModelTest {
         runTest {
             bench.silences.silences += silence()
             val viewModel = open()
-            bench.source.error = StackError.Unreachable
             bench.sessions.setState(PROFILE.id, signedInAs("other"))
             settle()
-            assertEquals(AlertListState.Failed(StackError.Unreachable), viewModel.state.value)
-
-            bench.source.error = null
-            bench.silences.error = StackError.Unreachable
             viewModel.refresh()
             settle()
-            assertEquals(emptyMap<Any, Any>(), viewModel.content().loaded.silences)
+            assertEquals(AlertListState.NoProfile, viewModel.state.value)
+
+            bench.silences.error = StackError.Unreachable
+            assertEquals(emptyMap<Any, Any>(), open().content().loaded.silences)
         }
 
     @Test

@@ -3,9 +3,11 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
-import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -24,7 +26,8 @@ class CascadingProfileStoreTest {
                     .singleOrNull()
                     ?.grafanaUrl
         }
-    private val profiles = CascadingProfileStore(saved, profileDataOf { setOf(data) })
+    private val ends = FakePendingEnds()
+    private val profiles = CascadingProfileStore(saved, profileDataOf(ends) { setOf(data) }, ends.ends)
 
     /** A widget can save an answer of the old Grafana until the profile has the new one. */
     @Test
@@ -54,7 +57,7 @@ class CascadingProfileStoreTest {
         runTest {
             data.isFailing = true
 
-            assertEquals(Outcome.Success(Unit), profiles.delete(SAMPLE_PROFILE.id))
+            profiles.delete(SAMPLE_PROFILE.id)
 
             assertEquals(emptyList<Profile>(), saved.profiles.first())
         }
@@ -71,5 +74,22 @@ class CascadingProfileStoreTest {
             }
 
             assertEquals(emptyList<Any>(), data.ends)
+        }
+
+    /** The phone cannot write the list, so the entry comes back with each start until it is gone. */
+    @Test
+    fun `a deleted profile is gone for the user while its entry is still there`() =
+        runTest {
+            val work = SAMPLE_PROFILE.copy(id = ProfileId("work"))
+            saved.save(work)
+
+            ends.add(PendingEnd(SAMPLE_PROFILE.id, ProfileEnd.DELETED))
+            assertEquals(listOf(work) to work, profiles.profiles.first() to profiles.active.first())
+
+            ends.add(PendingEnd(work.id, ProfileEnd.SIGNED_OUT))
+            assertEquals(listOf(work), profiles.profiles.first())
+
+            ends.add(PendingEnd(work.id, ProfileEnd.DELETED))
+            assertEquals(emptyList<Profile>() to null, profiles.profiles.first() to profiles.active.first())
         }
 }

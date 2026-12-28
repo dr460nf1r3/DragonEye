@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.auth.session
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -39,16 +40,17 @@ internal class SessionVault(
     /** Null while the file cannot be read, for example because the Android Keystore is busy. */
     val logins: Flow<StoredLogins?> =
         combine<_, _, StoredLogins?>(file.data, ended.profiles) { saved, ended -> saved.without(ended) }
-            .retryWhen { cause, attempt ->
-                if (cause is IOException) {
-                    if (attempt == 0L) logger.warn("The logins cannot be read", cause)
-                    emit(null)
-                    delay(PAUSE)
-                    true
-                } else {
-                    false
-                }
-            }.distinctUntilChanged()
+            .retryWhen { cause, attempt -> (cause is IOException).also { if (it) waitAfter(cause, attempt) } }
+            .distinctUntilChanged()
+
+    private suspend fun FlowCollector<StoredLogins?>.waitAfter(
+        cause: Throwable,
+        attempt: Long,
+    ) {
+        if (attempt == 0L) logger.warn("The logins cannot be read", cause)
+        emit(null)
+        delay(PAUSE)
+    }
 
     suspend fun read(): Outcome<StoredLogins> =
         logins.first()?.let { Outcome.Success(it) } ?: Outcome.Failure(StackError.StorageFailed)

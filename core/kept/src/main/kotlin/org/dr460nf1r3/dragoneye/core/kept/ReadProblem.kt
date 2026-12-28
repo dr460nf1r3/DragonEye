@@ -39,6 +39,7 @@ private fun StackError.reason(): ReadProblem =
         is StackError.Malformed,
         is StackError.QueryFailed,
         is StackError.Server,
+        StackError.AnswerTooLarge,
         StackError.StorageFailed,
         -> ReadProblem.FAILED
     }

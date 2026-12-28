@@ -7,10 +7,12 @@ metrics.
 On a phone, the buttons _History_ and _Saved_ change between the two lists. If the
 window is wide enough, the lists are next to each other.
 
-![The history with five queries and the time of their last run](images/query-history/history.png)
-![Four saved queries in the order of their names](images/query-history/saved.png)
+![The history with six queries and the time of their last run](images/query-history/history.png)
+![Five saved queries in the order of their names](images/query-history/saved.png)
 
-Tap a query to open it in the console. It opens as the same kind of result, a table
+The lists also have the queries of the [log screen](logs.md). They have the word _Logs_ below the text, and open there.
+
+Tap another query to open it in the console. It opens as the same kind of result, a table
 or a graph. The lists do not store the period, so a query always opens with the
 default period of one hour.
 
@@ -25,7 +27,8 @@ zone of the phone.
 
 ## Saved queries
 
-The saved queries are in the order of their names. To save a query, use the console.
+The saved queries are in the order of their names. To save a query, use the console
+or the log screen.
 If a list shows only the start of a long expression, open the query to see all of it.
 
 ## Deleting queries
@@ -40,16 +43,24 @@ meantime, the new one stays and the deleted one does not come back. After the
 message is gone, or after you delete another query, you cannot take the deletion
 back.
 
-The bin in the top bar deletes the complete history of the profile. The app asks
-first, because this has no undo. The saved queries stay.
+The bin in the top bar deletes the complete history of the profile, with the
+queries of the console and of the log screen. The app asks first, because this has no
+undo. The saved queries stay.
 
-If you sign out, delete the profile or change its Grafana address, its history and its
-saved queries are deleted too. If the session ends without a sign-out, both lists stay
-on the phone but look empty, and the app keeps no new query. They come back as soon as
-the same user signs in. If another user signs in to the profile, the lists of the
-first user are deleted.
+## Without a session
+
+The queries belong to the user of the profile. If another user signs in to the same
+profile, that user does not see them.
+
+If you sign out, or if the session ends, the app deletes the history of the profile.
+The saved queries stay on the phone, but you only see them after you sign in again
+with the same user. The app also closes the console and the log screen with their text,
+like [all other screens](profiles.md#open-screens).
+
+If you delete a profile or change its Grafana URL, its history and its saved queries
+are deleted.
 
 ## Limits
 
-The queries are only on this phone. They are not in the Android backup, and Grafana
+The queries are only on this phone, encrypted. They are not in the Android backup, and Grafana
 does not know them. If you reinstall the app, they are gone.

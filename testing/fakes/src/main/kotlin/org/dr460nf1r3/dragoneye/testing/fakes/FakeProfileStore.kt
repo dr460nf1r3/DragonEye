@@ -16,7 +16,7 @@ class FakeProfileStore(
 ) : ProfileStore {
     private val state = MutableStateFlow(Stored(initial.toList(), initial.firstOrNull()?.id))
 
-    /** Each change fails with it while it is not null. */
+    /** Each change fails with it while it is not null, but not the deletion, as in the app. */
     var error: StackError? = null
 
     override val profiles: Flow<List<Profile>> = state.map { it.profiles }
@@ -46,11 +46,12 @@ class FakeProfileStore(
             stored.copy(active = stored.profiles.map(Profile::id).find { it == id } ?: stored.active)
         }
 
-    override suspend fun delete(id: ProfileId): Outcome<Unit> =
-        write { stored ->
+    override suspend fun delete(id: ProfileId) {
+        state.update { stored ->
             val profiles = stored.profiles.filterNot { it.id == id }
             Stored(profiles, stored.active.takeIf { it != id } ?: profiles.firstOrNull()?.id)
         }
+    }
 
     private fun write(change: (Stored) -> Stored): Outcome<Unit> = error.orElse { state.update(change) }
 

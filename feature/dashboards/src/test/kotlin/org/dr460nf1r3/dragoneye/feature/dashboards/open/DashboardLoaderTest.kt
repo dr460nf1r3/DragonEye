@@ -84,16 +84,17 @@ class DashboardLoaderTest {
             viewModel.setStarred(false)
             settle()
 
-            screens.viewer.opened = Outcome.Failure(StackError.Unreachable)
+            val asked = seen.size
             screens.sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
             settle()
-            assertEquals(DashboardState.Failed(StackError.Unreachable), viewModel.state.value)
-
-            screens.serve(source)
             viewModel.refresh()
+            settle()
+            assertEquals(DashboardState.Failed(StackError.NotFound), viewModel.state.value)
+            assertEquals("the app closes this screen", asked, seen.size)
+
+            show(screens.dashboard().state)
             settle()
             assertNull("No result of the user before", seen.last())
             assertEquals(VariableSelection(), screens.viewer.selections.last())
-            assertEquals(source.isStarred, (viewModel.state.value as DashboardState.Content).isStarred)
         }
 }

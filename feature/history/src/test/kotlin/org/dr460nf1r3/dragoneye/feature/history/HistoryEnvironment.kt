@@ -12,6 +12,8 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -22,6 +24,7 @@ internal class HistoryEnvironment(
     vararg profiles: Profile = arrayOf(PROFILE),
     answer: suspend (HistoryQuery) -> Outcome<HistoryPage> = { page() },
 ) {
+    val sessions = FakeSessions()
     val profiles = FakeProfileStore(*profiles)
     val history = FakeAlertHistory(answer)
     val alerts = FakeAlertSource()
@@ -44,7 +47,7 @@ internal class HistoryEnvironment(
     ) = HistoryViewModel(
         key = HistoryKey(fingerprint),
         saved = saved,
-        profiles = profiles,
+        own = profiles.own(sessions),
         reader = HistoryReader(history, alerts),
         network = network,
         clock = clock,

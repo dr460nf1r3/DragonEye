@@ -292,14 +292,15 @@ class SilenceListViewModelTest {
         runTest {
             silences.silences += first
             val viewModel = open()
-            silences.error = StackError.Unreachable
 
             val other = PROFILE.copy(id = ProfileId("work"))
             screens.profiles.save(other)
             screens.profiles.activate(other.id)
+            viewModel.expire(first)
             runCurrent()
 
-            assertEquals(SilenceListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(SilenceListState.NoProfile, viewModel.state.value)
+            assertEquals("the other profile keeps its silence", listOf(first), silences.silences)
         }
 
     @Test
@@ -333,7 +334,7 @@ class SilenceListViewModelTest {
             screens.sessions.setState(PROFILE.id, signedInAs("other"))
             runCurrent()
 
-            assertEquals(SilenceListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(SilenceListState.NoProfile, viewModel.state.value)
         }
 
     private fun TestScope.open(environment: ScreenEnvironment = screens): SilenceListViewModel {

@@ -4,6 +4,7 @@ import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.aead.AeadConfig2026
 import com.google.crypto.tink.aead.PredefinedAeadParameters
+import java.security.GeneralSecurityException
 
 /** Takes the place of the Android Keystore, which Robolectric does not have. */
 internal class MemoryMasterKey : MasterKey {
@@ -18,6 +19,9 @@ internal class MemoryMasterKey : MasterKey {
     /** The same for the next answers only. */
     var missedAnswers = 0
 
+    /** The next use of a new key fails with it. */
+    var encryptionFault: GeneralSecurityException? = null
+
     override fun find(): Aead? {
         fault?.let { throw it }
         val isMissed = isHidden || missedAnswers > 0
@@ -26,8 +30,21 @@ internal class MemoryMasterKey : MasterKey {
     }
 
     override fun create(): Aead {
+        fault?.let { throw it }
         val algorithms = AeadConfig2026.get()
         val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, algorithms)
-        return keySet.getPrimitive(algorithms, Aead::class.java).also { key = it }
+        return Faulty(keySet.getPrimitive(algorithms, Aead::class.java)).also { key = it }
+    }
+
+    private inner class Faulty(
+        private val key: Aead,
+    ) : Aead by key {
+        override fun encrypt(
+            plaintext: ByteArray,
+            associatedData: ByteArray?,
+        ): ByteArray {
+            encryptionFault?.let { throw it }
+            return key.encrypt(plaintext, associatedData)
+        }
     }
 }

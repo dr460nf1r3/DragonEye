@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.alerts.feed
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -15,9 +14,10 @@ import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
 import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.kept.KeptAttempt
 import org.dr460nf1r3.dragoneye.core.kept.KeptFeed
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import java.time.Instant
 import javax.inject.Inject
@@ -29,7 +29,7 @@ private val INTERVAL = 30.seconds
 internal class AlertFeed
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         reader: AlertReader,
         private val changes: SilenceChanges,
         private val conditions: FeedConditions,
@@ -57,12 +57,15 @@ internal class AlertFeed
         /** Each value is a request of the user, not a refresh by the clock. */
         val refreshes: Flow<Int> = requests
 
+        /** False when another user can have the profile of the [loaded] alerts. */
+        suspend fun hasOwner(): Boolean = own.current() != null
+
         fun refresh() {
             requests.update { it + 1 }
         }
 
         fun states(): Flow<State> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 if (profile == null) {
                     flowOf(State.NoProfile)
                 } else if (profile.alertmanagerUid == null) {

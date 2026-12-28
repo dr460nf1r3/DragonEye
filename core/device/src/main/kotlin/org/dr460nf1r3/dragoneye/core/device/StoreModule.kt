@@ -4,9 +4,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
+import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
@@ -20,9 +20,6 @@ import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StoreModule {
-    @Provides
-    fun sealedStorage(files: DeviceFiles): SealedStorage = files.sealedStorage
-
     @Provides
     fun kept(files: DeviceFiles): KeptStore = files.kept
 
@@ -43,6 +40,9 @@ internal object StoreModule {
 
     @Provides
     fun notifications(files: DeviceFiles): NotificationStore = files.notifications
+
+    @Provides
+    fun logSettings(files: DeviceFiles): LogSettingsStore = files.logSettings
 
     @Provides
     fun offline(files: DeviceFiles): OfflineStore = files.offline

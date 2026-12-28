@@ -137,7 +137,7 @@ class SilenceFormScreenTest {
         show(SilenceFormKey(silence = "one"))
 
         find("Other time").performClick()
-        compose.onNodeWithText("Tuesday, December 29, 2026", substring = true).performClick()
+        compose.onNodeWithText("Tuesday, March 17, 2026").performClick()
         text("OK").performClick()
         text("OK").performClick()
         find("Save changes").performClick()

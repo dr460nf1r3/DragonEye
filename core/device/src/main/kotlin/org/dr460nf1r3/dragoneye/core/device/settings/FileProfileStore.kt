@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -14,7 +16,8 @@ import org.dr460nf1r3.dragoneye.core.model.then
 internal class FileProfileStore(
     private val file: DataStore<StoredProfiles>,
     private val logger: Logger,
-) : ProfileStore {
+) : ProfileStore,
+    ProfileData {
     override val profiles: Flow<List<Profile>> = file.data.map { it.profiles }.distinctUntilChanged()
 
     override val active: Flow<Profile?> =
@@ -43,7 +46,16 @@ internal class FileProfileStore(
     override suspend fun activate(id: ProfileId): Outcome<Unit> =
         write { stored -> if (stored.profiles.any { it.id == id }) stored.copy(active = id) else stored }
 
-    override suspend fun delete(id: ProfileId): Outcome<Unit> =
+    override suspend fun delete(id: ProfileId) {
+        remove(id)
+    }
+
+    override suspend fun forget(
+        profile: ProfileId,
+        end: ProfileEnd,
+    ): Outcome<Unit> = if (end == ProfileEnd.DELETED) remove(profile) else Outcome.Success(Unit)
+
+    private suspend fun remove(id: ProfileId): Outcome<Unit> =
         write { stored ->
             val remaining = stored.profiles.filter { it.id != id }
             val active = if (stored.active == id) remaining.firstOrNull()?.id else stored.active

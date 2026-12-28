@@ -39,6 +39,7 @@ internal fun Navigator.alertLinks(common: CommonLinks): AlertLinks =
         onEditNewSilence = { open(SilenceFormKey(fingerprint = it.value)) },
         onOpenHistory = { open(HistoryKey(it?.value)) },
         onOpenRule = ::openRule,
+        onShowLogs = ::showLogs,
     )
 
 internal fun Navigator.openAlert(fingerprint: Fingerprint) = open(AlertKey(fingerprint.value))

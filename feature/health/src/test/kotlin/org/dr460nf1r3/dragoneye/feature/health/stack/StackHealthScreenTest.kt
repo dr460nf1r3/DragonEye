@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -200,7 +201,7 @@ class StackHealthScreenTest {
         source.health = health
         val viewModel =
             StackHealthViewModel(
-                profiles = profiles,
+                own = profiles.own(),
                 source = source,
                 conditions = feedConditions(Clock.fixed(NOW, ZoneOffset.UTC)),
             )

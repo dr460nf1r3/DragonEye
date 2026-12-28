@@ -7,7 +7,7 @@
     <string name="settings_active">Active</string>
     <string name="settings_signed_in_as">Signed in as %1$s</string>
     <string name="settings_signed_out">Signed out</string>
-    <string name="settings_login_unreadable">The phone cannot read the login at the moment. The app tries again.</string>
+    <string name="settings_login_unreadable">The phone cannot read the login at the moment. The app tries again. If this message stays after a restart of the phone, open the settings of the app in Android, tap Storage and then Clear storage, and set up your profiles again.</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_alerts">Alerts on this phone</string>
     <string name="settings_alerts_hint">How new alerts reach you, which ones make a sound, and the quiet hours</string>
@@ -184,6 +184,9 @@
     <string name="settings_relay_token_missing">Enter your token of the relay</string>
     <string name="settings_relay_token_refused">The relay refused this token. The operator can have removed your user or made a new token.</string>
     <string name="settings_relay_token_wrong">This text cannot be a token. A token has no spaces.</string>
+    <string name="settings_relay_token_not_saved">This token is not saved yet</string>
+    <string name="settings_relay_token_again">Enter the token again</string>
+    <string name="settings_relay_token_failed_hint">The profile is saved, but the token of the relay is not. %1$s</string>
     <string name="settings_relay_not_ready">Relay not ready</string>
     <string name="settings_relay_not_ready_hint">The profile is saved, but the app cannot read the history of the alerts without a valid token.</string>
     <string name="settings_relay_failed_hint">The profile is saved, but the check of the relay failed. %1$s</string>

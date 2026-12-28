@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.settings.relay
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.TextFieldState
@@ -40,7 +39,9 @@ internal fun RelayFields(
     modifier: Modifier = Modifier,
 ) {
     val position = remember { BringIntoViewRequester() }
-    LaunchedEffect(state.relayProblem) { if (state.relayProblem != null) position.bringIntoView() }
+    val problem = state.relay as? RelayProblem
+    val field = state.relay.tokenField(token)
+    LaunchedEffect(problem) { if (problem != null) position.bringIntoView() }
     Section(
         title = stringResource(R.string.settings_relay),
         modifier = modifier.bringIntoViewRequester(position),
@@ -55,61 +56,85 @@ internal fun RelayFields(
             keyboard = ADDRESS,
         )
         if (state.form.relayUrl.isNotBlank()) {
-            val problem = state.relayProblem?.tokenMessage
             SecretField(
                 state = token,
                 label = stringResource(R.string.settings_relay_token),
                 isEnabled = true,
                 onDone = onSave,
-                hint = problem?.let { stringResource(it) } ?: state.tokenHint(),
-                isError = problem != null,
+                hint = state.relay.hint(field),
+                isError = state.relay.isTokenWrong,
             )
         }
-        state.relayProblem?.let { RelayCard(problem = it, onRetry = onSave, onSkip = onSkip) }
+        problem?.let {
+            RelayCard(problem = it, onRetry = onSave.takeIf { field != TokenField.ENTER_AGAIN }, onSkip = onSkip)
+        }
     }
 }
 
+private val RelayState.isTokenWrong: Boolean
+    get() = this is RelayProblem.NotSaved || this is RelayProblem.MissingToken || this is RelayProblem.RefusedToken
+
 @Composable
 @ReadOnlyComposable
-private fun ProfileFormState.Editing.tokenHint(): String {
-    val account = relayAccount
-    return when {
-        !isRelayTokenSaved -> stringResource(R.string.settings_relay_token_hint)
+private fun RelayState.hint(field: TokenField): String =
+    if (field == TokenField.ENTER_AGAIN) {
+        stringResource(R.string.settings_relay_token_again)
+    } else {
+        when (this) {
+            is RelayState.Kept -> savedHint()
+            is RelayProblem.Failed -> stringResource(R.string.settings_relay_token_saved)
+            RelayState.NoToken, is RelayProblem.TokenNotDeleted -> stringResource(R.string.settings_relay_token_hint)
+            RelayProblem.MissingToken -> stringResource(R.string.settings_relay_token_missing)
+            RelayProblem.RefusedToken -> stringResource(R.string.settings_relay_token_refused)
+            RelayProblem.NotAToken -> stringResource(R.string.settings_relay_token_wrong)
+            is RelayProblem.TokenNotSaved -> stringResource(R.string.settings_relay_token_not_saved)
+        }
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun RelayState.Kept.savedHint(): String =
+    when {
         account == null -> stringResource(R.string.settings_relay_token_saved)
         account.isShared -> stringResource(R.string.settings_relay_token_shared)
         else -> stringResource(R.string.settings_relay_token_of, account.name)
     }
-}
-
-@get:StringRes
-private val RelayProblem.tokenMessage: Int?
-    get() =
-        when (this) {
-            RelayProblem.MissingToken -> R.string.settings_relay_token_missing
-            RelayProblem.RefusedToken -> R.string.settings_relay_token_refused
-            RelayProblem.NotAToken -> R.string.settings_relay_token_wrong
-            is RelayProblem.Failed -> null
-        }
 
 @Composable
 private fun RelayCard(
     problem: RelayProblem,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val error = (problem as? RelayProblem.Failed)?.error
+    val (error, hint) =
+        when (problem) {
+            is RelayProblem.Failed -> {
+                problem.error to R.string.settings_relay_failed_hint
+            }
+
+            is RelayProblem.TokenNotDeleted -> {
+                problem.error to R.string.settings_relay_failed_hint
+            }
+
+            is RelayProblem.TokenNotSaved -> {
+                problem.error to R.string.settings_relay_token_failed_hint
+            }
+
+            RelayProblem.MissingToken, RelayProblem.RefusedToken, RelayProblem.NotAToken -> {
+                null to R.string.settings_relay_not_ready_hint
+            }
+        }
     val message = error?.message()
     NoticeCard(
         severity = Severity.WARNING,
         title = message?.title ?: stringResource(R.string.settings_relay_not_ready),
         explanation =
-            message?.let { stringResource(R.string.settings_relay_failed_hint, it.explanation) }
-                ?: stringResource(R.string.settings_relay_not_ready_hint),
+            message?.let { stringResource(hint, it.explanation) } ?: stringResource(hint),
         modifier = modifier,
     ) {
         ChipRow {
-            error?.let { ErrorAction(error = it, onRetry = onRetry, onSignIn = onRetry) }
+            if (error != null && onRetry != null) ErrorAction(error = error, onRetry = onRetry, onSignIn = onRetry)
             NoticeButton(stringResource(R.string.settings_relay_skip), onSkip)
         }
     }

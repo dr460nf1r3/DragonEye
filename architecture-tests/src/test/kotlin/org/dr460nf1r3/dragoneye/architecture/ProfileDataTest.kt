@@ -76,7 +76,6 @@ class ProfileDataTest {
         /** The class and the reason. */
         val EXCEPTIONS =
             mapOf(
-                "FileProfileStore" to "It has the profiles, which the user removes one by one.",
                 "AllProfileData" to "It tells the stores, and has only the IDs of what must go.",
                 "CascadingProfileStore" to "It tells the stores.",
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
@@ -94,17 +93,18 @@ class ProfileDataTest {
                 "SealedStorage" to "It is only a contract, and each user of it is in this search.",
                 "SessionVault" to "The sign-out of core:auth deletes the login and the token of the relay.",
                 "DeviceFiles" to "It only connects the stores.",
-                "StoreModule" to "It only connects the stores.",
+                "DeviceModule" to "It only connects the stores.",
                 "EncryptedStorage" to "It has the file of the SessionVault.",
                 "KeptFiles" to "EncryptedKeptStore is the ProfileData.",
                 "KeptFolders" to "EncryptedKeptStore is the ProfileData.",
+                "PlainFile" to "It moves a file of an older version into the encrypted file of a store in this search.",
                 "SealedEntry" to "EncryptedKeptStore is the ProfileData.",
                 "KeySetFile" to "It has only the key of all files.",
                 "FileAppLockSettings" to "The setting belongs to the phone.",
                 "FileAppearanceSettings" to "The setting belongs to the phone.",
+                "FileLogSettingsStore" to "The settings of the log screen belong to the phone.",
                 "FileUpdateSettings" to "The setting belongs to the phone.",
                 "FilePendingEnds" to "It has only the IDs of what must go.",
-                "FileProfileStore" to "It has the profiles, which the user removes one by one.",
                 "FileSurfaceStore" to "SurfaceReadings is the ProfileData.",
                 "SettingsFiles" to "It opens the files, and each store that gets one is in this search.",
                 "WriteOutcome" to "It only turns an exception into an Outcome.",

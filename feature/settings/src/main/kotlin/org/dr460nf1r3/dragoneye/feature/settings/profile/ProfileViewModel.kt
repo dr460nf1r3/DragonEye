@@ -6,6 +6,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
@@ -47,7 +49,7 @@ class ProfileViewModel
         private val id = ProfileId(id)
         private val profile = profiles.profiles.map { list -> list.find { it.id == this.id } }
         private val attempt = MutableStateFlow(0)
-        private val end = MutableStateFlow(EndOfLogin())
+        private val work = MutableStateFlow(Work())
 
         val state: StateFlow<ProfileState> =
             combine(
@@ -55,14 +57,14 @@ class ProfileViewModel
                 flow2 = profiles.active,
                 flow3 = sessions.state(this.id),
                 flow4 = sources(),
-                flow5 = end,
-            ) { profile, active, session, sources, end ->
+                flow5 = work,
+            ) { profile, active, session, sources, work ->
                 when {
                     profile == null -> {
                         ProfileState.Deleted
                     }
 
-                    end.isRunning -> {
+                    work.isBusy -> {
                         ProfileState.Loading
                     }
 
@@ -72,7 +74,7 @@ class ProfileViewModel
                             isActive = active?.id == profile.id,
                             session = session,
                             sources = sources,
-                            problem = end.error,
+                            problem = work.problem,
                         )
                     }
                 }
@@ -83,13 +85,14 @@ class ProfileViewModel
         }
 
         fun signOut() {
-            whileBusy { sessions.signOut(id) }
+            whileBusy { (sessions.signOut(id) as? Outcome.Failure)?.error }
         }
 
         fun delete() {
             whileBusy {
                 sessions.signOut(id)
                 profiles.delete(id)
+                null
             }
         }
 
@@ -111,15 +114,18 @@ class ProfileViewModel
             viewModelScope.launch { change { it.copy(lokiUid = uid, isLokiDeclined = uid == null) } }
         }
 
-        private fun whileBusy(action: suspend () -> Outcome<Unit>) {
+        // The app can close this screen with the session, and the action must end nevertheless. The shell then tells
+        // what is left on the phone.
+        private fun whileBusy(action: suspend () -> StackError?) {
             viewModelScope.launch {
-                end.value = EndOfLogin(isRunning = true)
-                end.value = EndOfLogin(error = (action() as? Outcome.Failure)?.error)
+                work.value = Work(isBusy = true)
+                work.value = Work(problem = withContext(NonCancellable) { action() })
             }
         }
 
         private suspend fun change(edit: (Profile) -> Profile) {
-            profiles.update(id, edit)
+            val problem = (profiles.update(id, edit) as? Outcome.Failure)?.error
+            work.update { it.copy(problem = problem) }
         }
 
         // Loads again when the session or the server changes, but not when the user chooses a data source.
@@ -158,9 +164,9 @@ class ProfileViewModel
                 }
             }
 
-        private data class EndOfLogin(
-            val isRunning: Boolean = false,
-            val error: StackError? = null,
+        private data class Work(
+            val isBusy: Boolean = false,
+            val problem: StackError? = null,
         )
 
         @AssistedFactory

@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,6 +17,9 @@ abstract class ProfileStoreContract {
     protected val home = profile("home")
     protected val work = profile("work")
     protected abstract val store: ProfileStore
+
+    /** The next write fails. */
+    protected abstract fun breakWrites()
 
     @Test
     fun `the first profile becomes the active one`() =
@@ -80,6 +84,23 @@ abstract class ProfileStoreContract {
 
             store.delete(work.id)
             assertNull(store.active.first())
+        }
+
+    @Test
+    fun `a write that fails is an answer and changes nothing`() =
+        runTest {
+            store.save(home)
+            val writes =
+                listOf<suspend ProfileStore.() -> Outcome<Any?>>(
+                    { save(work) },
+                    { update(home.id) { it.copy(name = it.name + " 2") } },
+                )
+
+            writes.forEach { write ->
+                breakWrites()
+                assertEquals(Outcome.Failure(StackError.StorageFailed), store.write())
+            }
+            assertEquals(listOf(home), store.profiles.first())
         }
 
     private fun profile(name: String): Profile = SAMPLE_PROFILE.copy(id = ProfileId(name), name = name)

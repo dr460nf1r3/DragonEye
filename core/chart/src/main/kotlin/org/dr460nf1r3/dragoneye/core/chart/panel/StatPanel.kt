@@ -38,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.statColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val SPARKLINE_SHARE = 0.4f
 private const val TEXT_SHARE = 0.55f

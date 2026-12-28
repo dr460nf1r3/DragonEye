@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.auth.login
+import org.dr460nf1r3.dragoneye.core.auth.loginNames
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
@@ -17,7 +17,7 @@ class ShownProfileDataTest : ProfileDataContract(ProfileEnd.entries.toSet() - Pr
             store = store,
             display = FakeNotificationDisplay(),
             profiles = profiles,
-            isSignedIn = { sessions.login(it).first() != null },
+            isSignedIn = { sessions.loginNames(it).first() != null },
         )
 
     override suspend fun write(profile: Profile) {

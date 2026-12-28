@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.MovedClock
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.Rule as TestRule
@@ -111,7 +112,7 @@ class RulesViewModelTest {
             RulesViewModel(
                 key = key,
                 saved = saved,
-                profiles = FakeProfileStore(SAMPLE_PROFILE),
+                own = FakeProfileStore(SAMPLE_PROFILE).own(),
                 source = source,
                 conditions = feedConditions(MovedClock()),
             )

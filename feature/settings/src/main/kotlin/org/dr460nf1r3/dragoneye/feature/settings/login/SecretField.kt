@@ -53,7 +53,12 @@ internal fun SecretField(
 /** Gives the text and removes it from the field and from its history, so it is only used once. */
 internal fun TextFieldState.takeSecret(): String {
     val secret = text.toString()
+    clearSecret()
+    return secret
+}
+
+/** Also removes the text from the history of the field. */
+internal fun TextFieldState.clearSecret() {
     clearText()
     undoState.clearHistory()
-    return secret
 }

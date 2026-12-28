@@ -28,14 +28,7 @@ internal class VaultSessions(
     private val logger: Logger,
 ) : Sessions {
     override fun state(profile: ProfileId): Flow<SessionState> =
-        vault.logins
-            .map { logins ->
-                if (logins == null) {
-                    SessionState.Unreadable
-                } else {
-                    logins.sessions[profile]?.let { SessionState.SignedIn(it.user) } ?: SessionState.SignedOut
-                }
-            }.distinctUntilChanged()
+        vault.logins.map { it.stateOf(profile) }.distinctUntilChanged()
 
     override suspend fun beginLogin(profile: Profile): Outcome<LoginRequest> = browserLogin.begin(profile)
 
@@ -70,3 +63,10 @@ internal class VaultSessions(
         }
     }
 }
+
+private fun StoredLogins?.stateOf(profile: ProfileId): SessionState =
+    if (this == null) {
+        SessionState.Unreadable
+    } else {
+        sessions[profile]?.let { SessionState.SignedIn(it.user) } ?: SessionState.SignedOut
+    }

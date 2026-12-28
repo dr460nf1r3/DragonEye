@@ -9,12 +9,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
@@ -26,7 +25,7 @@ internal class AlertDetailViewModel
     @AssistedInject
     constructor(
         @Assisted fingerprint: String,
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val earlier: EarlierOccurrences,
         private val feed: AlertFeed,
         private val control: AlertControl,
@@ -52,7 +51,7 @@ internal class AlertDetailViewModel
         }
 
         private fun occurrences(): Flow<Occurrences> =
-            combine(profiles.active.distinctUntilChanged(), feed.refreshes, ::Pair).transformLatest { (profile, _) ->
+            combine(own.profile, feed.refreshes, ::Pair).transformLatest { (profile, _) ->
                 if (profile?.relayUrl == null) {
                     emit(Occurrences.Unavailable)
                 } else {

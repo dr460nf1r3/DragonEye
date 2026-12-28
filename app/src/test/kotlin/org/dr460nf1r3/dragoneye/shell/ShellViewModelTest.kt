@@ -1,28 +1,27 @@
 package org.dr460nf1r3.dragoneye.shell
 
-import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
-import org.dr460nf1r3.dragoneye.testing.fakes.sessionsOf
 import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,6 +36,7 @@ private val OTHER = SAMPLE_PROFILE.copy(id = ProfileId("other"))
 class ShellViewModelTest {
     @get:Rule
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
+    private val sessions = FakeSessions()
 
     @Test
     fun `the first run opens the onboarding`() =
@@ -76,53 +76,45 @@ class ShellViewModelTest {
     }
 
     @Test
-    fun `the end of a session and the same user again are no change, another user is one`() =
+    fun `the queries belong to the user of the active profile`() =
         runTest {
-            val profiles = FakeProfileStore(SAMPLE_PROFILE)
-            val sessions = FakeSessions()
-            val model = model(profiles, FakeProfileOwners(sessions, profiles))
-            sessions.setState(SAMPLE_PROFILE.id, signedInAs("dragon"))
-            sessions.setState(SAMPLE_PROFILE.id, SessionState.SignedOut)
-            sessions.setState(SAMPLE_PROFILE.id, signedInAs("dragon"))
-            assertEquals(0, model.userChanges.value)
-
-            sessions.setState(SAMPLE_PROFILE.id, SessionState.SignedOut)
-            assertEquals("nobody is no other user", 0, model.userChanges.value)
-            sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
-
-            assertEquals(1, model.userChanges.value)
-        }
-
-    /** Android can end the process while the user signs in with the browser. */
-    @Test
-    fun `another user in the next process is a change`() =
-        runTest {
-            val profiles = FakeProfileStore(SAMPLE_PROFILE)
-            val sessions = FakeSessions()
-            val owners = FakeProfileOwners(sessions, profiles)
-            val saved = SavedStateHandle()
-            sessions.setState(SAMPLE_PROFILE.id, signedInAs("dragon"))
-            model(profiles, owners, saved)
-            sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
-
-            assertEquals(1, model(profiles, owners, saved.next()).userChanges.value)
-        }
-
-    @Test
-    fun `another active profile and another address are changes, a new profile is none`() =
-        runTest {
-            val profiles = FakeProfileStore(SAMPLE_PROFILE)
+            val other = SAMPLE_PROFILE.copy(id = ProfileId("other"))
+            val profiles = FakeProfileStore(SAMPLE_PROFILE, other)
+            sessions
+                .setState(
+                    SAMPLE_PROFILE.id,
+                    SessionState.SignedIn(UserIdentity("dragon", displayName = null, email = null)),
+                )
             val model = model(profiles)
-            profiles.save(OTHER)
-            profiles.save(SAMPLE_PROFILE.copy(name = "Lab"))
-            assertEquals(0, model.userChanges.value)
+            assertEquals(ownerOf(SAMPLE_PROFILE, user = "dragon"), model.owner.value)
 
-            profiles.activate(OTHER.id)
-            assertEquals(1, model.userChanges.value)
+            sessions.signOut(SAMPLE_PROFILE.id)
+            assertEquals(ownerOf(SAMPLE_PROFILE), model.owner.value)
 
-            profiles.save(OTHER.copy(grafanaUrl = "https://other.example.org"))
-            assertEquals(2, model.userChanges.value)
+            profiles.activate(other.id)
+            assertEquals(ownerOf(other), model.owner.value)
+
+            val moved = other.copy(grafanaUrl = "https://other.example.org")
+            profiles.save(moved)
+            assertEquals(ownerOf(moved), model.owner.value)
         }
+
+    @Test
+    fun `without a profile the queries belong to nobody`() {
+        assertEquals(ScreenOwner(), model(FakeProfileStore()).owner.value)
+    }
+
+    /** The Android Keystore can be busy at the start and also later. */
+    @Test
+    fun `a login that the phone cannot read keeps the owner, and a start without it has no user`() {
+        val model = model(FakeProfileStore(SAMPLE_PROFILE))
+        sessions.setState(SAMPLE_PROFILE.id, signedInAs("dragon"))
+
+        sessions.setState(SAMPLE_PROFILE.id, SessionState.Unreadable)
+
+        assertEquals(ownerOf(SAMPLE_PROFILE, user = "dragon"), model.owner.value)
+        assertEquals(ownerOf(SAMPLE_PROFILE), model(FakeProfileStore(SAMPLE_PROFILE)).owner.value)
+    }
 
     /** The screen of the sign-out can be closed by then. */
     @Test
@@ -130,7 +122,7 @@ class ShellViewModelTest {
         runTest {
             val store = FakeProfileData().apply { isFailing = true }
             val data = profileDataOf { setOf(store) }
-            val model = model(FakeProfileStore(SAMPLE_PROFILE), data = data)
+            val model = model(FakeProfileStore(SAMPLE_PROFILE), data)
             data.end(SAMPLE_PROFILE.id, ProfileEnd.SIGNED_OUT) { Outcome.Success(Unit) }
             assertEquals(true, model.dataLeft.value)
 
@@ -140,18 +132,18 @@ class ShellViewModelTest {
             assertEquals(false, model.dataLeft.value)
         }
 
-    private fun SavedStateHandle.next() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
+    private fun ownerOf(
+        profile: Profile,
+        user: String? = null,
+    ) = ScreenOwner(profile.id, profile.grafanaUrl, user)
 
     private fun model(
         profiles: FakeProfileStore,
-        owners: ProfileOwners = FakeProfileOwners(sessionsOf(SAMPLE_PROFILE, OTHER)),
-        saved: SavedStateHandle = SavedStateHandle(),
         data: AllProfileData = profileDataOf { emptySet() },
     ) = ShellViewModel(
         profiles = profiles,
         appearance = FakeAppearanceSettings(),
-        owners = owners,
+        sessions = sessions,
         data = data,
-        saved = saved,
     )
 }

@@ -7,7 +7,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -16,8 +15,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
@@ -27,7 +27,7 @@ import javax.inject.Inject
 internal class SilenceListViewModel
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         feed: SilenceFeed,
         private val actions: SilenceActions,
         private val drafts: SilenceDrafts,
@@ -128,6 +128,6 @@ internal class SilenceListViewModel
         private fun act(block: suspend (Profile) -> Unit) {
             if (action?.isActive == true) return
             notice.value = null
-            action = viewModelScope.launch { profiles.active.first()?.let { profile -> block(profile) } }
+            action = viewModelScope.launch { own.current()?.let { profile -> block(profile) } }
         }
     }

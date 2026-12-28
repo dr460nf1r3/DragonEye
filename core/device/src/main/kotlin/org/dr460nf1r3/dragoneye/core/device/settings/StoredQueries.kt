@@ -3,14 +3,38 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.query.log.withoutHistory
 
 @Serializable
 internal data class StoredQueries(
-    val logs: Map<ProfileId, OwnedQueryLog> = emptyMap(),
+    /** From a version that did not store the user. They belong to the one who has the session. */
+    val logs: Map<ProfileId, QueryLog> = emptyMap(),
+    /** The logs of each profile with the digest of their user. */
+    val users: Map<ProfileId, Map<String, QueryLog>> = emptyMap(),
 )
 
-/** The log of another user counts as empty, and the first change of the [owner] replaces it. */
 internal fun StoredQueries.logOf(
     profile: ProfileId,
-    owner: String?,
-): QueryLog = logs[profile]?.takeIf { it.owner == owner }?.log ?: QueryLog()
+    user: String,
+): QueryLog = users[profile]?.get(user) ?: logs[profile] ?: QueryLog()
+
+/** The history of another user does not stay when the [user] writes one. */
+internal fun StoredQueries.with(
+    profile: ProfileId,
+    user: String,
+    log: QueryLog,
+): StoredQueries {
+    val others = users[profile].orEmpty().minus(user).withoutHistories()
+    return StoredQueries(logs - profile, users + (profile to others + (user to log)))
+}
+
+/** The queries of an older version go too, because nobody knows who made them. */
+internal fun StoredQueries.withoutHistory(profile: ProfileId): StoredQueries {
+    val rest = users[profile].orEmpty().withoutHistories()
+    return StoredQueries(logs - profile, if (rest.isEmpty()) users - profile else users + (profile to rest))
+}
+
+internal fun StoredQueries.without(profile: ProfileId) = StoredQueries(logs - profile, users - profile)
+
+private fun Map<String, QueryLog>.withoutHistories() =
+    mapValues { (_, log) -> log.withoutHistory() }.filterValues { it != QueryLog() }

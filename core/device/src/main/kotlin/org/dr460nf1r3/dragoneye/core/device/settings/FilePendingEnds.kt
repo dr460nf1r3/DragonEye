@@ -55,7 +55,7 @@ internal class FilePendingEnds(
     }
 }
 
-private fun PendingEnd.endedLogin(): ProfileId? =
+internal fun PendingEnd.endedLogin(): ProfileId? =
     when (end) {
         ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT -> profile
         ProfileEnd.SESSION_ENDED, ProfileEnd.MOVED -> null

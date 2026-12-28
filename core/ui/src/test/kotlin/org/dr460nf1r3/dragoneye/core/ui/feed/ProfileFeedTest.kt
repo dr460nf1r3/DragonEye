@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,7 +37,7 @@ class ProfileFeedTest {
     private var gate = CompletableDeferred(Unit)
     private var error: StackError? = null
     private val feed =
-        ProfileFeed(profiles, feedConditions(Clock.fixed(NOW, ZoneOffset.UTC), network)) { profile ->
+        ProfileFeed(profiles.own(), feedConditions(Clock.fixed(NOW, ZoneOffset.UTC), network)) { profile ->
             reads++
             gate.await()
             error?.let { Outcome.Failure(it) } ?: Outcome.Success("${profile.name} $reads")
@@ -89,11 +90,11 @@ class ProfileFeedTest {
     fun `another profile never shows the content of the one before`() =
         runTest {
             val state = shown()
-            gate = CompletableDeferred()
             profiles.activate(office.id)
             runCurrent()
 
-            assertEquals(FeedState.Loading, state.value)
+            assertEquals(FeedState.NoProfile, state.value)
+            assertEquals(1, reads)
         }
 
     @Test

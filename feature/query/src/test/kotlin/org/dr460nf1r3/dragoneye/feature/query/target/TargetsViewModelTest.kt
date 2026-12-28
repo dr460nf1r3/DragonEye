@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.MovedClock
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -164,13 +165,7 @@ class TargetsViewModelTest {
     fun `another profile never shows the list of the profile before it`() =
         runTest {
             val viewModel = open().also { watch(it) }
-            source.error = StackError.Unreachable
             profiles.activate(WORK.id)
-            runCurrent()
-            assertEquals(FeedState.Failed(StackError.Unreachable), viewModel.state.value)
-
-            profiles.delete(WORK.id)
-            profiles.delete(SAMPLE_PROFILE.id)
             runCurrent()
             assertEquals(FeedState.NoProfile, viewModel.state.value)
         }
@@ -199,7 +194,7 @@ class TargetsViewModelTest {
     ) = TargetsViewModel(
         key = key,
         saved = saved,
-        profiles = profiles,
+        own = profiles.own(),
         source = from,
         conditions = feedConditions(clock),
     )

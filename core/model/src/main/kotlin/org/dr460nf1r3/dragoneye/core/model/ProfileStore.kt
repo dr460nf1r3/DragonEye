@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.coroutines.flow.Flow
 
+/** A failure of a change means that the profiles are as before. */
 public interface ProfileStore {
     public val profiles: Flow<List<Profile>>
 
@@ -22,6 +23,9 @@ public interface ProfileStore {
 
     public suspend fun activate(id: ProfileId): Outcome<Unit>
 
-    /** Also makes another profile active if [id] is the active one. The caller signs out first. */
-    public suspend fun delete(id: ProfileId): Outcome<Unit>
+    /**
+     * Also makes another profile active if [id] is the active one. The caller signs out first. The profile is gone for
+     * each caller, also if the phone cannot write it yet. [AllProfileData] then repeats the deletion.
+     */
+    public suspend fun delete(id: ProfileId)
 }

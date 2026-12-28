@@ -19,9 +19,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import javax.inject.Inject
@@ -31,7 +31,7 @@ internal class DashboardLoader
     @Inject
     constructor(
         private val viewer: DashboardViewer,
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val owners: ProfileOwners,
     ) {
         /** Asks the server again when [attempts] or the owner of the profile changes. */
@@ -40,16 +40,20 @@ internal class DashboardLoader
             dashboard: OpenDashboard,
             attempts: Flow<Int>,
         ): Flow<LoadedDashboard> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 if (profile == null) {
+                    dashboard.forget()
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {
-                    combine(owners.owner(profile), attempts, ::Pair).flatMapLatest { (owner, _) ->
-                        dashboard.noteOwner(owner)
+                    combine(isSignedIn(profile), attempts, ::Pair).flatMapLatest { (isSignedIn, _) ->
+                        dashboard.noteSession(isSignedIn)
                         ProfileLoad(profile, uid, dashboard).states()
                     }
                 }
             }
+
+        private fun isSignedIn(profile: Profile): Flow<Boolean> =
+            owners.owner(profile).map { it != null }.distinctUntilChanged()
 
         private inner class ProfileLoad(
             private val profile: Profile,

@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -34,6 +35,7 @@ class FakeDashboardViewer(
 
     /** The queries of each panel. They get the window of the view. */
     var queries = emptyList<PanelExpression>()
+    var logs: (TimeWindow) -> List<PanelLogs> = { emptyList() }
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
     val selections = mutableListOf<VariableSelection>()
@@ -77,4 +79,9 @@ class FakeDashboardViewer(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression> = queries.map { it.copy(window = view.window) }
+
+    override fun logs(
+        view: DashboardView,
+        panel: PanelKey,
+    ): List<PanelLogs> = logs(view.window)
 }

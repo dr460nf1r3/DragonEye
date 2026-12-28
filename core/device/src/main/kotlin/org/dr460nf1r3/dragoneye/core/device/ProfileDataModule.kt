@@ -9,6 +9,7 @@ import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
@@ -21,6 +22,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface ProfileDataModule {
+    @Binds
+    @IntoSet
+    fun entries(store: FileProfileStore): ProfileData
+
     @Binds
     @IntoSet
     fun queryLogs(store: FileQueryLogStore): ProfileData
@@ -55,6 +60,9 @@ internal interface ProfileDataModule {
 
         @Provides
         fun endedLogins(files: DeviceFiles): EndedLogins = files.pendingEnds
+
+        @Provides
+        fun profileEntries(files: DeviceFiles): FileProfileStore = files.savedProfiles
 
         @Provides
         fun keptStore(files: DeviceFiles): EncryptedKeptStore = files.kept

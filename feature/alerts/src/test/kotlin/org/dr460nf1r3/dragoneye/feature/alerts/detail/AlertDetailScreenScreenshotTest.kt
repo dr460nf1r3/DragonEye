@@ -64,6 +64,10 @@ class AlertDetailScreenScreenshotTest {
     fun wide() = screen("Detail_wide", content())
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("Detail_german", content())
+
+    @Test
     fun acknowledged() = screen("Detail_acknowledged", content(ALERTS[1]))
 
     @Test

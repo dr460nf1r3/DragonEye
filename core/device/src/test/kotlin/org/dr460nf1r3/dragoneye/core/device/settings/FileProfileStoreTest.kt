@@ -5,8 +5,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.ProfileStoreContract
 import org.junit.Assert.assertEquals
@@ -24,8 +28,12 @@ class FileProfileStoreTest : ProfileStoreContract() {
 
     @Before
     fun openStore() {
-        val files = SettingsFiles(folder.root, CoroutineScope(process), FakeLogger())
-        store = FileProfileStore(files.profiles(), FakeLogger())
+        val logger = FakeLogger()
+        store = FileProfileStore(SettingsFiles(folder.root, CoroutineScope(process), logger).profiles(), logger)
+    }
+
+    override fun breakWrites() {
+        File(folder.root, "profiles.json.tmp").mkdir()
     }
 
     @Test
@@ -65,6 +73,24 @@ class FileProfileStoreTest : ProfileStoreContract() {
             assertEquals(old.map { it.copy(lokiUid = null) }, store.profiles.first().map { it.copy(lokiUid = null) })
             assertEquals(listOf(45, 45), store.profiles.first().map { it.silenceRules.acknowledgementMinutes })
             assertEquals("work", store.active.first()?.name)
+        }
+
+    /** `delete` cannot tell of a failure, so the next attempt of the app must. */
+    @Test
+    fun `only the deletion takes the profile, and it says that the phone still has it`() =
+        runTest {
+            store.save(home)
+            val data = store as ProfileData
+            (ProfileEnd.entries - ProfileEnd.DELETED).forEach { data.forget(home.id, it) }
+            breakWrites()
+
+            store.delete(home.id)
+            assertEquals(listOf(home), store.profiles.first())
+            breakWrites()
+            assertEquals(Outcome.Failure(StackError.StorageFailed), data.forget(home.id, ProfileEnd.DELETED))
+
+            assertEquals(Outcome.Success(Unit), data.forget(home.id, ProfileEnd.DELETED))
+            assertEquals(emptyList<Profile>(), store.profiles.first())
         }
 
     @Test

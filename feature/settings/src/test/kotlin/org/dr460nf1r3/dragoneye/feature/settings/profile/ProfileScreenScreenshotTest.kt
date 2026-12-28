@@ -73,6 +73,15 @@ class ProfileScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE)
+    fun `cannot read the login`() = capture("Profile_unreadable", signedIn.copy(session = SessionState.Unreadable))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun `cannot read the login in German`() =
+        capture("Profile_unreadable_german_dark", signedIn.copy(session = SessionState.Unreadable))
+
+    @Test
+    @Config(qualifiers = PHONE)
     fun `waits for the browser`() =
         capture("Profile_browser_light", signedOut, LoginState.Running(HOME.id, LoginStep.BROWSER))
 
@@ -92,7 +101,7 @@ class ProfileScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = GERMAN + TALL_DAY)
-    fun `cannot sign out`() = capture("Profile_storage_german", signedIn.copy(problem = StackError.StorageFailed))
+    fun `cannot save a choice`() = capture("Profile_storage_german", signedIn.copy(problem = StackError.StorageFailed))
 
     @Test
     @Config(qualifiers = TALL_WIDE)

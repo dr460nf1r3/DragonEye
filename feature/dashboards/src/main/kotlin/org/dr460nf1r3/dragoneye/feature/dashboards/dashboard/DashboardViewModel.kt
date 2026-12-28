@@ -65,7 +65,7 @@ internal class DashboardViewModel
         val state: StateFlow<DashboardState> =
             combine(
                 flow = connection.loaded,
-                flow2 = panels().onStart { emit(dashboard.panels) },
+                flow2 = connection.whileOpen(panels()).onStart { emit(dashboard.panels) },
                 flow3 = dashboard.choices,
                 flow4 = combine(connection.star.onStart { emit(null) }, refusedStar, ::Pair),
             ) { loaded, panels, choices, (star, refusedStar) ->

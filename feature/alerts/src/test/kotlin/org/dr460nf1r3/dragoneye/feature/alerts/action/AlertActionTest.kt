@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.show
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.startSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -88,16 +89,30 @@ class AlertActionTest {
     @Test
     fun `a viewer gets the message of the server and can try again`() =
         runTest {
-            bench.silences.error = StackError.Forbidden("Viewer")
             val viewModel = open()
-            start(viewModel, AlertAction.Acknowledge(web))
-            val failed = viewModel.noticeOf<ActionNotice.Failed>()
+            val failed = refused(viewModel)
             assertEquals(StackError.Forbidden("Viewer"), failed.error)
 
             bench.silences.error = null
             viewModel.handle(ActionEvent.Retry(failed.attempt))
             settle()
             assertTrue(viewModel.notice is ActionNotice.Done)
+        }
+
+    @Test
+    fun `an attempt never goes to another user of the profile`() =
+        runTest {
+            bench.sessions.startSession(PROFILE.id, "dragon")
+            val viewModel = open()
+            val failed = refused(viewModel)
+
+            bench.silences.error = null
+            bench.sessions.startSession(PROFILE.id, "kim")
+            viewModel.handle(ActionEvent.Retry(failed.attempt))
+            settle()
+
+            assertEquals(AlertListState.NoProfile, viewModel.state.value)
+            assertEquals(emptyList<SilenceDraft>(), bench.silences.saved)
         }
 
     @Test
@@ -349,6 +364,12 @@ class AlertActionTest {
     }
 
     private fun silenceUntil(end: SilenceEnd) = AlertAction.SilenceAlerts(alerts = web, end = end, comment = "New disk")
+
+    private fun TestScope.refused(viewModel: AlertListViewModel): ActionNotice.Failed {
+        bench.silences.error = StackError.Forbidden("Viewer")
+        start(viewModel, AlertAction.Acknowledge(web))
+        return viewModel.noticeOf()
+    }
 
     private fun stored(): List<Pair<Instant, SilenceState>> = bench.silences.silences.map { it.end to it.state }
 

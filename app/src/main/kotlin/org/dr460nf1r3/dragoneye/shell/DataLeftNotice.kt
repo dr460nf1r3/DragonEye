@@ -20,14 +20,14 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
- * Says above the [screens] that data of an ended user [isLeft] on the phone. It is not on a screen, because the
- * sign-out can close the screen that caused it.
+ * Says above the screens in [content] that data of an ended user [isLeft] on the phone. It is not on a screen,
+ * because the sign-out can close the screen that caused it.
  */
 @Composable
 internal fun DataLeftNotice(
     isLeft: Boolean,
     modifier: Modifier = Modifier,
-    screens: @Composable () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
     val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -41,7 +41,7 @@ internal fun DataLeftNotice(
                     modifier = Modifier.windowInsetsPadding(edges).padding(MaterialTheme.spacing.cardPadding),
                 )
             }
-            Box(if (isLeft) Modifier.weight(1f).consumeWindowInsets(top) else Modifier.weight(1f)) { screens() }
+            Box(if (isLeft) Modifier.weight(1f).consumeWindowInsets(top) else Modifier.weight(1f)) { content() }
         }
     }
 }

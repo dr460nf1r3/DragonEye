@@ -125,6 +125,10 @@ _Show the rule_ opens the expression of the rule in the
 another program made the alert, the expression is missing, and the app opens the rules
 and searches for the name of the alert instead.
 
+_Show logs_ opens the [log screen](logs.md#from-an-alert-or-a-panel) with the labels
+of the alert, from one hour before the alert started to 15 minutes after that. The
+[profile](profiles.md) needs a Loki data source for this.
+
 _Open in Prometheus_ opens the page
 of the rule in the browser. The address comes from Prometheus, so it only works if
 the phone can reach it.

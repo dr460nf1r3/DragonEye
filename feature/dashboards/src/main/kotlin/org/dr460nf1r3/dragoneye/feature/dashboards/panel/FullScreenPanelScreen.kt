@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -29,6 +30,7 @@ internal fun FullScreenPanelRoute(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
+    onOpenLogs: (PanelLogs) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
@@ -48,6 +50,10 @@ internal fun FullScreenPanelRoute(
 
                 is FullScreenPanelAction.OpenQuery -> {
                     onOpenQuery(action.query)
+                }
+
+                is FullScreenPanelAction.ShowLogs -> {
+                    onOpenLogs(action.logs)
                 }
 
                 FullScreenPanelAction.Refresh -> {

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -40,6 +41,8 @@ private val NOON = Instant.parse("2026-12-27T12:00:00Z")
 class LogsPanelTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private val jobLabel = hasText("job") and hasText("node")
 
     private val restoration = StateRestorationTester(compose)
     private var data by mutableStateOf(linesUntil(100))
@@ -112,14 +115,14 @@ class LogsPanelTest {
     fun `a touch opens all of a line until the user closes it`() {
         show(PanelContent.Logs(), hasDetails = true)
         compose.onNodeWithText("line 100").performClick()
-        compose.onNodeWithText("job: node").assertIsDisplayed()
+        compose.onNode(jobLabel).assertIsDisplayed()
 
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("job: node").assertIsDisplayed()
+        compose.onNode(jobLabel).assertIsDisplayed()
         data = PanelData(emptyList(), errors = emptyMap())
 
         compose.onNodeWithText("No log lines").assertExists()
-        compose.onNodeWithText("job: node").assertIsDisplayed()
+        compose.onNode(jobLabel).assertIsDisplayed()
     }
 
     @Test

@@ -17,6 +17,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
+    "stackTestImplementation"(project(":core:alerts"))
     "stackTestImplementation"(project(":testing:fakes"))
     "stackTestImplementation"(libs.okhttp)
 }

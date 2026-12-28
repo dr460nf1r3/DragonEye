@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
+import org.dr460nf1r3.dragoneye.core.model.limited
+
+/** The layout of a text with a megabyte stops the app. */
+internal const val LONGEST_FACT = 10_000
 
 /** A [name] above its [value]. TalkBack reads them together. */
 @Composable
@@ -22,7 +27,7 @@ public fun Fact(
 ) {
     Column(modifier.semantics(mergeDescendants = true) {}) {
         Text(name, color = nameColor, style = MaterialTheme.typography.labelLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+        Text(remember(value) { limited(value, LONGEST_FACT) }, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

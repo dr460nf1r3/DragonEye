@@ -33,7 +33,7 @@ internal fun DragonEyeApp(
     modifier: Modifier = Modifier,
 ) {
     val state by shell.state.collectAsStateWithLifecycle()
-    val userChanges by shell.userChanges.collectAsStateWithLifecycle()
+    val owner by shell.owner.collectAsStateWithLifecycle()
     val isDataLeft by shell.dataLeft.collectAsStateWithLifecycle()
     val lock by appLock.state.collectAsStateWithLifecycle()
     when (val current = state) {
@@ -48,12 +48,12 @@ internal fun DragonEyeApp(
                     isMotionRemoved = isMotionRemoved,
                     screens = screensOf(login, shell),
                     modifier = modifier,
-                    userChanges = userChanges,
                     links = links.screens,
+                    owner = owner,
                 ) { screens ->
                     AppLockGate(state = lock, onUnlock = appLock::unlock) {
                         UnlockPromptHost(unlock)
-                        DataLeftNotice(isLeft = isDataLeft, screens = screens)
+                        DataLeftNotice(isLeft = isDataLeft, content = screens)
                     }
                 }
             }

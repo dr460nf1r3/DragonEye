@@ -8,8 +8,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
+import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
-import org.dr460nf1r3.dragoneye.core.auth.login
+import org.dr460nf1r3.dragoneye.core.auth.loginNames
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidDeviceNetwork
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
@@ -58,6 +59,9 @@ internal object DeviceModule {
         clock: Clock,
     ): FeedConditions = FeedConditions(network, owners, clock)
 
+    @Provides
+    fun sealedStorage(files: DeviceFiles): SealedStorage = files.sealedStorage
+
     /** The [authentication] is a provider, because it stores the logins in these files. */
     @Provides
     @Singleton
@@ -73,6 +77,6 @@ internal object DeviceModule {
             masterKey = KeystoreMasterKey,
             logger = logger,
             clock = clock,
-            life = ProfileLife(userOf = { authentication.get().sessions.login(it) }, data = data),
+            life = ProfileLife(userOf = { authentication.get().sessions.loginNames(it) }, data = data),
         )
 }

@@ -23,13 +23,20 @@ internal class OpenDashboard(
 
     /** Tells two loads of the same dashboard apart. */
     var opening = 0
-    private var lastOwner: String? = null
     private var isSignedIn: Boolean? = null
 
     /** The number of screens of the dashboard itself. A link can lead to a dashboard that is already open. */
     var visits = 0
 
     fun change(change: (DashboardChoices) -> DashboardChoices) = mutableChoices.update(change)
+
+    /** Another owner must not get the results of the last one, or the values of the variables, which are data too. */
+    fun forget() {
+        loaded = null
+        panels = PanelResults()
+        isOutdated = true
+        change { DashboardChoices() }
+    }
 
     /** Takes over what a link says, and keeps the other choices. */
     fun start(start: DashboardStart) {
@@ -41,22 +48,9 @@ internal class OpenDashboard(
         }
     }
 
-    /**
-     * The answers from before a new login can be refusals, so none of them counts. Another owner gets nothing at all,
-     * and no choice, because the values of the variables are data too.
-     */
-    fun noteOwner(current: String?) {
-        val before = lastOwner
-        val isSignedInNow = current != null
+    /** The answers from before a new login can be refusals, so none of them counts. */
+    fun noteSession(isSignedInNow: Boolean) {
         if (isSignedIn?.equals(isSignedInNow) == false) isOutdated = true
         isSignedIn = isSignedInNow
-        if (current == null) return
-        if (before != null && before != current) {
-            loaded = null
-            panels = PanelResults()
-            isOutdated = true
-            change { DashboardChoices() }
-        }
-        lastOwner = current
     }
 }

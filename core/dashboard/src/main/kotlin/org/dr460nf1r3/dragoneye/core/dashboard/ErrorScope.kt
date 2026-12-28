@@ -20,6 +20,7 @@ public val StackError.isStackWide: Boolean
             is StackError.Forbidden,
             is StackError.Server,
             is StackError.QueryFailed,
+            StackError.AnswerTooLarge,
             is StackError.Malformed,
             -> false
         }

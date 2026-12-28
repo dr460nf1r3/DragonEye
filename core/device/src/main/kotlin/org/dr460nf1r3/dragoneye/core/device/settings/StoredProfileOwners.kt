@@ -4,12 +4,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import org.dr460nf1r3.dragoneye.core.device.digestOf
 import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
-import java.security.MessageDigest
 
 /** The owner is a digest, so a file that is not encrypted does not have the name or the address. */
 internal class StoredProfileOwners(
@@ -32,6 +32,3 @@ internal class StoredProfileOwners(
             if (grafanaUrl == null || user == null || ends.hideAll(profile)) null else digestOf("$grafanaUrl\n$user")
         }.distinctUntilChanged()
 }
-
-internal fun digestOf(text: String): String =
-    MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHexString()

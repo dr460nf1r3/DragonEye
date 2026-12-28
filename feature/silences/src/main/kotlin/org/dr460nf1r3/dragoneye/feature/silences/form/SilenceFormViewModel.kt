@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
@@ -20,8 +18,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
@@ -32,7 +31,7 @@ internal class SilenceFormViewModel
     @AssistedInject
     constructor(
         @Assisted private val key: SilenceFormKey,
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val loader: SilenceFormLoader,
         private val actions: SilenceActions,
         private val clock: Clock,
@@ -45,12 +44,15 @@ internal class SilenceFormViewModel
 
         init {
             viewModelScope.launch {
-                val profile = profiles.active.filterNotNull().first()
-                combine(loader.session(profile), attempts, ::Pair).collectLatest {
-                    if (editor.start == null) open(profile)
-                    if (editor.start != null && editor.alerts !is Outcome.Success) {
-                        editor.alerts = null
-                        editor.alerts = loader.alerts(profile)
+                own.profile.collectLatest { profile ->
+                    if (profile != null) {
+                        combine(loader.session(profile), attempts, ::Pair).collectLatest {
+                            if (editor.start == null) open(profile)
+                            if (editor.start != null && editor.alerts !is Outcome.Success) {
+                                editor.alerts = null
+                                editor.alerts = loader.alerts(profile)
+                            }
+                        }
                     }
                 }
             }
@@ -77,14 +79,7 @@ internal class SilenceFormViewModel
             val saved = state.value as? SilenceFormState.Saved
             if (saved == null || !saved.isUndoPossible) return
             editor.show(saved.copy(isUndoing = true, error = null))
-            viewModelScope.launch {
-                editor.show(
-                    when (val answer = actions.undo(saved.change)) {
-                        is Outcome.Failure -> saved.copy(error = answer.error)
-                        is Outcome.Success -> SilenceFormState.Undone
-                    },
-                )
-            }
+            viewModelScope.launch { undo(saved) }
         }
 
         private suspend fun open(profile: Profile) {
@@ -111,11 +106,23 @@ internal class SilenceFormViewModel
             if (isValid) viewModelScope.launch { submit(draft, start, isConfirmed) }
         }
 
+        // The profile of the form can have another user by now.
+        private suspend fun undo(saved: SilenceFormState.Saved) {
+            if (own.current() == null) return
+            editor.show(
+                when (val answer = actions.undo(saved.change)) {
+                    is Outcome.Failure -> saved.copy(error = answer.error)
+                    is Outcome.Success -> SilenceFormState.Undone
+                },
+            )
+        }
+
         private suspend fun submit(
             draft: SilenceDraft,
             start: SilenceFormStart,
             isConfirmed: Boolean,
         ) {
+            if (own.current() == null) return
             when (val answer = actions.submit(start.profile, draft, isConfirmed)) {
                 is Outcome.Failure -> {
                     editor.edit { it.copy(isSaving = false, error = answer.error) }

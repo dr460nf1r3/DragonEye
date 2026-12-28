@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.login
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -9,9 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNot
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
@@ -42,7 +39,9 @@ internal class SessionEnds
         private val pending: PendingEnds,
     ) {
         fun follow(scope: CoroutineScope) {
-            scope.launch { signedOutProfiles().collect { data.end(it, ProfileEnd.SESSION_ENDED) { ALREADY_ENDED } } }
+            scope.launch {
+                profiles.mergeEach(::endsOf).collect { data.end(it, ProfileEnd.SESSION_ENDED) { ALREADY_ENDED } }
+            }
             scope.launch { repeatPending() }
         }
 
@@ -55,13 +54,6 @@ internal class SessionEnds
                 }
             }
         }
-
-        @OptIn(ExperimentalCoroutinesApi::class)
-        private fun signedOutProfiles(): Flow<ProfileId> =
-            profiles.profiles
-                .map { all -> all.map { it.id } }
-                .distinctUntilChanged()
-                .flatMapLatest { all -> all.map(::endsOf).merge() }
 
         private fun endsOf(profile: ProfileId): Flow<ProfileId> =
             sessions

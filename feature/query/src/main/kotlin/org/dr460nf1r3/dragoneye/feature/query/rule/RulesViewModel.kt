@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
@@ -31,11 +31,11 @@ internal class RulesViewModel
     constructor(
         @Assisted key: RulesKey,
         saved: SavedStateHandle,
-        profiles: ProfileStore,
+        own: OwnProfile,
         source: RuleSource,
         conditions: FeedConditions,
     ) : RefreshableModel() {
-        override val feed = ProfileFeed(profiles, conditions, source::rules)
+        override val feed = ProfileFeed(own, conditions, source::rules)
         private val states = SavedChoice(saved, STATES)
         private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
         private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = key.search)

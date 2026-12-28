@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.device.sealed
 
-import org.dr460nf1r3.dragoneye.core.device.settings.digestOf
+import org.dr460nf1r3.dragoneye.core.device.digestOf
 import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome

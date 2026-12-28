@@ -123,14 +123,17 @@ class PendingEndTest {
     @Test
     fun `without free storage the end counts until the process ends, and each file says that data is left`() =
         runTest {
-            val names = listOf("pending-ends", "queries", "offline", "notifications")
-            names.forEach { assertTrue(File(application.filesDir, "settings/$it.json.tmp/content").mkdirs()) }
+            val plain = listOf("pending-ends", "profiles", "offline", "notifications").map { "settings/$it.json.tmp" }
+            val blocked = plain.map { File(application.filesDir, it) }
+            (blocked + File(application.noBackupFilesDir, "sealed/queries.tmp")).forEach {
+                assertTrue(File(it, "content").mkdirs())
+            }
 
             files.pendingEnds.add(PendingEnd(HOME, ProfileEnd.DELETED))
 
             assertEquals(emptyList<String>(), visible())
-            val stores = listOf(files.queryLogs, files.offline, files.notifications)
-            assertEquals(List(3) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
+            val stores = listOf(files.savedProfiles, files.queryLogs, files.offline, files.notifications)
+            assertEquals(List(4) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
             assertEquals(FULL, files.offline.forget(HOME, ProfileEnd.SIGNED_OUT))
         }
 }
