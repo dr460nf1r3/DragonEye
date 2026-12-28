@@ -164,7 +164,8 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
   form works without them. A tag that is still in the text field when the user saves is part of the annotation.
 - The annotation belongs to the dashboard and the panel. The app does not create annotations of the organisation.
 - The app sends `POST /api/annotations`, shows the annotation and offers "Undo", which deletes it again.
-- When the user closes the sheet before the answer, an error appears as a snackbar.
+- When the user closes the sheet before the answer, an error appears as a snackbar. A result never changes a sheet that
+  the user opened later, because each change has a number that its sheet keeps.
 - If Grafana accepts a write and the app cannot read the answer, this counts as a lost answer.
 - A creation, a change and a deletion are writes, so the app never sends them again itself. If the answer got lost, the
   charts read the annotations again. The form of a new annotation then says that it may be saved or not, and "Save" has

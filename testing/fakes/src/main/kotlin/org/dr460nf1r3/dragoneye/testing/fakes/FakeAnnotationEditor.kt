@@ -11,6 +11,8 @@ class FakeAnnotationEditor(
     /** Each call fails with this error while it is not null. A write whose answer got lost still has its effect. */
     var error: StackError? = null,
     var knownTags: List<String> = emptyList(),
+    /** Runs between a write and its answer. */
+    var beforeAnswer: suspend () -> Unit = {},
 ) : AnnotationEditor {
     val annotations = mutableMapOf<Long, AnnotationDraft>()
 
@@ -41,13 +43,15 @@ class FakeAnnotationEditor(
 
     override suspend fun tags(profile: Profile): Outcome<List<String>> = error.orElse { knownTags }
 
-    private fun ifKnown(
+    private suspend fun ifKnown(
         id: Long,
         change: () -> Unit,
     ): Outcome<Unit> = if (id in annotations) write(change) else Outcome.Failure(error ?: StackError.NotFound)
 
-    private fun <T> write(change: () -> T): Outcome<T> {
+    private suspend fun <T> write(change: () -> T): Outcome<T> {
         val outcome = error.takeUnless { it == StackError.AnswerLost }.orElse(change)
-        return error?.let { Outcome.Failure(it) } ?: outcome
+        val answer = error?.let { Outcome.Failure(it) } ?: outcome
+        beforeAnswer()
+        return answer
     }
 }

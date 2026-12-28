@@ -14,7 +14,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
@@ -31,6 +30,8 @@ internal class AnnotationDesk(
 ) {
     private val mutableState = MutableStateFlow(DeskState())
     val state: StateFlow<DeskState> = mutableState.asStateFlow()
+    private val writer = AnnotationWriter(services.editor, dashboard, scope)
+    private var changes = 0
 
     fun handle(action: AnnotationAction) {
         val ready = dashboard.loaded ?: return
@@ -85,8 +86,7 @@ internal class AnnotationDesk(
         draft: AnnotationDraft,
     ) {
         val form = (state.value.sheet as? EventSheet.Form)?.takeIf { it.isSaveable } ?: return
-        open(form.copy(isBusy = true, error = null))
-        change {
+        change(form) {
             if (form.id == null) {
                 create(ready, draft).then { Outcome.Success(AnnotationNotice.Created(it)) }
             } else {
@@ -118,8 +118,7 @@ internal class AnnotationDesk(
     private fun delete(ready: LoadedDashboard.Ready) {
         val details = (state.value.sheet as? EventSheet.Details)?.takeUnless { it.isBusy } ?: return
         val id = details.asked?.id ?: return
-        open(details.copy(asked = null, isBusy = true, error = null))
-        change { services.delete(ready.profile, id) }
+        change(details.copy(asked = null)) { writer.delete(ready.profile, id) }
     }
 
     private fun undo(
@@ -127,54 +126,51 @@ internal class AnnotationDesk(
         id: Long,
     ) {
         mutableState.update { it.copy(notice = null) }
-        change { services.delete(ready.profile, id) }
+        change(waiting = null) { writer.delete(ready.profile, id) }
     }
 
-    // A failure is in the sheet that waits for the change, so the user does not lose what the sheet has.
-    private fun change(run: suspend () -> Outcome<AnnotationNotice>) {
-        scope.launch {
-            val outcome = run()
-            mutableState.update { state ->
-                val waiting = state.sheet?.takeIf { it.isBusy }
-                when (outcome) {
-                    is Outcome.Success -> {
-                        state
-                            .copy(sheet = state.sheet.takeIf { waiting == null }, notice = outcome.value)
-                    }
-
-                    is Outcome.Failure if waiting != null -> {
-                        state.copy(sheet = waiting.failed(outcome.error))
-                    }
-
-                    is Outcome.Failure -> {
-                        state.copy(notice = AnnotationNotice.Failed(outcome.error))
-                    }
-                }
-            }
-            if (outcome is Outcome.Success || outcome == Outcome.Failure(StackError.AnswerLost)) {
-                dashboard.noteAnnotationChange()
-            }
-        }
+    // The sheet is null if none waits for the result.
+    private fun change(
+        waiting: EventSheet?,
+        run: suspend () -> Outcome<AnnotationNotice>,
+    ) {
+        val change = ++changes
+        waiting?.let { open(it.waitingFor(change)) }
+        writer.write(run) { outcome -> mutableState.update { it.after(change, outcome) } }
     }
 
     /** What each desk needs of the server. */
-    class Services
+    data class Services
         @Inject
         constructor(
             val editor: AnnotationEditor,
             val sessions: Sessions,
-        ) {
-            suspend fun delete(
-                profile: Profile,
-                id: Long,
-            ): Outcome<AnnotationNotice> = editor.delete(profile, id).then { Outcome.Success(AnnotationNotice.Deleted) }
-        }
+        )
 }
+
+// A failure is in the sheet that waits for the change, so the user does not lose what the sheet has.
+private fun DeskState.after(
+    change: Int,
+    outcome: Outcome<AnnotationNotice>,
+): DeskState {
+    val waiting = sheet?.takeIf { it.change == change }
+    return when (outcome) {
+        is Outcome.Success -> copy(sheet = sheet.takeIf { waiting == null }, notice = outcome.value)
+        is Outcome.Failure if waiting != null -> copy(sheet = waiting.failed(outcome.error))
+        is Outcome.Failure -> copy(notice = outcome.notice)
+    }
+}
+
+private fun EventSheet.waitingFor(change: Int): EventSheet =
+    when (this) {
+        is EventSheet.Details -> copy(change = change, error = null)
+        is EventSheet.Form -> copy(change = change, error = null)
+    }
 
 internal fun EventSheet.failed(error: StackError): EventSheet =
     when (this) {
-        is EventSheet.Details -> copy(isBusy = false, error = error)
-        is EventSheet.Form -> copy(isBusy = false, error = error)
+        is EventSheet.Details -> copy(change = null, error = error)
+        is EventSheet.Form -> copy(change = null, error = error)
     }
 
 internal fun AnnotationAction.Add.toDraft() = AnnotationDraft(text = "", tags = emptyList(), start = start, end = end)

@@ -90,7 +90,7 @@ class AnnotationFormTest {
     fun `nothing can be saved two times`() {
         compose.setContent {
             Themed {
-                val form = EventSheet.Form(id = null, draft = EMPTY, isBusy = true)
+                val form = EventSheet.Form(id = null, draft = EMPTY, change = 1)
                 AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it })
             }
         }

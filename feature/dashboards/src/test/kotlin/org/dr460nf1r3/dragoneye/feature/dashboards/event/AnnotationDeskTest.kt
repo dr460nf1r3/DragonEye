@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
@@ -145,6 +146,55 @@ class AnnotationDeskTest {
         }
 
     @Test
+    fun `the success of an earlier form does not close the next one`() =
+        runTest {
+            val viewModel = open()
+            val first = viewModel.saveAndClose()
+            viewModel.saveNext()
+
+            first.complete(Unit)
+            settle()
+
+            assertEquals(true, viewModel.form().isBusy)
+            assertEquals(AnnotationNotice.Created(id = 1), viewModel.annotations.state.value.notice)
+        }
+
+    @Test
+    fun `the failure of an earlier form does not let the user save the next one two times`() =
+        runTest {
+            val viewModel = open()
+            editor.error = StackError.Unreachable
+            val first = viewModel.saveAndClose()
+            editor.error = null
+            viewModel.saveNext()
+
+            first.complete(Unit)
+            settle()
+            viewModel.send(AnnotationAction.Save(DRAFT))
+
+            assertEquals(1, editor.annotations.size)
+            assertEquals(null, viewModel.form().error)
+            assertEquals(
+                AnnotationNotice.Failed(StackError.Unreachable),
+                viewModel.annotations.state.value.notice,
+            )
+        }
+
+    @Test
+    fun `an undo does not close a form that saves`() =
+        runTest {
+            editor.annotations[7] = DRAFT
+            val viewModel = open()
+            viewModel.saveNext()
+            editor.beforeAnswer = {}
+
+            viewModel.send(AnnotationAction.Undo(id = 7))
+
+            assertEquals(true, viewModel.form().isBusy)
+            assertEquals(AnnotationNotice.Deleted, viewModel.annotations.state.value.notice)
+        }
+
+    @Test
     fun `the form proposes the tags of Grafana`() =
         runTest {
             editor.knownTags = listOf("deploy")
@@ -281,6 +331,18 @@ class AnnotationDeskTest {
         settle()
         return viewModel
     }
+
+    context(scope: TestScope)
+    private fun FullScreenPanelViewModel.saveNext(): CompletableDeferred<Unit> {
+        val answer = CompletableDeferred<Unit>()
+        editor.beforeAnswer = answer::await
+        send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
+        return answer
+    }
+
+    context(scope: TestScope)
+    private fun FullScreenPanelViewModel.saveAndClose(): CompletableDeferred<Unit> =
+        saveNext().also { send(AnnotationAction.Close) }
 
     context(scope: TestScope)
     private fun FullScreenPanelViewModel.send(vararg actions: AnnotationAction) {

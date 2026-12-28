@@ -8,14 +8,16 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 /** The sheet that is open over a chart. */
 @Immutable
 internal sealed interface EventSheet {
-    /** True while the server works on a change. */
-    val isBusy: Boolean
+    /** The change of this sheet that the server works on. Its result belongs to no other sheet. */
+    val change: Int?
+
+    val isBusy: Boolean get() = change != null
 
     data class Details(
         val events: List<ShownEvent>,
         /** The annotation that the user must confirm to delete. */
         val asked: ChartEvent.Annotation? = null,
-        override val isBusy: Boolean = false,
+        override val change: Int? = null,
         val error: StackError? = null,
     ) : EventSheet
 
@@ -25,7 +27,7 @@ internal sealed interface EventSheet {
         /** What the form starts with. */
         val draft: AnnotationDraft,
         val knownTags: List<String> = emptyList(),
-        override val isBusy: Boolean = false,
+        override val change: Int? = null,
         val error: StackError? = null,
     ) : EventSheet {
         /** To save again could add a second annotation. A change has the same result again, so it can repeat. */
