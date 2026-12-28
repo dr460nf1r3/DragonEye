@@ -46,7 +46,7 @@ internal class DashboardConnections
                 device = device,
                 scope = scope,
                 stars = { profile -> stars.changes(profile).map { it[uid] } },
-                load = { attempts -> loader.load(uid, dashboard, attempts) },
+                load = { asks -> loader.load(uid, dashboard, asks) },
             )
         }
 

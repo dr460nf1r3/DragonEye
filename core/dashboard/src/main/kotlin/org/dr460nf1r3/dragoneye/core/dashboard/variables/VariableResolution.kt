@@ -99,7 +99,7 @@ internal class VariableResolution
             values: Interpolation,
             scope: Scope,
         ): Outcome<ResolvedVariable> {
-            val wanted = scope.kept.choiceOf(variable.name) ?: variable.saved
+            val wanted = scope.kept.wantedFor(variable)
             return when (variable) {
                 is Variable.Textbox -> {
                     Outcome.Success(typed(variable, wanted))

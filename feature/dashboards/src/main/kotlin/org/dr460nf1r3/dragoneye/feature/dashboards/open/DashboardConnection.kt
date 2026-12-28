@@ -35,7 +35,7 @@ internal class DashboardConnection(
     private val device: DeviceZone,
     scope: CoroutineScope,
     stars: (ProfileId) -> Flow<Boolean?>,
-    load: (Flow<Int>) -> Flow<LoadedDashboard>,
+    load: (LoadRequests) -> Flow<LoadedDashboard>,
 ) {
     private val attempts = MutableStateFlow(0)
     private val manualRefreshes = MutableStateFlow(0)
@@ -44,7 +44,7 @@ internal class DashboardConnection(
     val refreshes: StateFlow<Int> = manualRefreshes.asStateFlow()
 
     val loaded: SharedFlow<LoadedDashboard> =
-        load(attempts).shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+        load(LoadRequests(attempts, manualRefreshes)).shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
 
     /** The star that the user changed. Null means that the dashboard still has the one that the server gave. */
     val star: Flow<Boolean?> =

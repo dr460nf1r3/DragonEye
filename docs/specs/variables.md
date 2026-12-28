@@ -116,7 +116,9 @@ A query variable also has these fields:
   A variable that only uses one of them waits for its value.
 - A change of a value loads only the variables that depend on it, directly or through another one.
 - A change of the time range loads only the variables with `refresh` "On time range change", and then the ones that
-  depend on a changed value.
+  depend on a changed value. Each refresh of the dashboard loads them too, because a time such as `now-1h` then has
+  another meaning. A value that does not exist any more follows section 4, and the panels only start again if a
+  variable has something new.
 - `refresh` "Never" loads at the start of the dashboard, as in Grafana 13.4.
 - A panel waits only for the variables that it uses. The other panels start at once.
 - A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Retry",

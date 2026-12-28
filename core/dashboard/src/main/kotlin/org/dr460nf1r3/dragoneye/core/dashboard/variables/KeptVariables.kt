@@ -31,6 +31,16 @@ internal class KeptVariables(
     /** The value that a link or the user gives to the variable with the [name]. */
     fun choiceOf(name: String): VariableValue? = chosen[name]
 
+    /**
+     * The value that the [variable] keeps if it is still an option. The one on the screen counts until the user
+     * chooses another one, also if the dashboard has saved a different one.
+     */
+    fun wantedFor(variable: Variable): VariableValue? {
+        val name = variable.name
+        val onScreen = earlierOf(name)?.takeIf { !it.isLoading && it.variable == variable }?.value
+        return onScreen?.takeIf { chosen[name] == chosenBefore[name] } ?: chosen[name] ?: variable.saved
+    }
+
     /** The same for filters. An old link has the groups as the value of another variable. */
     fun choiceOf(filters: Variable.Filters): VariableValue? {
         val choice = chosen[filters.name]
@@ -62,7 +72,7 @@ internal class KeptVariables(
     }
 
     private fun isTimeRefreshed(variable: Variable) =
-        variable is Variable.Query && variable.hasTimeRefresh && window != earlier?.window
+        variable is Variable.Query && variable.hasTimeRefresh && (window != earlier?.window || earlier.isRefresh)
 
     private fun withSelection(kept: ResolvedVariable): ResolvedVariable? {
         val name = kept.variable.name

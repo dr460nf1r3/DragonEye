@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,6 +39,39 @@ class EarlierResolutionTest {
         resolveAgain(window = LAST_DAY) { queries, resolved ->
             assertEquals(listOf("label_values(pod)"), queries)
             assertEquals(listOf("east", "a", "p1", "u1"), resolved.values())
+        }
+
+    /** A time such as `now-1h` has another meaning at each refresh, although its text is the same. */
+    @Test
+    fun `a refresh of the dashboard loads the same variables as another time`() =
+        resolveAgain(isRefresh = true, prepare = { answers["label_values(pod)"] = listOf("p2") }) { queries, resolved ->
+            assertEquals(listOf("label_values(pod)", "label_values(up{pod=\"p2\"}, user)"), queries)
+            assertEquals(listOf("east", "a", "p2", "u2"), resolved.values())
+        }
+
+    @Test
+    fun `a new first option does not replace the value on the screen`() =
+        resolveAgain(isRefresh = true, prepare = { answers["label_values(pod)"] = listOf("p0", "p1") }) {
+            queries,
+            resolved,
+            ->
+            assertEquals(listOf("label_values(pod)"), queries)
+            assertEquals(listOf("east", "a", "p1", "u1"), resolved.values())
+        }
+
+    @Test
+    fun `a variable that fails at a refresh keeps the value on the screen`() =
+        runTest {
+            var isDown = false
+            val refused = Outcome.Failure(StackError.QueryFailed("limit"))
+            val bench = EngineBench(this)
+            bench.source.answer = { if (isDown) refused else Outcome.Success(answers[it].orEmpty()) }
+            val before = bench.resolve(dashboard)
+            isDown = true
+
+            val after = bench.resolve(dashboard, earlier = before.asEarlier().copy(isRefresh = true))
+
+            assertEquals(listOf("east", "a", "p1", "u1"), after.values())
         }
 
     @Test
@@ -100,6 +134,7 @@ class EarlierResolutionTest {
     private fun resolveAgain(
         selection: VariableSelection = VariableSelection(),
         window: TimeWindow = LAST_HOUR,
+        isRefresh: Boolean = false,
         prepare: () -> Unit = {},
         check: (queries: List<String>, resolved: ResolvedDashboard) -> Unit,
     ) = runTest {
@@ -113,7 +148,7 @@ class EarlierResolutionTest {
                 dashboard = dashboard,
                 selection = selection,
                 window = window,
-                earlier = before.asEarlier(),
+                earlier = before.asEarlier().copy(isRefresh = isRefresh),
             )
 
         check(bench.source.queries, after)
