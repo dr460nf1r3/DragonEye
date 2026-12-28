@@ -1,10 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.settings.offline
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
@@ -22,7 +26,7 @@ class SavedDataViewModelTest {
 
     private val store = FakeOfflineStore()
     private val kept = FakeKeptStore()
-    private val writer = KeptWriter(kept, CoroutineScope(UnconfinedTestDispatcher())) { store.enabled.value }
+    private val writer = KeptWriter(kept, CoroutineScope(UnconfinedTestDispatcher()))
     private val viewModel = SavedDataViewModel(store, kept, writer)
 
     @Test
@@ -44,6 +48,26 @@ class SavedDataViewModelTest {
             viewModel.setOn(false)
 
             assertEquals(SavedData(isOn = false, size = 0), saved())
+        }
+
+    @Test
+    fun `off deletes the data also if the user leaves the screen at once`() =
+        runTest {
+            val turn = CompletableDeferred<Unit>()
+            val slow =
+                object : KeptStore by kept {
+                    override suspend fun deleteAll() {
+                        turn.await()
+                        kept.deleteAll()
+                    }
+                }
+            keep()
+            val viewModel = SavedDataViewModel(store, slow, KeptWriter(slow, backgroundScope))
+            viewModel.setOn(false)
+            viewModel.viewModelScope.cancel()
+            turn.complete(Unit)
+
+            assertEquals(0L, kept.size())
         }
 
     @Test

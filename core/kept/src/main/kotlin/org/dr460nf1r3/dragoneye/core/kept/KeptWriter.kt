@@ -27,8 +27,6 @@ public class KeptWriter(
     private val store: KeptStore,
     /** Lives as long as the process. */
     private val scope: CoroutineScope,
-    /** False if the user does not want data for offline use. */
-    private val isOn: suspend () -> Boolean = { true },
 ) : ProfileData {
     private val turn = Mutex()
     private val waiting = WaitingWrites()
@@ -145,8 +143,7 @@ public class KeptWriter(
     // The lock is over both steps, so an older value cannot replace a newer one.
     private suspend fun write(place: Place) {
         turn.withLock {
-            val next = waiting.take(place)
-            if (next != null && isOn()) next.run()
+            waiting.take(place)?.run()
         }
     }
 }

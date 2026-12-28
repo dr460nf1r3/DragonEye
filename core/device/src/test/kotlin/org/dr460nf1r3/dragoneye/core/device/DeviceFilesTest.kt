@@ -1,12 +1,16 @@
 package org.dr460nf1r3.dragoneye.core.device
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
+import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -29,14 +33,19 @@ import java.time.ZoneOffset
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
+    private val keptFiles = File(application.noBackupFilesDir, "kept")
     private var stores = emptySet<ProfileData>()
-    private val files =
+    private val masterKey = MemoryMasterKey()
+    private val files by lazy { start() }
+
+    private fun start(disk: CoroutineDispatcher = Dispatchers.IO) =
         DeviceFiles(
             context = application,
-            masterKey = MemoryMasterKey(),
+            masterKey = masterKey,
             logger = FakeLogger(),
             clock = Clock.fixed(KEPT_AT, ZoneOffset.UTC),
             life = ProfileLife(userOf = { flowOf("dragon") }, data = AllProfileData { stores }),
+            disk = disk,
         )
 
     @Test
@@ -104,9 +113,40 @@ class DeviceFilesTest {
             assertEquals("wanted", files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a")?.value)
         }
 
+    @Test
+    fun `nothing reads what is left of the data while the switch is off`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.kept.write(SAMPLE_PROFILE, keptText("left"))
+            files.offline.setEnabled(false)
+
+            assertEquals(null, files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
+            assertEquals(emptyList<KeptHeader>(), files.kept.headers(SAMPLE_PROFILE, KEPT_TEXT))
+        }
+
+    /** The process can end between the choice of the user and the deletion. */
+    @Test
+    fun `the start of the app deletes what is left of the data while the switch is off`() =
+        assertEquals(emptySet<String>(), leftAfterStart(isOn = false))
+
+    @Test
+    fun `the start of the app keeps the data while the switch is on`() =
+        assertEquals(setOf("profile/entry"), leftAfterStart(isOn = true))
+
+    private fun leftAfterStart(isOn: Boolean): Set<String> {
+        File(keptFiles, "profile").mkdirs()
+        File(keptFiles, "profile/entry").writeText("left")
+        File(application.filesDir, "settings").mkdirs()
+        File(application.filesDir, "settings/offline.json").writeText("""{"isOn":$isOn}""")
+        val disk = StandardTestDispatcher()
+        start(disk)
+        disk.scheduler.advanceUntilIdle()
+        return filesIn(keptFiles)
+    }
+
     private suspend fun sizes(profile: ProfileId): List<Int> =
         listOf(
-            filesIn(File(application.noBackupFilesDir, "kept")),
+            filesIn(keptFiles),
             files.queryLogs
                 .log(profile)
                 .first()

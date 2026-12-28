@@ -62,7 +62,13 @@ internal class DeviceFiles(
     val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data)
     val owners = StoredProfileOwners(savedProfiles, life.userOf)
     val queryLogs = FileQueryLogStore(settings.queries(), owners, logger)
-    private val keptFolders = KeptFolders(File(sealed, "kept"), logger, owners::ownerOf)
+    val offline = FileOfflineStore(settings.offline(), savedProfiles, logger)
+
+    // Without data for offline use, no entry has an owner, so nothing is read or written.
+    private val keptFolders =
+        KeptFolders(File(sealed, "kept"), logger) { profile ->
+            if (offline.enabled.first()) owners.ownerOf(profile) else null
+        }
     val kept =
         EncryptedKeptStore(
             folders = keptFolders,
@@ -72,10 +78,8 @@ internal class DeviceFiles(
             disk = disk,
         )
 
-    val offline = FileOfflineStore(settings.offline(), savedProfiles, logger)
-
     /** Writes for as long as the process lives, because the answer of a closed screen counts too. */
-    val keptWriter = KeptWriter(kept, scope) { offline.enabled.first() }
+    val keptWriter = KeptWriter(kept, scope)
     val notifications = FileNotificationStore(settings.notifications(), savedProfiles, logger)
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces())
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
@@ -83,8 +87,14 @@ internal class DeviceFiles(
     val appearance: AppearanceSettings =
         FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
 
-    // Versions before the kept data had this directory.
     init {
-        scope.launch { File(sealed, "snapshots").deleteRecursively() }
+        scope.launch { deleteUnwanted() }
+    }
+
+    // Versions before the kept data had the directory. The process can end between the choice of the user and the
+    // deletion of the kept data.
+    private suspend fun deleteUnwanted() {
+        File(sealed, "snapshots").deleteRecursively()
+        if (!offline.enabled.first()) keptWriter.clear()
     }
 }
