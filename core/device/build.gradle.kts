@@ -16,13 +16,13 @@ dependencies {
     api(project(":core:query"))
     api(project(":core:surface"))
 
+    implementation(project(":core:alerts"))
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.tink)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.tink.android)
 
-    testImplementation(project(":core:alerts"))
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

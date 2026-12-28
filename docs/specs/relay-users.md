@@ -215,7 +215,8 @@ Grafana sees all alerts in the alert list of the app. The user documentation say
   `core:ui`.
 - `app`: `RelayTokensWithPush` leaves the relay with the old token before it saves a new one, and waits for at most 5
   seconds. The class `RelayExit` has this wait for the logout too.
-- `core:auth` does not change. There is no new module, and the module graph does not change.
+- `core:auth` does not change. There is no new module. The module graph has one new edge, from `core:device` to
+  `core:alerts`, because the saved state of the notifications has the account and the matchers.
 
 ### 8.2 Profile
 
