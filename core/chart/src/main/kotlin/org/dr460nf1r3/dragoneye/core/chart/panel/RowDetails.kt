@@ -58,7 +58,7 @@ internal fun RowDetails(
         if (tables.isNotEmpty()) {
             TablePanel(
                 fields = remember(tables, view) { view.fieldsOf(tables) },
-                content = content,
+                content = content.copy(hasHeader = true),
                 view = view,
                 modifier = Modifier.weight(1f, fill = false),
             )

@@ -71,13 +71,25 @@ class TablePanelTest {
 
     @Test
     fun `a row with tables shows them in full screen`() {
-        val disks = Frame(refId = "A", name = null, fields = listOf(sampleField("Disk", Column.Texts(listOf("sda")))))
-        val tables = sampleField(ROW_TABLES, Column.Nested(listOf(listOf(disks), listOf(disks))))
-        show(sceneOf(host, used, tables), isLarge = true)
-
-        compose.onNodeWithContentDescription(FIRST_ROW).performClick()
+        showDisks(hasHeader = true)
 
         compose.onNodeWithContentDescription("Disk: sda").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the table of a row has its header, also if the panel hides its own`() {
+        showDisks(hasHeader = false)
+
+        compose.onNodeWithText("Host", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Disk", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun showDisks(hasHeader: Boolean) {
+        val disks = Frame(refId = "A", name = null, fields = listOf(sampleField("Disk", Column.Texts(listOf("sda")))))
+        val tables = sampleField(ROW_TABLES, Column.Nested(listOf(listOf(disks), listOf(disks))))
+        show(sceneOf(host, used, tables, hasHeader = hasHeader), isLarge = true)
+
+        compose.onNodeWithContentDescription(FIRST_ROW).performClick()
     }
 
     @Test
@@ -107,9 +119,10 @@ class TablePanelTest {
     private fun sceneOf(
         vararg fields: Field,
         links: List<DataLink> = emptyList(),
+        hasHeader: Boolean = true,
     ): PanelScene {
         val rule = FieldRules.Override(FieldRules.Matcher.ByName("Host"), FieldOptions(links = links))
-        val panel = samplePanel(PanelContent.Table(hasHeader = true, sort = emptyList()), overrides = listOf(rule))
+        val panel = samplePanel(PanelContent.Table(hasHeader = hasHeader, sort = emptyList()), overrides = listOf(rule))
         return PanelScene(panel, sampleData(Frame(refId = "A", name = null, fields = fields.toList())))
     }
 
