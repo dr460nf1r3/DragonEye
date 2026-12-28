@@ -19,7 +19,7 @@ internal suspend fun PhoneLink.glanceAt(now: () -> Instant): Glance {
     return (if (kept == PhoneData.Missing) wakePhone() ?: kept else kept).toGlance(now())
 }
 
-/** A request starts the app of the phone, which then writes the items of all profiles, also for an unknown one. */
+// A request starts the app of the phone, which then writes the items of all profiles, also for an unknown one.
 private suspend fun PhoneLink.wakePhone(): PhoneData? =
     withTimeoutOrNull(LIMIT) {
         val request = async { send(WatchRequest.Refresh(ProfileId("any"))) }
