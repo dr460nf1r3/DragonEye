@@ -50,21 +50,16 @@ internal fun barChart(
 
         else -> {
             val rows = CategoryRows.from(usable, isTime = category.field.column is Column.Times, most = most)
-            BarChartResult.Ready(
-                chartOf(
-                    names =
-                        categoryNames(
-                            field = category,
-                            rows = rows,
-                            longest = content.longestLabel,
-                            region = region,
-                        ),
-                    numbers = numbers,
-                    rows = rows,
-                    content = content,
-                    colors = usable.find { it.isNamed(content.colorField) },
-                ),
-            )
+            val names =
+                categoryNames(field = category, rows = rows, longest = content.longestLabel, region = region)
+            val colors = usable.find { it.isNamed(content.colorField) }
+            if (names.count == 0) {
+                Unusable.NO_DATA
+            } else {
+                BarChartResult.Ready(
+                    chartOf(names = names, numbers = numbers, rows = rows, content = content, colors = colors),
+                )
+            }
         }
     }
 }

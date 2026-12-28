@@ -40,6 +40,13 @@ class BarChartsTest {
     }
 
     @Test
+    fun `joined frames without a time have no data`() {
+        val frames = List(2) { table("Time" to Column.Times(listOf(null, null)), "b$it" to numbers(1.0, 2.0)) }
+
+        assertEquals(Unusable.NO_DATA, result(*frames.toTypedArray()))
+    }
+
+    @Test
     fun `without a text or a time there are no categories`() {
         assertEquals(Unusable.NO_CATEGORIES, result(table("a" to numbers(1.0), "b" to numbers(2.0))))
     }
