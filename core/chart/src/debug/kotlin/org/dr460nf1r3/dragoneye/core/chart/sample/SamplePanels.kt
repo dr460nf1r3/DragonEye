@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.sample
 
-import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -19,7 +18,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Step
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 private const val WARNING = 70.0
@@ -37,14 +35,11 @@ internal val SAMPLE_THRESHOLDS =
     Thresholds(Mode.ABSOLUTE, listOf(Step(null, "green"), Step(WARNING, "yellow"), Step(CRITICAL, "red")))
 internal val SAMPLE_LOAD = FieldOptions(unit = "percent", min = 0.0, max = 100.0, thresholds = SAMPLE_THRESHOLDS)
 
-internal val SAMPLE_TRANSFORMATION = Transformation(id = "organize", options = JsonObject(emptyMap()))
-
 internal fun samplePanel(
     content: PanelContent,
     options: FieldOptions = FieldOptions(),
     title: String = "Sample",
     overrides: List<FieldRules.Override> = emptyList(),
-    transformations: List<Transformation> = emptyList(),
 ): Panel =
     Panel(
         key = PanelKey("1"),
@@ -56,7 +51,7 @@ internal fun samplePanel(
         fields = FieldRules(options, overrides),
         repeat = null,
         scope = VariableSelection(emptyMap()),
-        transformations = transformations,
+        transformations = emptyList(),
         content = content,
     )
 

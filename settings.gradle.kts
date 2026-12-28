@@ -30,6 +30,7 @@ include(
     ":core:notify",
     ":core:query",
     ":core:surface",
+    ":core:transform",
     ":core:ui",
     ":data:alertmanager",
     ":data:grafana",

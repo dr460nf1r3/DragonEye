@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
@@ -55,7 +56,7 @@ internal class FieldDisplay(
             is CellValue.Time -> cell.epochMilliseconds.toDouble()
             is CellValue.Flag -> if (cell.isTrue) 1.0 else 0.0
             is CellValue.Text -> if (unit.isEmpty() || unit == TEXT_UNIT) Double.NaN else cell.value.numberOrNaN()
-            CellValue.Missing -> Double.NaN
+            is CellValue.Several, is CellValue.Nested, CellValue.Missing -> Double.NaN
         }
 
     private fun valueOf(
@@ -68,7 +69,8 @@ internal class FieldDisplay(
             is CellValue.Time -> timeValue(cell)
             is CellValue.Text -> if (number.isNaN()) cell.asText() else format.format(number, options.decimals)
             is CellValue.Flag -> FormattedValue(cell.isTrue.toString())
-            CellValue.Missing -> FormattedValue(options.noValue.orEmpty())
+            is CellValue.Several -> FormattedValue(cell.values.joinToString(", ") { show(it).text })
+            is CellValue.Nested, CellValue.Missing -> FormattedValue(options.noValue.orEmpty())
         }
 
     private fun CellValue.Text.asText() = FormattedValue(value.ifEmpty { options.noValue.orEmpty() })

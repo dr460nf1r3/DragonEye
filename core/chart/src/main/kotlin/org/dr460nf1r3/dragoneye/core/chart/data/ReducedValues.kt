@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
-import org.dr460nf1r3.dragoneye.core.chart.format.cells
 import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduce
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduced
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
@@ -39,7 +39,7 @@ private fun PanelField.isChosenBy(pattern: String?): Boolean =
     }
 
 private fun PanelField.reduced(calculation: Calculation): ReducedValue {
-    val display = display.show(reducedCell(field.column, calculation))
+    val display = display.show(field.column.reduced(calculation))
     return ReducedValue(
         name = name,
         display = display,
@@ -48,34 +48,6 @@ private fun PanelField.reduced(calculation: Calculation): ReducedValue {
         samples = timedNumbers(),
     )
 }
-
-internal fun reducedCell(
-    column: Column,
-    calculation: Calculation,
-): CellValue =
-    if (column is Column.Numbers) {
-        reduce(column.values, calculation)?.let(CellValue::Number) ?: CellValue.Missing
-    } else {
-        CELL_REDUCERS[calculation]?.invoke(column.cells()) ?: CellValue.Missing
-    }
-
-// A text has a place in the column, but it is not a number.
-private val CELL_REDUCERS: Map<Calculation, List<CellValue>.() -> CellValue?> =
-    mapOf(
-        Calculation.Standard.LAST to { lastOrNull() },
-        Calculation.Standard.LAST_NOT_NULL to { present().lastOrNull() },
-        Calculation.Standard.FIRST to { firstOrNull() },
-        Calculation.Standard.FIRST_NOT_NULL to { present().firstOrNull() },
-        Calculation.Standard.COUNT to { present().size.asCell() },
-        Calculation.Standard.COUNT_ALL to { size.asCell() },
-        Calculation.Standard.DISTINCT_COUNT to { present().toSet().size.asCell() },
-        Calculation.Standard.CHANGE_COUNT to
-            { present().zipWithNext().count { (cell, next) -> cell != next }.asCell() },
-    )
-
-private fun List<CellValue>.present() = filter { it != CellValue.Missing }
-
-private fun Int.asCell() = CellValue.Number(toDouble())
 
 private fun PanelField.rows(allFields: List<PanelField>): Sequence<ReducedValue> {
     val others = allFields.filter { it.frame === frame && it !== this }
@@ -110,8 +82,7 @@ private fun PanelField.rowName(
     }
 }
 
-private fun PanelField.textAt(row: Int): DisplayText =
-    display.show(field.column.cells().getOrElse(row) { CellValue.Missing })
+private fun PanelField.textAt(row: Int): DisplayText = display.show(field.column.cellAt(row))
 
 // Rows of one column would all have the colour of the column.
 private fun Sequence<ReducedValue>.withRowColors(): Sequence<ReducedValue> =

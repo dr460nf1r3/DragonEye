@@ -27,10 +27,24 @@ public sealed interface StackError {
         val message: String?,
     ) : StackError
 
+    /** The stack works, but the panel has no result that the app can show. */
+    public sealed interface NoResult : StackError
+
     /** The server runs, but it cannot calculate this query. The [message] says what is wrong with the query. */
     public data class QueryFailed(
         val message: String,
-    ) : StackError
+    ) : NoResult
+
+    /** The app has the data, but it cannot apply the transformation with this [id] of Grafana. */
+    public data class TransformationFailed(
+        val id: String,
+        val reason: String?,
+    ) : NoResult
+
+    /** A transformation gives more rows than this device can hold. */
+    public data class TooManyRows(
+        val limit: Int,
+    ) : NoResult
 
     /** This device cannot write a file, for example because it has no free storage. */
     public data object StorageFailed : StackError

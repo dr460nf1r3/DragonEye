@@ -30,21 +30,14 @@ class FieldRulesParserTest {
                 """.trimIndent(),
             )
 
-        val matchers = rules.overrides.map { it.matcher }
         val expected =
-            listOf(Matcher.ByName("a"), Matcher.ByName("b"), Matcher.ByRegexp("/c.*/"), Matcher.ByName("d"))
-        assertEquals(expected, matchers.dropLast(1))
-        assertEquals(setOf(FieldVisibility(isHidden = true)), rules.overrides.map { it.options.visibility }.toSet())
-        val pattern =
-            Regex(
-                matchers
-                    .last()
-                    .cast<Matcher.ByRegexp>()
-                    .pattern
-                    .removeSurrounding("/"),
+            listOf(
+                Matcher.ByNames(setOf("a", "b")),
+                Matcher.AnyOf(listOf(Matcher.ByNames(setOf("d")), Matcher.ByRegexp("/c.*/"))),
+                Matcher.ByNames(setOf("up{a=\"/\"}", "x", "Time"), isExcluding = true),
             )
-        val names = listOf("""up{a="/"}""", "x", "Time", "xy", "up", "")
-        assertEquals(listOf("xy", "up", ""), names.filter(pattern::containsMatchIn))
+        assertEquals(expected, rules.overrides.map { it.matcher })
+        assertEquals(setOf(FieldVisibility(isHidden = true)), rules.overrides.map { it.options.visibility }.toSet())
     }
 
     @Test

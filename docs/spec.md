@@ -151,6 +151,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
+| `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                          |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
@@ -187,7 +188,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        surface, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:ui, core:model
+                       core:surface, core:transform, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
@@ -216,6 +217,7 @@ core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
 core:auth          ──▶ core:model
 core:dashboard     ──▶ core:model
+core:transform     ──▶ core:dashboard, core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
@@ -236,7 +238,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `surface_shortcuts.xml`, because Android reads them without the app.
 - The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
-- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
+- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth`, `core:transform` and the `data` modules, because they wire the real classes of the app.
 
 ### 4.4 Technology
 

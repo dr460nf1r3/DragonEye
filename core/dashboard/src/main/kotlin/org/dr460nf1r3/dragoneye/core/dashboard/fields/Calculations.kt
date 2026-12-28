@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.data.grafana
+package org.dr460nf1r3.dragoneye.core.dashboard.fields
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
@@ -32,8 +32,12 @@ private val CALCULATIONS =
         "step" to Standard.STEP,
         "changeCount" to Standard.CHANGE_COUNT,
         "distinctCount" to Standard.DISTINCT_COUNT,
+        "allIsZero" to Standard.ALL_IS_ZERO,
+        "allIsNull" to Standard.ALL_IS_NULL,
+        "allValues" to Standard.ALL_VALUES,
+        "uniqueValues" to Standard.UNIQUE_VALUES,
     )
 
-/** Null for a calculation that does not give one number, for example `allValues`. */
-internal fun calculationOf(name: String): Calculation? =
+/** Null for a name that Grafana does not have. */
+public fun calculationOf(name: String): Calculation? =
     CALCULATIONS[name] ?: PERCENTILE.matchEntire(name)?.let { Calculation.Percentile(it.groupValues.last().toInt()) }

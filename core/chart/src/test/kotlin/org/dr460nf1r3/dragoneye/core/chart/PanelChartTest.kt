@@ -22,7 +22,6 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
-import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TRANSFORMATION
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
@@ -138,11 +137,13 @@ class PanelChartTest {
 
     @Test
     fun `a failed query and a transformation have a notice`() {
-        val data = sampleData(sampleSeries("web", listOf(1.0))).copy(errors = mapOf("B" to "bad query"))
-        show(samplePanel(graph, transformations = listOf(SAMPLE_TRANSFORMATION)), data)
+        val data =
+            sampleData(sampleSeries("web", listOf(1.0)))
+                .copy(errors = mapOf("B" to "bad query"), unsupportedTransformations = listOf("spatial", "smoothing"))
+        show(samplePanel(graph), data)
 
         compose.onNodeWithText("Query B failed: bad query").assertIsDisplayed()
-        compose.onNodeWithText("without the transformations", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("the app does not have spatial, smoothing", substring = true).assertIsDisplayed()
     }
 
     @Test

@@ -26,6 +26,10 @@
     <string name="ui_server">Server error</string>
     <string name="ui_server_hint">The server answered with status %1$d. %2$s</string>
     <string name="ui_query">Query failed</string>
+    <string name="ui_transformation">Transformation failed</string>
+    <string name="ui_transformation_hint">The app cannot apply the transformation “%1$s” of this panel. %2$s</string>
+    <string name="ui_too_many_rows">Too much data</string>
+    <string name="ui_too_many_rows_hint">A transformation of this panel gives too many rows for this device. The limit is %1$,d. Choose a shorter time range.</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
     <string name="ui_malformed">Unexpected answer</string>

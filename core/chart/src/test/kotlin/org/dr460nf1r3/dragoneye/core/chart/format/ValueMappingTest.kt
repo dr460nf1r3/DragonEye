@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Display
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special.Match

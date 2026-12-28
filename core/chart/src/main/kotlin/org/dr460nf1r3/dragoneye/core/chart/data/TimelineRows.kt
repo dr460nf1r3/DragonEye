@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.activeStep
 import org.dr460nf1r3.dragoneye.core.chart.format.displayOf
@@ -10,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.chart.math.stateSpans
 import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
 private const val THRESHOLD_COLORS = "thresholds"

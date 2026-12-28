@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
-import org.dr460nf1r3.dragoneye.core.chart.format.NATURAL_ORDER
-import org.dr460nf1r3.dragoneye.core.chart.format.cells
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.NATURAL_ORDER
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
@@ -110,5 +110,5 @@ private fun CellValue.number(): Double? =
         is CellValue.Number -> value
         is CellValue.Time -> epochMilliseconds.toDouble()
         is CellValue.Flag -> if (isTrue) 1.0 else 0.0
-        is CellValue.Text, CellValue.Missing -> null
+        is CellValue.Text, is CellValue.Several, is CellValue.Nested, CellValue.Missing -> null
     }

@@ -2,7 +2,7 @@
 <resources>
     <string name="chart_no_data">No data</string>
     <string name="chart_unsupported">The app cannot show panels of the type %1$s</string>
-    <string name="chart_transformations">Shows the data without the transformations of Grafana</string>
+    <string name="chart_transformations">Shows the data without its transformations, because the app does not have %1$s</string>
     <string name="chart_query_failed">Query %1$s failed: %2$s</string>
     <plurals name="chart_more">
         <item quantity="one">+%1$d more</item>
@@ -29,6 +29,10 @@
     <string name="chart_step">Step</string>
     <string name="chart_change_count">Changes</string>
     <string name="chart_distinct_count">Distinct</string>
+    <string name="chart_all_is_zero">All zeros</string>
+    <string name="chart_all_is_null">All empty</string>
+    <string name="chart_all_values">All values</string>
+    <string name="chart_unique_values">All unique values</string>
     <string name="chart_percentile" translatable="false">p%1$d</string>
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>

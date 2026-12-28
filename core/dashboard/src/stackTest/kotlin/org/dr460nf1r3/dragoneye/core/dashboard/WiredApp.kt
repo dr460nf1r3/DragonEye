@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
@@ -37,7 +39,8 @@ internal class WiredApp private constructor(
     isConnected: Boolean,
 ) {
     private val clock = Clock.systemUTC()
-    private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
+    private val device = DeviceZone(ZoneId::systemDefault)
+    private val periods = DashboardPeriods(clock, device)
     private val logger = FakeLogger()
     private val transport =
         Transport(
@@ -57,7 +60,13 @@ internal class WiredApp private constructor(
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
                 PanelExecution(
-                    queries = GrafanaPanelQueries(authentication.http, threads),
+                    answers =
+                        PanelAnswers(
+                            queries = GrafanaPanelQueries(authentication.http, threads),
+                            transformer = panelTransformer(),
+                            threads = CalculationThreads(),
+                            device = device,
+                        ),
                     snapshots = snapshots,
                     results = PanelResults(),
                     periods = periods,

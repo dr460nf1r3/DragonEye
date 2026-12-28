@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.requestFor
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -10,7 +10,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
-import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -25,7 +24,7 @@ internal class LivePanelReader
     constructor(
         private val catalog: DashboardCatalog,
         private val viewer: DashboardViewer,
-        private val queries: PanelQueries,
+        private val answers: PanelAnswers,
         private val periods: DashboardPeriods,
         private val device: DeviceZone,
     ) : PanelReader {
@@ -71,12 +70,9 @@ internal class LivePanelReader
                     refresh = null,
                     widths = mapOf(panel.key to WIDTH),
                 )
-            val request = view.requestFor(panel, periods.periodOf(dashboard))
-            return if (request == null) {
-                Outcome.Failure(invalidPeriod(dashboard.window))
-            } else {
+            return answers.answer(panel, view, periods.periodOf(dashboard)).then { answer ->
                 val zone = dashboard.zoneOf(panel).toZoneId(device.current())
-                queries.run(profile, request).then { Outcome.Success(PanelReading(panel, it, zone)) }
+                Outcome.Success(PanelReading(panel, answer.data, zone))
             }
         }
 

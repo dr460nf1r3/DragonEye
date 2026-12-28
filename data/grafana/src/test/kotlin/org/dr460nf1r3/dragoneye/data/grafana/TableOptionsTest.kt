@@ -71,7 +71,7 @@ class TableOptionsTest {
                 minWidth = 80,
                 isHeaderHidden = true,
                 isWrapped = true,
-                footer = sum + Calculation.Percentile(percent = 90),
+                footer = sum + Calculation.Standard.ALL_VALUES + Calculation.Percentile(percent = 90),
             )
         assertEquals(expected, cell(custom))
         assertEquals(CellStyle(isWrapped = true), cell("""{"cellOptions": {"wrapText": true}}"""))

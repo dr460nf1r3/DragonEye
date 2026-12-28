@@ -31,6 +31,8 @@ public val StackError.severity: Severity
             is StackError.Forbidden,
             is StackError.Server,
             is StackError.QueryFailed,
+            is StackError.TransformationFailed,
+            is StackError.TooManyRows,
             StackError.StorageFailed,
             is StackError.Malformed,
             -> Severity.CRITICAL
@@ -50,6 +52,8 @@ public val StackError.title: Int
             StackError.NotFound -> R.string.ui_not_found
             is StackError.Server -> R.string.ui_server
             is StackError.QueryFailed -> R.string.ui_query
+            is StackError.TransformationFailed -> R.string.ui_transformation
+            is StackError.TooManyRows -> R.string.ui_too_many_rows
             StackError.StorageFailed -> R.string.ui_storage
             is StackError.Malformed -> R.string.ui_malformed
         }
@@ -63,19 +67,69 @@ public fun StackError.message(): StackErrorMessage =
 @ReadOnlyComposable
 private fun StackError.explanation(): String =
     when (this) {
-        StackError.Unreachable -> stringResource(R.string.ui_unreachable_hint)
-        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
-        StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
-        StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
-        is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
-        is StackError.Forbidden -> explanation()
-        StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
-        is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
-        is StackError.QueryFailed -> message
-        StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
-        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
+        StackError.Unreachable -> {
+            stringResource(R.string.ui_unreachable_hint)
+        }
+
+        StackError.LocalNetworkBlocked -> {
+            stringResource(R.string.ui_local_network_hint)
+        }
+
+        StackError.UntrustedCertificate -> {
+            stringResource(R.string.ui_certificate_hint)
+        }
+
+        StackError.SignedOut -> {
+            stringResource(R.string.ui_signed_out_hint)
+        }
+
+        is StackError.RedirectedToLogin -> {
+            stringResource(R.string.ui_redirected_hint, host)
+        }
+
+        is StackError.Forbidden -> {
+            explanation()
+        }
+
+        StackError.NotFound -> {
+            stringResource(R.string.ui_not_found_hint)
+        }
+
+        is StackError.Server -> {
+            stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
+        }
+
+        is StackError.NoResult -> {
+            explanation()
+        }
+
+        StackError.StorageFailed -> {
+            stringResource(R.string.ui_storage_hint)
+        }
+
+        is StackError.Malformed -> {
+            stringResource(R.string.ui_malformed_hint, detail)
+        }
     }
 
 @Composable
 @ReadOnlyComposable
 private fun StackError.Forbidden.explanation(): String = reason ?: stringResource(R.string.ui_forbidden_hint)
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.NoResult.explanation(): String =
+    when (this) {
+        is StackError.QueryFailed -> {
+            message
+        }
+
+        is StackError.TransformationFailed -> {
+            stringResource(R.string.ui_transformation_hint, id, reason.orEmpty())
+                .trim()
+        }
+
+        is StackError.TooManyRows -> {
+            stringResource(R.string.ui_too_many_rows_hint, limit)
+        }
+    }

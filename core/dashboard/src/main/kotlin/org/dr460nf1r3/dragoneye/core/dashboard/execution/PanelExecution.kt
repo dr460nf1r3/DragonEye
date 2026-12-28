@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -27,7 +26,7 @@ private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 internal class PanelExecution
     @Inject
     constructor(
-        private val queries: PanelQueries,
+        private val answers: PanelAnswers,
         private val snapshots: SnapshotStore,
         private val results: PanelResults,
         private val periods: DashboardPeriods,
@@ -46,7 +45,7 @@ internal class PanelExecution
                 emit(states)
                 do {
                     val period = periodOf(view)
-                    answers(view, due, period).collect { answer ->
+                    statesOf(due, view, period).collect { answer ->
                         states = states + answer
                         emit(states)
                     }
@@ -68,36 +67,35 @@ internal class PanelExecution
             }
         }
 
-        private fun answers(
-            view: DashboardView,
+        private fun statesOf(
             panels: List<Panel>,
+            view: DashboardView,
             period: QueryPeriod,
         ): Flow<Pair<PanelKey, PanelState>> =
             channelFlow {
                 val permits = Semaphore(QUERIES_AT_ONCE)
                 panels.forEach { panel ->
-                    launch { send(panel.key to permits.withPermit { answer(view, panel, period) }) }
+                    launch { send(panel.key to permits.withPermit { stateOf(panel, view, period) }) }
                 }
             }
 
-        private suspend fun answer(
-            view: DashboardView,
+        private suspend fun stateOf(
             panel: Panel,
+            view: DashboardView,
             period: QueryPeriod,
-        ): PanelState {
-            val request = view.requestFor(panel, period) ?: return PanelState.Failed(invalidPeriod(view.window))
-            return when (val outcome = queries.run(view.profile, request)) {
+        ): PanelState =
+            when (val outcome = answers.answer(panel, view, period)) {
                 is Outcome.Failure -> {
                     PanelState.Failed(outcome.error)
                 }
 
                 is Outcome.Success -> {
-                    PanelState.Ready(outcome.value, request.range).also { state ->
-                        results.keep(view, panel.key, PanelResults.Result(state, request.maxDataPoints, period.now))
+                    val answer = outcome.value
+                    PanelState.Ready(answer.data, answer.range).also { state ->
+                        results.keep(view, panel.key, PanelResults.Result(state, answer.points, period.now))
                     }
                 }
             }
-        }
 
         private suspend fun keepSnapshot(
             view: DashboardView,

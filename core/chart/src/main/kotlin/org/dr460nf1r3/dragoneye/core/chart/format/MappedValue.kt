@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special.Match
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
@@ -30,7 +31,7 @@ private fun CellValue.isEqualTo(key: String): Boolean =
         is CellValue.Text -> key == value
         is CellValue.Flag -> key == isTrue.toString()
         is CellValue.Time -> key == epochMilliseconds.toString()
-        CellValue.Missing -> false
+        is CellValue.Several, is CellValue.Nested, CellValue.Missing -> false
     }
 
 private fun CellValue.number(): Double? =
@@ -38,7 +39,7 @@ private fun CellValue.number(): Double? =
         is CellValue.Number -> value.takeUnless(Double::isNaN)
         is CellValue.Text -> LEADING_NUMBER.find(value)?.run { this.value.toDoubleOrNull() }
         is CellValue.Time -> epochMilliseconds.toDouble()
-        is CellValue.Flag, CellValue.Missing -> null
+        is CellValue.Flag, is CellValue.Several, is CellValue.Nested, CellValue.Missing -> null
     }
 
 private fun ValueMapping.Range.contains(value: Double): Boolean =

@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.absoluteSteps
 import org.dr460nf1r3.dragoneye.core.chart.format.percentText
 import org.dr460nf1r3.dragoneye.core.chart.format.text
@@ -15,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.linearAxis
 import org.dr460nf1r3.dragoneye.core.chart.math.logAxis
 import org.dr460nf1r3.dragoneye.core.chart.math.stepDecimals
 import org.dr460nf1r3.dragoneye.core.chart.math.symmetricLogAxis
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.ThresholdStyle

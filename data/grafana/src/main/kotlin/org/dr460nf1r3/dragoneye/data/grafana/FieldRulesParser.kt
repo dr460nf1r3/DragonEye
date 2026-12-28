@@ -3,9 +3,11 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.matcherOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 
@@ -23,8 +25,13 @@ internal object FieldRulesParser {
         val properties =
             override.groups("properties").associate { it.text("id").orEmpty() to (it["value"] ?: JsonNull) }
         val options = optionsOf(nested(properties))
-        return matchersOf(override.group("matcher")).map { FieldRules.Override(it, options) }
+        return listOfNotNull(matcherOf(override.group("matcher"))?.let { FieldRules.Override(withTime(it), options) })
     }
+
+    // Grafana saves such a matcher when the user isolates a series in the legend. A graph without its time column
+    // would be empty.
+    private fun withTime(matcher: Matcher): Matcher =
+        if (matcher is Matcher.ByNames && matcher.isExcluding) matcher.copy(names = matcher.names + "Time") else matcher
 
     // An override has `custom.lineWidth` where the defaults have `lineWidth` in the object `custom`.
     private fun nested(properties: Map<String, JsonElement>): JsonObject {

@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":core:notify"))
     implementation(project(":core:query"))
     implementation(project(":core:surface"))
+    implementation(project(":core:transform"))
     implementation(project(":core:ui"))
     implementation(project(":data:alertmanager"))
     implementation(project(":data:grafana"))

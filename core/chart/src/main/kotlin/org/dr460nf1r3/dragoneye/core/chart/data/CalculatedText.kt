@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduce
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduced
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
 private val COUNTS = setOf(Standard.COUNT, Standard.COUNT_ALL, Standard.CHANGE_COUNT, Standard.DISTINCT_COUNT)
 
@@ -22,7 +22,7 @@ internal fun PanelField.calculatedText(
             calculation == Standard.DIFFERENCE_PERCENT -> display.withUnit("percent")
             else -> display
         }
-    return shown.show(reduce(numbers, calculation)?.let(CellValue::Number) ?: CellValue.Missing).text
+    return shown.show(Column.Numbers(numbers).reduced(calculation)).text
 }
 
 internal val Calculation.isCount: Boolean get() = this in COUNTS

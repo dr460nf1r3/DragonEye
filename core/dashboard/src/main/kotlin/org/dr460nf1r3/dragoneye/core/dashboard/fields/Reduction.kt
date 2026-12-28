@@ -8,7 +8,8 @@ import kotlin.math.sqrt
 private const val PERCENT = 100.0
 
 /**
- * One value for a series, or null if the calculation needs a value and there is none.
+ * One number for a series, or null if the calculation needs a value and there is none. A calculation whose result is
+ * not a number gives null too, and [reduced] has its result.
  * Ported from packages/grafana-data/src/transformations/fieldReducer.ts of Grafana 13.4.0 (Apache-2.0). There, the
  * place of NaN between the sorted values of a percentile is not defined, so it is left out here.
  */
@@ -18,7 +19,7 @@ public fun reduce(
 ): Double? =
     when (calculation) {
         is Standard -> {
-            REDUCERS.getValue(calculation).invoke(values)
+            REDUCERS[calculation]?.invoke(values)
         }
 
         is Calculation.Percentile -> {

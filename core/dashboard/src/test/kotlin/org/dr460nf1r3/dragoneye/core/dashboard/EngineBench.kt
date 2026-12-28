@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -23,6 +24,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelTransformer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
@@ -41,6 +43,9 @@ internal class EngineBench(
     val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
+    val transformer = FakePanelTransformer()
+    private val threads = CalculationThreads(StandardTestDispatcher(test.testScheduler))
+    val panelAnswers = PanelAnswers(queries = panels, transformer = transformer, threads = threads, device = zone)
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
@@ -48,9 +53,14 @@ internal class EngineBench(
             snapshots = snapshots,
             variables = VariableResolution(labels, catalog, logger),
             execution =
-                PanelExecution(queries = panels, snapshots = snapshots, results = PanelResults(), periods = periods),
+                PanelExecution(
+                    answers = panelAnswers,
+                    snapshots = snapshots,
+                    results = PanelResults(),
+                    periods = periods,
+                ),
             periods = periods,
-            threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
+            threads = threads,
         )
 
     suspend fun resolve(

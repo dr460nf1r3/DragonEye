@@ -91,7 +91,7 @@ public fun ZoomableChart(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
     ) {
-        PanelNotices(panel, data)
+        PanelNotices(data)
         ZoomablePlot(
             content = panel.content,
             fields = fields,

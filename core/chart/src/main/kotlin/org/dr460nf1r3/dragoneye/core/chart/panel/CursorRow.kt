@@ -8,9 +8,9 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineState
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.isHiddenInTooltip
 import org.dr460nf1r3.dragoneye.core.chart.data.stateAt
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 
 private const val SMALLEST_SHARE = 0.05
 private const val NO_VALUE = "\u2013"

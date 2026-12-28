@@ -4,7 +4,6 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_THRESHOLDS
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TIMELINE
-import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TRANSFORMATION
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleBarGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
@@ -150,8 +149,11 @@ internal val SCENES: Map<String, PanelScene> =
         "unsupported" to PanelScene(samplePanel(GeomapContent), sampleData()),
         "notices" to
             PanelScene(
-                samplePanel(GRAPH, transformations = listOf(SAMPLE_TRANSFORMATION)),
-                LOADS.copy(errors = mapOf("B" to "parse error: unexpected end of input")),
+                samplePanel(GRAPH),
+                LOADS.copy(
+                    errors = mapOf("B" to "parse error: unexpected end of input"),
+                    unsupportedTransformations = listOf("spatial"),
+                ),
             ),
         "empty_time_series" to PanelScene(samplePanel(GRAPH), sampleData()),
         "empty_stat" to PanelScene(samplePanel(sampleStat()), sampleData()),

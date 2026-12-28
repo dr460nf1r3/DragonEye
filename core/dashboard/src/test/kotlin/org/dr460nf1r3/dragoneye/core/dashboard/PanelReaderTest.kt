@@ -18,7 +18,7 @@ class PanelReaderTest {
         LivePanelReader(
             catalog = catalog,
             viewer = viewer,
-            queries = panels,
+            answers = panelAnswers,
             periods = DashboardPeriods(SchedulerClock(test), zone),
             device = zone,
         )

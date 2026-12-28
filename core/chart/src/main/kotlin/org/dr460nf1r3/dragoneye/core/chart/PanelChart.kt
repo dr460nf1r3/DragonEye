@@ -60,7 +60,7 @@ public fun PanelChart(
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
     Column(modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT))) {
-        PanelNotices(panel, data)
+        PanelNotices(data)
         PanelBody(
             panel = panel,
             data = data,
@@ -73,14 +73,13 @@ public fun PanelChart(
 
 @Composable
 internal fun PanelNotices(
-    panel: Panel,
     data: PanelData,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        if (panel.transformations.isNotEmpty()) {
+        if (data.unsupportedTransformations.isNotEmpty()) {
             PanelNotice(
-                stringResource(R.string.chart_transformations),
+                stringResource(R.string.chart_transformations, data.unsupportedTransformations.joinToString()),
                 Severity.INFO,
             )
         }
