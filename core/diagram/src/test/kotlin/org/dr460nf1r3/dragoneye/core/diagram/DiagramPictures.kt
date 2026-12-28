@@ -8,11 +8,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
@@ -68,7 +68,8 @@ internal class DiagramPictures(
     private fun openList() = press(text(R.string.diagram_list))
 
     // A touch would leave a ripple in the picture, which moves with the clock of Android.
-    private fun press(label: String) = compose.onNodeWithText(label).performSemanticsAction(SemanticsActions.OnClick)
+    private fun press(label: String) =
+        compose.onNode(hasText(label) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
 
     private fun showLarge() =
         show {

@@ -32,4 +32,22 @@
         <item quantity="one">%1$d Kante führt zu einem Knoten, der nicht in den Daten steht: %2$s</item>
         <item quantity="other">%1$d Kanten führen zu Knoten, die nicht in den Daten stehen: %2$s</item>
     </plurals>
+    <string name="diagram_map">Karte</string>
+    <string name="diagram_map_layers">Karte: %1$s</string>
+    <string name="diagram_layer">Ebene %1$d</string>
+    <string name="diagram_range">%1$s %2$s bis %3$s</string>
+    <string name="diagram_east">%1$s° O</string>
+    <string name="diagram_outlines">Die Karte zeigt die Umrisse der Länder und nicht die Grundkarte „%1$s“.</string>
+    <string name="diagram_other_layers">Ebenen, die die App nicht zeichnet: %1$s</string>
+    <string name="diagram_other_host">Die App lädt keine Kartendatei von %1$s.</string>
+    <string name="diagram_missing_file">Die Datei „%1$s“ wurde nicht geladen.</string>
+    <string name="diagram_no_places">%1$s: Kein Feld enthält einen Ort</string>
+    <plurals name="diagram_places">
+        <item quantity="one">%d Ort</item>
+        <item quantity="other">%d Orte</item>
+    </plurals>
+    <plurals name="diagram_unknown_places">
+        <item quantity="one">%1$s: %2$d Zeile ohne bekannten Ort</item>
+        <item quantity="other">%1$s: %2$d Zeilen ohne bekannten Ort</item>
+    </plurals>
 </resources>

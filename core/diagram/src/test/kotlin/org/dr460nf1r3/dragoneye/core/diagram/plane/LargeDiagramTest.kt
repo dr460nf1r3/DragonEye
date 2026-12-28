@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.plane
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.TouchInjectionScope
@@ -54,7 +55,8 @@ internal class LargeDiagramTest {
 
     @Test
     fun `a scene can start at another place`() {
-        show(SampleScene(start = PlaneView(Offset(x = 100f, y = 200f), scale = 4f)))
+        val space = Rect(center = Offset(x = 100f, y = 200f), radius = 1f)
+        show(SampleScene(start = PlaneStart(space, largest = 4f)))
 
         assertEquals(4f, view.scale, TOLERANCE)
         assertEquals(100f, view.center.x, TOLERANCE)

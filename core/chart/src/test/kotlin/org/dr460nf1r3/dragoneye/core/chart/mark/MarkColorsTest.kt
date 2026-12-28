@@ -21,6 +21,8 @@ class MarkColorsTest {
         forEachColor { name, theme, color ->
             val contrast = contrastRatio(first = theme.markOf(color), second = theme.surface)
             assertTrue("$name $contrast", contrast >= MARK_CONTRAST)
+            val onGround = contrastRatio(first = theme.markOf(color), second = theme.ground)
+            assertTrue("$name $onGround on the ground", onGround >= MARK_CONTRAST)
         }
     }
 

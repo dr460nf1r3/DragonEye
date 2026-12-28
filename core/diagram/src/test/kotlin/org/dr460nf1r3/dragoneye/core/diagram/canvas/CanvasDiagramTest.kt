@@ -212,6 +212,15 @@ class CanvasDiagramTest {
 
     /** The most elements of a canvas that an editor can still use. The limit is far above the usual time. */
     @Test
+    fun `a text lies on the highest area below it`() {
+        val areas = listOf("red", "blue").map { shape(it).copy(background = Dimension.Color(it)) }
+
+        val scene = drawing(*areas.toTypedArray(), shape("Text", text = "Tank")).scene as CanvasScene
+
+        assertEquals(listOf("red", "blue", "blue"), scene.grounds.map { ground -> ground?.run { item.title } })
+    }
+
+    @Test
     fun `a large canvas is ready before a user waits`() {
         val line =
             sideways.copy(

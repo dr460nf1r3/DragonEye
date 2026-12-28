@@ -23,7 +23,9 @@ internal class CanvasScene(
     frame: DrawnElement?,
 ) : DiagramScene {
     private val layers = listOfNotNull(frame) + elements
-    private val grounds = layers.map { drawn -> if (drawn.isOpaque) drawn else behind(drawn) }
+
+    /** What is behind each element. A text needs a colour that is readable there. */
+    val grounds = layers.map { drawn -> if (drawn.isOpaque) drawn else behind(drawn) }
 
     override val items = elements.map { it.item }
     override val listed: List<PlaneItem> =

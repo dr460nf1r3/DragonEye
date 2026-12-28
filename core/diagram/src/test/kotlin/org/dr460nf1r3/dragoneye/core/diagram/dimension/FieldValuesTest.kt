@@ -80,7 +80,7 @@ class FieldValuesTest {
         val scale = scaleOf(Dimension.Scale(fixed = 0f, min = 0f, max = 100f, field = "v"), field)
 
         assertEquals(100f, scale.last)
-        assertEquals(0f, scale.sizeAt(0))
+        assertEquals(listOf(0f, 100f, 0f), List(3) { scale.sizeAt(it) })
     }
 
     @Test

@@ -37,7 +37,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
@@ -253,7 +252,6 @@ class PanelChartTest {
                 LogsTableContent,
                 FlameGraphContent,
                 TracesContent,
-                GeomapContent,
             )
     }
 }

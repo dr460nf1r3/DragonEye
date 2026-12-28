@@ -61,7 +61,7 @@ internal class PlaneState(
         )
     }
     private val first: PlaneView
-        get() = content.start?.let { window.limited(it.copy(scale = it.scale * content.density)) } ?: window.fit
+        get() = content.start?.run { window.limited(window.viewOf(space, largest * content.density)) } ?: window.fit
 
     val view: PlaneView get() = moved?.let(window::limited) ?: first
     val place: PlanePlace get() = PlanePlace(view, window, content.density)
@@ -174,7 +174,7 @@ internal class PlaneState(
     private data class Content(
         val bounds: Rect = Rect.Zero,
         val scales: PlaneScales = PlaneScales(largestFit = 1f, largest = 1f),
-        val start: PlaneView? = null,
+        val start: PlaneStart? = null,
         val screen: Density = Density(1f),
     ) {
         val density: Float get() = screen.density

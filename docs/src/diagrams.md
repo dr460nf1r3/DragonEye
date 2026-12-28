@@ -90,3 +90,40 @@ Some things are different from Grafana:
 - Nothing blinks or moves.
 - Data links, actions, tooltips and the options _Pan and zoom_, _Zoom to content_ and
   _Inline editing_ are ignored.
+
+## Geomap
+
+The map shows the outlines of the countries, which the Grafana server itself has. The app
+does not load map tiles, because the server of the tiles would learn which places you
+look at. If the panel has another base map in Grafana, a notice above the map says so.
+Lines of longitude and latitude help you to find a place.
+
+![A map of the world with three cities as markers, whose size and colour show their load](images/diagrams/geomap.png)
+
+These layers are drawn:
+
+- _Markers_ with size, colour, symbol, rotation and text from fields or fixed values
+- _Route_, _Last point_ and _Heatmap_
+- _Network_ with its nodes, edges and arrows
+- _GeoJSON_ with its rules, if the file is on the Grafana server
+
+![A network of four cities on a map of Europe. The width and the colour of an edge show its load](images/diagrams/geomap-network.png)
+
+The place of a row comes from coordinates, a geohash or a name, as in the panel. For a
+name, the app loads the table of places from Grafana, for example the countries. A notice
+says how many rows have no known place.
+
+Tap a marker or an edge to see the fields of its row. The areas of a GeoJSON file have no
+card.
+
+Some things are different from Grafana:
+
+- The layers _Photos_, _Night / Day_ and the ones that are base maps are not drawn. A file
+  from another server is not loaded. The notice has the names of the layers and servers.
+- The map shows the world one time, and it does not start again at its edge.
+- _Last point_ is a dot in a ring, because Grafana loads its symbol from another server.
+- An arrow of a network ends at the edge of the marker and not below it.
+- The text of a marker is below its symbol if Grafana has it in the middle. A text that
+  would cover another one is left out until you zoom in.
+- The options for the smallest and the largest zoom, the map controls, the tooltip and the
+  shared view are ignored, and so are variables in the address of a GeoJSON file.

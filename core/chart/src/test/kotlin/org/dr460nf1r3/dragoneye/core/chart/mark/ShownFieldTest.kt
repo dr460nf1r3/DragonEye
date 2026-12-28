@@ -18,6 +18,8 @@ import java.util.Locale
 private val BY_VALUE = FieldColor("thresholds", null)
 
 class ShownFieldTest {
+    private val ShownField.colors get() = scale.map { it.color }
+
     @Test
     fun `a value has the text and the colour that the dashboard gives it`() {
         val steps = listOf(Thresholds.Step(null, "green"), Thresholds.Step(80.0, "red"))
@@ -34,6 +36,32 @@ class ShownFieldTest {
 
         assertEquals(MarkColor.named("dark-blue"), load.colorAt(0))
         assertEquals(MarkColor.named("dark-blue"), load.ownColor)
+    }
+
+    @Test
+    fun `the scale has the ranges of the thresholds, or the lowest and the highest value`() {
+        val steps = listOf(Thresholds.Step(null, "green"), Thresholds.Step(80.0, "red"))
+        val thresholds = FieldOptions(thresholds = Thresholds(ABSOLUTE, steps), color = BY_VALUE)
+        val ramp = FieldOptions(unit = "percent", color = FieldColor(mode = "continuous-GrYlRd", fixed = null))
+
+        assertEquals(
+            listOf("< 80", "80+"),
+            fieldWith(thresholds).scale.map { it.name },
+        )
+        assertEquals(fieldWith(thresholds).run { listOf(colorAt(0), colorAt(1)) }, fieldWith(thresholds).colors)
+        assertEquals(listOf("40%", "90%"), fieldWith(ramp).scale.map { it.name })
+        assertEquals(fieldWith(ramp).run { listOf(colorAt(0), colorAt(1)) }, fieldWith(ramp).colors)
+    }
+
+    @Test
+    fun `a field with one colour has no scale`() {
+        val single = Thresholds(ABSOLUTE, listOf(Thresholds.Step(null, "green")))
+
+        assertEquals(
+            emptyList<MarkName>(),
+            fieldWith(FieldOptions(color = FieldColor(mode = "fixed", fixed = "blue"))).scale,
+        )
+        assertEquals(emptyList<MarkName>(), fieldWith(FieldOptions(thresholds = single, color = BY_VALUE)).scale)
     }
 
     @Test

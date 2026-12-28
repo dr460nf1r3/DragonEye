@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
@@ -67,6 +68,7 @@ internal class WiredApp private constructor(
                         PanelAnswers(
                             queries = GrafanaPanelQueries(authentication.http, threads),
                             transformer = panelTransformer(),
+                            files = PublicFiles(authentication.http),
                             threads = CalculationThreads(),
                             device = device,
                         ),

@@ -43,3 +43,9 @@ internal fun diagram(
             ),
         )
     }
+
+internal fun drawingOf(
+    panel: Panel,
+    data: PanelData,
+    files: PanelFiles = SampleFiles(),
+): Diagram.Drawing = checkNotNull(diagram(panel, data, files = files)) as Diagram.Drawing

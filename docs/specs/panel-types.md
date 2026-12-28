@@ -98,8 +98,9 @@ transformations. Before, it had only a notice.
   `seriesToRows`, `transpose`, `rowsToFields`, `partitionByValues`, `prepareTimeSeries`, `labelsToFields`.
 - Values: `reduce`, `groupBy`, `groupingToMatrix`, `calculateField`, `convertFieldType`, `formatTime`, `formatString`,
   `extractFields`, `configFromData`, `histogram`, `heatmap`, `regression`.
-- `timeSeriesTable` and `groupToNestedTable` come in stage 3, with the cells that show their result. `fieldLookup` comes
-  in stage 6, with the location code.
+- `timeSeriesTable` and `groupToNestedTable` come in stage 3, with the cells that show their result. `fieldLookup` came
+  in stage 6, with the location code. Its table of places is a file of Grafana, and an error names a table that did not
+  load. The column with the shapes of the places is left out.
 - `spatial` is not supported, because it needs the geometry code of OpenLayers. `smoothing` is not supported, because
   Grafana 13.4 has it behind a feature toggle.
 - If a panel has a transformation that the app does not support, the panel shows the data without any of its
@@ -325,6 +326,22 @@ elements as text. TalkBack reads this list, because a plane has no natural order
   serves. The layers _photos_, _day and night_ and files of other hosts are not shown, and the notice names them.
 - Locations: automatic, coordinates, geohash, and lookup in the gazetteer files of Grafana.
 - A touch selects a marker and shows its fields. The start view of the panel works.
+- Decision: one unit of the plane is one pixel at the zoom level 0 of Grafana. The start view is an area and not a zoom
+  level, so a phone shows the area that Grafana shows in its panel. A single point without a largest zoom starts at zoom
+  level 6. The plane ends at zoom level 14, because the outlines have no details for more.
+- Decision: the lines of longitude and latitude are always there, at least 72 dp apart, because a base without tiles has
+  few landmarks.
+- Decision: a mark has an opaque border and only its area is transparent, so its contrast stays at least 3:1.
+- Decision: a notice says which layer has no field with a place, and how many rows have no known place. A file has 10
+  seconds to load. Without the outlines, the map only has its layers.
+- Decision: marks that look the same and are less than 2 dp apart are drawn one time. The warmth of a heatmap is
+  calculated in cells of a fifth of its reach. So 20,000 rows move without a stop.
+- Different from Grafana: the world is there one time. The last point is a dot in a ring, because the symbol of Grafana
+  is a file of another host. An arrow of a network ends at the edge of its node. A text in the middle of a symbol goes
+  below it. A symbol that is not a path is a disc. The areas of a GeoJSON file have no details. The colours of a heatmap
+  come from the colour scheme of its field, or else from yellow to red.
+- Ignored: `minZoom`, `maxZoom` and `noRepeat` of the view, `shared`, `dashboardVariable`, `controls`, `tooltip`,
+  variables in the address of a GeoJSON file, and symbols that come from a field.
 
 ### Canvas
 

@@ -23,14 +23,18 @@ internal fun graphOf(
     shown: List<ShownFrame>,
     content: NodeGraphContent,
 ): GraphResult {
-    val frames = shown.map(::GraphFields)
-    val edges = frames.firstOrNull { it.kind == EDGES }
-    val nodes = frames.firstOrNull { it.kind == NODES }
+    val (nodes, edges) = shown.graphFrames().toList().map { frame -> frame?.let(::GraphFields) }
     return when {
         nodes != null -> graphOfNodes(nodes, edges, content)
         edges != null -> missingFieldOf(edges) ?: graphOfEdges(edges, content.edges)
         else -> Graph()
     }
+}
+
+/** The first frame with nodes and the first one with edges. */
+internal fun List<ShownFrame>.graphFrames(): Pair<ShownFrame?, ShownFrame?> {
+    val kinds = asReversed().associateBy { GraphFields(it).kind }
+    return kinds[NODES] to kinds[EDGES]
 }
 
 /** The node with this [id] and all nodes that an edge connects to it. */

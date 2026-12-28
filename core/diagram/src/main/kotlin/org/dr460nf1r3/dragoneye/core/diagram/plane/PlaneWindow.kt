@@ -19,14 +19,20 @@ internal class PlaneWindow(
     private val space = Size(width = innerOf(size.width), height = innerOf(size.height))
 
     /** Shows all content. */
-    val fit: PlaneView =
+    val fit: PlaneView = viewOf(content, scales.largestFit)
+
+    /** Shows all of a [part], but not larger than the [largest] scale. */
+    fun viewOf(
+        part: Rect,
+        largest: Float,
+    ): PlaneView =
         PlaneView(
-            center = content.center,
+            center = part.center,
             scale =
                 minOf(
-                    a = space.width / content.width.coerceAtLeast(SMALLEST),
-                    b = space.height / content.height.coerceAtLeast(SMALLEST),
-                    c = scales.largestFit,
+                    a = space.width / part.width.coerceAtLeast(SMALLEST),
+                    b = space.height / part.height.coerceAtLeast(SMALLEST),
+                    c = largest,
                 ),
         )
 

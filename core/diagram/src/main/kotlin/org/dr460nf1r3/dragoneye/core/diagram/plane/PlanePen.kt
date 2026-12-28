@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColors
 import org.dr460nf1r3.dragoneye.core.chart.mark.rememberMarkColors
@@ -30,6 +31,7 @@ import kotlin.math.ceil
 // Two texts for each of the 200 nodes and the 200 edges that a graph usually has at most.
 private const val KEPT_TEXTS = 1_024
 private const val SMALLEST_TEXT = 8f
+private val STEADY_WIDTH = 160.dp
 
 /** The colours of the theme and the texts of a drawing. */
 @Immutable
@@ -109,6 +111,20 @@ internal class PlanePen(
         val corner = box.cornerFor(size, text.align.shareBefore, below)
         drawText(layout = layout, corner = corner, textScale = text.scale, place = place, color = color, area = area)
     }
+
+    /** The [text] in one line. It has the font size of Android and keeps it during a zoom. */
+    fun Density.steady(
+        text: String,
+        size: Float,
+    ): TextLayoutResult =
+        measurer.measure(
+            text = text,
+            style = style,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            constraints = Constraints(maxWidth = STEADY_WIDTH.roundToPx()),
+            density = Density(density = density * size / style.fontSize.value, fontScale = fontScale),
+        )
 
     private fun Rect.cornerFor(
         size: Size,

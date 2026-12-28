@@ -1,0 +1,44 @@
+package org.dr460nf1r3.dragoneye.core.diagram.geomap
+
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramScene
+import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneItem
+import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
+import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
+import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneScales
+import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneStart
+
+private const val LARGEST_ZOOM = 14
+private const val LARGEST_FIT = 8f
+
+/** The world on a plane. The [land] is below the [parts]. */
+@Stable
+internal class MapScene(
+    val land: List<MapShape>,
+    val parts: List<MapPart>,
+    override val items: List<PlaneItem>,
+    override val start: PlaneStart?,
+    private val coordinates: Coordinates,
+) : DiagramScene {
+    override val bounds = WHOLE
+    override val scales = PlaneScales(largestFit = LARGEST_FIT, largest = scaleOf(LARGEST_ZOOM.toDouble()))
+
+    override fun DrawScope.draw(
+        place: PlanePlace,
+        selected: String?,
+        pen: PlanePen,
+    ) {
+        drawLand(land, place, pen)
+        drawGraticule(coordinates, place, pen)
+        parts.forEach { part ->
+            when (part) {
+                is MapPart.Shapes -> drawShapes(part.shapes, place, pen)
+                is MapPart.Tracks -> drawTracks(part.tracks, place, pen)
+                is MapPart.Marks -> drawMarks(part.marks, place, pen)
+                is MapPart.Heat -> drawHeat(part, place, pen)
+            }
+        }
+        items.find { it.id == selected }?.let { drawChosen(it.area, place, pen) }
+    }
+}

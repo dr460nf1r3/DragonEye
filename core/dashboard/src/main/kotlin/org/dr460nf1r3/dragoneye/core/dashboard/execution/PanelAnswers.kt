@@ -1,9 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
+import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer
+import org.dr460nf1r3.dragoneye.core.dashboard.geo.GeoFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -27,12 +31,15 @@ import javax.inject.Inject
 // The width that Grafana gives to a panel that is not on the screen.
 private const val HIDDEN_WIDTH = 500
 
+private const val FIELD_LOOKUP = "fieldLookup"
+
 /** The result of one panel as it is drawn, from its queries, the results of other panels and its transformations. */
 internal class PanelAnswers
     @Inject
     constructor(
         private val queries: PanelQueries,
         private val transformer: PanelTransformer,
+        private val files: GrafanaFiles,
         private val threads: CalculationThreads,
         private val device: DeviceZone,
     ) {
@@ -102,8 +109,20 @@ internal class PanelAnswers
                 Outcome.Success(data)
             } else {
                 val transformations = panel.transformations.map { it.with(values) }
-                threads.calculate { transformer.transform(data, transformations, zonesOf(panel)) }
+                val zones = zonesOf(panel).copy(tables = tablesFor(transformations))
+                threads.calculate { transformer.transform(data, transformations, zones) }
             }
+        }
+
+        private suspend fun Context.tablesFor(transformations: List<Transformation>): Map<String, String> {
+            val lookups = transformations.filter { it.id == FIELD_LOOKUP }
+            val paths =
+                lookups.mapTo(linkedSetOf()) { lookup ->
+                    GeoFiles.gazetteerPath((lookup.options["gazetteer"] as? JsonPrimitive)?.contentOrNull)
+                }
+            return paths
+                .mapNotNull { path -> (files.text(view.profile, path) as? Outcome.Success)?.run { path to value } }
+                .toMap()
         }
 
         private fun Context.zonesOf(panel: Panel): PanelTransformer.Zones {

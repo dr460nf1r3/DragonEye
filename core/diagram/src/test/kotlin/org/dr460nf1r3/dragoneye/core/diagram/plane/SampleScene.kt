@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /** A square of 40 units in each corner of a plane with 400 units. */
 internal class SampleScene(
-    override val start: PlaneView? = null,
+    override val start: PlaneStart? = null,
     override val scales: PlaneScales = PlaneScales(largestFit = 2f, largest = 8f),
 ) : DiagramScene {
     override val bounds = Rect(left = 0f, top = 0f, right = 400f, bottom = 400f)

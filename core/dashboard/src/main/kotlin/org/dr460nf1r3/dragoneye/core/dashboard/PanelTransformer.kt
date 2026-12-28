@@ -17,9 +17,13 @@ public interface PanelTransformer {
         zones: Zones,
     ): Outcome<PanelData>
 
-    /** The zone of the [panel], and that of the [device], which a transformation can name. */
+    /**
+     * The zone of the [panel], and that of the [device], which a transformation can name. The [tables] are the files
+     * with the names of places, by their paths. A file that did not load is not there.
+     */
     public data class Zones(
         val panel: ZoneId,
         val device: ZoneId,
+        val tables: Map<String, String> = emptyMap(),
     )
 }

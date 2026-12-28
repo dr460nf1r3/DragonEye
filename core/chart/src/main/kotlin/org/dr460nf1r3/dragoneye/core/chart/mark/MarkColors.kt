@@ -26,6 +26,10 @@ public class MarkColors(
     public val quietText: Color = scheme.onSurfaceVariant
     public val surface: Color = scheme.surface
     public val line: Color = scheme.outline
+    public val quietLine: Color = scheme.outlineVariant
+
+    /** An area below the marks, for example the countries of a map. */
+    public val ground: Color = scheme.surfaceContainerHigh
     public val selection: Color = scheme.primary
 
     /** An area that has more weight than the ones around it. */
@@ -40,6 +44,12 @@ public class MarkColors(
             is ChartColor.Slot, is ChartColor.Hue -> colors.colorOf(color.reason)
             is ChartColor.Ramp, is ChartColor.Meaning -> colors.containerOf(color.reason).color
         }
+
+    /** The colour for a [share] of the way from the lowest to the highest value. */
+    public fun areaOf(
+        ramp: MarkRamp,
+        share: Float,
+    ): Color = colors.rampOf(ramp.style).colorAt(share.toDouble())
 
     /** The [wanted] colour if it is readable on the [area], or else black or white. */
     public fun textOn(

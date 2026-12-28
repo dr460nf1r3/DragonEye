@@ -19,8 +19,8 @@ internal interface DiagramScene {
     /** The elements in the order in which a user reads them. */
     val listed: List<PlaneItem> get() = items
 
-    /** The first view, with its scale in dp for one unit. Null shows all elements. */
-    val start: PlaneView? get() = null
+    /** Null shows all elements first. */
+    val start: PlaneStart? get() = null
 
     /** Draws what is visible in the [place]. The [selected] element has a mark. */
     fun DrawScope.draw(

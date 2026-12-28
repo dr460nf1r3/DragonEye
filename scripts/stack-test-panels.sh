@@ -42,6 +42,9 @@ panel_checks() {
 	panel_answers "TestData gives the level of a canvas" diagrams "Tank" \
 		'.results.A.frames[0].data.values | flatten | index([72]) != null'
 
+	panel_answers "TestData gives the places of a map" diagrams "Cities" \
+		'.results.A.frames[0].data.values[1] | length == 3'
+
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2
 }

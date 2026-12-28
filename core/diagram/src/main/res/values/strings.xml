@@ -34,4 +34,25 @@
         <item quantity="one">%1$d edge leads to a node that is not in the data: %2$s</item>
         <item quantity="other">%1$d edges lead to nodes that are not in the data: %2$s</item>
     </plurals>
+    <string name="diagram_map">Map</string>
+    <string name="diagram_map_layers">Map: %1$s</string>
+    <string name="diagram_layer">Layer %1$d</string>
+    <string name="diagram_range">%1$s %2$s to %3$s</string>
+    <string name="diagram_east">%1$s° E</string>
+    <string name="diagram_west" translatable="false">%1$s° W</string>
+    <string name="diagram_north" translatable="false">%1$s° N</string>
+    <string name="diagram_south" translatable="false">%1$s° S</string>
+    <string name="diagram_outlines">The map shows the outlines of the countries and not the base map “%1$s”.</string>
+    <string name="diagram_other_layers">Layers that the app does not draw: %1$s</string>
+    <string name="diagram_other_host">The app loads no map file from %1$s.</string>
+    <string name="diagram_missing_file">The file “%1$s” did not load.</string>
+    <string name="diagram_no_places">%1$s: no field has a place</string>
+    <plurals name="diagram_places">
+        <item quantity="one">%d place</item>
+        <item quantity="other">%d places</item>
+    </plurals>
+    <plurals name="diagram_unknown_places">
+        <item quantity="one">%1$s: %2$d row has no known place</item>
+        <item quantity="other">%1$s: %2$d rows have no known place</item>
+    </plurals>
 </resources>
