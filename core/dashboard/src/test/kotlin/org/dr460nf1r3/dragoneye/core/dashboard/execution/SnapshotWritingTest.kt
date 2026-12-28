@@ -156,8 +156,9 @@ class SnapshotWritingTest {
     @Test
     fun `an outage after a start of the app keeps the events of the snapshot`() =
         runTest {
-            val snapshots = benchWithResults().also { it.saveNote() }.snapshots
-            val bench = benchWithResults(snapshots)
+            val before = benchWithResults()
+            before.saveNote()
+            val bench = benchWithResults(before.snapshots)
             bench.annotations.answer = { Outcome.Failure(StackError.Unreachable) }
             val resolved = bench.resolve(dashboard(rowOf(chart("1")), isStarred = true))
             bench.viewer.events(requestOf(resolved, query(OWN))).last()

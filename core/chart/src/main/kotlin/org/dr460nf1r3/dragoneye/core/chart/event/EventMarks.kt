@@ -80,26 +80,28 @@ private fun List<AlertMark>.withoutOverlap(): List<AlertMark> {
     return joined(parts.filterNotNull().cutBy(points))
 }
 
-/** Puts a point in front of a bar that is not as bad, because the bar would hide it. Another point disappears. */
+// A bar that is not as bad would hide a point, so it is cut there. Another point disappears.
 private fun List<AlertMark>.cutBy(points: List<AlertMark>): List<AlertMark> {
     val next = ArrayDeque(points.sortedWith(compareBy<AlertMark> { it.start }.then(WORST)).distinctBy { it.start })
-    return buildList {
-        this@cutBy.forEach { bar ->
-            var rest = bar
-            while (next.isNotEmpty() && next.first().start < bar.start) add(next.removeFirst())
-            while (next.isNotEmpty() && next.first().start <= bar.end) {
-                val point = next.removeFirst()
-                if (WORST.compare(point, bar) < 0) {
-                    if (rest.start < point.start) add(rest.copy(end = point.start))
-                    add(point)
-                    rest = rest.copy(start = point.start)
-                }
-            }
-            if (rest.start < rest.end) add(rest)
+    val parts =
+        flatMap { bar ->
+            val before = next.takeFirst { it.start < bar.start }
+            val inside = next.takeFirst { it.start <= bar.end }
+            before + bar.cutAt(inside.filter { WORST.compare(it, bar) < 0 })
         }
-        addAll(next)
+    return parts + next
+}
+
+private fun AlertMark.cutAt(points: List<AlertMark>): List<AlertMark> {
+    val edges = listOf(start) + points.map { it.start } + end
+    val parts = edges.zipWithNext { from, to -> copy(start = from, end = to) }
+    return parts.zip(points + null).flatMap { (part, point) ->
+        listOfNotNull(part.takeIf { it.start < it.end }, point)
     }
 }
+
+private fun ArrayDeque<AlertMark>.takeFirst(isNext: (AlertMark) -> Boolean): List<AlertMark> =
+    takeWhile(isNext).also { taken -> repeat(taken.size) { removeFirst() } }
 
 private fun joined(parts: List<AlertMark>): List<AlertMark> =
     buildList {

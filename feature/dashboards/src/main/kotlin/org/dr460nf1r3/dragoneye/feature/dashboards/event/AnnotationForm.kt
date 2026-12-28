@@ -12,7 +12,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,8 +38,7 @@ internal fun AnnotationForm(
     onAction: (AnnotationAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The app does not save the sheet itself, so after a restart the saved input can be the one of another annotation.
-    val input = key(form.id, form.draft) { rememberAnnotationInput(form.draft) }
+    val input = rememberAnnotationInput(form)
     SheetColumn(modifier) {
         Text(
             text =

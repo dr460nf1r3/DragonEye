@@ -18,7 +18,7 @@ private const val TAG_NAMES =
         "style|sub|summary|sup|table|tbody|td|tfoot|th|thead|tr|tt|u|ul|var"
 
 // A comparison such as "<b and c>" also starts with the name of a tag, but its words have no value.
-private const val TAG_REST = "/?(?:$TAG_NAMES)(?:[ \\t\\n][^<>]*=[^<>]*)?[ \\t\\n]*/?>"
+private const val TAG_REST = """/?(?:$TAG_NAMES)(?:[ \t\n][^<>]*=[^<>]*)?[ \t\n]*/?>"""
 private val TAG = Regex("<$TAG_REST", RegexOption.IGNORE_CASE)
 private val OTHER_BRACKET = Regex("<(?!$TAG_REST|!--)", RegexOption.IGNORE_CASE)
 

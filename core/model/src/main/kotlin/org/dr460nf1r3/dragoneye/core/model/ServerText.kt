@@ -18,7 +18,7 @@ public fun serverLine(text: String): String {
             .lineSequence()
             .map(::withoutHidden)
             .joinToString(" ")
-            .replace('\t', ' ')
+            .replace(oldChar = '\t', newChar = ' ')
     return when {
         line.isBlank() -> NOTHING_VISIBLE
         line.any { Character.getDirectionality(it) in RIGHT_TO_LEFT } -> "$ISOLATE$line$END_OF_ISOLATE"

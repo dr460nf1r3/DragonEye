@@ -7,6 +7,7 @@ import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,8 +64,13 @@ internal class AnnotationInput(
     }
 }
 
+/** The app does not save the sheet, so the saved input can be the one of another [form]. */
 @Composable
-internal fun rememberAnnotationInput(draft: AnnotationDraft): AnnotationInput {
+internal fun rememberAnnotationInput(form: EventSheet.Form): AnnotationInput =
+    key(form.id, form.draft) { rememberAnnotationInput(form.draft) }
+
+@Composable
+private fun rememberAnnotationInput(draft: AnnotationDraft): AnnotationInput {
     val text = rememberTextFieldState(draft.text)
     val tags = rememberTagInput(StableList(draft.tags))
     val start = rememberSaveable { mutableLongStateOf(draft.start.toEpochMilli()) }
