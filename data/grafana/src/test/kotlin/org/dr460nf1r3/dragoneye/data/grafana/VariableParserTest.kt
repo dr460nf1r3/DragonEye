@@ -109,6 +109,18 @@ class VariableParserTest {
         assertEquals(listOf("$long,$long", "b"), options.map { it.value })
     }
 
+    /** A backslash is only an escape directly before a comma. */
+    @Test
+    fun `reads an option with many backslashes`() {
+        val many = """\a""".repeat(100_000)
+        val texts = custom(JsonPrimitive("""$many,x\\,y\,,,\""")).map { it.value }
+
+        assertEquals(listOf(many, """x\,y,""", """\"""), texts)
+    }
+
+    private fun custom(query: JsonPrimitive): List<VariableOption> =
+        custom("""{"type": "custom", "name": "a", "query": $query}""").options
+
     @Test
     fun `an option in JSON has all its fields`() {
         val query = """[{"value": "b", "mail": {"to": "b@x"}, "floor.no": 3, "tags": ["t", null], "gone": null}]"""

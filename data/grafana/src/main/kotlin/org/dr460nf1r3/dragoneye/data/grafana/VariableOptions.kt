@@ -9,8 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 
-// A comma ends an option, except after a backslash.
-private val OPTION = Regex("""(?:\\,|[^,\\]+|\\)+""")
+private const val ESCAPED_COMMA = """\,"""
 
 private val STEP = Regex("""(["'])(.*?)\1|[A-Za-z0-9_]+""")
 private val QUOTES = Regex("""["']+""")
@@ -27,12 +26,17 @@ internal fun customOptions(variable: JsonObject): List<VariableOption> {
     return if (variable.text("valuesFormat") == "json") jsonOptions(query) else listedOptions(query)
 }
 
-// Reads `a,b` or `One : 1, Two : 2`.
-private fun listedOptions(query: String): List<VariableOption> =
-    OPTION
-        .findAll(query)
-        .map { optionOf(it.value.replace(oldValue = "\\,", newValue = ",")) }
+// Reads `a,b` or `One : 1, Two : 2`. A comma ends an option, except after a backslash.
+private fun listedOptions(query: String): List<VariableOption> {
+    val ends = query.indices.filter { query[it] == ',' && !query.startsWith(ESCAPED_COMMA, it - 1) } + query.length
+    val starts = listOf(0) + ends.map { it + 1 }
+    return starts
+        .asSequence()
+        .zip(ends.asSequence()) { start, end -> query.substring(startIndex = start, endIndex = end) }
+        .filter { it.isNotEmpty() }
+        .map { optionOf(it.replace(oldValue = ESCAPED_COMMA, newValue = ",")) }
         .toList()
+}
 
 /**
  * The steps of an interval are words or texts in quotes, and anything between them separates them.
