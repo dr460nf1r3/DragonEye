@@ -37,3 +37,20 @@ sealed interface ProfileFormState {
         val isNew: Boolean,
     ) : ProfileFormState
 }
+
+/** The app saved the pasted token of the relay or cannot use it. A failure of the phone or of the network keeps it. */
+internal val ProfileFormState.hasUsedToken: Boolean
+    get() =
+        when (this) {
+            is ProfileFormState.Saved -> {
+                true
+            }
+
+            is ProfileFormState.Editing -> {
+                relayProblem != null && (isRelayTokenSaved || relayProblem !is RelayProblem.Failed)
+            }
+
+            ProfileFormState.Loading, is ProfileFormState.AskLocalNetwork -> {
+                false
+            }
+        }

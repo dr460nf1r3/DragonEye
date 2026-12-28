@@ -144,8 +144,19 @@ class ProfileFormViewModel
             val old = earlier
             if (old != null && !old.keepsSession(typed)) sessions.signOut(old.id)
             return when (val written = profiles.write(editing.form, typed)) {
-                is Outcome.Failure -> editing.copy(problems = emptyMap(), storageProblem = written.error)
-                is Outcome.Success -> connect(profile = written.value, editing = editing, relayToken = relayToken)
+                is Outcome.Failure -> {
+                    old?.let { remember(it) }
+                    editing.copy(
+                        problems = emptyMap(),
+                        isRelayTokenSaved = keepsRelayToken(editing.form),
+                        relayAccount = editing.relayAccount.takeIf { hasRelayToken },
+                        storageProblem = written.error,
+                    )
+                }
+
+                is Outcome.Success -> {
+                    connect(profile = written.value, editing = editing, relayToken = relayToken)
+                }
             }
         }
 

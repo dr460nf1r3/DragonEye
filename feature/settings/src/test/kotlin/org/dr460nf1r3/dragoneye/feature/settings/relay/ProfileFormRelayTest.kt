@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.RELAY_URL
@@ -44,6 +46,7 @@ class ProfileFormRelayTest {
     private val history = FakeAlertHistory { error("The relay has users") }
     private val savedState = SavedStateHandle()
     private var profiles = FakeProfileStore(HOME)
+    private var sessions: Sessions = FakeSessions()
     private val ProfileFormViewModel.editing: ProfileFormState.Editing
         get() = state.value as ProfileFormState.Editing
 
@@ -127,6 +130,22 @@ class ProfileFormRelayTest {
             viewModel.edit { it.copy(oidc = it.oidc.copy(clientId = "other")) }
 
             assertFalse(viewModel.editing.isRelayTokenSaved)
+        }
+
+    /** The sign-out comes before the write, so the token is gone although nothing is saved. */
+    @Test
+    fun `a save that fails after the sign-out asks for the token again`() =
+        runTest {
+            connect()
+            sessions = TokenDeletingSessions(tokens)
+            val viewModel = open()
+            viewModel.edit { it.copy(oidc = it.oidc.copy(clientId = "other")) }
+            profiles.error = StackError.StorageFailed
+            viewModel.save("")
+
+            viewModel.edit { connected.toForm() }
+
+            assertEquals(false to null, viewModel.editing.isRelayTokenSaved to viewModel.editing.relayAccount)
         }
 
     @Test
@@ -284,11 +303,20 @@ class ProfileFormRelayTest {
         ProfileFormViewModel(
             id = id,
             profiles = profiles,
-            sessions = FakeSessions(),
+            sessions = sessions,
             relay = RelaySetup(tokens, accounts, history),
             checks = saveChecks(),
             savedState = savedState,
         )
 
     private fun ProfileFormViewModel.edit(edit: (ProfileForm) -> ProfileForm) = change(edit(editing.form))
+}
+
+/** As in the app, a sign-out also deletes the token of the relay. */
+private class TokenDeletingSessions(
+    private val tokens: FakeRelayTokens,
+) : Sessions by FakeSessions() {
+    override suspend fun signOut(profile: ProfileId) {
+        tokens.delete(profile)
+    }
 }
