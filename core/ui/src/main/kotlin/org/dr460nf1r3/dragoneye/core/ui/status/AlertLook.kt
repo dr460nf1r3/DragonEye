@@ -31,6 +31,10 @@ public val AlertSeverity.title: Int
             AlertSeverity.OTHER -> R.string.ui_other
         }
 
+/** The word for an alert whose label has this [severity]. */
+@StringRes
+public fun alertTitle(severity: String?): Int = AlertSeverity.named(severity).title
+
 /** The [name] of an alert, or words that say that it has none. */
 @Composable
 @ReadOnlyComposable
