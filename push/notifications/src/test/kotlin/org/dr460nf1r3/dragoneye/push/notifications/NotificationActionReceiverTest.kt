@@ -136,6 +136,20 @@ class NotificationActionReceiverTest {
     }
 
     @Test
+    fun `a lost answer does not say that nothing happened`() {
+        phone.silences.areAnswersLost = true
+
+        phone.touch("Acknowledge")
+
+        assertEquals(
+            "No answer, so the result is not known. Open the app to check the silences.",
+            phone.single.text,
+        )
+        assertEquals(listOf("Open"), phone.single.actionTitles)
+        assertEquals("It removes the notification of a silenced alert", 1, phone.queue.refreshes.size)
+    }
+
+    @Test
     fun `the notification goes when the alerts ended`() {
         phone.source.alerts.clear()
 
@@ -239,7 +253,7 @@ class NotificationActionReceiverTest {
         phone.pass(Duration.ofSeconds(9))
 
         assertEquals(
-            "No answer yet, so the result is not known. Open the app to check the silences.",
+            "No answer, so the result is not known. Open the app to check the silences.",
             phone.single.text,
         )
         assertEquals(listOf("Open"), phone.single.actionTitles)

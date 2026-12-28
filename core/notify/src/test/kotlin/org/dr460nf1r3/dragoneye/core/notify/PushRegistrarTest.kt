@@ -169,9 +169,11 @@ class PushRegistrarTest {
 
             registry.error = null
             registrar.sync()
-            registry.error = StackError.Unreachable
-            inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
-            assertEquals(PushProblem.RELAY_UNREACHABLE, state().problem)
+            listOf(StackError.Unreachable, StackError.AnswerLost).forEach { error ->
+                registry.error = error
+                inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
+                assertEquals(PushProblem.RELAY_UNREACHABLE, state().problem)
+            }
 
             registry.error = null
             inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))

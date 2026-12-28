@@ -36,7 +36,10 @@ private const val ERROR_OF_SERVER = 500
 /** Most errors with an answer need the user or the operator, and only the others can go away by themselves. */
 internal fun StackError.toPushProblem(): PushProblem =
     when (this) {
-        StackError.Unreachable, StackError.LocalNetworkBlocked -> PushProblem.RELAY_UNREACHABLE
+        StackError.Unreachable,
+        StackError.AnswerLost,
+        StackError.LocalNetworkBlocked,
+        -> PushProblem.RELAY_UNREACHABLE
 
         is StackError.Server -> if (isTemporary(status)) PushProblem.RELAY_BUSY else PushProblem.RELAY_REFUSED
 

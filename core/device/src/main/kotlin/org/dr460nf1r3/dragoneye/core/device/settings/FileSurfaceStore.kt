@@ -12,7 +12,7 @@ internal class FileSurfaceStore(
 ) : SurfaceStore {
     override val state: Flow<SurfaceState> = file.data
 
-    override suspend fun update(change: (SurfaceState) -> SurfaceState) {
+    override suspend fun update(change: suspend (SurfaceState) -> SurfaceState) {
         file.updateData { change(it) }
     }
 

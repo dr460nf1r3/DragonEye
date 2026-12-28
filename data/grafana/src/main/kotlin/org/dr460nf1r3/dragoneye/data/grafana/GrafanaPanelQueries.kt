@@ -30,7 +30,13 @@ public class GrafanaPanelQueries
         ): Outcome<PanelData> {
             if (request.targets.isEmpty()) return Outcome.Success(PanelData(emptyList(), emptyMap()))
             val content = RequestContent.Json(bodyOf(request).toString())
-            val call = ApiRequest(ApiRequest.Method.POST, "/api/ds/query", body = content)
+            val call =
+                ApiRequest(
+                    method = ApiRequest.Method.POST,
+                    path = "/api/ds/query",
+                    body = content,
+                    isRead = true,
+                )
             return http.send(profile, call).then { response ->
                 parserThreads.parse { QueryAnswerParser(request.targets).parse(response) }
             }

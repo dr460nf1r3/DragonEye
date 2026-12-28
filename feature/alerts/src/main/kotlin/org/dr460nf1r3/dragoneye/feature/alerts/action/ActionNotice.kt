@@ -31,5 +31,15 @@ internal sealed interface ActionNotice {
         val error: StackError,
     ) : ActionNotice
 
+    /** True if the server has the change or can have it, so only its lists show the state. */
+    val isChangePossible: Boolean
+        get() =
+            when (this) {
+                is Done, Undone -> true
+                is Failed -> error == StackError.AnswerLost
+                is UndoFailed -> error == StackError.AnswerLost
+                is Refused -> false
+            }
+
     enum class Reason { NO_COMMON_LABEL, ENDS_TOO_EARLY }
 }

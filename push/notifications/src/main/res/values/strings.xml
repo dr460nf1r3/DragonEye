@@ -47,7 +47,7 @@
     <string name="notifications_not_undone">Not taken back: %1$s</string>
     <string name="notifications_open">Open</string>
     <string name="notifications_confirm">Nothing is changed. Open the app to confirm it.</string>
-    <string name="notifications_unknown">No answer yet, so the result is not known. Open the app to check the silences.</string>
+    <string name="notifications_unknown">No answer, so the result is not known. Open the app to check the silences.</string>
     <string name="notifications_unlock">Unlock the phone and try again</string>
 
     <string name="notifications_silence_ends">Silence ends soon</string>

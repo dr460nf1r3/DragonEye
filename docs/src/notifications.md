@@ -115,11 +115,11 @@ does not repeat an action by itself.
   Creating a silence needs the role Editor or Admin. _Not extended_ and _Not ended_ have the
   same reasons.
 - _Not acknowledged: Server not reachable_: there was no connection.
-- _No answer yet, so the result is not known. Open the app to check the silences._:
-  there was no answer within 8 seconds, so the change may exist or not. The app reads
-  the alerts or the silences again when it can, and then corrects the notification. If
-  the notification stays, tap _Open_ and look at the alerts or at the list of
-  [silences](silences.md).
+- _No answer, so the result is not known. Open the app to check the silences._:
+  there was no answer within 8 seconds, or the connection ended after the app sent the
+  change, so the change may exist or not. The app reads the alerts or the silences again
+  when it can, and then corrects the notification. If the notification stays, tap _Open_
+  and look at the alerts or at the list of [silences](silences.md).
 - _Not acknowledged: Signed out_: the session has ended. Open the app and sign in.
 - _Nothing is changed. Open the app to confirm it._: the silence would match more
   than 10 alerts, or than the number in the [profile](profiles.md#rules-for-silences), or
