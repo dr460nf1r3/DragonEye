@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.Extent
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.chart.math.countBefore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
 // Each point is a circle of its own, and more of them are not readable on a phone.
@@ -46,7 +47,7 @@ internal fun xyChartOf(
     val axes = XyValueAxes(series)
     val sizes = commonRange(series.mapNotNull { it.size })
     val colors = commonRange(series.mapNotNull { it.color })
-    val rows = series.map { it.rowsOn(axis) }
+    val rows = series.map { it.rowsOn(axis, axes.axisOf(it)) }
     val distance = (rows.sumOf { it.size } + MOST_POINTS - 1) / MOST_POINTS
     return XyChart(
         axis = axis,
@@ -73,12 +74,18 @@ internal fun PanelField.numberAt(row: Int): Double? =
         is Column.Booleans, is Column.Texts, is Column.Nested -> null
     }
 
-private fun XySeries.rowsOn(axis: XyAxis): IntArray {
+// Zero and negative numbers have no place on a logarithmic axis.
+private fun XySeries.rowsOn(
+    axis: XyAxis,
+    valueAxis: AxisKey,
+): IntArray {
+    val lowest = if (valueAxis.style.scale is Scale.Logarithmic) Double.MIN_VALUE else -Double.MAX_VALUE
+    val visible = lowest..Double.MAX_VALUE
     val rows = IntArray(y.field.column.size)
     var count = 0
     rows.indices.forEach { row ->
         val hasPlace = x.numberAt(row)?.let(axis::placeOf) != null
-        if (hasPlace && y.numberAt(row)?.isFinite() == true) rows[count++] = row
+        if (hasPlace && y.numberAt(row)?.let(visible::contains) == true) rows[count++] = row
     }
     return rows.copyOf(count)
 }

@@ -67,7 +67,7 @@ private fun Path.addArea(
     scale: ValueScale,
 ) {
     addCurve(run.topLine(frame, scale), series.style.interpolation)
-    val base = run.asReversed().map { Offset(x = frame.xOf(it.time), y = frame.yOf(it.base, scale)) }
+    val base = run.asReversed().map { Offset(x = frame.xOf(it.time), y = frame.startOf(it.base, scale)) }
     lineTo(x = base.first().x, y = base.first().y)
     curveThrough(base, series.style.interpolation.reversed())
     close()

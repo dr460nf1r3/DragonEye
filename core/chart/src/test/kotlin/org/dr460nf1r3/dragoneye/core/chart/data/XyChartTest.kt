@@ -166,21 +166,6 @@ class XyChartTest {
     }
 
     @Test
-    fun `a logarithmic axis has no place for zero`() {
-        val data =
-            frameOf(columnOf("x", Numbers(listOf(0.0, 1.0, 10.0))), columnOf("y", Numbers(listOf(1.0, 2.0, 3.0))))
-
-        val chart = chartOf(data, options = axisOf(Axis(scale = Axis.Scale.Logarithmic(10))))
-        assertEquals(
-            listOf(2.0, 3.0),
-            chart.series
-                .single()
-                .points
-                .map { it.value },
-        )
-    }
-
-    @Test
     fun `too many points are drawn in part, and the chart knows their number`() {
         val numbers = Numbers(List(50_001) { it.toDouble() })
         val chart = chartOf(frameOf(columnOf("x", numbers), columnOf("y", numbers)))

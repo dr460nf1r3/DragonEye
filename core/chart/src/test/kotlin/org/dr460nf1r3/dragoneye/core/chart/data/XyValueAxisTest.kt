@@ -13,7 +13,7 @@ import org.junit.Test
 
 private val LOGARITHMIC = Axis(scale = Axis.Scale.Logarithmic(10))
 
-/** The vertical axes of an XY chart with the fields a and b. */
+/** The vertical axes of an XY chart with the fields a and b, and which values have a place on them. */
 class XyValueAxisTest {
     @Test
     fun `two fields without a unit share one axis, also if only one of them has a limit`() {
@@ -43,6 +43,19 @@ class XyValueAxisTest {
 
         assertEquals(listOf("short" to null, "bytes" to 9.0), axes.map { it.unit to it.max })
     }
+
+    @Test
+    fun `a logarithmic axis has no place for zero and for a negative number`() {
+        val options = optionsOf(LOGARITHMIC)
+
+        assertEquals(listOf(5.0), chartOf(options, FieldOptions()).valuesOf("a"))
+        assertEquals(listOf(5.0), chartOf(options, FieldOptions()).valuesOf("b"))
+        assertEquals(listOf(-1.0, 0.0, 5.0), chartOf(FieldOptions(), options).valuesOf("a"))
+        val x = chartOf(FieldOptions(), FieldOptions(), x = options)
+        assertEquals(listOf(0.0, 5.0), x.valuesOf("a"))
+    }
+
+    private fun XyChart.valuesOf(name: String) = series.single { it.series.name == name }.points.map { it.value }
 
     private fun axesOf(vararg values: FieldOptions): List<AxisKey> =
         chartOf(*values).series.map { it.line.axis }.distinct()

@@ -36,7 +36,8 @@ internal class CandlePen(
         scale: ValueScale,
     ) {
         val top = frame.yOf(candle.volume ?: return, scale)
-        val bar = Rect(left = left(candle), top = top, right = left(candle) + width, bottom = frame.yOf(0.0, scale))
+        if (top.isNaN()) return
+        val bar = Rect(left = left(candle), top = top, right = left(candle) + width, bottom = frame.startOf(0.0, scale))
         val color = style.colors.getValue(candle.direction)
         scope.drawRect(color = color, topLeft = bar.topLeft, size = bar.size, alpha = style.volumeOpacity)
         scope.drawRect(color = color, topLeft = bar.topLeft, size = Size(width = width, height = line))
@@ -49,6 +50,7 @@ internal class CandlePen(
         val price = candle.price ?: return
         val color = style.colors.getValue(candle.direction)
         val (open, close) = listOf(price.open, price.close).map { frame.yOf(it, scale) }
+        if (open.isNaN() || close.isNaN()) return
         val high = frame.yOf(price.high, scale)
         val low = frame.yOf(price.low, scale)
         val x = frame.xOf(candle.time)
