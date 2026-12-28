@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.Reading
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.readBefore
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
@@ -76,14 +77,17 @@ class WidgetSizeScreenshotTest {
         statPicture("Size_stat_largest_german_font", unreachable(GERMAN_VALUES), LARGEST)
         statPicture("Size_stat_empty_german_font", unreachable(GERMAN_VALUES.copy(values = emptyList())), LOW)
         statPicture("Size_stat_signedOut_german_font", SIGNED_OUT, SMALLEST_STAT)
-        alertPicture(
-            name = "Size_alerts_signedOut_german_font",
-            reading = SIGNED_OUT,
-            size = SMALLEST_ALERTS,
-            canEnd = setOf("Abgemeldet"),
-        )
+        alertPicture("Size_alerts_signedOut_german_font", SIGNED_OUT, SMALLEST_ALERTS)
         alertPicture("Size_alerts_smallest_german_font", unreachable(FIRING), SMALLEST_ALERTS)
         alertPicture("Size_alerts_low_german_font", unreachable(FIRING), LOW)
         alertPicture("Size_alerts_wide_german_font", unreachable(FIRING), WIDE)
+    }
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE, fontScale = 2f)
+    fun marksOfReasons() {
+        addWidget(AlertWidgetReceiver::class)
+        val views = SurfaceContent.Reason.entries.map { ReasonWidget(AlertWidget(), it).views() }
+        showAll(views, SMALLEST_ALERTS).capture("Size_alerts_reasons_german_font")
     }
 }

@@ -33,6 +33,17 @@ internal val SEVERAL =
 
 internal val GERMAN_VALUES = SEVERAL.copy(title = "Arbeitsspeicher aller Datenbankserver im Cluster")
 
+/** The first value is a longer one, and two names have the same start. */
+internal val REVERSED_VALUES =
+    SEVERAL.copy(
+        values =
+            listOf(
+                StatValue(name = "database-primary", text = "14.8 GiB", meaning = Meaning.CRITICAL),
+                StatValue(name = "database-replica", text = "13.2 GiB", meaning = Meaning.CRITICAL),
+                StatValue(name = "web", text = "3.2 GiB", meaning = Meaning.OK),
+            ),
+    )
+
 /** A value with a unit, which needs much more width than a percentage. */
 internal val LONG_VALUE = SINGLE.copy(values = listOf(StatValue(name = null, text = "14.8 GiB", meaning = Meaning.OK)))
 

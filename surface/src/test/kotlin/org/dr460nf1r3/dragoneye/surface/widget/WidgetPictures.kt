@@ -15,11 +15,10 @@ internal fun alertPicture(
     name: String,
     reading: Reading<AlertCounts>,
     size: DpSize = CARD,
-    canEnd: Set<String> = CAN_END,
 ) {
     addWidget(AlertWidgetReceiver::class)
     store { it.choose(WIDGET, WidgetChoice.Alerts(HOME.id)).copy(alerts = mapOf(HOME.id to reading)) }
-    AlertWidget().show(size).capture(name, canEnd)
+    AlertWidget().show(size).capture(name)
 }
 
 internal fun statPicture(

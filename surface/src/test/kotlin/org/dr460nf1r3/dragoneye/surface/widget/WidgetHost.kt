@@ -4,12 +4,15 @@ import android.R.attr
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Looper
+import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.RemoteViews
 import androidx.activity.ComponentActivity
 import androidx.annotation.XmlRes
@@ -18,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.children
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.compose
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -29,9 +31,10 @@ import org.dr460nf1r3.dragoneye.testing.screens.pathOf
 import org.junit.Assert.assertEquals
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import org.xmlpull.v1.XmlPullParser
 import java.time.Duration
-import kotlin.math.hypot
 import kotlin.reflect.KClass
 
 internal const val WIDGET = 1
@@ -79,12 +82,18 @@ internal fun addWidget(
 }
 
 /** What the launcher shows for the widget now. */
-internal fun SurfaceWidget<*>.show(size: DpSize = CARD): View = show(viewsFor(size), size)
+internal fun SurfaceWidget<*>.show(size: DpSize = CARD): View = show(views().layoutOf(size), size)
 
-/** The same without a window, which needs much less memory. It has no picture, but each part has its place. */
-internal fun SurfaceWidget<*>.arrange(size: DpSize): View {
+/** What Glance sends to the launcher: one for all sizes. */
+internal fun SurfaceWidget<*>.views(): RemoteViews {
+    val id = GlanceAppWidgetManager(application).getGlanceIdBy(WIDGET)
+    return runBlocking { compose(application, id) }
+}
+
+/** The same as [show] without a window, which needs much less memory. It has no picture. */
+internal fun RemoteViews.arrange(size: DpSize): View {
     val host = FrameLayout(application)
-    host.addView(viewsFor(size).apply(application, host))
+    host.addView(layoutOf(size).apply(application, host))
     val density = application.resources.displayMetrics.density
     val width = (size.width.value * density).toInt()
     val height = (size.height.value * density).toInt()
@@ -96,19 +105,14 @@ internal fun SurfaceWidget<*>.arrange(size: DpSize): View {
     return host
 }
 
-private fun SurfaceWidget<*>.viewsFor(size: DpSize): RemoteViews {
-    val id = GlanceAppWidgetManager(application).getGlanceIdBy(WIDGET)
-    return runBlocking { compose(application, id, size = layoutFor(size)) }
-}
-
-// Android takes the layout that is the nearest one of all that fit, or the smallest one if none fits.
-private fun SurfaceWidget<*>.layoutFor(size: DpSize): DpSize {
-    val layouts = (sizeMode as SizeMode.Responsive).sizes
-    return layouts
-        .filter { it.width <= size.width && it.height <= size.height }
-        .minByOrNull { hypot(x = (size.width - it.width).value, y = (size.height - it.height).value) }
-        ?: layouts.minBy { it.width.value * it.height.value }
-}
+// Only the launcher can ask Android for the layout of a size, so this method is not public.
+private fun RemoteViews.layoutOf(size: DpSize): RemoteViews =
+    ReflectionHelpers.callInstanceMethod(
+        this,
+        "getRemoteViewsToApply",
+        ClassParameter.from(Context::class.java, application),
+        ClassParameter.from(SizeF::class.java, SizeF(size.width.value, size.height.value)),
+    )
 
 internal fun show(
     views: RemoteViews,
@@ -125,13 +129,27 @@ internal fun show(
     return host
 }
 
-/** Compares the widget with its reference image. Only a text of [canEnd] can end with an ellipsis. */
-internal fun View.capture(
-    name: String,
-    canEnd: Set<String> = CAN_END,
-) {
+/** All [views] below each other, for a picture of small widgets that only differ in one part. */
+internal fun showAll(
+    views: List<RemoteViews>,
+    size: DpSize,
+): View {
+    val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    views.forEach { view ->
+        val widget = view.arrange(size)
+        column.addView(widget, widget.width, widget.height)
+    }
+    val wrap = FrameLayout.LayoutParams.WRAP_CONTENT
+    activity.setContentView(column, FrameLayout.LayoutParams(wrap, wrap))
+    shadowOf(Looper.getMainLooper()).idle()
+    return column
+}
+
+/** Compares the widget with its reference image. */
+internal fun View.capture(name: String) {
     captureRoboImage(pathOf(name))
-    assertEquals(emptyList<String>(), cutTexts(canEnd))
+    assertEquals(emptyList<String>(), cutTexts())
 }
 
 internal fun View.click() {

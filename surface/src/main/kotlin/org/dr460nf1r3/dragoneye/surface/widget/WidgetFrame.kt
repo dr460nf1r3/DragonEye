@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
+import android.R.dimen
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,7 +28,6 @@ import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
-import org.dr460nf1r3.dragoneye.surface.R
 
 /** The area of a widget. The whole area is one target, and TalkBack reads the [description] in place of its parts. */
 @Composable
@@ -45,7 +45,7 @@ internal fun WidgetFrame(
                 .fillMaxSize()
                 .appWidgetBackground()
                 .background(tone.container)
-                .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+                .cornerRadius(dimen.system_app_widget_background_radius)
                 .clickable(actionStartActivity(target))
                 .semantics { contentDescription = description }
                 .padding(horizontal = room.horizontalPadding, vertical = room.verticalPadding),
@@ -141,19 +141,6 @@ private fun markGap(step: WidgetText): Dp =
     if (step < WidgetText.SMALL) WidgetScale.spacing.iconGap else WidgetScale.spacing.lineGap
 
 @Composable
-internal fun OldMark(
-    tone: WidgetTone,
-    modifier: GlanceModifier = GlanceModifier,
-) {
-    Image(
-        provider = ImageProvider(R.drawable.surface_old),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tone.content),
-        modifier = modifier,
-    )
-}
-
-@Composable
 internal fun SeverityMark(
     severity: Severity,
     tone: WidgetTone,
@@ -166,16 +153,4 @@ internal fun SeverityMark(
         colorFilter = ColorFilter.tint(tone.marks.mark(severity)),
         modifier = modifier,
     )
-}
-
-/** A widget without a value: one sentence that says why. TalkBack reads all of it, also if its end has no space. */
-@Composable
-internal fun WidgetMessage(
-    text: String,
-    tone: WidgetTone,
-) {
-    val room = widgetRoom()
-    val role = room.roleOf(text) ?: WidgetText.LABEL
-    val lines = if (room.ruler.areWordsWhole(text, role, room.width)) room.lines(role) else 1
-    Text(text, style = role.style(tone.content), maxLines = lines)
 }

@@ -43,8 +43,10 @@ the phone is large. Both can be one cell high.
 If the space or the font size does not allow all parts, the value gets smaller, and the
 other parts leave in this order: the reason of an old value, the time, then the title. In a
 widget that is one cell high, the time of an old value takes the place of the title. With the
-largest font of Android, a small stat widget can also leave out the names of the values and
-the `+3`. TalkBack always reads all of them.
+largest font of Android, a small stat widget has the name above its value and shows fewer
+values. It shows several values only if you can tell their names apart. If not even one name
+has space, it shows the first value of the panel without its name. TalkBack always reads all
+values and names.
 
 A tap on _Firing alerts_ opens the alerts, and a tap on _Stat panel_ opens the
 dashboard. If the widget belongs to another profile than the active one, the app
@@ -74,8 +76,21 @@ Do not rely on such a value. The text says why the refresh failed:
 If you sign out, or if the session ends, the app deletes the values of the profile. Its
 widgets then show _Signed out_ without an old value.
 
-A widget without any value shows only the reason. It never shows `0` if the app does
-not know the number.
+A widget without any value shows only the reason. It never shows `0` if the app does not
+know the number. If a small widget does not have space for the whole reason, it shows a
+symbol. TalkBack still reads the reason, and a tap does the same as with the text:
+
+| Symbol                     | Reason                         |
+| -------------------------- | ------------------------------ |
+| Plus                       | Tap to set up                  |
+| Crossed-out person         | No profile                     |
+| Crossed-out link           | No Alertmanager in the profile |
+| Lock                       | Hidden by the app lock         |
+| Hourglass                  | No value yet                   |
+| Arrow that leaves a frame  | Signed out                     |
+| Crossed-out cloud          | Server not reachable           |
+| Magnifying glass with an x | Not found                      |
+| Exclamation mark           | Server error                   |
 
 ## Quick Settings tile
 

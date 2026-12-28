@@ -1,14 +1,14 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
+import android.view.View
 import android.widget.ImageView
-import android.widget.TextView
+import androidx.annotation.XmlRes
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.SizeMode
-import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
-import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.Reading
-import org.dr460nf1r3.dragoneye.core.surface.StatValues
+import org.dr460nf1r3.dragoneye.core.surface.StatValue
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.surface.HOME
@@ -54,7 +54,7 @@ private val SIZES =
         697 to 250,
     ).map { (width, height) -> DpSize(width = width.dp, height = height.dp) }
 
-private val MISSING = ReadProblem.entries.map { Reading<Nothing>(last = null, problem = it) }
+private val View.hasMark: Boolean get() = descendants().any { it is ImageView }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -90,56 +90,73 @@ class WidgetSizeTest {
     private fun alertProblems(): List<String> {
         addWidget(AlertWidgetReceiver::class)
         store { it.choose(WIDGET, WidgetChoice.Alerts(HOME.id)) }
-        val smallest = smallestSizeOf(R.xml.surface_alert_widget)
-        val readings = listOf(FIRING, CALM, MANY).flatMapTo(MISSING.toMutableList<Reading<AlertCounts>>(), ::readings)
-        return readings.flatMap { reading ->
-            store { it.copy(alerts = mapOf(HOME.id to reading)) }
-            AlertWidget().problems(smallest, value = reading.last?.run { value.total.toString() }, reading = reading)
-        }
+        val sizes = sizesFrom(R.xml.surface_alert_widget)
+        val problems =
+            listOf(FIRING, CALM, MANY).flatMap { readings(it) }.flatMap { reading ->
+                store { it.copy(alerts = mapOf(HOME.id to reading)) }
+                AlertWidget().problems(sizes, reading) { listOf(valueOf(it.total.toString())) }
+            }
+        return problems + reasonProblems(AlertWidget(), sizes)
     }
 
     private fun statProblems(): List<String> {
         addWidget(StatWidgetReceiver::class)
         store { it.choose(WIDGET, HOME_CPU) }
-        val smallest = smallestSizeOf(R.xml.surface_stat_widget)
+        val sizes = sizesFrom(R.xml.surface_stat_widget)
         val noData = application.getString(R.string.surface_no_data)
-        val stats = listOf(SINGLE, GERMAN_VALUES, LONG_VALUE, SINGLE.copy(values = emptyList()))
-        return stats.flatMapTo(MISSING.toMutableList<Reading<StatValues>>(), ::readings).flatMap { reading ->
-            store { it.copy(stats = mapOf(WIDGET to reading)) }
-            val value = reading.last?.run { value.values.firstOrNull()?.text ?: noData }
-            StatWidget().problems(smallest, value = value, reading = reading)
-        }
+        val stats = listOf(SINGLE, GERMAN_VALUES, REVERSED_VALUES, LONG_VALUE, SINGLE.copy(values = emptyList()))
+        val problems =
+            stats.flatMap { readings(it) }.flatMap { reading ->
+                store { it.copy(stats = mapOf(WIDGET to reading)) }
+                StatWidget().problems(sizes, reading) { stat -> stat.values.ifEmpty { listOf(valueOf(noData)) } }
+            }
+        return problems + reasonProblems(StatWidget(), sizes)
     }
+
+    private fun sizesFrom(
+        @XmlRes metadata: Int,
+    ): List<DpSize> {
+        val smallest = smallestSizeOf(metadata)
+        return SIZES.filter { it.width >= smallest.width && it.height >= smallest.height }
+    }
+
+    private fun valueOf(text: String) = StatValue(name = null, text = text, meaning = null)
 
     private fun <T> readings(value: T): List<Reading<T>> =
         listOf(readBefore(value), readBefore(value, LONG_AGO), unreachable(value))
 
-    private fun SurfaceWidget<*>.problems(
-        smallest: DpSize,
-        value: String?,
-        reading: Reading<*>,
-    ): List<String> =
-        SIZES.filter { it.width >= smallest.width && it.height >= smallest.height }.flatMap { size ->
-            val view = arrange(size)
-            val texts = view.descendants().filterIsInstance<TextView>().map { it.text.toString() }
-            val isOld = reading.last?.run { readAt < NOW } == true
-            val hasMark = view.descendants().any { it is ImageView }
+    private fun <T> SurfaceWidget<T>.problems(
+        sizes: List<DpSize>,
+        reading: Reading<T>,
+        valuesOf: (T) -> List<StatValue>,
+    ): List<String> {
+        val last = checkNotNull(reading.last)
+        val views = views()
+        return sizes.flatMap { size ->
+            val view = views.arrange(size)
             val problems =
-                view.cutTexts(if (value == null) endingReasons(size, texts) else CAN_END) +
-                    listOfNotNull(
-                        value?.takeIf { it !in texts }?.let { "$it: missing" },
-                        "no mark of an old value".takeIf { isOld && !hasMark },
-                    )
+                view.cutTexts() + view.valueProblems(valuesOf(last.value)) +
+                    listOf("no mark of an old value").filter { last.readAt < NOW && !view.hasMark }
             problems.map { "${javaClass.simpleName} $size ${reading.problem ?: "no problem"}: $it" }
         }
-
-    // The largest font has no space for a whole reason in one cell of the height or two cells of the width.
-    private fun endingReasons(
-        size: DpSize,
-        texts: Sequence<String>,
-    ): Set<String> {
-        val isSmall = size.width < WidgetScale.card.width || size.height < WidgetScale.lowCard.height
-        val isFontLarge = application.resources.configuration.fontScale > 1f
-        return if (isSmall && isFontLarge) texts.toSet() else emptySet()
     }
+
+    private fun reasonProblems(
+        widget: SurfaceWidget<*>,
+        sizes: List<DpSize>,
+    ): List<String> =
+        SurfaceContent.Reason.entries.flatMap { reason ->
+            val words = application.graph.text().reason(reason)
+            val views = ReasonWidget(widget, reason).views()
+            sizes.flatMap { size ->
+                val view = views.arrange(size)
+                val isShown = view.hasMark || words in view.shownTexts()
+                val isRead = view.descendants().any { it.contentDescription?.contains(words) == true }
+                val problems =
+                    view.cutTexts() +
+                        listOf("no text and no mark").filter { !isShown } +
+                        listOf("TalkBack does not read it").filter { !isRead }
+                problems.map { "${widget.javaClass.simpleName} $size $reason: $it" }
+            }
+        }
 }

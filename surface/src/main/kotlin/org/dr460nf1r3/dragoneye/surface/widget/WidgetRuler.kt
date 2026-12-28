@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.text.LineBreaker
 import android.text.Layout
 import android.text.StaticLayout
+import android.text.TextUtils
+import android.text.TextUtils.TruncateAt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
@@ -41,6 +43,13 @@ internal class WidgetRuler(
         role: WidgetText,
         width: Dp,
     ): Boolean = text.split(' ').all { width(it, role) <= width }
+
+    /** The part of the [text] that a user can see in one line. */
+    fun visible(
+        text: String,
+        role: WidgetText,
+        width: Dp,
+    ): String = TextUtils.ellipsize(text, paints.getValue(role), width.value * density, TruncateAt.END).toString()
 
     private fun layoutOf(
         text: String,

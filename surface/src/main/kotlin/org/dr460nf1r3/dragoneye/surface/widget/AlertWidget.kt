@@ -57,7 +57,7 @@ internal class AlertWidget : SurfaceWidget<AlertCounts>() {
                 }
 
                 is SurfaceContent.Missing -> {
-                    WidgetMessage(text.reason(content.reason), tone)
+                    WidgetMessage(content.reason, text, tone)
                 }
             }
         }

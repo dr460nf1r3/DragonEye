@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.glance.LocalContext
 import androidx.glance.layout.Column
+import androidx.glance.text.Text
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.StatValues
@@ -58,7 +59,7 @@ internal class StatWidget : SurfaceWidget<StatValues>() {
         val title = stat?.title ?: LocalContext.current.getString(R.string.surface_stat)
         WidgetFrame(tone, description = text.describe(title, stat, content), target = target) {
             if (content is SurfaceContent.Missing) {
-                WidgetMessage(text.reason(content.reason), tone)
+                WidgetMessage(content.reason, text, tone)
             } else if (stat != null) {
                 Stat(stat = stat, content = content, text = text, tone = tone)
             }
@@ -101,6 +102,13 @@ internal fun Stat(
     WidgetParts(arrangement, tone, isOld = isOld) {
         Column {
             lines.forEachIndexed { index, line ->
+                if (line.isNameAbove) {
+                    Text(
+                        line.name.orEmpty(),
+                        style = WidgetText.LABEL.style(tone.content),
+                        maxLines = 1,
+                    )
+                }
                 ValueLine(
                     value = line.value.shown(),
                     step = line.step,
@@ -110,7 +118,7 @@ internal fun Stat(
                             ?.takeUnless { isOld }
                             ?.let { Severity.valueOf(it.name) },
                     hasClock = hasClock && index == 0,
-                    aside = line.name,
+                    aside = line.name.takeUnless { line.isNameAbove },
                     more = line.more,
                 )
             }
