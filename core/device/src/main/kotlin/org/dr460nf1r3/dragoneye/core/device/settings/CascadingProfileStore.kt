@@ -19,9 +19,9 @@ internal fun deletion(
 
 /**
  * A profile that is deleted takes its data with it. A profile that moves to another Grafana loses what [ofGrafana]
- * deletes, with each login method. The data goes first, and the profile stays as it is if a part of the data stays, so
- * the user can repeat the change. The data goes again after the change, because until then an answer for the old profile
- * is valid and can be saved.
+ * deletes, with each login method. The data goes first. If a part of it stays, the profile stays as it is, so the user
+ * can repeat the change. The data goes again after the change, because until then an answer for the old profile is
+ * valid and can be saved.
  */
 internal class CascadingProfileStore(
     private val store: ProfileStore,
@@ -59,7 +59,7 @@ internal class CascadingProfileStore(
             .then { write() }
             .then { value -> data.deleteFor(id).then { Outcome.Success(value) } }
 
-    /** Asks each store, also after a failure. */
+    // Asks each store, also after a failure.
     private suspend fun List<Deletion>.deleteFor(id: ProfileId): Outcome<Unit> =
         map { delete -> delete(id) }.find { it is Outcome.Failure } ?: Outcome.Success(Unit)
 }

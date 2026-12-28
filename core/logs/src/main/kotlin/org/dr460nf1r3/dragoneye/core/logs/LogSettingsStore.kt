@@ -7,6 +7,6 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 public interface LogSettingsStore {
     public val settings: Flow<LogSettings>
 
-    /** Changes what is stored and not what a screen shows, because a second fast choice comes before the first one is shown. */
+    /** The [change] gets the stored settings, because a screen can still show the ones from before the last choice. */
     public suspend fun update(change: (LogSettings) -> LogSettings): Outcome<Unit>
 }
