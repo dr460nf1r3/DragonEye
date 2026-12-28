@@ -25,18 +25,21 @@ private val PANEL = PanelKey("1")
 /** The clock decides the times of the alert `Blinking` in `dev/stack/rules.yml`. */
 class AlertStatesStackTest {
     private val clock = Clock.systemUTC()
-    private val source = ProxyAlertStates(StackHttp(StackUser.VIEWER), ParserThreads(), clock)
+    private val http = StackHttp(StackUser.VIEWER)
+    private val source = ProxyAlertStates(http, ParserThreads(), clock)
 
     @Test
     fun `an alert is pending from each even minute, fires 10 seconds later and ends after a minute`() =
         runTest(timeout = (3 * CYCLE).seconds) {
+            val started = startOfPrometheus()
+            val isComplete = { state: AlertState -> state.isFiring && state.isInCycleAfter(started) }
             val states =
                 eventually(
                     read = { read("""up{job="prometheus"}""") },
                     limit = Duration.ofSeconds(2 * CYCLE),
-                ) { states -> states.any(::isCompleteCycle) }
+                ) { states -> states.any(isComplete) }
 
-            val firing = states.last(::isCompleteCycle)
+            val firing = states.last(isComplete)
             val pending = states.last { !it.isFiring && it.start < firing.start }
             assertEquals(setOf("Blinking"), states.map { it.name }.toSet())
             assertEquals("info", firing.severity)
@@ -56,9 +59,24 @@ class AlertStatesStackTest {
             assertEquals(setOf("TargetDown" to "critical"), states.map { it.name to it.severity }.toSet())
         }
 
-    // The stack can start within a cycle, so only a complete one counts.
-    private fun isCompleteCycle(state: AlertState): Boolean =
-        state.isFiring && state.end != null && state.lastSecond() - state.start.epochSecond >= 30
+    // The data stays when the stack stops, so a cycle can be cut at its start or at its end. Only one that this
+    // Prometheus evaluated from the start until after the end counts.
+    private fun AlertState.isInCycleAfter(started: Long): Boolean {
+        val cycle = start.epochSecond / CYCLE * CYCLE
+        return cycle >= started && clock.instant().epochSecond >= cycle + CYCLE / 2 + 3 * EVALUATION
+    }
+
+    private suspend fun startOfPrometheus(): Long {
+        val sample =
+            ProxyLabelQueries(http, ParserThreads()).result(
+                profile = TestStack.profile,
+                source = TestStack.profile.prometheusUid,
+                expression = """process_start_time_seconds{job="prometheus"}""",
+                at = clock.instant(),
+            )
+        val (_, seconds) = sample.expectSuccess().single().split(' ')
+        return seconds.toDouble().toLong()
+    }
 
     private fun AlertState.lastSecond() = checkNotNull(end) { "$this has no end" }.epochSecond
 
