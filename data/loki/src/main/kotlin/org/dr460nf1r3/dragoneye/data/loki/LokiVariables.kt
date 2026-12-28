@@ -69,6 +69,8 @@ public class LokiVariables
             filters: List<LabelFilter>,
         ): String? = withFilters(expression, filters.map(::logqlOf))
 
+        override fun canHave(filter: LabelFilter): Boolean = logqlOf(filter).isValid
+
         override fun textOf(filters: List<LabelFilter>): String = filters.joinToString(",") { "${logqlOf(it)}" }
 
         private suspend fun namesFor(

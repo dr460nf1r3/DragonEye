@@ -42,7 +42,10 @@ public interface SourceVariables {
         filters: List<LabelFilter>,
     ): String?
 
-    /** The [filters] as the text that a query has in place of the variable. */
+    /** False if no query of this type can have the [filter], for example because of its operator. */
+    public fun canHave(filter: LabelFilter): Boolean
+
+    /** The [filters] as the text that a query has in place of the variable. A query can have each of them. */
     public fun textOf(filters: List<LabelFilter>): String
 
     /** A query of a variable without open references. The [source] is the UID of the data source. */

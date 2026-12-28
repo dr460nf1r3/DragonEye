@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.SourceVariables
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ActiveFilters
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.filtersIn
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.namesIn
@@ -34,13 +33,13 @@ internal class FilterValues
                     VariableValue.All, null -> VariableValue.Filtered(emptyList())
                 }
             val source = sourceOf(values.source(variable.sourceUid), dashboard)
-            val effective = filtered.filters.filter(LabelFilter::isEffective)
+            val sent = filtered.filters.filter { it.isEffective && source?.canHave(it) == true }
             val hasGroups = variable.hasGroups && source?.hasGroups == true
             return ResolvedVariable(
                 variable = variable.copy(hasGroups = hasGroups),
                 options = emptyList(),
                 value = filtered,
-                expression = source?.textOf(effective).orEmpty(),
+                expression = source?.textOf(sent).orEmpty(),
             )
         }
 
@@ -61,27 +60,19 @@ internal class FilterValues
         ): Filtered {
             val source = sourceOf(target.sourceUid, dashboard)
             val active = values.variables.filters().filter { values.source(it.variable.sourceUid) == target.sourceUid }
-            val filters = filtersOf(active, usedNames = namesIn(written))
+            val (inText, added) = active.partition { it.variable.name in namesIn(written) }
+            val filters = added.flatMap { it.variable.base + it.value.filters }.filter(LabelFilter::isEffective)
+            val isTextComplete =
+                inText.flatMap { it.value.filters }.all { !it.isEffective || source?.canHave(it) == true }
             val expression = if (filters.isEmpty()) target.expression else source?.filtered(target.expression, filters)
             val groups = active.filter { it.variable.hasGroups }.flatMap { it.value.groups }
             return Filtered(
                 target.copy(expression = expression ?: target.expression, groups = groups.distinct()),
-                isComplete = expression != null,
+                isComplete = expression != null && isTextComplete,
             )
         }
 
-        private fun filtersOf(
-            active: List<ActiveFilters>,
-            usedNames: Set<String>,
-        ): List<LabelFilter> =
-            active
-                .asSequence()
-                .filterNot { it.variable.name in usedNames }
-                .flatMap { it.variable.base + it.value.filters }
-                .filter(LabelFilter::isEffective)
-                .toList()
-
-        /** [isComplete] is false if the app cannot put the filters into the query. */
+        /** [isComplete] is false if the app cannot put each filter into the query. */
         data class Filtered(
             val target: Target,
             val isComplete: Boolean,

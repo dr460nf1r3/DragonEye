@@ -58,6 +58,8 @@ public class PrometheusVariables
             filters: List<LabelFilter>,
         ): String? = PromqlFilters.filtered(expression, filters)
 
+        override fun canHave(filter: LabelFilter): Boolean = filter.operator in operators
+
         override fun textOf(filters: List<LabelFilter>): String = PromqlFilters.textOf(filters)
 
         // The selectors are in the address, which a reverse proxy limits, so many of them need several requests.

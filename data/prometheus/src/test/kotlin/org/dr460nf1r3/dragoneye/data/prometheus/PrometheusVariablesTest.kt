@@ -74,6 +74,15 @@ class PrometheusVariablesTest {
             assertEquals(1, http.requests.size)
         }
 
+    @Test
+    fun `a query has a filter only with an operator of PromQL`() {
+        val expected = LabelFilter.Operator.entries.filterNot { it.sign in listOf("<", "<=", ">", ">=") }
+
+        val possible = LabelFilter.Operator.entries.filter { variables.canHave(LabelFilter("a", it, listOf("1"))) }
+
+        assertEquals(expected, possible)
+    }
+
     private fun matches() =
         http.requests
             .asSequence()

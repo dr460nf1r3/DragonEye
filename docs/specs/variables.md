@@ -173,7 +173,8 @@ The built-in variables are:
 - A query that cannot be parsed runs without a change, and the panel shows a notice that the filter is missing in it.
   Grafana adds the filter to the part that it can read. The app does not, because the user cannot see which part of the
   query has no filter then. A selector with `or` in its braces also counts as not readable.
-- `$filters` in a query gives the filters as text, and the app then does not add them again.
+- `$filters` in a query gives the filters as text, and the app then does not add them again. The text leaves out a
+  filter that the data source cannot have, and the panel shows the same notice.
 - The labels in the editor come from the queries of the dashboard, so the list has only labels that exist there. If the
   dashboard has `defaultKeys`, these are the list. A dashboard with many metrics needs one request for each 20 of them.
 - Grafana 13.4 has no own type for group-by. It moves the variable into the ad hoc variable with the same data source.

@@ -53,6 +53,9 @@ class FakeSourceVariables(
         filters: List<LabelFilter>,
     ): String? = if ("broken" in expression) null else "$expression[${textOf(filters)}]"
 
+    /** A label with the text `broken` is not possible. */
+    override fun canHave(filter: LabelFilter): Boolean = "broken" !in filter.label
+
     override fun textOf(filters: List<LabelFilter>): String =
         filters.joinToString(",") { it.label + it.operator.sign + it.values.joinToString("|") }
 

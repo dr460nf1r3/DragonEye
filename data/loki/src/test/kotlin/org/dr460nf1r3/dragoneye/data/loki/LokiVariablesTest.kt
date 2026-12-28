@@ -155,6 +155,15 @@ class LokiVariablesTest {
     }
 
     @Test
+    fun `a query cannot have a label or an amount that would end it`() {
+        val amount = LabelFilter("size", Operator.GREATER, listOf("5"))
+
+        assertEquals(listOf(NODE, amount).map { true }, listOf(NODE, amount).map(variables::canHave))
+        assertFalse(variables.canHave(amount.copy(values = listOf("""1 or level="x""""))))
+        assertFalse(variables.canHave(NODE.copy(label = """a="b", x""")))
+    }
+
+    @Test
     fun `offers what Grafana offers for Loki`() {
         assertEquals("=, !=, =~, !~, <, <=, >, >=", variables.operators.joinToString { it.sign })
         assertFalse(variables.hasGroups)

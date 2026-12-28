@@ -84,6 +84,33 @@ class FilterRequestTest {
         }
 
     @Test
+    fun `the text of the filters leaves out one that the data source cannot have, and the panel says so`() =
+        runTest {
+            val row =
+                rowOf(
+                    panel("1").copy(targets = listOf(target("up{\$filters}"), target("up").copy(sourceUid = "other"))),
+                )
+            val bench = EngineBench(this)
+            val link = selecting("filters" to chosen("broken|>|1 or x", "job|=|a"))
+            val resolved = bench.resolve(dashboard(row, variables = listOf(filters)), link)
+
+            val state =
+                bench.viewer
+                    .panels(viewOf(resolved, "1"))
+                    .last()
+                    .getValue(PanelKey("1")) as PanelState.Ready
+
+            assertEquals(
+                listOf("up{job=a}", "up"),
+                bench.panels.requests
+                    .single()
+                    .targets
+                    .map { it.expression },
+            )
+            assertEquals(listOf("A"), state.unfiltered)
+        }
+
+    @Test
     fun `a panel names the query that the app cannot filter`() =
         runTest {
             val bench = benchWith(target("broken"), target("up").copy(refId = "B"))
