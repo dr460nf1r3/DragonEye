@@ -74,6 +74,8 @@ internal fun ProfileForm.toProfile(
         relayUrl = relayUrl.ifBlank { null }?.let(::address),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
         silenceRules = silences.toRules(),
+        lokiUid = known?.lokiUid,
+        isLokiDeclined = known?.isLokiDeclined ?: false,
     )
 }
 

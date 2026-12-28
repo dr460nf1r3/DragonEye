@@ -48,6 +48,9 @@ internal class SurfaceText
 
         fun more(count: Int): String = quantity(words = R.plurals.surface_more, count = count)
 
+        /** For a line that has a value and a name of any length. */
+        fun hidden(count: Int): String = context.getString(R.string.surface_hidden, count)
+
         /** When the value was read, and why it is old if it is. */
         fun age(content: SurfaceContent<*>): String? =
             when (content) {

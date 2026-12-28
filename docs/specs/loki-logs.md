@@ -9,7 +9,7 @@ Follow-up 1. The app shows the log lines of a Loki data source of Grafana.
 - Scope: Log view, filter, detail of a line, links from an alert and a panel, the logs panel type.
 - Reference: Section 2.
 - Level: From the labels only. The app does not guess a level from the text of a line.
-- Query log: One query log for PromQL and LogQL. Each entry has its language.
+- Query log: One query log for PromQL and LogQL. Each entry has its language (section 4.4).
 - Snapshots: An offline snapshot of a dashboard never contains log lines.
 
 ## 2. Reference sources
@@ -29,32 +29,179 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 - A profile has an optional Loki data source. The profile editor lists the data sources of type `loki`
   and selects the default one, as it does for Prometheus.
 - A profile that exists before this follow-up gets the proposal when it loads its data sources the next time.
-- The feature is hidden when the profile has no Loki data source. The navigation thus reads its destinations
-  from the profile and is not a fixed list.
+- The way to the feature is always there, as section 4.2 of the base specification says. When the profile has no Loki
+  data source, the screen says so and has the button that leads to the profile.
 - The app uses these calls below `/api/datasources/proxy/uid/<uid>`:
   `loki/api/v1/query_range`, `loki/api/v1/labels` and `loki/api/v1/label/<name>/values`.
 - All calls are GET. The proxy of Grafana refuses POST for Loki with status 403.
 - Each call has the header `X-Loki-Response-Encoding-Flags: categorize-labels`, which separates the structured
-  metadata from the stream labels. `ApiRequest` gets a header field for this. It refuses the header `Authorization`.
+  metadata from the stream labels. `ApiRequest` has a header field for this. It refuses `Authorization`,
+  `Proxy-Authorization`, `Cookie`, `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Connection` and
+  `Accept-Encoding`, because the login or OkHttp sets them.
 - Loki answers a LogQL error with status 400 and plain text. The app shows this text.
 - A request has a limit of 500 lines and the direction `backward`. The limit is a setting from 100 to 2000.
   The server can allow fewer lines. Its error text names the maximum, and the app then uses that maximum.
 - The list keeps at most 10,000 lines in memory. At this limit it shows a notice and loads no older page.
 - `end` of a request is exclusive. The next older page thus starts at the oldest timestamp plus one nanosecond and
   drops the lines that the list already has. The paging of Grafana loses lines with an equal timestamp, so this
-  rule is not ported. When one timestamp has more lines than the limit, the list shows a notice that lines are missing.
+  rule is not ported. When one timestamp has as many lines as the largest page of the server or more, the list shows a
+  notice that lines can be missing (section 4.6).
 - A dashboard panel of type `logs` uses `/api/ds/query` with `maxLines`, as the other panels do.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                  |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                  |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the LogQL parser tables, the selector builder, the level rule. |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                            |
-| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                    |
+| Module         | Type    | Content                                                                                                                              |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                              |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule. |
+| `core:logview` | Android | The row of a line. The log screen and the logs panel use it.                                                                         |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                        |
+| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                                |
 
-`core:dashboard` gets the panel type `logs`. `testing:fakes` gets a fake `LogSource` with a contract test.
+`core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
+
+`feature:logs` is empty. A plugin whose libraries nobody uses fails the dependency analysis, and the test task fails when
+Hilt generates sources for a module without tests. Its build script thus has only `dragoneye.android.library`. The
+package that adds the first class also adds `dragoneye.android.feature` and the edges in the graph.
+
+### 4.1 The contract
+
+- `LogSource.lines` returns a cold flow. Each collection sends the query, and the flow ends after one page. A live tail
+  can later give more pages through the same function.
+- `labelNames` and `labelValues` are `suspend` functions, because a list of labels has no tail.
+- Each function gets the UID of the data source, because a logs panel can use another one than the profile.
+- `LogPage.limit` is the limit that the server permitted. The page is the last one when it has fewer lines than this
+  limit. A page with exactly as many lines can also be the last one, and the next page is then empty.
+- The time of a line is an `Instant`, which has nanoseconds. The next older page ends at `line.time.plusNanos(1)`.
+- `LogLine` has three groups of labels: the labels of its stream, the structured metadata and the labels from a parser
+  of the query.
+- `LogLevel` has six levels. Section 4.8 has the rule that finds the level of a line.
+- A test of `LogSource` gives the contract a `LogServer`, which stores lines. The contract looks only at its own
+  streams, so the implementation of `data:loki` can use it against the test stack.
+
+### 4.2 The parser
+
+- The Kotlin runtime reads the tables of `grafana/lezer-logql` 0.4.2 without a change. `LogqlTreeTest` compares the
+  trees with those of the JavaScript runtime: 83 cases of that repository, and 245 other queries with the place of each
+  node. 217 of these come from the parser tests of Loki, and 51 have an error.
+- One input of the tests of Loki is left out, because it has bytes that are not a character.
+- To update the grammar, copy the values of the new parser into `LogqlTables` and record `trees.txt` again.
+
+### 4.3 The builder
+
+- `BuilderQuery` has the matchers of the selector, the line filters and the label filters after the pipe.
+- `toBuilderQuery()` gives null when the builder cannot show a part of the text. These parts are a parser or another
+  stage, `or` in a line filter, the pattern filters `|>` and `!>`, `ip()`, a comparison with a number, a duration or a
+  size, more than one condition in a label filter, and a comment. A text with an error or with a wrong escape also gives
+  null.
+- An empty text and `{}` are the empty builder, because the user starts there.
+- The builder writes the line filters before the label filters. The order does not change the result, because a filter
+  does not change a line. Loki is faster when the line filters come first.
+- All strings get double quotes. Grafana writes backticks after the pipe, but a string in backticks cannot contain one.
+- `isRunnable` is false until one matcher does not accept an empty value. It is also false when a name or a regular
+  expression is not valid.
+- A label can have the name of a stage, for example `json`. The grammar does not read it as a name, so such a query
+  cannot go back to the builder.
+- `filterFor` and `filterOut` change the text of a query, so they work in both modes. "Filter for" removes a filter
+  that is already there, as Grafana does. "Filter out" removes the opposite filter first. Both give null when the text
+  has an error or more than one selector.
+- A new filter for metadata is behind the last parser, label filter or `label_format`, and before a `line_format`.
+- In contrast to Grafana, removing one matcher keeps other matchers for the same label. A condition with `or` does not
+  count as the filter.
+- When "filter out" leaves a selector without a matcher that Loki needs, the query is not runnable. The log screen must
+  show this.
+
+### 4.4 The query log
+
+- An entry without a language is PromQL. The language of a PromQL entry is not written, so an older version of the app can
+  still read a file without log queries.
+- A log query has no mode (`TABLE` or `GRAPH`), because the lines have only one view.
+- Both languages share the 100 places of the history. A saved name is unique in both languages.
+- The query console, its completion and its log show only PromQL entries until the log screen can open the others.
+
+### 4.5 The matchers of a PromQL query
+
+`labelMatchersIn` of `core:query` gives the matchers for the action "Show logs".
+
+- It takes the matchers of all selectors of the query and gives each one time. The name of the metric is left out.
+- A label with two different `=` values is left out, because no line can have both.
+- A label name in quotes is left out, because a label of Loki cannot have such a name.
+- The caller resolves the variables of the dashboard first, and leaves out labels that Loki does not know.
+
+### 4.6 The paging
+
+`LogPaging` of `core:logs` has the lines of the list and gives the query for the next page. It is not in `data:loki`,
+because the log screen uses it and a feature module does not depend on a data module.
+
+- `next` is the query for the older lines, and `with(page)` adds its answer. Both have no side effect. `next` is null when
+  the range has no older line or when the list is full.
+- The limit of the next page is the limit of the query plus the number of lines that this page repeats. With a fixed
+  limit, a page could have only lines that the list already shows.
+- Two lines are the same when the time, the text and all labels are equal. Equal lines are counted, because a
+  `line_format` can write the same text two times. The order of the lines with one timestamp has no meaning, since Loki
+  gives them in another order when the query is another one.
+- `LogPage.limit` tells the paging that the server permits fewer lines than the query asked for. The later pages ask for
+  this maximum, so Loki refuses only one request.
+- A page that is full and has no new line means that its timestamp has as many lines as the server permits, or more. The
+  list continues before this timestamp, and `hasGap` is true. A request with the direction `forward` could give as many
+  lines again, but it only moves the problem to a higher number, so the app does not send one. If the
+  timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
+- `isFull` is true when the list has 10,000 lines and the range has older ones.
+- `LogQuery.LIMITS` has the values that the setting permits, and `LogQuery.DEFAULT_LIMIT` is 500. `LogQuery` accepts other
+  limits, because the next page needs a higher one.
+
+### 4.7 The calls of Loki
+
+- `start` and `end` are always in the request, because Loki otherwise reads only the last hours. They are RFC 3339 texts,
+  which keep all nanoseconds and need no calculation.
+- Loki sorts only the lines of one stream, so `data:loki` puts the streams together, the newest line first. It also sorts
+  the names and the values of labels.
+- An unknown label gives an answer without `data`, which is an empty list.
+- When Loki refuses the limit, `data:loki` reads the maximum from the text and asks one more time. If the text names no
+  smaller number, the app shows the text.
+- A plain text with status 400 is `StackError.QueryFailed`, also for a time range that is too long. JSON with status 400
+  comes from Grafana, for example when the data source has a wrong password. The user cannot correct this with another
+  query, so it is `StackError.Server`.
+- A metric query gives samples. `data:loki` refuses this answer with `StackError.QueryFailed`.
+- A status other than 400 becomes an error in `core:auth`, as for the other data sources: 403 is `Forbidden`, and a
+  timeout of Loki is `Server` with its status. `core:auth` reads messages only from JSON, so the plain text of Loki is
+  not in the error. When the app itself waits too long, the error is `Unreachable`.
+- The error for an unexpected answer has no part of the answer, because an answer has log lines.
+- `app` depends on `data:loki`, so Hilt has the binding of `LogSource` before the first screen uses it.
+
+### 4.8 A line
+
+The package `line` of `core:logs` has the rules, and `core:logview` has the row.
+
+- `LogLine.level` reads the labels of the stream, the structured metadata and the labels from a parser. The names of
+  the levels are those of Grafana 13.4.0, and the numbers 0 to 7 are the levels of syslog.
+- The label `detected_level` decides alone if the line has it. If its value is `unknown`, the line has no level, also
+  when it has the label `level`. Grafana has the same rule.
+- `fieldsOf(line)` gives the fields of a JSON object, or else the pairs of logfmt. The name of a nested value is its
+  path, for example `http.request.id`. An array is one field with its JSON text.
+- Words between the pairs of logfmt are not fields. A line with text and pairs thus shows the pairs.
+- A line above 256 Ki characters has no fields, because Loki refuses such a line by default. JSON with more than 100
+  levels has none either, because the parser would need more stack than a thread has. An object below a path of
+  more than 100 characters stays one field. The time and the memory for a line are thus limited.
+- `withKeys()` gives each line a key for a lazy list. The key has the time, a hash of the content and a number, because
+  two lines can be equal. It is a text, because Android can store only such a key. An older page does not change it.
+- `LogLineRow` shows the time with milliseconds, the word for the level, the colour bar and the line. `CRITICAL` and
+  `ERROR` have the same colour, and so do `DEBUG` and `TRACE`, so the word is always visible. A line without a level
+  has no word and no bar.
+- The row shows the first 1000 characters and an ellipsis, because the layout of a line with a megabyte would stop the
+  list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
+  on its own.
+- The row has no margin at the sides, because a screen and a panel have different ones.
+
+### 4.9 The data source of a profile
+
+- The profile page has the choice of the Loki data source below the one of Alertmanager, with _None_ as the last entry.
+- The app proposes a data source when the page loads the data sources, `lokiUid` is null and `isLokiDeclined` is false.
+  This does not depend on the Prometheus data source, so a profile of an older version gets the proposal too.
+- `isLokiDeclined` is true only after the user chose _None_. A null alone cannot say this, because an older version
+  stored no value.
+- A Grafana without Loki changes nothing in the profile, so the app proposes the data source when Loki exists.
+- A change of the Grafana URL removes the data source and the choice of _None_. Any other change of the form keeps both.
 
 ## 5. Log screen
 
@@ -100,7 +247,7 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 
 - `nix run .#stack` starts Loki and the Loki data source plugin from nixpkgs. The setup script pushes known lines directly to Loki, with the levels
   `info`, `warn` and `error`, as JSON and as logfmt. Grafana gets a provisioned Loki data source.
-- The first work package proves that the Kotlin parser runtime reads the parser tables of LogQL. The builder depends on it.
+- The Kotlin parser runtime reads the parser tables of LogQL (section 4.2).
 - Unit tests: the selector builder with escaping, the level rule,
   the wire types against recorded responses, paging without a duplicate and without a lost line when two
   lines have the same timestamp.
@@ -120,4 +267,5 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 The rules "Done means" of `AGENTS.md` apply. Also:
 
 - The log screen with 10,000 lines is tested for scroll on a device. No benchmark module exists, so this is a manual test.
-- A profile without a Loki data source shows no trace of the feature, also when the user changes the profile while the log screen is open.
+- With a profile without a Loki data source, the log screen says what the profile needs, also when the user changes the
+  profile while the log screen is open.

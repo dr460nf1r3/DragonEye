@@ -31,7 +31,7 @@ class WatchTest {
     @Test
     fun `the phone app has only the phone side, and only in the flavor full`() {
         val lines = buildScripts.getValue(":app").filter { "\":wear:" in it }.map { it.trim() }
-        assertEquals("foss has no code of the watch", listOf("\"fullImplementation\"(project(\":wear:phone\"))"), lines)
+        assertEquals("foss has no code of the watch", listOf(""""fullImplementation"(project(":wear:phone"))"""), lines)
 
         val users = (buildScripts - ":app").filterKeys { !it.startsWith(":wear:") }
         val others = users.filterValues { script -> script.any { "\":wear:" in it } }.keys

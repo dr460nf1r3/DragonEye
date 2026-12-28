@@ -27,6 +27,7 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.surface.R
 
@@ -56,6 +57,18 @@ internal fun WidgetFrame(
 @ReadOnlyComposable
 internal fun isRow(): Boolean = LocalSize.current.height < WidgetScale.card.height
 
+@Composable
+@ReadOnlyComposable
+internal fun isLarge(): Boolean = LocalSize.current.height >= WidgetScale.largeCard.height
+
+/** The style of the most important value. On a small card, an old value gives space to the reason below it. */
+@Composable
+@ReadOnlyComposable
+internal fun mainStyle(
+    tone: WidgetTone,
+    isOld: Boolean,
+): TextStyle = if (isOld && !isLarge()) WidgetScale.value(tone.content) else WidgetScale.hero(tone.content)
+
 /** The [title] at the top, the [age] at the bottom, and the [content] between them. */
 @Composable
 internal fun WidgetCard(
@@ -74,7 +87,8 @@ internal fun WidgetCard(
     }
 }
 
-// Only an old value has the clock, so the difference does not depend on the colour alone.
+// Only an old value has the clock, so the difference does not depend on the colour alone. Its reason is at the end and
+// needs a second line on a small card.
 @Composable
 private fun AgeLine(
     age: String,
@@ -86,7 +100,7 @@ private fun AgeLine(
             OldMark(tone, GlanceModifier.size(WidgetScale.smallMarkSize))
             Spacer(GlanceModifier.width(WidgetScale.spacing.lineGap))
         }
-        Text(age, style = WidgetScale.label(tone.content), maxLines = 1)
+        Text(age, style = WidgetScale.label(tone.content), maxLines = 2)
     }
 }
 

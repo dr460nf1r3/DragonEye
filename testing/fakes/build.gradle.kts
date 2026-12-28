@@ -7,6 +7,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:health"))
+    api(project(":core:logs"))
     api(project(":core:model"))
     api(project(":core:notify"))
     api(project(":core:query"))

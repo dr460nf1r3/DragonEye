@@ -2,14 +2,15 @@ package org.dr460nf1r3.dragoneye.push.fcm
 
 import org.dr460nf1r3.dragoneye.core.notify.FcmApp
 
+/** Nobody can own the project, because Google only gives IDs that start with a letter. */
 internal val HOME_APP =
     FcmApp(
-        projectId = "home-project",
+        projectId = "0-home",
         applicationId = "1:1000:android:0a",
         apiKey = "A" + "x".repeat(38),
         senderId = "1000",
     )
-internal val OTHER_APP = HOME_APP.copy(projectId = "other", applicationId = "1:2000:android:0b", senderId = "2000")
+internal val OTHER_APP = HOME_APP.copy(projectId = "0-other", applicationId = "1:2000:android:0b", senderId = "2000")
 
 /** Records the calls. It refuses a call before the start, as the SDK does. */
 internal class FakeFirebase : FirebaseSdk {

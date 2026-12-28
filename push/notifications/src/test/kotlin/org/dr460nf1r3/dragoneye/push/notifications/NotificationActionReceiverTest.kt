@@ -59,7 +59,7 @@ class NotificationActionReceiverTest {
 
     @Test
     fun `silences for one hour`() {
-        phone.touch("Silence for 1 hour")
+        phone.touch("Silence 1h")
 
         assertEquals(
             STARTED + Duration.ofHours(1),
@@ -83,7 +83,7 @@ class NotificationActionReceiverTest {
                 .state,
         )
         assertEquals("Disk is full", phone.single.text)
-        assertEquals(listOf("Acknowledge", "Silence for 1 hour", "Open"), phone.single.actionTitles)
+        assertEquals(listOf("Acknowledge", "Silence 1h", "Open"), phone.single.actionTitles)
         assertEquals(0, phone.single.timeoutAfter)
         assertTrue(phone.single.isSilent)
     }
