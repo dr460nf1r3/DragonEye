@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
@@ -9,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.ColumnType
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent.Mapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent.Series
@@ -67,6 +70,22 @@ class XySeriesTest {
         assertEquals("load", seriesOf(data).single().x.name)
         assertEquals(listOf("load", "heat"), seriesOf(data, options = listOf(byTime)).map { it.y.name })
         assertEquals("Time", seriesOf(data, options = listOf(byTime)).first().x.name)
+    }
+
+    @Test(timeout = 10_000)
+    fun `an expression that the app refused finds no field`() {
+        val slow = "/(x+x+)+y/"
+        val data = rows("x".repeat(100), "y")
+        val refused = dataOf(data).copy(refusedRegexes = listOf(RefusedRegex(slow, isSlow = true)))
+        val options = Series(y = Matcher.ByRegexp(slow), color = Matcher.ByRegexp(slow))
+
+        assertEquals(
+            emptyList<XySeries>(),
+            xySeriesOf(
+                panelFields(panelOf(), refused, ENGLISH_UTC),
+                XyChartContent(SAMPLE_LEGEND, series = listOf(options)),
+            ),
+        )
     }
 
     @Test

@@ -311,6 +311,8 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 - The places of the points on the screen also come from another thread. All points of a series share the objects of the
   drawing, so the drawing of a point makes none.
 - More than 20,000 points are drawn with a notice that names the limit and the total. The app draws every n-th point.
+- The engine checks the regular expressions that find the fields of a series before the drawing. One that is too slow or
+  not valid finds no field, and the panel names it.
 - Description: the number of points, and the range of x and y for each series.
 - The cursor is a point and not a place on the axis, because many points can have the same place. _Next value_ goes from
   left to right through the visible points of all series.

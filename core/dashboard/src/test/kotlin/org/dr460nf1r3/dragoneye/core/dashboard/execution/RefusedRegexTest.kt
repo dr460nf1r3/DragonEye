@@ -7,11 +7,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Override
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
+import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
@@ -42,7 +45,26 @@ class RefusedRegexTest {
         assertEquals(emptyList<RefusedRegex>(), refusedIn(mapping = SLOW, text = "xxy"))
     }
 
+    @Test(timeout = 10_000)
+    fun `names an expression that finds a field of an XY chart`() {
+        val series =
+            XyChartContent.Series(
+                x = Matcher.ByRegexp("/(/"),
+                y = Matcher.ByRegexp("/[/"),
+                size = Matcher.ByRegexp("/)/"),
+                color = Matcher.ByRegexp(SLOW),
+            )
+        val legend = LegendOptions(isVisible = true, isTable = false, calculations = emptyList())
+        val refused = refusedIn(content = XyChartContent(legend, series = listOf(series)), name = "x".repeat(100))
+
+        assertEquals(
+            listOf("/(/" to false, "/[/" to false, "/)/" to false, SLOW to true),
+            refused.map { it.expression to it.isSlow },
+        )
+    }
+
     private fun refusedIn(
+        content: PanelContent = plain.content,
         matcher: Matcher = Matcher.First,
         mapping: String = "/a/",
         name: String = "Value",
@@ -70,7 +92,7 @@ class RefusedRegexTest {
             val mapped =
                 nothing.copy(mappings = listOf(ValueMapping.Pattern(mapping, ValueMapping.Display("found", null))))
             val fields = plain.fields.copy(overrides = listOf(Override(matcher, mapped)))
-            val resolved = bench.resolve(dashboard(rowOf(plain.copy(fields = fields))))
+            val resolved = bench.resolve(dashboard(rowOf(plain.copy(fields = fields, content = content))))
             val states = bench.viewer.panels(viewOf(resolved, "a")).last()
             data = (states.getValue(PanelKey("a")) as PanelState.Ready).data
         }

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.matches
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.needs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -56,5 +57,6 @@ internal class FieldFinder(
             is Column.Booleans, is Column.Texts, is Column.Nested -> false
         }
 
-    private fun PanelField.isFoundBy(matcher: Matcher): Boolean = matcher.matches(field, frame, frames)
+    private fun PanelField.isFoundBy(matcher: Matcher): Boolean =
+        !matcher.needs(display.refused.all) && matcher.matches(field, frame, frames)
 }

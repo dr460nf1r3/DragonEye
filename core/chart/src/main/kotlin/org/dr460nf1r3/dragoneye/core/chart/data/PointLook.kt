@@ -34,6 +34,8 @@ internal class PointLook(
             display.withOptions(options, Bounds(min = options.min ?: range.min, max = options.max ?: range.max))
         }
 
+    private val refused = series.color?.run { display.refused } ?: RefusedExpressions()
+
     private val coloredMappings =
         series.color
             ?.run { options.mappings.orEmpty() }
@@ -85,7 +87,7 @@ internal class PointLook(
         if (coloredMappings.isEmpty()) {
             colorDisplay?.run { show(cell).color }
         } else {
-            val color = coloredMappings.displayOf(cell)?.color
+            val color = coloredMappings.displayOf(cell, refused)?.color
             ChartColor.Meaning(if (color == null) Severity.NEUTRAL else severityOf(color))
         }
 }
