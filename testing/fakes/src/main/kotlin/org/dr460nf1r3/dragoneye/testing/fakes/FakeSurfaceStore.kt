@@ -10,7 +10,7 @@ class FakeSurfaceStore(
 ) : SurfaceStore {
     override val state = MutableStateFlow(initial)
 
-    override suspend fun update(change: (SurfaceState) -> SurfaceState) {
-        state.update(change)
+    override suspend fun update(change: suspend (SurfaceState) -> SurfaceState) {
+        state.update { change(it) }
     }
 }

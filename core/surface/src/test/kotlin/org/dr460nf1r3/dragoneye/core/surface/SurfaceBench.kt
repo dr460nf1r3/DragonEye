@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import java.time.Duration
@@ -24,12 +25,13 @@ internal class SurfaceBench(
     val store = FakeSurfaceStore(state)
     val profiles = FakeProfileStore(HOME, OFFICE)
     val lock = FakeAppLockSettings()
+    val logins = FakeSurfaceLogins()
     val display = FakeSurfaceDisplay()
     val work = FakeSurfaceWork()
     val shelf = FakeShortcutShelf()
     val dashboards = KnownDashboards()
-    private val sources = SurfaceSources(store, profiles, lock)
-    private val readings = SurfaceReadings(sources = sources, display = display, work = work, clock = clock)
+    private val sources = SurfaceSources(store = store, profiles = profiles, lock = lock, logins = logins)
+    val readings = SurfaceReadings(sources = sources, display = display, work = work, clock = clock)
     val alerts = ObservedAlertSource(server, setOf(readings))
     val refresh = SurfaceRefresh(sources = sources, alerts = alerts, stats = panels, readings = readings, clock = clock)
     private val follower =

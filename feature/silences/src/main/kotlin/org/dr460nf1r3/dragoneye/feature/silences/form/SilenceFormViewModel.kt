@@ -75,7 +75,7 @@ internal class SilenceFormViewModel
 
         fun undo() {
             val saved = state.value as? SilenceFormState.Saved
-            if (saved == null || saved.isUndoing) return
+            if (saved == null || !saved.isUndoPossible) return
             editor.show(saved.copy(isUndoing = true, error = null))
             viewModelScope.launch {
                 editor.show(

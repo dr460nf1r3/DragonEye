@@ -181,6 +181,19 @@ class AlertListScreenTest {
     }
 
     @Test
+    fun `a lost answer does not say that nothing changed, and one tap does not repeat the write`() {
+        bench.silences.areAnswersLost = true
+        show()
+        compose.onNodeWithContentDescription("Acknowledge 2 alerts of InstanceDown").performClick()
+        compose.settle()
+
+        val text = "No answer. The change may be saved or not. Check the current state before you repeat it."
+        compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        assertEquals(1, bench.silences.saved.size)
+    }
+
+    @Test
     fun `a Viewer reads why nothing is acknowledged`() {
         show()
         bench.silences.error = StackError.Forbidden(reason = null)

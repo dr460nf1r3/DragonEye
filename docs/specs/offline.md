@@ -364,7 +364,6 @@ Kept data has host names, label values, comments and names of users. It gets the
   owner. Another Grafana or another user of the same profile thus never sees the data of the one before. The alerts
   and the silences also have the UID of their data source.
 - **Sign-out**: deletes the kept data of the profile first, then the login. It also removes the values of its widgets.
-  Today a sign-out leaves the snapshots on the phone.
 - **Session ends by itself**: the data stays, but no screen shows it before a new login. A login of another user
   deletes it.
 - **Removed profile, other Grafana URL, other login method**: the kept data is deleted before the profile changes.

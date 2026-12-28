@@ -139,7 +139,9 @@ could turn off the question while the app is open.
 ## Sign out
 
 _Sign out_ in the profile deletes the stored tokens or the password from the
-phone, and also the token of the relay. With OIDC, the app also asks the provider
+phone, and also the token of the relay and the saved data of the
+[starred dashboards](dashboards.md#without-a-connection) and the values of the
+[widgets](home-screen.md). With OIDC, the app also asks the provider
 to revoke the refresh token, if the provider supports this. Sign-out does not change the password and does not
 revoke the token of a service account in Grafana.
 

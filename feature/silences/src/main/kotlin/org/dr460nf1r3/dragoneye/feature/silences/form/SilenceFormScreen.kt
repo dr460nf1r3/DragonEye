@@ -115,7 +115,9 @@ private fun SavedSilence(
     ) {
         state.error?.let { ErrorCard(error = it, onRetry = null, onSignIn = actions.onSignIn) }
         ChipRow {
-            OutlinedButton(actions.onUndo, enabled = !state.isUndoing) { Text(stringResource(R.string.silences_undo)) }
+            OutlinedButton(actions.onUndo, enabled = state.isUndoPossible) {
+                Text(stringResource(R.string.silences_undo))
+            }
             Button(actions.onDone) { Text(stringResource(R.string.silences_done)) }
         }
     }

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.push.notifications
 
 import android.app.Notification
 import kotlinx.coroutines.withTimeoutOrNull
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.ActionResult
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -38,7 +39,7 @@ internal class ActionRunner
         ) {
             posted.post(touch.tag, results.running(shown, touch))
             when (val result = withTimeoutOrNull(LIMIT) { work.run(touch) }) {
-                null -> {
+                null, ActionResult.Failed(StackError.AnswerLost) -> {
                     posted.post(touch.tag, results.onlyOpen(shown, R.string.notifications_unknown))
                     work.refresh(touch)
                 }

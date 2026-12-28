@@ -7,6 +7,8 @@
     <string name="ui_sign_in">Anmelden</string>
     <string name="ui_unreachable">Server nicht erreichbar</string>
     <string name="ui_unreachable_hint">Prüfe die Netzwerkverbindung, das VPN und die Adresse im Profil.</string>
+    <string name="ui_answer_lost">Keine Antwort</string>
+    <string name="ui_answer_lost_hint">Die Änderung ist vielleicht gespeichert, vielleicht auch nicht. Prüfe den aktuellen Stand, bevor du sie wiederholst.</string>
     <string name="ui_local_network">Lokales Netzwerk blockiert</string>
     <string name="ui_local_network_hint">Der Server steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis mit ihm.</string>
     <string name="ui_local_network_allow">Zugriff erlauben</string>

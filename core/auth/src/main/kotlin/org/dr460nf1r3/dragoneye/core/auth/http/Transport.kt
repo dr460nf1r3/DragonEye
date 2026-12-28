@@ -4,7 +4,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
+import okhttp3.Call
 import okhttp3.ConnectionSpec
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.security.cert.CertificateException
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -35,19 +38,30 @@ public class Transport(
     private val systemClient by lazy { clientFor(includesUserStore = false) }
     private val userClient by lazy { clientFor(includesUserStore = true) }
 
-    /** Runs on the [dispatcher] because the body still arrives when the call returns. */
+    /**
+     * Runs on the [dispatcher] because the body still arrives when the call returns.
+     * A write that left the phone and has no answer ends with [StackError.AnswerLost].
+     */
     internal suspend fun call(
         profile: Profile,
         request: Request,
+        isWrite: Boolean = false,
     ): Outcome<Answer> =
         withContext(dispatcher) {
+            val connected = if (profile.areUserCertificatesTrusted) userClient else systemClient
+            val call = connected.newCall(request)
+            val sent = SentRequest().also(call::addEventListener)
             try {
-                val connected = if (profile.areUserCertificatesTrusted) userClient else systemClient
-                connected.newCall(request).executeAsync().use { response ->
-                    Outcome.Success(Answer(request.url, response.code, response.body.string()))
+                call.executeAsync().use { response ->
+                    if (isWrite && response.code in LOST_BY_A_PROXY) {
+                        Outcome.Failure(StackError.AnswerLost)
+                    } else {
+                        Outcome.Success(Answer(request.url, response.code, response.body.string()))
+                    }
                 }
             } catch (exception: IOException) {
-                Outcome.Failure(errorOf(exception, request.url.host))
+                val isLost = isWrite && sent.isPossible
+                Outcome.Failure(if (isLost) StackError.AnswerLost else errorOf(exception, request.url.host))
             }
         }
 
@@ -91,5 +105,27 @@ public class Transport(
             if (seen.add(next)) open += listOfNotNull(next.cause) + next.suppressed
         }
         return seen
+    }
+
+    /**
+     * Records if a server can have the request. A connection that closes can refuse the headers, and OkHttp then sends
+     * the request on another one. The start of the headers thus proves nothing. OkHttp calls this from its own threads.
+     */
+    private class SentRequest : EventListener() {
+        @Volatile
+        var isPossible = false
+            private set
+
+        override fun requestHeadersEnd(
+            call: Call,
+            request: Request,
+        ) {
+            isPossible = true
+        }
+    }
+
+    private companion object {
+        /** A proxy also answers this if its connection to the server ended after the request. */
+        val LOST_BY_A_PROXY = setOf(HttpURLConnection.HTTP_BAD_GATEWAY, HttpURLConnection.HTTP_GATEWAY_TIMEOUT)
     }
 }
