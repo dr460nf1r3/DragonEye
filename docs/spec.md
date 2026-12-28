@@ -239,6 +239,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
+- An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
 - `core:ui` has the behaviour that all screens share. `ProfileFeed` loads the content of the active profile again and keeps the last content while it loads or if this fails. `TimeText` writes each time and age, and `deviceZone()` gives a time zone that follows the setting of the phone.
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
@@ -525,7 +526,7 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddressHost`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 
@@ -1084,6 +1085,7 @@ Limits:
 
 - A `feature` module does not depend on another `feature` module.
 - A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
+- Only `AddressHost` of `core:ui` opens an address. The browser step of the login is the exception.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
 - A ViewModel does not hold a `Context`, a `View` or a composable type.

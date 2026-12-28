@@ -118,7 +118,8 @@ the unlock fails, nothing is saved, and the app asks again and says why.
 
 Tap an alert to see its labels, its annotations, its receivers and the time since
 when it fires. On a wide screen it opens next to the list. An annotation with a web
-address, for example `runbook_url`, is a link.
+address, for example `runbook_url`, is a link. The app
+[shows the complete address](dashboards.md#addresses-from-the-server) before it opens in the browser.
 
 _Show the rule_ opens the expression of the rule in the
 [query console](query-console.md). Prometheus sends the expression with the alert. If

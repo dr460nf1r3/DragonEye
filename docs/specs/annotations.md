@@ -74,8 +74,8 @@ own code, because Grafana only links its own alerts to a panel.
 - The sheet shows the text, the tags, the time and the author. For an alert it shows the name, the severity, the
   state, the times and the labels that differ between its instances.
 - The text of an annotation can contain HTML. The app shows it as plain text, with the address of an HTML link behind its
-  words. A complete `http` or `https` address opens after a tap, as the other links of a dashboard do. The app has no
-  dialog before a link, and the whole address is visible.
+  words. A complete `http` or `https` address opens after the confirmation of `core:ui`, as each address from a server
+  (section 4.3 of the specification).
 - The cursor legend names the annotations and the alerts at the time of the cursor.
 - The text alternative of a chart says how many annotations it has, and which alerts were firing. The markers have
   one accessibility action in full screen, which opens the sheet with all visible events. The key `E` does the same.
@@ -158,6 +158,10 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
 - The annotation belongs to the dashboard and the panel. The app does not create annotations of the organisation.
 - The app sends `POST /api/annotations`, shows the annotation and offers "Undo", which deletes it again.
 - When the user closes the sheet before the answer, an error appears as a snackbar.
+- A creation, a change and a deletion are writes, so the app never sends them again itself. If the answer got lost, the
+  charts read the annotations again. The form of a new annotation then says that it may be saved or not, and "Save" has
+  no function, because a second request could make a second annotation. A change and a deletion can be repeated, because
+  they have the same result again. An undo without an answer is a message without a button.
 - The sheet stays open with its content when the request fails, and shows the reason. The app does not repeat the
   request by itself and does not store it for later, because the annotation could then exist two times.
 
@@ -258,7 +262,7 @@ bool 0`, a query for one selected panel and a query of an unsupported type.
 ## 13. Security
 
 - The text and the tags of an annotation come from other users. The app shows them as plain text and opens only `http`
-  and `https` links, after a tap.
+  and `https` links, after a confirmation.
 - The app does not write a text, a tag or the name of an alert to the Android log.
 - The answer of Grafana has the e-mail address and the picture address of the author. The app does not read them.
 - The snapshot is encrypted and behind the app lock, as before.

@@ -100,14 +100,33 @@ goes:
 - A link to another dashboard of the same Grafana server opens in the app.
 - A link to the dashboards with certain tags opens a list of them. A dashboard is
   in the list if it has all of these tags.
-- A link to any other page opens in the browser, which does not use the login of
-  the app.
+- A link to any other page opens in the browser after a confirmation. The browser
+  does not use the login of the app.
 
 If the link is set up to include the time range or the values of the variables,
 the other dashboard starts with them. An address that sets them itself has the
 same effect, for example `?from=now-1h&to=now&var-job=node`. A value from a link is
 used even if the variable does not offer it, for example a host that is down. It
 stays until the values of the variable are loaded again.
+
+### Addresses from the server
+
+Each user who can edit a dashboard, an alert rule or an annotation can write an address
+into it. The app thus shows you the address before it opens. This applies to the links of a
+dashboard, to the text of a panel, to annotations and to
+[alerts](alerts.md#open-alert). The name of the server is at the top, because it decides
+where the address leads.
+
+![The question before a page opens, with the name of its server, two warnings and the complete address](images/dashboards/address.png)
+
+- _Not encrypted_ means that the address starts with `http://`.
+- _Unusual characters_ means that the name of the server has characters outside of ASCII. Some
+  of them look like other letters, for example the Cyrillic а. The warning has the name in the
+  form that the browser uses, which starts with `xn--`.
+
+_Copy address_ copies the address and opens nothing. An address that does not start with
+`http://` or `https://` cannot open, because it could start another app. An address of a dashboard in the Grafana of the
+profile opens in the app without a question.
 
 A link is not shown if its address is not a web page, for example one that starts
 with `javascript:` or `intent:`.
@@ -200,8 +219,8 @@ If several alerts are active at the same time, they share one bar. A firing aler
 before a pending one, and then the highest severity counts.
 
 In full screen, tap a mark to see its details. If other marks are close to it, the
-sheet has all of them. A web address in the text of an annotation opens in the
-browser when you tap it. Other formatting, such as HTML, is removed.
+sheet has all of them. Tap a web address in the text of an annotation to
+[open it](#addresses-from-the-server). Other formatting, such as HTML, is removed.
 
 ![The details of an annotation with its text, its time, its tags and its author](images/dashboards/annotation-details.png)
 
@@ -273,6 +292,11 @@ data.
 
 If Grafana refuses the annotation or is not reachable, the form stays open and shows the
 reason. The app does not send it again by itself.
+
+_No answer_ means that the connection ended before Grafana answered, so the annotation may be
+saved or not. The app loads the annotations of the chart again, and _Save_ has no function, because
+it could add the annotation a second time. Close the form and look at the chart. If the
+annotation is not there, add it again.
 
 ### Change or delete an annotation
 
