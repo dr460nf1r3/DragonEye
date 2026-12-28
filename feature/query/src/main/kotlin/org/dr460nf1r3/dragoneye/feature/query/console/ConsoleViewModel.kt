@@ -23,6 +23,9 @@ import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.withRun
+import org.dr460nf1r3.dragoneye.core.query.log.withSaved
+import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.query.console.SuggestionSearch.Cause
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
@@ -126,7 +129,7 @@ internal class ConsoleViewModel
             if (query.expression.isBlank()) return
             search.close()
             draft.lastRun = query
-            if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id, query) }
+            if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id) { withRun(query, it) } }
             runs.start(scope = viewModelScope, profile = profile, query = query)
         }
 
@@ -137,11 +140,10 @@ internal class ConsoleViewModel
                     ?.query
         }
 
-        /** Replaces a saved query with the same [name], so the screen asks before. */
         fun save(name: String) {
             val profile = profile ?: return
             val query = draft.query.value
-            viewModelScope.launch { kept.save(profile = profile.id, name = name, query = query) }
+            viewModelScope.launch { kept.save(profile.id, name) { withSaved(it, query) } }
         }
 
         fun forgetNotice() {
@@ -155,16 +157,14 @@ internal class ConsoleViewModel
                 flow = draft.query,
                 flow2 = search.suggestions,
                 flow3 = runs.result,
-                flow4 = kept.log(profile.id),
-                flow5 = kept.notice,
-            ) { query, suggestions, result, log, notice ->
+                flow4 = kept.state(profile.id),
+            ) { query, suggestions, result, kept ->
                 ConsoleState.Open(
                     query = query,
                     period = runs.periodOf(query),
                     suggestions = suggestions,
                     result = result,
-                    savedNames = log.saved.map { it.name }.toSet(),
-                    notice = notice,
+                    kept = kept,
                 )
             }
         }

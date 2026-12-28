@@ -301,6 +301,9 @@ repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `core/chart/src/main/res/drawable/chart_time.xml`
+- `core/queryview/src/main/res/drawable/queryview_run.xml`
+- `core/queryview/src/main/res/drawable/queryview_save.xml`
+- `core/queryview/src/main/res/drawable/queryview_stop.xml`
 - `core/ui/src/main/res/drawable/ui_add.xml`
 - `core/ui/src/main/res/drawable/ui_alert.xml`
 - `core/ui/src/main/res/drawable/ui_arrow_back.xml`
@@ -318,6 +321,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_history.xml`
 - `core/ui/src/main/res/drawable/ui_info.xml`
 - `core/ui/src/main/res/drawable/ui_lock.xml`
+- `core/ui/src/main/res/drawable/ui_log.xml`
 - `core/ui/src/main/res/drawable/ui_minus.xml`
 - `core/ui/src/main/res/drawable/ui_more.xml`
 - `core/ui/src/main/res/drawable/ui_query.xml`
@@ -332,9 +336,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
 - `feature/history/src/main/res/drawable/history_add.xml`
-- `feature/query/src/main/res/drawable/console_run.xml`
-- `feature/query/src/main/res/drawable/console_save.xml`
-- `feature/query/src/main/res/drawable/console_stop.xml`
 - `feature/query/src/main/res/drawable/query_log_graph.xml`
 - `feature/query/src/main/res/drawable/query_log_table.xml`
 - `feature/settings/src/main/res/drawable/settings_edit.xml`

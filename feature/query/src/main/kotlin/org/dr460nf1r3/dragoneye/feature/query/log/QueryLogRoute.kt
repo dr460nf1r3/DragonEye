@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
@@ -15,6 +16,7 @@ import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 @Composable
 internal fun QueryLogRoute(
     navigator: Navigator,
+    onOpenLogs: (expression: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: QueryLogViewModel = hiltViewModel(),
 ) {
@@ -28,7 +30,12 @@ internal fun QueryLogRoute(
             QueryLogActions(
                 onBack = navigator::back,
                 onShow = { shown = it },
-                onOpen = { query -> navigator.open(ConsoleKey(query)) },
+                onOpen = { query ->
+                    when (query.language) {
+                        QueryLanguage.PROMQL -> navigator.open(ConsoleKey(query.toConsoleQuery()))
+                        QueryLanguage.LOGQL -> onOpenLogs(query.expression)
+                    }
+                },
                 onDelete = viewModel::delete,
                 onDeleteHistory = viewModel::deleteHistory,
                 onUndo = viewModel::undo,

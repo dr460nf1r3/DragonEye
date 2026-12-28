@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.console
+package org.dr460nf1r3.dragoneye.core.queryview
 
 import androidx.compose.foundation.text.input.InputTransformation
 

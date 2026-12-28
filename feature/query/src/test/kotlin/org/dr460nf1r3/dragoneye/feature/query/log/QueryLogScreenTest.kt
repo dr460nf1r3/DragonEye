@@ -41,6 +41,7 @@ class QueryLogScreenTest {
     private val restoration = StateRestorationTester(compose)
     private val environment = QueryLogEnvironment()
     private val opened = mutableListOf<NavKey>()
+    private val logs = mutableListOf<String>()
     private val navigator =
         object : Navigator {
             override fun open(key: NavKey) {
@@ -59,6 +60,18 @@ class QueryLogScreenTest {
 
         val expected = listOf(ConsoleQuery("node_load1", Mode.GRAPH), ConsoleQuery("sum(up)", Mode.TABLE))
         assertEquals(expected.map(::ConsoleKey), opened)
+    }
+
+    @Test
+    fun `a log query opens in the screen of the logs`() {
+        runBlocking {
+            environment.profiles.save(HOME.copy(lokiUid = "loki"))
+            environment.runLogs("{}")
+        }
+        show()
+        compose.onNodeWithText("{}").performClick()
+
+        assertEquals(listOf("{}") to emptyList<NavKey>(), logs to opened)
     }
 
     @Test
@@ -171,7 +184,9 @@ class QueryLogScreenTest {
             environment.save(name = "Services", expression = "sum(up)")
         }
         val viewModel = environment.open()
-        restoration.setContent { Themed { QueryLogRoute(navigator, viewModel = viewModel) } }
+        restoration.setContent {
+            Themed { QueryLogRoute(navigator, onOpenLogs = { logs += it }, viewModel = viewModel) }
+        }
         compose.waitForIdle()
     }
 }

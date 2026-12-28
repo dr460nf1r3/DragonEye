@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -49,10 +51,11 @@ public fun RefreshList(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     buttonHeight: Dp = 0.dp,
+    list: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     RefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, insets = insets, modifier = modifier) {
-        ItemColumn(insets = insets, buttonHeight = buttonHeight, content = content)
+        ItemColumn(insets = insets, buttonHeight = buttonHeight, list = list, content = content)
     }
 }
 
@@ -71,9 +74,11 @@ private fun ItemColumn(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     buttonHeight: Dp = 0.dp,
+    list: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
+        state = list,
         contentPadding = screenPadding(insets, buttonHeight),
         modifier = modifier.readableWidth().fillMaxSize(),
         content = content,

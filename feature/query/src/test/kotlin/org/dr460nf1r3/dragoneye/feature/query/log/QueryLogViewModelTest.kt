@@ -32,7 +32,7 @@ class QueryLogViewModelTest {
             environment.run("down", profile = WORK.id)
             val viewModel = shown()
             assertEquals(listOf("up"), viewModel.past())
-            assertEquals(listOf("Up" to Mode.GRAPH), viewModel.content().saved.map { it.entry.name to it.query.mode })
+            assertEquals(listOf("Up" to Mode.GRAPH), viewModel.content().saved.map { it.entry.name to it.mode })
 
             environment.profiles.activate(WORK.id)
             runCurrent()
@@ -40,9 +40,22 @@ class QueryLogViewModelTest {
             assertEquals(emptyList<LoggedQuery>(), viewModel.content().saved)
         }
 
-    /** The console cannot open a log query. */
     @Test
-    fun `a log query is not in the lists, and an undo keeps it in the log`() =
+    fun `the log queries are in the lists if the profile has a data source for them`() =
+        runTest {
+            environment.run("up")
+            environment.runLogs("{}")
+            val viewModel = shown()
+            assertEquals(listOf("up"), viewModel.past())
+
+            environment.profiles.save(HOME.copy(lokiUid = "loki"))
+            runCurrent()
+
+            assertEquals(listOf("{}", "up"), viewModel.past())
+        }
+
+    @Test
+    fun `an undo keeps a log query that is not in the lists`() =
         runTest {
             val logs = """{app="a"}"""
             environment.run("up")
@@ -177,7 +190,7 @@ class QueryLogViewModelTest {
             viewModel.forget(first)
             runCurrent()
             val second = viewModel.content().deletion!!
-            assertEquals("b", second.query.query.expression)
+            assertEquals("b", second.query.expression)
 
             viewModel.forget(second)
             runCurrent()

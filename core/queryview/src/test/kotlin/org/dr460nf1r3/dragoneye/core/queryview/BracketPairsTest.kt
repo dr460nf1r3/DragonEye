@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.console
+package org.dr460nf1r3.dragoneye.core.queryview
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -32,6 +32,7 @@ include(
     ":core:model",
     ":core:notify",
     ":core:query",
+    ":core:queryview",
     ":core:surface",
     ":core:ui",
     ":data:alertmanager",

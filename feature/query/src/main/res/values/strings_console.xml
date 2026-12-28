@@ -3,19 +3,13 @@
     <string name="console_title">Query</string>
     <string name="console_settings">Settings</string>
     <string name="console_stack_health">Stack health</string>
-    <string name="console_open_settings">Open settings</string>
-    <string name="console_open_log">History and saved queries</string>
     <string name="console_no_profile_hint">Add a profile in the settings to query its Prometheus.</string>
     <string name="console_editor">PromQL query</string>
     <string name="console_editor_sample">rate(http_requests_total[5m])</string>
-    <string name="console_run">Run</string>
-    <string name="console_stop">Stop</string>
     <string name="console_empty">No result yet</string>
     <string name="console_empty_hint">Write a query and run it. A table has the values of this moment, and a graph has those of a period.</string>
     <string name="console_no_result">No data</string>
     <string name="console_no_result_hint">The query is valid, but no series matches it. Check the names, the labels and the period.</string>
-    <string name="console_running">The query runs</string>
-    <string name="console_old_result">The result below is from: %1$s</string>
     <string name="console_suggestions">Suggestions</string>
     <string name="console_show_suggestions">Show suggestions</string>
     <string name="console_hide_suggestions">Hide suggestions</string>
@@ -27,12 +21,4 @@
     <string name="console_kind_label">Label</string>
     <string name="console_kind_value">Label value</string>
     <string name="console_kind_keyword">Keyword</string>
-    <string name="console_save">Save the query</string>
-    <string name="console_save_name">Name</string>
-    <string name="console_save_confirm">Save</string>
-    <string name="console_replace">Replace the saved query?</string>
-    <string name="console_replace_hint">A query with the name “%1$s” exists. Its expression is lost if you replace it.</string>
-    <string name="console_replace_confirm">Replace</string>
-    <string name="console_not_kept">Not saved. %1$s</string>
-    <string name="console_saved">Saved as “%1$s”</string>
 </resources>

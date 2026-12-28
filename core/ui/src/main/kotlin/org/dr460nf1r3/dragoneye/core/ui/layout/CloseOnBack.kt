@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.console
+package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.Composable
@@ -10,7 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 
 /** Calls [onClose] at the end of the gesture for back. The value is the progress of the gesture from 0 to 1. */
 @Composable
-internal fun closeOnBack(
+public fun closeOnBack(
     isOpen: Boolean,
     onClose: () -> Unit,
 ): State<Float> {

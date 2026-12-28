@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.R as Common
 
 /** Six levels share four colours, so a colour never stands without the [title]. */
-internal val LogLevel.look: Severity
+public val LogLevel.look: Severity
     get() =
         when (this) {
             LogLevel.CRITICAL, LogLevel.ERROR -> Severity.CRITICAL
@@ -16,7 +16,7 @@ internal val LogLevel.look: Severity
         }
 
 @get:StringRes
-internal val LogLevel.title: Int
+public val LogLevel.title: Int
     get() =
         when (this) {
             LogLevel.CRITICAL -> Common.string.ui_critical

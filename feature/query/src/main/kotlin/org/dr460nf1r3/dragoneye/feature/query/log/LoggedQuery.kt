@@ -10,32 +10,27 @@ import org.dr460nf1r3.dragoneye.core.query.log.withoutSaved
 
 /** One row of one of the two lists. */
 @Immutable
-internal sealed interface LoggedQuery {
-    /** What the console opens. The log has no period, so it is the default one. */
-    val query: ConsoleQuery
-
+internal sealed interface LoggedQuery : QueryLog.Entry {
     /** Different for each row of its list. */
     val key: String
 
     data class Past(
         val entry: QueryLog.Past,
-    ) : LoggedQuery {
-        override val query: ConsoleQuery = queryOf(entry.expression, entry.mode)
-        override val key: String = "${query.mode} ${entry.expression}"
+    ) : LoggedQuery,
+        QueryLog.Entry by entry {
+        override val key: String = "$language ${mode?.name.orEmpty()} $expression"
     }
 
     data class Saved(
         val entry: QueryLog.Saved,
-    ) : LoggedQuery {
-        override val query: ConsoleQuery = queryOf(entry.expression, entry.mode)
+    ) : LoggedQuery,
+        QueryLog.Entry by entry {
         override val key: String = entry.name
     }
 }
 
-internal fun queryOf(
-    expression: String,
-    mode: ConsoleQuery.Mode?,
-) = ConsoleQuery(expression, mode ?: ConsoleQuery.Mode.TABLE)
+/** What the console opens. The log has no period, so it is the default one. */
+internal fun LoggedQuery.toConsoleQuery() = ConsoleQuery(expression, mode ?: ConsoleQuery.Mode.TABLE)
 
 internal fun QueryLog.without(deleted: LoggedQuery): QueryLog =
     when (deleted) {

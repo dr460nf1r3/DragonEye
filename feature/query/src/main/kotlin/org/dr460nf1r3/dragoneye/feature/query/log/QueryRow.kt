@@ -86,19 +86,18 @@ private fun QueryItem(
     onDelete: () -> Unit,
 ) {
     val deleteLabel = stringResource(R.string.query_log_delete)
-    val mode = query.query.mode
     SegmentedListItem(
         onClick = onOpen,
         shapes = shapes,
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        leadingContent = { Icon(painterResource(mode.icon), contentDescription = null) },
+        leadingContent = { Icon(painterResource(query.icon), contentDescription = null) },
         supportingContent = {
             when (query) {
                 is LoggedQuery.Past -> {
                     Text(
                         stringResource(
                             R.string.query_log_ran_at,
-                            mode.label(),
+                            query.view(),
                             timeText(zone).moment(query.entry.ranAt),
                         ),
                     )
@@ -107,7 +106,7 @@ private fun QueryItem(
                 is LoggedQuery.Saved -> {
                     Column {
                         Expression(query.entry.expression)
-                        Text(mode.label())
+                        Text(query.view())
                     }
                 }
             }
@@ -154,17 +153,20 @@ private fun DeleteBackground(shape: Shape) {
     }
 }
 
-private val ConsoleQuery.Mode.icon: Int
+private val LoggedQuery.icon: Int
     get() =
-        when (this) {
+        when (mode) {
             ConsoleQuery.Mode.TABLE -> R.drawable.query_log_table
             ConsoleQuery.Mode.GRAPH -> R.drawable.query_log_graph
+            null -> Icons.drawable.ui_log
         }
 
+// How the query shows its result.
 @Composable
 @ReadOnlyComposable
-private fun ConsoleQuery.Mode.label(): String =
-    when (this) {
+private fun LoggedQuery.view(): String =
+    when (mode) {
         ConsoleQuery.Mode.TABLE -> stringResource(R.string.query_table)
         ConsoleQuery.Mode.GRAPH -> stringResource(R.string.query_graph)
+        null -> stringResource(R.string.query_logs)
     }

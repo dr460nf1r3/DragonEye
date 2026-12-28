@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.query.console
+package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity

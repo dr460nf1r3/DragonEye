@@ -50,7 +50,7 @@ internal fun QueryList(
                     refusal = state.refusal,
                     zone = zone,
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = queries.size),
-                    onOpen = { actions.onOpen(query.query) },
+                    onOpen = { actions.onOpen(query) },
                     onDelete = { actions.onDelete(query) },
                     modifier = Modifier.itemMotion(this),
                 )

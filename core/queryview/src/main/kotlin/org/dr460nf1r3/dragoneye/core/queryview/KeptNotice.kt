@@ -1,17 +1,17 @@
-package org.dr460nf1r3.dragoneye.feature.query.console
+package org.dr460nf1r3.dragoneye.core.queryview
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** What happened to a query that the phone should keep. */
 @Immutable
-internal sealed interface ConsoleNotice {
-    data class Saved(
+public sealed interface KeptNotice {
+    public data class Saved(
         val name: String,
-    ) : ConsoleNotice
+    ) : KeptNotice
 
     /** The query is not in the history or not in the saved queries. */
-    data class NotKept(
+    public data class NotKept(
         val error: StackError,
-    ) : ConsoleNotice
+    ) : KeptNotice
 }

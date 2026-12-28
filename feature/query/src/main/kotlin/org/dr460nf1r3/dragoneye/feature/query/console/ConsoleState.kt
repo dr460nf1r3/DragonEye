@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.query.console
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.queryview.KeptState
 
 @Immutable
 internal sealed interface ConsoleState {
@@ -17,9 +18,6 @@ internal sealed interface ConsoleState {
         val period: TimeRange,
         val suggestions: Suggestions? = null,
         val result: ConsoleResult = ConsoleResult(),
-        /** The names of the saved queries, which a new one can replace. */
-        val savedNames: Set<String> = emptySet(),
-        /** Until its message is gone. */
-        val notice: ConsoleNotice? = null,
+        val kept: KeptState = KeptState(),
     ) : ConsoleState
 }
