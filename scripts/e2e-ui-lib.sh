@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Finds and taps what a user sees on the emulator. scripts/e2e.sh sources this file.
+# Finds and taps what a user sees on the emulator. scripts/e2e.sh sources this file and redact-lib.sh, and sets `app`.
 : "${evidence:?}" "${ui_timeout:?}"
 
 # bounds <xpath> <file> prints left, top, right and bottom of the last node in a dump of uiautomator that matches.
@@ -39,6 +39,36 @@ swipe() {
 	adb shell input swipe "$x" "$((top + from * eighth))" "$x" "$((top + to * eighth))" 400
 }
 
+# crash_report prints the exception of the last crash of the app and its causes, without the lines of the stack.
+crash_report() {
+	[[ -f $evidence/logcat.txt ]] || return 0
+	awk -v process="Process: ${app:?}, PID: " '
+		(start = index($0, " AndroidRuntime: ")) == 0 { next }
+		{ text = substr($0, start + 17) }
+		text ~ /^FATAL EXCEPTION/ { is_ours = 0 }
+		is_ours && text !~ /^[ \t]*(at |\.\.\. )/ { report = report text "\n" }
+		index(text, process) == 1 { is_ours = 1; report = "" }
+		END { printf "%s", report }
+	' "$evidence/logcat.txt" | redact
+}
+
+# app_ended <what the test looks for> succeeds and prints the reason if the app does not run any more. A dialog can keep
+# the process after a crash, and Android can start it again, so the process alone does not show it.
+app_ended() {
+	local report process
+	process=$(adb shell "pidof ${app:?} || echo ended" | tr -d '\r')
+	# The log arrives a moment after the process ended.
+	[[ $process != ended ]] || sleep 2
+	report=$(crash_report)
+	if [[ -n $report ]]; then
+		printf 'e2e: %s crashed. The test was looking for %s\n%s\n' "$app" "$1" "$report" >&2
+	elif [[ $process = ended ]]; then
+		echo "e2e: $app ended without an exception in the log. The test was looking for $1" >&2
+	else
+		return 1
+	fi
+}
+
 # find_on_screen <xpath> <swipe or stay> waits for a node and prints its middle. A swipe that changes nothing is the end
 # of the screen, and the search then goes the other way.
 find_on_screen() {
@@ -55,6 +85,7 @@ find_on_screen() {
 				swipe "$direction"
 			fi
 		fi
+		! app_ended "$1" || return 1
 		sleep 1
 	done
 	echo "e2e: not on the screen after $ui_timeout seconds: $1" >&2

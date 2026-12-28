@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.time
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 
 private const val NOW = "now"
-private val LENGTH = Regex("""now[-+]\d+(?:f[Qy]|[yMwdhmsQ])""")
+private val LENGTH = Regex("now[-+][0-9]+(?:f[Qy]|[yMwdhmsQ])")
 private val ROUNDED = setOf("now/d", "now/w", "now/M", "now/y", "now/fQ", "now/fy")
 
 /**

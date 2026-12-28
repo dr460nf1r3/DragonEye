@@ -10,7 +10,7 @@ private const val ERROR = SyntaxNode.ERROR_NAME
  * of the Prometheus plugin 13.2.5 of Grafana (AGPL-3.0-only).
  */
 internal object SituationFinder {
-    private val afterSpace = Regex("""\s+([a-z]*)$""")
+    private val afterSpace = Regex("""[ \t\r\n]+([a-z]*)$""")
 
     // The names of the node at the cursor and of the nodes around it. The first one that fits counts.
     private val places: List<Pair<List<String>, (Cursor) -> Situation?>> =

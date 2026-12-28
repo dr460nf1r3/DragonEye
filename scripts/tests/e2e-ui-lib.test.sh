@@ -3,6 +3,9 @@ source "$(dirname "$0")/test-lib.sh"
 evidence=$work ui_timeout=2
 # shellcheck source=scripts/e2e-ui-lib.sh
 source "$scripts/e2e-ui-lib.sh"
+# shellcheck source=scripts/redact-lib.sh
+source "$scripts/redact-lib.sh"
+app=org.example.app
 
 # A screen in a window of 400 x 800 pixels that is three swipes long. The last part has the button.
 screen() {
@@ -30,6 +33,7 @@ adb() {
 		if (($5 > $7)); then position=$((position < 2 ? position + 1 : 2)); else position=$((position > 0 ? position - 1 : 0)); fi
 		echo "$position" >"$work/position"
 		;;
+	"shell pidof"*) echo "${process:-1234}" ;;
 	"shell am get-config") cat "$work/config" ;;
 	"shell start") sed --in-place "s/de-rDE/${new_language:-en-rUS}/" "$work/config" ;;
 	esac
@@ -47,6 +51,36 @@ passes "e2e: goes back to a tag above" write_tag profile_name Stack
 passes "e2e: taps the field" called "shell input tap 200 130"
 passes "e2e: writes the text" called "shell input text 'Stack'"
 refuses "e2e: refuses a text that never appears" "not on the screen after 2 seconds" see "Signed in as local"
+
+# log <process> <message> writes what Android writes for a crash of the process.
+log() {
+	local line
+	while IFS= read -r line; do echo "12-28 10:00:00.000  1234  1234 E AndroidRuntime: $line"; done >"$work/logcat.txt" <<-LOG
+		FATAL EXCEPTION: main
+		Process: $1, PID: 1234
+		java.lang.ExceptionInInitializerError
+		$(printf '\t')at a.b.c(SourceFile:1)
+		Caused by: java.util.regex.PatternSyntaxException: $2
+		name}
+		$(printf '\t')... 9 more
+	LOG
+	echo "12-28 10:00:00.000  1234  1234 I ActivityManager: Killing 1234" >>"$work/logcat.txt"
+}
+looked_once() { [[ $(grep --count "exec-out cat" "$work/calls") = 1 ]]; }
+
+log org.example.app.foss "Syntax error"
+refuses "e2e: ignores a crash of the other flavor" "not on the screen after 2 seconds" see "Never"
+log org.example.app "Syntax error with eyJhbGciOi.secret"
+rm "$work/calls"
+refuses "e2e: names the crash of the app" "org.example.app crashed" see "Never"
+passes "e2e: does not wait after a crash" looked_once
+refuses "e2e: prints the exception" "java.lang.ExceptionInInitializerError" see "Never"
+refuses "e2e: prints the cause without a secret" "Caused by: java.util.regex.PatternSyntaxException: Syntax error with <redacted>" see "Never"
+refuses "e2e: prints the second line of the cause" "name}" see "Never"
+has_no_stack() { ! crash_report | grep "SourceFile\|9 more\|Killing"; }
+passes "e2e: leaves the stack out" has_no_stack
+: >"$work/logcat.txt"
+process=ended refuses "e2e: names an end without an exception" "ended without an exception" see "Never"
 
 restarts() { grep --count --line-regexp "shell start" "$work/calls" || true; }
 wait_for_boot() { echo booted >>"$work/calls"; }
