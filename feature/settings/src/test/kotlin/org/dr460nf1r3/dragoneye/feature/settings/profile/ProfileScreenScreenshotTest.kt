@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginStep
 import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefresh
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -88,6 +89,10 @@ class ProfileScreenScreenshotTest {
     @Config(qualifiers = PHONE_DARK)
     fun `asks for the token`() =
         capture("Profile_token_dark", signedOut.copy(profile = HOME.copy(login = LoginMethod.ServiceAccount)))
+
+    @Test
+    @Config(qualifiers = GERMAN + TALL_DAY)
+    fun `cannot sign out`() = capture("Profile_storage_german", signedIn.copy(problem = StackError.StorageFailed))
 
     @Test
     @Config(qualifiers = TALL_WIDE)

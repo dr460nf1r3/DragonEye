@@ -18,9 +18,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import java.util.UUID
 
@@ -87,6 +89,7 @@ class ProfileFormViewModel
                     problems = problems,
                     isRelayTokenSaved = keepsRelayToken(form),
                     relayProblem = null,
+                    saveProblem = null,
                 )
         }
 
@@ -130,10 +133,22 @@ class ProfileFormViewModel
             checks
                 .blockedHost(profile = typed, earlier = old)
                 ?.let { host -> waitForAnswer(ProfileFormState.AskLocalNetwork(host)) }
-            if (old != null && !old.keepsSession(typed)) sessions.signOut(old.id)
-            val profile = write(editing.form, typed)
+            val isKept = old == null || old.keepsSession(typed)
+            val end = if (isKept) Outcome.Success(Unit) else sessions.signOut(old.id)
+            return when (val written = end.then { profiles.write(editing.form, typed) }) {
+                is Outcome.Failure -> editing.copy(problems = emptyMap(), saveProblem = written.error)
+                is Outcome.Success -> connect(editing = editing, profile = written.value, old = old, token = relayToken)
+            }
+        }
+
+        private suspend fun connect(
+            editing: ProfileFormState.Editing,
+            profile: Profile,
+            old: Profile?,
+            token: String,
+        ): ProfileFormState {
             savedState[STORED_PROFILE] = profile.id.value
-            val problem = relay.connect(profile = profile, earlier = old, pasted = relayToken, isRetry = isRelayRetry)
+            val problem = relay.connect(profile = profile, earlier = old, pasted = token, isRetry = isRelayRetry)
             isRelayRetry = problem != null
             remember(profile)
             return if (problem == null) {
@@ -145,17 +160,10 @@ class ProfileFormViewModel
                         isRelayTokenSaved = hasRelayToken,
                         relayAccount = null,
                         relayProblem = problem,
+                        saveProblem = null,
                     )
             }
         }
-
-        // The data sources are not in the form, and they can change while it is open.
-        private suspend fun write(
-            form: ProfileForm,
-            typed: Profile,
-        ): Profile =
-            profiles.update(typed.id) { stored -> form.toProfile(stored.id, stored) }
-                ?: typed.also { profiles.save(it) }
 
         private suspend fun waitForAnswer(question: ProfileFormState.AskLocalNetwork) {
             mutableState.value = question
@@ -177,6 +185,15 @@ class ProfileFormViewModel
         fun interface Factory {
             fun create(id: String?): ProfileFormViewModel
         }
+    }
+
+// The data sources are not in the form, and they can change while it is open.
+private suspend fun ProfileStore.write(
+    form: ProfileForm,
+    typed: Profile,
+): Outcome<Profile> =
+    update(typed.id) { stored -> form.toProfile(stored.id, stored) }.then { updated ->
+        if (updated == null) save(typed).then { Outcome.Success(typed) } else Outcome.Success(updated)
     }
 
 // A session only belongs to the login that created it. A password or a token must also never go to another Grafana than

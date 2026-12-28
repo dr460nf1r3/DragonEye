@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.form
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayProblem
 
 @Immutable
@@ -22,6 +23,8 @@ sealed interface ProfileFormState {
         /** To whom the saved token belongs. Null until the relay answers. */
         val relayAccount: RelayAccount? = null,
         val relayProblem: RelayProblem? = null,
+        /** Why the phone could not save the profile. */
+        val saveProblem: StackError? = null,
     ) : ProfileFormState
 
     /** Android blocks the [host] until the user grants the permission for the local network. */

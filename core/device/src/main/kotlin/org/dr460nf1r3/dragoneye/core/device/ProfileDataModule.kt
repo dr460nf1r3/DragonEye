@@ -12,8 +12,10 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
+import org.dr460nf1r3.dragoneye.core.model.PendingEnds
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import javax.inject.Provider
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -39,8 +41,16 @@ internal interface ProfileDataModule {
     fun offline(store: FileOfflineStore): ProfileData
 
     companion object {
+        /** The files need it for a change of a profile, and it needs the record of the files. */
         @Provides
-        fun all(stores: Provider<Set<@JvmSuppressWildcards ProfileData>>): AllProfileData = AllProfileData(stores::get)
+        @Singleton
+        fun all(
+            pending: Provider<PendingEnds>,
+            stores: Provider<Set<@JvmSuppressWildcards ProfileData>>,
+        ): AllProfileData = AllProfileData(pending::get, stores::get)
+
+        @Provides
+        fun pendingEnds(files: DeviceFiles): PendingEnds = files.pendingEnds
 
         @Provides
         fun keptStore(files: DeviceFiles): EncryptedKeptStore = files.kept

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
@@ -60,6 +61,7 @@ class FileNotificationStoreTest : NotificationStoreContract() {
             FileNotificationStore(
                 file = SettingsFiles(folder.root, CoroutineScope(process), logger).notifications(),
                 profiles = profiles,
+                pending = flowOf(emptySet()),
                 logger = logger,
             )
     }

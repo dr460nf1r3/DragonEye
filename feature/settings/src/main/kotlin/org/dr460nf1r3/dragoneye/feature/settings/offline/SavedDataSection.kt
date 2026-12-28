@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
+import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
@@ -28,6 +29,8 @@ internal fun SavedDataSwitch(
             isOn = data.isOn,
             onChange = onChange,
         )
+        if (data.hasDeletionFailed) ProblemText(R.string.settings_offline_not_deleted)
+        if (data.isOldDataLeft) ProblemText(R.string.settings_offline_old_data)
         if (data.size > 0) {
             OutlinedButton(onClick = onDelete) {
                 val size = Formatter.formatShortFileSize(LocalContext.current, data.size)

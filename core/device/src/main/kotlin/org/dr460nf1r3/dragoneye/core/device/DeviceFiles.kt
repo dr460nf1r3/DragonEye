@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FilePendingEnds
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
@@ -58,17 +59,25 @@ internal class DeviceFiles(
     val sealedStorage: SealedStorage =
         EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
 
-    private val savedProfiles = FileProfileStore(settings.profiles())
+    private val savedProfiles = FileProfileStore(settings.profiles(), logger)
     val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data)
+    val pendingEnds = FilePendingEnds(settings.pendingEnds(), logger)
     val owners = StoredProfileOwners(savedProfiles, life.userOf)
-    val queryLogs = FileQueryLogStore(settings.queries(), owners, logger)
+    private val fileOwners = StoredProfileOwners(savedProfiles, life.userOf, pendingEnds.ends)
+    val queryLogs = FileQueryLogStore(settings.queries(), fileOwners, logger)
     val offline =
-        FileOfflineStore(file = settings.offline(), owners = owners, profiles = savedProfiles, logger = logger)
+        FileOfflineStore(
+            file = settings.offline(),
+            owners = fileOwners,
+            profiles = savedProfiles,
+            pending = pendingEnds.ends,
+            logger = logger,
+        )
 
     // Without data for offline use, no entry has an owner, so nothing is read or written.
     private val keptFolders =
         KeptFolders(File(sealed, "kept"), logger) { profile ->
-            if (offline.enabled.first()) owners.ownerOf(profile) else null
+            if (offline.enabled.first()) fileOwners.ownerOf(profile) else null
         }
     val kept =
         EncryptedKeptStore(
@@ -81,8 +90,14 @@ internal class DeviceFiles(
 
     /** Writes for as long as the process lives, because the answer of a closed screen counts too. */
     val keptWriter = KeptWriter(kept, scope)
-    val notifications = FileNotificationStore(settings.notifications(), savedProfiles, logger)
-    val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces())
+    val notifications =
+        FileNotificationStore(
+            file = settings.notifications(),
+            profiles = savedProfiles,
+            pending = pendingEnds.ends,
+            logger = logger,
+        )
+    val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance: AppearanceSettings =

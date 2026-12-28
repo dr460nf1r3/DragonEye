@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.kept.ProfileOffline
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -9,7 +10,13 @@ import java.time.Instant
 
 internal class OfflineProfileDataTest : SettingsProfileDataTest() {
     override val data by lazy {
-        FileOfflineStore(file = files.offline(), owners = digests, profiles = profiles, logger = logger)
+        FileOfflineStore(
+            file = files.offline(),
+            owners = digests,
+            profiles = profiles,
+            pending = flowOf(emptySet()),
+            logger = logger,
+        )
     }
 
     // The run began with this owner.

@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.settings.ProblemCard
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefresh
@@ -102,6 +103,7 @@ private fun ProfileContent(
             onSignIn = { onAction(ProfileAction.SignIn) },
             onSubmit = { onAction(ProfileAction.Submit(it)) },
         )
+        state.problem?.let { ProblemCard(it) }
         LoginEndCard(login, state.profile.login, onSignIn = { onAction(ProfileAction.SignIn) })
         SourcesSection(
             sources = state.sources,

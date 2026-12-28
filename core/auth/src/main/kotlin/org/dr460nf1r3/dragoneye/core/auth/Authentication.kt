@@ -18,7 +18,7 @@ public class Authentication(
     transport: Transport,
     storage: SealedStorage,
     clock: Clock,
-    logger: Logger,
+    private val logger: Logger,
 ) {
     private val vault = SessionVault(storage, logger)
     private val server = OidcServer(transport)
@@ -26,16 +26,23 @@ public class Authentication(
     private val grafana = GrafanaServer(transport)
     private val relay = RelayConnection(vault, transport)
 
-    public val sessions: Sessions =
-        VaultSessions(
-            vault = vault,
-            server = server,
-            browserLogin = BrowserLogin(vault, server, clock),
-            directLogin = DirectLogin(vault, grafana),
-            logger = logger,
-        )
+    private val browserLogin = BrowserLogin(vault, server, clock)
+
+    /** Their sign-out only removes the login. */
+    public val sessions: Sessions = sessions { _, removal -> removal() }
     public val http: AuthenticatedHttp =
         SessionHttp(grafana, SessionCredentials(vault = vault, server = server, clock = clock, logger = logger))
     public val relayTokens: RelayTokens = relay
     public val relayHttp: RelayHttp = relay
+
+    /** The same sessions, but each sign-out goes through the [ending]. */
+    public fun sessions(ending: SessionEnding): Sessions =
+        VaultSessions(
+            vault = vault,
+            server = server,
+            browserLogin = browserLogin,
+            directLogin = DirectLogin(vault, grafana),
+            ending = ending,
+            logger = logger,
+        )
 }

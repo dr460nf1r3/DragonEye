@@ -6,11 +6,11 @@ package org.dr460nf1r3.dragoneye.core.model
  */
 public interface ProfileData {
     /**
-     * A second call for the same [end] is safe. The app calls it before and after a change that the user makes, because
-     * an answer that is on its way can still be saved until then.
+     * The app calls it after the change that the user made, and again if a store failed or the process ended. A failure
+     * says that data is left, so a deletion must not need anything but the file, for example no key.
      */
     public suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    )
+    ): Outcome<Unit>
 }

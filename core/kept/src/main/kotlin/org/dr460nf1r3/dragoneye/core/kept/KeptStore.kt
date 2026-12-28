@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.kept
 
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
@@ -7,7 +8,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
  * The last values of the servers, encrypted. An entry belongs to the user and the Grafana of its profile. Another user
  * and a profile without a session get nothing.
  *
- * No function fails. A value that the phone cannot save or read counts as missing, and the log has the reason.
+ * A value that the phone cannot save or read counts as missing, and the log has the reason. Only a deletion of all
+ * entries can fail, because the data is then still there.
  */
 public interface KeptStore {
     /** Whose entries the [profile] has now, or null if nobody can read or write one. */
@@ -37,10 +39,10 @@ public interface KeptStore {
         id: String,
     )
 
-    public suspend fun deleteAll(profile: ProfileId)
+    public suspend fun deleteAll(profile: ProfileId): Outcome<Unit>
 
     /** The entries of all profiles. */
-    public suspend fun deleteAll()
+    public suspend fun deleteAll(): Outcome<Unit>
 
     /** The bytes that the entries of all profiles use on the phone. */
     public suspend fun size(): Long

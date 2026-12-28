@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.kept.ProfileOffline
@@ -45,7 +46,13 @@ class FileOfflineStoreTest : OfflineStoreContract() {
         val logger = FakeLogger()
         val stored = SettingsFiles(folder.root, CoroutineScope(process), logger).offline()
         file =
-            FileOfflineStore(file = stored, owners = FakeProfileOwners(), profiles = profiles, logger = logger)
+            FileOfflineStore(
+                file = stored,
+                owners = FakeProfileOwners(),
+                profiles = profiles,
+                pending = flowOf(emptySet()),
+                logger = logger,
+            )
     }
 
     /** The store writes this file first and removes an empty directory in its place. */

@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -70,15 +71,20 @@ public class SurfaceReadings
             change { it.copy(stats = emptyMap()) }
         }
 
-        /** The file is not encrypted, so it must not keep a value of a user who left, also after an expired login. */
+        /** The widgets lose the value also if the file cannot be written, because the pending end hides it. */
         override suspend fun forget(
             profile: ProfileId,
             end: ProfileEnd,
-        ) {
-            when (end) {
-                ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> change { it.signOut(profile) }
-                ProfileEnd.DELETED, ProfileEnd.MOVED -> change { it.forget(profile) }
-            }
+        ): Outcome<Unit> {
+            val deleted =
+                try {
+                    sources.store.update { it.after(profile, end) }
+                    Outcome.Success(Unit)
+                } catch (_: IOException) {
+                    Outcome.Failure(StackError.StorageFailed)
+                }
+            display.redraw()
+            return deleted
         }
 
         // The user can sign out or choose another Grafana while the answer is on its way. The store runs the change

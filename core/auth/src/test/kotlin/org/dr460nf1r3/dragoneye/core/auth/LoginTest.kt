@@ -227,6 +227,26 @@ class LoginTest {
             assertEquals(Outcome.Failure(StackError.SignedOut), app.get())
         }
 
+    /** The process can end while the server does not answer, and the data must be gone by then. */
+    @Test
+    fun `the data of the user goes after the login and before a request to the server`() =
+        runTest {
+            app.signIn()
+            val steps = mutableListOf<Any>()
+            val sessions =
+                app.sessionsWith { _, removal ->
+                    removal().also {
+                        steps += app.state()
+                        steps += stack.requestsTo(SimulatedStack.REVOCATION_PATH).size
+                    }
+                }
+
+            sessions.signOut(stack.profile.id)
+
+            assertEquals(listOf(SessionState.SignedOut, 0), steps)
+            assertEquals(1, stack.requestsTo(SimulatedStack.REVOCATION_PATH).size)
+        }
+
     @Test
     fun `sign-out works when the server does not answer`() =
         runTest {

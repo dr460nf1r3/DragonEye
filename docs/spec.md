@@ -483,18 +483,27 @@ The test stack runs the relay that Gradle builds from the checkout, because Grad
 
 ### 4.7 Data of a profile
 
-A store with data of a server or a user implements `ProfileData` of `core:model`, also when the data is only in memory. `AllProfileData` calls all of them when one of these ends happens:
+A store with data of a server or a user implements `ProfileData` of `core:model`, also when the data is only in memory. `AllProfileData.end` calls all of them when one of these ends happens:
 
 | `ProfileEnd`    | Caller                                                                                                            |
 | --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `DELETED`       | `CascadingProfileStore`, before and after the profile goes                                                        |
-| `MOVED`         | `CascadingProfileStore`, before and after the profile gets another Grafana URL                                    |
-| `SIGNED_OUT`    | `SessionsWithProfileData`, before and after the sign-out                                                          |
+| `DELETED`       | `CascadingProfileStore`                                                                                           |
+| `MOVED`         | `CascadingProfileStore`, when the profile gets another Grafana URL                                                |
+| `SIGNED_OUT`    | `Sessions.signOut` through the `SessionEnding` of `PushModule`                                                    |
 | `SESSION_ENDED` | `SessionEnds`, when a session ends by itself or another user takes its place, and at each start without a session |
 
-The call after the change is necessary, because an answer that is on its way can be saved until then. A store thus has to accept the same call two times.
+Each end has the same steps, and no store can prevent the end itself:
 
-An answer can also come after the second call. `SessionHttp` of `core:auth` gives no answer to a read whose user is gone, and each store refuses a write for a profile without an owner. The store asks for the owner in the same lock or the same update as its write. If the write can wait, for example in `KeptWriter` or for the end of a refresh, it remembers the owner of its answer and writes only for this one.
+1. `PendingEnds` saves the profile ID and the `ProfileEnd` in `pending-ends.json`. From then on no store shows the data of this profile. If the storage is full, the entry is in memory until the process ends.
+2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error and still has the login.
+3. Each store deletes its data, also after another store failed. `forget` gives an `Outcome`, and an `IOException` counts as a failure.
+4. If all stores succeeded, the entry is removed. A sign-out asks the server to revoke the token only after this step.
+
+If a store failed or the process ended before step 4, `SessionEnds` repeats the deletion at the start of the app and each minute. The settings show a message as long as data is left.
+
+The deletion comes after the change, because an answer that is on its way can be saved until then. A store has to accept the same call two times. A deletion must not need a key or a readable file, because the Android Keystore can be busy.
+
+An answer can also come after the deletion. `SessionHttp` of `core:auth` gives no answer to a read whose user is gone, and each store refuses a write for a profile without an owner. The store asks for the owner in the same lock or the same update as its write. If the write can wait, for example in `KeptWriter` or for the end of a refresh, it remembers the owner of its answer and writes only for this one.
 
 | Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
 | ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
@@ -511,7 +520,8 @@ To add a store:
 1. Implement `ProfileData`, and decide each `ProfileEnd` in a `when` without `else`. Data that must stay after `SESSION_ENDED` needs the owner of `ProfileOwners`, which is a digest of the Grafana URL and the login name.
 2. Register the class in a Hilt module of its own Gradle module, with `@Binds`, `@IntoSet` and the return type `ProfileData`. The parameter has the type of the class and not of its contract.
 3. Add a subclass of `ProfileDataContract` of `testing:fakes`. It writes an answer before and after each end, and the next owner must not see it.
-4. Add a line to the table above.
+4. Hide data in a file while `PendingEnds` has an end that deletes it. A store that asks `StoredProfileOwners` for its owner needs nothing for this. A store without an owner takes the flow of the pending ends, as `FileSurfaceStore` does, and `PendingEndTest` checks it.
+5. Add a line to the table above.
 
 `ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set or has no test with the contract. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
 

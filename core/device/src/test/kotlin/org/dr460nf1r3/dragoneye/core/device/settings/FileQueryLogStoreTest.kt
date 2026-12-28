@@ -37,7 +37,7 @@ class FileQueryLogStoreTest : QueryLogStoreContract() {
         val logger = FakeLogger()
         val file = SettingsFiles(folder.root, CoroutineScope(process), logger).queries()
         val profiles = FakeProfileStore(SAMPLE_PROFILE.copy(id = home), SAMPLE_PROFILE.copy(id = work))
-        files = FileQueryLogStore(file, StoredProfileOwners(profiles) { user }, logger)
+        files = FileQueryLogStore(file, StoredProfileOwners(profiles, { user }), logger)
     }
 
     /** A directory in the place of the file that is written first has the same effect as a full disk. */

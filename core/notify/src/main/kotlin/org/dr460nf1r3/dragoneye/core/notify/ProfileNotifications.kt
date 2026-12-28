@@ -42,7 +42,7 @@ public data class ProfileNotifications(
 )
 
 /** Alerts that still wait become all alerts, so the next user of the profile misses none. */
-internal fun ProfileNotifications.withoutAlerts(): ProfileNotifications =
+public fun ProfileNotifications.withoutAlerts(): ProfileNotifications =
     copy(shown = emptyMap(), waiting = waiting.withoutNames(), silences = emptyMap())
 
 /** The same user usually signs in again. An alert that this user saw and that still fires then comes back. */

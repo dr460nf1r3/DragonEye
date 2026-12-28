@@ -11,7 +11,6 @@ import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
-import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -21,6 +20,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_AT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +44,7 @@ class DeviceFilesTest {
             masterKey = masterKey,
             logger = FakeLogger(),
             clock = Clock.fixed(KEPT_AT, ZoneOffset.UTC),
-            life = ProfileLife(userOf = { flowOf("dragon") }, data = AllProfileData { stores }),
+            life = ProfileLife(userOf = { flowOf("dragon") }, data = profileDataOf { stores }),
             disk = disk,
         )
 

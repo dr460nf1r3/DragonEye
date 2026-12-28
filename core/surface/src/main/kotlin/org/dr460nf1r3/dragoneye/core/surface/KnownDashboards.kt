@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -40,8 +41,9 @@ public class KnownDashboards
         override suspend fun forget(
             profile: ProfileId,
             end: ProfileEnd,
-        ) {
+        ): Outcome<Unit> {
             turn.withLock { mutableLists.update { it + (profile to emptyList()) } }
+            return Outcome.Success(Unit)
         }
 
         override suspend fun onStar(

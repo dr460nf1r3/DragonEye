@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.kept.WaitingWrites.Place
 import org.dr460nf1r3.dragoneye.core.kept.WaitingWrites.Write
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -134,18 +135,18 @@ public class KeptWriter(
     }
 
     /** Deletes the entries of all profiles, also the ones that wait. */
-    public suspend fun clear() {
+    public suspend fun clear(): Outcome<Unit> =
         turn.withLock {
             waiting.dropAll()
             store.deleteAll()
         }
-    }
 
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ) {
+    ): Outcome<Unit> {
         turn.withLock { waiting.dropAll { it.profile == profile } }
+        return Outcome.Success(Unit)
     }
 
     // The lock is over both steps, so an older value cannot replace a newer one.

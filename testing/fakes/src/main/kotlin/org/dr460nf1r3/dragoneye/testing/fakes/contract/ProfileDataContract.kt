@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes.contract
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -33,7 +34,7 @@ abstract class ProfileDataContract(
     /** True if the current owner of the [profile] can see something of an answer. */
     protected abstract suspend fun hasData(profile: Profile): Boolean
 
-    /** The app tells the end before and after it, and the answer to a request can come after both. */
+    /** The answer to a request can come after the end and after the deletion. */
     @Test
     fun `the next owner sees nothing, also of an answer that comes after the end`() {
         ends.forEach { end ->
@@ -43,9 +44,8 @@ abstract class ProfileDataContract(
                 write(SAMPLE_PROFILE)
                 val hasAnswer = hasData(SAMPLE_PROFILE)
 
-                data.forget(SAMPLE_PROFILE.id, end)
                 perform(end)
-                data.forget(SAMPLE_PROFILE.id, end)
+                assertEquals(Outcome.Success(Unit), data.forget(SAMPLE_PROFILE.id, end))
                 write(SAMPLE_PROFILE)
 
                 assertEquals("$end", true to false, hasAnswer to hasData(nextAfter(end)))

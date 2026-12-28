@@ -26,6 +26,6 @@ class StorageFaultTest {
         runTest {
             assertEquals(SessionState.SignedOut, app.state())
             assertEquals(Outcome.Failure(StackError.SignedOut), app.get())
-            app.sessions.signOut(stack.profile.id)
+            assertEquals(Outcome.Failure(StackError.StorageFailed), app.sessions.signOut(stack.profile.id))
         }
 }

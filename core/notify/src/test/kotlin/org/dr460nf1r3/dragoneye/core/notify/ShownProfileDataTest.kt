@@ -4,11 +4,13 @@ import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.auth.login
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.ProfileDataContract
 
-class ShownProfileDataTest : ProfileDataContract() {
+/** The store deletes the state of a removed profile itself. */
+class ShownProfileDataTest : ProfileDataContract(ProfileEnd.entries.toSet() - ProfileEnd.DELETED) {
     private val store = FakeNotificationStore(profiles)
     override val data =
         ShownNotifications(

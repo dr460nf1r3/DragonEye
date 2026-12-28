@@ -31,6 +31,8 @@
     <string name="settings_offline_on">This phone keeps the last alerts, silences and starred dashboards, encrypted</string>
     <string name="settings_offline_off">This phone keeps no data of your stack</string>
     <!-- The size of the data, for example 3.4 MB. -->
+    <string name="settings_offline_not_deleted">Some saved data was not deleted. Try again.</string>
+    <string name="settings_offline_old_data">Data of a login that ended is still on this phone. The app does not show it and tries to delete it again each minute. If this message stays, free some space.</string>
     <string name="settings_offline_delete">Delete saved data (%1$s)</string>
 
     <string name="settings_refresh">Refresh in the background</string>

@@ -39,6 +39,9 @@ public interface Sessions {
     /**
      * Deletes what the app stored, also the token of the relay, and revokes the tokens of an OIDC login. A password or
      * the token of a service account stays valid. The user deletes such a token in Grafana.
+     *
+     * A failure says that this phone could not remove the login, so the session goes on. A server that does not answer
+     * is no failure.
      */
-    public suspend fun signOut(profile: ProfileId)
+    public suspend fun signOut(profile: ProfileId): Outcome<Unit>
 }

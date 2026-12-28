@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
 import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
@@ -100,6 +101,18 @@ class SurfaceReadingsTest {
                 old.copy(alerts = old.alerts + (HOME.id to SIGNED_OUT), stats = old.stats + (1 to SIGNED_OUT))
             assertEquals(expected, signedIn.state)
             assertEquals(1, signedIn.display.redraws)
+        }
+
+    /** The store hides the value of the user who left, so the widget must be drawn again. */
+    @Test
+    fun `a full storage is a failure, and the widgets are drawn all the same`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(alerts = mapOf(HOME.id to readAt(TWO_CRITICAL))))
+            bench.store.isFull = true
+
+            val deleted = bench.readings.forget(HOME.id, ProfileEnd.SIGNED_OUT)
+
+            assertEquals(Outcome.Failure(StackError.StorageFailed) to 1, deleted to bench.display.redraws)
         }
 
     @Test

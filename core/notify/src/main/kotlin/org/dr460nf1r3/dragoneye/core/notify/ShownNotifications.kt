@@ -30,17 +30,18 @@ public class ShownNotifications(
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ) {
+    ): Outcome<Unit> =
         turn.withLock {
-            if (end == ProfileEnd.SESSION_ENDED) {
-                display.removeAlerts(profile)
-                store.updateState(profile, ProfileNotifications::hidden)
-            } else {
-                display.removeAll(profile)
-                store.updateState(profile, ProfileNotifications::withoutAlerts)
-            }
+            val change =
+                if (end == ProfileEnd.SESSION_ENDED) {
+                    display.removeAlerts(profile)
+                    ProfileNotifications::hidden
+                } else {
+                    display.removeAll(profile)
+                    ProfileNotifications::withoutAlerts
+                }
+            if (hasState(profile)) store.updateState(profile, change) else Outcome.Success(Unit)
         }
-    }
 
     /** Runs the [change] unless the answer is from a session that ended or from another Grafana. */
     public suspend fun change(
@@ -78,6 +79,9 @@ public class ShownNotifications(
             if (isExpected && isCurrent(profile)) report()
         }
     }
+
+    // The state of a removed profile goes with the store.
+    private suspend fun hasState(profile: ProfileId) = profiles.profiles.first().any { it.id == profile }
 
     private suspend fun isCurrent(profile: Profile) =
         profiles.profiles.first().any { it.id == profile.id && it.grafanaUrl == profile.grafanaUrl }

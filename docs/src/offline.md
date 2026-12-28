@@ -102,6 +102,12 @@ The app also deletes data in these cases:
 - The data is older than 30 days, or all data together needs more than 64 MiB. In the second
   case the oldest dashboards are deleted first.
 
+A sign-out also works if the app cannot delete the data, for example because the storage of the
+phone is full. The settings then say _Data of a login that ended is still on this phone_. No
+screen shows this data, and the app tries to delete it again each minute and at each start. If
+the message stays, free some space. If the phone cannot even remove the login, the page of the
+profile says _Not saved_ and you are still signed in.
+
 The data is encrypted with a key of the Android Keystore and is not part of a backup. If the
 [app lock](profiles.md#app-lock) is on, the app shows nothing of it before you unlock. The
 refresh in the background also works while the app is locked.

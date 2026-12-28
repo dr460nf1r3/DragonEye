@@ -24,7 +24,8 @@ class FileProfileStoreTest : ProfileStoreContract() {
 
     @Before
     fun openStore() {
-        store = FileProfileStore(SettingsFiles(folder.root, CoroutineScope(process), FakeLogger()).profiles())
+        val files = SettingsFiles(folder.root, CoroutineScope(process), FakeLogger())
+        store = FileProfileStore(files.profiles(), FakeLogger())
     }
 
     @Test

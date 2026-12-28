@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -146,6 +147,32 @@ class ProfileViewModelTest {
             }
         }
 
+    @Test
+    fun `a phone that cannot sign out or delete the profile says it and keeps the profile`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME)
+            sessions.setState(HOME.id, DRAGON)
+            val viewModel = viewModel(profiles)
+            sessions.signOutError = StackError.StorageFailed
+
+            listOf(viewModel::signOut, viewModel::delete).forEach { end ->
+                end()
+                val state = viewModel.content()
+                assertEquals(DRAGON to StackError.StorageFailed, state.session to state.problem)
+            }
+
+            sessions.signOutError = null
+            profiles.error = StackError.StorageFailed
+            viewModel.delete()
+            assertEquals(StackError.StorageFailed, viewModel.content().problem)
+
+            profiles.error = null
+            viewModel.signOut()
+            assertEquals(null, viewModel.content().problem)
+        }
+
+    private suspend fun ProfileViewModel.content() = state.first { it is ProfileState.Content } as ProfileState.Content
+
     private fun content(
         session: SessionState,
         sources: SourcesState,
@@ -175,15 +202,15 @@ class ProfileViewModelTest {
     ) : ProfileStore by store {
         val readiness = CompletableDeferred<Unit>()
 
-        override suspend fun save(profile: Profile) {
+        override suspend fun save(profile: Profile): Outcome<Unit> {
             readiness.await()
-            store.save(profile)
+            return store.save(profile)
         }
 
         override suspend fun update(
             id: ProfileId,
             change: (Profile) -> Profile,
-        ): Profile? {
+        ): Outcome<Profile?> {
             readiness.await()
             return store.update(id, change)
         }

@@ -6,14 +6,19 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
 import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.toHeader
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** The [owner] is null if nobody has a session, or if the profile has another Grafana now. */
 class FakeKeptStore(
     private val owner: suspend (Profile) -> String? = { "dragon" },
 ) : KeptStore {
     private val entries = mutableMapOf<Place, Pair<KeptHeader, String>>()
+
+    /** Each deletion of all entries fails with it while it is not null. */
+    var deletionError: StackError? = null
 
     /** The IDs of all writes in their order. */
     val writes = mutableListOf<String>()
@@ -57,13 +62,10 @@ class FakeKeptStore(
         placeOf(profile, kind, id)?.let(entries::remove)
     }
 
-    override suspend fun deleteAll(profile: ProfileId) {
-        entries.keys.removeAll { it.profile == profile }
-    }
+    override suspend fun deleteAll(profile: ProfileId): Outcome<Unit> =
+        deletionError.orElse { entries.keys.removeAll { it.profile == profile } }
 
-    override suspend fun deleteAll() {
-        entries.clear()
-    }
+    override suspend fun deleteAll(): Outcome<Unit> = deletionError.orElse { entries.clear() }
 
     override suspend fun size(): Long = entries.values.sumOf { (_, text) -> text.length.toLong() }
 

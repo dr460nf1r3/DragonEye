@@ -64,6 +64,8 @@ class ProfileMemoryTest {
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
                 "AlertControl" to "It is a part of the view model of one screen.",
                 "SilenceFormEditor" to "It is a part of the view model of one screen.",
+                "AllProfileData" to "It has only the IDs of what must go.",
+                "FilePendingEnds" to "It has only the IDs of what must go.",
                 "SessionCredentials" to "It has only a lock for each profile.",
                 "BrowserLogin" to "It has only the error of the last login, by the digest of its redirect.",
                 "FcmPreferences" to "It has only the public values of the Firebase project.",

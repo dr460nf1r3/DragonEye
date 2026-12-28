@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
 import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 /** A widget with another choice forgets its value, because that belongs to the old one. */
@@ -25,6 +26,16 @@ internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
         stats = stats.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
     )
 }
+
+/** The file is not encrypted, so it must not keep a value of a user who left, also after an expired login. */
+public fun SurfaceState.after(
+    profile: ProfileId,
+    end: ProfileEnd,
+): SurfaceState =
+    when (end) {
+        ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> signOut(profile)
+        ProfileEnd.DELETED, ProfileEnd.MOVED -> forget(profile)
+    }
 
 /** The profiles whose alerts somebody can see. The tile always shows the [active] one. */
 internal fun SurfaceState.alertProfiles(active: ProfileId?): Set<ProfileId> =

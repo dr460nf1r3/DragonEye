@@ -69,6 +69,14 @@ internal class SettingsFiles(
             unreadable = StoredOffline(isOn = false),
         )
 
+    fun pendingEnds(): DataStore<StoredPendingEnds> =
+        open(
+            name = "pending-ends.json",
+            format = serializer<StoredPendingEnds>(),
+            initial = StoredPendingEnds(),
+            unreadable = StoredPendingEnds(),
+        )
+
     fun surfaces(): DataStore<SurfaceState> =
         open(
             name = "surfaces.json",

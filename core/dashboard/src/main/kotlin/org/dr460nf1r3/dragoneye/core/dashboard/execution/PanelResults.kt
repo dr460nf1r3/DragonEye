@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -85,9 +86,10 @@ internal class PanelResults
         override suspend fun forget(
             profile: ProfileId,
             end: ProfileEnd,
-        ) {
+        ): Outcome<Unit> {
             current.update { if (it.view?.run { this.profile.id } == profile) NOTHING else it }
             turn.withLock { kept.update { last -> last.takeUnless { it?.run { first.id } == profile } } }
+            return Outcome.Success(Unit)
         }
 
         /** The [snapshot] fills the gaps of the same dashboard, so the next one does not lose what this one has. */

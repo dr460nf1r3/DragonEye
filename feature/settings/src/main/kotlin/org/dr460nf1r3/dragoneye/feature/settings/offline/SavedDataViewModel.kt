@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
+import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import javax.inject.Inject
@@ -25,13 +26,26 @@ class SavedDataViewModel
         private val store: OfflineStore,
         kept: KeptStore,
         private val writer: KeptWriter,
+        data: AllProfileData,
     ) : ViewModel() {
         private val attempt = MutableStateFlow(0)
+        private val hasFailed = MutableStateFlow(false)
 
         /** Null until the phone has measured the data. */
         val state: StateFlow<SavedData?> =
-            combine(store.enabled, attempt) { isOn, _ -> SavedData(isOn, kept.size()) }
-                .stateIn(viewModelScope, KEEP_FOR_ROTATION, null)
+            combine(
+                flow = store.enabled,
+                flow2 = attempt,
+                flow3 = hasFailed,
+                flow4 = data.dataLeft,
+            ) { isOn, _, hasFailed, isOldDataLeft ->
+                SavedData(
+                    isOn = isOn,
+                    size = kept.size(),
+                    hasDeletionFailed = hasFailed,
+                    isOldDataLeft = isOldDataLeft,
+                )
+            }.stateIn(viewModelScope, KEEP_FOR_ROTATION, null)
 
         /** If the phone cannot save the choice, the writer goes on, so the data stays too. */
         fun setOn(isOn: Boolean) {
@@ -56,7 +70,7 @@ class SavedDataViewModel
         }
 
         private suspend fun deleteAll() {
-            writer.clear()
+            hasFailed.value = writer.clear() is Outcome.Failure
             measure()
         }
     }

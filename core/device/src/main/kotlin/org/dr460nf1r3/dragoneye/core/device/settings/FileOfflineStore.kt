@@ -2,12 +2,14 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 
 import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.kept.ProfileOffline
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -23,6 +25,7 @@ internal class FileOfflineStore(
     private val file: DataStore<StoredOffline>,
     private val owners: ProfileOwners,
     private val profiles: ProfileStore,
+    private val pending: Flow<Set<PendingEnd>>,
     private val logger: Logger,
 ) : OfflineStore,
     ProfileData {
@@ -32,7 +35,10 @@ internal class FileOfflineStore(
         file.save(logger, "settings of the offline data") { it.copy(isOn = value) }
 
     override fun state(profile: ProfileId): Flow<ProfileOffline> =
-        file.data.map { it.profiles[profile] ?: ProfileOffline() }.distinctUntilChanged()
+        combine(file.data, pending) { stored, ends ->
+            val state = stored.profiles[profile] ?: ProfileOffline()
+            if (ends.endsOf(profile).isEmpty()) state else state.withoutRun()
+        }.distinctUntilChanged()
 
     override suspend fun updateState(
         profile: ProfileId,
@@ -68,15 +74,15 @@ internal class FileOfflineStore(
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ) {
-        when (end) {
-            ProfileEnd.DELETED -> {
-                file.updateData { it.copy(profiles = it.profiles - profile) }
-            }
-
-            ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED, ProfileEnd.MOVED -> {
-                updateState(profile) { it.copy(hasStars = false, lastRun = null) }
-            }
+    ): Outcome<Unit> =
+        file.save(logger, CONTENT) { stored ->
+            val left =
+                when (end) {
+                    ProfileEnd.DELETED -> null
+                    ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED, ProfileEnd.MOVED -> stored.profiles[profile]
+                }
+            stored.copy(profiles = stored.profiles - profile + listOfNotNull(left).map { profile to it.withoutRun() })
         }
-    }
+
+    private fun ProfileOffline.withoutRun() = copy(hasStars = false, lastRun = null)
 }

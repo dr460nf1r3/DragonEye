@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes.contract
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -44,8 +45,8 @@ abstract class ProfileStoreContract {
 
             val changed = store.update(work.id) { it.copy(name = it.name + " 2") }
 
-            assertEquals(work.copy(name = "work 2"), changed)
-            assertEquals(listOf(home, changed), store.profiles.first())
+            assertEquals(Outcome.Success(work.copy(name = "work 2")), changed)
+            assertEquals(listOf(home, work.copy(name = "work 2")), store.profiles.first())
             assertEquals(home, store.active.first())
         }
 
@@ -54,7 +55,7 @@ abstract class ProfileStoreContract {
         runTest {
             store.save(home)
 
-            assertNull(store.update(work.id) { it })
+            assertEquals(Outcome.Success(null), store.update(work.id) { it })
             assertEquals(listOf(home), store.profiles.first())
         }
 

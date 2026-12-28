@@ -1,22 +1,25 @@
 package org.dr460nf1r3.dragoneye.login
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
-import org.dr460nf1r3.dragoneye.core.model.AllProfileData
+import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 
 private val SIGNED_IN = SessionState.SignedIn(UserIdentity(login = "dragon", displayName = null, email = null))
 
@@ -26,14 +29,14 @@ class SessionEndsTest {
     private val work = SAMPLE_PROFILE.copy(id = ProfileId("work"))
     private val profiles = FakeProfileStore(home, work)
     private val sessions = FakeSessions()
-    private var isFull = false
-    private val data = FakeProfileData { if (isFull) throw IOException("The storage is full") }
+    private val pending = FakePendingEnds()
+    private val data = FakeProfileData()
     private val ends =
         SessionEnds(
             profiles = profiles,
             sessions = sessions,
-            data = AllProfileData { setOf(data) },
-            logger = FakeLogger(),
+            data = profileDataOf(pending) { setOf(data) },
+            pending = pending,
         )
 
     @Test
@@ -63,16 +66,21 @@ class SessionEndsTest {
             assertEquals(listOf(home.id to ProfileEnd.SESSION_ENDED), data.ends)
         }
 
+    /** An earlier process could not complete the sign-out of the user before. */
     @Test
-    fun `a full storage does not stop the next end`() =
+    fun `a deletion that is pending at the start is repeated each minute until it works`() =
         runTest(UnconfinedTestDispatcher()) {
-            sessions.setState(home.id, SIGNED_IN)
-            isFull = true
+            listOf(home, work).forEach { sessions.setState(it.id, SIGNED_IN) }
+            val end = PendingEnd(home.id, ProfileEnd.SIGNED_OUT)
+            pending.add(end)
+            data.isFailing = true
             ends.follow(backgroundScope)
+            advanceTimeBy(130.seconds)
+            assertEquals(List(3) { end.profile to end.end }, data.ends)
 
-            isFull = false
-            sessions.setState(home.id, SessionState.SignedOut)
+            data.isFailing = false
+            advanceTimeBy(300.seconds)
 
-            assertEquals(listOf(home.id to ProfileEnd.SESSION_ENDED), data.ends)
+            assertEquals(4 to emptySet<PendingEnd>(), data.ends.size to pending.ends.first())
         }
 }

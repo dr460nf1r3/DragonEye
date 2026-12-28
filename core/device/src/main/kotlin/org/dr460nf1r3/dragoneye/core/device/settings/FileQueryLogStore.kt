@@ -50,14 +50,14 @@ internal class FileQueryLogStore(
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ) {
+    ): Outcome<Unit> =
         when (end) {
-            ProfileEnd.SESSION_ENDED -> Unit
-            ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT, ProfileEnd.MOVED -> delete(profile)
-        }
-    }
+            ProfileEnd.SESSION_ENDED -> {
+                Outcome.Success(Unit)
+            }
 
-    private suspend fun delete(profile: ProfileId) {
-        file.updateData { StoredQueries(it.logs - profile) }
-    }
+            ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT, ProfileEnd.MOVED -> {
+                file.save(logger, "queries") { StoredQueries(it.logs - profile) }
+            }
+        }
 }

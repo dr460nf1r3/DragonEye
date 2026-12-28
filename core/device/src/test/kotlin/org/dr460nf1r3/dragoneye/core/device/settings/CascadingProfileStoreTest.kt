@@ -2,12 +2,14 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,11 +24,11 @@ class CascadingProfileStoreTest {
                     .singleOrNull()
                     ?.grafanaUrl
         }
-    private val profiles = CascadingProfileStore(saved, AllProfileData { setOf(data) })
+    private val profiles = CascadingProfileStore(saved, profileDataOf { setOf(data) })
 
     /** A widget can save an answer of the old Grafana until the profile has the new one. */
     @Test
-    fun `another Grafana deletes the data before and after the profile changes`() =
+    fun `another Grafana deletes the data after the profile changes`() =
         runTest {
             val (first, second, third) = List(3) { "https://grafana$it.example.org" }
             saved.save(SAMPLE_PROFILE.copy(grafanaUrl = first))
@@ -34,17 +36,27 @@ class CascadingProfileStoreTest {
             profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = second))
             profiles.update(SAMPLE_PROFILE.id) { it.copy(grafanaUrl = third) }
 
-            assertEquals(listOf<String?>(first, second, second, third), urls)
-            assertEquals(List(4) { SAMPLE_PROFILE.id to ProfileEnd.MOVED }, data.ends)
+            assertEquals(listOf<String?>(second, third), urls)
+            assertEquals(List(2) { SAMPLE_PROFILE.id to ProfileEnd.MOVED }, data.ends)
         }
 
     @Test
-    fun `a removed profile loses its data before and after it`() =
+    fun `a removed profile loses its data after it`() =
         runTest {
             profiles.delete(SAMPLE_PROFILE.id)
 
-            assertEquals(listOf(SAMPLE_PROFILE.grafanaUrl, null), urls)
-            assertEquals(List(2) { SAMPLE_PROFILE.id to ProfileEnd.DELETED }, data.ends)
+            assertEquals(listOf<String?>(null), urls)
+            assertEquals(listOf(SAMPLE_PROFILE.id to ProfileEnd.DELETED), data.ends)
+        }
+
+    @Test
+    fun `a store that cannot delete its data does not keep the profile`() =
+        runTest {
+            data.isFailing = true
+
+            assertEquals(Outcome.Success(Unit), profiles.delete(SAMPLE_PROFILE.id))
+
+            assertEquals(emptyList<Profile>(), saved.profiles.first())
         }
 
     @Test

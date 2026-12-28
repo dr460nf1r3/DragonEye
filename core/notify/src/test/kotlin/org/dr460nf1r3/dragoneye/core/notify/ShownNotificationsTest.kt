@@ -49,6 +49,18 @@ class ShownNotificationsTest {
         }
 
     @Test
+    fun `a full storage is a failure, and a removed profile has nothing left`() =
+        runTest {
+            store.error = StackError.StorageFailed
+            val failure = Outcome.Failure(StackError.StorageFailed)
+            assertEquals(failure, shown.forget(SAMPLE_PROFILE.id, ProfileEnd.SIGNED_OUT))
+
+            profiles.delete(SAMPLE_PROFILE.id)
+
+            assertEquals(Outcome.Success(Unit), shown.forget(SAMPLE_PROFILE.id, ProfileEnd.SIGNED_OUT))
+        }
+
+    @Test
     fun `an answer for a deleted profile shows nothing`() = isWithoutAlertsAfter { profiles.delete(SAMPLE_PROFILE.id) }
 
     @Test

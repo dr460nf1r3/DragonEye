@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
@@ -33,7 +34,6 @@ import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
-import org.dr460nf1r3.dragoneye.login.SessionsWithProfileData
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
@@ -165,9 +165,13 @@ internal interface PushModule {
             data: AllProfileData,
             exit: RelayExit,
         ): Sessions =
-            SessionsWithProfileData(
-                sessions = SessionsWithPush(sessions = authentication.sessions, profiles = profiles, exit = exit),
-                data = data,
+            SessionsWithPush(
+                sessions =
+                    authentication.sessions { profile, removal ->
+                        data.end(profile, ProfileEnd.SIGNED_OUT, removal)
+                    },
+                profiles = profiles,
+                exit = exit,
             )
 
         @Provides

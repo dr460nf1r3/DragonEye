@@ -31,6 +31,8 @@ internal class TestApp(
     val relayTokens = authentication.relayTokens
     val relayHttp = authentication.relayHttp
 
+    fun sessionsWith(ending: SessionEnding) = authentication.sessions(ending)
+
     fun restarted() = TestApp(stack, trust, storage)
 
     suspend fun authorizationUrl(profile: Profile = stack.profile): String =

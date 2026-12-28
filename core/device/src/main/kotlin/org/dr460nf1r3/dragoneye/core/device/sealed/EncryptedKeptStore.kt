@@ -12,11 +12,11 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.toHeader
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import java.io.File
 import java.io.IOException
 import java.time.Clock
 
@@ -41,7 +41,7 @@ internal class EncryptedKeptStore(
         id: String,
     ): Dated<T>? =
         withFiles(fallback = null) {
-            val found = fileOf(profile, kind, id)?.let { files.read(it, kind) }
+            val found = folders.fileOf(profile, kind, id)?.let { files.read(it, kind) }
             found?.let { (header, value) -> Dated(value, header.readAt) }
         }
 
@@ -56,7 +56,7 @@ internal class EncryptedKeptStore(
             return
         }
         withFiles(fallback = Unit) {
-            fileOf(profile, entry.kind, entry.id)?.let { file ->
+            folders.fileOf(profile, entry.kind, entry.id)?.let { file ->
                 files.write(file, entry.toHeader(), content)
                 files.shrinkTo(limits.total)
             }
@@ -77,45 +77,34 @@ internal class EncryptedKeptStore(
         kind: KeptKind<*>,
         id: String,
     ) {
-        withFiles(fallback = Unit) { fileOf(profile, kind, id)?.let(files::delete) }
+        withFiles(fallback = Unit) { folders.fileOf(profile, kind, id)?.let(files::delete) }
     }
 
-    override suspend fun deleteAll(profile: ProfileId) {
-        withFiles(fallback = Unit) { folders.deleteAll(profile) }
-    }
+    override suspend fun deleteAll(profile: ProfileId): Outcome<Unit> = onDisk { folders.deleteAll(profile) }
 
-    override suspend fun deleteAll() {
-        withFiles(fallback = Unit) { folders.deleteAll() }
-    }
+    override suspend fun deleteAll(): Outcome<Unit> = onDisk { folders.deleteAll() }
 
-    override suspend fun size(): Long = withFiles(fallback = 0) { folders.allFiles().sumOf { it.length() } }
+    override suspend fun size(): Long = onDisk { folders.allFiles().sumOf { it.length() } }
 
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ) {
-        if (end != ProfileEnd.SESSION_ENDED) deleteAll(profile)
-    }
+    ): Outcome<Unit> = if (end == ProfileEnd.SESSION_ENDED) Outcome.Success(Unit) else deleteAll(profile)
+
+    // A deletion and the size need neither the key nor a readable file.
+    private suspend fun <T> onDisk(work: suspend () -> T): T = withContext(disk) { lock.withLock { work() } }
 
     private suspend fun <T> withFiles(
         fallback: T,
         work: suspend () -> T,
     ): T =
-        withContext(disk) {
-            lock.withLock {
-                try {
-                    if (!isAgeChecked) files.deleteBefore(clock.instant() - limits.age)
-                    isAgeChecked = true
-                    work()
-                } catch (exception: IOException) {
-                    fallback.also { logger.warn("The kept data is not available", exception) }
-                }
+        onDisk {
+            try {
+                if (!isAgeChecked) files.deleteBefore(clock.instant() - limits.age)
+                isAgeChecked = true
+                work()
+            } catch (exception: IOException) {
+                fallback.also { logger.warn("The kept data is not available", exception) }
             }
         }
-
-    private suspend fun fileOf(
-        profile: Profile,
-        kind: KeptKind<*>,
-        id: String,
-    ): File? = folders.ofOwner(profile)?.let { folders.fileOf(it, kind, id) }
 }

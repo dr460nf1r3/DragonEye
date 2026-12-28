@@ -28,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 
 private const val PROMETHEUS = "prometheus"
@@ -46,7 +48,7 @@ class ProfileViewModel
         private val id = ProfileId(id)
         private val profile = profiles.profiles.map { list -> list.find { it.id == this.id } }
         private val attempt = MutableStateFlow(0)
-        private val busy = MutableStateFlow(false)
+        private val end = MutableStateFlow(EndOfLogin())
 
         val state: StateFlow<ProfileState> =
             combine(
@@ -54,14 +56,14 @@ class ProfileViewModel
                 flow2 = profiles.active,
                 flow3 = sessions.state(this.id),
                 flow4 = sources(),
-                flow5 = busy,
-            ) { profile, active, session, sources, isBusy ->
+                flow5 = end,
+            ) { profile, active, session, sources, end ->
                 when {
                     profile == null -> {
                         ProfileState.Deleted
                     }
 
-                    isBusy -> {
+                    end.isRunning -> {
                         ProfileState.Loading
                     }
 
@@ -71,6 +73,7 @@ class ProfileViewModel
                             isActive = active?.id == profile.id,
                             session = session,
                             sources = sources,
+                            problem = end.error,
                         )
                     }
                 }
@@ -85,10 +88,7 @@ class ProfileViewModel
         }
 
         fun delete() {
-            whileBusy {
-                sessions.signOut(id)
-                profiles.delete(id)
-            }
+            whileBusy { sessions.signOut(id).then { profiles.delete(id) } }
         }
 
         fun reloadSources() {
@@ -109,11 +109,10 @@ class ProfileViewModel
             viewModelScope.launch { change { it.copy(lokiUid = uid, isLokiDeclined = uid == null) } }
         }
 
-        private fun whileBusy(action: suspend () -> Unit) {
+        private fun whileBusy(action: suspend () -> Outcome<Unit>) {
             viewModelScope.launch {
-                busy.value = true
-                action()
-                busy.value = false
+                end.value = EndOfLogin(isRunning = true)
+                end.value = EndOfLogin(error = (action() as? Outcome.Failure)?.error)
             }
         }
 
@@ -156,6 +155,11 @@ class ProfileViewModel
                     answer.value.toChoice().also { sources -> change { it.withMetrics(sources).withLogs(sources) } }
                 }
             }
+
+        private data class EndOfLogin(
+            val isRunning: Boolean = false,
+            val error: StackError? = null,
+        )
 
         @AssistedFactory
         fun interface Factory {

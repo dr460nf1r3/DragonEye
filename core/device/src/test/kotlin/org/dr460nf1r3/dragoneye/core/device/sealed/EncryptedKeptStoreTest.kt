@@ -5,8 +5,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_AT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
@@ -186,11 +188,37 @@ class EncryptedKeptStoreTest : KeptStoreContract() {
             assertEquals(listOf(ProfileEnd.SESSION_ENDED), left)
         }
 
+    /** The Keystore of a phone can be busy, and the user signs out all the same. */
+    @Test
+    fun `a deletion needs neither the key nor a readable file`() =
+        runTest {
+            store().write(SAMPLE_PROFILE, keptText("one"))
+            phone.masterKey.fault = ProviderException("busy")
+
+            val deleted = store(KeptLimits()).forget(SAMPLE_PROFILE.id, ProfileEnd.SIGNED_OUT)
+
+            assertEquals(Outcome.Success(Unit) to emptyList<File>(), deleted to files())
+        }
+
+    @Test
+    fun `a deletion that fails says it, and the size counts what is left`() =
+        runTest {
+            store().write(SAMPLE_PROFILE, keptText("one"))
+            phone.masterKey.fault = ProviderException("busy")
+            val stuck = store(KeptLimits(), delete = { false })
+
+            val failure = Outcome.Failure(StackError.StorageFailed)
+            assertEquals(failure, stuck.forget(SAMPLE_PROFILE.id, ProfileEnd.DELETED))
+            assertEquals(failure, stuck.deleteAll())
+            assertEquals(files().single().length(), stuck.size())
+        }
+
     private fun store(
         limits: KeptLimits,
         key: Aead = phone.key(),
+        delete: (File) -> Boolean = File::deleteRecursively,
     ): EncryptedKeptStore {
-        val folders = KeptFolders(directory, phone.logger) { if (it.grafanaUrl == grafanaUrl) user else null }
+        val folders = KeptFolders(directory, phone.logger, delete) { if (it.grafanaUrl == grafanaUrl) user else null }
         return EncryptedKeptStore(
             folders = folders,
             files = KeptFiles(folders, key, phone.logger),

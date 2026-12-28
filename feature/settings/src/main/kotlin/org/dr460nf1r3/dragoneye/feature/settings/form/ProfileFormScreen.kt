@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.settings.ProblemCard
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
 import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
@@ -129,6 +130,7 @@ private fun FormContent(
             isTrusted = state.form.areUserCertificatesTrusted,
             onChange = { actions.onChange(state.form.copy(areUserCertificatesTrusted = it)) },
         )
+        state.saveProblem?.let { ProblemCard(it) }
         Button(
             onClick = save,
             modifier =

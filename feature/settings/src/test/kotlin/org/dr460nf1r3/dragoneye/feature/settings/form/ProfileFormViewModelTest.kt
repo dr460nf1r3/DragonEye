@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
@@ -26,6 +27,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private val OTHER_CLIENT = OidcForm(issuer = "https://auth.other.example", clientId = "other")
 
 @RunWith(RobolectricTestRunner::class)
 class ProfileFormViewModelTest {
@@ -301,6 +304,26 @@ class ProfileFormViewModelTest {
             edit(more)
             assertEquals(11, storedRules().confirmationLimit)
         }
+
+    /** With the old login, the password of the user would go to the new Grafana. */
+    @Test
+    fun `a phone that cannot end the session or save the profile says it and changes nothing`() =
+        runTest {
+            sessions.signOutError = StackError.StorageFailed
+            assertEquals(StackError.StorageFailed, edit { it.copy(oidc = OTHER_CLIENT) }.editing().saveProblem)
+
+            sessions.signOutError = null
+            profiles.error = StackError.StorageFailed
+            val viewModel = edit { it.copy(name = "House") }
+            assertEquals(StackError.StorageFailed, viewModel.editing().saveProblem)
+            assertEquals(listOf(HOME), profiles.profiles.first())
+
+            profiles.error = null
+            viewModel.save(relayToken = "")
+            assertEquals(listOf(HOME.copy(name = "House")), profiles.profiles.first())
+        }
+
+    private fun ProfileFormViewModel.editing() = state.value as ProfileFormState.Editing
 
     private suspend fun storedRules() =
         profiles.profiles

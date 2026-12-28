@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -146,7 +147,13 @@ class UpdateFlowTest {
                 appearance = FakeAppearanceSettings(),
             )
         val kept = FakeKeptStore()
-        val offline = SavedDataViewModel(FakeOfflineStore(), kept, KeptWriter(kept, MainScope()))
+        val offline =
+            SavedDataViewModel(
+                store = FakeOfflineStore(),
+                kept = kept,
+                writer = KeptWriter(kept, MainScope()),
+                data = profileDataOf { emptySet() },
+            )
         val updates = bench.viewModel()
         compose.setContent {
             CompositionLocalProvider(LocalUriHandler provides browser) {

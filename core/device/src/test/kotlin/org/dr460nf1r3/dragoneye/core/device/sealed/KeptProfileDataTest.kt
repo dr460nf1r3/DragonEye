@@ -19,7 +19,7 @@ internal class KeptProfileDataTest : ProfileDataContract() {
     internal val phone = SealedFilesRule()
 
     override val data by lazy {
-        val folders = KeptFolders(File(phone.root, "kept"), phone.logger, owners::ownerOf)
+        val folders = KeptFolders(File(phone.root, "kept"), phone.logger, ownerOf = owners::ownerOf)
         EncryptedKeptStore(
             folders = folders,
             files = KeptFiles(folders, phone.key(), phone.logger),

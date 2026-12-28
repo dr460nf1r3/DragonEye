@@ -31,6 +31,8 @@
     <string name="settings_offline_on">Dieses Gerät speichert die letzten Alerts, Stummschaltungen und Dashboards mit Stern verschlüsselt</string>
     <string name="settings_offline_off">Dieses Gerät speichert keine Daten deines Stacks</string>
     <!-- The size of the data, for example 3.4 MB. -->
+    <string name="settings_offline_not_deleted">Ein Teil der gespeicherten Daten wurde nicht gelöscht. Versuche es erneut.</string>
+    <string name="settings_offline_old_data">Auf diesem Gerät liegen noch Daten einer beendeten Anmeldung. Die App zeigt sie nicht an und versucht jede Minute, sie zu löschen. Wenn diese Meldung bleibt, gib Speicherplatz frei.</string>
     <string name="settings_offline_delete">Gespeicherte Daten löschen (%1$s)</string>
 
     <string name="settings_refresh">Im Hintergrund aktualisieren</string>
