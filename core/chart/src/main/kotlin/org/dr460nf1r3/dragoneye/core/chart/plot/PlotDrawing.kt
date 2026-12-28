@@ -54,7 +54,7 @@ internal fun PlotDrawing.description(
 internal fun PanelContent.Plot.drawing(): PlotDrawing =
     when (this) {
         is HeatmapContent -> {
-            TileDrawing(this)
+            HeatmapDrawing(this)
         }
 
         is HistogramContent -> {

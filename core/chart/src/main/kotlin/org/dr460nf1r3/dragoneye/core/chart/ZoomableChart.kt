@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
+import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
@@ -165,11 +166,15 @@ private fun ColumnScope.ZoomablePlot(
     }
 }
 
-/** How the user operates a chart, and the values below it. Both are the same for each type of chart. */
+/**
+ * How the user operates a chart, and the values below it. Both are the same for each type of chart. The [height] is for
+ * a chart whose values are at a place on both axes.
+ */
 @Composable
 internal fun ColumnScope.ChartWithCursor(
     values: Pair<StableList<CursorRow>, CursorStops>,
     view: ChartView,
+    height: CursorHeight = remember { CursorHeight() },
     plot: @Composable ColumnScope.(cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
 ) {
     val (rows, stops) = values
@@ -177,7 +182,7 @@ internal fun ColumnScope.ChartWithCursor(
         PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         return
     }
-    val control = rememberChartControl(stops, view.axis)
+    val control = rememberChartControl(stops, view.axis, height)
     ChartShortcuts(view.axis)
     plot({ control.cursor.time }) { frame ->
         Modifier.operatedBy(control, view).chartKeys(control).chartGestures(frame, control)
@@ -194,14 +199,15 @@ internal fun ColumnScope.ChartWithCursor(
 private fun rememberChartControl(
     stops: CursorStops,
     axis: ViewAxis,
+    height: CursorHeight,
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
     val currentAxis by rememberUpdatedState(axis)
-    return remember(haptics) {
+    return remember(haptics, height) {
         ChartControl(
             axis = { currentAxis },
-            cursor = ChartCursor(stops = { currentStops }, haptics = haptics),
+            cursor = ChartCursor(stops = { currentStops }, haptics = haptics, height = height),
         )
     }
 }

@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
+import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapCell
+import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapModel
 import org.dr460nf1r3.dragoneye.core.chart.data.HistogramModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
@@ -75,3 +77,20 @@ internal fun HistogramModel.cursorRows(): StableList<CursorRow> =
             }
         },
     )
+
+/** The limits and the count of the cell at the cursor. Without a cursor it is the fullest one of the last column. */
+internal fun HeatmapModel.cursorRows(
+    names: Pair<String, String>,
+    place: () -> Float?,
+): StableList<CursorRow> {
+    val texts: List<Pair<String, (HeatmapCell) -> String>> =
+        listOf(names.first to scale::textOf, names.second to { cell -> textOf(cell.count) })
+    return StableList(
+        texts.map { (name, text) ->
+            CursorRow(name) { cursor ->
+                val cell = cellAt(cursor ?: columns.last().time.last, place = cursor?.let { place() })
+                CursorValue(text = cell?.let(text) ?: NO_VALUE, mark = null)
+            }
+        },
+    )
+}

@@ -39,7 +39,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
@@ -237,7 +236,6 @@ class PanelChartTest {
     private companion object {
         val UNDRAWN: List<PanelContent.Tile> =
             listOf(
-                HeatmapContent,
                 PieChartContent,
                 BarChartContent,
                 TrendContent,

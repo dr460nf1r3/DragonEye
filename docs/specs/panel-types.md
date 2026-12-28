@@ -38,7 +38,7 @@ lines of Kotlin in the main source, medium up to about 900, and large is more th
 | Time series, stat, gauge, bar gauge | drawn                        | 1     | small  | data    |
 | Table (`table`)                     | drawn, 4 cell types          | 1, 3  | medium | data    |
 | Text (`text`)                       | drawn                        | none  | none   | same    |
-| Heatmap (`heatmap`)                 | tile                         | 2     | large  | full    |
+| Heatmap (`heatmap`)                 | own drawing                  | 2     | large  | full    |
 | Histogram (`histogram`)             | own drawing                  | 2     | medium | full    |
 | State timeline (`state-timeline`)   | drawn, without pages         | 2     | small  | full    |
 | Status history (`status-history`)   | own drawing                  | 2     | small  | full    |
@@ -165,15 +165,16 @@ transformations. Before, it had only a notice.
   histograms (`heatmap-cells` with `yMin` and `yMax`).
 - Options: size or number of the buckets on both axes, linear, logarithmic and symmetric logarithmic y scale, tick
   position (`le`, `ge`, middle), unit, decimals, minimum, maximum and reversed y axis, colour mode (scheme, opacity)
-  with steps, exponent, limits and reverse, hidden values (`filterValues`), cell gap, values in cells, legend.
+  with steps, exponent, limits and reverse, hidden values (`filterValues`), cell gap, legend. Grafana 13.4 does not draw values in
+  cells, so the app does not.
 - Of several native histograms, the app draws the first one, as Grafana does, and a notice names the rest.
 - The query asks for at most one column per 4 dp. A phone thus gets wider buckets of time and not thinner columns.
-- Dense cells are drawn into a bitmap with one pixel per cell, which is then scaled without a filter. Native cells have
-  different heights and are drawn as rectangles into a cached bitmap.
-- The cursor of the time series gets a second axis. A touch selects a cell. The row above the chart shows the time, the
+- The cells are in a bitmap with one pixel for the width of a column and the height of the plot in pixels. Each column
+  is then drawn at its time without a filter, so dense cells and native cells with different heights use the same code.
+- The cursor of the time series gets a second axis. A touch selects a cell. The rows below the chart show the time, the
   limits of the bucket and the count. Zoom stays on the time axis.
 - The colour legend is a bar with its lowest and highest value, and a mark at the selected cell.
-- Description: "Heatmap, 24 buckets from 1 ms to 10 s, most values from 5 ms to 10 ms at 14:20." The cursor actions read
+- Description: "Heatmap, 24 buckets from 1 ms to 10 s, most values in 5 ms – 10 ms, 14:20." The cursor actions read
   one column at a time.
 
 ### Histogram
@@ -210,7 +211,24 @@ transformations. Before, it had only a notice.
 - A histogram has at most 2,000 buckets. With more of them, a message replaces the chart.
 - `core:chart` uses `core:transform`, because the panels count the same buckets as the transformations.
 
+- A heatmap has at most 2,000 columns, because a column of more would be thinner than a pixel. With more of them, a
+  message replaces the chart.
+- The width of a column is the shortest distance between two times. A single column gets a tenth of the visible time.
+- Without a cursor, and after a step with the keys, a heatmap shows the fullest cell of the column. A step knows only the
+  time, and TalkBack reads one cell for each column.
+- The gap between two cells is at most a quarter of a cell, and a cell has at least one pixel.
+- The low counts of a heatmap have less contrast than 3:1, because a gradient needs both ends. The count of each cell is
+  in the rows below the chart. The highest count has the full contrast.
+- A variable can be the size or the number of the buckets of a heatmap, so `RepeatExpansion` resolves it.
+- The options of a heatmap from Grafana 8 or before are converted, as the web frontend does.
+
 ### Differences from Grafana in stage 2
+
+- A heatmap has no exemplars, no histogram in the tooltip and no label or width of the vertical axis.
+- The colours of a heatmap come from the theme. The scheme only gives the hues, and an unknown scheme is _Spectral_.
+- Cells without two limits end where the next bucket starts. Grafana gives all of them the size of the first one.
+- The axis of a linear heatmap ends at the limits of the buckets. A heatmap without a count above zero has its axes.
+- In the opacity mode, the app ignores _Reverse_, as Grafana does, and draws the legend with the same opacity.
 
 - A block without a line is never paler than a contrast of 3:1, also if the fill opacity is lower.
 - The legend shows the ranges of the thresholds only for numbers without value mappings. Otherwise it shows the states
@@ -221,8 +239,9 @@ transformations. Before, it had only a notice.
 - An offset does not cut the first bucket of a histogram, and a single bucket fills the axis.
 - Growing buckets of a histogram with a limit of zero, below zero or without an end have the same width.
 - A histogram ignores the label, the placement, the scale and the soft limits of the count axis.
-- Grafana 13.4 has no label for an axis of a state timeline or a status history, although this document asks for one above. The app hides the
-  names if the axis has the placement _Hidden_, and ignores the width of the axis.
+- Grafana 13.4 has no label for an axis of a state timeline or a status history, although this document asks
+  for one above. The app hides the names if the axis has the placement _Hidden_, and ignores
+  the width of the axis.
 
 ## 6. Stage 3: Categories
 

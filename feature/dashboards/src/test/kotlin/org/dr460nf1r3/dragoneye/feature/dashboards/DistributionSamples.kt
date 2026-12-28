@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -15,6 +16,9 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.PanelRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.Duration
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
 
 private val UP_OR_DOWN =
     listOf("Down" to "red", "Up" to "green", "Slow" to "yellow")
@@ -75,18 +79,39 @@ internal val LATENCY_RESULT: PanelResult =
         ),
     )
 
+/** How long the requests took over time, from a native histogram of Prometheus. */
+internal val REQUESTS =
+    panel(
+        key = "requests",
+        title = "Requests by duration",
+        grid = GridPosition(x = 12, y = 8, width = 12, height = 8),
+        content = HeatmapContent(axis = HeatmapContent.Axis(unit = "s")),
+    )
+
+internal val REQUEST_RESULT: PanelResult =
+    PanelResult(PanelState.Ready(PanelData(listOf(nativeHistogram()), errors = emptyMap()), RANGE))
+
 /** A dashboard with the panels that show how values spread. */
 internal val DISTRIBUTIONS: DashboardState.Content =
     WORKING.copy(
         title = "Service quality",
         variables = emptyList(),
         links = emptyList(),
-        rows = listOf(PanelRow(key = "0", title = null, isCollapsed = false, panels = listOf(CHECKS, JOBS, LATENCY))),
+        rows =
+            listOf(
+                PanelRow(
+                    key = "0",
+                    title = null,
+                    isCollapsed = false,
+                    panels = listOf(CHECKS, JOBS, LATENCY, REQUESTS),
+                ),
+            ),
         results =
             mapOf(
                 PanelKey("checks") to CHECK_RESULT,
                 PanelKey("jobs") to CHECK_RESULT,
                 PanelKey("latency") to LATENCY_RESULT,
+                PanelKey("requests") to REQUEST_RESULT,
             ),
     )
 
@@ -129,6 +154,32 @@ private fun durations(
             middle + spread * listOf(37, 61, 83, 97).sumOf { step -> index * step % 101 / 100.0 - 0.5 }
         }
     return frameOf(name, times, values)
+}
+
+// Most requests take about 100 ms, and in the middle of the time they take longer.
+private fun nativeHistogram(): Frame {
+    val cells =
+        (1..36).flatMap { column ->
+            val middle = if (column in 14..22) 3 else 0
+            (-9..9).map { bucket ->
+                val count = 90 * 0.6.pow(abs(bucket - middle)) - column % 3
+                Triple(first = column, second = bucket, third = count)
+            }
+        }
+    val shown = cells.filter { (_, _, count) -> count >= 1 }
+    val times = shown.map { (column) -> (RANGE.start + Duration.ofMinutes(column * 5L)).toEpochMilli() }
+    return Frame(
+        refId = "A",
+        name = null,
+        fields =
+            listOf(
+                columnOf("xMax", Column.Times(times)),
+                columnOf("yMin", Column.Numbers(shown.map { (_, bucket) -> 0.1 * 2.0.pow(bucket / 2.0) })),
+                columnOf("yMax", Column.Numbers(shown.map { (_, bucket) -> 0.1 * 2.0.pow((bucket + 1) / 2.0) })),
+                columnOf("count", Column.Numbers(shown.map { (_, _, count) -> floor(count) })),
+            ),
+        type = Frame.Type.HEATMAP_CELLS,
+    )
 }
 
 private fun columnOf(

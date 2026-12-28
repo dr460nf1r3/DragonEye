@@ -99,7 +99,7 @@ private fun axisOf(custom: JsonObject): GraphStyle.Axis? {
     return axis.takeUnless { it == GraphStyle.Axis() }
 }
 
-private fun scaleOf(distribution: JsonObject): Scale? {
+internal fun scaleOf(distribution: JsonObject): Scale? {
     val base = distribution.whole("log") ?: DEFAULT_LOGARITHM_BASE
     return when (distribution.text("type")) {
         "linear" -> Scale.Linear

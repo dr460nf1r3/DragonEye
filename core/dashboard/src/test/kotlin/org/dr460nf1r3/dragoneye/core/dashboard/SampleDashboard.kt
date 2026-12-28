@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
@@ -193,7 +194,10 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
         PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
         StatusHistoryContent(LEGEND, columnWidth = 0.5, rowsPerPage = 20),
-        HeatmapContent,
+        HeatmapContent(
+            calculation = HeatmapContent.Calculation(time = HeatmapContent.Buckets("5m"), scale = Scale.Logarithmic(2)),
+            colors = HeatmapContent.Colors(fill = "red", exponent = null),
+        ),
         NewsContent,
         GeomapContent,
     ).mapIndexed { index, content ->

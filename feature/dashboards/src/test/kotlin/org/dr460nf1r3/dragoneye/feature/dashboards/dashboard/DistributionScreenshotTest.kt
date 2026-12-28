@@ -9,6 +9,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.LATENCY
 import org.dr460nf1r3.dragoneye.feature.dashboards.LATENCY_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
+import org.dr460nf1r3.dragoneye.feature.dashboards.REQUESTS
+import org.dr460nf1r3.dragoneye.feature.dashboards.REQUEST_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
@@ -47,6 +49,9 @@ class DistributionScreenshotTest {
 
     @Test
     fun histogram() = fullScreen("Panel_histogram", LATENCY, LATENCY_RESULT)
+
+    @Test
+    fun heatmap() = fullScreen("Panel_heatmap", REQUESTS, REQUEST_RESULT)
 
     private fun dashboard(name: String) = picture(name) { DashboardScreen(DISTRIBUTIONS, onBack = {}, onAction = {}) }
 

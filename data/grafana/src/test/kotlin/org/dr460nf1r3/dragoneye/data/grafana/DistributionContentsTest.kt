@@ -47,5 +47,5 @@ class DistributionContentsTest {
         assertEquals(parse("{}"), parse("""{"bucketCount": 0, "bucketSize": -2, "bucketOffset": null}"""))
     }
 
-    private fun parse(options: String) = distributionOf("histogram", json(options))
+    private fun parse(options: String) = distributionOf("histogram", json("""{"options": $options}"""))
 }

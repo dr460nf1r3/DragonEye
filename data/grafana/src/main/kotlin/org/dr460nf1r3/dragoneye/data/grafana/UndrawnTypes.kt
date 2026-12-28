@@ -8,7 +8,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
@@ -24,10 +23,6 @@ internal fun undrawnTypeOf(type: String): PanelContent? = chartOf(type) ?: listi
 
 private fun chartOf(type: String): PanelContent? =
     when (type) {
-        "heatmap" -> {
-            HeatmapContent
-        }
-
         "piechart" -> {
             PieChartContent
         }

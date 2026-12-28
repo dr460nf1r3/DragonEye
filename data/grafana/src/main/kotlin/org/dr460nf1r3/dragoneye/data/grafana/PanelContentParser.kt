@@ -56,7 +56,7 @@ internal object PanelContentParser {
             "bargauge" -> reduced(type, options) { barGaugeOf(it, options) }
             "table" -> tableOf(options)
             "text" -> textOf(options)
-            else -> distributionOf(type, options)
+            else -> distributionOf(type, panel)
         }
     }
 

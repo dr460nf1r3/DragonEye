@@ -74,4 +74,15 @@
     <string name="chart_first_page">Page 1 of %1$d</string>
     <string name="chart_too_many_buckets">Too many buckets to show. A larger bucket gives fewer of them.</string>
     <string name="chart_histogram_total">%1$s: %2$s values from %3$s to %4$s. The fullest bucket goes from %5$s to %6$s and has %7$s</string>
+    <string name="chart_bucket">Bucket</string>
+    <plurals name="chart_heatmap_buckets">
+        <item quantity="one">Heatmap, %1$d bucket from %2$s to %3$s</item>
+        <item quantity="other">Heatmap, %1$d buckets from %2$s to %3$s</item>
+    </plurals>
+    <string name="chart_heatmap_fullest">Most values in %1$s, %2$s</string>
+    <string name="chart_heatmap_empty">All buckets are empty</string>
+    <plurals name="chart_first_histogram">
+        <item quantity="one">Shows the first of %1$d histogram, as Grafana does</item>
+        <item quantity="other">Shows the first of %1$d histograms, as Grafana does</item>
+    </plurals>
 </resources>
