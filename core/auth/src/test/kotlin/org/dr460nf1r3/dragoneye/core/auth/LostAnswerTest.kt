@@ -17,7 +17,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 private val JSON = RequestContent.Json("{}")
+private val EXPRESSION = RequestContent.Form(listOf("query" to "up"))
 private const val ALERTMANAGER = "/api/datasources/proxy/uid/alertmanager/api/v2"
+private const val PROMETHEUS = "/api/datasources/proxy/uid/prometheus/api/v1"
+private const val LOKI = "/api/datasources/proxy/uid/loki/loki/api/v1"
 private const val STAR = "/api/user/stars/dashboard/uid/node"
 private const val DEVICE = "/api/v1/devices/8d8ac610-566d-4ef0-9c22-186b2a5ed793"
 
@@ -39,6 +42,16 @@ class LostAnswerTest(
         )
     private val writesToRelay =
         listOf(ApiRequest(Method.PUT, DEVICE, body = JSON), ApiRequest(Method.DELETE, DEVICE))
+
+    private val readsOfGrafana =
+        listOf(
+            ApiRequest(method = Method.POST, path = "$PROMETHEUS/query", body = EXPRESSION, isRead = true),
+            ApiRequest(method = Method.POST, path = "/api/ds/query", body = JSON, isRead = true),
+            ApiRequest(Method.GET, "$LOKI/query_range", headers = mapOf("X-Loki-Response-Encoding-Flags" to "a")),
+            ApiRequest(Method.GET, "$LOKI/labels"),
+        )
+    private val readOfRelay =
+        ApiRequest(method = Method.POST, path = "/api/v1/history/query", body = JSON, isRead = true)
 
     @Test
     fun `sends each write one time if the answer is lost`() = isSentOnce(LOST_ANSWER)
@@ -80,12 +93,33 @@ class LostAnswerTest(
     fun `a read without an answer is unreachable`() =
         runTest {
             connect()
-            val query = ApiRequest(method = Method.POST, path = "/api/ds/query", body = JSON, isRead = true)
+            val unreachable = Outcome.Failure(StackError.Unreachable)
 
-            listOf(ApiRequest(Method.GET, "/api/user/stars"), query).forEach { read ->
-                assertEquals(Outcome.Failure(StackError.Unreachable), toGrafana(read, LOST_ANSWER))
-                assertEquals(Outcome.Failure(StackError.Server(502, null)), toGrafana(read, MockResponse(code = 502)))
-            }
+            readsOfGrafana.forEach { assertEquals("$it", unreachable, toGrafana(it, LOST_ANSWER)) }
+            assertEquals(unreachable, toRelay(readOfRelay, LOST_ANSWER))
+        }
+
+    @Test
+    fun `a read that a proxy lost has the state of the proxy`() =
+        runTest {
+            connect()
+            val refused = Outcome.Failure(StackError.Server(502, null))
+
+            readsOfGrafana.forEach { assertEquals("$it", refused, toGrafana(it, MockResponse(code = 502))) }
+            assertEquals(refused, toRelay(readOfRelay, MockResponse(code = 502)))
+        }
+
+    @Test
+    fun `sends each read again if the answer is lost`() =
+        runTest {
+            connect()
+            readsOfGrafana.forEach { toGrafana(it, LOST_ANSWER) }
+            toRelay(readOfRelay, LOST_ANSWER)
+
+            val received = (stack.requests + stack.relayRequests).map { it.url.encodedPath }
+            val paths = readsOfGrafana.map { "/grafana${it.path}" } + "/relay${readOfRelay.path}"
+            val sentOnce = paths.filter { path -> received.count { it == path } < 2 }
+            assertEquals(emptyList<String>(), sentOnce)
         }
 
     private fun isUnknown(answer: MockResponse) =
