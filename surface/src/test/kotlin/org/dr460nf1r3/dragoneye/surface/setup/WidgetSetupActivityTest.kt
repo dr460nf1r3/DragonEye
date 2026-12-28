@@ -75,7 +75,7 @@ class WidgetSetupActivityTest {
         val activity = open()
 
         listOf("Home", "nodes", "CPU", "host", "web-2", "Save").forEach { compose.onNodeWithText(it).performClick() }
-        compose.waitUntil { activity.isFinishing }
+        compose.waitFor("The app did not close the setup") { activity.isFinishing }
 
         val selection = VariableSelection(mapOf("host" to VariableValue.Chosen(listOf(option("web-2")))))
         assertEquals(HOME_CPU.copy(selection = selection), stored.widgets[WIDGET])
