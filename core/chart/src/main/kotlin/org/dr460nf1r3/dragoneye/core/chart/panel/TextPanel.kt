@@ -23,7 +23,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 
 // The parser removes the tags but keeps what is in them.
 private val INVISIBLE =
-    Regex("<(script|style|iframe)\\b.*?(</\\1>|$)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    Regex(
+        """<(script|style|iframe)(?![A-Za-z0-9_]).*?(</\1>|$)""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
 private val WEB_ADDRESS = Regex("^https?://.+", RegexOption.IGNORE_CASE)
 
 /** The text of a dashboard comes from a server, so it cannot run scripts or open anything but web pages. */

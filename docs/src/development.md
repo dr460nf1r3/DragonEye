@@ -312,7 +312,8 @@ pages, `ScriptedSetupTest` fails until `sign_in` in `scripts/e2e.sh` and
 `BaselineProfileGenerator.kt` have the same change. All other steps find English texts,
 so the script sets the language of the emulator to `en-US`.
 
-The script fails if `/dev/kvm` is missing. After a failure, the directory
+The script fails if `/dev/kvm` is missing. If the app crashes, the script stops at once and prints
+the exception and its causes. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of
 each process of the test stack without its tokens. The pipeline uploads it as an artifact.
 

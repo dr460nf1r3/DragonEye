@@ -14,6 +14,7 @@ class MatcherNotationTest {
             "instance=~$instance" to matcher("instance", LabelMatcher.Operation.MATCHES, instance),
             """job!~"a|b"""" to matcher("job", LabelMatcher.Operation.NOT_MATCHES, "a|b"),
             "query=a=b" to LabelMatcher(name = "query", value = "a=b"),
+            "team\u00a0=a\u00a0" to LabelMatcher(name = "team\u00a0", value = "a\u00a0"),
             "team=" to LabelMatcher(name = "team", value = ""),
         ).forEach { (text, matcher) -> assertEquals(text, matcher, text.toLabelMatcher()) }
     }

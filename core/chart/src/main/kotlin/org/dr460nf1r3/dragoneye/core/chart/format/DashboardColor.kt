@@ -14,7 +14,7 @@ private const val FULL_CIRCLE = 360.0
 
 private val SHADE = Regex("^(super-light|light|semi-dark|dark)-")
 private val HEX_COLOR = Regex("^#([0-9a-fA-F]+)$")
-private val RGB_COLOR = Regex("""^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*[,)].*$""")
+private val RGB_COLOR = Regex("""^rgba?\( *([0-9]{1,3}) *, *([0-9]{1,3}) *, *([0-9]{1,3}) *[,)].*$""")
 private val NAMED_HUES =
     mapOf("red" to 0.0, "orange" to 30.0, "yellow" to 52.0, "green" to 120.0, "blue" to 215.0, "purple" to 280.0)
 

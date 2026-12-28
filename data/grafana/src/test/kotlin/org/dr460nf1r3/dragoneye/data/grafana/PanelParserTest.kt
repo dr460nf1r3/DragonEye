@@ -24,6 +24,8 @@ class PanelParserTest {
                     (0.0 to 100.0),
                 """"type": "stat", "pluginVersion": "11.2.0", "fieldConfig": {"defaults": {"unit": "percent"}}""" to
                     (null to null),
+                """"type": "stat", "pluginVersion": "\u0669", "fieldConfig": {"defaults": {"unit": "percent"}}""" to
+                    (0.0 to 100.0),
                 """"type": "stat", "fieldConfig": {"defaults": {"unit": "s"}}""" to (null to null),
                 """"type": "timeseries", "fieldConfig": {"defaults": {"unit": "percent"}}""" to (null to null),
             )

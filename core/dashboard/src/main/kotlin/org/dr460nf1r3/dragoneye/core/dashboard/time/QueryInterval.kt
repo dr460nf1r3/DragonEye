@@ -7,7 +7,7 @@ import java.time.Duration
 internal const val DEFAULT_SCRAPE_INTERVAL = "15s"
 
 private const val DEFAULT_MINIMUM = 15_000L
-private val INTERVAL = Regex("""(\d+)(?:\.\d+)?(ms|[smhdwMy])?""")
+private val INTERVAL = Regex("""([0-9]+)(?:\.[0-9]+)?(ms|[smhdwMy])?""")
 
 /**
  * The distance between two points of a graph, with the same steps as in Grafana.

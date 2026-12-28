@@ -1051,6 +1051,7 @@ Rules for the end-to-end job:
 - The steps from the welcome page to the login find the elements by their test tags, which are in `SetupTags.kt`. A tag has the form `<screen>_<element>`. `MainActivity` shows the tags as resource IDs, so UI Automator finds them in each language, and the script scrolls to an element that is outside of the window. `ScriptedSetupTest` reads the steps of the script and of the baseline profile and does them in the real activity, in English and in German and in a low window. A changed screen thus fails in `check` and not first on `main`.
 - The other steps find English texts, also in a dialog of Android. The script thus sets the language of the emulator to `en-US` and fails if the phone keeps another one.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
+- A step ends as soon as the app has crashed or its process has ended. The script then prints the exception and its causes from the output of logcat, without the stack trace.
 - As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
 Rules for release builds:
@@ -1127,17 +1128,30 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 Rules for DragonEye:
 
-| Rule                 | Forbids                                                                                           | Correction in the message                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
-| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                           | Use a colour role                                                      |
-| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                              | Use `MaterialTheme.typography`                                         |
-| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding` | Use the named role of `MaterialTheme.spacing`                          |
-| `NotNullAssertion`   | `!!` outside tests                                                                                | Use a safe call or a typed error                                       |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                 | Use the Expressive replacement                                         |
-| `TokenInLog`         | A token or `Authorization` value passed to the logger                                             | Log the token state, not its value                                     |
+| Rule                 | Forbids                                                                                            | Correction in the message                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                 | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
+| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                            | Use a colour role                                                      |
+| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                               | Use `MaterialTheme.typography`                                         |
+| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`  | Use the named role of `MaterialTheme.spacing`                          |
+| `NotNullAssertion`   | `!!` outside tests                                                                                 | Use a safe call or a typed error                                       |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                  | Use the Expressive replacement                                         |
+| `TokenInLog`         | A token or `Authorization` value passed to the logger                                              | Log the token state, not its value                                     |
+| `RegexForAndroid`    | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM | Escape the brace, or write the class such as `[0-9]`                   |
 
 `HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
+
+`RegexForAndroid` is a rule and not a test, because a test cannot see the mistake. Robolectric uses `java.util.regex` of the JVM, and ICU4J has no regular expressions. The [reference of `Pattern`](https://developer.android.com/reference/java/util/regex/Pattern) and the [documentation of ICU](https://unicode-org.github.io/icu/userguide/strings/regexp.html) have the differences. The rule reads each pattern of `Regex`, `toRegex`, `toPattern` and `Pattern.compile`:
+
+- `{`, `}`, `[` and `]` need a backslash if they are characters, also in a set. ICU refuses a `}` outside a set that is not escaped. It does not need the backslash in each other place, but one rule for all places is easier to follow. A set in a set, `&&`, `--` and `[:` are refused, because ICU has more operators for sets.
+- `\d`, `\w`, `\s`, `\b`, `\h` and classes such as `\p{Alpha}` are refused. Android always reads them with Unicode, and the JVM reads them with ASCII, except for `\h`. A pattern that accepts `٣` as a digit passes each test and then fails in `toDouble` on a device. Write `[0-9]` or `[A-Za-z0-9_]`, or a general category such as `\p{L}` where other languages count.
+- A look-behind without a limit, a second quantifier such as `a{2}{3}`, a quantifier of a position, a reference to a group that does not exist, and the flags `CANON_EQ`, `UNICODE_CHARACTER_CLASS` and `(?U)` are refused.
+- `(?i)` and `CASE_INSENSITIVE` are refused. `RegexOption.IGNORE_CASE` has the same meaning on both engines.
+- A part of a pattern that is not a constant of the same file can come from a server. The code must catch `PatternSyntaxException`, or put the text into `Regex.escape`. The rule checks the constant parts, and it accepts the `pattern` of another `Regex`, which has its own finding.
+
+The rule does not find two differences. On Android `.` does not match a vertical tab or a form feed, and `$` matches before one at the end. No pattern of the project needs these characters.
+
+The relay is not exempt, although it only runs on the JVM. It must accept the same texts as the app, and code moves between the relay and the shared modules. Tests, build scripts, `build-logic` and `lint-rules` are exempt, because the app never loads them.
 
 Limits:
 
