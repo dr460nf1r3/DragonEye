@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.groupAddress
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
@@ -28,6 +29,18 @@ internal class KeptVariables(
 
     /** The value that a link or the user gives to the variable with the [name]. */
     fun choiceOf(name: String): VariableValue? = chosen[name]
+
+    /** The same for filters. An old link has the groups as the value of another variable. */
+    fun choiceOf(filters: Variable.Filters): VariableValue? {
+        val choice = chosen[filters.name]
+        val groups = filters.oldGroupName?.let(chosen::get)
+        return if (choice is VariableValue.Filtered || groups !is VariableValue.Chosen) {
+            choice
+        } else {
+            val inLink = (choice as? VariableValue.Chosen)?.options.orEmpty()
+            VariableValue.Chosen(inLink + groups.options.map { it.copy(value = groupAddress(it.value)) })
+        }
+    }
 
     /** The value that a link or the saved choices give to the variable with the [name] when the dashboard opens. */
     fun firstChoice(name: String): VariableValue? = chosen[name].takeIf { earlierOf(name)?.isLoading != false }

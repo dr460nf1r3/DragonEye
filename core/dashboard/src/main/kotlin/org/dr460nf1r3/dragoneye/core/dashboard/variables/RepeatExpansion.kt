@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.content
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -26,11 +27,10 @@ internal class RepeatExpansion(
             copies.mapValues { (panel, own) ->
                 if (panel.isRepeated) panel.positionsOf(own.size) else listOf(panel.grid)
             }
+        val offsets = offsetsOf(positions)
         return copies.flatMap { (panel, own) ->
-            val offset =
-                positions.filterKeys { it.grid.y < panel.grid.y }.entries.sumOf { it.key.addedHeight(it.value) }
             own.zip(positions.getValue(panel)) { copy, position ->
-                copyOf(panel, copy).copy(grid = position.copy(y = position.y + offset))
+                copyOf(panel, copy).copy(grid = position.movedBy(offsets.getValue(panel)))
             }
         }
     }
@@ -68,6 +68,5 @@ internal class RepeatExpansion(
     private fun labelled(
         content: PanelContent,
         local: Interpolation,
-    ): PanelContent =
-        if (content is PanelContent.Text) content.copy(content = local.label(content.content)) else content
+    ): PanelContent = if (content is PanelContent.Text) content.copy(content = local.content(content)) else content
 }

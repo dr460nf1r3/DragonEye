@@ -47,6 +47,7 @@ internal object FieldRulesParser {
             graph = graphStyle(options.group(CUSTOM)),
             cell = cellStyle(options.group(CUSTOM)),
             visibility = visibilityOf(options.group(CUSTOM)),
+            links = if ("links" in options) dataLinksOf(options) else null,
         )
 
     private fun thresholdsOf(thresholds: JsonObject): Thresholds? {

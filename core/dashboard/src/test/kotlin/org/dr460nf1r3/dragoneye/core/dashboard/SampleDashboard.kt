@@ -116,6 +116,7 @@ internal val EACH_VARIABLE: List<Variable> =
             base = listOf(FILTER),
             labels = listOf("job"),
             hasGroups = true,
+            oldGroupName = "by",
         ),
     )
 

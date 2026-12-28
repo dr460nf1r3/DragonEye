@@ -2,17 +2,19 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.then
 import kotlin.time.Duration
 
+/** The panels of a dashboard and of a row in the classic form. */
+internal const val PANELS: String = "panels"
+
 /**
- * Reads the answer of `/api/dashboards/uid`, or of the newer API, which has the UID outside of the dashboard. Grafana
- * also gives a dashboard of schema v2 in this classic form.
+ * Reads a dashboard in the classic form or in the v2 form. The newer API has the UID outside of the dashboard, and both
+ * APIs also give a dashboard of the v2 form in the classic one, but without its sections.
  */
 internal class DashboardParser(
     private val names: DataSourceNames,
@@ -23,8 +25,13 @@ internal class DashboardParser(
     fun parse(
         answer: String,
         isStarred: Boolean,
+    ): Outcome<Dashboard> = parse(DashboardAnswer(answer), isStarred)
+
+    fun parse(
+        answer: DashboardAnswer,
+        isStarred: Boolean,
     ): Outcome<Dashboard> =
-        decode<JsonObject>(answer, subject = "The dashboard").then { root ->
+        decode<JsonObject>(answer.text, subject = "The dashboard").then { root ->
             val dashboard = if ("spec" in root) root.group("spec") else root.group("dashboard")
             val uid = dashboard.filledText("uid") ?: root.group("metadata").filledText("name")
             val title = dashboard.text("title")
@@ -46,66 +53,61 @@ internal class DashboardParser(
                 }
 
                 else -> {
-                    Outcome
-                        .Success(dashboardOf(source = dashboard, uid = uid, title = title, isStarred = isStarred))
+                    val variables = variablesOf(dashboard, answer)
+                    Outcome.Success(
+                        dashboardOf(source = dashboard, uid = uid, title = title, variables = variables).copy(
+                            isStarred = isStarred,
+                            notices = answer.notices,
+                            hasAccountNames = ACCOUNT_NAME.containsMatchIn(answer.text + answer.shared),
+                        ),
+                    )
                 }
             }
         }
+
+    // The variables of the organization and of the folder are in front of the ones of the dashboard.
+    private fun variablesOf(
+        dashboard: JsonObject,
+        answer: DashboardAnswer,
+    ): List<Variable> {
+        val classic = dashboard.group("templating").groups("list")
+        val own = classic + dashboard.groups("variables").map(::classicVariable)
+        val ownNames = own.mapNotNullTo(mutableSetOf()) { it.text("name") }
+        val shared =
+            answer.choice
+                ?.pick(answer.shared, ownNames)
+                .orEmpty()
+                .map(::classicVariable)
+        return variables.parseAll(shared) + variables.parseAll(own)
+    }
 
     private fun dashboardOf(
         source: JsonObject,
         uid: String,
         title: String,
-        isStarred: Boolean,
+        variables: List<Variable>,
     ): Dashboard {
-        val time = source.group("time")
+        val hasSections = LAYOUT in source
+        val settings = if (hasSections) classicSettings(source) else source
+        val time = settings.group("time")
         return Dashboard(
             uid = uid,
             title = title,
             window = TimeWindow(from = time.filledText("from") ?: "now-6h", to = time.filledText("to") ?: "now"),
-            refresh = source.filledText("refresh")?.let(Duration::parseOrNull)?.takeIf { it.isPositive() },
-            timeZone = zoneOf(source.text("timezone").orEmpty()),
-            variables = source.group("templating").groups("list").mapNotNull(variables::parse),
-            rows = rowsOf(source.groups(PANELS)),
-            isStarred = isStarred,
-            links = linksOf(source),
-            calendar = calendarOf(source),
+            refresh = settings.filledText("refresh")?.let(Duration::parseOrNull)?.takeIf { it.isPositive() },
+            timeZone = zoneOf(settings.text("timezone").orEmpty()),
+            variables = variables,
+            rows = if (hasSections) sectionsOf(source) else RowReader(panels).rowsOf(source.groups(PANELS)),
+            isStarred = false,
+            links = linksOf(settings),
+            calendar = calendarOf(settings),
             scrapeIntervals = names.scrapeIntervals,
             sourceTypes = names.types,
         )
     }
 
-    private fun rowsOf(panels: List<JsonObject>): List<Row> {
-        val keys = UniqueNames(unnamed = "panel")
-        return panels.inGridOrder().fold(emptyList()) { rows, item ->
-            val last = rows.lastOrNull()
-            when {
-                item.text("type") == "row" -> rows + rowOf(item, keys)
-                last == null || last.isCollapsed -> rows + untitledRow(panelOf(item, keys))
-                else -> rows.dropLast(1) + last.copy(panels = last.panels + panelOf(item, keys))
-            }
-        }
-    }
-
-    private fun rowOf(
-        row: JsonObject,
-        keys: UniqueNames,
-    ) = Row(
-        title = row.text("title").orEmpty(),
-        isCollapsed = row.flag("collapsed") == true,
-        repeat = row.filledText("repeat"),
-        panels = row.groups(PANELS).inGridOrder().map { panelOf(it, keys) },
-    )
-
-    private fun untitledRow(panel: Panel) =
-        Row(title = null, isCollapsed = false, repeat = null, panels = listOf(panel))
-
-    private fun panelOf(
-        panel: JsonObject,
-        keys: UniqueNames,
-    ) = panels.parse(panel, PanelKey(keys.next(panel.text("id"))))
-
-    private fun List<JsonObject>.inGridOrder() = sortedWith(compareBy({ it.gridPosition().y }, { it.gridPosition().x }))
+    private fun sectionsOf(source: JsonObject): List<Row> =
+        SectionReader(panels, variables, source.group("elements")).rowsOf(source.group(LAYOUT))
 
     // Before schema version 16 the panels were in a list of rows and had no position.
     private fun JsonObject.hasOldRows() = PANELS !in this && groups("rows").isNotEmpty()
@@ -116,6 +118,8 @@ internal class DashboardParser(
     ) = "The dashboard $uid has schema version $version. Save it one time in Grafana to convert it"
 
     private companion object {
-        const val PANELS = "panels"
+        const val LAYOUT = "layout"
+
+        val ACCOUNT_NAME = Regex("""__(?:user|org|namespace)\b""")
     }
 }

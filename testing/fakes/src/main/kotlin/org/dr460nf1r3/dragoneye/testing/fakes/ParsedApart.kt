@@ -13,12 +13,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import kotlin.coroutines.CoroutineContext
 
-/** Fails if the calling thread reads an answer that the [call] gets, and not the parser threads. */
+/**
+ * Fails if the calling thread reads an answer that the [call] gets, and not the parser threads. The [body] gives the
+ * answer for a path. The [call] must read each of them, so an answer must have the form that it expects.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun assertParsedApart(call: suspend (FakeAuthenticatedHttp, ParserThreads) -> Unit) {
+fun assertParsedApart(
+    body: (String) -> String = { "{}" },
+    call: suspend (FakeAuthenticatedHttp, ParserThreads) -> Unit,
+) {
     runTest {
         val held = HeldDispatcher()
-        val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(status = 200, body = "{}")) }
+        val http = FakeAuthenticatedHttp { Outcome.Success(ApiResponse(status = 200, body = body(it.path))) }
         val caller = launch { call(http, ParserThreads(held)) }
         runCurrent()
         assertTrue("The call sent no request", http.requests.isNotEmpty())

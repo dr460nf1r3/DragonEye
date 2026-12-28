@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -45,6 +46,22 @@ class FieldRulesParserTest {
             )
         val names = listOf("""up{a="/"}""", "x", "Time", "xy", "up", "")
         assertEquals(listOf("xy", "up", ""), names.filter(pattern::containsMatchIn))
+    }
+
+    @Test
+    fun `reads the links of a field, and an override can remove them`() {
+        val rules =
+            parse(
+                """
+                {"defaults": {"links": [{"title": "Job", "url": "/d/job"}]},
+                 "overrides": [{"matcher": {"id": "byName", "options": "a"},
+                                "properties": [{"id": "links", "value": []}, {"id": "unit", "value": "s"}]},
+                               {"matcher": {"id": "byName", "options": "b"}, "properties": [{"id": "unit"}]}]}
+                """.trimIndent(),
+            )
+
+        assertEquals(listOf(DataLink("Job", url = "/d/job")), rules.defaults.links)
+        assertEquals(listOf(emptyList<DataLink>(), null), rules.overrides.map { it.options.links })
     }
 
     @Test

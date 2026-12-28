@@ -48,6 +48,7 @@ internal class PanelParser(
                     .firstOrNull()
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(::zoneOf),
+            links = dataLinksOf(panel),
         )
 
     private fun fieldsOf(panel: JsonObject): FieldRules {
@@ -60,12 +61,20 @@ internal class PanelParser(
 private const val DEFAULT_WIDTH = 12
 private const val DEFAULT_HEIGHT = 8
 
-internal fun JsonObject.gridPosition(): GridPosition {
-    val grid = group("gridPos")
-    return GridPosition(
-        x = grid.whole("x") ?: 0,
-        y = grid.whole("y") ?: 0,
-        width = grid.whole("w") ?: DEFAULT_WIDTH,
-        height = grid.whole("h") ?: DEFAULT_HEIGHT,
-    )
-}
+internal fun JsonObject.gridPosition(): GridPosition =
+    group("gridPos").run { positionOf(this, width = whole("w"), height = whole("h")) }
+
+/** The place of a panel in the v2 form. */
+internal fun JsonObject.itemPosition(): GridPosition =
+    positionOf(this, width = whole("width"), height = whole("height"))
+
+private fun positionOf(
+    place: JsonObject,
+    width: Int?,
+    height: Int?,
+) = GridPosition(
+    x = place.whole("x") ?: 0,
+    y = place.whole("y") ?: 0,
+    width = width ?: DEFAULT_WIDTH,
+    height = height ?: DEFAULT_HEIGHT,
+)

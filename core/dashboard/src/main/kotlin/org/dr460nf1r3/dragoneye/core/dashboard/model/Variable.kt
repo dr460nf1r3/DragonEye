@@ -121,6 +121,8 @@ public sealed interface Variable {
         /** The labels that the user can select. Null means the labels that the queries of the dashboard have. */
         val labels: List<String>? = null,
         val hasGroups: Boolean = false,
+        /** The name that an old link has for the groups, from the time when they were a variable of their own. */
+        val oldGroupName: String? = null,
         override val traits: VariableTraits = VariableTraits(),
     ) : Variable
 

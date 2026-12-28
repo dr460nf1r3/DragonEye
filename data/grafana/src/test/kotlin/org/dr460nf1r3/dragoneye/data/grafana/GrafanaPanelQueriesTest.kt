@@ -46,6 +46,14 @@ class GrafanaPanelQueriesTest {
         }
 
     @Test
+    fun `sends the labels of the groups`() =
+        runTest {
+            queries.run(SAMPLE_PROFILE, request(target("A", model = "{}").copy(groups = listOf("job", "zone"))))
+
+            assertEquals(json("""{"keys": ["job", "zone"]}""")["keys"], sentQuery()["groupByKeys"])
+        }
+
+    @Test
     fun `does not add Prometheus options to a query of another data source`() =
         runTest {
             val other = target("B", model = """{"type": "math", "expression": "2"}""")

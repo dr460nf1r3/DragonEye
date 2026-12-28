@@ -1,9 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -35,17 +33,7 @@ class ServerExpressionStackTest {
 
     private suspend fun statesByTitle(): Map<String, PanelState> {
         val resolved = app.openWithToken(profile, "dragoneye-expressions")
-        val panels = resolved.rows.flatMap { it.panels }
-        val view =
-            DashboardView(
-                profile = profile,
-                resolved = resolved,
-                window = resolved.dashboard.window,
-                refresh = null,
-                widths = panels.associate { it.key to 1_000 },
-            )
-        val states = app.viewer.panels(view).last()
-        return panels.associate { it.title to states.getValue(it.key) }
+        return app.statesByTitle(profile, resolved)
     }
 
     private fun valuesOf(state: PanelState): Map<String, Set<Double>> {

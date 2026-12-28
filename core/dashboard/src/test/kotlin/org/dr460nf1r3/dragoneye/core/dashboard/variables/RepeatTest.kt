@@ -80,9 +80,40 @@ class RepeatTest {
                     .panels
                     .single()
             assertEquals("About node + app", shown.description)
-            assertEquals(content.copy(content = "# node + app"), shown.content)
+            assertEquals(content.copy(content = "# node, app"), shown.content)
             assertEquals("node + app \${__field.name}", shown.fields.defaults.displayName)
         }
+    }
+
+    /** The screen reads the text as HTML, so a value from a link must not become a part of its markup. */
+    @Test
+    fun `a value cannot add markup to a text`() {
+        val value = """<a href="https://x.test">"""
+        val texts =
+            PanelContent.Text.Format.entries.associateWith { format ->
+                val panel = panel("8").copy(content = PanelContent.Text(format, "\$job"))
+                var shown = ""
+                expanding(rowOf(panel), selecting("job" to chosen(value))) { resolved ->
+                    shown =
+                        (
+                            resolved.rows
+                                .single()
+                                .panels
+                                .single()
+                                .content as PanelContent.Text
+                        ).content
+                }
+                shown
+            }
+
+        val escaped = "&lt;a href=&quot;https://x.test&quot;&gt;"
+        val expected =
+            mapOf(
+                PanelContent.Text.Format.MARKDOWN to escaped,
+                PanelContent.Text.Format.HTML to escaped,
+                PanelContent.Text.Format.CODE to value,
+            )
+        assertEquals(expected, texts)
     }
 
     private fun expanding(

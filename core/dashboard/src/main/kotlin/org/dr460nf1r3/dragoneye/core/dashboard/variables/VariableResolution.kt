@@ -106,7 +106,7 @@ internal class VariableResolution
                     Outcome.Success(
                         filters.resolve(
                             variable = variable,
-                            wanted = wanted,
+                            wanted = scope.kept.choiceOf(variable) ?: variable.saved,
                             values = values,
                             dashboard = scope.dashboard,
                         ),

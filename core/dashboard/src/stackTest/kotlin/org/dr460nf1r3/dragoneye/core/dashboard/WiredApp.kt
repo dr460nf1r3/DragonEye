@@ -58,13 +58,16 @@ internal class WiredApp private constructor(
     private val filters = FilterValues(sources)
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
+    private val offers = VariableOffers(catalog, sources, calculations)
+    val editor: VariableEditor =
+        LiveVariableEditor(offers = offers, filters = filters, periods = periods, threads = calculations)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
             snapshots = snapshots,
             resolution =
                 DashboardResolution(
-                    variables = VariableResolution(VariableOffers(catalog, sources, calculations), filters, logger),
+                    variables = VariableResolution(offers, filters, logger),
                     accounts = GrafanaAccountSource(authentication.http, threads),
                     periods = periods,
                     threads = calculations,

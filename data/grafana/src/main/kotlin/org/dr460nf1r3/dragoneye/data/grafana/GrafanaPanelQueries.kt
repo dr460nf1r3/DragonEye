@@ -72,7 +72,9 @@ public class GrafanaPanelQueries
                     "expr" in target.model -> resolvedOptions(target, request)
                     else -> emptyMap()
                 }
-            return JsonObject(target.model + common + resolved)
+            val groups = JsonArray(target.groups.map(::JsonPrimitive))
+            val grouped = if (groups.isEmpty()) emptyMap() else mapOf("groupByKeys" to groups)
+            return JsonObject(target.model + common + resolved + grouped)
         }
 
         private fun resolvedCalculation(target: Target): Map<String, JsonElement> =

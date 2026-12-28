@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+
 /** For a Prometheus expression. */
 internal fun Interpolation.expression(text: String): String = replace(text, ValueFormat.PROMETHEUS)
 
@@ -8,6 +10,13 @@ internal fun Interpolation.plain(text: String): String = replace(text, ValueForm
 
 /** For a text that the user reads. */
 internal fun Interpolation.label(text: String): String = replace(text, ValueFormat.TEXT)
+
+/**
+ * For the text of a text panel. The screen reads Markdown and HTML, where a value must not become markup. Grafana
+ * writes the values here and not the texts of the options.
+ */
+internal fun Interpolation.content(text: PanelContent.Text): String =
+    replace(text.content, if (text.format == PanelContent.Text.Format.CODE) ValueFormat.RAW else ValueFormat.HTML)
 
 /** For a regular expression of the dashboard itself. */
 internal fun Interpolation.regex(text: String): String = replace(text, ValueFormat.REGEX)

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.LAST_HOUR
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -49,6 +50,32 @@ class GivenValueTest {
             val variable = job.copy(choice = MULTI_WITH_ALL.copy(allValue = ".+"))
 
             assertEquals(VariableValue.All, Visit(this, variable).show(selecting("job" to chosen(".+"))))
+        }
+
+    /** Grafana had a variable of its own for the groups, and links from that time still have its name. */
+    @Test
+    fun `an old link gives the labels of the groups`() =
+        runTest {
+            val saved = LabelFilter("job", operator = LabelFilter.Operator.EQUAL, values = listOf("node"))
+            val variable =
+                Variable.Filters(
+                    name = "filters",
+                    label = null,
+                    isHidden = false,
+                    saved = VariableValue.Filtered(listOf(saved)),
+                    sourceUid = "prometheus",
+                    hasGroups = true,
+                    oldGroupName = "by",
+                )
+            val visit = Visit(this, variable)
+            val groups = selecting("by" to chosen("env", "zone"))
+
+            assertEquals(VariableValue.Filtered(emptyList(), groups = listOf("env", "zone")), visit.show(groups))
+            val both = selecting("by" to chosen("env"), variable.name to chosen("job|=|node", "zone|groupBy"))
+            assertEquals(VariableValue.Filtered(listOf(saved), groups = listOf("zone", "env")), visit.show(both))
+            val changed = VariableValue.Filtered(listOf(saved))
+            val edited = selecting("by" to chosen("env"), variable.name to changed)
+            assertEquals("The choice of the user wins", changed, visit.show(edited))
         }
 
     @Test

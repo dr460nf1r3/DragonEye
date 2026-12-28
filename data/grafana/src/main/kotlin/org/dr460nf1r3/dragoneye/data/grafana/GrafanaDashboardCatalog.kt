@@ -49,9 +49,9 @@ public class GrafanaDashboardCatalog
                 val stars = async { readList<String, _>(profile, ApiRequest(Method.GET, "/api/user/stars")) { it } }
                 val sources = async { readableSources(profile) }
                 val answer = DashboardAnswers(http, parserThreads).read(profile, uid)
-                answer.then { text ->
+                answer.then { found ->
                     stars.await().then { starred ->
-                        sources.await().then { parse(text, it, isStarred = uid in starred) }
+                        sources.await().then { parse(found, it, isStarred = uid in starred) }
                     }
                 }
             }
@@ -87,7 +87,7 @@ public class GrafanaDashboardCatalog
         }
 
         private suspend fun parse(
-            answer: String,
+            answer: DashboardAnswer,
             sources: List<DataSource>,
             isStarred: Boolean,
         ) = parserThreads.parse { DashboardParser(DataSourceNames(sources)).parse(answer, isStarred) }
