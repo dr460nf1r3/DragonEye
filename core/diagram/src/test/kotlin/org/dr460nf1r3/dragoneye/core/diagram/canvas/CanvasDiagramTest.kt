@@ -28,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
@@ -172,6 +173,23 @@ class CanvasDiagramTest {
             scene.items.map { it.facts },
         )
         assertEquals(listOf("images.example.com", "plan.svg"), (scene as CanvasScene).elements.map { it.text })
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `an image of two elements has the pixels for the larger one`() {
+        val files = SampleFiles(images = mapOf("img/bg/plan.png" to png(width = 1_600, height = 1_600)))
+        val sizes = listOf(200f to 20f, 20f to 200f, 20f to 20f)
+        val elements =
+            sizes.map { (width, height) ->
+                shape("A")
+                    .placedAt(left = 0f, top = 0f, width = width, height = height)
+                    .copy(image = Image(Dimension.Text("img/bg/plan.png")))
+            }
+
+        val scene = drawing(*elements.toTypedArray(), files = files).scene as CanvasScene
+
+        assertEquals(listOf(800, 800, 800), scene.elements.map { it.image?.run { pixels.width } })
     }
 
     @Test

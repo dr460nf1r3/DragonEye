@@ -42,7 +42,8 @@ internal suspend fun canvasDiagram(
     val sources =
         pictured
             .mapNotNull { element -> element.image?.run { values.textOf(source) to element.place.within(size).size } }
-            .toMap()
+            .groupingBy { it.first }
+            .fold(Size.Zero) { largest, (_, space) -> largest.around(space) }
     val files = request.input.files
     val elements =
         ElementValues(
@@ -64,6 +65,9 @@ internal suspend fun canvasDiagram(
     val scene = CanvasScene(elements = drawn, lines = lines, frame = frame?.takeIf { it.isVisible })
     return Diagram.Drawing(scene, descriptionOf(drawn.filter { it.isTold }.map { it.item }, request.words))
 }
+
+private fun Size.around(other: Size) =
+    Size(width = maxOf(a = width, b = other.width), height = maxOf(a = height, b = other.height))
 
 private fun descriptionOf(
     told: List<PlaneItem>,
@@ -97,13 +101,13 @@ private fun lineOf(
     val start = source.pointAt(x = connection.from.x, y = connection.from.y)
     val end = target.pointAt(x = connection.to.x, y = connection.to.y)
     val first = connection.firstFrom?.run { Offset(x, y) } to connection.firstTo?.run { Offset(x, y) }
-    val radius = connection.radius?.let { values.scaleOf(it).last } ?: 0f
+    val radius = connection.radius?.let { values.scaleOf(it).last.coerceAtLeast(0f) } ?: 0f
     val corners = connection.corners.map { Offset(x = it.x, y = it.y) }
     val line =
         bentLine(start = start, end = end, corners = corners, first = (first.first ?: start) to (first.second ?: end))
     return DrawnLine(
         points = roundedLine(line, radius),
-        width = connection.width?.let { values.scaleOf(it).last } ?: DEFAULT_LINE,
+        width = connection.width?.let { values.scaleOf(it).last.coerceAtLeast(0f) } ?: DEFAULT_LINE,
         color = connection.color?.let(values::colorOf),
         arrow = connection.direction.within(values),
         style = connection.style,
