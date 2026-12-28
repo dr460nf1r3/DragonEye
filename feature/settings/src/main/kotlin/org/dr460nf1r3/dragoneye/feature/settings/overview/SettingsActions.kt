@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
 import androidx.compose.runtime.Immutable
-import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateActions
 
@@ -14,6 +13,6 @@ internal data class SettingsActions(
     val onOfflineChange: (Boolean) -> Unit = {},
     val onDeleteOffline: () -> Unit = {},
     val onAppLockChange: (Boolean) -> Unit = {},
-    val onAppearanceChange: (Appearance) -> Unit = {},
+    val appearance: AppearanceActions = AppearanceActions(),
     val updates: UpdateActions = UpdateActions(),
 )

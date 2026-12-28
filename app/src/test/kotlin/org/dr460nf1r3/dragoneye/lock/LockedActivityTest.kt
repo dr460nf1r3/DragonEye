@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsViewModel
 import org.dr460nf1r3.dragoneye.link.Link
 import org.dr460nf1r3.dragoneye.link.staticShortcuts
 import org.dr460nf1r3.dragoneye.link.toIntent
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -128,11 +129,11 @@ class LockedActivityTest {
     @Config(shadows = [RecentsPicture::class])
     fun `the recent apps show no picture of an app with a lock`() {
         val picture = Shadow.extract<RecentsPicture>(compose.activity)
-        waitUntil("an app without a lock has no picture") { picture.isShown == true }
+        compose.waitFor("an app without a lock has no picture") { picture.isShown == true }
 
         turnOn()
 
-        waitUntil("an app with a lock has a picture") { picture.isShown == false }
+        compose.waitFor("an app with a lock has a picture") { picture.isShown == false }
     }
 
     private fun linksOf(profile: ProfileId): List<Pair<SemanticsMatcher, Link>> =
@@ -157,16 +158,7 @@ class LockedActivityTest {
     private fun turnOn() {
         val settings: SettingsViewModel = viewModelOfActivity()
         compose.runOnUiThread { settings.setAppLock(true) }
-        waitUntil("the lock does not turn on") { lock.enabled.value == true }
-    }
-
-    // A condition that does not look at the screen does not let the main thread run.
-    private fun waitUntil(
-        problem: String,
-        condition: () -> Boolean,
-    ) = compose.waitUntil(problem, 10_000) {
-        compose.waitForIdle()
-        condition()
+        compose.waitFor("the lock does not turn on") { lock.enabled.value == true }
     }
 
     private fun leaveAndReturn() {

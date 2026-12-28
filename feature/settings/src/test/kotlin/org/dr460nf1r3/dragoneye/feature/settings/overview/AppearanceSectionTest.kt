@@ -39,7 +39,14 @@ class AppearanceSectionTest {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
                 Column {
-                    AppearanceChoices(appearance, onChange = { appearance = it })
+                    AppearanceChoices(
+                        appearance = appearance,
+                        actions =
+                            AppearanceActions(
+                                onChooseMode = { appearance = appearance.copy(mode = it) },
+                                onChooseColors = { appearance = appearance.copy(colors = it) },
+                            ),
+                    )
                     LanguageRow()
                 }
             }

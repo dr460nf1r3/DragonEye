@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.architecture
 
+import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import org.junit.Test
 
@@ -27,10 +28,21 @@ class ConventionTest {
             .assertNone("Return Outcome or a sealed type, so the caller must handle the error") { it.hidesError() }
     }
 
+    @Test
+    fun `a test lets the main thread run while it waits`() {
+        Konsist
+            .scopeFromTest()
+            .files
+            .assertNone("Use waitFor of testing:screens, because waitUntil does not let the main thread run") { file ->
+                WAIT_OF_COMPOSE.containsMatchIn(file.text)
+            }
+    }
+
     private fun KoFunctionDeclaration.hidesError(): Boolean =
         annotations.any { it.name == "Throws" } || returnType?.text.orEmpty().startsWith("Result<")
 
     private companion object {
+        val WAIT_OF_COMPOSE = Regex("""\bwaitUntil\s*[({]""")
         val MUTABLE_FLOW =
             Regex("""\b(MutableStateFlow|MutableSharedFlow|getMutableStateFlow)\b(?!.*\.as(State|Shared)Flow)""")
     }

@@ -28,12 +28,14 @@ class CascadingProfileStoreTest {
     @Test
     fun `another Grafana deletes the data before and after the profile changes`() =
         runTest {
-            val other = "https://other.example.org"
+            val (first, second, third) = List(3) { "https://grafana$it.example.org" }
+            saved.save(SAMPLE_PROFILE.copy(grafanaUrl = first))
 
-            profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = other))
+            profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = second))
+            profiles.update(SAMPLE_PROFILE.id) { it.copy(grafanaUrl = third) }
 
-            assertEquals(listOf<String?>(SAMPLE_PROFILE.grafanaUrl, other), urls)
-            assertEquals(List(2) { SAMPLE_PROFILE.id to ProfileEnd.MOVED }, data.ends)
+            assertEquals(listOf<String?>(first, second, second, third), urls)
+            assertEquals(List(4) { SAMPLE_PROFILE.id to ProfileEnd.MOVED }, data.ends)
         }
 
     @Test
@@ -53,6 +55,7 @@ class CascadingProfileStoreTest {
                 saved.save(SAMPLE_PROFILE.copy(login = login))
 
                 profiles.save(SAMPLE_PROFILE.copy(login = login, name = "Renamed"))
+                profiles.update(SAMPLE_PROFILE.id) { it.copy(name = "Renamed again") }
             }
 
             assertEquals(emptyList<Any>(), data.ends)

@@ -82,7 +82,7 @@ internal fun SettingsRoute(
                 onOfflineChange = offline::setOn,
                 onDeleteOffline = offline::delete,
                 onAppLockChange = viewModel::setAppLock,
-                onAppearanceChange = viewModel::setAppearance,
+                appearance = AppearanceActions(viewModel::setThemeMode, viewModel::setThemeColors),
                 updates =
                     UpdateActions(
                         onChoose = updateModel::choose,
@@ -173,7 +173,7 @@ private fun SettingsList(
             item { SavedDataSwitch(savedData, actions.onOfflineChange, actions.onDeleteOffline) }
         }
         item { SectionHeading(stringResource(R.string.settings_appearance), Modifier.headingItem(isFirst = false)) }
-        item { AppearanceChoices(state.appearance, actions.onAppearanceChange) }
+        item { AppearanceChoices(state.appearance, actions.appearance) }
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = actions.onAppLockChange) }
