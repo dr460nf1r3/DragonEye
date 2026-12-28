@@ -270,7 +270,20 @@ class LogsViewModelTest {
         }
 
     @Test
-    fun `another profile removes the lines and has its own data source`() =
+    fun `an edit of the profile keeps the data source of the link`() =
+        runTest {
+            val model = shown(LogSearch(NODE, source = "panel"))
+
+            environment.profiles.save(LOGS_PROFILE.copy(name = "House"))
+            runCurrent()
+            model.run()
+            runCurrent()
+
+            assertEquals(listOf("panel", "panel"), environment.source.queries.map { it.source })
+        }
+
+    @Test
+    fun `another profile removes the lines and gets no query`() =
         runTest {
             val model = shown(LogSearch(NODE, source = "panel"))
             assertEquals(
@@ -283,6 +296,7 @@ class LogsViewModelTest {
             environment.activateWork()
             model.run()
             model.save("Mine")
+            runCurrent()
             runCurrent()
 
             assertEquals(LogsState.NoProfile, model.state.value)

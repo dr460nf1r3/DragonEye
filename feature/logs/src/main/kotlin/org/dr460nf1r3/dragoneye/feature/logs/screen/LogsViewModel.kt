@@ -63,12 +63,10 @@ internal class LogsViewModel
                 val repeated = drafts.lastRun
                 val search = key.link as? LogSearch
                 var first = repeated ?: search?.let { drafts.current }
-                var linkedSource = search?.source
                 own.profile.collect { profile ->
                     reader.forget()
-                    val source = linkedSource ?: profile?.lokiUid
+                    val source = search?.source ?: profile?.lokiUid
                     session.value = LogSession(profile, source)
-                    if (profile != null) linkedSource = null
                     if (profile != null && source != null) {
                         solveLink()
                         first?.let { run(it, isRepeated = repeated != null) }
