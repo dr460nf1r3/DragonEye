@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.assertShows
 import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
@@ -82,7 +83,7 @@ class DashboardViewModelTest {
             viewer.panelStates.value = emptyMap()
             settle()
 
-            assertEquals(ready(), viewModel.content().results[CPU]?.answer)
+            assertShows(ready(), viewModel.content().results[CPU]?.answer)
         }
 
     @Test
@@ -93,7 +94,7 @@ class DashboardViewModelTest {
             settle()
 
             val result = viewModel.content().results.getValue(CPU)
-            assertEquals(ready(), result.answer)
+            assertShows(ready(), result.answer)
             assertEquals(StackError.Server(500, null), result.error)
             assertNull(viewModel.content().problem)
         }
@@ -370,7 +371,7 @@ class DashboardViewModelTest {
             settle()
 
             val result = viewModel.content().results.getValue(CPU)
-            assertEquals(ready(), result.answer)
+            assertShows(ready(), result.answer)
             assertTrue(result.isLoading)
         }
 

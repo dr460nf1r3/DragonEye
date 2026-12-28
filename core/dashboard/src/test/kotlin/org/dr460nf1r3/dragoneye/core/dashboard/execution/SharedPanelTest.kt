@@ -36,13 +36,13 @@ class SharedPanelTest {
     @Test
     fun `a panel shows the result of the queries of its source`() =
         runTest {
-            assertEquals(ready(1.0), EngineBench(this).stateOf(copyOf("1"), source))
+            assertShows(1.0, EngineBench(this).stateOf(copyOf("1"), source))
         }
 
     @Test
     fun `the transformations of the source belong to the result only if the query asks for them`() =
         runTest {
-            assertEquals(ready(2.0), EngineBench(this).stateOf(copyOf("1", isTransformed = true), source))
+            assertShows(2.0, EngineBench(this).stateOf(copyOf("1", isTransformed = true), source))
         }
 
     @Test
@@ -50,7 +50,7 @@ class SharedPanelTest {
         runTest {
             val panel = copyOf("1", isTransformed = true).copy(transformations = listOf(double))
 
-            assertEquals(ready(4.0), EngineBench(this).stateOf(panel, source))
+            assertShows(4.0, EngineBench(this).stateOf(panel, source))
         }
 
     @Test
@@ -69,7 +69,7 @@ class SharedPanelTest {
             val repeated = panel("1", expression = $$"up{job='$job'}", repeat = "job")
             val bench = EngineBench(this)
 
-            assertEquals(ready(1.0), bench.stateOf(copyOf("3"), copyOf("1").copy(key = PanelKey("3")), repeated))
+            assertShows(1.0, bench.stateOf(copyOf("3"), copyOf("1").copy(key = PanelKey("3")), repeated))
             assertEquals(
                 listOf("up{job='api'}"),
                 bench.panels.requests
@@ -128,7 +128,10 @@ class SharedPanelTest {
 
     private fun failed(reason: Reason) = PanelState.Failed(StackError.SharedResultMissing(reason))
 
-    private fun ready(value: Double) = PanelState.Ready(result(value), HOUR)
+    private fun assertShows(
+        value: Double,
+        state: PanelState,
+    ) = assertEquals(result(value) to HOUR, (state as PanelState.Ready).run { data to range })
 
     private companion object {
         val HOUR = periodOf(start = START.minusSeconds(3600), end = START)

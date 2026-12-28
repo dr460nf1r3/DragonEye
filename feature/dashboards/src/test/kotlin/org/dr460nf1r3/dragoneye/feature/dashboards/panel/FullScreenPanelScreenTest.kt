@@ -22,7 +22,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
@@ -37,6 +36,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -246,7 +246,7 @@ class FullScreenPanelScreenTest {
             }
         val viewModel = screens.panel(key.value, saved)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalUriHandler provides browser) {
                     FullScreenPanelRoute(
                         uid = UID,

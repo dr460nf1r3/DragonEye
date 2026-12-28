@@ -33,10 +33,10 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -359,7 +359,7 @@ class ConsoleScreenTest {
     private fun show(query: ConsoleQuery? = null) {
         val viewModel = environment.open(query)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 ConsoleRoute(
                     key = ConsoleKey(query),
                     onBack = { opened += "back" },
