@@ -191,6 +191,8 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 - If you remove the star, the saved data of this dashboard is deleted. If you
   remove it in Grafana, this happens the next time the app loads the list.
 - If you sign out or delete the profile, all saved data of the profile is deleted.
+- If the session ends by itself, the saved data stays on the phone, but the app only
+  shows it after you sign in again. If another user signs in, it is deleted.
 - If you change the Grafana URL of the profile, the saved data of the old server is
   deleted.
 

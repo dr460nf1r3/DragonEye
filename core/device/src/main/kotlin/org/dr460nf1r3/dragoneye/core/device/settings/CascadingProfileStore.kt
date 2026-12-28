@@ -7,7 +7,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 
 /**
  * A profile that is deleted takes its data with it. A profile that moves to another Grafana loses what [forgetGrafana]
- * deletes, with each login method. The data goes first, so the user can repeat a change that failed.
+ * deletes, with each login method. The data goes first, so the user can repeat a change that failed. It goes again
+ * after another URL, because until then an answer of the old Grafana is valid and can be saved.
  */
 internal class CascadingProfileStore(
     private val store: ProfileStore,
@@ -16,8 +17,10 @@ internal class CascadingProfileStore(
 ) : ProfileStore by store {
     override suspend fun save(profile: Profile) {
         val old = store.profiles.first().find { it.id == profile.id }
-        if (old != null && old.grafanaUrl != profile.grafanaUrl) forgetGrafana(profile.id)
+        val isMoved = old != null && old.grafanaUrl != profile.grafanaUrl
+        if (isMoved) forgetGrafana(profile.id)
         store.save(profile)
+        if (isMoved) forgetGrafana(profile.id)
     }
 
     override suspend fun delete(id: ProfileId) {

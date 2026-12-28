@@ -27,10 +27,18 @@ import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.time.Instant
 
+private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
+
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
-    private val files = DeviceFiles(application, MemoryMasterKey(), FakeLogger())
+    private val files =
+        DeviceFiles(
+            context = application,
+            masterKey = MemoryMasterKey(),
+            logger = FakeLogger(),
+            userOf = { "dragon" },
+        )
 
     @Test
     fun `keeps the encrypted files apart from the settings`() =
@@ -88,10 +96,9 @@ class DeviceFilesTest {
     @Test
     fun `a deleted profile leaves no value for the widgets`() =
         runTest {
-            val counts = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
             files.profiles.save(SAMPLE_PROFILE)
             files.surfaces.update {
-                it.choose(1, WidgetChoice.Alerts(SAMPLE_PROFILE.id)).copy(alerts = mapOf(SAMPLE_PROFILE.id to counts))
+                it.choose(1, WidgetChoice.Alerts(SAMPLE_PROFILE.id)).copy(alerts = mapOf(SAMPLE_PROFILE.id to COUNTS))
             }
             assertEquals(true, "CRITICAL" in stored("surfaces.json"))
 
@@ -124,6 +131,19 @@ class DeviceFilesTest {
             assertEquals(listOf(1, 0, 0), profiles.map { files.snapshots.list(it.id).size })
             files.profiles.save(profiles.first().copy(grafanaUrl = "https://other.example.org"))
             assertEquals(emptyList<Any>(), files.snapshots.list(profiles.first().id))
+        }
+
+    @Test
+    fun `another Grafana leaves no value of the old one for the widgets`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.surfaces.update { it.copy(alerts = mapOf(SAMPLE_PROFILE.id to COUNTS)) }
+
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(true, "CRITICAL" in stored("surfaces.json"))
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+
+            assertEquals("{}", stored("surfaces.json"))
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
