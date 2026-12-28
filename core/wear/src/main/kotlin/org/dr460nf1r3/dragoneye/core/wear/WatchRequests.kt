@@ -46,9 +46,10 @@ public class WatchRequests
 
         private suspend fun read(request: WatchRequest.Refresh): WatchAnswer {
             val wanted = profiles.profiles.first().filter { request.profile == null || it.id == request.profile }
+            val isClosed = request.after?.let { actions.close(it) } != false
             val answers = coroutineScope { wanted.map { async { refresh.refresh(it) } }.awaitAll() }
-            return answers.find { it != WatchAnswer.Refreshed }
-                ?: answers.firstOrNull()
-                ?: WatchAnswer.Refused(Refusal.NO_PROFILE)
+            return answers.find { it !is WatchAnswer.Refreshed }
+                ?: answers.singleOrNull()?.takeIf { isClosed }
+                ?: if (answers.isEmpty()) WatchAnswer.Refused(Refusal.NO_PROFILE) else WatchAnswer.Refreshed()
         }
     }

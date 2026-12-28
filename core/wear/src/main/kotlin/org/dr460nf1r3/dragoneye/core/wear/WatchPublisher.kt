@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.model.isRepetitionOf
 import org.dr460nf1r3.dragoneye.core.model.next
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,30 +35,40 @@ public class WatchPublisher
         private val clock: Clock,
     ) : AlertObserver {
         private val wanted = ConcurrentHashMap.newKeySet<ProfileId>()
+        private val written = ConcurrentHashMap<ProfileId, Instant>()
+
+        // The profiles with an answer that did not get to the watch.
+        private val unwritten = MutableStateFlow(emptySet<ProfileId>())
 
         /** Emits at once, and each time that [correct] has something to do. */
-        internal val changes: Flow<Unit> = combine(sources.facts, items.owed) { _, _ -> }
+        internal val changes: Flow<Unit> = combine(sources.facts, items.owed, unwritten) { _, _, _ -> }
 
         override suspend fun onAlerts(
             profile: Profile,
             answer: Outcome<List<Alert>>,
         ) {
             val isSignedOut = answer == Outcome.Failure(StackError.SignedOut)
-            if (items.hasWatch()) {
+            val hasWatch = items.hasWatch()
+            if (hasWatch == null) owe(profile.id)
+            if (hasWatch == true) {
                 val isPublished = items.change { it.publish(profile, answer) }
+                if (isPublished == null) owe(profile.id)
                 if (isSignedOut && isPublished != true) items.owe(profile.id, ReadProblem.SIGNED_OUT)
             } else if (isSignedOut) {
                 items.forget(profile.id, ReadProblem.SIGNED_OUT)
             }
         }
 
+        // Only after a failure, because each new debt starts [correct] again.
+        private fun owe(profile: ProfileId) = unwritten.update { it + profile }
+
         /** Writes the next answer for the [profile] also if it is a repetition, because the user asked for it. */
         internal fun expect(profile: ProfileId) {
             wanted += profile
         }
 
-        /** Whether the watch has got the answer that [expect] announced. */
-        internal fun hasWritten(profile: ProfileId): Boolean = profile !in wanted
+        /** The time of the answer that [expect] announced. Null if the watch did not get it. */
+        internal fun writtenAt(profile: ProfileId): Instant? = written[profile].takeUnless { profile in wanted }
 
         /**
          * Makes the items equal to the settings and the logins, also after a sign-out that could not do it. Until the
@@ -68,8 +81,13 @@ public class WatchPublisher
                     val items = outlet.items()
                     if (items == null) outlet.clear(facts) else outlet.correct(items, facts)
                 }
-            val unread = facts.profiles.filter { it.id !in result?.complete.orEmpty() }
-            return Correction(unread.takeIf { items.hasWatch() }.orEmpty(), isDone = result?.isDone == true)
+            val lost = unwritten.value
+            val unread = facts.profiles.filter { it.id in lost || it.id !in result?.complete.orEmpty() }
+            val hasWatch = items.hasWatch()
+            return Correction(
+                unread = unread.takeIf { hasWatch == true }.orEmpty(),
+                isDone = result?.isDone == true && (hasWatch == false || unread.none { it.id in lost }),
+            )
         }
 
         // An item that nothing replaces can have too much for the watch, so it goes away.
@@ -115,11 +133,9 @@ public class WatchPublisher
             val items = items()
             val old = items?.get(id)
             val hasUnknownContent = items == null && valid is Outcome.Failure && valid.error != StackError.SignedOut
-            return hasUnknownContent ||
-                store(
-                    facts.describe(profile, old?.reading.next(valid, clock.instant()) { it.forWatch(profile.hosts) }),
-                    old,
-                )
+            val reading = old?.reading.next(valid, clock.instant()) { it.forWatch(profile.hosts) }
+            if (hasUnknownContent) owe(id)
+            return hasUnknownContent || store(facts.describe(profile, reading), old)
         }
 
         // False if the item can have something that the watch may not have.
@@ -127,9 +143,15 @@ public class WatchPublisher
             new: WatchAlerts,
             old: WatchAlerts?,
         ): Boolean {
-            val isKnown = new.profile !in wanted && old != null && new.isRepetitionOf(old)
-            if (!isKnown && !write(new)) return new.content != null || delete(new.profile)
-            wanted -= new.profile
+            val id = new.profile
+            val isKnown = id !in wanted && old != null && new.isRepetitionOf(old)
+            if (!isKnown && !write(new)) {
+                owe(id)
+                return new.content != null || delete(id)
+            }
+            (if (isKnown) old else new).reading.last?.let { written[id] = it.readAt }
+            wanted -= id
+            unwritten.update { it - id }
             return true
         }
 

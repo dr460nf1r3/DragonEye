@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.surface
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import java.time.Instant
 
@@ -22,6 +23,8 @@ public data class SurfaceState(
         @Serializable(InstantSerializer::class)
         Instant,
     > = emptyMap(),
+    /** The profiles whose content must still go from the watch, each with the problem that it then shows. */
+    val watchDebts: Map<ProfileId, ReadProblem?> = emptyMap(),
     val alerts: Map<ProfileId, Reading<AlertCounts>> = emptyMap(),
     val stats: Map<Int, Reading<StatValues>> = emptyMap(),
 ) {

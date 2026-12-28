@@ -47,7 +47,7 @@ class WatchAppReasonsTest : WatchAppUser() {
         announces("No phone")
 
         show(SAMPLE_WATCH_ALERTS.copy(reading = Reading()))
-        announces("Alerts not read")
+        announces("Alerts not fetched")
     }
 
     @Test
@@ -59,7 +59,7 @@ class WatchAppReasonsTest : WatchAppUser() {
         val result = hasText("Refresh") and hasStateDescription("No phone")
         compose.onNode(result).assertExists()
 
-        show(SAMPLE_WATCH_ALERTS.readLater())
+        show(SAMPLE_WATCH_ALERTS.readLater(seconds = 1))
         announces("As of")
         compose.onNode(result).assertDoesNotExist()
     }
@@ -83,9 +83,10 @@ class WatchAppReasonsTest : WatchAppUser() {
     fun `an alert has its actions again if only the answer was lost`() {
         tap("DiskFull")
         tap("Acknowledge")
-        show(SAMPLE_WATCH_ALERTS.readLater())
+        show(SAMPLE_WATCH_ALERTS.readLater(seconds = 1))
         reply(PhoneReply.NoAnswer)
         shows("No answer from the phone")
+        answerRefreshed(seconds = 1)
 
         tap("Close")
         shows("Acknowledge")

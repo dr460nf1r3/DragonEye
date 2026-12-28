@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.wear.app.alerts
 
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
@@ -70,11 +71,22 @@ class AlertScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
+    fun `suppressed alert`() = captureSuppressed("AlertScreen_suppressed")
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `suppressed alert in German`() = captureSuppressed("AlertScreen_suppressed_german")
+
+    @Test
+    @Config(qualifiers = WATCH_SMALL)
     fun `two profiles`() = captureProfiles("ProfilesScreen", names = listOf("Home", "Work"))
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `two profiles with the app lock`() = captureProfiles("ProfilesScreen_locked", names = listOf(null, null))
+
+    private fun captureSuppressed(name: String) =
+        capture(name, alert = null, suppressed = listOf(SAMPLE_WATCH_ALERT.fingerprint))
 
     private fun capture(
         name: String,
@@ -82,9 +94,10 @@ class AlertScreenScreenshotTest {
         isUnsure: Boolean = false,
         isAtEnd: Boolean = false,
         total: Int = listOfNotNull(alert).size,
+        suppressed: List<Fingerprint> = emptyList(),
     ) {
         val last = SAMPLE_WATCH_ALERTS.reading.last!!
-        val content = last.value.copy(details = WatchContent.Details(listOfNotNull(alert), total))
+        val content = last.value.copy(details = WatchContent.Details(listOfNotNull(alert), total, suppressed))
         val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(last.copy(value = content)))
         val shown = AlertsState.Shown(PhoneData.Alerts(listOf(alerts)), NOW)
         appPicture(name, isAtEnd = isAtEnd) {

@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.model.toProblem
 import org.dr460nf1r3.dragoneye.core.notify.ActionResult
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
 import org.dr460nf1r3.dragoneye.core.notify.isRefreshNeeded
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -28,6 +30,9 @@ private val KEPT_FOR = (UNDO_FOR + 5.seconds).toJavaDuration()
 private val VALID_FOR = Duration.ofMinutes(1)
 
 private const val MAX_ID_LENGTH = 64
+
+/** The phone does an action or an undo in this time or never, also if its clock differs from the one of the watch. */
+public val ENDS_WITHIN: Duration = VALID_FOR + KEPT_FOR + REQUEST_LIMIT.toJavaDuration()
 
 /** Writes to Alertmanager at once and never two times. An undo ends the silence of an action. */
 @Singleton
@@ -50,7 +55,7 @@ public class WatchActions
             mutex.withLock {
                 forgetOldAttempts()
                 val profile = find(request.profile)
-                val refusal = refusalOf(request, profile) ?: Refusal.INVALID.takeUnless { request.isNew() }
+                val refusal = refusalOf(request, profile) ?: refusalOfCopy(request)
                 if (profile == null || refusal != null) {
                     ActionEnd(WatchAnswer.Refused(refusal ?: Refusal.NO_PROFILE))
                 } else {
@@ -91,9 +96,35 @@ public class WatchActions
                 }
             }
 
+        /**
+         * Waits for the action with this [id] and its undo. After that, neither of them can start. False if nobody can
+         * promise it.
+         */
+        internal suspend fun close(id: String): Boolean =
+            mutex.withLock {
+                attempts[id]?.let { attempts[id] = it.copy(silence = null) }
+                val now = clock.instant()
+                id.length <= MAX_ID_LENGTH && isNew(id, until = now + VALID_FOR + VALID_FOR) != null
+            }
+
         // The same bytes can arrive a second time, and after an undo they would make a new silence.
-        private suspend fun WatchRequest.Act.isNew(): Boolean =
-            log.add(id = id, until = checkNotNull(sentAt) + VALID_FOR, now = clock.instant())
+        private suspend fun refusalOfCopy(request: WatchRequest.Act): Refusal? =
+            when (isNew(request.id, until = checkNotNull(request.sentAt) + VALID_FOR)) {
+                null -> Refusal.NOT_SAVED
+                false -> Refusal.INVALID
+                true -> null
+            }
+
+        // Null if the file does not work.
+        private suspend fun isNew(
+            id: String,
+            until: Instant,
+        ): Boolean? =
+            try {
+                log.add(id = id, until = until, now = clock.instant())
+            } catch (_: IOException) {
+                null
+            }
 
         private fun Instant.isNear(): Boolean = Duration.between(this, clock.instant()).abs() <= VALID_FOR
 
@@ -145,8 +176,12 @@ private fun ActionResult?.toAnswer(): WatchAnswer =
             WatchAnswer.TakenBack
         }
 
-        is ActionResult.SilenceChanged, ActionResult.SilenceOver, ActionResult.NothingToDo -> {
-            WatchAnswer.NothingToDo
+        is ActionResult.NothingToDo -> {
+            WatchAnswer.NothingToDo(states.toNoNeed())
+        }
+
+        is ActionResult.SilenceChanged, ActionResult.SilenceOver -> {
+            WatchAnswer.NothingToDo(NoNeed.OVER)
         }
 
         ActionResult.OpenApp -> {
@@ -160,4 +195,11 @@ private fun ActionResult?.toAnswer(): WatchAnswer =
                 WatchAnswer.Failed(error.toProblem())
             }
         }
+    }
+
+private fun Set<AlertState>.toNoNeed() =
+    when {
+        isEmpty() -> NoNeed.OVER
+        AlertState.SILENCED in this -> NoNeed.SILENCED
+        else -> NoNeed.SUPPRESSED
     }

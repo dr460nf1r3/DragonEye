@@ -13,10 +13,12 @@ import java.time.Duration
 import java.time.Instant
 
 /** What a watch says that has no active alert, and what it says about an open alert that ended. */
-const val ALL_CLEAR = "No alerts"
+const val ALL_CLEAR = "No active alerts"
 const val ALERT_OVER = "Alert is over"
 
-private const val NOT_READ = "Alerts not read"
+private const val NOT_READ = "Alerts not fetched"
+private const val SUPPRESSED = "Alert is suppressed"
+private const val INCOMPLETE = "Not all alerts"
 private const val OLD = "Old data"
 private const val OTHER_PROFILE = "Another profile"
 private const val HIDDEN = "Names are hidden"
@@ -48,6 +50,16 @@ private fun contentOf(
 ) = WatchContent(counts, alerts?.let { WatchContent.Details(it, total) })
 
 private val NONE = contentOf(emptyList(), counts = emptyMap())
+
+// Another alert is active, and it suppresses the open one.
+private val INHIBITED =
+    WatchContent(
+        counts = mapOf(AlertSeverity.CRITICAL to 1),
+        details =
+            WatchContent
+                .Details(listOf(OTHER_ALERT), total = 1, suppressed = listOf(SAMPLE_WATCH_ALERT.fingerprint)),
+        suppressed = 1,
+    )
 
 private fun dataOf(
     content: WatchContent?,
@@ -96,6 +108,12 @@ private val OLD_CONTENT =
         WatchCase(name = "no alert, but old", data = dataOf(NONE), says = OLD, age = Duration.ofMinutes(31)),
         WatchCase("no alert, but unreachable since", dataOf(NONE, ReadProblem.UNREACHABLE), says = OLD),
         WatchCase(
+            name = "suppressed, but old",
+            data = dataOf(INHIBITED, ReadProblem.UNREACHABLE),
+            says = null,
+            saysOfAlert = OLD,
+        ),
+        WatchCase(
             name = "another alert, but old",
             data = dataOf(contentOf(listOf(OTHER_ALERT))),
             says = null,
@@ -115,15 +133,42 @@ private val CURRENT_CONTENT =
             saysOfAlert = ALERT_OVER,
         ),
         WatchCase(
+            name = "another alert suppresses the alert",
+            data = dataOf(INHIBITED),
+            says = null,
+            saysOfAlert = SUPPRESSED,
+        ),
+        WatchCase(
+            name = "a time interval suppresses the only alert",
+            data =
+                dataOf(
+                    INHIBITED.copy(counts = emptyMap(), details = INHIBITED.details?.copy(emptyList(), total = 0)),
+                ),
+            says = ALL_CLEAR,
+            saysOfAlert = SUPPRESSED,
+        ),
+        WatchCase(
+            name = "more suppressed alerts than the item has",
+            data = dataOf(INHIBITED.copy(details = INHIBITED.details?.copy(suppressed = emptyList()))),
+            says = null,
+            saysOfAlert = INCOMPLETE,
+        ),
+        WatchCase(
+            name = "another alert, and it is silenced",
+            data = dataOf(contentOf(listOf(OTHER_ALERT.copy(isSilenced = true)), counts = emptyMap())),
+            says = ALL_CLEAR,
+            saysOfAlert = ALERT_OVER,
+        ),
+        WatchCase(
             name = "a part of the alerts",
             data = dataOf(contentOf(listOf(OTHER_ALERT), total = PART)),
             says = null,
-            saysOfAlert = "Not all alerts",
+            saysOfAlert = INCOMPLETE,
         ),
         WatchCase(
             name = "a part of the alerts, all of them silenced",
             data = dataOf(contentOf(listOf(OTHER_ALERT.copy(isSilenced = true)), counts = emptyMap(), total = PART)),
-            says = "Not all alerts",
+            says = INCOMPLETE,
         ),
         WatchCase(
             name = "app lock",

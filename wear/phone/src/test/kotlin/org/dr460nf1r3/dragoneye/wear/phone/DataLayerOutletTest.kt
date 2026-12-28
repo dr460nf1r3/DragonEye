@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.wear.WatchPaths
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.WatchOutletContract
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,10 +45,10 @@ class DataLayerOutletTest : WatchOutletContract() {
         }
 
     @Test
-    fun `a phone without Google Play services has no watch`() =
+    fun `without Google Play services nobody knows if there is a watch`() =
         runTest {
             dataLayer.watches = null
 
-            assertFalse(outlet.hasWatch())
+            assertNull(outlet.hasWatch())
         }
 }

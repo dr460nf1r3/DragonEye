@@ -35,7 +35,7 @@
     <string name="watch_too_late">Too late to undo</string>
     <string name="watch_too_late_hint">The silence stays. You can end it on the phone.</string>
     <string name="watch_nothing_to_do">Nothing to do</string>
-    <string name="watch_nothing_to_do_hint">The alert is over or silenced already.</string>
+    <string name="watch_silenced_before_hint">The alert is silenced already.</string>
     <string name="watch_confirm">Confirm on the phone</string>
     <string name="watch_confirm_hint">The silence would match many alerts.</string>
     <string name="watch_unknown">Answer lost</string>
@@ -61,5 +61,7 @@
     <string name="watch_not_written">Phone could not send</string>
     <string name="watch_not_written_hint">The server answered, but the alerts did not get to the watch.</string>
     <string name="watch_wrong_time">Clocks differ</string>
-    <string name="watch_wrong_time_hint">Set the time on the watch and the phone, then try again.</string>
+    <string name="watch_wrong_time_hint">Set the correct time on both devices, then try again.</string>
+    <string name="watch_not_saved">Phone storage error</string>
+    <string name="watch_not_saved_hint">Nothing was changed. Check the free space of the phone.</string>
 </resources>

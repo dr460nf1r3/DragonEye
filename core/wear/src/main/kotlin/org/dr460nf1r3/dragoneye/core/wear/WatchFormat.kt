@@ -12,7 +12,7 @@ import java.time.DateTimeException
  * does, also a new constant of an enum.
  */
 internal object WatchFormat {
-    const val VERSION = 1
+    const val VERSION = 2
 
     private val json = Json { ignoreUnknownKeys = true }
 

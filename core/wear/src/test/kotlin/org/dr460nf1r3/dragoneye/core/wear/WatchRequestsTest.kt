@@ -65,7 +65,7 @@ class WatchRequestsTest {
             assertRefused(Refusal.NO_PROFILE, ACT.copy(profile = ProfileId("gone")))
             assertRefused(Refusal.NO_PROFILE, WatchRequest.Refresh(ProfileId("gone")))
             assertRefused(Refusal.INVALID, ACT.copy(alert = Fingerprint("../silences")))
-            val bytes = listOf("", "{}", """{"version":1,"content":{"type":"later"}}""", """{"version":2}""")
+            val bytes = listOf("", "{}", """{"version":2,"content":{"type":"later"}}""", """{"version":3}""")
             bytes.forEach { text ->
                 assertAnswer(WatchAnswer.Refused(Refusal.INVALID), bench.send(text.encodeToByteArray()))
             }
@@ -78,7 +78,7 @@ class WatchRequestsTest {
             val limit = Duration.ofMinutes(1)
             listOf(NOW - limit, NOW + limit).forEachIndexed { index, sentAt ->
                 assertAnswer(
-                    WatchAnswer.NothingToDo,
+                    WatchAnswer.NothingToDo(NoNeed.OVER),
                     bench.send(ACT.copy(alert = Fingerprint("00000000000000ff"), id = "$index", sentAt = sentAt)),
                 )
             }
@@ -103,13 +103,37 @@ class WatchRequestsTest {
         }
 
     @Test
-    fun `an alert that ended or is silenced needs no action`() =
+    fun `each state of an alert has its own answer`() =
         runTest {
-            bench.server.alerts[0] = alert(state = AlertState.SILENCED)
-            assertAnswer(WatchAnswer.NothingToDo, bench.send(ACT))
+            val answers =
+                AlertState.entries.associateWith { state ->
+                    bench.server.alerts[0] = alert(state = state)
+                    bench.send(ACT.copy(id = state.name))
+                }
+            val expected =
+                mapOf(
+                    AlertState.ACTIVE to WatchAnswer.Silenced,
+                    AlertState.UNPROCESSED to WatchAnswer.Silenced,
+                    AlertState.SILENCED to WatchAnswer.NothingToDo(NoNeed.SILENCED),
+                    AlertState.INHIBITED to WatchAnswer.NothingToDo(NoNeed.SUPPRESSED),
+                    AlertState.MUTED to WatchAnswer.NothingToDo(NoNeed.SUPPRESSED),
+                )
+            assertEquals(expected.mapValues { PhoneReply.Answered(it.value) }, answers)
 
             bench.server.alerts.clear()
-            assertAnswer(WatchAnswer.NothingToDo, bench.send(ACT.copy(id = "2")))
+            assertAnswer(WatchAnswer.NothingToDo(NoNeed.OVER), bench.send(ACT.copy(id = "gone")))
+        }
+
+    /** Without the ID on the disk, a copy of the message could silence the alert a second time. */
+    @Test
+    fun `an action whose ID the phone cannot save is refused and does nothing`() =
+        runTest {
+            bench.log.isBroken = true
+            assertRefused(Refusal.NOT_SAVED, ACT)
+            assertEquals(emptyList<Any>(), bench.silences.saved)
+
+            bench.log.isBroken = false
+            assertAnswer(WatchAnswer.Silenced, bench.send(ACT))
         }
 
     @Test
@@ -142,7 +166,7 @@ class WatchRequestsTest {
             bench.alerts.alerts(HOME)
             bench.pass(Duration.ofMinutes(1))
 
-            assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh(HOME.id)))
+            assertAnswer(WatchAnswer.Refreshed(NOW + Duration.ofMinutes(1)), bench.send(WatchRequest.Refresh(HOME.id)))
 
             val readAt =
                 bench.item()?.run { reading.last?.readAt }
@@ -153,7 +177,7 @@ class WatchRequestsTest {
     fun `a refresh that fails says why, and the app lock permits it`() =
         runTest {
             bench.lock.setEnabled(true)
-            assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh(HOME.id)))
+            assertAnswer(WatchAnswer.Refreshed(NOW), bench.send(WatchRequest.Refresh(HOME.id)))
 
             bench.server.error = StackError.SignedOut
             assertAnswer(WatchAnswer.Failed(ReadProblem.SIGNED_OUT), bench.send(WatchRequest.Refresh(HOME.id)))
@@ -172,13 +196,13 @@ class WatchRequestsTest {
             assertAnswer(failed, bench.send(WatchRequest.Refresh(HOME.id)))
 
             bench.outlet.delay = null
-            assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh(HOME.id)))
+            assertAnswer(WatchAnswer.Refreshed(NOW), bench.send(WatchRequest.Refresh(HOME.id)))
         }
 
     @Test
     fun `a watch without any item gets the alerts of each profile`() =
         runTest {
-            assertAnswer(WatchAnswer.Refreshed, bench.send(WatchRequest.Refresh()))
+            assertAnswer(WatchAnswer.Refreshed(), bench.send(WatchRequest.Refresh()))
 
             assertEquals(setOf(HOME.id, WORK.id), bench.written())
         }

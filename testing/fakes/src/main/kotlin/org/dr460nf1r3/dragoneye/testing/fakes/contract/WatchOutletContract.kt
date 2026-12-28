@@ -86,10 +86,10 @@ abstract class WatchOutletContract {
     fun `knows if a watch has the app`() =
         runTest {
             setPaired(true)
-            assertTrue(outlet.hasWatch())
+            assertEquals(true, outlet.hasWatch())
 
             setPaired(false)
-            assertFalse(outlet.hasWatch())
+            assertEquals(false, outlet.hasWatch())
         }
 
     private companion object {

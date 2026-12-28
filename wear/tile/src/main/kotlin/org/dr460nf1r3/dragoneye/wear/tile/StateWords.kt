@@ -48,6 +48,10 @@ val WatchState.words: StateWords
                 StateWords(title = R.string.state_other_profile, hint = R.string.state_other_profile_hint)
             }
 
+            WatchState.Suppressed -> {
+                StateWords(title = R.string.state_suppressed, hint = R.string.state_suppressed_hint)
+            }
+
             WatchState.Over -> {
                 StateWords(title = R.string.state_over, hint = R.string.state_over_hint)
             }

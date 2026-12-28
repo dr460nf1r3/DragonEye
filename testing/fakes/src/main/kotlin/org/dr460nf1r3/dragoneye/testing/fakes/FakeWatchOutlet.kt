@@ -27,7 +27,10 @@ class FakeWatchOutlet(
     var writes = 0
         private set
 
-    override suspend fun hasWatch(): Boolean = isPaired
+    /** Google Play services do not even know their watches while it is true. */
+    var isSilent = false
+
+    override suspend fun hasWatch(): Boolean? = isPaired.takeUnless { isSilent }
 
     override suspend fun items(): Map<ProfileId, WatchAlerts?>? =
         content.mapValues { WatchAlerts.decode(it.value) }.takeUnless { isBroken || isUnreadable }

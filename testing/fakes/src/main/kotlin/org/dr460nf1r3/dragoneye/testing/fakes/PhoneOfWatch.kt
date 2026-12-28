@@ -19,43 +19,42 @@ import java.time.Clock
 /** The classes of the phone in `core:wear`, wired as the app wires them. */
 class PhoneOfWatch(
     private val profiles: ProfileStore,
-    outlet: WatchOutlet,
-    server: AlertSource,
+    private val outlet: WatchOutlet,
+    private val server: AlertSource,
     private val clock: Clock,
 ) {
     val lock = FakeAppLockSettings()
     val notifications = FakeNotificationStore()
     val silences = FakeSilenceControl()
     val queue = FakeRefreshQueue()
-
     val logins = FakeProfileLogins()
-    val items = WatchItems(outlet)
+    val log = FakeActionLog()
+    val debts = FakeWatchDebts()
 
-    private val sources = WatchSources(profiles, lock, logins)
-    private val publisher = WatchPublisher(items, sources, clock)
-    val alerts = ObservedAlertSource(server, setOf(publisher))
-    val follower = WatchFollower(publisher, alerts)
-    private val log = FakeActionLog()
-    private val refresh = WatchRefresh(alerts, publisher, queue)
-    private val permission = WatchPermission(lock, notifications)
-    private val notificationActions = NotificationActions(alerts, silences, clock) { Outcome.Success("Dragon") }
+    private var process = Process()
+    val items get() = process.items
+    val alerts get() = process.alerts
+    val follower get() = process.follower
+    val requests get() = process.requests
 
-    var requests = newRequests()
-        private set
-
-    /** Only the files and what the server has survive the end of the process. */
+    /** Only the files, the settings, the items and what the server has survive the end of the process. */
     fun restart() {
-        requests = newRequests()
+        process = Process()
     }
 
-    private fun newRequests() = WatchRequests(profiles, newActions(), refresh)
-
-    private fun newActions() =
-        WatchActions(
-            profiles = profiles,
-            permission = permission,
-            actions = notificationActions,
-            log = log,
-            clock = clock,
-        )
+    private inner class Process {
+        val items = WatchItems(outlet, debts)
+        private val publisher = WatchPublisher(items, WatchSources(profiles, lock, logins), clock)
+        val alerts = ObservedAlertSource(server, setOf(publisher))
+        val follower = WatchFollower(publisher, alerts)
+        private val actions =
+            WatchActions(
+                profiles = profiles,
+                permission = WatchPermission(lock, notifications),
+                actions = NotificationActions(alerts, silences, clock) { Outcome.Success("Dragon") },
+                log = log,
+                clock = clock,
+            )
+        val requests = WatchRequests(profiles, actions, WatchRefresh(alerts, publisher, queue))
+    }
 }

@@ -96,7 +96,7 @@ internal class SilenceChanges(
 
     private companion object {
         /** The notification is about a silence that is gone. A copy has another ID and gets its own one. */
-        val NOTHING = Outcome.Success(ActionResult.NothingToDo)
+        val NOTHING = Outcome.Success(ActionResult.NothingToDo())
         val TAKEN_BACK = Outcome.Success(ActionResult.TakenBack)
     }
 }

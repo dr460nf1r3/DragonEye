@@ -12,7 +12,7 @@ internal class DataLayerOutlet
     constructor(
         private val dataLayer: PhoneDataLayer,
     ) : WatchOutlet {
-        override suspend fun hasWatch(): Boolean = !dataLayer.watches().isNullOrEmpty()
+        override suspend fun hasWatch(): Boolean? = dataLayer.watches()?.isNotEmpty()
 
         override suspend fun items(): Map<ProfileId, WatchAlerts?>? {
             val items =

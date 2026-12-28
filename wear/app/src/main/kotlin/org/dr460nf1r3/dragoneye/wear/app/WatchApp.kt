@@ -135,8 +135,11 @@ private fun rememberLast(state: ActionState?): ActionState? {
 private fun AlertsState.target(alert: Fingerprint?) =
     (this as? AlertsState.Shown)?.profile?.let { PhoneTarget(it, alert) }
 
-// Newer data shows what the action did.
 private fun AlertsState.isUnsure(
     target: PhoneTarget,
-    doubts: Map<PhoneTarget, Instant?>,
-) = this is AlertsState.Shown && target in doubts && doubts[target] == data.readAt(target.profile)
+    doubts: Map<PhoneTarget, Instant>,
+): Boolean {
+    val end = doubts[target]
+    val readAt = if (this is AlertsState.Shown) data.readAt(target.profile) else null
+    return end != null && (readAt == null || readAt < end)
+}

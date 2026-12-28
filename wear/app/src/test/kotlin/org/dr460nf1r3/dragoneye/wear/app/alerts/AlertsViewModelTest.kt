@@ -116,7 +116,7 @@ class AlertsViewModelTest {
             assertEquals(listOf(WatchRequest.Refresh(OTHER.profile)), phone.requests)
             assertTrue(shown.isRefreshing)
 
-            reply(PhoneReply.Answered(WatchAnswer.Refreshed))
+            reply(PhoneReply.Answered(WatchAnswer.Refreshed()))
             assertFalse(shown.isRefreshing)
             assertNull(shown.problem)
         }

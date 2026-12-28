@@ -92,16 +92,14 @@ private fun WatchListScope.read(
 ) {
     val content = state.last.value
     val details = content.details
-    val isEmpty = content.counts.isEmpty() && details?.alerts.isNullOrEmpty()
-    if (isEmpty) {
-        title(texts.textOf(state.words.title), state.words.mark)
+    val hasActive = content.counts.isNotEmpty()
+    if (hasActive) {
+        title(texts.textOf(R.string.watch_alerts))
     } else {
-        title(
-            texts.textOf(R.string.watch_alerts),
-        )
+        title(texts.textOf(state.words.title), state.words.mark)
     }
     age(texts, shown, state)
-    if (state is WatchState.Incomplete) text(texts.textOf(state.words.title), TextLook.QUIET)
+    if (hasActive && state is WatchState.Incomplete) text(texts.textOf(state.words.title), TextLook.QUIET)
     if (details == null) {
         hidden(texts = texts, state = state, content = content, onPhone = reactions.onPhone)
     } else {

@@ -13,7 +13,7 @@ public val ActionResult.isRefreshNeeded: Boolean
             is ActionResult.Done,
             is ActionResult.SilenceChanged,
             ActionResult.SilenceOver,
-            ActionResult.NothingToDo,
+            is ActionResult.NothingToDo,
             ActionResult.TakenBack,
             -> true
 

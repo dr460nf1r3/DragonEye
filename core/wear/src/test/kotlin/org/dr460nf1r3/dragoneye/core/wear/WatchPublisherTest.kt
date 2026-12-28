@@ -2,6 +2,9 @@ package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
@@ -13,6 +16,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
+
+private val DOWN = StackError.Server(status = 502, message = "db-1 is down")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchPublisherTest {
@@ -65,7 +70,7 @@ class WatchPublisherTest {
         runTest {
             bench.server.alerts += alert()
             bench.alerts.alerts(HOME)
-            bench.server.error = StackError.Server(status = 502, message = "db-1 is down")
+            bench.server.error = DOWN
 
             bench.alerts.alerts(HOME)
 
@@ -83,7 +88,7 @@ class WatchPublisherTest {
             bench.server.alerts += alert()
             bench.alerts.alerts(HOME)
             bench.outlet.isUnreadable = true
-            bench.server.error = StackError.Server(status = 502, message = "db-1 is down")
+            bench.server.error = DOWN
             bench.alerts.alerts(HOME)
             bench.outlet.isUnreadable = false
             assertEquals(1, bench.details()?.run { alerts.size })
@@ -134,6 +139,84 @@ class WatchPublisherTest {
             bench.outlet.delay = null
             bench.alerts.alerts(HOME)
             assertTrue(bench.item() != null)
+        }
+
+    @Test
+    fun `an answer that nothing took goes to the watch later, also without a new event`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            assertEquals(emptyList<Any>(), bench.details()?.alerts)
+            bench.server.alerts += alert()
+
+            bench.outlet.isFull = true
+            bench.alerts.alerts(HOME)
+            assertEquals(emptyList<Any>(), bench.details()?.alerts)
+            bench.outlet.isFull = false
+            advanceTimeBy(60_000)
+
+            assertEquals(1, bench.details()?.run { alerts.size })
+        }
+
+    @Test
+    fun `an answer for which the watch was too slow goes to the watch later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.server.alerts += alert()
+
+            bench.outlet.delay = CompletableDeferred()
+            bench.alerts.alerts(HOME)
+            bench.outlet.delay = null
+            delay(60_000)
+
+            assertEquals(1, bench.details()?.run { alerts.size })
+        }
+
+    /** The answer of the server is lost if the phone takes the silence for a phone without a watch. */
+    @Test
+    fun `an answer while Google Play services say nothing goes to the watch later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.server.alerts += alert()
+
+            bench.outlet.isSilent = true
+            bench.outlet.isBroken = true
+            bench.alerts.alerts(HOME)
+            bench.outlet.isSilent = false
+            bench.outlet.isBroken = false
+            advanceTimeBy(60_000)
+
+            assertEquals(1, bench.details()?.run { alerts.size })
+        }
+
+    @Test
+    fun `a failure while the phone cannot read its items goes to the watch later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.outlet.isUnreadable = true
+            bench.server.error = DOWN
+            bench.alerts.alerts(HOME)
+
+            bench.outlet.isUnreadable = false
+            advanceTimeBy(60_000)
+
+            assertEquals(ReadProblem.FAILED, bench.item()?.run { reading.problem })
+        }
+
+    @Test
+    fun `the phone does not read again and again for a write that worked`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.outlet.isFull = true
+            bench.server.alerts += alert()
+            bench.alerts.alerts(HOME)
+            bench.outlet.isFull = false
+            advanceTimeBy(60_000)
+
+            var reads = 0
+            bench.whileReading = { reads++ }
+            advanceTimeBy(3_600_000)
+
+            assertEquals(0, reads)
         }
 
     @Test

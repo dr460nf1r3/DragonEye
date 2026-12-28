@@ -20,8 +20,8 @@
     <string name="state_update_hint">DragonEye needs the same version on the watch and the phone.</string>
     <string name="state_unreadable">Watch error</string>
     <string name="state_unreadable_hint">The watch could not read its data and tries again.</string>
-    <string name="state_not_read">Alerts not read</string>
-    <string name="state_not_read_hint">The phone has not sent them yet.</string>
+    <string name="state_not_read">Alerts not fetched</string>
+    <string name="state_not_read_hint">The phone has not fetched them yet.</string>
     <string name="state_signed_out">Signed out</string>
     <string name="state_signed_out_hint">Sign in on the phone.</string>
     <string name="state_unreachable">Server not reachable</string>
@@ -32,6 +32,8 @@
     <string name="state_other_profile_hint">The watch now shows another profile.</string>
     <string name="state_over">Alert is over</string>
     <string name="state_over_hint">The phone does not have it any more.</string>
+    <string name="state_suppressed">Alert is suppressed</string>
+    <string name="state_suppressed_hint">Another alert or a time interval suppresses it.</string>
     <string name="state_locked">Names are hidden</string>
     <string name="state_locked_hint">The app lock of the phone is on.</string>
     <string name="state_nameless">Names are missing</string>
@@ -40,5 +42,5 @@
     <string name="state_old_hint">The phone can have newer alerts.</string>
     <string name="state_part">Not all alerts</string>
     <string name="state_part_hint">The watch has only a part of them. The phone has all.</string>
-    <string name="state_no_alerts">No alerts</string>
+    <string name="state_no_alerts">No active alerts</string>
 </resources>

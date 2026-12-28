@@ -1,7 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
@@ -35,13 +37,36 @@ class WatchContentTest {
     }
 
     @Test
-    fun `an alert that nobody can act on is not on the watch`() {
-        val states = AlertState.entries.map { named(it.name, severity = "critical", state = it) }
+    fun `a suppressed alert is not in the list, but the watch knows that it exists`() {
+        val alerts =
+            AlertState.entries.map { state ->
+                named(state.name, severity = "critical", state = state).copy(fingerprint = Fingerprint(state.name))
+            }
 
-        val details = states.forWatch(OwnHosts()).details
+        val content = alerts.forWatch(OwnHosts())
+        val details = content.details
 
-        assertEquals(setOf("ACTIVE", "UNPROCESSED", "SILENCED"), details?.run { alerts.map { it.name }.toSet() })
+        assertEquals(setOf("ACTIVE", "UNPROCESSED", "SILENCED"), details?.run { this.alerts.map { it.name }.toSet() })
         assertEquals(3, details?.total)
+        assertEquals(listOf(Fingerprint("INHIBITED"), Fingerprint("MUTED")), details?.suppressed)
+        assertEquals(2, content.suppressed)
+    }
+
+    @Test
+    fun `an alert ends for the watch only if the server does not have it any more`() {
+        val target = PhoneTarget(HOME.id, DISK)
+
+        fun stateFor(alerts: List<Alert>) =
+            PhoneData
+                .Alerts(listOf(SAMPLE_WATCH_ALERTS.copy(reading = Reading(Dated(alerts.forWatch(OwnHosts()), NOW)))))
+                .stateWithout(target, choice = null, NOW)
+
+        listOf(AlertState.INHIBITED, AlertState.MUTED).forEach { state ->
+            assertEquals(WatchState.Suppressed, stateFor(listOf(alert(state = state))))
+        }
+        assertEquals(WatchState.Over, stateFor(emptyList()))
+        val storm = List(5_000) { alert(Fingerprint("%016x".format(it + 1)), state = AlertState.INHIBITED) }
+        assertTrue(stateFor(storm + alert(state = AlertState.INHIBITED)) !is WatchState.Over)
     }
 
     @Test
@@ -61,7 +86,9 @@ class WatchContentTest {
             val long = text.repeat(5_000)
             val places = listOf("instance", "host", "service", "job", "namespace", "pod")
             val labels = (places + "alertname").associateWith { long }
-            val content = List(100) { alert(labels = labels, summary = long) }.forWatch(OwnHosts())
+            val shown = List(100) { alert(labels = labels, summary = long) }
+            val storm = List(5_000) { alert(Fingerprint("%016x".format(it)), state = AlertState.INHIBITED) }
+            val content = (shown + storm).forWatch(OwnHosts())
 
             val item = SAMPLE_WATCH_ALERTS.copy(reading = Reading(Dated(content, NOW)))
 
@@ -132,7 +159,7 @@ class WatchContentTest {
         val sent = alert(labels = labels, summary = summary).forWatch(hosts)
 
         assertEquals("… is slow", sent.name)
-        assertEquals("See … then ….", sent.summary)
+        assertEquals("See … then …", sent.summary)
         assertEquals("the pod is another host", mapOf("pod" to "xgrafana.example.org"), sent.labels)
     }
 

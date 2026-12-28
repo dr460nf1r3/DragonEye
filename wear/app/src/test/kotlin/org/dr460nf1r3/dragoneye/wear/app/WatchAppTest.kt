@@ -16,6 +16,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
+import org.dr460nf1r3.dragoneye.core.wear.ENDS_WITHIN
+import org.dr460nf1r3.dragoneye.core.wear.NoNeed
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
@@ -75,6 +77,7 @@ class WatchAppTest : WatchAppUser() {
         shows("The disk of db-1 is full")
     }
 
+    /** The phone reads the alerts before it writes the silence, and can lose the answer after that. */
     @Test
     fun `a lost answer offers the phone and no second try`() {
         tap(DISK)
@@ -89,15 +92,50 @@ class WatchAppTest : WatchAppUser() {
         compose.onNodeWithText("Acknowledge").assertDoesNotExist()
         compose.onNodeWithText("Silence 1h").assertDoesNotExist()
 
-        show(SAMPLE_WATCH_ALERTS.readLater())
+        show(SAMPLE_WATCH_ALERTS.readLater(seconds = 1))
+        shows("The last action has no result yet")
+
+        answerRefreshed(seconds = 3)
+        shows("The last action has no result yet")
+
+        show(SAMPLE_WATCH_ALERTS.readLater(seconds = 3))
         shows("Acknowledge")
+    }
+
+    /** The connection is away, so nobody can say when the action ended. */
+    @Test
+    fun `a lost answer without a refresh ends with data from a time when the phone cannot act any more`() {
+        tap(DISK)
+        tap("Acknowledge")
+        reply(PhoneReply.NoAnswer)
+        phone.answerTo(1).complete(PhoneReply.NoAnswer)
+        tap("Close")
+
+        show(SAMPLE_WATCH_ALERTS.readLater(seconds = ENDS_WITHIN.seconds - 1))
+        shows("The last action has no result yet")
+
+        show(SAMPLE_WATCH_ALERTS.readLater(seconds = ENDS_WITHIN.seconds))
+        shows("Acknowledge")
+    }
+
+    @Test
+    fun `an alert that another one suppresses is not over`() {
+        tap(DISK)
+        val gone = SAMPLE_WATCH_ALERTS.with(emptyList())
+        val last = gone.reading.last!!
+        val details = last.value.details!!.copy(suppressed = listOf(SAMPLE_WATCH_ALERT.fingerprint))
+        val content = last.value.copy(details = details, suppressed = 1)
+        show(gone.copy(reading = Reading(last.copy(value = content))))
+
+        announces("Alert is suppressed")
+        hides("Alert is over")
     }
 
     @Test
     fun `back closes the result first and then the alert`() {
         tap(DISK)
         tap("Acknowledge")
-        answer(WatchAnswer.NothingToDo)
+        answer(WatchAnswer.NothingToDo(NoNeed.OVER))
         shows("Close")
 
         goBack()
@@ -216,7 +254,7 @@ class WatchAppTest : WatchAppUser() {
     fun `without the item of the active profile the user can choose another one`() {
         val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work", isActive = false)
         show(PhoneData.Alerts(listOf(work), isComplete = false))
-        shows("Alerts not read")
+        shows("Alerts not fetched")
         hides(DISK)
 
         tap("Profile")

@@ -59,7 +59,7 @@ class AlertsComplicationTest {
         val none = alertsComplication(context, NOTHING)
 
         assertEquals(
-            Shown(text = "0", description = "No alerts", mark = Severity.OK),
+            Shown(text = "0", description = "No active alerts", mark = Severity.OK),
             none.timelineEntries
                 .single()
                 .complicationData

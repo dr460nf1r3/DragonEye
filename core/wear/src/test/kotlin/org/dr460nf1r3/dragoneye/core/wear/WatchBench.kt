@@ -40,6 +40,8 @@ internal class WatchBench(
     val alerts get() = phone.alerts
     val logins get() = phone.logins
     val items get() = phone.items
+    val log get() = phone.log
+    val debts get() = phone.debts
 
     suspend fun item(profile: Profile = HOME): WatchAlerts? = outlet.items()?.get(profile.id)
 

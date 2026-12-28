@@ -19,6 +19,9 @@ public enum class Refusal {
     /** The clocks of the phone and the watch are too different, or the message is old. */
     WRONG_TIME,
 
+    /** The phone could not save the ID of the action, so it could not know a copy of the message. */
+    NOT_SAVED,
+
     /** The phone does not understand the request, or did it already. */
     INVALID,
 }

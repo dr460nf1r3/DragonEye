@@ -111,14 +111,19 @@ open class WatchAppUser {
         reply(PhoneReply.Answered(answer))
     }
 
+    protected fun answerRefreshed(seconds: Long) {
+        val read = SAMPLE_WATCH_ALERTS.readLater(seconds).reading.last!!
+        answer(WatchAnswer.Refreshed(read.readAt))
+    }
+
     protected fun reply(reply: PhoneReply) {
         phone.answerTo(phone.requests.lastIndex).complete(reply)
         compose.waitForIdle()
     }
 
-    protected fun WatchAlerts.readLater(): WatchAlerts {
+    protected fun WatchAlerts.readLater(seconds: Long): WatchAlerts {
         val last = reading.last!!
-        return copy(reading = reading.copy(last = last.copy(readAt = last.readAt.plusSeconds(1))))
+        return copy(reading = reading.copy(last = last.copy(readAt = last.readAt.plusSeconds(seconds))))
     }
 
     // Null for no names.

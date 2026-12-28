@@ -64,7 +64,7 @@ internal class ActionRunner
                     posted.post(touch.tag, results.takenBack(shown))
                 }
 
-                ActionResult.NothingToDo -> {
+                is ActionResult.NothingToDo -> {
                     posted.cancel(touch.tag)
                 }
 

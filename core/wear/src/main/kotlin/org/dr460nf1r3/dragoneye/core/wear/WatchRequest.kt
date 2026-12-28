@@ -21,6 +21,8 @@ public sealed interface WatchRequest {
     @SerialName("refresh")
     public data class Refresh(
         val profile: ProfileId? = null,
+        /** The ID of an [Act] without an answer. The phone waits for its end, or never starts it after this. */
+        val after: String? = null,
     ) : WatchRequest
 
     /** Changes the [alert] at once. The answer comes after the change. */

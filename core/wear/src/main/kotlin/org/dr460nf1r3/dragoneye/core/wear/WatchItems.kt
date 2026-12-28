@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
@@ -28,15 +29,18 @@ public class WatchItems
     @Inject
     constructor(
         private val outlet: WatchOutlet,
+        private val stored: WatchDebts,
     ) : KeptContent {
         // Two parts of the app can change an item at the same time, and the last one must know what the first one did.
         private val mutex = Mutex()
         private val debts = MutableStateFlow(emptyMap<ProfileId, ReadProblem?>())
+        private var isLoaded = false
 
         /** The profiles whose content must still go, each with the problem that the watch then shows. */
         internal val owed: StateFlow<Map<ProfileId, ReadProblem?>> = debts.asStateFlow()
 
-        internal suspend fun hasWatch(): Boolean = withTimeoutOrNull(OUTLET_LIMIT) { outlet.hasWatch() } == true
+        /** Null if Google Play services do not say it. */
+        internal suspend fun hasWatch(): Boolean? = withTimeoutOrNull(OUTLET_LIMIT) { outlet.hasWatch() }
 
         /**
          * The only way to the items. Null if Google Play services do not work or need too long. A call of them that
@@ -52,14 +56,39 @@ public class WatchItems
             if (change { outlet.empty(profile, problem) } != true) owe(profile, problem)
         }
 
-        internal fun owe(
+        internal suspend fun owe(
             profile: ProfileId,
             problem: ReadProblem?,
-        ) = debts.update { it + (profile to problem) }
+        ) {
+            ifFileWorks { stored.update { it + (profile to problem) } }
+            debts.update { it + (profile to problem) }
+        }
 
-        private suspend fun settle(): Boolean =
-            debts.value.all { (profile, problem) ->
-                outlet.empty(profile, problem).also { isEmpty -> if (isEmpty) debts.update { it - profile } }
+        private suspend fun settle(): Boolean {
+            if (!isLoaded) {
+                isLoaded =
+                    ifFileWorks {
+                        val old = stored.read()
+                        debts.update { old + it }
+                    }
+            }
+            return debts.value.all { (profile, problem) ->
+                outlet.empty(profile, problem).also { isEmpty -> if (isEmpty) pay(profile) }
+            }
+        }
+
+        private suspend fun pay(profile: ProfileId) {
+            ifFileWorks { stored.update { it - profile } }
+            debts.update { it - profile }
+        }
+
+        // Without it, this process still knows its own debts, and the next change tries it again.
+        private inline fun ifFileWorks(work: () -> Unit): Boolean =
+            try {
+                work()
+                true
+            } catch (_: IOException) {
+                false
             }
     }
 

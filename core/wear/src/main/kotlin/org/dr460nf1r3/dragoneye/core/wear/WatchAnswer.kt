@@ -2,7 +2,9 @@ package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import java.time.Instant
 
 /** The end of a [WatchRequest], without a text of the server. */
 @Serializable
@@ -10,7 +12,10 @@ public sealed interface WatchAnswer {
     /** The phone read the alerts and wrote the new data item. */
     @Serializable
     @SerialName("refreshed")
-    public data object Refreshed : WatchAnswer
+    public data class Refreshed(
+        /** The time of the new data. Null if it can be from before the end of the action of [WatchRequest.Refresh]. */
+        @Serializable(InstantSerializer::class) val readAt: Instant? = null,
+    ) : WatchAnswer
 
     @Serializable
     @SerialName("silenced")
@@ -26,10 +31,12 @@ public sealed interface WatchAnswer {
     @SerialName("too-late")
     public data object TooLate : WatchAnswer
 
-    /** The alert ended or is silenced already. */
+    /** The alert needs no action. */
     @Serializable
     @SerialName("nothing-to-do")
-    public data object NothingToDo : WatchAnswer
+    public data class NothingToDo(
+        val reason: NoNeed,
+    ) : WatchAnswer
 
     /** The silence would match more alerts than the profile permits without a confirmation. */
     @Serializable

@@ -65,9 +65,9 @@ abstract class PhoneLinkContract {
     fun `the phone gets a request one time, and the watch its answer`() =
         runTest {
             val reply = send()
-            answerOnPhone(WatchAnswer.Refreshed)
+            answerOnPhone(WatchAnswer.Refreshed())
 
-            assertEquals(PhoneReply.Answered(WatchAnswer.Refreshed), reply.await())
+            assertEquals(PhoneReply.Answered(WatchAnswer.Refreshed()), reply.await())
             assertEquals(listOf(REFRESH), received)
         }
 

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.wear.app.action
 
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.wear.NoNeed
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.Refusal
 import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
@@ -17,15 +18,22 @@ internal fun PhoneReply.toEnd(): PhoneEnd? =
 
 private fun WatchAnswer.toEnd(): PhoneEnd? =
     when (this) {
-        WatchAnswer.Refreshed, WatchAnswer.Silenced -> null
+        is WatchAnswer.Refreshed, WatchAnswer.Silenced -> null
         WatchAnswer.TakenBack -> PhoneEnd.TAKEN_BACK
         WatchAnswer.TooLate -> PhoneEnd.TOO_LATE
-        WatchAnswer.NothingToDo -> PhoneEnd.NOTHING_TO_DO
+        is WatchAnswer.NothingToDo -> reason.toEnd()
         WatchAnswer.ConfirmOnPhone -> PhoneEnd.CONFIRM_ON_PHONE
         WatchAnswer.Unknown -> PhoneEnd.UNKNOWN
         WatchAnswer.NotWritten -> PhoneEnd.NOT_WRITTEN
         is WatchAnswer.Refused -> refusal.toEnd()
         is WatchAnswer.Failed -> problem.toEnd()
+    }
+
+private fun NoNeed.toEnd(): PhoneEnd =
+    when (this) {
+        NoNeed.OVER -> PhoneEnd.OVER
+        NoNeed.SILENCED -> PhoneEnd.SILENCED_BEFORE
+        NoNeed.SUPPRESSED -> PhoneEnd.SUPPRESSED
     }
 
 private fun Refusal.toEnd(): PhoneEnd =
@@ -37,6 +45,7 @@ private fun Refusal.toEnd(): PhoneEnd =
         Refusal.NOT_PERMITTED -> PhoneEnd.NOT_PERMITTED
         Refusal.NO_PROFILE -> PhoneEnd.PROFILE_GONE
         Refusal.WRONG_TIME -> PhoneEnd.WRONG_TIME
+        Refusal.NOT_SAVED -> PhoneEnd.NOT_SAVED
         Refusal.INVALID -> PhoneEnd.NOT_UNDERSTOOD
     }
 

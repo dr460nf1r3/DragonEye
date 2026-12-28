@@ -9,15 +9,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
+import org.dr460nf1r3.dragoneye.core.wear.ENDS_WITHIN
 import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
+import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.core.wear.UNDO_FOR
+import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
-import org.dr460nf1r3.dragoneye.core.wear.readAt
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -40,10 +41,10 @@ internal class ActionViewModel
         /** Null while there is nothing to show. */
         val state: StateFlow<ActionState?> = now.asStateFlow()
 
-        private val doubts = MutableStateFlow(emptyMap<PhoneTarget, Instant?>())
+        private val doubts = MutableStateFlow(emptyMap<PhoneTarget, Instant>())
 
-        /** The alerts whose last action can be saved or not, each with the age of the data from before that. */
-        val unsure: StateFlow<Map<PhoneTarget, Instant?>> = doubts.asStateFlow()
+        /** The alerts whose last action can be saved or not, each with the first time of data that shows it. */
+        val unsure: StateFlow<Map<PhoneTarget, Instant>> = doubts.asStateFlow()
 
         private var screen: Job? = null
         private var last: WatchRequest.Act? = null
@@ -65,7 +66,7 @@ internal class ActionViewModel
                 )
             last = request
             show(ActionState.Sending) {
-                val end = ask(target, request)
+                val end = ask(target, request, id = request.id)
                 if (end == null) offerUndo(action) else showEnd(end, target)
             }
         }
@@ -75,7 +76,8 @@ internal class ActionViewModel
             if (now.value !is ActionState.Done || act == null) return
             val target = PhoneTarget(act.profile, act.alert)
             show(ActionState.TakingBack) {
-                showEnd(ask(target, WatchRequest.Undo(act.id, lock.state())) ?: PhoneEnd.TAKEN_BACK, target)
+                val end = ask(target, WatchRequest.Undo(act.id, lock.state()), id = act.id)
+                showEnd(end ?: PhoneEnd.TAKEN_BACK, target)
             }
         }
 
@@ -101,29 +103,35 @@ internal class ActionViewModel
             screen = viewModelScope.launch { next() }
         }
 
-        // The end also counts when the user left the screen before it. The new data can be faster than the answer, so
-        // the age is from before the request.
+        // The end also counts when the user left the screen before it.
         private suspend fun ask(
             target: PhoneTarget,
             request: WatchRequest,
+            id: String,
         ): PhoneEnd? {
+            val sentAt = clock.instant()
             val answer =
                 viewModelScope.async {
-                    val readAt = phone.data.first().readAt(target.profile)
                     val end = phone.send(request).toEnd()
-                    if (end?.isUnsure == true) doubt(target, readAt)
+                    if (end?.isUnsure == true) doubt(target, id, sentAt + ENDS_WITHIN)
                     end
                 }
             return answer.await()
         }
 
-        // A refresh changes nothing on the server, so it can follow a lost answer. Its data ends the doubt.
+        // The phone reads the alerts before it writes, so newer data alone does not show the end. A refresh changes
+        // nothing on the server, so it can follow a lost answer, and the phone then says which data has the end.
         private fun doubt(
             target: PhoneTarget,
-            readAt: Instant?,
+            id: String,
+            latestEnd: Instant,
         ) {
-            doubts.update { it + (target to readAt) }
-            viewModelScope.launch { phone.send(WatchRequest.Refresh(target.profile)) }
+            doubts.update { it + (target to latestEnd) }
+            viewModelScope.launch {
+                val reply = phone.send(WatchRequest.Refresh(target.profile, after = id))
+                val refreshed = (reply as? PhoneReply.Answered)?.answer as? WatchAnswer.Refreshed
+                refreshed?.readAt?.let { readAt -> doubts.update { it + (target to readAt) } }
+            }
         }
 
         private suspend fun offerUndo(action: NotificationAction) {

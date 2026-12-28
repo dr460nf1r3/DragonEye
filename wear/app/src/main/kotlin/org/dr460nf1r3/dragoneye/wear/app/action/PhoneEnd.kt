@@ -14,7 +14,9 @@ internal enum class PhoneEnd(
     TAKEN_BACK(R.string.watch_taken_back, R.string.watch_taken_back_hint),
     OPENED(R.string.watch_opened, R.string.watch_opened_hint),
     TOO_LATE(R.string.watch_too_late, R.string.watch_too_late_hint),
-    NOTHING_TO_DO(R.string.watch_nothing_to_do, R.string.watch_nothing_to_do_hint),
+    OVER(StateR.string.state_over, StateR.string.state_over_hint),
+    SILENCED_BEFORE(R.string.watch_nothing_to_do, R.string.watch_silenced_before_hint),
+    SUPPRESSED(StateR.string.state_suppressed, StateR.string.state_suppressed_hint),
     CONFIRM_ON_PHONE(R.string.watch_confirm, R.string.watch_confirm_hint),
 
     /** The phone wrote and got no answer. */
@@ -35,6 +37,7 @@ internal enum class PhoneEnd(
     WATCH_WITHOUT_LOCK(R.string.watch_without_lock, R.string.watch_without_lock_hint),
     NOT_PERMITTED(R.string.watch_not_permitted, R.string.watch_not_permitted_hint),
     WRONG_TIME(R.string.watch_wrong_time, R.string.watch_wrong_time_hint),
+    NOT_SAVED(R.string.watch_not_saved, R.string.watch_not_saved_hint),
     PROFILE_GONE(R.string.watch_profile_gone, R.string.watch_profile_gone_hint),
     NOT_UNDERSTOOD(R.string.watch_not_understood, StateR.string.state_update_hint),
     SIGNED_OUT(StateR.string.state_signed_out, StateR.string.state_signed_out_hint),
@@ -48,6 +51,17 @@ internal enum class PhoneEnd(
     /** The user wanted it, so the screen closes itself. */
     val isWanted: Boolean get() = this == TAKEN_BACK || this == OPENED
 
+    private val isNotNeeded: Boolean get() = this == OVER || this == SILENCED_BEFORE || this == SUPPRESSED
+
+    /** Good news, no news or bad news. */
+    val mark: Severity
+        get() =
+            when {
+                isWanted -> Severity.OK
+                isNotNeeded -> Severity.INFO
+                else -> Severity.WARNING
+            }
+
     /** Alertmanager can have the change, so the watch must not offer it again before it has new data. */
     val isUnsure: Boolean get() = this == UNKNOWN || this == NO_ANSWER
 
@@ -57,12 +71,4 @@ internal enum class PhoneEnd(
 }
 
 internal val PhoneEnd.words: StateWords
-    get() {
-        val mark =
-            when {
-                isWanted -> Severity.OK
-                this == PhoneEnd.NOTHING_TO_DO -> Severity.INFO
-                else -> Severity.WARNING
-            }
-        return StateWords(title, hint, mark)
-    }
+    get() = StateWords(title, hint, mark)

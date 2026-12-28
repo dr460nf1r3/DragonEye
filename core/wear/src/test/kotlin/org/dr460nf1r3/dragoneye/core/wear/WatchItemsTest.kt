@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -152,15 +153,65 @@ class WatchItemsTest {
         runTest(UnconfinedTestDispatcher()) {
             fill()
             bench.follow(backgroundScope)
-            bench.outlet.isBroken = true
-            bench.items.forget(HOME.id, problem = null)
+            bench.server.error = StackError.Unreachable
+            forgetWithoutServices()
+
+            assertGoneLater()
+        }
+
+    /** The settings have the new Grafana then, so only the debt knows that the item has the alerts of the old one. */
+    @Test
+    fun `the alerts of another Grafana also go after a new start`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            forgetWithoutServices()
             bench.server.error = StackError.Unreachable
 
-            bench.outlet.isBroken = false
-            advanceTimeBy(60_000)
+            bench.restart()
+            bench.follow(backgroundScope)
 
             assertNull(bench.details())
+            assertNotNull(bench.details(WORK))
         }
+
+    @Test
+    fun `a debt that is paid does not come back with a new start`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            forgetWithoutServices()
+            bench.alerts.alerts(HOME)
+            assertNotNull(bench.details())
+            bench.server.error = StackError.Unreachable
+
+            bench.restart()
+            bench.follow(backgroundScope)
+
+            assertNotNull(bench.details())
+        }
+
+    @Test
+    fun `without a file the process itself still knows the debt`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            bench.follow(backgroundScope)
+            bench.debts.isBroken = true
+            bench.server.error = StackError.Unreachable
+            forgetWithoutServices()
+
+            assertGoneLater()
+        }
+
+    private suspend fun forgetWithoutServices() {
+        bench.outlet.isBroken = true
+        bench.items.forget(HOME.id, problem = null)
+        bench.outlet.isBroken = false
+        assertNotNull("the old content", bench.details())
+    }
+
+    private suspend fun assertGoneLater() {
+        delay(60_000)
+        assertNull(bench.details())
+    }
 
     @Test
     fun `a session whose end nobody could write also ends later`() =

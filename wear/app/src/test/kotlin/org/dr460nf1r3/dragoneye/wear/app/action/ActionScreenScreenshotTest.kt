@@ -88,6 +88,27 @@ class ActionScreenScreenshotTest {
         capture("ActionScreen_refused", refused, HapticFeedbackType.Reject)
     }
 
+    @Test
+    @Config(qualifiers = WATCH_SMALL)
+    fun `action that the alert does not need`() {
+        val silenced = ActionState.Ended(PhoneEnd.SILENCED_BEFORE, target = null)
+        capture("ActionScreen_silenced_before", silenced, HapticFeedbackType.Reject)
+    }
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `phone without space in German`() {
+        val notSaved = ActionState.Ended(PhoneEnd.NOT_SAVED, target = null)
+        capture("ActionScreen_not_saved_german", notSaved, HapticFeedbackType.Reject)
+    }
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL)
+    fun `different clocks in German`() {
+        val wrong = ActionState.Ended(PhoneEnd.WRONG_TIME, target = null)
+        capture("ActionScreen_wrong_time_german", wrong, HapticFeedbackType.Reject)
+    }
+
     // A user who looks away feels whether it worked.
     private fun capture(
         name: String,

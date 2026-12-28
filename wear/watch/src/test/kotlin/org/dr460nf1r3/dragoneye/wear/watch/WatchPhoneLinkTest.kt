@@ -43,7 +43,7 @@ class WatchPhoneLinkTest : PhoneLinkContract() {
 
     override fun answerOnPhone(answer: WatchAnswer) {
         val content = Json.encodeToString(WatchAnswer.serializer(), answer)
-        dataLayer.answer.complete("""{"version":1,"content":$content}""".encodeToByteArray())
+        dataLayer.answer.complete("""{"version":2,"content":$content}""".encodeToByteArray())
     }
 
     /** An empty answer would say that there is no alert or no phone. */

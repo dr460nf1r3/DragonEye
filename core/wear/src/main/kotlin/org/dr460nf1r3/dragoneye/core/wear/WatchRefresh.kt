@@ -28,7 +28,7 @@ public class WatchRefresh
         }
 
         private fun answerOf(profile: Profile) =
-            if (publisher.hasWritten(profile.id)) WatchAnswer.Refreshed else WatchAnswer.NotWritten
+            publisher.writtenAt(profile.id)?.let { WatchAnswer.Refreshed(it) } ?: WatchAnswer.NotWritten
 
         // The queue does nothing for a profile without notifications, so the watch gets a refresh of its own.
         internal suspend fun follow(change: ActionEnd.Change) {

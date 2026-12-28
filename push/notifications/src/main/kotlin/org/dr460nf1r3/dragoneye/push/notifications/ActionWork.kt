@@ -20,7 +20,7 @@ internal class ActionWork
     ) {
         suspend fun run(touch: ActionTouch): ActionResult {
             val profile = profiles.profiles.first().find { it.id == touch.tag.profile }
-            val result = if (profile == null) ActionResult.NothingToDo else act(profile, touch)
+            val result = if (profile == null) ActionResult.NothingToDo() else act(profile, touch)
             if (result.isRefreshNeeded) refresh(touch)
             return result
         }

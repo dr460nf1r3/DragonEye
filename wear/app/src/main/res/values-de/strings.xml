@@ -14,7 +14,7 @@
     <string name="watch_since">Seit %1$s</string>
     <string name="watch_acknowledge">Quittieren</string>
     <string name="watch_silence">1\u00a0Std. stumm</string>
-    <string name="watch_open">Am Smartphone öffnen</string>
+    <string name="watch_open">Auf dem Smartphone öffnen</string>
     <string name="watch_wait">Die letzte Aktion hat noch kein Ergebnis</string>
     <string name="watch_sending">Smartphone arbeitet</string>
     <string name="watch_undoing">Wird rückgängig gemacht</string>
@@ -34,7 +34,7 @@
     <string name="watch_too_late">Zu spät</string>
     <string name="watch_too_late_hint">Die Stummschaltung bleibt. Du kannst sie auf dem Smartphone beenden.</string>
     <string name="watch_nothing_to_do">Nichts zu tun</string>
-    <string name="watch_nothing_to_do_hint">Der Alert ist vorbei oder schon stummgeschaltet.</string>
+    <string name="watch_silenced_before_hint">Der Alert ist schon stummgeschaltet.</string>
     <string name="watch_confirm">Auf dem Smartphone bestätigen</string>
     <string name="watch_confirm_hint">Die Stummschaltung würde viele Alerts treffen.</string>
     <string name="watch_unknown">Antwort verloren</string>
@@ -60,5 +60,7 @@
     <string name="watch_not_written">Smartphone konnte nicht senden</string>
     <string name="watch_not_written_hint">Der Server hat geantwortet, aber die Alerts kamen nicht bis zur Uhr.</string>
     <string name="watch_wrong_time">Uhrzeiten weichen ab</string>
-    <string name="watch_wrong_time_hint">Stelle die Zeit auf Uhr und Smartphone und versuche es erneut.</string>
+    <string name="watch_wrong_time_hint">Stelle die Uhrzeit auf beiden Geräten richtig ein und versuche es erneut.</string>
+    <string name="watch_not_saved">Speicherfehler auf dem Smartphone</string>
+    <string name="watch_not_saved_hint">Es wurde nichts geändert. Prüfe den freien Speicherplatz auf dem Smartphone.</string>
 </resources>

@@ -68,7 +68,7 @@ class AlertsTileTest {
         entries(NOTHING)
             .first()
             .shows()
-            .onElement(hasText("No alerts"))
+            .onElement(hasText("No active alerts"))
             .assertExists()
     }
 

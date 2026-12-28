@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.time.Instant
@@ -33,8 +34,11 @@ public sealed interface ActionResult {
     /** Everything is as it was before the action. */
     public data object TakenBack : ActionResult
 
-    /** The notification can go, for example because the alerts ended or are silenced. */
-    public data object NothingToDo : ActionResult
+    /** The notification can go, because no alert needs the action. */
+    public data class NothingToDo(
+        /** The ones of the alerts that did not end. */
+        val states: Set<AlertState> = emptySet(),
+    ) : ActionResult
 
     /** The user must decide in the app, for example because the silence would match many alerts. */
     public data object OpenApp : ActionResult

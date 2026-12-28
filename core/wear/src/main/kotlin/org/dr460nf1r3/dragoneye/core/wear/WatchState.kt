@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
@@ -41,6 +42,9 @@ public sealed interface WatchState {
     public data class Nameless(
         val isAppLocked: Boolean,
     ) : WatchState
+
+    /** Another alert or a time interval suppresses the open alert, so it still exists. */
+    public data object Suppressed : WatchState
 
     /** The open alert is not in a current and complete list. */
     public data object Over : WatchState
@@ -101,20 +105,35 @@ public fun PhoneData.stateWithout(
     val profile = state.alerts?.profile
     return when {
         profile != null && profile != target.profile -> WatchState.OtherProfile
-        state is WatchState.Known -> state.withoutAlert()
+        state is WatchState.Known -> state.without(target.alert)
         else -> state
     }
 }
 
-private fun WatchState.Known.withoutAlert(): WatchState =
-    if (last.value.details == null) {
-        WatchState.Nameless(isAppLocked = alerts.isAppLocked == true)
-    } else {
-        when (this) {
-            is WatchState.Old, is WatchState.Incomplete -> this
-            is WatchState.Active, is WatchState.Empty -> WatchState.Over
+private fun WatchState.Known.without(alert: Fingerprint?): WatchState {
+    val details = last.value.details
+    return when {
+        details == null -> {
+            WatchState.Nameless(isAppLocked = alerts.isAppLocked == true)
+        }
+
+        this is WatchState.Old -> {
+            this
+        }
+
+        alert in details.suppressed -> {
+            WatchState.Suppressed
+        }
+
+        !details.isComplete || last.value.suppressed > details.suppressed.size -> {
+            WatchState.Incomplete(alerts, last)
+        }
+
+        else -> {
+            WatchState.Over
         }
     }
+}
 
 private fun WatchAlerts?.stateAt(
     now: Instant,
@@ -133,12 +152,10 @@ private fun WatchAlerts.knownAt(
     now: Instant,
     last: Dated<WatchContent>,
     isReadable: Boolean,
-): WatchState.Known {
-    val isComplete = last.value.details?.run { total == alerts.size } ?: true
-    return when {
+): WatchState.Known =
+    when {
         !isReadable || !reading.isCurrentAt(now) -> WatchState.Old(this, last, isReadable)
-        !isComplete -> WatchState.Incomplete(this, last)
+        last.value.details?.isComplete == false -> WatchState.Incomplete(this, last)
         last.value.counts.isEmpty() -> WatchState.Empty(this, last)
         else -> WatchState.Active(this, last)
     }
-}

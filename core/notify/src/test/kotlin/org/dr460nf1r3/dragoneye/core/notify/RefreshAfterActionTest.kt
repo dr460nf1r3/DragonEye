@@ -21,7 +21,7 @@ class RefreshAfterActionTest {
                 ActionResult.Extended(end = NOW, before = NOW),
                 ActionResult.Ended(before = NOW),
                 ActionResult.SilenceOver,
-                ActionResult.NothingToDo,
+                ActionResult.NothingToDo(),
                 ActionResult.TakenBack,
             )
         val same = listOf(ActionResult.OpenApp, ActionResult.Failed(StackError.Unreachable))
