@@ -46,11 +46,10 @@ internal fun List<TimedValue<Extent>>.runs(gaps: Gaps): List<List<PlotPoint>> {
     var isMissing = true
     forEach { sample ->
         val point = sample.toPlotPoint()
-        val previous = runs.lastOrNull()?.last()
-        when {
-            point == null -> Unit
-            previous != null && (!isMissing || gaps.connect(before = previous, after = point)) -> runs.last() += point
-            else -> runs += mutableListOf(point)
+        if (point != null) {
+            val previous = runs.lastOrNull()?.last()
+            val isNext = previous != null && (!isMissing || gaps.connect(before = previous.time, after = point.time))
+            if (isNext) runs.last().add(point) else runs.add(mutableListOf(point))
         }
         isMissing = point == null
     }
@@ -63,11 +62,32 @@ private fun TimedValue<Extent>.toPlotPoint(): PlotPoint? =
         ?.let { PlotPoint(time = time, base = it.base, top = it.top) }
 
 private fun Gaps.connect(
-    before: PlotPoint,
-    after: PlotPoint,
+    before: Long,
+    after: Long,
 ): Boolean =
     when (this) {
         Gaps.Open -> false
         Gaps.Connected -> true
-        is Gaps.ConnectedBelow -> after.time - before.time < milliseconds
+        is Gaps.ConnectedBelow -> after - before < milliseconds
     }
+
+/**
+ * Without the missing samples between two values that the [gaps] connect. Missing samples at the end stay.
+ * Ported from packages/grafana-data/src/transformations/transformers/nulls/nullToUndefThreshold.ts of
+ * Grafana 13.4.0 (Apache-2.0).
+ */
+internal fun <T> List<TimedValue<T>>.bridged(gaps: Gaps): List<TimedValue<T>> {
+    val kept = mutableListOf<TimedValue<T>>()
+    val missing = mutableListOf<TimedValue<T>>()
+    forEach { sample ->
+        if (sample.value == null) {
+            missing += sample
+        } else {
+            val previous = kept.lastOrNull()
+            if (previous == null || !gaps.connect(before = previous.time, after = sample.time)) kept += missing
+            missing.clear()
+            kept += sample
+        }
+    }
+    return kept + missing
+}

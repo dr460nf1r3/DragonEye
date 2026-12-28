@@ -74,6 +74,18 @@ class TimeTicksTest {
         }
     }
 
+    @Test
+    fun `the longest time that a date can have gives few ticks`() {
+        val last = 8_640_000_000_000_000
+        val windows = listOf(0..last, -last..last, last - 1..last, -last..1 - last)
+
+        windows.forEach { window ->
+            val times = timeTicks(window, PHONE_AXIS, ZoneOffset.UTC).times
+
+            assertTrue("$window: $times", times.size <= 11 && times.all(window::contains))
+        }
+    }
+
     private fun ticksOf(
         start: String,
         length: Duration,

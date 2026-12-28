@@ -88,4 +88,15 @@ class WebPageTest {
 
         assertEquals(emptyList<String>(), refused.filter { webPageAt(it) != null })
     }
+
+    /** Android ends an app that sends about a megabyte to another one. */
+    @Test
+    fun `an address of more than the usual length is refused`() {
+        val address = "https://a.example/"
+
+        assertEquals(
+            listOf(true, false),
+            listOf(2_048, 2_049).map { isWebAddress(address.padEnd(it, 'a')) },
+        )
+    }
 }

@@ -4,8 +4,14 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
@@ -61,6 +67,18 @@ private val ZOOMED =
         viewport = TimeRange(start = NOW - Duration.ofHours(1), end = NOW),
         isZoomed = true,
         isRangeApplicable = true,
+    )
+
+private val WITHOUT_DRAWING =
+    CONTENT.copy(
+        panel =
+            panel(
+                key = "map",
+                title = "Sites",
+                content = PanelContent.Unsupported("grafana-worldmap-panel", Reason.EXTERNAL_PLUGIN),
+            ),
+        queries = emptyList(),
+        address = "https://stack.example/d/a?viewPanel=panel-4",
     )
 
 private val STALE = ready() to StackError.Unreachable
@@ -144,6 +162,53 @@ class FullScreenPanelScreenScreenshotTest {
         val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
         screen("Panel_snapshot", CONTENT.copy(snapshot = age))
     }
+
+    @Test
+    fun transformations() {
+        val load = FieldOptions(unit = "percent", min = 0.0, max = 100.0)
+        val background =
+            load.copy(
+                cell = CellStyle(look = CellStyle.Look.ColoredBackground()),
+                color = FieldColor("continuous-GrYlRd", fixed = null),
+            )
+        val table =
+            panel(
+                key = "places",
+                title = "Load of each site",
+                content = PanelContent.Table(hasHeader = true, sort = emptyList()),
+            )
+        val fields =
+            listOf(
+                Field(
+                    name = "Site",
+                    labels = emptyMap(),
+                    displayName = null,
+                    column = Column.Texts(listOf("Berlin", "Madrid", "Oslo", "Paris")),
+                ),
+                Field(
+                    name = "Load",
+                    labels = emptyMap(),
+                    displayName = null,
+                    column = Column.Numbers(listOf(12.0, 48.0, 71.0, 96.0)),
+                    options = background,
+                ),
+            )
+        val data =
+            PanelData(
+                frames = listOf(Frame(refId = "A", name = null, fields = fields)),
+                errors = emptyMap(),
+                unsupportedTransformations = listOf("spatial"),
+            )
+        val answer = PanelResult(ready().copy(data = data))
+        screen("Panel_transformations", CONTENT.copy(panel = table, result = answer))
+    }
+
+    @Test
+    fun withoutDrawing() = screen("Panel_without_drawing", WITHOUT_DRAWING)
+
+    @Test
+    @Config(qualifiers = PHONE_ON_ITS_SIDE, fontScale = 2f)
+    fun withoutDrawingAndLittleSpace() = screen("Panel_without_drawing_large_font", WITHOUT_DRAWING)
 
     @Test
     fun missing() = screen("Panel_missing", FullScreenPanelState.Failed(StackError.NotFound))

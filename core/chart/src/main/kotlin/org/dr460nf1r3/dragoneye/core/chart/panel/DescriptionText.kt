@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.chart.ChartDescription
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription.Course
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription.Series
 import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.look.Severity
 
 // Nobody listens to a hundred series.
@@ -49,8 +50,17 @@ private fun Series.sentence(): String {
             lowest == null || highest == null -> stringResource(R.string.chart_series_value, name, shown)
             else -> stringResource(R.string.chart_series_range, name, shown, lowest, highest)
         }
-    return if (severity == null) values else stringResource(R.string.chart_with_state, values, severity.text())
+    return if (severity == null) values else values.withState(severity)
 }
+
+/** The text of a value with the meaning of its [color], which a screen reader does not see. */
+@Composable
+@ReadOnlyComposable
+internal fun String.withState(color: ChartColor?): String = color?.severity?.let { withState(it) } ?: this
+
+@Composable
+@ReadOnlyComposable
+internal fun String.withState(severity: Severity) = stringResource(R.string.chart_with_state, this, severity.text())
 
 @Composable
 @ReadOnlyComposable

@@ -143,10 +143,10 @@ class LogsPanelTest {
         compose.onNodeWithText("No log lines").assertIsDisplayed()
 
         content = PanelContent.Unsupported("logs", Reason.LOG_SOURCE)
-        compose.onNodeWithText("The app can only show the log lines of a Loki data source").assertIsDisplayed()
+        compose.onNodeWithText("The app can only show the log lines of a Loki data source.").assertIsDisplayed()
 
         content = PanelContent.Unsupported("logs", Reason.NO_LOKI)
-        compose.onNodeWithText("Choose a Loki data source in the profile to see these log lines").assertIsDisplayed()
+        compose.onNodeWithText("Choose a Loki data source in the profile to see these log lines.").assertIsDisplayed()
     }
 
     private fun show(
@@ -177,6 +177,6 @@ private fun Panel(
         modifier = Modifier.size(width = 360.dp, height = 220.dp),
         range = TimeRange(start = NOON, end = NOON.plusSeconds(300)),
         zone = ZoneOffset.UTC,
-        hasDetails = hasDetails,
+        isLarge = hasDetails,
     )
 }

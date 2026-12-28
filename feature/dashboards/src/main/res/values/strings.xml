@@ -3,7 +3,6 @@
     <string name="dashboards_title">Dashboards</string>
     <string name="dashboards_settings">Settings</string>
     <string name="dashboards_search">Search dashboards</string>
-    <string name="dashboards_clear_search">Clear search</string>
     <string name="dashboards_starred">Starred</string>
     <string name="dashboards_no_folder">Not in a folder</string>
     <string name="dashboards_star">Star %1$s</string>
@@ -32,6 +31,7 @@
     </plurals>
     <string name="dashboards_unnamed_panel">Panel without a title</string>
     <string name="dashboards_open_panel">Open in full screen</string>
+    <string name="dashboards_open_in_grafana">Open in Grafana</string>
     <string name="dashboards_panel_loading">Panel is loading</string>
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
@@ -47,6 +47,7 @@
     <string name="dashboards_variable_unsupported">%1$s: not supported</string>
     <string name="dashboards_value">Value</string>
     <string name="dashboards_search_values">Search values</string>
+    <string name="dashboards_options_missing">The options of this variable are missing</string>
     <string name="dashboards_no_values">There are no values.</string>
 
     <string name="dashboards_link_browser">Opens in the browser:</string>

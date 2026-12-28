@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
@@ -15,13 +16,20 @@ import org.dr460nf1r3.dragoneye.core.dashboard.events.annotation
 import org.dr460nf1r3.dragoneye.core.dashboard.events.chart
 import org.dr460nf1r3.dragoneye.core.dashboard.events.query
 import org.dr460nf1r3.dragoneye.core.dashboard.events.requestOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.result
@@ -35,9 +43,12 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+
+private const val FEED = "https://feed.example.org/news.xml"
 
 private val OTHER_NODE =
     ResolvedVariable(customVariable("node", optionsOf("web-2")), optionsOf("web-2"), chosen("web-2"))
@@ -61,6 +72,23 @@ class SnapshotWritingTest {
                     panels = mapOf(PanelKey("a") to result(1.0)),
                 )
             assertEquals(expected, bench.snapshot())
+        }
+
+    /** Without the names, the saved data would look like the result of the panel. */
+    @Test
+    fun `names the transformations that the saved data does not have`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.transformer.answer = { Outcome.Success(it.copy(unsupportedTransformations = listOf("spatial"))) }
+            val changed =
+                panel("a")
+                    .copy(transformations = listOf(Transformation(id = "spatial", options = JsonObject(emptyMap()))))
+            val resolved = bench.resolve(dashboard(rowOf(changed), isStarred = true))
+
+            bench.viewer.panels(viewOf(resolved, "a")).last()
+
+            val expected = result(1.0).copy(unsupportedTransformations = listOf("spatial"))
+            assertEquals(mapOf(PanelKey("a") to expected), bench.snapshot()?.panels)
         }
 
     @Test
@@ -104,6 +132,24 @@ class SnapshotWritingTest {
                 setOf(PanelKey("b")),
                 benchWithResults().snapshotAfterScroll(pause = 6.minutes)?.run { panels.keys },
             )
+        }
+
+    @Test
+    fun `keeps the rows of a dashboard list, and no alerts and no news`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.alertLists.answer = Outcome.Success(AlertItems(sections = emptyList(), count = 3))
+            val contents =
+                mapOf("alerts" to AlertListContent(), "news" to NewsContent(FEED), "list" to DashboardListContent())
+            val lists = contents.map { (key, content) -> panel(key).copy(content = content) }.toTypedArray()
+            val resolved = bench.resolve(dashboard(rowOf(*lists), isStarred = true))
+
+            val shown = bench.viewer.panels(viewOf(resolved, *contents.keys.toTypedArray())).last()
+
+            assertEquals(3, shown.values.count { (it as PanelState.Ready).data.items != null })
+            val kept = checkNotNull(bench.snapshot()).panels
+            assertEquals(setOf(PanelKey("list")), kept.keys)
+            assertTrue(kept.getValue(PanelKey("list")).items is DashboardItems)
         }
 
     @Test

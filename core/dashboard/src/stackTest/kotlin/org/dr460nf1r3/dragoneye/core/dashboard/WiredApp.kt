@@ -5,8 +5,11 @@ import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
@@ -16,13 +19,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
+import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAnnotationSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyAlertStates
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
@@ -55,18 +64,34 @@ internal class WiredApp private constructor(
         Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     private val threads = ParserThreads()
     val sessions = authentication.sessions
+    private val rules = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
     private val results = PanelResults()
     private val permits = QueryPermits()
     private val writer = SnapshotWriter(snapshots, results)
+    private val answers =
+        PanelAnswers(
+            queries = queries,
+            transformer = panelTransformer(),
+            lists =
+                PanelLists(
+                    catalog = catalog,
+                    alerts = RuleAlertListing(rules),
+                    feeds = FakeFeedReader(),
+                    profiles = FakeProfileStore(),
+                ),
+            files = PublicFiles(authentication.http),
+            device = zone,
+            work = PanelWork(CalculationThreads(), logger),
+        )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             opening = DashboardOpening(catalog, snapshots),
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
                 PanelExecution(
-                    queries = queries,
+                    answers = answers,
                     permits = permits,
                     snapshots = writer,
                     results = results,
@@ -85,7 +110,7 @@ internal class WiredApp private constructor(
         )
 
     val reader: PanelReader =
-        LivePanelReader(catalog = catalog, viewer = viewer, queries = queries, periods = periods, device = zone)
+        LivePanelReader(catalog = catalog, viewer = viewer, answers = answers, periods = periods, device = zone)
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
 

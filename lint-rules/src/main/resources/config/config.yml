@@ -1,4 +1,6 @@
 dragoneye:
+  AllocationInDraw:
+    active: true
   CommentInFunctionBody:
     active: true
   ConsoleOutput:

@@ -1,13 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.draw
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.event.AlertMark
@@ -65,16 +62,6 @@ internal data class EventScene(
         val dash: PathEffect,
         val pending: Stroke,
     )
-}
-
-@Composable
-internal fun rememberEventScene(
-    marks: EventMarks,
-    frame: PlotFrame,
-    colors: ChartColors,
-): EventScene {
-    val density = LocalDensity.current
-    return remember(marks, frame.area, frame.window, colors, density) { density.eventScene(marks, frame, colors) }
 }
 
 internal fun Density.eventScene(

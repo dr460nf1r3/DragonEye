@@ -11,7 +11,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.TimeTicks
 import org.dr460nf1r3.dragoneye.core.chart.math.timeTicks
 
 // The space that Grafana leaves between two labels.
-private val LABEL_DISTANCE = 18.dp
+internal val LABEL_DISTANCE = 18.dp
 
 /** The labels of the time axis with the middle of each one. The panel would cut a label outside its [width]. */
 internal fun timeLabelsOf(
@@ -25,9 +25,7 @@ internal fun timeLabelsOf(
         .asSequence()
         .zip(timeLabels(ticks, region).asSequence())
         .map { (time, label) -> frame.xOf(time) to text.measure(label) }
-        .filter { (middle, label) -> middle + label.size.width / 2 <= width }
-        .filter { (middle, label) -> middle >= label.size.width / 2 }
-        .toList()
+        .within(width)
 }
 
 // The length of a label depends on the distance of the ticks, so a longer label needs another try.

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -30,21 +31,14 @@ class FieldRulesParserTest {
                 """.trimIndent(),
             )
 
-        val matchers = rules.overrides.map { it.matcher }
         val expected =
-            listOf(Matcher.ByName("a"), Matcher.ByName("b"), Matcher.ByRegexp("/c.*/"), Matcher.ByName("d"))
-        assertEquals(expected, matchers.dropLast(1))
-        assertEquals(setOf(FieldVisibility(isHidden = true)), rules.overrides.map { it.options.visibility }.toSet())
-        val pattern =
-            Regex(
-                matchers
-                    .last()
-                    .cast<Matcher.ByRegexp>()
-                    .pattern
-                    .removeSurrounding("/"),
+            listOf(
+                Matcher.ByNames(setOf("a", "b")),
+                Matcher.AnyOf(listOf(Matcher.ByNames(setOf("d")), Matcher.ByRegexp("/c.*/"))),
+                Matcher.ByNames(setOf("up{a=\"/\"}", "x", "Time"), isExcluding = true),
             )
-        val names = listOf("""up{a="/"}""", "x", "Time", "xy", "up", "")
-        assertEquals(listOf("xy", "up", ""), names.filter(pattern::containsMatchIn))
+        assertEquals(expected, rules.overrides.map { it.matcher })
+        assertEquals(setOf(FieldVisibility(isHidden = true)), rules.overrides.map { it.options.visibility }.toSet())
     }
 
     @Test
@@ -158,6 +152,25 @@ class FieldRulesParserTest {
         assertEquals(GraphStyle.Transform.NEGATIVE_Y, graph("""{"transform": "negative-Y"}""")?.transform)
         assertEquals(60_000L, graph("""{"insertNulls": 60000}""")?.longestStepMilliseconds)
         assertEquals(0L, graph("""{"insertNulls": false}""")?.longestStepMilliseconds)
+    }
+
+    @Test
+    fun `reads the links, but not one that only Grafana itself can open`() {
+        val rules =
+            parse(
+                $$"""
+                {"defaults": {"links": [
+                   {"title": "Host", "url": "/d/host?var-host=${__value.raw}", "targetBlank": true},
+                   {"title": "Explore", "url": "", "internal": {"datasourceUid": "x"}}]},
+                 "overrides": [
+                   {"matcher": {"id": "byName", "options": "a"}, "properties": [{"id": "links", "value": []}]}]}
+                """.trimIndent(),
+            )
+
+        val link = DataLink(title = "Host", url = "/d/host?var-host=\${__value.raw}")
+        assertEquals(listOf(link), rules.defaults.links)
+        val own = rules.overrides.single().options
+        assertEquals(emptyList<DataLink>(), own.links)
     }
 
     @Test

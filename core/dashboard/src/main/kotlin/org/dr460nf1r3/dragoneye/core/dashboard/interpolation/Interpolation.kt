@@ -29,8 +29,11 @@ internal class Interpolation(
         isLogQl: Boolean = false,
     ): String = replace(text, if (isLogQl) ValueFormat.LOKI else ValueFormat.PROMETHEUS)
 
-    /** For the other texts of a query, which have no default format of the data source. */
-    fun plain(text: String): String = replace(text, ValueFormat.GLOB)
+    /** For the other texts, which have no default format of the data source. An address has another [format]. */
+    fun plain(
+        text: String,
+        format: ValueFormat = ValueFormat.GLOB,
+    ): String = replace(text, format)
 
     /** For a text that the user reads. */
     fun label(text: String): String = replace(text, ValueFormat.TEXT)
@@ -42,16 +45,26 @@ internal class Interpolation(
     fun source(text: String): String =
         replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() } }
 
+    /**
+     * The name of a variable with several values and without a format in the [text]. Only the data source knows how a
+     * list looks in its language, for example with quotes and commas.
+     */
+    fun ambiguousIn(text: String): String? =
+        referencesIn(text)
+            .filter { it.format == null }
+            .firstOrNull { reference -> valueOf(reference)?.run { allText == null && values.size > 1 } == true }
+            ?.name
+
     /** One text for each value, if a variable in the [text] has several of them. */
     fun each(text: String): List<String> =
         replaceReferences(text) { reference ->
             valueOf(reference)?.run { allText ?: values.joinToString(SEPARATOR) }
         }.split(SEPARATOR)
 
-    fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
-
-    fun with(more: Map<String, String>): Interpolation =
-        Interpolation(variables.values.toList(), globals.with(more), scope)
+    fun with(
+        more: Map<String, String> = emptyMap(),
+        scope: VariableSelection = this.scope,
+    ): Interpolation = Interpolation(variables.values.toList(), globals.with(more), scope)
 
     /**
      * The options that the value of [name] stands for, or null if there is no such variable. A variable without a value

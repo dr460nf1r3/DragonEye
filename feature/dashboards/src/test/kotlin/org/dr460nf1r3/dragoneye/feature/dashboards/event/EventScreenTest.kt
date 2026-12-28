@@ -31,7 +31,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
-import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelRoute
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.panelScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
@@ -192,6 +192,7 @@ class EventScreenTest {
                     onOpenPanel = {},
                     onOpenDashboard = {},
                     onSignIn = {},
+                    onUseList = {},
                     viewModel = viewModel,
                 )
             }
@@ -202,18 +203,11 @@ class EventScreenTest {
 
     private fun showPanel() {
         val viewModel = screens.panel(key.value)
+        val screen = panelScreen(key, viewModel)
         compose.setContent {
             Themed(haptics = haptics) {
                 CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
-                    FullScreenPanelRoute(
-                        uid = UID,
-                        panel = key.value,
-                        onBack = {},
-                        onSignIn = {},
-                        onOpenQuery = {},
-                        onOpenLogs = {},
-                        viewModel = viewModel,
-                    )
+                    screen()
                 }
             }
         }

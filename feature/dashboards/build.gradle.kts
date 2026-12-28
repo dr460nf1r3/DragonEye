@@ -27,6 +27,7 @@ dependencies {
 
     implementation(project(":core:look"))
     implementation(project(":core:chart"))
+    implementation(project(":core:diagram"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)

@@ -15,8 +15,8 @@ public data class Panel(
     val repeat: String?,
     /** The values that a repeat fixes for this copy. They win over the values of the dashboard. */
     val scope: VariableSelection,
-    /** True if Grafana changes the result before it draws it, which the app does not do. */
-    val hasTransformations: Boolean,
+    /** How the result changes before the panel draws it, in this order. */
+    val transformations: List<Transformation>,
     val content: PanelContent,
     val repeatLayout: RepeatLayout = RepeatLayout(),
     /** Null means the time zone of the dashboard. */
@@ -24,10 +24,14 @@ public data class Panel(
     /** The ID in Grafana, which all copies of a repeated panel share. Null if the panel is not from Grafana. */
     val id: Long? = null,
 ) {
-    /**
-     * The targets that Grafana gets. The app does not know the queries of other data sources and only sends them if an
-     * expression can need their result.
-     */
-    val sentTargets: List<Target>
-        get() = if (targets.any { it.isServerExpression }) targets else targets.filter { it.expression.isNotBlank() }
+    /** Empty for a type that shows no result, for example a text, although a dashboard can have old queries for it. */
+    val sentTargets: List<Target> get() = if (content.hasResult) targets else emptyList()
+
+    /** True if the panel shows something that a server gives, which is the result of a query or a list. */
+    val isRead: Boolean
+        get() = sentTargets.isNotEmpty() || content.isList
 }
+
+/** Rows that no query gives. The app does not read anything for a type that it does not show. */
+public val PanelContent.isList: Boolean
+    get() = this is PanelContent.Listing && this !is PanelContent.Tile && !hasResult

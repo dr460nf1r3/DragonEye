@@ -69,6 +69,7 @@ DragonEye test stack
   Alertmanager  https://alertmanager.$DRAGONEYE_DOMAIN:8443
   Relay         https://relay.$DRAGONEYE_DOMAIN:8443
   ntfy          https://ntfy.$DRAGONEYE_DOMAIN:8443
+  Feed          https://feed.$DRAGONEYE_DOMAIN:8443/feed.xml
   Users         dragon (group admins), editor (group editors), viewer (group viewers). Password: dragoneye
   Local user    local (Grafana role Editor). Password: dragon:eye
   Token         $state/grafana-viewer-token (Grafana service account with the role Viewer)

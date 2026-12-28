@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -14,28 +15,40 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
+import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.QUIET
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +73,10 @@ class FullScreenPanelScreenTest {
     private val opened = mutableListOf<PanelExpression>()
     private val logs = mutableListOf<PanelLogs>()
     private val haptics = FeltHaptics()
+    private val used = mutableListOf<ListingAction>()
+    private val dashboards = mutableListOf<String>()
     private var backs = 0
+    private val browsed = mutableListOf<String>()
 
     @Test
     fun `two fingers zoom, and the dashboard takes the time`() {
@@ -111,6 +127,19 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
+    fun `a panel with a column for each sample asks for as many as fit`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = StatusHistoryContent(LEGEND)))))
+        show()
+        val columns =
+            screens.viewer.views
+                .last()
+                .widths
+                .getValue(key)
+
+        assertTrue("$columns", columns in 40..50)
+    }
+
+    @Test
     fun `the user feels a refresh`() {
         show()
 
@@ -157,6 +186,16 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
+    fun `the browser opens a panel that the app cannot draw`() {
+        screens.serve(dashboard(row(panel(key = "cpu", title = "Map", content = UNSUPPORTED))))
+        show()
+        compose.onNodeWithText("Open in Grafana").performClick()
+
+        val address = browsed.single()
+        assertTrue(address, "/d/" in address && "viewPanel=panel-cpu&from=now-3h&to=now" in address)
+    }
+
+    @Test
     fun `the description opens on a tap`() {
         show()
         compose.onNodeWithContentDescription("Description of the panel").performClick()
@@ -194,6 +233,39 @@ class FullScreenPanelScreenTest {
     fun `a panel without a query for Prometheus has no way to the console`() {
         show()
         compose.onNodeWithContentDescription("Open in the query console").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a list has all of its rows, which can be used`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = AlertListContent()))))
+        screens.viewer.panelStates.value = mapOf(key to answer(alerts(QUIET)))
+        show()
+
+        compose.onAllNodesWithText("Mar 10", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("CertificateExpires").performClick()
+
+        assertEquals(listOf(ListingAction.OpenRule("CertificateExpires")), used)
+    }
+
+    @Test
+    fun `a link of a list opens another dashboard, or goes back to this one`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = DashboardListContent()))))
+        screens.viewer.panelStates.value = mapOf(key to answer(starred("disks", UID)))
+        show()
+
+        listOf("disks", UID).forEach { compose.onNodeWithText(it).performClick() }
+
+        assertEquals(listOf("disks"), dashboards)
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `an error of the whole server is there only once`() {
+        screens.viewer.panelStates.value = mapOf(key to PanelState.Failed(StackError.Unreachable))
+        show()
+
+        compose.onNodeWithText("Server not reachable").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
     }
 
     @Test
@@ -247,16 +319,19 @@ class FullScreenPanelScreenTest {
     }
 
     private fun show() {
+        val browser = AddressOpener { browsed += "$it" }
         val viewModel = screens.panel(key.value, saved)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+            Themed {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalUriHandler provides browser) {
                     FullScreenPanelRoute(
                         uid = UID,
                         panel = key.value,
                         onBack = { backs++ },
                         onSignIn = {},
                         onOpenQuery = { opened += it },
+                        onOpenDashboard = { dashboards += it.uid },
+                        onUseList = { used += it },
                         onOpenLogs = { logs += it },
                         viewModel = viewModel,
                     )

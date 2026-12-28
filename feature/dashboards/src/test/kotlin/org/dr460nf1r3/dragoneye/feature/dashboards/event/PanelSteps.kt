@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.show
 internal fun TestScope.openPanel(screens: ScreenEnvironment): FullScreenPanelViewModel {
     val viewModel = screens.panel("cpu")
     show(viewModel.state)
-    viewModel.measure(pixels = 900, width = 300)
+    viewModel.measure(samples = 900, width = 300)
     settle()
     return viewModel
 }

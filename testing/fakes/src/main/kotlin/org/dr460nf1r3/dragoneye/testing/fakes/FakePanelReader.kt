@@ -15,15 +15,14 @@ class FakePanelReader : PanelReader {
     /** The readings of each dashboard. */
     val dashboards = mutableMapOf<String, List<PanelReading>>()
 
-    /** The panels whose answer can have a log line. */
-    val withLogLines = mutableSetOf<PanelKey>()
+    val refused = mutableMapOf<PanelKey, ListedPanel.Refusal>()
 
     override suspend fun panels(
         profile: Profile,
         uid: String,
     ): Outcome<List<ListedPanel>> =
         error.orElse {
-            dashboards[uid].orEmpty().map { ListedPanel(it.panel, hasPossibleLogLines = it.panel.key in withLogLines) }
+            dashboards[uid].orEmpty().map { ListedPanel(it.panel, refused[it.panel.key]) }
         }
 
     override suspend fun read(
@@ -32,7 +31,7 @@ class FakePanelReader : PanelReader {
         panel: PanelKey,
     ): Outcome<PanelReading?> =
         error.orElse { dashboards[uid]?.find { it.panel.key == panel } }.then { found ->
-            found?.let { Outcome.Success(it.takeUnless { panel in withLogLines }) }
+            found?.let { Outcome.Success(it.takeUnless { refused[panel] == ListedPanel.Refusal.CONFIDENTIAL }) }
                 ?: Outcome.Failure(StackError.NotFound)
         }
 }

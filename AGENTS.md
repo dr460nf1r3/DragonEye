@@ -32,7 +32,7 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
 - `config/detekt/`, `.editorconfig`, `renovate.json`: the limits and the exceptions of
-  detekt and ktlint, and the updates of Renovate. `wear/phone/lint.xml` has the one of Android Lint.
+  detekt and ktlint, and the updates of Renovate. `lint.xml` and `wear/phone/lint.xml` have the ones of Android Lint.
 - `flake.nix`: inputs, development shell, packages, apps and checks. The parts
   are in `nix/`. The `chaotic` input provides jscpd and does not follow our
   nixpkgs, because its binary cache only has builds with its own nixpkgs.

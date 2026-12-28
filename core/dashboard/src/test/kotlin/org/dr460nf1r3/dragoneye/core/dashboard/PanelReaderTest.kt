@@ -2,9 +2,15 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -22,7 +28,7 @@ class PanelReaderTest {
         LivePanelReader(
             catalog = catalog,
             viewer = viewer,
-            queries = panels,
+            answers = panelAnswers,
             periods = DashboardPeriods(SchedulerClock(test), zone),
             device = zone,
         )
@@ -62,7 +68,7 @@ class PanelReaderTest {
 
     /** The queries are the ones of the snapshot, so one test for each reason is enough. */
     @Test
-    fun `gives no part of a log line to a surface`() =
+    fun `gives no part of a log line or a span to a surface`() =
         runTest {
             val lines = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 1))
             val panels =
@@ -70,6 +76,8 @@ class PanelReaderTest {
                     "lines" to lines,
                     "parser" to lines.copy(expression = "sum by (msg) (rate({job=\"node\"} | json [5m]))"),
                     "variable" to lines.copy(expression = "sum by (msg) (rate({job=\"node\"} \$stages [5m]))"),
+                    "copy of lines" to
+                        target("").copy(shared = SharedPanel(id = "lines", hasTransformations = false)),
                     "unknown" to target("up").copy(hasUnknownSource = true),
                     "wrong type" to target("{job=\"node\"}"),
                     "numbers" to lines.copy(expression = "sum by (job) (rate({job=\"node\"} [5m]))"),
@@ -77,7 +85,10 @@ class PanelReaderTest {
             val bench = bench
             bench.catalog.dashboards +=
                 dashboard(
-                    rowOf(*panels.map { (key, target) -> panel(key).copy(targets = listOf(target)) }.toTypedArray()),
+                    rowOf(
+                        *panels.map { (key, target) -> panel(key).copy(targets = listOf(target)) }.toTypedArray(),
+                        panel("spans").copy(content = TracesContent),
+                    ),
                     variables =
                         listOf(
                             Variable.Textbox(name = "stages", label = null, isHidden = false, saved = chosen("| json")),
@@ -94,16 +105,58 @@ class PanelReaderTest {
             val reader = bench.reader(this)
 
             val stored =
-                panels.keys.filter { reader.read(SAMPLE_PROFILE, "node", PanelKey(it)) != Outcome.Success(null) }
+                (panels.keys + "spans").filter {
+                    reader.read(SAMPLE_PROFILE, "node", PanelKey(it)) != Outcome.Success(null)
+                }
             val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
 
             assertEquals(listOf("numbers"), stored)
             assertEquals(
                 "Only the answer shows that the type is wrong",
                 listOf("wrong type", "numbers"),
-                listed.filterNot { it.hasPossibleLogLines }.map { it.panel.key.value },
+                listed.filterNot { it.refusal == ListedPanel.Refusal.CONFIDENTIAL }.map { it.panel.key.value },
             )
         }
+
+    /** The values without the transformation can look correct. */
+    @Test
+    fun `lists each panel with a transformation that the app does not have`() =
+        runTest {
+            val bench = bench
+            bench.transformer.missing += "spatial"
+            val known = Transformation(id = "reduce", options = JsonObject(emptyMap()))
+            val source = panel("source").copy(transformations = listOf(known.copy(id = "spatial")))
+            val panels =
+                listOf(
+                    source,
+                    panel("known").copy(transformations = listOf(known)),
+                    showing("result", source, hasTransformations = true),
+                    showing("data", source, hasTransformations = false),
+                    showing(
+                        "copy of result",
+                        showing("result", source, hasTransformations = true),
+                        hasTransformations = false,
+                    ),
+                    showing("circle", panel("circle"), hasTransformations = true),
+                )
+            bench.catalog.dashboards += dashboard(rowOf(*panels.toTypedArray()))
+
+            val listed = (bench.reader(this).panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
+
+            assertEquals(
+                listOf("source", "result", "copy of result"),
+                listed.filter { it.refusal == ListedPanel.Refusal.TRANSFORMATION }.map { it.panel.key.value },
+            )
+        }
+
+    private fun showing(
+        key: String,
+        source: Panel,
+        hasTransformations: Boolean,
+    ): Panel {
+        val shared = SharedPanel(id = source.key.value, hasTransformations = hasTransformations)
+        return panel(key).copy(targets = listOf(target("").copy(shared = shared)))
+    }
 
     @Test
     fun `gives an outage and not an old snapshot`() =

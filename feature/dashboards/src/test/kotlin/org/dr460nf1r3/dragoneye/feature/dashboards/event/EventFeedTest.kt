@@ -135,7 +135,7 @@ class EventFeedTest {
             assertEquals(listOf(OWN), (panel.state.value as FullScreenPanelState.Content).events)
             viewer.shownEvents.value = DashboardEvents(mapOf(CPU to listOf(FOREIGN), MEMORY to listOf(FIRING)))
             show(panel.state)
-            panel.measure(pixels = 900, width = 300)
+            panel.measure(samples = 900, width = 300)
             settle()
 
             assertEquals(CPU, viewer.eventRequests.last().panel)
@@ -168,7 +168,7 @@ class EventFeedTest {
         runTest {
             val panel = screens.panel("cpu")
             show(panel.state)
-            panel.measure(pixels = 900, width = 300)
+            panel.measure(samples = 900, width = 300)
             settle()
             val before = viewer.eventRequests.size
 

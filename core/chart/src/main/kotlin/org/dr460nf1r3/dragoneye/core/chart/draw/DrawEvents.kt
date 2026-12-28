@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.event.markColor
@@ -108,18 +109,30 @@ private inline fun <T> List<T>.eachItem(draw: (T) -> Unit) {
     for (index in indices) draw(this[index])
 }
 
-/** The mark of one event in the middle of the drawing. */
+// A path is only scaled when it is drawn, so the shape exists once.
+private val TRIANGLE_SHAPE = Path().apply { addTriangle(x = 0f, top = 0f, side = 1f) }
+
+private fun DrawScope.drawTriangle(color: Color) {
+    val side = TRIANGLE.toPx()
+    withTransform({
+        translate(left = center.x, top = center.y - side / 2)
+        scale(scaleX = side, scaleY = side, pivot = Offset.Zero)
+    }) {
+        drawPath(TRIANGLE_SHAPE, color)
+    }
+}
+
+/** The mark of one event in the middle of the drawing. The [pendingLine] is for an alert that is not firing. */
 internal fun DrawScope.drawEventIcon(
     event: ChartEvent,
     colors: ChartColors,
+    pendingLine: Stroke,
 ) {
     val color = colors.colorOf(event.markColor)
     when (event) {
         is ChartEvent.Annotation -> {
             if (event.end == null) {
-                val side = TRIANGLE.toPx()
-                val triangle = Path().apply { addTriangle(x = center.x, top = center.y - side / 2, side = side) }
-                drawPath(triangle, color)
+                drawTriangle(color)
             } else {
                 drawAnnotationBar(color, Offset(x = 0f, y = center.y), size.width)
             }
@@ -138,7 +151,7 @@ internal fun DrawScope.drawEventIcon(
                     color = color,
                     start = Offset(x = 0f, y = center.y),
                     width = size.width,
-                    line = Stroke(EVENT_LINE.toPx()),
+                    line = pendingLine,
                 )
             }
         }

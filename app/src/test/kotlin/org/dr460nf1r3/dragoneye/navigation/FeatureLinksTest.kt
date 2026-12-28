@@ -102,6 +102,18 @@ class FeatureLinksTest {
     }
 
     @Test
+    fun `a row of an alert list opens the alerts with its labels, or its rule`() {
+        val labels = mapOf("alertname" to "InstanceDown", "job" to "node")
+        val matchers = labels.map { (name, value) -> LabelMatcher(name, value) }
+
+        assertEquals(AlertListKey(matchers), opened { dashboardLinks(CommonLinks()).onOpenAlerts(labels) })
+        assertEquals(
+            RulesKey(search = "InstanceDown"),
+            opened { dashboardLinks(CommonLinks()).onOpenRule("InstanceDown") },
+        )
+    }
+
+    @Test
     fun `the logs lead to the query log and to the profile, and the query log back to the logs`() {
         val common = CommonLinks(onSignIn = { login++ })
 

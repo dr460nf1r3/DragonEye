@@ -18,6 +18,8 @@ private val ERRORS =
         StackError.Server(502, null),
         StackError.Server(504, null),
         StackError.QueryFailed("parse error"),
+        StackError.TransformationFailed("reduce", null),
+        StackError.TooManyRows(5),
         StackError.AnswerTooLarge,
         StackError.Malformed("no fields"),
     )

@@ -707,7 +707,7 @@
           }
         ],
         "title": "Unsupported panel",
-        "type": "geomap"
+        "type": "acme-map"
       },
       {
         "collapsed": true,

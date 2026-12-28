@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -28,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -60,12 +62,19 @@ internal val OUTAGE =
         ),
     )
 
-/** A zoomable chart on the screen, with the time that the caller would keep. It has its marks at once. */
+internal val OUTAGE_HISTORY = OUTAGE.copy(panel = samplePanel(StatusHistoryContent(SAMPLE_LEGEND), title = "Checks"))
+
+/**
+ * A zoomable chart on the screen, with the time that the caller would keep. It has no ripple, because the sparks of a
+ * ripple are at another place in each image. The chart has its results at once, unless it [isCalculating] them on
+ * another thread as the app does.
+ */
 internal class ShownChart(
     private val compose: ComposeContentTestRule,
     scene: PanelScene,
     canAdd: Boolean = false,
     events: List<ChartEvent> = emptyList(),
+    isCalculating: Boolean = false,
 ) {
     val added = mutableListOf<Pair<Instant, Instant?>>()
     val shownEvents = mutableListOf<List<ChartEvent>>()
@@ -77,14 +86,15 @@ internal class ShownChart(
             onShow = { shownEvents += it },
             onAdd = { start: Instant, end: Instant? -> added += start to end }.takeIf { canAdd },
         )
-    val node = compose.onNodeWithContentDescription(scene.panel.title, substring = true)
+    val node = compose.onNodeWithContentDescription("${scene.panel.title}. ", substring = true)
 
     init {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
                 CompositionLocalProvider(
                     LocalHapticFeedback provides haptics,
-                    LocalInspectionMode provides true,
+                    LocalInspectionMode provides !isCalculating,
+                    LocalRippleConfiguration provides null,
                 ) {
                     Surface {
                         ZoomableChart(

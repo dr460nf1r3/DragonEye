@@ -26,7 +26,7 @@ private const val MAX_LINES = 3
 
 /** A line above the data that says why the panel can differ from Grafana. */
 @Composable
-internal fun PanelNotice(
+public fun PanelNotice(
     text: String,
     severity: Severity,
     modifier: Modifier = Modifier,

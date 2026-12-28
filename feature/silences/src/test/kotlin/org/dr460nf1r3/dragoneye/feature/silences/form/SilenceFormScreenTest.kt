@@ -130,6 +130,7 @@ class SilenceFormScreenTest {
         find("Add a matcher that needs a value. The silence would otherwise match all alerts.").assertIsDisplayed()
     }
 
+    /** The picker reads the clock of the machine and puts "Today" before the date of that day. */
     @Test
     fun `the end can be a date and a time in the zone of the phone`() {
         screens.silences.silences += silence("one", end = NOW + HOUR)

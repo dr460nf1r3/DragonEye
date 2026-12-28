@@ -181,7 +181,7 @@ class EventExecutionTest {
                 Outcome.Success(PanelData(frames = emptyList(), errors = emptyMap()))
             }
             val keys = List(3) { "$it" }.toTypedArray()
-            val resolved = bench.resolve(dashboard(rowOf(*keys.map(::chart).toTypedArray())))
+            val resolved = bench.resolve(dashboard(rowOf(*keys.map { chart(it, expression = "up$it") }.toTypedArray())))
             val queries = List(6) { query(OWN, name = "$it") }.toTypedArray()
 
             bench.viewer.events(requestOf(resolved, *queries).copy(hasAlertStates = false)).launchIn(backgroundScope)

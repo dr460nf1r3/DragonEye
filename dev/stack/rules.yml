@@ -16,6 +16,13 @@ groups:
         annotations:
           summary: "Target {{ $labels.job }} is down"
           description: "Prometheus cannot scrape {{ $labels.instance }}."
+      - alert: AlwaysPending
+        expr: vector(1)
+        for: 520w
+        labels:
+          severity: info
+        annotations:
+          summary: Test alert that never fires
       # The clock decides the times of both states, so a test knows them: pending from the start of each even minute,
       # firing 10 seconds later, and gone in each odd minute.
       - alert: Blinking

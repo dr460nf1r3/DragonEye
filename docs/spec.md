@@ -150,15 +150,16 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                       |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                             |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                            |
-| `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result                                                |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                                 |
 | `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the run of a query, the LogQL grammar, the builder, the selector for the labels of an alert |
 | `core:logview`            | Android | The row and the detail of a log line, for the log screen and the logs panel                                                                                                      |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                           |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                              |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                                  |
+| `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                                 |
 | `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                                   |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                                      |
+| `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                                     |
 | `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, icon and word of a severity           |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                  |
@@ -169,6 +170,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                       |
 | `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                                    |
 | `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                                 |
+| `data:news`               | JVM     | Client of the feeds of the news panel, without the login                                                                                                                         |
 | `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                                                         |
 | `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                                                                |
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                                                       |
@@ -195,6 +197,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                                                                           |
 | `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                                                                 |
 | `relay`                   | JVM     | Relay service (section 4.6)                                                                                                                                                      |
+| `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result                                                |
 
 The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too. A module without an edge has an empty right side:
 
@@ -202,10 +205,10 @@ The modules may only have these dependencies on each other. An architecture test
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:logs, feature:health, feature:notifications,
                        surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
-                       data:grafana, data:github, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
+                       data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:logs, core:notify, core:query,
-                       core:queryview, core:surface, core:update, core:wear, core:look, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:look, core:ui, core:model
+                       core:queryview, core:surface, core:transform, core:update, core:wear, core:look, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:auth, core:look, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:surface, core:update, core:look, core:ui,
                        core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:look, core:ui, core:model
@@ -227,7 +230,8 @@ wear:app           ──▶ wear:tile, wear:watch, core:wear, core:alerts, core
 wear:phone         ──▶ core:wear, core:surface, core:alerts, core:model
 wear:watch         ──▶ core:wear
 wear:tile          ──▶ core:wear, core:alerts, core:look, core:model
-core:chart         ──▶ core:dashboard, core:logs, core:logview, core:look, core:ui, core:model
+core:chart         ──▶ core:dashboard, core:logs, core:logview, core:look, core:transform, core:ui, core:model
+core:diagram       ──▶ core:chart, core:dashboard, core:look, core:ui, core:model
 core:ui            ──▶ core:alerts, core:look, core:model, core:update
 core:look          ──▶ core:alerts
 core:queryview     ──▶ core:query, core:chart, core:dashboard, core:look, core:ui, core:model
@@ -241,6 +245,7 @@ data:loki          ──▶ core:alerts, core:auth, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
+data:news          ──▶ core:dashboard, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:update        ──▶ core:model
 core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model
@@ -252,6 +257,7 @@ core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
 core:auth          ──▶ core:model
 core:dashboard     ──▶ core:logs, core:model
+core:transform     ──▶ core:dashboard, core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
@@ -284,7 +290,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - The application configures WorkManager, and WorkManager starts at its first use. The push, `surface` and `update` use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `wear:app` is an application of its own and has no flavor. It does not use `core:ui`, because Compose for Wear OS has its own Material library and one APK must not have both. What the two applications share is in `core:look`. [specs/wear-os.md](specs/wear-os.md) has the reasons for the modules of the watch.
-- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts`, `core:logs` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
+- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts`, `core:logs` and `core:notify` also use `core:auth`, `core:transform` and the `data` modules, because they wire the real classes of the app.
 
 ### 4.4 Technology
 
@@ -649,7 +655,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
-- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines. After the end of the session it shows none, because the user is not known.
+- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines or the spans of a trace. After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console, and its log lines in the log screen ([Loki logs](specs/loki-logs.md), section 6).
 - The annotations of Grafana and the alert states of Prometheus on time series and state timeline panels. The user can add an annotation. See [annotations.md](specs/annotations.md).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
@@ -1124,16 +1130,17 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 Rules for DragonEye:
 
-| Rule                 | Forbids                                                                                            | Correction in the message                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                 | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
-| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                            | Use a colour role                                                      |
-| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                               | Use `MaterialTheme.typography`                                         |
-| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`  | Use the named role of `MaterialTheme.spacing`                          |
-| `NotNullAssertion`   | `!!` outside tests                                                                                 | Use a safe call or a typed error                                       |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                  | Use the Expressive replacement                                         |
-| `TokenInLog`         | A token or `Authorization` value passed to the logger                                              | Log the token state, not its value                                     |
-| `RegexForAndroid`    | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM | Escape the brace, or write the class such as `[0-9]`                   |
+| Rule                 | Forbids                                                                                                     | Correction in the message                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `AllocationInDraw`   | `Path()`, `Stroke(`, a brush, a measured text or a new list in a drawing, also in the functions of its file | Make it with the layout or in `drawWithCache`                          |
+| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                          | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
+| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                                     | Use a colour role                                                      |
+| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                                        | Use `MaterialTheme.typography`                                         |
+| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`           | Use the named role of `MaterialTheme.spacing`                          |
+| `NotNullAssertion`   | `!!` outside tests                                                                                          | Use a safe call or a typed error                                       |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                           | Use the Expressive replacement                                         |
+| `TokenInLog`         | A token or `Authorization` value passed to the logger                                                       | Log the token state, not its value                                     |
+| `RegexForAndroid`    | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM          | Escape the brace, or write the class such as `[0-9]`                   |
 
 `HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
 
@@ -1286,7 +1293,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
-- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)).
+- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)) or a span of a trace (section 10 of [Panel types](specs/panel-types.md)).
 
 ## 11. Milestones
 

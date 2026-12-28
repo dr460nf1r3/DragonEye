@@ -236,6 +236,6 @@ internal class ZoomableChartEventsTest(
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun types() = ZoomableChartTest.ChartType.entries
+        fun types() = listOf(ZoomableChartTest.ChartType.TIME_SERIES, ZoomableChartTest.ChartType.STATE_TIMELINE)
     }
 }

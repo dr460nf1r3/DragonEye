@@ -37,6 +37,14 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   the server answers. Whether each write is affected is not checked.
 - **Low** `core:ui` `LabelChips.kt`: shows the labels of the server without the rule for hidden signs.
 
+## Panel types
+
+- **Low** `core:chart`: the panel types `logstable` and `annolist` have a tile that says that the app does not support them.
+  The app has the annotations that `annolist` needs, so this type can be added.
+- **Low** `core:diagram` `FlameRows.kt`: in a flame graph, TalkBack has actions only for the five widest calls of a row.
+- **Low** `architecture-tests` `NoticeTest`: the test does not find a ported file that has no origin line and no entry in
+  `NOTICE.md`.
+
 ## Not verified
 
 These items have no proof, because they need a device or a service that the test stack does not have:
@@ -50,3 +58,5 @@ These items have no proof, because they need a device or a service that the test
 - A push through Firebase, and a login with another OIDC provider than Authelia.
 - A release that is signed with the real keys, and the F-Droid repository on GitHub Pages.
 - The baseline profile, which needs a recording on a device.
+- About 180 reference images of the panel types changed in the last review rounds. Only a part of them was looked at in full
+  size.

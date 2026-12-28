@@ -115,7 +115,7 @@ private val ReadProblem.words: StateWords
                 )
             }
 
-            ReadProblem.GONE, ReadProblem.LOG_LINES, ReadProblem.FAILED -> {
+            ReadProblem.GONE, ReadProblem.CONFIDENTIAL, ReadProblem.UNSUPPORTED, ReadProblem.FAILED -> {
                 StateWords(title = R.string.state_failed, hint = R.string.state_failed_hint, mark = Severity.WARNING)
             }
         }

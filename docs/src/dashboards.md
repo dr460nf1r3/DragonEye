@@ -140,17 +140,21 @@ with the time of the data above the chart.
 
 ![A dashboard in which the panel Uptime shows a server error above its last data, and the panel Data centers has a type that the app cannot show](images/dashboards/errors.png)
 
+If the data of a panel stops a calculation of the app, the panel shows _This panel cannot be drawn_, and the
+other panels are not affected. The app tries it again with the next data.
+
 An error that concerns the whole server, for example an ended session, is shown
 once at the top of the dashboard.
 
 ## Full-screen panel
 
-Time series panels and state timeline panels can be zoomed in full screen:
+Time series, state timeline, status history, candlestick, histogram and heatmap panels can be zoomed
+in full screen:
 
 - Zoom with two fingers and move the chart with one finger. The app then loads the
   data for the visible time, so a zoomed chart has more detail.
 - Tap the chart to see the values at that time. To move the cursor, press and hold
-  the chart and then move your finger.
+  the chart and then move your finger. In a histogram, the cursor is on a bucket.
 - To add an annotation, press and hold the chart without a movement. See
   [Add an annotation](#add-an-annotation).
 - _Reset zoom_ goes back to the time range of the dashboard.
@@ -158,13 +162,16 @@ Time series panels and state timeline panels can be zoomed in full screen:
   goes back to it. This is not available for a panel with a time shift, because
   its time is not the one of the dashboard.
 
-While the chart is zoomed, it does not refresh by itself. The other panel types
-are shown larger, but cannot be zoomed. A single value does not fill the whole
-screen.
+While the chart is zoomed, it does not refresh by itself.
+
+[Bar charts](bar-chart.md), [trend and XY charts](value-charts.md), [node graphs, canvases and
+geomaps](diagrams.md) can also be zoomed, but their zoom only changes the view and loads no new
+data. All other panel types are shown larger and cannot be zoomed. A single value does not fill the
+whole screen.
 
 In a state timeline, a state has a mark and a text next to its colour if it is wide
-enough. For a short state, zoom in or tap it. The cursor shows the states of all rows
-at that time as text.
+enough. If short states of the same kind are next to each other, they have one mark together. For a
+short state, zoom in or tap it. The cursor shows the states of all rows at that time as text.
 
 ![A state timeline in full screen, with the time at the top and the states of each server as coloured bars](images/dashboards/full-screen-timeline.png)
 
@@ -335,9 +342,13 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 504, the app shows this data and how old it is.
 
 - Only starred dashboards that you opened in the app are kept.
-- Only panels that were loaded have data. The others show _Not in the saved data_.
+- Only panels that were loaded have data. The others show _Not in the saved data_. An alert
+  list and a news panel always show this message, because the app does not keep alerts and
+  news.
 - A panel with log lines, or with a part of a line in a label, is not kept. See
   [Logs panel](#logs-panel) for the queries that this applies to.
+- A panel with a trace is not kept, because a span can have the parameters and the headers
+  of a request. A flame graph is kept.
 - The time range and the variables stay as they were when the data was saved.
 - The annotations and the alert states are part of the saved data, without the authors.
 - The list only shows the saved dashboards and the age of their data. This also
@@ -352,30 +363,27 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 
 ## Supported panels
 
-The app queries Prometheus and Loki. It does not apply transformations. A panel that
-has transformations shows the data without them, with a notice above the chart.
+The app applies the transformations of a panel. A panel can also use the data of
+another panel, or a data source other than Prometheus. See
+[Data of a panel](panel-data.md) for details.
 
 The server-side expressions of Grafana are supported: math, reduce, resample,
 threshold and classic conditions. Grafana calculates them, and a hidden query that
 an expression uses does not appear in the panel. If an expression refers to a query
 that does not exist, the panel shows the error of Grafana, for example _could not
-find dependent node_. An expression can also use a query of another data source, but
-the app does not replace the variables in such a query.
+find dependent node_.
 
 Prometheus counts a sample in each bucket of a histogram that has a higher limit. If
 the format of a query is _Heatmap_, the app subtracts these numbers, as Grafana does,
-so each column, bar or line has only the samples of its own bucket. The panel type
-_Heatmap_ itself is not supported.
+so each column, bar or line has only the samples of its own bucket.
 
 The following options work in all panels: unit, decimals, minimum and maximum,
 absolute and percentage thresholds, value mappings, display name, the text for no
 value, and overrides.
 
-The calculations of Grafana that give a number are supported, including the
-percentiles. A stat, gauge or bar gauge that uses _All Zeros_, _All Nulls_, _All
-values_ or _All unique values_ is shown as not supported. If such a panel has
-several calculations, the app uses the first one. A legend and the footer of a table
-show all of them.
+All calculations of Grafana are supported, including the percentiles. If a stat, a gauge
+or a bar gauge has several calculations, the app uses the first one. A legend and the
+footer of a table show all of them.
 
 The step of a query is never shorter than the scrape interval that is set in the
 data source, unless the panel or the query has its own minimum. Without a scrape
@@ -383,20 +391,29 @@ interval in the data source, the app uses 15 seconds. If your account cannot lis
 data sources, the app reads the scrape interval from the settings that the web
 interface of Grafana uses.
 
-| Panel          | Supported                                                                                                                                                                                                                                                                                                                                                                                                | Ignored or different                                                                                                                                                                                                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All            | The options above, and query errors as a notice                                                                                                                                                                                                                                                                                                                                                          | A fixed colour only keeps its hue. The continuous colour modes use the colours of the series. A missing value has no threshold colour.                                                                                                                                                                                    |
-| Time series    | Lines, bars and points, line interpolation, line width, fill, gaps, longest step before a gap, stacking (normal, percent, groups), constant and negative-Y transform, side and label of the axis, soft limits, centred zero, logarithmic and symmetric logarithmic scale (2 and 10), threshold lines and areas, legend with calculations, series that are hidden in the graph, the legend or the tooltip | At most two axes have labels. In the dashboard, the legend has at most 6 items or 3 table rows. Full screen shows all. A tap on the legend does not isolate a series. Grid lines, border, colour and width of the axis are ignored, and so are gradients, _Fill below to_, additional time zones and the time comparison. |
-| Stat           | Calculation, orientation, text mode, colour mode, sparkline, alignment, wide layout, percent change and its colour                                                                                                                                                                                                                                                                                       | The text sizes are ignored, because the app chooses the largest text that fits.                                                                                                                                                                                                                                           |
-| Gauge          | Calculation, orientation, text mode, threshold markers and labels, arc or circle, width of the bar, rounded ends, segments, end marker, gradient, sparkline, neutral value                                                                                                                                                                                                                               | The glow of the bar and of the centre, the minimum size and the text sizes are ignored.                                                                                                                                                                                                                                   |
-| Bar gauge      | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
-| Table          | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer. The cell types are coloured text, coloured background (also for the whole row), gauge and pill.                                                                                                                                                      | No filter, no pages, and a tap on a column does not sort. The other cell types, such as sparkline, image and JSON, show the value as text. Frozen columns, row numbers, stripes and the maximum row height are ignored.                                                                                                   |
-| State timeline | Merging of equal values, visibility and alignment of values, row height, thresholds, value mappings, legend                                                                                                                                                                                                                                                                                              | The legend has at most 8 items. Pages, line width and fill opacity are ignored.                                                                                                                                                                                                                                           |
-| Logs           | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
-| Text           | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
+| Panel       | Supported                                                                                                                                                                                                                                                                                                                                                                                                | Ignored or different                                                                                                                                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All         | The options above, and query errors as a notice                                                                                                                                                                                                                                                                                                                                                          | A fixed colour only keeps its hue. A continuous colour scheme uses [its own colours](panel-data.md#colours-of-a-value), and a line, a bar or a point of a time series uses the colour of its last value. A missing value has no threshold colour.                                                                         |
+| Time series | Lines, bars and points, line interpolation, line width, fill, gaps, longest step before a gap, stacking (normal, percent, groups), constant and negative-Y transform, side and label of the axis, soft limits, centred zero, logarithmic and symmetric logarithmic scale (2 and 10), threshold lines and areas, legend with calculations, series that are hidden in the graph, the legend or the tooltip | At most two axes have labels. In the dashboard, the legend has at most 6 items or 3 table rows. Full screen shows all. A tap on the legend does not isolate a series. Grid lines, border, colour and width of the axis are ignored, and so are gradients, _Fill below to_, additional time zones and the time comparison. |
+| Stat        | Calculation, orientation, text mode, colour mode, sparkline, alignment, wide layout, percent change and its colour                                                                                                                                                                                                                                                                                       | The text sizes are ignored, because the app chooses the largest text that fits.                                                                                                                                                                                                                                           |
+| Gauge       | Calculation, orientation, text mode, threshold markers and labels, arc or circle, width of the bar, rounded ends, segments, end marker, gradient, sparkline, neutral value                                                                                                                                                                                                                               | The glow of the bar and of the centre, the minimum size and the text sizes are ignored.                                                                                                                                                                                                                                   |
+| Bar gauge   | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
+| Table       | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer, lines in cells, tables in rows, data links. [All cell types](table.md#options-and-cell-types) are on their own page.                                                                                                                                 | No filter, no pages, and a tap on a column does not sort.                                                                                                                                                                                                                                                                 |
+| Logs        | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
+| Text        | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
-A panel of another type shows _The app cannot show panels of the type_ and the
-name of the type.
+These panel types have a page of their own: [alert list](alert-list.md), [bar chart](bar-chart.md),
+[candlestick](candlestick.md), [canvas, geomap and node graph](diagrams.md),
+[dashboard list](dashboard-list.md), [flame graph and traces](flame-graphs-and-traces.md),
+[heatmap](heatmap.md), [histogram](histogram.md), [news](news.md), [pie chart](pie-chart.md),
+[state timeline and status history](status-history.md), [table](table.md), and
+[trend and XY chart](value-charts.md).
+
+If a card has no space for all rows, categories or levels, its last line has the number of the ones that
+are missing, for example _+6 more_. If one of these has a problem, the line has the mark of the worst
+one. Open the panel in full screen to see them.
+
+A panel of another type shows its type and [the reason](panel-data.md#panels-without-a-drawing).
 
 ### Logs panel
 

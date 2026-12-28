@@ -5,7 +5,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 
 /** The [height] in a list, where the panel could be as high as it wants. A fixed height of the parent wins. */
-internal fun Modifier.heightInList(height: Dp): Modifier =
+public fun Modifier.heightInList(height: Dp): Modifier =
     layout { measurable, constraints ->
         val bounded =
             if (constraints.hasBoundedHeight) {
@@ -19,7 +19,7 @@ internal fun Modifier.heightInList(height: Dp): Modifier =
     }
 
 /** At most the [share] of the height that the parent has left. */
-internal fun Modifier.heightAtMost(share: Float): Modifier =
+public fun Modifier.heightAtMost(share: Float): Modifier =
     layout { measurable, constraints ->
         val limit = if (constraints.hasBoundedHeight) (constraints.maxHeight * share).toInt() else constraints.maxHeight
         val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = limit))

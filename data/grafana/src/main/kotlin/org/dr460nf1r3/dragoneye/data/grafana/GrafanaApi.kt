@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isNestedTooDeep
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.net.URLEncoder
 
@@ -40,6 +41,7 @@ internal inline fun <reified T> decode(
     subject: String,
 ): Outcome<T> =
     try {
+        if (isNestedTooDeep(text)) throw SerializationException("It is nested too deep.")
         Outcome.Success(tolerantJson.decodeFromString<T>(text))
     } catch (exception: SerializationException) {
         val reason =

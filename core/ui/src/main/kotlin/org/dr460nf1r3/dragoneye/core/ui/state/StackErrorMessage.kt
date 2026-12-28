@@ -31,7 +31,7 @@ public val StackError.severity: Severity
             is StackError.RedirectedToLogin,
             is StackError.Forbidden,
             is StackError.Server,
-            is StackError.QueryFailed,
+            is StackError.NoResult,
             StackError.StorageFailed,
             StackError.AnswerTooLarge,
             is StackError.Malformed,
@@ -52,10 +52,24 @@ public val StackError.title: Int
             is StackError.Forbidden -> R.string.ui_forbidden
             StackError.NotFound -> R.string.ui_not_found
             is StackError.Server -> R.string.ui_server
-            is StackError.QueryFailed -> R.string.ui_query
+            is StackError.NoResult -> noResultTitle
             StackError.StorageFailed -> R.string.ui_storage
             StackError.AnswerTooLarge -> R.string.ui_too_large
             is StackError.Malformed -> R.string.ui_malformed
+        }
+
+@get:StringRes
+private val StackError.NoResult.noResultTitle: Int
+    get() =
+        when (this) {
+            is StackError.QueryFailed -> R.string.ui_query
+            is StackError.TransformationFailed -> R.string.ui_transformation
+            is StackError.TransformationsMissing -> R.string.ui_missing_transformation
+            is StackError.TooManyRows -> R.string.ui_too_many_rows
+            is StackError.SeveralValues -> R.string.ui_several_values
+            is StackError.RegexRefused -> R.string.ui_regex
+            is StackError.SharedResultMissing -> R.string.ui_shared_result
+            StackError.CalculationFailed -> R.string.ui_calculation_failed
         }
 
 @Composable
@@ -74,7 +88,7 @@ private fun StackError.explanation(): String =
         is StackError.Forbidden -> explanation()
         StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
         is StackError.Server -> stringResource(R.string.ui_server_hint, status, visibleStart(message.orEmpty())).trim()
-        is StackError.QueryFailed -> visibleStart(message)
+        is StackError.NoResult -> explanation()
         StackError.StorageFailed, StackError.AnswerTooLarge -> noPlace(isAnswer = this == StackError.AnswerTooLarge)
         StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
         is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, visibleStart(detail))
@@ -94,3 +108,53 @@ private fun noPlace(isAnswer: Boolean): String =
 @ReadOnlyComposable
 private fun StackError.Forbidden.explanation(): String =
     reason?.let(::visibleStart) ?: stringResource(R.string.ui_forbidden_hint)
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.NoResult.explanation(): String =
+    when (this) {
+        is StackError.QueryFailed -> {
+            visibleStart(message)
+        }
+
+        is StackError.TransformationFailed -> {
+            stringResource(R.string.ui_transformation_hint, visibleStart(id), visibleStart(reason.orEmpty()))
+                .trim()
+        }
+
+        is StackError.TransformationsMissing -> {
+            stringResource(R.string.ui_missing_transformation_hint, visibleStart(ids.joinToString()))
+        }
+
+        is StackError.TooManyRows -> {
+            stringResource(R.string.ui_too_many_rows_hint, limit)
+        }
+
+        is StackError.SeveralValues -> {
+            stringResource(R.string.ui_several_values_hint, visibleStart(variable))
+        }
+
+        is StackError.RegexRefused -> {
+            stringResource(
+                if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint,
+                visibleStart(expression),
+            )
+        }
+
+        is StackError.SharedResultMissing -> {
+            stringResource(reason.hint)
+        }
+
+        StackError.CalculationFailed -> {
+            stringResource(R.string.ui_calculation_failed_hint)
+        }
+    }
+
+@get:StringRes
+private val StackError.SharedResultMissing.Reason.hint: Int
+    get() =
+        when (this) {
+            StackError.SharedResultMissing.Reason.NO_PANEL -> R.string.ui_shared_result_no_panel
+            StackError.SharedResultMissing.Reason.CIRCLE -> R.string.ui_shared_result_circle
+            StackError.SharedResultMissing.Reason.TOO_MANY -> R.string.ui_shared_result_too_many
+        }

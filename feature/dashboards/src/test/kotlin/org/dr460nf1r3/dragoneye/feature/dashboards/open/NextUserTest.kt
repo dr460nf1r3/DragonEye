@@ -64,7 +64,7 @@ class NextUserTest {
         runTest {
             val viewModel = screens.panel("cpu")
             show(viewModel.state)
-            viewModel.measure(pixels = 1000, width = 300)
+            viewModel.measure(samples = 1000, width = 300)
             settle()
             assertEquals(1, open)
             assertEquals(1, openEvents)

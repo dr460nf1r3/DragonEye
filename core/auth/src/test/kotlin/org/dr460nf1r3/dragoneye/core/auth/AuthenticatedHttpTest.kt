@@ -7,10 +7,12 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers.Companion.headersOf
+import okio.Buffer
 import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.LOST_ANSWER
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -119,6 +121,32 @@ class AuthenticatedHttpTest {
 
             assertEquals(Outcome.Success(ApiResponse(400, """{"results":{}}""")), app.get())
         }
+
+    @Test
+    fun `a file keeps each of its bytes`() =
+        runTest {
+            app.signIn()
+            val bytes = ByteArray(256) { it.toByte() }
+            stack.override = { Buffer().write(bytes).use { file -> MockResponse.Builder().body(file).build() } }
+
+            val answer = app.http.send(stack.profile, fileRequest(byteLimit = 256)) as Outcome.Success
+
+            assertArrayEquals(bytes, answer.value.body.toByteArray(Charsets.ISO_8859_1))
+        }
+
+    @Test
+    fun `a file above the limit is a failure`() =
+        runTest {
+            app.signIn()
+            stack.override = { MockResponse(code = 200, body = "0123456789") }
+
+            val answer = app.http.send(stack.profile, fileRequest(byteLimit = 9))
+
+            assertEquals(Outcome.Failure(StackError.AnswerTooLarge), answer)
+        }
+
+    private fun fileRequest(byteLimit: Long) =
+        ApiRequest(ApiRequest.Method.GET, "/public/img/a.png", byteLimit = byteLimit)
 
     @Test
     fun `an unreachable server is not a certificate error`() =

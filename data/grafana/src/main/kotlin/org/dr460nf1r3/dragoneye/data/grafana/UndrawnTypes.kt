@@ -1,0 +1,66 @@
+package org.dr460nf1r3.dragoneye.data.grafana
+
+import kotlinx.serialization.json.JsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+
+private const val OPTIONS = "options"
+
+/** The types of the core of Grafana that have their options in files of their own, or none. Null for any other type. */
+internal fun undrawnTypeOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? = chartOf(type, panel.group(OPTIONS)) ?: listingOf(type, panel)
+
+private fun chartOf(
+    type: String,
+    options: JsonObject,
+): PanelContent? =
+    when (type) {
+        "trend" -> {
+            trendOf(options)
+        }
+
+        in XY_CHART_TYPES -> {
+            xyChartOf(options)
+        }
+
+        "candlestick" -> {
+            candlestickOf(options)
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private fun listingOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? =
+    when (type) {
+        "alertlist" -> {
+            alertListOf(panel.group(OPTIONS))
+        }
+
+        "dashlist" -> {
+            dashboardListOf(panel)
+        }
+
+        "annolist" -> {
+            AnnotationListContent
+        }
+
+        "news" -> {
+            newsOf(panel.group(OPTIONS))
+        }
+
+        "logstable" -> {
+            LogsTableContent
+        }
+
+        else -> {
+            null
+        }
+    }

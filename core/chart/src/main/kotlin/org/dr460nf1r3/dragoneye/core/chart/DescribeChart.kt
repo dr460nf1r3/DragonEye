@@ -5,25 +5,23 @@ import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.courseIn
-import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.percentChange
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.shownText
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
 import org.dr460nf1r3.dragoneye.core.chart.event.within
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.format.timeLabel
 import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.chart.panel.severity
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.model.serverLine
 import java.time.Duration
@@ -35,16 +33,15 @@ private val SHORT_WINDOW: Duration = Duration.ofMinutes(10)
 
 /**
  * What a screen reader says about the [panel] in the [window]. Tables, texts and logs have no series, because their
- * content is text.
+ * content is text. A plot has its own sentences.
  */
 internal fun chartDescription(
     panel: Panel,
-    data: PanelData,
+    fields: List<PanelField>,
     region: Region,
     window: LongRange? = null,
     events: List<ChartEvent> = emptyList(),
 ): ChartDescription {
-    val fields = panelFields(panel, data, region)
     val series =
         when (val content = panel.content) {
             is PanelContent.TimeSeries -> {
@@ -78,11 +75,17 @@ internal fun chartDescription(
                 )
             }
 
-            is PanelContent.Table, is PanelContent.Text, is PanelContent.Logs, is PanelContent.Unsupported -> {
+            is PanelContent.Plot,
+            is PanelContent.Table,
+            is PanelContent.Text,
+            is PanelContent.Diagram,
+            is PanelContent.Listing,
+            is PanelContent.Unsupported,
+            -> {
                 emptyList()
             }
         }
-    val visible = if (window == null || !panel.content.isZoomable) emptyList() else events.within(window)
+    val visible = if (window == null || !panel.content.hasEvents) emptyList() else events.within(window)
     return ChartDescription(
         title = panel.title,
         series = series,
@@ -128,7 +131,7 @@ private fun describe(
             .copy(name = value.name, severity = value.severity)
     }
 
-private fun describeStates(
+internal fun describeStates(
     model: TimelineModel,
     region: Region,
 ): List<ChartDescription.Series> {

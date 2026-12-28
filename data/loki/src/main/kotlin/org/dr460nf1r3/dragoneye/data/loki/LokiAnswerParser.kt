@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 import java.time.Instant
 
 /** Reads the answers of the HTTP API of Loki. */
@@ -87,7 +88,7 @@ internal object LokiAnswerParser {
         }
 
     private fun messageIn(body: String): String? {
-        val answer = tolerant.parseToJsonElement(body) as? JsonObject
+        val answer = jsonIn(body) as? JsonObject
         return (answer?.get("message") as? JsonPrimitive)?.contentOrNull
     }
 }

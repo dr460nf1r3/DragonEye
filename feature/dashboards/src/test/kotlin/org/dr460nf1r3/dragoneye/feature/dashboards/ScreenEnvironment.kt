@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards
 
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.FeedPermissions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
@@ -14,6 +15,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardSources
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
@@ -22,6 +24,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
@@ -39,6 +42,7 @@ internal class ScreenEnvironment(
     val snapshots = FakeSnapshotStore()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     val device = FakeDeviceZone(UTC)
+    val files = FakeGrafanaFiles()
     val editor = FakeAnnotationEditor()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
@@ -97,6 +101,7 @@ internal class ScreenEnvironment(
             stars = stars,
             clock = clock,
             device = device,
+            sources = DashboardSources(files, FeedPermissions(profiles)),
         )
 }
 

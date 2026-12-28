@@ -18,8 +18,8 @@ private val NOT_THE_LINE = setOf(NANOSECONDS, LABELS, LABEL_TYPES, "id")
  */
 public fun PanelData.logLines(): List<LogLine> = frames.flatMap { it.logLines() }.sortedByDescending { it.time }
 
-/** The plugin of Loki adds this column to each frame with lines. The type of a data source is not always known. */
-internal fun Frame.isFromLoki(): Boolean = fields.any { it.name == NANOSECONDS }
+/** The plugin of Loki adds the column to each frame with lines. Another data source can say it in the type. */
+internal fun Frame.hasLogLines(): Boolean = type == Frame.Type.LOG_LINES || fields.any { it.name == NANOSECONDS }
 
 private fun Frame.logLines(): List<LogLine> {
     val times = fields.firstNotNullOfOrNull { it.column as? Column.Times }?.epochMilliseconds

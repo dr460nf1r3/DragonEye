@@ -66,5 +66,5 @@ internal val SurfaceContent.Reason.mark: Int
             SurfaceContent.Reason.UNREACHABLE -> R.drawable.surface_unreachable
             SurfaceContent.Reason.GONE -> R.drawable.surface_gone
             SurfaceContent.Reason.FAILED -> Look.drawable.look_warning
-            SurfaceContent.Reason.LOG_LINES -> R.drawable.surface_refused
+            SurfaceContent.Reason.CONFIDENTIAL, SurfaceContent.Reason.UNSUPPORTED -> R.drawable.surface_refused
         }

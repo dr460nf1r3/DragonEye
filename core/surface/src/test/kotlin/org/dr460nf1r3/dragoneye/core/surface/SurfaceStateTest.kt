@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -50,5 +51,9 @@ class SurfaceStateTest {
 
         assertEquals(stored, Json.encodeToString(state))
         assertEquals(state, Json.decodeFromString<SurfaceState>(stored))
+        assertEquals(
+            listOf("SIGNED_OUT", "UNREACHABLE", "GONE", "LOG_LINES", "UNSUPPORTED", "FAILED"),
+            ReadProblem.entries.map { problem -> Json.encodeToString(problem).trim('"') },
+        )
     }
 }

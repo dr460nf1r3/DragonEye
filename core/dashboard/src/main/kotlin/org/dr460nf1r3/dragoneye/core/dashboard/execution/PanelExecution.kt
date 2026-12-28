@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -22,7 +21,7 @@ private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 internal class PanelExecution
     @Inject
     constructor(
-        private val queries: PanelQueries,
+        private val answers: PanelAnswers,
         private val permits: QueryPermits,
         private val snapshots: SnapshotWriter,
         private val results: PanelResults,
@@ -36,13 +35,13 @@ internal class PanelExecution
                     view.resolved.rows
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
-                val queried = panels.filter { it.sentTargets.isNotEmpty() }
+                val queried = panels.filter { it.isRead }
                 var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it, periods.now()) }
                 emit(states)
                 do {
                     val period = periodOf(view)
-                    answers(view, due, period).collect { answer ->
+                    statesOf(due, view, period).collect { answer ->
                         states = states + answer
                         emit(states)
                     }
@@ -58,48 +57,54 @@ internal class PanelExecution
         ): PanelState {
             val range = periodOf(view).rangeOf(view.window)
             return when {
-                panel.sentTargets.isNotEmpty() -> session.results[panel.key]?.state ?: PanelState.Loading
+                panel.isRead -> session.results[panel.key]?.state ?: PanelState.Loading
                 range == null -> PanelState.Failed(invalidPeriod(view.window))
                 else -> PanelState.Ready(NO_DATA, range)
             }
         }
 
-        private fun answers(
-            view: DashboardView,
+        private fun statesOf(
             panels: List<Panel>,
+            view: DashboardView,
             period: QueryPeriod,
         ): Flow<Pair<PanelKey, PanelState>> =
             channelFlow {
+                val round = QueryRound()
                 panels.forEach { panel ->
-                    launch { send(panel.key to permits.run { answer(view, panel, period) }) }
+                    launch {
+                        send(
+                            panel.key to
+                                permits.run { stateOf(panel = panel, view = view, period = period, round = round) },
+                        )
+                    }
                 }
             }
 
-        private suspend fun answer(
-            view: DashboardView,
+        private suspend fun stateOf(
             panel: Panel,
+            view: DashboardView,
             period: QueryPeriod,
-        ): PanelState {
-            val request = view.requestFor(panel, period) ?: return PanelState.Failed(invalidPeriod(view.window))
-            return when (val outcome = queries.run(view.profile, request)) {
+            round: QueryRound,
+        ): PanelState =
+            when (val outcome = answers.answer(panel = panel, view = view, period = period, round = round)) {
                 is Outcome.Failure -> {
                     PanelState.Failed(outcome.error)
                 }
 
                 is Outcome.Success -> {
-                    PanelState.Ready(outcome.value, request.range).also { state ->
+                    val answer = outcome.value
+                    PanelState.Ready(answer.data, answer.range).also { state ->
                         val result =
                             PanelResults.Result(
                                 state = state,
-                                points = request.maxDataPoints,
+                                points = answer.points,
                                 takenAt = period.now,
-                                targets = request.targets,
+                                isConfidential = answer.isConfidential,
                             )
                         results.keep(view, panel.key, result)
                     }
                 }
             }
-        }
 
         private fun periodOf(view: DashboardView) = periods.periodOf(view.resolved.dashboard)
     }

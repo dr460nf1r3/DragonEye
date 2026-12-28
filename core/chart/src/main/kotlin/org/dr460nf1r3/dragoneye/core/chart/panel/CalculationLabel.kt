@@ -31,6 +31,10 @@ private val LABELS =
         Standard.STEP to R.string.chart_step,
         Standard.CHANGE_COUNT to R.string.chart_change_count,
         Standard.DISTINCT_COUNT to R.string.chart_distinct_count,
+        Standard.ALL_IS_ZERO to R.string.chart_all_is_zero,
+        Standard.ALL_IS_NULL to R.string.chart_all_is_null,
+        Standard.ALL_VALUES to R.string.chart_all_values,
+        Standard.UNIQUE_VALUES to R.string.chart_unique_values,
     )
 
 @Composable

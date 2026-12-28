@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -37,16 +37,19 @@ private fun Modifier.focusRing(
     isVisible: Boolean,
     color: Color,
 ): Modifier =
-    drawWithContent {
-        drawContent()
-        if (isVisible) {
-            val distance = RING_DISTANCE.toPx()
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(x = -distance, y = -distance),
-                size = Size(width = size.width + 2 * distance, height = size.height + 2 * distance),
-                cornerRadius = CornerRadius(RING_CORNER.toPx()),
-                style = Stroke(RING_WIDTH.toPx()),
-            )
+    drawWithCache {
+        val distance = RING_DISTANCE.toPx()
+        val stroke = Stroke(RING_WIDTH.toPx())
+        onDrawWithContent {
+            drawContent()
+            if (isVisible) {
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(x = -distance, y = -distance),
+                    size = Size(width = size.width + 2 * distance, height = size.height + 2 * distance),
+                    cornerRadius = CornerRadius(RING_CORNER.toPx()),
+                    style = stroke,
+                )
+            }
         }
     }

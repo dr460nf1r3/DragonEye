@@ -31,9 +31,8 @@ import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
-import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
@@ -55,6 +54,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.open
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableSheet
 import java.time.Instant
@@ -69,6 +70,7 @@ internal fun DashboardRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onSignIn: () -> Unit,
+    onUseList: (ListingAction.Leave) -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     viewModel: DashboardViewModel =
@@ -87,6 +89,7 @@ internal fun DashboardRoute(
     )
     DashboardScreen(
         state = state,
+        files = viewModel.files,
         linked = linked,
         snackbars = snackbars,
         onBack = onBack,
@@ -94,6 +97,7 @@ internal fun DashboardRoute(
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
             if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, opener)
+            if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },
         sharedPanel = { original, panel ->
@@ -108,27 +112,21 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         DashboardAction.Refresh -> refresh()
         is DashboardAction.Star -> setStarred(action.isStarred)
         is DashboardAction.ToggleRow -> toggleRow(action.key)
-        is DashboardAction.ShowWindow -> show(action.window)
-        is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
-        is DashboardAction.ChooseValue -> choose(action.variable, action.value)
+        is DashboardAction.View -> change(action)
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
         is DashboardAction.OpenLink -> follow(action.link)
         DashboardAction.CloseLink -> follow(null)
         is DashboardAction.ChangeEvents -> events.handle(action.action)
-        is DashboardAction.OpenPanel, DashboardAction.SignIn -> Unit
+        is DashboardAction.PermitFeed -> permitFeed(action.host)
+        is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
     }
 }
 
-// The view model follows the other links itself, because they do not leave the screen.
-private fun ResolvedLink.Target.open(
-    uid: String,
-    onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
-    opener: AddressOpener,
-) {
-    when (this) {
-        is ResolvedLink.Target.Browser -> opener.open(ServerAddress(url))
-        is ResolvedLink.Target.OneDashboard -> if (this.uid != uid) onOpenDashboard(this)
-        is ResolvedLink.Target.Dashboards -> Unit
+private fun DashboardViewModel.change(action: DashboardAction.View) {
+    when (action) {
+        is DashboardAction.ShowWindow -> show(action.window)
+        is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
+        is DashboardAction.ChooseValue -> choose(action.variable, action.value)
     }
 }
 
@@ -138,6 +136,7 @@ internal fun DashboardScreen(
     onBack: () -> Unit,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
+    files: PanelFiles = PanelFiles.None,
     linked: LinkedDashboards? = null,
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
@@ -179,7 +178,7 @@ internal fun DashboardScreen(
             }
 
             is DashboardState.Content -> {
-                Dashboard(state = state, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
+                Dashboard(state = state, files = files, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
                 if (areAnnotationsOpen && state.eventSettings != null) {
                     AnnotationsSheet(
                         settings = state.eventSettings,
@@ -225,6 +224,7 @@ private fun Title(text: String) {
 @Composable
 private fun Dashboard(
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     insets: PaddingValues,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
@@ -240,6 +240,7 @@ private fun Dashboard(
         val bottom = insets.calculateBottomPadding()
         DashboardPanels(
             state = state,
+            files = files,
             onAction = onAction,
             onOpenVariable = { openVariable = it },
             margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),

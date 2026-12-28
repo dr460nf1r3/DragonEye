@@ -14,6 +14,8 @@ internal data class ChartView(
     val onViewportChange: (TimeRange) -> Unit,
     val description: String,
     val region: Region,
-    val events: StableList<ChartEvent>,
-    val actions: EventActions?,
+    val axis: ViewAxis = TimeViewAxis(viewport, onViewportChange, region),
+    /** Only a time series and a state timeline have them. */
+    val events: StableList<ChartEvent> = StableList(emptyList()),
+    val actions: EventActions? = null,
 )

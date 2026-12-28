@@ -84,7 +84,7 @@ class WatchFormatTest {
                 "OVER SILENCED SUPPRESSED",
                 "UNLOCKED LOCKED NOT_SET_UP",
                 "ACKNOWLEDGE SILENCE_ONE_HOUR",
-                "SIGNED_OUT UNREACHABLE GONE LOG_LINES FAILED",
+                "SIGNED_OUT UNREACHABLE GONE CONFIDENTIAL UNSUPPORTED FAILED",
             ),
             constants,
         )

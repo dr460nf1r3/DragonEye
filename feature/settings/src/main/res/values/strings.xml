@@ -104,6 +104,8 @@
     <string name="settings_alertmanager">Alertmanager data source</string>
     <string name="settings_loki">Loki data source</string>
     <string name="settings_no_source">None</string>
+    <string name="settings_feeds">Feeds of news panels</string>
+    <string name="settings_forbid_feed">Do not load feeds from %1$s any more</string>
 
     <string name="settings_name">Name</string>
     <string name="settings_name_hint">Shown in the list of profiles</string>

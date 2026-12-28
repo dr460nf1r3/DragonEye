@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.dashboard.model.seriesText
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 import java.math.BigDecimal
 import java.time.format.DateTimeParseException
 
@@ -93,7 +94,7 @@ internal object PrometheusAnswerParser {
         response: ApiResponse,
         convert: (JsonElement) -> Outcome<T>,
     ): Outcome<T> {
-        val answer = objectOf(response.body)
+        val answer = jsonIn(response.body) as? JsonObject
         val data = answer?.get("data")
         return when {
             response.status == BAD_REQUEST -> Outcome.Failure(StackError.Server(response.status, messageOf(answer)))
@@ -105,13 +106,6 @@ internal object PrometheusAnswerParser {
 
     // Prometheus has the reason in `error`, and Grafana has it in `message` when it does not forward the request.
     private fun messageOf(answer: JsonObject?) = textOf(answer?.get("error")) ?: textOf(answer?.get("message"))
-
-    private fun objectOf(text: String): JsonObject? =
-        try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (_: SerializationException) {
-            null
-        }
 
     private fun malformed(detail: String) = Outcome.Failure(StackError.Malformed(detail))
 }

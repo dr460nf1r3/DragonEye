@@ -64,6 +64,12 @@ class ReadingTest {
         assertEquals(ReadProblem.SIGNED_OUT, StackError.RedirectedToLogin("auth.example.org").toProblem())
         assertEquals(ReadProblem.UNREACHABLE, StackError.LocalNetworkBlocked.toProblem())
         assertEquals(ReadProblem.GONE, StackError.NotFound.toProblem())
+        listOf(
+            StackError.TransformationsMissing(listOf("spatial")),
+            StackError.RegexRefused("/a**/", isSlow = false),
+            StackError.SeveralValues("host"),
+        ).forEach { assertEquals(ReadProblem.UNSUPPORTED, it.toProblem()) }
+        assertEquals(ReadProblem.FAILED, StackError.QueryFailed("db-1 is down").toProblem())
         assertEquals(ReadProblem.FAILED, StackError.Server(status = 502, message = "db-1 is down").toProblem())
     }
 

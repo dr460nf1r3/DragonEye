@@ -1,0 +1,657 @@
+[
+  {
+    "name": "look-ahead",
+    "pattern": "/web(?=-\\d)/",
+    "text": "web-1 web-x",
+    "found": [{ "at": 0, "groups": ["web"] }]
+  },
+  {
+    "name": "negative look-ahead",
+    "pattern": "/^(?!prod).*$/",
+    "text": "prod-1",
+    "found": []
+  },
+  {
+    "name": "negative look-ahead",
+    "pattern": "/^(?!prod).*$/",
+    "text": "test-1",
+    "found": [{ "at": 0, "groups": ["test-1"] }]
+  },
+  {
+    "name": "look-behind",
+    "pattern": "/(?<=job=)\\w+/",
+    "text": "job=node",
+    "found": [{ "at": 4, "groups": ["node"] }]
+  },
+  {
+    "name": "look-behind",
+    "pattern": "/(?<=job=)\\w+/",
+    "text": "x=node",
+    "found": []
+  },
+  {
+    "name": "negative look-behind",
+    "pattern": "/(?<!\\$)\\b\\d+/",
+    "text": "$12 34",
+    "found": [{ "at": 4, "groups": ["34"] }]
+  },
+  {
+    "name": "look-behind with groups",
+    "pattern": "/(?<=(\\d+)(\\d+))$/",
+    "text": "1053",
+    "found": [{ "at": 4, "groups": ["", "1", "053"] }]
+  },
+  {
+    "name": "group in a look-ahead",
+    "pattern": "/(?=(a+))a*b\\1/",
+    "text": "baaabac",
+    "found": [{ "at": 3, "groups": ["aba", "a"] }]
+  },
+  {
+    "name": "group in a negative look-ahead",
+    "pattern": "/(?!(a)b)a/",
+    "text": "a",
+    "found": [{ "at": 0, "groups": ["a", null] }]
+  },
+  {
+    "name": "reference",
+    "pattern": "/(\\w)\\1/",
+    "text": "hello",
+    "found": [{ "at": 2, "groups": ["ll", "l"] }]
+  },
+  { "name": "reference", "pattern": "/(\\w)\\1/", "text": "abc", "found": [] },
+  {
+    "name": "named reference",
+    "pattern": "/(?<c>\\w)-\\k<c>/",
+    "text": "a-a",
+    "found": [{ "at": 0, "groups": ["a-a", "a"], "named": { "c": "a" } }]
+  },
+  {
+    "name": "named reference",
+    "pattern": "/(?<c>\\w)-\\k<c>/",
+    "text": "a-b",
+    "found": []
+  },
+  {
+    "name": "reference to an open group",
+    "pattern": "/(a\\1)/",
+    "text": "aa",
+    "found": [{ "at": 0, "groups": ["a", "a"] }]
+  },
+  {
+    "name": "reference to a later group",
+    "pattern": "/\\2(a)(b)/",
+    "text": "ab",
+    "found": [{ "at": 0, "groups": ["ab", "a", "b"] }]
+  },
+  {
+    "name": "reference without a group",
+    "pattern": "/a\\1/",
+    "text": "a\u0001",
+    "found": [{ "at": 0, "groups": ["a\u0001"] }]
+  },
+  {
+    "name": "reference without a group",
+    "pattern": "/a\\1/",
+    "text": "a1",
+    "found": []
+  },
+  {
+    "name": "reference to a group that found nothing",
+    "pattern": "/(?:(a)|b)\\1/",
+    "text": "b",
+    "found": [{ "at": 0, "groups": ["b", null] }]
+  },
+  {
+    "name": "groups start empty in each round",
+    "pattern": "/(?:(a)|(b))*/",
+    "text": "ab",
+    "found": [{ "at": 0, "groups": ["ab", null, "b"] }]
+  },
+  {
+    "name": "nested rounds",
+    "pattern": "/(z)((a+)?(b+)?(c))*/",
+    "text": "zaacbbbcac",
+    "found": [{ "at": 0, "groups": ["zaacbbbcac", "z", "ac", "a", null, "c"] }]
+  },
+  {
+    "name": "empty rounds",
+    "pattern": "/(a*)*/",
+    "text": "b",
+    "found": [{ "at": 0, "groups": ["", null] }]
+  },
+  {
+    "name": "empty choice",
+    "pattern": "/(|a)*/",
+    "text": "aa",
+    "found": [{ "at": 0, "groups": ["aa", "a"] }]
+  },
+  {
+    "name": "empty choice, once or more",
+    "pattern": "/(|a)+/",
+    "text": "aa",
+    "found": [{ "at": 0, "groups": ["aa", "a"] }]
+  },
+  {
+    "name": "named groups",
+    "pattern": "/(?<text>\\w+)-(?<value>\\d+)/",
+    "text": "web-12",
+    "found": [
+      {
+        "at": 0,
+        "groups": ["web-12", "web", "12"],
+        "named": { "text": "web", "value": "12" }
+      }
+    ]
+  },
+  {
+    "name": "named groups",
+    "pattern": "/(?<text>\\w+)-(?<value>\\d+)/",
+    "text": "web",
+    "found": []
+  },
+  {
+    "name": "name with underscore and dollar",
+    "pattern": "/(?<_a$1>x)/",
+    "text": "x",
+    "found": [{ "at": 0, "groups": ["x", "x"], "named": { "_a$1": "x" } }]
+  },
+  {
+    "name": "lazy",
+    "pattern": "/<.+?>/g",
+    "text": "<a><b>",
+    "found": [
+      { "at": 0, "groups": ["<a>"] },
+      { "at": 3, "groups": ["<b>"] }
+    ]
+  },
+  { "name": "counted", "pattern": "/^\\d{2,3}?$/", "text": "1", "found": [] },
+  {
+    "name": "counted",
+    "pattern": "/^\\d{2,3}?$/",
+    "text": "12",
+    "found": [{ "at": 0, "groups": ["12"] }]
+  },
+  {
+    "name": "counted",
+    "pattern": "/^\\d{2,3}?$/",
+    "text": "123",
+    "found": [{ "at": 0, "groups": ["123"] }]
+  },
+  {
+    "name": "counted",
+    "pattern": "/^\\d{2,3}?$/",
+    "text": "1234",
+    "found": []
+  },
+  {
+    "name": "counted groups",
+    "pattern": "/(?:ab){2}/",
+    "text": "abab",
+    "found": [{ "at": 0, "groups": ["abab"] }]
+  },
+  {
+    "name": "counted groups",
+    "pattern": "/(?:ab){2}/",
+    "text": "ab",
+    "found": []
+  },
+  {
+    "name": "brace as text",
+    "pattern": "/a{,2}/",
+    "text": "a{,2}",
+    "found": [{ "at": 0, "groups": ["a{,2}"] }]
+  },
+  { "name": "brace as text", "pattern": "/a{,2}/", "text": "aa", "found": [] },
+  {
+    "name": "braces as text",
+    "pattern": "/{a}/",
+    "text": "{a}",
+    "found": [{ "at": 0, "groups": ["{a}"] }]
+  },
+  {
+    "name": "open brace",
+    "pattern": "/x{1/",
+    "text": "x{1",
+    "found": [{ "at": 0, "groups": ["x{1"] }]
+  },
+  {
+    "name": "bracket as text",
+    "pattern": "/a]/",
+    "text": "a]",
+    "found": [{ "at": 0, "groups": ["a]"] }]
+  },
+  { "name": "empty set", "pattern": "/a[]/", "text": "a", "found": [] },
+  {
+    "name": "any sign",
+    "pattern": "/a[^]b/",
+    "text": "a\nb",
+    "found": [{ "at": 0, "groups": ["a\nb"] }]
+  },
+  {
+    "name": "set in a set",
+    "pattern": "/[a[b]]/",
+    "text": "a]",
+    "found": [{ "at": 0, "groups": ["a]"] }]
+  },
+  {
+    "name": "set in a set",
+    "pattern": "/[a[b]]/",
+    "text": "[]",
+    "found": [{ "at": 0, "groups": ["[]"] }]
+  },
+  { "name": "set in a set", "pattern": "/[a[b]]/", "text": "b", "found": [] },
+  {
+    "name": "intersection signs",
+    "pattern": "/[a&&b]+/",
+    "text": "a&b",
+    "found": [{ "at": 0, "groups": ["a&b"] }]
+  },
+  {
+    "name": "POSIX name",
+    "pattern": "/[[:alpha:]]/",
+    "text": "a]",
+    "found": [{ "at": 0, "groups": ["a]"] }]
+  },
+  {
+    "name": "POSIX name",
+    "pattern": "/[[:alpha:]]/",
+    "text": "b",
+    "found": []
+  },
+  {
+    "name": "POSIX name",
+    "pattern": "/[[:alpha:]]/",
+    "text": "x",
+    "found": []
+  },
+  {
+    "name": "range with a class",
+    "pattern": "/[\\w-.]+/",
+    "text": "a-b.c d",
+    "found": [{ "at": 0, "groups": ["a-b.c"] }]
+  },
+  {
+    "name": "backspace",
+    "pattern": "/[\\b]/",
+    "text": "\b",
+    "found": [{ "at": 0, "groups": ["\b"] }]
+  },
+  { "name": "backspace", "pattern": "/[\\b]/", "text": "b", "found": [] },
+  {
+    "name": "dot and line ends",
+    "pattern": "/a.b/g",
+    "text": "a\nb a\rb a\u2028b a\u0085b axb",
+    "found": [
+      { "at": 12, "groups": ["a\u0085b"] },
+      { "at": 16, "groups": ["axb"] }
+    ]
+  },
+  {
+    "name": "dot with s",
+    "pattern": "/a.b/s",
+    "text": "a\nb",
+    "found": [{ "at": 0, "groups": ["a\nb"] }]
+  },
+  {
+    "name": "end and a last line end",
+    "pattern": "/a$/",
+    "text": "a\n",
+    "found": []
+  },
+  {
+    "name": "end and a last line end",
+    "pattern": "/a$/",
+    "text": "a",
+    "found": [{ "at": 0, "groups": ["a"] }]
+  },
+  {
+    "name": "end with m",
+    "pattern": "/a$/gm",
+    "text": "a\nba\r\na",
+    "found": [
+      { "at": 0, "groups": ["a"] },
+      { "at": 3, "groups": ["a"] },
+      { "at": 6, "groups": ["a"] }
+    ]
+  },
+  {
+    "name": "start with m",
+    "pattern": "/^a/gm",
+    "text": "a\na\ra\u2029ab",
+    "found": [
+      { "at": 0, "groups": ["a"] },
+      { "at": 2, "groups": ["a"] },
+      { "at": 4, "groups": ["a"] },
+      { "at": 6, "groups": ["a"] }
+    ]
+  },
+  { "name": "ASCII digits", "pattern": "/\\d/", "text": "\u0663", "found": [] },
+  {
+    "name": "ASCII digits",
+    "pattern": "/\\d/",
+    "text": "3",
+    "found": [{ "at": 0, "groups": ["3"] }]
+  },
+  {
+    "name": "ASCII words",
+    "pattern": "/\\w+/g",
+    "text": "größe x_1",
+    "found": [
+      { "at": 0, "groups": ["gr"] },
+      { "at": 4, "groups": ["e"] },
+      { "at": 6, "groups": ["x_1"] }
+    ]
+  },
+  {
+    "name": "word borders",
+    "pattern": "/\\bx/g",
+    "text": "äx x",
+    "found": [
+      { "at": 1, "groups": ["x"] },
+      { "at": 3, "groups": ["x"] }
+    ]
+  },
+  {
+    "name": "spaces",
+    "pattern": "/\\s/g",
+    "text": "a\u00a0b\ufeffc\u2003d\u180ee\u000bf\u0085",
+    "found": [
+      { "at": 1, "groups": ["\u00a0"] },
+      { "at": 3, "groups": ["\ufeff"] },
+      { "at": 5, "groups": ["\u2003"] },
+      { "at": 9, "groups": ["\u000b"] }
+    ]
+  },
+  {
+    "name": "not a space",
+    "pattern": "/\\S+/",
+    "text": "\u00a0ä\u00a0",
+    "found": [{ "at": 1, "groups": ["ä"] }]
+  },
+  {
+    "name": "ignores the case",
+    "pattern": "/größe/i",
+    "text": "GRÖSSE",
+    "found": []
+  },
+  {
+    "name": "ignores the case",
+    "pattern": "/größe/i",
+    "text": "GRÖßE",
+    "found": [{ "at": 0, "groups": ["GRÖßE"] }]
+  },
+  {
+    "name": "ignores the case",
+    "pattern": "/größe/i",
+    "text": "Größe",
+    "found": [{ "at": 0, "groups": ["Größe"] }]
+  },
+  {
+    "name": "case of a set",
+    "pattern": "/[a-z]+/i",
+    "text": "ABC",
+    "found": [{ "at": 0, "groups": ["ABC"] }]
+  },
+  {
+    "name": "case of a negative set",
+    "pattern": "/[^x]/i",
+    "text": "X",
+    "found": []
+  },
+  {
+    "name": "case of a negative set",
+    "pattern": "/[^x]/i",
+    "text": "y",
+    "found": [{ "at": 0, "groups": ["y"] }]
+  },
+  { "name": "Kelvin sign", "pattern": "/k/i", "text": "\u212a", "found": [] },
+  { "name": "long s", "pattern": "/s/i", "text": "\u017f", "found": [] },
+  {
+    "name": "Greek sigma",
+    "pattern": "/\u03c3/gi",
+    "text": "\u03a3\u03c3\u03c2",
+    "found": [
+      { "at": 0, "groups": ["\u03a3"] },
+      { "at": 1, "groups": ["\u03c3"] },
+      { "at": 2, "groups": ["\u03c2"] }
+    ]
+  },
+  {
+    "name": "case of a reference",
+    "pattern": "/(a)\\1/i",
+    "text": "aA",
+    "found": [{ "at": 0, "groups": ["aA", "a"] }]
+  },
+  {
+    "name": "escapes of RE2",
+    "pattern": "/\\Aa\\z/",
+    "text": "Aaz",
+    "found": [{ "at": 0, "groups": ["Aaz"] }]
+  },
+  {
+    "name": "escapes of RE2",
+    "pattern": "/\\Aa\\z/",
+    "text": "a",
+    "found": []
+  },
+  {
+    "name": "quoted text",
+    "pattern": "/\\Qa.b\\E/",
+    "text": "Qa.bE",
+    "found": [{ "at": 0, "groups": ["Qa.bE"] }]
+  },
+  {
+    "name": "quoted text",
+    "pattern": "/\\Qa.b\\E/",
+    "text": "a.b",
+    "found": []
+  },
+  { "name": "bell", "pattern": "/\\a/", "text": "\u0007", "found": [] },
+  {
+    "name": "bell",
+    "pattern": "/\\a/",
+    "text": "a",
+    "found": [{ "at": 0, "groups": ["a"] }]
+  },
+  {
+    "name": "Unicode class",
+    "pattern": "/\\p{L}/",
+    "text": "p{L}",
+    "found": [{ "at": 0, "groups": ["p{L}"] }]
+  },
+  { "name": "Unicode class", "pattern": "/\\p{L}/", "text": "x", "found": [] },
+  {
+    "name": "codes",
+    "pattern": "/\\x41\\u0042\\103/",
+    "text": "ABC",
+    "found": [{ "at": 0, "groups": ["ABC"] }]
+  },
+  {
+    "name": "codes that are not complete",
+    "pattern": "/\\x4\\u12/",
+    "text": "x4u12",
+    "found": [{ "at": 0, "groups": ["x4u12"] }]
+  },
+  {
+    "name": "octal and digits",
+    "pattern": "/\\08\\377/",
+    "text": "\u00008ÿ",
+    "found": [{ "at": 0, "groups": ["\u00008ÿ"] }]
+  },
+  {
+    "name": "control sign",
+    "pattern": "/\\cJ/",
+    "text": "\n",
+    "found": [{ "at": 0, "groups": ["\n"] }]
+  },
+  {
+    "name": "control sign without a letter",
+    "pattern": "/\\c1/",
+    "text": "\\c1",
+    "found": [{ "at": 0, "groups": ["\\c1"] }]
+  },
+  {
+    "name": "two units of a sign",
+    "pattern": "/^.$/",
+    "text": "\ud83d\ude00",
+    "found": []
+  },
+  {
+    "name": "two units of a sign",
+    "pattern": "/^.$/",
+    "text": "x",
+    "found": [{ "at": 0, "groups": ["x"] }]
+  },
+  {
+    "name": "set with units",
+    "pattern": "/[\ud83d\ude00]/",
+    "text": "\ud83d\ude00",
+    "found": [{ "at": 0, "groups": ["\ud83d"] }]
+  },
+  {
+    "name": "quantified look-ahead",
+    "pattern": "/(?=a)*b/",
+    "text": "b",
+    "found": [{ "at": 0, "groups": ["b"] }]
+  },
+  { "name": "sticky", "pattern": "/a/y", "text": "ba", "found": [] },
+  {
+    "name": "sticky",
+    "pattern": "/a/y",
+    "text": "ab",
+    "found": [{ "at": 0, "groups": ["a"] }]
+  },
+  {
+    "name": "sticky and global",
+    "pattern": "/a/gy",
+    "text": "aaba",
+    "found": [
+      { "at": 0, "groups": ["a"] },
+      { "at": 1, "groups": ["a"] }
+    ]
+  },
+  {
+    "name": "empty places",
+    "pattern": "/x*/g",
+    "text": "axb",
+    "found": [
+      { "at": 0, "groups": [""] },
+      { "at": 1, "groups": ["x"] },
+      { "at": 2, "groups": [""] },
+      { "at": 3, "groups": [""] }
+    ]
+  },
+  {
+    "name": "choice in order",
+    "pattern": "/a|ab/",
+    "text": "ab",
+    "found": [{ "at": 0, "groups": ["a"] }]
+  },
+  {
+    "name": "name k without groups",
+    "pattern": "/\\k<a>/",
+    "text": "k<a>",
+    "found": [{ "at": 0, "groups": ["k<a>"] }]
+  },
+  {
+    "name": "slash in the middle",
+    "pattern": "/a/b/",
+    "text": "a/b",
+    "found": [{ "at": 0, "groups": ["a/b"] }]
+  },
+  {
+    "name": "without slashes",
+    "pattern": "web|db",
+    "text": "web",
+    "found": [{ "at": 0, "groups": ["web"] }]
+  },
+  {
+    "name": "without slashes",
+    "pattern": "web|db",
+    "text": "web2",
+    "found": [{ "at": 0, "groups": ["web"] }]
+  },
+  {
+    "name": "without slashes",
+    "pattern": "web|db",
+    "text": "xdb",
+    "found": [{ "at": 1, "groups": ["db"] }]
+  },
+  { "name": "without slashes", "pattern": "web|db", "text": "x", "found": [] },
+  {
+    "name": "without slashes, reference",
+    "pattern": "(.)\\1",
+    "text": "aa",
+    "found": [{ "at": 0, "groups": ["aa", "a"] }]
+  },
+  {
+    "name": "without slashes, reference",
+    "pattern": "(.)\\1",
+    "text": "ab",
+    "found": []
+  },
+  {
+    "name": "escaped signs",
+    "pattern": "/\\/\\-\\#\\_/",
+    "text": "/-#_",
+    "found": [{ "at": 0, "groups": ["/-#_"] }]
+  },
+  {
+    "name": "ranges that overlap",
+    "pattern": "/[a-cb-x]/",
+    "text": "w",
+    "found": [{ "at": 0, "groups": ["w"] }]
+  },
+  {
+    "name": "ranges that overlap",
+    "pattern": "/[a-cb-x]/",
+    "text": "z",
+    "found": []
+  },
+  {
+    "name": "parenthesis in a set",
+    "pattern": "/(a)[(]\\2/",
+    "text": "a(\u0002",
+    "found": [{ "at": 0, "groups": ["a(\u0002", "a"] }]
+  },
+  {
+    "name": "parenthesis in a set",
+    "pattern": "/(a)[(]\\2/",
+    "text": "a(",
+    "found": []
+  },
+  { "name": "refused", "pattern": "/(/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/)/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/[/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a**/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/*/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/{1}/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a{2,1}/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/[b-a]/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/\\/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/(?i)a/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/(?P<a>x)/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/(?>a)/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a++/", "text": "a", "found": null },
+  {
+    "name": "refused",
+    "pattern": "/(?<a>x)(?<a>y)/",
+    "text": "a",
+    "found": null
+  },
+  { "name": "refused", "pattern": "/(?<1>x)/", "text": "a", "found": null },
+  {
+    "name": "refused",
+    "pattern": "/(?<a>x)\\k<b>/",
+    "text": "a",
+    "found": null
+  },
+  { "name": "refused", "pattern": "/(?<a>x)\\k/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/(?<=a)*/", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a/gg", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a/u", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a/v", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a/d", "text": "a", "found": null },
+  { "name": "refused", "pattern": "/a/ig", "text": "a", "found": null }
+]

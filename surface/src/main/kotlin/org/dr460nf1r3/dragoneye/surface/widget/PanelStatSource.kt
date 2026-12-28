@@ -23,12 +23,14 @@ internal class PanelStatSource
             choice: WidgetChoice.Stat,
         ): Outcome<StatValues?> =
             panels.read(profile, choice.dashboard, choice.panel).then { reading ->
-                val values =
-                    reading?.let { read ->
-                        val shown = read.shownValues().take(StatValues.MAX_VALUES).map { it.toStored() }
-                        StatValues(title = read.panel.title, values = shown)
+                if (reading == null) {
+                    Outcome.Success(null)
+                } else {
+                    reading.shownValues().then { shown ->
+                        val values = shown.take(StatValues.MAX_VALUES).map { it.toStored() }
+                        Outcome.Success(StatValues(title = reading.panel.title, values = values))
                     }
-                Outcome.Success(values)
+                }
             }
     }
 
