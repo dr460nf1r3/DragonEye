@@ -6,6 +6,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
@@ -110,10 +112,11 @@ class ProfileViewModel
             viewModelScope.launch { change { it.copy(lokiUid = uid, isLokiDeclined = uid == null) } }
         }
 
+        // The app closes this screen with the session, and the action must end nevertheless.
         private fun whileBusy(action: suspend () -> Unit) {
             viewModelScope.launch {
                 busy.value = true
-                action()
+                withContext(NonCancellable) { action() }
                 busy.value = false
             }
         }

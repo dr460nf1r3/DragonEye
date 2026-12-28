@@ -1,13 +1,19 @@
 package org.dr460nf1r3.dragoneye.feature.settings.profile
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.ALERTS
+import org.dr460nf1r3.dragoneye.feature.settings.CancellableProfileStore
+import org.dr460nf1r3.dragoneye.feature.settings.ClosingSessions
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.LOGS
@@ -110,6 +116,20 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `a delete ends also when the end of the session closes the screen`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME, WORK)
+            sessions.setState(HOME.id, DRAGON)
+            lateinit var viewModel: ProfileViewModel
+            val closing = ClosingSessions(sessions) { viewModel.viewModelScope.cancel() }
+            viewModel = viewModel(CancellableProfileStore(profiles), closing)
+
+            viewModel.delete()
+
+            assertEquals(listOf(WORK), profiles.profiles.first())
+        }
+
+    @Test
     fun `the user can switch to the profile and sign out`() =
         runTest {
             sessions.setState(HOME.id, DRAGON)
@@ -130,8 +150,10 @@ class ProfileViewModelTest {
         sources: SourcesState,
     ) = ProfileState.Content(profile = HOME, isActive = false, session = session, sources = sources)
 
-    private fun viewModel(profiles: FakeProfileStore) =
-        ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
+    private fun viewModel(
+        profiles: ProfileStore,
+        sessions: Sessions = this.sessions,
+    ) = ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
 
     // Skips the states in between, for example the one that has the session but not yet its data sources.
     private suspend fun ReceiveTurbine<ProfileState>.awaitSettled(

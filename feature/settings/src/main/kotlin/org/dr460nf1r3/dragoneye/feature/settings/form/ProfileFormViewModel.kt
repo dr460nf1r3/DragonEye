@@ -10,12 +10,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -128,6 +130,18 @@ class ProfileFormViewModel
                 return editing.copy(problems = mapOf(FormField.CONFIRMATION_LIMIT to FormProblem.LOCKED))
             }
             checks.blockedHost(profile, old)?.let { host -> waitForAnswer(ProfileFormState.AskLocalNetwork(host)) }
+            return withContext(NonCancellable) {
+                store(profile = profile, old = old, editing = editing, relayToken = relayToken)
+            }
+        }
+
+        // The app closes the form with the session of the old profile, and the new one must be stored nevertheless.
+        private suspend fun store(
+            profile: Profile,
+            old: Profile?,
+            editing: ProfileFormState.Editing,
+            relayToken: String,
+        ): ProfileFormState {
             if (old != null && !old.keepsSession(profile)) sessions.signOut(old.id)
             profiles.save(profile)
             savedState[STORED_PROFILE] = profile.id.value

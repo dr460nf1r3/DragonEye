@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -9,6 +11,8 @@ import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.feature.settings.CancellableProfileStore
+import org.dr460nf1r3.dragoneye.feature.settings.ClosingSessions
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
@@ -164,6 +168,27 @@ class ProfileFormViewModelTest {
             assertEquals(null, changed.alertmanagerUid)
             assertEquals(null, changed.lokiUid)
             assertEquals(false, changed.isLokiDeclined)
+        }
+
+    @Test
+    fun `another Grafana is stored also when the end of the session closes the form`() =
+        runTest {
+            lateinit var viewModel: ProfileFormViewModel
+            viewModel =
+                ProfileFormViewModel(
+                    id = HOME.id.value,
+                    profiles = CancellableProfileStore(profiles),
+                    sessions = ClosingSessions(sessions) { viewModel.viewModelScope.cancel() },
+                    relay = NO_RELAY,
+                    checks = saveChecks(localNetwork, appLock, unlock),
+                    savedState = savedState,
+                )
+            val form = (viewModel.state.value as ProfileFormState.Editing).form
+            viewModel.change(form.copy(grafanaUrl = "https://other.example", method = FormMethod.PASSWORD))
+
+            viewModel.save(relayToken = "")
+
+            assertEquals("https://other.example", profiles.active.first()?.grafanaUrl)
         }
 
     @Test
