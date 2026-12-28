@@ -15,6 +15,10 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
+/** If [PanelNotices] has a line for the data. */
+public val PanelData.hasNotices: Boolean
+    get() = errors.isNotEmpty() || refusedRegexes.isNotEmpty() || unsupportedTransformations.isNotEmpty()
+
 /** What is missing in the [data] of a panel, as lines above its drawing. */
 @Composable
 public fun PanelNotices(

@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.PanelNotices
+import org.dr460nf1r3.dragoneye.core.chart.hasNotices
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
@@ -117,7 +118,7 @@ private fun LoadedDiagram(
 
             is Diagram.Picture -> {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
-                    if (diagram.notices.isNotEmpty() || input.data.errors.isNotEmpty()) {
+                    if (diagram.notices.isNotEmpty() || input.data.hasNotices) {
                         Column {
                             PanelNotices(input.data)
                             diagram.notices.forEach { PanelNotice(it, Severity.INFO) }
