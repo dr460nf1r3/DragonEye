@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionOf
 
 private const val OPERATOR = "operator"
 
@@ -52,14 +53,7 @@ internal fun ResolvedVariable.reference(value: VariableValue): ReferencedValue {
     val filters = (value as? VariableValue.Filtered)?.run { addressForm() }
     return ReferencedValue(
         name = variable.name,
-        options =
-            if (filters ==
-                null
-            ) {
-                optionsOf(value)
-            } else {
-                listOf(VariableOption(text = expression, value = expression))
-            },
+        options = filters?.run { listOf(optionOf(expression)) } ?: optionsOf(value),
         isAll = isAll,
         isList = isAll || choice.isMulti,
         isPattern = choice.isMulti || choice.hasAll,
@@ -128,15 +122,14 @@ private fun VariableValue.Filtered.reference(
             )
         }
 
-        filter.operator.hasManyValues -> {
-            whole.withFilterValues(filter.values, isList = true)
-        }
-
         else -> {
-            whole.withFilterValues(filter.values.take(1).ifEmpty { listOf("") }, isList = false)
+            limiting.flatMap(LabelFilter::usedValues).let { whole.withFilterValues(it, isList = it.size != 1) }
         }
     }
 }
+
+private fun LabelFilter.usedValues(): List<String> =
+    if (operator.hasManyValues) values else listOf(values.firstOrNull().orEmpty())
 
 private fun ReferencedValue.withFilterValues(
     values: List<String>,

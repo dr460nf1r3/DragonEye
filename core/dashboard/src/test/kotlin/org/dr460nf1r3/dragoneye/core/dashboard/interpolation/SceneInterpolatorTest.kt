@@ -136,6 +136,18 @@ class SceneInterpolatorTest {
         assertEquals("", using(filters(env("prod"))).plain($$"""${filters["env"].foo}${filters["zone"].operator}"""))
     }
 
+    /** The case "flattens multiple filters sharing a key" of the same file. */
+    @Test
+    fun `all filters on one label give their values together`() {
+        val several = LabelFilter("env", Operator.ONE_OF, listOf("test", "dev"))
+        val interpolation = using(filters(env("prod"), region("us"), env("staging"), several))
+
+        assertEquals("prod,staging,test,dev", interpolation.plain($$"""${filters["env"]:csv}"""))
+        assertEquals("(prod|staging|test|dev)", interpolation.expression($$"""${filters["env"]}"""))
+        val one = using(filters(LabelFilter("env", Operator.ONE_OF, listOf("a.b"))))
+        assertEquals("a.b", one.expression($$"""${filters["env"]}"""))
+    }
+
     @Test
     fun `gives all filters as the data source writes them`() {
         val interpolation = using(filters(env("prod"), region("us")))
