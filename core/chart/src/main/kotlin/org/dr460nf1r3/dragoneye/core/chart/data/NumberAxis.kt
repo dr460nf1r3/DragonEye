@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLimits
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.math.NumberPlaces
+import org.dr460nf1r3.dragoneye.core.chart.math.linearAxis
 import org.dr460nf1r3.dragoneye.core.chart.math.logAxis
 import org.dr460nf1r3.dragoneye.core.chart.math.rangeOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -17,6 +18,14 @@ private const val SINGLE_VALUE_MARGIN = 0.1
 private val ANY_LENGTH = AxisLength(length = 1.0, minimumDistance = 1.0)
 
 internal val FieldOptions.axis: Axis get() = graph?.axis ?: Axis()
+
+/** A horizontal axis with some space on both sides of the [numbers], so a large point at the end is not cut. */
+internal fun FieldOptions.paddedAxis(numbers: List<Double>): NumberPlaces =
+    if (axis.scale is Scale.Logarithmic) {
+        tightAxis(numbers)
+    } else {
+        NumberPlaces(linearAxis(values = numbers.asSequence(), limits = limits(), size = ANY_LENGTH).scale.bounds)
+    }
 
 /** A horizontal axis that ends at the lowest and the highest of the [numbers], or at the limits of the dashboard. */
 internal fun FieldOptions.tightAxis(numbers: List<Double>): NumberPlaces {

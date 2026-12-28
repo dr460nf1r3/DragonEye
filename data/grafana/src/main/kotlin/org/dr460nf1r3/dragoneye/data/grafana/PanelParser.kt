@@ -17,38 +17,42 @@ internal class PanelParser(
     fun parse(
         panel: JsonObject,
         key: PanelKey,
-    ): Panel =
-        Panel(
-            key = key,
-            title = panel.text("title").orEmpty(),
-            description = panel.filledText("description"),
-            grid = panel.gridPosition(),
-            targets = targets.parse(panel),
-            query =
-                QueryOptions(
-                    maxDataPoints = panel.whole("maxDataPoints"),
-                    minInterval = panel.filledText("interval"),
-                    relativeTime = panel.filledText("timeFrom"),
-                    timeShift = panel.filledText("timeShift"),
-                ),
-            fields = fieldsOf(panel),
-            repeat = panel.filledText("repeat"),
-            scope = VariableSelection(),
-            transformations = transformationsOf(panel),
-            content = PanelContentParser.parse(panel),
-            repeatLayout =
-                RepeatLayout(
-                    isVertical = panel.text("repeatDirection") == "v",
-                    perRow = panel.whole("maxPerRow")?.takeIf { it > 0 } ?: RepeatLayout().perRow,
-                ),
-            timeZone =
-                panel
-                    .group("options")
-                    .texts("timezone")
-                    .firstOrNull()
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let(::zoneOf),
-        )
+    ): Panel = panelOf(withNewXyOptions(panel), key)
+
+    private fun panelOf(
+        panel: JsonObject,
+        key: PanelKey,
+    ) = Panel(
+        key = key,
+        title = panel.text("title").orEmpty(),
+        description = panel.filledText("description"),
+        grid = panel.gridPosition(),
+        targets = targets.parse(panel),
+        query =
+            QueryOptions(
+                maxDataPoints = panel.whole("maxDataPoints"),
+                minInterval = panel.filledText("interval"),
+                relativeTime = panel.filledText("timeFrom"),
+                timeShift = panel.filledText("timeShift"),
+            ),
+        fields = fieldsOf(panel),
+        repeat = panel.filledText("repeat"),
+        scope = VariableSelection(),
+        transformations = transformationsOf(panel),
+        content = PanelContentParser.parse(panel),
+        repeatLayout =
+            RepeatLayout(
+                isVertical = panel.text("repeatDirection") == "v",
+                perRow = panel.whole("maxPerRow")?.takeIf { it > 0 } ?: RepeatLayout().perRow,
+            ),
+        timeZone =
+            panel
+                .group("options")
+                .texts("timezone")
+                .firstOrNull()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let(::zoneOf),
+    )
 
     private fun fieldsOf(panel: JsonObject): FieldRules {
         val rules = FieldRulesParser.parse(panel.group("fieldConfig"))

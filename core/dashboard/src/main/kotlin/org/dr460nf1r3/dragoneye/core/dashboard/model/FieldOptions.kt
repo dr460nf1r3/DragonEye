@@ -15,6 +15,7 @@ public data class FieldOptions(
     val noValue: String? = null,
     val color: FieldColor? = null,
     val graph: GraphStyle? = null,
+    val points: PointStyle? = null,
     val cell: CellStyle? = null,
     val visibility: FieldVisibility? = null,
     /** The limits come from the values of this field and not from those of all fields. */

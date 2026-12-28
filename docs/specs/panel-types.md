@@ -246,6 +246,15 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   of this point.
 - More than 20,000 points are drawn with a notice that names the limit and the total. The app draws every n-th point.
 - Description: the number of points, and the range of x and y for each series.
+- The cursor is a point and not a place on the axis, because many points can have the same place. _Next value_ goes from
+  left to right through the visible points of all series.
+- The options of the old format become the new ones before anything reads them. A fixed size or colour of a series
+  becomes an override of its field, as in the migration of Grafana.
+- A field for the size or the colour has one scale for all series. The area of a point shows its value. In the legend, a
+  series with a colour field has the colour of its highest value.
+- Different from Grafana: The vertical axis fits the visible points. The outline of a point is at least 1 dp wide, so a
+  pale point stays visible. Two series with the same name keep all words of it. The panel hides a point that has no
+  place on a logarithmic axis. A colour ramp has 64 steps.
 
 ### Candlestick
 

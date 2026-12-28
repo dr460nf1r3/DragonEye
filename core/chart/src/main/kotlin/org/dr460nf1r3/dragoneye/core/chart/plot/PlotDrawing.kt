@@ -78,7 +78,7 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is XyChartContent -> {
-            TileDrawing(this)
+            XyChartDrawing(this)
         }
 
         is CandlestickContent -> {

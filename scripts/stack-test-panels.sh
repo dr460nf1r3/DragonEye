@@ -37,6 +37,8 @@ panel_checks() {
 		'.results.A.frames | length > 2 and all(.[]; .schema.fields[1].labels.le | length > 0)'
 	panel_answers "TestData gives the rising speed of an engine" xy "Engine" \
 		'.results.A.frames[0].data.values[0] | length == 21 and . == (sort | unique)'
+	panel_answers "TestData gives three numbers for each point" xy "Load against temperature" \
+		'.results.A.frames[0].data.values | length == 3 and all(.[]; length == 50)'
 
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2

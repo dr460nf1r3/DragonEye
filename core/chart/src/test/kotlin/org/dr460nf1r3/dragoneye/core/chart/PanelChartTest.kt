@@ -53,7 +53,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -243,7 +242,6 @@ class PanelChartTest {
                 StatusHistoryContent,
                 PieChartContent,
                 BarChartContent,
-                XyChartContent,
                 CandlestickContent,
                 AlertListContent,
                 DashboardListContent,

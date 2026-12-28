@@ -31,6 +31,26 @@ internal fun plotLayout(
     labels: PlaceLabels,
     text: PlotText,
 ): PlotLayout {
+    val layout = axesLayout(model = model, size = size, labels = labels, text = text)
+    return layout.copy(shapes = layout.seriesShapes(text))
+}
+
+private fun PlotLayout.seriesShapes(text: PlotText): List<SeriesShape> =
+    axes.flatMap { layout ->
+        layout.axis.series.map { series ->
+            val diameter = POINT_BASE + POINT_LINE_FACTOR * series.style.lineWidth
+            val sizes = ShapeSizes(pointDiameter = text.pixels(diameter), maxBarWidth = text.pixels(MAX_BAR_WIDTH))
+            seriesShape(series = series, frame = frame, scale = layout.values.scale, sizes = sizes)
+        }
+    }
+
+/** The axes without a drawing of the series, for a chart that has another one. */
+internal fun axesLayout(
+    model: TimeSeriesModel,
+    size: Size,
+    labels: PlaceLabels,
+    text: PlotText,
+): PlotLayout {
     val top = text.lineHeight / 2
     val height = (size.height - top - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
     val axes = axisLayouts(model, height, text)
@@ -51,15 +71,7 @@ internal fun plotLayout(
         frame = frame,
         axes = axes,
         timeLabels = labels.labelsOf(frame = frame, text = text, width = size.width),
-        shapes =
-            axes.flatMap { layout ->
-                layout.axis.series.map { series ->
-                    val diameter = POINT_BASE + POINT_LINE_FACTOR * series.style.lineWidth
-                    val sizes =
-                        ShapeSizes(pointDiameter = text.pixels(diameter), maxBarWidth = text.pixels(MAX_BAR_WIDTH))
-                    seriesShape(series = series, frame = frame, scale = layout.values.scale, sizes = sizes)
-                }
-            },
+        shapes = emptyList(),
     )
 }
 

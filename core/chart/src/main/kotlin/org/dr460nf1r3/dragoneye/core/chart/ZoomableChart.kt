@@ -55,7 +55,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 
-private const val LEGEND_SHARE = 0.4f
+internal const val LEGEND_SHARE = 0.4f
 
 // A few rows would otherwise fill the whole screen.
 private val MAX_ROW_HEIGHT = 72.dp
@@ -190,24 +190,27 @@ internal fun ColumnScope.ChartWithCursor(
 }
 
 @Composable
-private fun rememberChartControl(
+internal fun rememberChartControl(
     stops: CursorStops,
     axis: ViewAxis,
+    placeOf: (Long) -> Long = { it },
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
     val currentAxis by rememberUpdatedState(axis)
+    val currentPlaceOf by rememberUpdatedState(placeOf)
     return remember(haptics) {
         ChartControl(
             axis = { currentAxis },
             cursor = ChartCursor(stops = { currentStops }, haptics = haptics),
+            placeOf = { currentPlaceOf(it) },
         )
     }
 }
 
 // The gestures need two fingers or a drag, so a screen reader or a switch has the same as actions.
 @Composable
-private fun Modifier.operatedBy(
+internal fun Modifier.operatedBy(
     control: ChartControl,
     view: ChartView,
 ): Modifier {

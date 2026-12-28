@@ -49,7 +49,10 @@ internal class FieldDisplay(
     /** The same options with another unit, for a number that a calculation gives. */
     fun withUnit(unit: String): FieldDisplay = withOptions(options.copy(unit = unit))
 
-    fun withOptions(options: FieldOptions): FieldDisplay =
+    fun withOptions(
+        options: FieldOptions,
+        range: Bounds = this.range,
+    ): FieldDisplay =
         FieldDisplay(
             options = options,
             range = range,

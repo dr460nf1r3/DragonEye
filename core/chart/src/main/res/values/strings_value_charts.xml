@@ -6,4 +6,10 @@
     <string name="chart_trend_field">The result has no field %1$s</string>
     <string name="chart_trend_numbers">No field has numbers for the horizontal axis</string>
     <string name="chart_trend_order">The values of the horizontal axis must rise</string>
+    <plurals name="chart_points">
+        <item quantity="one">%1$s: %2$s point</item>
+        <item quantity="other">%1$s: %2$s points</item>
+    </plurals>
+    <string name="chart_no_point">No point selected</string>
+    <string name="chart_point_limit">Shows %1$s of %2$s points</string>
 </resources>

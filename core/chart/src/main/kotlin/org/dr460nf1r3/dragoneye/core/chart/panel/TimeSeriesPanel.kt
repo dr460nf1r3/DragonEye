@@ -34,8 +34,16 @@ internal fun SeriesLegend(
     legend: LegendOptions,
     modifier: Modifier = Modifier,
 ) {
+    ItemLegend(remember(series, legend) { legendItems(series, legend.calculations) }, legend, modifier)
+}
+
+@Composable
+internal fun ItemLegend(
+    items: StableList<LegendItem>,
+    legend: LegendOptions,
+    modifier: Modifier = Modifier,
+) {
     if (legend.isVisible) {
-        val items = remember(series, legend) { legendItems(series, legend.calculations) }
         if (legend.isTable) LegendTable(items, LEGEND_ROWS, modifier) else CompactLegend(items, LEGEND_ITEMS, modifier)
     }
 }

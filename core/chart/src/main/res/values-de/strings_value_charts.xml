@@ -6,4 +6,10 @@
     <string name="chart_trend_field">Das Ergebnis hat kein Feld %1$s</string>
     <string name="chart_trend_numbers">Kein Feld hat Zahlen für die waagerechte Achse</string>
     <string name="chart_trend_order">Die Werte der waagerechten Achse müssen ansteigen</string>
+    <plurals name="chart_points">
+        <item quantity="one">%1$s: %2$s Punkt</item>
+        <item quantity="other">%1$s: %2$s Punkte</item>
+    </plurals>
+    <string name="chart_no_point">Kein Punkt ausgewählt</string>
+    <string name="chart_point_limit">Zeigt %1$s von %2$s Punkten</string>
 </resources>

@@ -19,7 +19,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
 /** The types of the core of Grafana that have their options in files of their own, or none. Null for any other type. */
 internal fun undrawnTypeOf(
@@ -56,8 +55,8 @@ private fun chartOf(
             trendOf(panel.group("options"))
         }
 
-        "xychart" -> {
-            XyChartContent
+        in XY_CHART_TYPES -> {
+            xyChartOf(panel.group("options"))
         }
 
         "candlestick" -> {

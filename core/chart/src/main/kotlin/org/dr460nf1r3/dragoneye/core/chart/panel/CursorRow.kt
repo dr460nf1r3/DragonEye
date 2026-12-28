@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 
 private const val SMALLEST_SHARE = 0.05
-private const val NO_VALUE = "\u2013"
+internal const val NO_VALUE = "\u2013"
 
 /** One series below the chart. The [valueAt] gives its value at the cursor, or the last one without a cursor. */
 internal data class CursorRow(

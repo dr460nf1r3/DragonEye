@@ -25,9 +25,25 @@ internal fun CursorLegend(
     axis: ViewAxis,
     modifier: Modifier = Modifier,
 ) {
+    CursorValues(
+        title = cursor?.let(axis::textOf) ?: stringResource(axis.restingTitle()),
+        rows = rows,
+        cursor = cursor,
+        modifier = modifier,
+    )
+}
+
+/** The [title] says what the values of the [rows] belong to. */
+@Composable
+internal fun CursorValues(
+    title: String,
+    rows: StableList<CursorRow>,
+    cursor: Long?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
         Text(
-            text = cursor?.let(axis::textOf) ?: stringResource(axis.restingTitle()),
+            text = title,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleSmallEmphasized,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

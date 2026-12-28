@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.plot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -70,6 +71,7 @@ class TrendPanelTest {
     fun `a tap in full screen shows the values at the nearest number`() {
         val chart = ShownChart(compose, engine())
         compose.onNodeWithText("No value selected").assertIsDisplayed()
+        compose.onAllNodesWithText("–").assertCountEquals(2)
 
         chart.node.performTouchInput { click(center) }
 
