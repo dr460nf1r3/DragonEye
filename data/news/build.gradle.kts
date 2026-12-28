@@ -5,11 +5,12 @@ plugins {
 
 dependencies {
     api(project(":core:dashboard"))
+    api(libs.kotlinx.coroutines.core)
     api(libs.okhttp)
 
-    api(libs.kotlinx.coroutines.core)
     implementation(libs.okhttp.coroutines)
     implementation(libs.okio)
+    implementation(libs.xmlutil.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

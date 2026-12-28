@@ -252,6 +252,9 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   becomes an override of its field, as in the migration of Grafana.
 - A field for the size or the colour has one scale for all series. The area of a point shows its value. In the legend, a
   series with a colour field has the colour of its highest value.
+- If the dashboard gives an axis no title, the app makes one from the names of the fields. Such a title is never cut:
+  without space for the whole text it is left out, and the description has the names. A title of the dashboard stays and
+  can lose its end.
 - Different from Grafana: The vertical axis fits the visible points. The outline of a point is at least 1 dp wide, so a
   pale point stays visible. Two series with the same name keep all words of it. The panel hides a point that has no
   place on a logarithmic axis. A colour ramp has 64 steps.
@@ -336,8 +339,16 @@ full screen shows all. A snapshot keeps the rows.
   15 seconds.
 - The answer of a server stays in memory for 5 minutes, also an error. A feed that needs the consent and a server that
   is not reachable are asked again at the next refresh.
-- The document type is refused two times: in the text before the parser starts, and by the parser itself. The parser has
-  no external entities. A feed has at most 100 entries, and a text at most 500 characters.
+- `FeedDocument` uses the pull parser `KtXmlReader` of the library XmlUtil. The library is written in Kotlin and has one
+  JAR for the JVM and for Android, so the tests of the module run the parser of the phone. Alternative: the parser of the
+  framework behind an interface. This needs an Android module, a second implementation for the stack test and Robolectric.
+  The library of the framework's parser cannot be a dependency, because Android has the same classes and prefers its own.
+- `isHarmless` examines the text before the parser gets it, because the parser reads a whole document type before it
+  reports it, and because its time for the attributes of one tag grows with their square. A document type is refused at
+  each place outside of a comment or a CDATA part, and a tag can have 32 attributes. The parser can go 50 elements deep.
+- The byte order mark is stronger than the encoding of the server, and that one is stronger than the name in the document.
+  A name that does not fit to the bytes of the document is ignored.
+- A feed has at most 100 entries, and a text at most 500 characters.
 - An address without a value stays empty and has a message. Without the option, the panel has the blog of Grafana.
 - Different from Grafana: An entry of Atom links to its `alternate` page and not to the first link of any kind. An entry
   without content has its `summary`, and one without a date of publication the date of its update. The panel has no

@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.news
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,7 +71,6 @@ class FeedTextTest {
             assertTrue(plainText(text).length <= text.length)
             val item = checkNotNull(FeedDocument.parse(feed)).single()
             assertEquals(text, item.title.ifEmpty { text })
-            assertFalse(hasDocumentType(text))
         }
     }
 }
