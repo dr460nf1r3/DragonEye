@@ -3,15 +3,13 @@ package org.dr460nf1r3.dragoneye.wear.app
 import android.content.pm.ApplicationInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
-// The SDK of Google finds out on its own threads that there is no service.
-private const val ANSWER_OF_THE_SDK = 10_000L
 
 /** The real wiring of the watch, whose Google Play services are missing here. */
 @RunWith(RobolectricTestRunner::class)
@@ -22,7 +20,9 @@ class WatchActivityTest {
 
     @Test
     fun `a watch without Google Play services says that it finds no phone`() {
-        compose.waitUntil(ANSWER_OF_THE_SDK) { compose.onAllNodes(hasText("No phone")).fetchSemanticsNodes().size == 1 }
+        compose.waitFor("the SDK of Google does not find out that there is no service") {
+            compose.onAllNodes(hasText("No phone")).fetchSemanticsNodes().size == 1
+        }
     }
 
     @Test

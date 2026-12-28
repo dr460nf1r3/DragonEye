@@ -189,7 +189,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `wear:tile`               | Android | The tile and complication                                                                                                                                                 |
 | `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                                                         |
 | `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                                                  |
-| `testing:screens`         | Android | Window sizes and languages, the comparison with a reference image, the check of the touch targets, the haptics that a screen caused                                       |
+| `testing:screens`         | Android | Window sizes and languages, the comparison with a reference image, the check of the touch targets, the haptics that a screen caused, the wait for a condition             |
 | `testing:stack`           | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                                                                          |
 | `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                                                                    |
 | `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                                                          |
@@ -1153,6 +1153,7 @@ Limits:
 - A class has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
 - The app has a baseline profile of its own (section 7.6).
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
+- A test waits with `waitFor` of `testing:screens`, not with `waitUntil` of Compose (section 9.1).
 - No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 
 ### 8.5 Risks
@@ -1180,6 +1181,7 @@ Limits:
 - A defect gets a test that reproduces it before the correction.
 - A fake can differ from the real implementation. If a contract has rules that its types do not show, its tests are an abstract class in `testing:fakes`, and the fake and the real implementation both run them.
 - The images do not depend on the speed of the computer. Robolectric 4.18 gives a frame a time up to 15 ms before the last one if the content is composed fast, and the renderer drops such a frame, so the image is transparent. `testing:screens` has a shadow which draws each frame, and its `robolectric.properties` applies the shadow in each module that depends on it. `DrawnFrameTest` in `core:ui` proves the shadow. If an update of Robolectric corrects this, the test also passes without the shadow, which can then be removed.
+- A test does not depend on the speed of the disk. With Robolectric the test runs on the main thread, and `waitUntil` of Compose only sleeps between two looks. If its condition does not look at the screen, the main thread stands still and the answer of a slow write never arrives. `waitFor` of `testing:screens` lets the main thread run before each look.
 - A user-visible feature is done only when it has tests at the unit level and one higher level, and when its screenshots are examined.
 - A test is not skipped, disabled or weakened to make a check pass.
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -77,7 +78,7 @@ class ProcessStartTest {
     }
 
     private fun waitForWork(name: String) =
-        compose.waitUntil("$name is not scheduled", 10_000) {
+        compose.waitFor("$name is not scheduled") {
             workOf(name).any { it.state == WorkInfo.State.ENQUEUED }
         }
 
