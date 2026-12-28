@@ -48,9 +48,12 @@ class AnnotationFilterTest {
     @Test
     fun `an annotation that two queries find is there one time`() {
         val own = answer(OWN, annotation("own", id = 5), annotation("no ID"))
-        val tagged = answer(TAGGED, annotation("tagged", id = 5), annotation("no ID"))
+        val calculated = annotation("no ID").copy(color = "blue")
+        val later = calculated.copy(start = calculated.start.plusSeconds(1))
+        val tagged = answer(TAGGED, annotation("tagged", id = 5), calculated, later)
 
         assertEquals(listOf("own", "no ID", "no ID"), listOf(own, tagged).forPanel(1).map { it.text })
+        assertEquals(listOf(own.annotations.last(), later), listOf(own, tagged).forPanel(1).drop(1))
     }
 
     private fun chosen(
