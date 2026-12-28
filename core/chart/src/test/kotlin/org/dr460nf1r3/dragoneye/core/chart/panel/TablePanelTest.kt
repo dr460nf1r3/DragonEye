@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -12,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
+import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
 import org.dr460nf1r3.dragoneye.core.chart.plot.assertDashboardScrolls
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
@@ -24,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+private const val CALCULATING = "Calculating the chart"
 private const val COLUMNS = 1000
 private const val FIRST_ROW = "Host: web-1, Used: 41"
 
@@ -70,14 +76,39 @@ class TablePanelTest {
     }
 
     @Test
-    fun `a row with tables shows them in full screen`() {
-        val disks = Frame(refId = "A", name = null, fields = listOf(sampleField("Disk", Column.Texts(listOf("sda")))))
-        val tables = sampleField(ROW_TABLES, Column.Nested(listOf(listOf(disks), listOf(disks))))
-        show(sceneOf(host, used, tables), isLarge = true)
+    fun `a link without a web address says why it does not open`() {
+        val links = listOf(DataLink("Call", url = "tel:1"), DataLink("Runbook", url = "\${__data.fields.gone}"))
+        show(sceneOf(host, used, links = links), isLarge = true)
 
         compose.onNodeWithContentDescription(FIRST_ROW).performClick()
 
+        compose.onNodeWithText("Call").assertIsNotEnabled()
+        compose.onNodeWithText("Cannot be opened, because this is not a web address: tel:1").assertIsDisplayed()
+        compose.onNodeWithText("Runbook").assertIsNotEnabled()
+        compose.onNodeWithText("Cannot be opened, because the address is empty").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a row with tables shows them in full screen`() {
+        showDisks(hasHeader = true)
+
         compose.onNodeWithContentDescription("Disk: sda").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the table of a row has its header, also if the panel hides its own`() {
+        showDisks(hasHeader = false)
+
+        compose.onNodeWithText("Host", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Disk", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun showDisks(hasHeader: Boolean) {
+        val disks = Frame(refId = "A", name = null, fields = listOf(sampleField("Disk", Column.Texts(listOf("sda")))))
+        val tables = sampleField(ROW_TABLES, Column.Nested(listOf(listOf(disks), listOf(disks))))
+        show(sceneOf(host, used, tables, hasHeader = hasHeader), isLarge = true)
+
+        compose.onNodeWithContentDescription(FIRST_ROW).performClick()
     }
 
     @Test
@@ -97,6 +128,18 @@ class TablePanelTest {
     }
 
     @Test
+    fun `the course of a cell is read once`() {
+        var reads = 0
+        val times = Column.Times(WatchedList(size = 100, onRead = { reads++ }) { it.toLong() })
+        val course = tableOf("Time" to times, "Value" to Column.Numbers(List(100) { 1.0 })).copy(value = 7.0)
+
+        show(sceneOf(sampleField("Trend", Column.Nested(listOf(listOf(course))))), isLarge = true)
+
+        compose.onNodeWithContentDescription("Trend: 7").assertIsDisplayed()
+        assertEquals(100, reads)
+    }
+
+    @Test
     fun `a dashboard scrolls from a table`() {
         compose.assertDashboardScrolls(sceneOf(host, used))
     }
@@ -107,9 +150,10 @@ class TablePanelTest {
     private fun sceneOf(
         vararg fields: Field,
         links: List<DataLink> = emptyList(),
+        hasHeader: Boolean = true,
     ): PanelScene {
         val rule = FieldRules.Override(FieldRules.Matcher.ByName("Host"), FieldOptions(links = links))
-        val panel = samplePanel(PanelContent.Table(hasHeader = true, sort = emptyList()), overrides = listOf(rule))
+        val panel = samplePanel(PanelContent.Table(hasHeader = hasHeader, sort = emptyList()), overrides = listOf(rule))
         return PanelScene(panel, sampleData(Frame(refId = "A", name = null, fields = fields.toList())))
     }
 
@@ -117,6 +161,11 @@ class TablePanelTest {
         scene: PanelScene,
         isLarge: Boolean,
     ) {
-        compose.setContent { pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) } }
+        compose.setContent {
+            pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) }
+        }
+        compose.waitFor("The table has no columns") {
+            compose.onAllNodes(hasContentDescription(CALCULATING)).fetchSemanticsNodes().isEmpty()
+        }
     }
 }

@@ -35,7 +35,7 @@ internal fun PieAndLegend(
         val rows = legendContent.map { it.measure(places.legendLimits(legendShare)) }
         val slices = pieContent.map { it.measure(places.pieLimits(legendHeight = rows.firstOrNull()?.height)) }
         layout(width = places.size.width, height = places.size.height) {
-            slices.forEach { it.place(IntOffset.Zero) }
+            slices.forEach { it.placeRelative(IntOffset.Zero) }
             rows.forEach { it.placeRelative(places.legendPlace(it.height)) }
         }
     }

@@ -28,6 +28,18 @@ internal class TimelineScene(
     text: PlotText,
     colors: ChartColors,
 ) {
+    // The dashboard can hide the axis with the names. They stay below the chart in full screen.
+    private val TimelineRow.name: String
+        get() =
+            if (field.options.graph
+                    ?.axis
+                    ?.placement == Placement.HIDDEN
+            ) {
+                ""
+            } else {
+                field.name
+            }
+
     private val height = size.height / model.rows.size
     private val names = model.rows.map { text.measure(it.name, size.width * MAX_NAME_SHARE) }
     private val nameWidth = names.maxOfOrNull { it.size.width } ?: 0
@@ -57,18 +69,6 @@ internal class TimelineScene(
         }
     val timeLabels: List<Pair<Float, TextLayoutResult>> =
         labels.labelsOf(frame = frame, text = text, width = size.width)
-
-    // The dashboard can hide the axis with the names. They stay below the chart in full screen.
-    private val TimelineRow.name: String
-        get() =
-            if (field.options.graph
-                    ?.axis
-                    ?.placement == Placement.HIDDEN
-            ) {
-                ""
-            } else {
-                field.name
-            }
 
     data class Row(
         val name: TextLayoutResult,

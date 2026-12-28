@@ -86,7 +86,7 @@ class RowDetailsScreenshotTest(
         @JvmStatic
         @Parameters(name = "{0} {1}")
         fun rows(): List<Array<Any>> =
-            listOf("table_trends" to 0, "table_nested" to 0, "table_trends" to 3)
+            listOf("table_trends" to 0, "table_nested" to 0, "table_links" to 0, "table_trends" to 3)
                 .map { (name, row) -> arrayOf(name, row) }
     }
 }

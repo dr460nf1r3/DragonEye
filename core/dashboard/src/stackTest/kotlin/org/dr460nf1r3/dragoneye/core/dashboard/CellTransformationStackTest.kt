@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
+import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -52,8 +53,12 @@ class CellTransformationStackTest {
             val panel = panels.single { it.title == "Rows with tables" }
             val rule = panel.fields.overrides.single()
 
-            val address = $$"$${profile.grafanaUrl}/d/$$DASHBOARD?var-host=${__value.raw}"
-            assertEquals(listOf(DataLink(title = $$"Disks of ${__value.text}", url = address)), rule.options.links)
+            val links =
+                rule.options.links.orEmpty().map { link ->
+                    link.filledWith { name, path -> if (name == "__value") "${path.orEmpty()}-1" else null }
+                }
+            val address = "${profile.grafanaUrl}/d/$DASHBOARD?var-host=raw-1"
+            assertEquals(listOf(DataLink(title = "Disks of text-1", url = address)), links)
         }
 
     private suspend fun tableOf(title: String): Frame {

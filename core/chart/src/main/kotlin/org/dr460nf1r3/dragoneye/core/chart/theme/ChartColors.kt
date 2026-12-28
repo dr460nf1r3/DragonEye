@@ -76,11 +76,20 @@ internal class ChartColors(
         }
 
     /** The text that has the most contrast on a mark. */
-    fun textOn(mark: Color): Color =
-        listOf(scheme.surface, scheme.onSurface, scheme.scrim)
-            .maxBy { contrastRatio(first = it, second = mark) }
-            .takeIf { contrastRatio(first = it, second = mark) >= TEXT_CONTRAST }
-            ?: strongestOn(mark)
+    fun textOn(mark: Color): Color {
+        val plain = strongerOn(mark = mark, first = scheme.surface, second = scheme.onSurface)
+        val strong = strongerOn(mark = mark, first = plain, second = scheme.scrim)
+        return if (contrastRatio(first = strong, second = mark) >= TEXT_CONTRAST) strong else strongestOn(mark)
+    }
+
+    private fun strongerOn(
+        mark: Color,
+        first: Color,
+        second: Color,
+    ): Color {
+        val isFirst = contrastRatio(first = first, second = mark) >= contrastRatio(first = second, second = mark)
+        return if (isFirst) first else second
+    }
 
     /** The [mark] with the [opacity] in percent. Without a line it is not paler than a mark can be. */
     fun fillOf(
@@ -96,7 +105,7 @@ internal class ChartColors(
 
     // The colours of the theme do not have enough contrast with the middle of a ramp or with a pale mark.
     private fun strongestOn(background: Color): Color =
-        listOf(Color.Black, Color.White).maxBy { contrastRatio(first = it, second = background) }
+        strongerOn(mark = background, first = Color.Black, second = Color.White)
 
     private fun Color.withContrast(least: Float): Color =
         (0..STEPS_TO_TEXT)

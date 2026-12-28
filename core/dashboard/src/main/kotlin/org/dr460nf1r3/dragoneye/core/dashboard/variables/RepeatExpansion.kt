@@ -88,7 +88,8 @@ internal class RepeatExpansion(
                 options.links?.map { link ->
                     DataLink(
                         title = local.plain(link.title),
-                        url = addresses.absolute(local.plain(link.url, ValueFormat.URIENCODE)),
+                        url = local.plain(link.url, ValueFormat.URIENCODE),
+                        base = addresses.base,
                     )
                 },
         )

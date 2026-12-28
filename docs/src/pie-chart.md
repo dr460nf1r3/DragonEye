@@ -14,8 +14,9 @@ list. The line above the list then has the name, the value and the percent, and 
 also shows the value in its centre. A second tap on the row ends the selection, and so
 does a tap beside the slices. If a slice is too thin for a finger, use the list.
 
-The text of a slice is only shown if it fits into the slice. The legend also has the
-value or the percent if the panel shows them in the slices.
+If the thresholds give a slice its colour, the slice and its row in the list also have a mark
+for the state. The text and the mark of a slice are only shown if they fit into the slice.
+The legend also has the value or the percent if the panel shows them in the slices.
 
 ## Values without a slice
 
@@ -26,8 +27,10 @@ A percent is the share in the sum of the visible slices.
 - A field that is hidden from the visualization has no slice and no row.
 - If all values are zero, the chart is an empty grey ring or circle.
 
-By default, a panel shows at most 25 values. If the panel has its own limit, the app uses
-it up to 1000 values. The values after the limit are not a part of the sum, as in Grafana.
+If the panel has the option _Calculate_, each series has a slice, and the limit does not
+apply. With _All values_, a panel shows at most 25 values. If the panel has its own limit, the
+app uses it. A chart has at most 1000 slices, and a line above it has the number of
+the values that are missing. The values after a limit are not a part of the sum.
 
 ## Options
 

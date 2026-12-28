@@ -7,15 +7,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
-import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
+import org.dr460nf1r3.dragoneye.core.chart.data.Pie
 import org.dr460nf1r3.dragoneye.core.chart.data.isBelowZero
-import org.dr460nf1r3.dragoneye.core.chart.data.pieItems
+import org.dr460nf1r3.dragoneye.core.chart.data.pieOf
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargePieChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.PieChartPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.belowZero
+import org.dr460nf1r3.dragoneye.core.chart.panel.missingValues
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
@@ -37,12 +38,15 @@ internal class PieDrawing(
 
     @Composable
     override fun sentences(input: PlotInput): List<String> {
-        val items = items(input) ?: return listOf(stringResource(R.string.chart_calculating))
+        val pie = pie(input) ?: return listOf(stringResource(R.string.chart_calculating))
+        val items = StableList(pie.items)
         val spoken = items.filter { !it.isBelowZero }.sortedByDescending { it.share ?: 0.0 }
         val more = spoken.size - SPOKEN_SLICES
         val end = if (more > 0) pluralStringResource(R.plurals.chart_more, count = more, more) else null
-        return (spoken.take(SPOKEN_SLICES).map { it.sentence() } + listOfNotNull(end, items.belowZero()))
-            .ifEmpty { listOf(stringResource(R.string.chart_no_data)) }
+        return (
+            spoken.take(SPOKEN_SLICES).map { it.sentence() } +
+                listOfNotNull(end, items.belowZero(), missingValues(pie.missing))
+        ).ifEmpty { listOf(stringResource(R.string.chart_no_data)) }
     }
 
     @Composable
@@ -50,8 +54,12 @@ internal class PieDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
-        val items = items(input)
-        if (items == null) CalculatingChart(modifier) else PieChartPanel(items, content, modifier)
+        val pie = pie(input)
+        if (pie == null) {
+            CalculatingChart(modifier)
+        } else {
+            PieChartPanel(items = StableList(pie.items), missing = pie.missing, content = content, modifier = modifier)
+        }
     }
 
     @Composable
@@ -60,15 +68,20 @@ internal class PieDrawing(
         view: ChartView,
     ) {
         val inner = Modifier.weight(1f).fillMaxWidth()
-        val items = items(input)
-        if (items == null) {
+        val pie = pie(input)
+        if (pie == null) {
             CalculatingChart(inner)
         } else {
-            LargePieChart(items = items, content = content, description = view.description, modifier = inner)
+            LargePieChart(
+                items = StableList(pie.items),
+                missing = pie.missing,
+                content = content,
+                description = view.description,
+                modifier = inner,
+            )
         }
     }
 
     @Composable
-    private fun items(input: PlotInput): StableList<PieItem>? =
-        rememberCalculated(input.fields, content) { StableList(pieItems(input.fields, content)) }
+    private fun pie(input: PlotInput): Pie? = rememberCalculated(input.fields, content) { pieOf(input.fields, content) }
 }

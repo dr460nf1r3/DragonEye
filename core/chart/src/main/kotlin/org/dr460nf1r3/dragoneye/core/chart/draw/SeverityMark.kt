@@ -11,6 +11,11 @@ import org.dr460nf1r3.dragoneye.core.ui.status.outline
 // A path is only scaled when it is drawn, so each shape exists once.
 private val OUTLINES = Severity.entries.associateWith { it.outline(Size(width = 1f, height = 1f)) }
 
+internal fun DrawScope.drawStateMark(
+    mark: StateMark,
+    color: Color,
+) = drawSeverityMark(severity = mark.severity, color = color, center = mark.center, diameter = mark.diameter)
+
 /** Each meaning has its own shape, so it is visible without its colour. */
 internal fun DrawScope.drawSeverityMark(
     severity: Severity,

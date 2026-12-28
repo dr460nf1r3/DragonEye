@@ -56,17 +56,18 @@ internal fun PieFrame.labelCenter(item: PieItem): Offset {
     return pointAt(share = item.start + (item.share ?: 0.0) / 2, radius = (outer + inside) / 2)
 }
 
+/** Whether the slice is not too thin for a label. */
+internal fun PieItem.isWideEnough(): Boolean = (share ?: 0.0) * FULL_CIRCLE >= SMALLEST_LABEL_ANGLE
+
 /** Whether a [label] at its place is only over the slice of the [item]. */
 internal fun PieFrame.holds(
     item: PieItem,
     label: Size,
 ): Boolean {
-    val share = item.share ?: return false
     val middle = labelCenter(item)
     val area = Rect(middle - Offset(x = label.width / 2, y = label.height / 2), label)
     val corners = listOf(area.topLeft, area.topRight, area.bottomLeft, area.bottomRight)
-    return share * FULL_CIRCLE >= SMALLEST_LABEL_ANGLE &&
-        corners.all { itemAt(it, listOf(item)) != null }
+    return item.isWideEnough() && corners.all { itemAt(it, listOf(item)) != null }
 }
 
 /** The place at a distance of [radius] from the center. A share of zero is at the top, and it goes clockwise. */

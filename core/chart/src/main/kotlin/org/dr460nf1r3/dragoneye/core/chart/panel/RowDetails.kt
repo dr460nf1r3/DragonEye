@@ -22,15 +22,16 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.TableCell
+import org.dr460nf1r3.dragoneye.core.chart.data.ValueLink
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val VALUES_SHARE = 0.4f
+private const val REASON_LINES = 3
 private val TREND_HEIGHT = 64.dp
 
 /** All values of a row in full length with their links, and the tables that belong to the row. */
@@ -56,14 +57,13 @@ internal fun RowDetails(
             }
         }
         if (tables.isNotEmpty()) {
-            val values = remember(row) { tables.sumOf { table -> table.fields.sumOf { it.column.size } } }
-            Calculated(values, row, view, calculate = { view.fieldsOf(tables) }) { fields ->
-                TablePanel(
-                    fields = fields,
-                    content = content,
-                    view = view,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+            Calculated(
+                row,
+                view,
+                calculate = { view.fieldsOf(tables) },
+                modifier = Modifier.weight(1f, fill = false),
+            ) { fields ->
+                TablePanel(fields = fields, content = content.copy(hasHeader = true), view = view)
             }
         }
     }
@@ -76,11 +76,14 @@ private fun CellDetails(
     window: LongRange?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Fact(name = name, value = cell.display.text.ifEmpty { stringResource(R.string.chart_no_data) })
-        cell.trend?.let { samples ->
+        rememberTrend(cell)?.takeIf { it.isNotEmpty() }?.let { samples ->
             Sparkline(
-                samples = StableList(samples),
+                samples = samples,
                 window = window,
                 color = rememberChartColors().colorOf(cell.color ?: ChartColor.Slot(0)),
                 modifier = Modifier.fillMaxWidth().height(TREND_HEIGHT),
@@ -92,17 +95,33 @@ private fun CellDetails(
 
 @Composable
 private fun LinkButton(
-    link: DataLink,
+    link: ValueLink,
     modifier: Modifier = Modifier,
 ) {
     val browser = LocalUriHandler.current
-    FilledTonalButton(onClick = { browser.openWeb(link.url) }, modifier = modifier) {
-        Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
-        Text(
-            text = link.title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = MaterialTheme.spacing.iconGap),
-        )
+    Column(modifier) {
+        FilledTonalButton(onClick = { link.address?.let(browser::openWeb) }, enabled = link.address != null) {
+            Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
+            Text(
+                text = link.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = MaterialTheme.spacing.iconGap),
+            )
+        }
+        if (link.address == null) {
+            Text(
+                text =
+                    if (link.url.isBlank()) {
+                        stringResource(R.string.chart_link_empty)
+                    } else {
+                        stringResource(R.string.chart_link_refused, link.url)
+                    },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = REASON_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

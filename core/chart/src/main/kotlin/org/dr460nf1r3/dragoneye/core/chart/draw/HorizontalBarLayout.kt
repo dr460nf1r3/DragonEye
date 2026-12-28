@@ -27,8 +27,15 @@ internal class HorizontalBarLayout(
     private val width: Float,
     private val text: PlotText,
 ) {
-    private val nameWidth = minOf(a = text.widestOf(model.names.labels), b = width * LONGEST_NAME_SHARE)
-    private val left = nameWidth + text.pixels(GAP)
+    private val categoryTitle = model.names.title
+    private val nameWidth =
+        if (model.names.isHidden) {
+            0f
+        } else {
+            minOf(a = text.widestOf(model.names.longest), b = width * LONGEST_NAME_SHARE)
+        }
+    val nameLeft: Float = if (categoryTitle == null) 0f else text.lineHeight + text.pixels(GAP)
+    private val left = nameLeft + if (model.names.isHidden) 0f else nameWidth + text.pixels(GAP)
     private val length: Float
     private val labels: List<Pair<Double, TextLayoutResult>>
     private val title: TextLayoutResult?
@@ -63,29 +70,35 @@ internal class HorizontalBarLayout(
 
     fun rowArea(height: Float): Rect = Rect(left = left, top = 0f, right = left + length, bottom = height)
 
-    /** Long names are often only different at their end. */
-    fun nameOf(name: String): TextLayoutResult =
-        text.measure(name, maxWidth = nameWidth, overflow = TextOverflow.MiddleEllipsis)
+    /** Long names are often only different at their end. Null if the axis is hidden. */
+    fun nameOf(name: String): TextLayoutResult? =
+        if (nameWidth > 0) text.measure(name, maxWidth = nameWidth, overflow = TextOverflow.MiddleEllipsis) else null
 
-    /** The grid and the thresholds are the ones of a chart with an upright axis, after a quarter turn. */
+    /** The plot of a chart with an upright axis, which is drawn after a quarter turn. */
+    fun turnedPlot(height: Float): PlotLayout =
+        PlotLayout(
+            frame = PlotFrame(Rect(left = 0f, top = 0f, right = height, bottom = length), window = 0L..1L),
+            axes = axes,
+            timeLabels = emptyList(),
+            shapes = emptyList(),
+        )
+
+    /** The title of the categories next to rows with the [height]. */
+    fun categoryTitle(height: Float): TextLayoutResult? = categoryTitle?.let { text.measure(it, maxWidth = height) }
+
+    /** The grid and the thresholds of the [plot]. */
     fun drawBehind(
         scope: DrawScope,
+        plot: PlotLayout,
         colors: ChartColors,
     ) {
         with(scope) {
-            val turned =
-                PlotLayout(
-                    frame = PlotFrame(Rect(left = 0f, top = 0f, right = size.height, bottom = length), window = 0L..1L),
-                    axes = axes,
-                    timeLabels = emptyList(),
-                    shapes = emptyList(),
-                )
             withTransform({
                 translate(left = left + length)
                 rotate(QUARTER_TURN, pivot = Offset.Zero)
             }) {
-                drawGrid(turned, colors)
-                drawThresholds(turned, colors, turn = -QUARTER_TURN)
+                drawGrid(plot, colors)
+                drawThresholds(plot, colors, turn = -QUARTER_TURN)
             }
         }
     }
@@ -99,7 +112,7 @@ internal class HorizontalBarLayout(
             val top = GAP.toPx()
             labels.forEach { (value, label) ->
                 val middle = left + scale.fraction(value).toFloat() * length
-                val start = (middle - label.size.width / 2).coerceAtMost(width - label.size.width)
+                val start = (middle - label.size.width / 2).coerceAtMost(width - label.size.width).coerceAtLeast(0f)
                 drawText(label, colors.quietText, Offset(x = start, y = top))
             }
             if (title != null) {

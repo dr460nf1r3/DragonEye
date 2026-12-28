@@ -23,7 +23,7 @@ private const val FEW_COLUMNS = 24
 private const val COLUMNS = 40
 private val LENGTH: Duration = SAMPLE_RANGE.run { Duration.between(start, end) }
 private val SECONDS = HeatmapContent(axis = Axis(unit = "s"))
-private val LIMITS = listOf("0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "0.5", "1", "2.5", "+Inf")
+private val BUCKET_LIMITS = listOf("0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "0.5", "1", "2.5", "+Inf")
 
 /** Two buckets in four columns. The last column has 3 values up to 1 s and 40 values up to 2 s. */
 internal val FEW_BUCKETS =
@@ -93,8 +93,9 @@ private fun timesOf(columns: Int): Field {
 }
 
 private fun classicBuckets(): Frame {
-    val counts = LIMITS.indices.map { bucket -> List(COLUMNS) { countAt(it, bucket - LIMITS.size / 2.0) } }
-    return rows(*LIMITS.zip(counts).toTypedArray())
+    val middle = BUCKET_LIMITS.size / 2.0
+    val counts = BUCKET_LIMITS.indices.map { bucket -> List(COLUMNS) { countAt(it, bucket - middle) } }
+    return rows(*BUCKET_LIMITS.zip(counts).toTypedArray())
 }
 
 // The middle of the values goes up and down, and there are fewer of them far from it.

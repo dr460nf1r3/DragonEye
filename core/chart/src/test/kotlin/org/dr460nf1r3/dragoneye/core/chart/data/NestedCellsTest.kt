@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
@@ -15,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val ROWS = 200_000
@@ -38,6 +38,43 @@ class NestedCellsTest {
         assertEquals(Look.Sparkline(), column.look)
         assertEquals(samples, column.cells.first().trend)
         assertEquals(listOf("9.0%", "2.0%"), column.cells.map { it.display.text })
+    }
+
+    @Test
+    fun `a series without a value is zero in a sort`() {
+        val negative = trend(values = listOf(-1.0), value = -1.0)
+        val table = trendTable(rising, null, negative, trend(values = listOf(1.0), value = null))
+
+        val sorted = columns(table, sort = listOf(Sort("Trend #A", isDescending = false))).last()
+
+        assertEquals(listOf("-1", "", "", "9"), sorted.cells.map { it.display.text })
+    }
+
+    @Test
+    fun `a course goes in the order of its times`() {
+        val times = Column.Times(listOf(20L, 0L, 10L))
+        val course = tableOf("Time" to times, "Value" to Column.Numbers(listOf(3.0, 1.0, 2.0)))
+
+        val trend = trends(FieldOptions(), course).cells.single().trend
+
+        assertEquals(listOf(1.0, 2.0, 3.0), trend?.map { it.value })
+    }
+
+    @Test
+    fun `a course is only read when it is drawn`() {
+        var reads = 0
+        val times = Column.Times(WatchedList(size = 1000, onRead = { reads++ }) { it.toLong() })
+        val course = tableOf("Time" to times, "Value" to Column.Numbers(List(1000) { 1.0 })).copy(value = 7.0)
+        val column = trends(FieldOptions(), course)
+
+        val cell = column.cells.single()
+
+        assertEquals("7", column.longestText())
+        assertEquals("7", cell.display.text)
+        assertEquals(0, reads)
+
+        assertEquals(1000, cell.trend?.size)
+        assertEquals(1000, reads)
     }
 
     @Test
@@ -102,21 +139,26 @@ class NestedCellsTest {
 
         val shown = used.cells.flatMap { it.links }
         assertEquals(listOf("Open 2", "Open 1"), shown.map { it.title })
-        assertEquals(listOf("https://x.example/b", "https://x.example/a"), shown.map { it.url })
+        assertEquals(listOf("https://x.example/b", "https://x.example/a"), shown.map { it.address })
     }
 
     /** The texts of the cells are only calculated when they are visible. */
     @Test
-    fun `the largest table is sorted within a second`() {
+    fun `the largest table only reads the columns of its sort`() {
+        var others = 0
+        val watched = Column.Numbers(WatchedList(size = ROWS, onRead = { others++ }) { it.toDouble() })
         val names = "name" to Column.Texts(List(ROWS) { "host-${it * 7919 % ROWS}" })
-        val numbers = Array(COLUMNS - 1) { "v$it" to Column.Numbers(List(ROWS) { row -> (row % 977).toDouble() }) }
+        val numbers =
+            Array(COLUMNS - 1) {
+                "v$it" to if (it > 1) watched else Column.Numbers(List(ROWS) { row -> (row % 977).toDouble() })
+            }
         val table = tableOf(names, *numbers)
         val fields = fieldsOf(table, panel = panelOf(TABLE))
         val sort = listOf(Sort("v0", isDescending = true), Sort("v1", isDescending = false))
 
-        val milliseconds = shortestRun { assertEquals(COLUMNS, tableColumns(fields, table, sort).size) }
-
-        assertTrue("$milliseconds ms", milliseconds < 1000)
+        others = 0
+        assertEquals(COLUMNS, tableColumns(fields, table, sort).size)
+        assertEquals(0, others)
     }
 
     private fun trend(

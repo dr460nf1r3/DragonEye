@@ -29,6 +29,8 @@ below it has the number of the ones that are missing.
 
 ## Values
 
+- If the thresholds give a bar its colour, the bar also has a mark for the state, the same as in
+  the other panels. The mark is not drawn if the bar has no space for it.
 - A stack has the positive values above zero and the negative ones below it.
 - With the stacking _100%_, a bar shows its percent of the stack. The list below the chart
   also has the value.
@@ -55,6 +57,7 @@ The second column names each difference to Grafana.
 | Rotate x-axis tick labels                                       | Ignored. The labels are always horizontal                                                                   |
 | Line width, Fill opacity, Thresholds                            | Supported                                                                                                   |
 | Axis: label, placement, limits, soft limits, scale              | Supported. For horizontal bars, only the first axis has labels                                              |
+| Axis of the _X Axis_ field: label, placement                    | The label is supported, and the placement _Hidden_ also hides the names                                     |
 | Axis: width, grid lines, border, colour                         | Ignored                                                                                                     |
 | Legend: visibility, mode, values                                | Supported. The items for thresholds are shown in a list, but not in a table. Those for mappings are ignored |
 | Gradient mode, Tooltip, Highlight full area on hover, Text size | Ignored                                                                                                     |

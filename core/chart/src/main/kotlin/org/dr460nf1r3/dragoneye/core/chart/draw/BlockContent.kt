@@ -12,7 +12,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.
 
 private const val MIN_CHARACTERS = 2
 private const val ELLIPSIS = "\u2026"
-private const val MARK_SHARE = 0.6f
 private val PADDING = 4.dp
 
 /** The mark and the text of a [state] in the [area], if it has space for them. */
@@ -24,16 +23,16 @@ internal class BlockContent(
 ) {
     private val padding = text.pixels(PADDING)
     private val severity = (state.color as? ChartColor.Meaning)?.severity
-    private val diameter = if (severity == null) 0f else text.lineHeight * MARK_SHARE
+    private val diameter = if (severity == null) 0f else text.lineHeight * STATE_SHARE
     private val hasMark = severity != null && area.width >= diameter + 2 * padding
     private val markSpace = if (hasMark) diameter + padding else 0f
     private val space = area.width - 2 * padding - markSpace
     private val shown = if (space > 0 && state.text.isNotEmpty()) text.measure(state.text, maxWidth = space) else null
     private val left = area.left + padding + spareSpace() * style.valueAlignment.share()
 
-    val mark: TimelineBlock.Mark? =
+    val mark: StateMark? =
         severity?.takeIf { hasMark }?.let { shape ->
-            TimelineBlock.Mark(
+            StateMark(
                 severity = shape,
                 center = Offset(x = left + diameter / 2, y = area.center.y),
                 diameter = diameter,

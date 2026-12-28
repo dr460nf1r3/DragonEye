@@ -5,14 +5,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
-import org.dr460nf1r3.dragoneye.core.chart.data.texts
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import kotlin.math.PI
 
@@ -28,25 +25,30 @@ private val GAP = 1.5.dp
  * Ported from public/app/plugins/panel/piechart/PieChart.tsx of Grafana 13.4.0 (AGPL-3.0-only).
  */
 internal fun DrawScope.drawPie(
-    items: List<PieItem>,
+    slices: List<PieSlice>,
     frame: PieFrame,
     look: PieLook,
     colors: ChartColors,
-    text: PlotText,
 ) {
-    val slices = items.filter { it.share != null && it.share > 0 }
+    val grown = frame.grown(look.emphasis)
     if (slices.isEmpty()) drawSlice(frame = frame, start = 0.0, share = 1.0, color = colors.track)
-    slices.forEach { item ->
+    slices.forEach { slice ->
+        val item = slice.item
         val isSelected = item.key == look.selected
         val strength = if (isSelected || look.selected == null) 1f else 1f - (1f - QUIET_SHARE) * look.emphasis
-        val place = if (isSelected) frame.grown(look.emphasis) else frame
+        val place = if (isSelected) grown else frame
         val color = lerp(start = colors.surface, stop = colors.colorOf(item.value.color), fraction = strength)
         drawSlice(frame = place, start = item.start, share = item.share ?: 0.0, color = color)
-        labelOf(item = item, frame = frame, look = look, text = text)?.let {
-            drawLabel(it, place.labelCenter(item), colors.textOn(color))
+        val middle = place.labelCenter(item)
+        translate(left = middle.x, top = middle.y) {
+            val textColor = colors.textOn(color)
+            slice.state?.let { drawStateMark(it, textColor) }
+            slice.label?.let { drawText(it.text, textColor, it.place) }
         }
     }
-    if (slices.size > 1) slices.forEach { drawGap(it, frame) }
+    drawHole(frame, grown, slices.firstOrNull { it.item.key == look.selected }?.item)
+    val end = frame.grown(1f).outer + 1
+    if (slices.size > 1) slices.forEach { drawGap(it.item, frame, end) }
 }
 
 private fun DrawScope.drawSlice(
@@ -54,53 +56,52 @@ private fun DrawScope.drawSlice(
     start: Double,
     share: Double,
     color: Color,
+    blendMode: BlendMode = BlendMode.SrcOver,
 ) {
-    val isRing = frame.inner > 0
-    val radius = if (isRing) (frame.outer + frame.inner) / 2 else frame.outer
+    val radius = if (blendMode == BlendMode.Clear) frame.inner else frame.outer
     drawArc(
         color = color,
         startAngle = TOP + (start * FULL_CIRCLE).toFloat(),
         sweepAngle = (share * FULL_CIRCLE).toFloat(),
-        useCenter = !isRing,
+        useCenter = true,
         topLeft = frame.center - Offset(radius, radius),
         size = Size(width = radius * 2, height = radius * 2),
-        style = if (isRing) Stroke(frame.outer - frame.inner) else Fill,
+        blendMode = blendMode,
     )
+}
+
+// The hole of a donut is cut out of the layer, because the width of a ring changes with each frame of the selection.
+private fun DrawScope.drawHole(
+    frame: PieFrame,
+    grown: PieFrame,
+    selected: PieItem?,
+) {
+    if (frame.inner <= 0) return
+    if (selected != null) {
+        drawSlice(
+            frame = grown,
+            start = selected.start,
+            share = selected.share ?: 0.0,
+            color = Color.Black,
+            blendMode = BlendMode.Clear,
+        )
+    }
+    drawCircle(color = Color.Black, radius = frame.inner, center = frame.center, blendMode = BlendMode.Clear)
 }
 
 // A thin slice would only be a gap.
 private fun DrawScope.drawGap(
     item: PieItem,
     frame: PieFrame,
+    end: Float,
 ) {
     val length = (item.share ?: 0.0) * 2 * PI * frame.outer
     if (length < GAP.toPx() * GAPS_IN_SLICE) return
     drawLine(
         color = Color.Black,
         start = frame.pointAt(item.start, frame.inner),
-        end = frame.pointAt(item.start, frame.grown(1f).outer + 1),
+        end = frame.pointAt(item.start, end),
         strokeWidth = GAP.toPx(),
         blendMode = BlendMode.Clear,
     )
-}
-
-private fun labelOf(
-    item: PieItem,
-    frame: PieFrame,
-    look: PieLook,
-    text: PlotText,
-): TextLayoutResult? {
-    if (look.labels.isEmpty()) return null
-    val label = text.measureLines(item.texts(look.labels))
-    val size = Size(width = label.size.width.toFloat(), height = label.size.height.toFloat())
-    return label.takeIf { frame.holds(item, size) }
-}
-
-private fun DrawScope.drawLabel(
-    label: TextLayoutResult,
-    center: Offset,
-    color: Color,
-) {
-    val corner = center - Offset(x = label.size.width / 2f, y = label.size.height / 2f)
-    drawText(label, color, corner)
 }

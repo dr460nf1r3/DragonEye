@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.links
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.encode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LinkBase
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -24,29 +25,17 @@ private val ALL_VALUES = setOf("\$__all", "All")
 /** Tells the addresses of dashboards in the Grafana at [grafanaUrl] from all others. */
 internal class LinkAddresses(
     grafanaUrl: String,
-    /** The dashboard that has the links. */
-    private val uid: String,
+    uid: String,
 ) {
-    private val base = grafanaUrl.trimEnd('/')
-    private val grafana = parse(base)
+    /** The dashboard that has the links. */
+    val base: LinkBase = LinkBase(grafanaUrl = grafanaUrl.trimEnd('/'), uid = uid)
+    private val grafana = parse(base.grafanaUrl)
 
     /** Null if a browser cannot open the [url]. Other schemes can start any app on the device, so they are refused. */
     fun targetOf(url: String): ResolvedLink.Target? {
-        val address = parse(absolute(url))?.takeIf { it.scheme.lowercase() in DEFAULT_PORTS && it.host != null }
+        val address = parse(base.absolute(url))?.takeIf { it.scheme.lowercase() in DEFAULT_PORTS && it.host != null }
         return address?.let { dashboardAt(it) ?: ResolvedLink.Target.Browser(it.toString()) }
     }
-
-    /** The [url] with the address of Grafana before it, if it has only a path. */
-    fun absolute(url: String): String {
-        val path = grafana?.rawPath.orEmpty()
-        return when {
-            url.startsWith("?") -> "$base$DASHBOARD_PATH$uid$url"
-            url.startsWith("/") -> base + if (url.isInside(path)) url.removePrefix(path) else url
-            else -> url
-        }
-    }
-
-    private fun String.isInside(path: String) = this == path || startsWith("$path/")
 
     private fun dashboardAt(address: URI): ResolvedLink.Target.OneDashboard? {
         val prefix = grafana?.rawPath.orEmpty() + DASHBOARD_PATH
@@ -82,6 +71,17 @@ internal class LinkAddresses(
         } else {
             VariableValue.Chosen(values.map { VariableOption(text = it, value = it) })
         }
+}
+
+/** The [url] with the address of Grafana before it, if it has only a path. */
+internal fun LinkBase.absolute(url: String): String {
+    val path = parse(grafanaUrl)?.rawPath.orEmpty()
+    val isInside = url == path || url.startsWith("$path/")
+    return when {
+        url.startsWith("?") -> "$grafanaUrl$DASHBOARD_PATH$uid$url"
+        url.startsWith("/") -> grafanaUrl + if (isInside) url.removePrefix(path) else url
+        else -> url
+    }
 }
 
 // Two addresses with an equal origin lead to the same server.

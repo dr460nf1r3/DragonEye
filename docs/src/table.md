@@ -34,9 +34,11 @@ the titles of the links. To open a link, tap the row in full screen and then the
 with the title of the link.
 
 All links open in the browser. This also applies to a link to a dashboard of the same
-Grafana, and the browser does not use the login of the app. A link is not shown if its
-address is not a web page, for example one that starts with `javascript:`. If a link was
-made for a data source, for example to _Explore_, it has no address and is left out.
+Grafana, and the browser does not use the login of the app. If the
+address is not a web page, for example one that starts with `javascript:`, the button is
+disabled and has the reason below the title. The same applies if the address is empty after
+the values of the row are filled in. If a link was made for a data source, for example to
+_Explore_, it has no address and is left out.
 
 The title and the address can have the variables of the dashboard and these values:
 

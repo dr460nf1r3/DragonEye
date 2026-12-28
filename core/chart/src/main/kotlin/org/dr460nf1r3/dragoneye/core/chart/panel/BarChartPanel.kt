@@ -83,7 +83,9 @@ internal fun MoreCategories(
 @ReadOnlyComposable
 internal fun BarChartModel.sentence(category: Int): String {
     val spoken =
-        series.take(SPOKEN_VALUES).mapNotNull { single -> readOut(single, category)?.let { single.field.name to it } }
+        series.take(SPOKEN_VALUES).mapNotNull { single ->
+            readOut(single, category)?.let { single.field.name to it.withState(colorAt(single, category)) }
+        }
     val values = if (series.size == 1) spoken.map { it.second } else spoken.map { (name, value) -> "$name $value" }
     val more = series.size - SPOKEN_VALUES
     val end = if (more > 0) pluralStringResource(R.plurals.chart_more, count = more, more) else null

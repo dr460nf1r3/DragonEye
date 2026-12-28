@@ -10,20 +10,25 @@ private const val NO_SHARE = "\u2013"
 private const val PERCENT = 100
 
 // More slices are thinner than one pixel on each screen.
-private const val MAX_SLICES = 1000
-private const val STANDARD_SLICES = 25
+internal const val MAX_SLICES = 1000
 
 /**
  * The slices in the order in which the chart has them, and after them the values that are not numbers.
  * Ported from public/app/plugins/panel/piechart/PieChartPanel.tsx and public/app/plugins/panel/piechart/utils.ts of
  * Grafana 13.4.0 (AGPL-3.0-only).
  */
-internal fun pieItems(
+internal fun pieOf(
     fields: List<PanelField>,
     content: PieChartContent,
+): Pie {
+    val all = reducedValues(fields, content.reduce)
+    return Pie(items = itemsOf(all.take(MAX_SLICES), content), missing = (all.size - MAX_SLICES).coerceAtLeast(0))
+}
+
+private fun itemsOf(
+    values: List<ReducedValue>,
+    content: PieChartContent,
 ): List<PieItem> {
-    val limit = content.reduce.limit?.takeIf { it > 0 } ?: STANDARD_SLICES
-    val values = reducedValues(fields, content.reduce.copy(limit = limit.coerceAtMost(MAX_SLICES)))
     val sum = values.sumOf { it.slice ?: 0.0 }
     val names = mutableMapOf<String, Int>()
     val keyed =

@@ -51,6 +51,16 @@ internal fun DrawScope.drawLabels(
     }
 }
 
+/** The [title] of the places, in the line below their labels. */
+internal fun DrawScope.drawPlaceTitle(
+    title: TextLayoutResult,
+    frame: PlotFrame,
+    colors: ChartColors,
+) {
+    val top = frame.area.bottom + title.size.height + 2 * LABEL_GAP.toPx()
+    drawText(title, colors.quietText, Offset(x = frame.area.center.x - title.size.width / 2, y = top))
+}
+
 private fun DrawScope.drawTitle(
     title: TextLayoutResult,
     isRight: Boolean,
@@ -59,7 +69,16 @@ private fun DrawScope.drawTitle(
 ) {
     val height = title.size.height
     val center = Offset(x = if (isRight) size.width - height / 2 else height / 2f, y = layout.frame.area.center.y)
-    rotate(if (isRight) QUARTER_TURN else -QUARTER_TURN, center) {
-        drawText(title, colors.quietText, center - Offset(x = title.size.width / 2f, y = height / 2f))
+    drawUpright(title = title, center = center, turn = if (isRight) QUARTER_TURN else -QUARTER_TURN, colors = colors)
+}
+
+internal fun DrawScope.drawUpright(
+    title: TextLayoutResult,
+    center: Offset,
+    colors: ChartColors,
+    turn: Float = -QUARTER_TURN,
+) {
+    rotate(turn, center) {
+        drawText(title, colors.quietText, center - Offset(x = title.size.width / 2f, y = title.size.height / 2f))
     }
 }

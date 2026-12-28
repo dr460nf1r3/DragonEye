@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.fields
 
 import java.math.BigDecimal
 
-private val PARTS = Regex("""\d+|\D+""")
+private val PARTS = Regex("""[0-9]+|[^0-9]+""")
 
 /** Compares the numbers in a text as numbers, so `sd2` is before `sd10`. Upper and lower case are the same. */
 public val NATURAL_ORDER: Comparator<String> =
@@ -16,7 +16,7 @@ private fun compareParts(
     first: String,
     second: String,
 ): Int =
-    if (first.first().isDigit() && second.first().isDigit()) {
+    if (first.first() in '0'..'9' && second.first() in '0'..'9') {
         BigDecimal(first).compareTo(BigDecimal(second))
     } else {
         first.compareTo(second, ignoreCase = true)

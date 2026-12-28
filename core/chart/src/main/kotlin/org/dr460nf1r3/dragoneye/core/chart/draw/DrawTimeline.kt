@@ -71,14 +71,7 @@ internal fun DrawScope.drawTimelineBlock(block: TimelineBlock) {
             style = line.stroke,
         )
     }
-    block.content.mark?.let { mark ->
-        drawSeverityMark(
-            severity = mark.severity,
-            color = block.textColor,
-            center = mark.center,
-            diameter = mark.diameter,
-        )
-    }
+    block.content.mark?.let { drawStateMark(it, block.textColor) }
     block.content.label?.let { label -> drawText(label.text, block.textColor, label.place) }
 }
 

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartResult.Unusable
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
@@ -37,6 +38,13 @@ class BarChartsTest {
     fun `without rows there is no data`() {
         assertEquals(Unusable.NO_DATA, result())
         assertEquals(Unusable.NO_DATA, result(table("a" to texts(), "b" to numbers())))
+    }
+
+    @Test
+    fun `joined frames without a time have no data`() {
+        val frames = List(2) { table("Time" to Column.Times(listOf(null, null)), "b$it" to numbers(1.0, 2.0)) }
+
+        assertEquals(Unusable.NO_DATA, result(*frames.toTypedArray()))
     }
 
     @Test
@@ -103,6 +111,37 @@ class BarChartsTest {
         assertEquals("1970-01-03 00:00:00", model.names.texts.last())
         assertEquals(listOf(listOf("1"), listOf("2", "5"), listOf("6")), (0..2).map { model.bars(it).map(Bar::text) })
     }
+
+    /** The cases of join() in joinDataFrames.ts. */
+    @Test
+    fun `a time that is there two times is two categories only if all frames have the same times`() {
+        val times = Column.Times(listOf(DAY, 0L, DAY))
+        val first = table("Time" to times, "in" to numbers(1.0, 2.0, 3.0))
+        val same = table("Time" to times, "out" to numbers(4.0, 5.0, 6.0))
+        val other = table("Time" to Column.Times(listOf(0L)), "out" to numbers(5.0))
+
+        assertEquals(listOf(listOf("2", "5"), listOf("1", "4"), listOf("3", "6")), textsOf(model(first, same)))
+        assertEquals(listOf(listOf("2", "5"), listOf("3")), textsOf(model(first, other)))
+        assertEquals(listOf(listOf("1", "4"), listOf("3", "6")), textsOf(model(first, same, most = 2)))
+    }
+
+    @Test
+    fun `only the first time of a frame joins it, and another one keeps its values`() {
+        val first =
+            table(
+                "Time" to Column.Times(listOf(0L, DAY)),
+                "in" to numbers(1.0, 2.0),
+                "end" to Column.Times(listOf(5 * DAY, 6 * DAY)),
+            )
+        val frames = arrayOf(first, table("Time" to Column.Times(listOf(0L)), "out" to numbers(3.0)))
+
+        assertEquals(listOf(listOf("1", "3"), listOf("2")), textsOf(model(*frames)))
+        val ends = result(*frames, content = content.copy(category = "end")).ready()
+        assertEquals(listOf("1970-01-06 00:00:00", "1970-01-07 00:00:00"), ends.names.texts)
+    }
+
+    private fun textsOf(model: BarChartModel) =
+        List(model.names.count) { category -> model.bars(category).map(Bar::text) }
 
     @Test
     fun `without a time only the first frame has bars`() {
@@ -263,16 +302,22 @@ class BarChartsTest {
     }
 
     @Test
-    fun `the largest result is ready within a second`() {
+    fun `the largest result reads each value only some times`() {
         val rows = 200_000
+        var reads = 0
         val names = Column.Texts(List(rows) { "host-$it" })
-        val values = Array(24) { "v$it" to Column.Numbers(List(rows) { row -> (row % 977).toDouble() }) }
+        val values = Array(24) { "v$it" to Column.Numbers(watched(rows) { reads++ }) }
         val fields = fieldsOf(table("name" to names, *values), panel = panelOf(content, FieldOptions().withBars()))
 
-        val milliseconds = shortestRun { barChart(fields, content.copy(stacking = Mode.NORMAL), ENGLISH_UTC).ready() }
+        barChart(fields, content.copy(stacking = Mode.NORMAL), ENGLISH_UTC).ready()
 
-        assertTrue("$milliseconds ms", milliseconds < 1000)
+        assertTrue("$reads reads", reads <= 2 * values.size * rows)
     }
+
+    private fun watched(
+        rows: Int,
+        onRead: () -> Unit,
+    ) = WatchedList(rows, onRead) { (it % 977).toDouble() }
 
     private fun BarChartModel.axisBounds() =
         axes.single().valueAxis(0L..0L, SIZE).run { scale.bounds.min to scale.bounds.max }

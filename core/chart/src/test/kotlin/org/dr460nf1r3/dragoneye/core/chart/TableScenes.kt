@@ -24,6 +24,7 @@ internal val TABLE_SCENES: Map<String, PanelScene> =
     mapOf(
         "table_trends" to trendTable(),
         "table_nested" to nestedTable(),
+        "table_links" to linkTable(),
         "table_error" to
             trendTable().run { copy(data = data.copy(errors = mapOf("B" to "parse error: unexpected end of input"))) },
     )
@@ -46,6 +47,20 @@ private fun trendTable(): PanelScene {
         "Host" to FieldOptions(links = listOf(dashboard)),
         "CPU" to LOAD,
         "Help" to FieldOptions(links = listOf(runbook), cell = CellStyle(look = Look.Links)),
+    )
+}
+
+private fun linkTable(): PanelScene {
+    val links =
+        listOf(
+            DataLink(title = "Runbook", url = "https://docs.example/\${__value.raw}"),
+            DataLink(title = "Call", url = "tel:\${__value.raw}"),
+            DataLink(title = "Ticket", url = "\${__data.fields.ticket}"),
+        )
+    return tableScene(
+        tableOf("Host" to Column.Texts(HOSTS), "Used" to Column.Numbers(listOf(41.0, 22.5, 74.2, null))),
+        "Host" to FieldOptions(links = links),
+        "Used" to FieldOptions(links = links.drop(1), cell = CellStyle(look = Look.Links)),
     )
 }
 

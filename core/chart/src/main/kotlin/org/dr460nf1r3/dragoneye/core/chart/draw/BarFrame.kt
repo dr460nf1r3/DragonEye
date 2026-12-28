@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import org.dr460nf1r3.dragoneye.core.chart.data.Bar
 import org.dr460nf1r3.dragoneye.core.chart.draw.BarMark.Label
+import org.dr460nf1r3.dragoneye.core.chart.draw.BarMark.State
 import org.dr460nf1r3.dragoneye.core.chart.math.Extent
 import org.dr460nf1r3.dragoneye.core.chart.math.ValueScale
 
@@ -15,6 +16,9 @@ private val LABEL_GAP = 4.dp
 
 // The line of a text has space above and below its digits.
 private const val DIGITS_SHARE = 0.8f
+
+/** The size of the mark of a state next to a text. */
+internal const val STATE_SHARE = 0.6f
 
 /** The space of one category. Its values go up, or to the right if [isHorizontal]. */
 internal class BarFrame(
@@ -32,7 +36,8 @@ internal class BarFrame(
         bars.map { bar ->
             val place = areaOf(bar, scales[bar.series.axis])
             val label = if (hasLabels) labelOf(bar = bar, place = place, text = text, isStacked = isStacked) else null
-            BarMark(bar = bar, area = place, label = label)
+            val state = stateOf(bar = bar, place = place, label = label, text = text, isStacked = isStacked)
+            BarMark(bar = bar, area = place, label = label, state = state)
         }
 
     private fun areaOf(
@@ -67,6 +72,7 @@ internal class BarFrame(
         text: PlotText,
         isStacked: Boolean,
     ): Label? {
+        if (place.isTooThin(text)) return null
         val label = text.measure(bar.text)
         val size = label.size.toSize()
         val gap = text.pixels(LABEL_GAP)
@@ -79,6 +85,47 @@ internal class BarFrame(
             else -> null
         }
     }
+
+    // The marks of all bars are next to zero, where the eye finds them in one line.
+    private fun stateOf(
+        bar: Bar,
+        place: Rect,
+        label: Label?,
+        text: PlotText,
+        isStacked: Boolean,
+    ): State? {
+        val severity = bar.color.severity
+        val diameter = text.lineHeight * STATE_SHARE
+        if (severity == null || diameter > place.thickness()) return null
+        val size = Size(width = diameter, height = diameter)
+        val gap = text.pixels(LABEL_GAP)
+        val end = Extent(base = bar.extent.top, top = bar.extent.base)
+        val inside = endOf(extent = end, place = place, size = size, gap = -gap)
+        val behind = if (label == null || label.isInside) gap else gap + label.area.length() + gap
+        val outside = endOf(extent = bar.extent, place = place, size = size, gap = behind)
+        val isFree = label == null || !label.area.inflate(diameter / 2).contains(inside)
+        return when {
+            isFree && place.holds(inside, size, gap = gap / 2) -> {
+                State(severity = severity, center = inside, diameter = diameter, isInside = true)
+            }
+
+            !isStacked && area.holds(outside, size) -> {
+                State(severity = severity, center = outside, diameter = diameter, isInside = false)
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private fun Rect.thickness() = if (isHorizontal) height else width
+
+    private fun Rect.length() = if (isHorizontal) width else height
+
+    // A measurement is slow, and a chart can have a thousand bars that are thinner than one digit.
+    private fun Rect.isTooThin(text: PlotText) =
+        if (isHorizontal) height < text.lineHeight * DIGITS_SHARE else width < text.digitWidth
 
     private fun TextLayoutResult.isNarrowerThan(place: Rect) =
         if (isHorizontal) size.height * DIGITS_SHARE <= place.height else size.width <= place.width

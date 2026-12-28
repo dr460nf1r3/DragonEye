@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.panel.inLegend
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
@@ -37,12 +39,24 @@ class PieItemsTest {
     }
 
     @Test
-    fun `without a limit there are as many slices as in Grafana`() {
-        val rows = PieChartContent(reduceWith(isShowingAllValues = true))
-        val fields = fieldsOf(seriesOf("a", List(30) { 1.0 }), panel = panelOf(rows))
+    fun `each calculated value has a slice, because the limit is only for rows`() {
+        val items = itemsOf(*Array(40) { "s$it" to 1.0 })
 
-        assertEquals(25, pieItems(fields, rows).size)
-        assertEquals(30, itemsOf(*Array(30) { "s$it" to 1.0 }).size)
+        assertEquals(List(40) { "3%" }, items.map { it.percent() })
+        assertEquals(1.0, items.sumOf { it.share ?: 0.0 }, 1e-9)
+        assertEquals(40, itemsOf(*Array(40) { "s$it" to 1.0 }, limit = 5).size)
+    }
+
+    @Test
+    fun `the rows of a field have the limit of the panel, or the one of Grafana`() {
+        val fields = fieldsOf(seriesOf("a", List(40) { 1.0 }))
+
+        val sizes =
+            listOf(null, 0, 30).map { limit ->
+                pieOf(fields, PieChartContent(reduceWith(isShowingAllValues = true, limit = limit))).items.size
+            }
+
+        assertEquals(listOf(25, 25, 30), sizes)
     }
 
     @Test
@@ -116,14 +130,14 @@ class PieItemsTest {
     }
 
     @Test
-    fun `the most slices are ready without a visible stop`() {
+    fun `the largest result reads each value only some times`() {
+        var reads = 0
+        val values = WatchedList(size = 200_000, onRead = { reads++ }) { it % 977.0 }
         val content = PieChartContent(reduceWith(isShowingAllValues = true, limit = 200_000))
-        val fields = fieldsOf(seriesOf("a", List(200_000) { it % 977.0 }), panel = panelOf(content))
+        val fields = fieldsOf(tableOf("a" to Column.Numbers(values)), panel = panelOf(content))
 
-        val milliseconds = shortestRun { pieItems(fields, content) }
-
-        assertEquals(1000, pieItems(fields, content).size)
-        assertTrue("$milliseconds ms", milliseconds < 100)
+        assertEquals(1000, pieOf(fields, content).items.size)
+        assertTrue("$reads reads", reads <= 2 * values.size)
     }
 
     private fun List<PieItem>.names() = map { it.value.name }
@@ -135,10 +149,11 @@ class PieItemsTest {
         order: Order = Order.DESCENDING,
         options: FieldOptions = FieldOptions(),
         overrides: List<FieldRules.Override> = emptyList(),
+        limit: Int? = null,
     ): List<PieItem> {
-        val content = PieChartContent(reduceWith(), order = order)
+        val content = PieChartContent(reduceWith(limit = limit), order = order)
         val frames = values.map { (name, value) -> seriesOf(name, listOf(value)) }
         val fields = fieldsOf(*frames.toTypedArray(), panel = panelOf(content, options, overrides))
-        return pieItems(fields, content)
+        return pieOf(fields, content).items
     }
 }

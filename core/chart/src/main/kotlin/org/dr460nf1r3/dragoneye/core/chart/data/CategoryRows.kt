@@ -25,7 +25,7 @@ internal class CategoryRows private constructor(
     ): CellValue {
         val row = rowOf(field.frame, category)
         return when {
-            joined != null && field.field.column is Column.Times -> CellValue.Time(joined.timeOf(category))
+            joined?.isKey(field) == true -> CellValue.Time(joined.timeOf(first + category))
             row == NO_ROW -> CellValue.Missing
             else -> field.field.column.cellAt(row)
         }
@@ -35,7 +35,7 @@ internal class CategoryRows private constructor(
     fun rowOf(
         frame: Frame,
         category: Int,
-    ): Int = if (joined == null) first + category else joined.rowOf(frame, category)
+    ): Int = if (joined == null) first + category else joined.rowOf(frame, first + category)
 
     companion object {
         /** At most the [most] categories of the [fields]. If the categories are times, they are the last ones. */
@@ -45,15 +45,14 @@ internal class CategoryRows private constructor(
             most: Int,
         ): CategoryRows {
             val frame = fields.first().frame
-            val all = if (fields.any { it.frame !== frame }) fields.distinctTimes() else null
-            val total = all?.size ?: frame.fields.maxOf { it.column.size }
+            val joined = if (fields.any { it.frame !== frame }) JoinedTimes.from(fields) else null
+            val total = joined?.count ?: frame.fields.maxOf { it.column.size }
             val count = minOf(a = total, b = most)
-            val first = if (isTime) total - count else 0
             return CategoryRows(
                 total = total,
                 count = count,
-                first = first,
-                joined = all?.let { JoinedTimes.from(fields, times = it.drop(first).toLongArray()) },
+                first = if (isTime) total - count else 0,
+                joined = joined,
             )
         }
     }
@@ -70,14 +69,3 @@ internal fun List<PanelField>.categoryFields(): List<PanelField> {
     filter { it.field.column is Column.Times }.forEach { timed[it.frame] = true }
     return filter { if (first in timed) it.frame in timed else it.frame === first }
 }
-
-internal fun List<PanelField>.distinctTimes(): List<Long> =
-    filter { it.field.column is Column.Times }
-        .asSequence()
-        .flatMap { it.times().asSequence().filterNotNull() }
-        .distinct()
-        .sorted()
-        .toList()
-
-/** The times of a field, or nothing if it has no times. */
-internal fun PanelField.times(): List<Long?> = (field.column as? Column.Times)?.epochMilliseconds.orEmpty()

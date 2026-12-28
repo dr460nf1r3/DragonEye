@@ -112,16 +112,17 @@ private fun TrendCell(
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
-    val hasValue = cell.trend == null || (column.look as? Look.Sparkline)?.isValueHidden != true
+    val trend = rememberTrend(cell)
+    val hasValue = trend?.isEmpty() == true || (column.look as? Look.Sparkline)?.isValueHidden != true
     val value: @Composable (Modifier) -> Unit = { inner ->
         if (hasValue) CellText(cell = cell, color = colors.text, modifier = inner)
     }
     CellRow(column, modifier) {
         val isLast = column.alignment == CellAlignment.RIGHT
         if (!isLast) value(Modifier.widthIn(min = valueWidth))
-        cell.trend?.let { samples ->
+        if (!trend.isNullOrEmpty()) {
             Sparkline(
-                samples = StableList(samples),
+                samples = trend,
                 window = window,
                 color = colors.colorOf(cell.color ?: ChartColor.Slot(0)),
                 modifier = Modifier.weight(1f).height(TREND_HEIGHT),
@@ -130,6 +131,8 @@ private fun TrendCell(
         if (isLast) value(Modifier.widthIn(min = valueWidth))
     }
 }
+
+private val TableCell.hasPage: Boolean get() = links.any { it.address != null }
 
 @Composable
 private fun LinksCell(
@@ -140,7 +143,7 @@ private fun LinksCell(
     CellRow(column, modifier) {
         Text(
             text = column.shownText(cell),
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.run { if (cell.hasPage) primary else onSurfaceVariant },
             style = MaterialTheme.typography.bodyMedium,
             maxLines = if (column.isWrapped) WRAPPED_LINES else 1,
             overflow = TextOverflow.Ellipsis,
@@ -156,7 +159,7 @@ private fun TextCell(
 ) {
     val colors = rememberChartColors()
     val background = column.look as? Look.ColoredBackground
-    val severity = (cell.color as? ChartColor.Meaning)?.severity
+    val severity = cell.color?.severity
     val container = cell.color?.takeIf { background != null }?.let(colors::containerOf)
     val filled =
         container?.let { own ->
@@ -269,7 +272,7 @@ private fun CellText(
         text = cell.display.text,
         color = color,
         textAlign = align,
-        textDecoration = if (cell.links.isEmpty()) null else TextDecoration.Underline,
+        textDecoration = if (cell.hasPage) TextDecoration.Underline else null,
         style = MaterialTheme.typography.bodyMedium,
         maxLines = if (isWrapped) WRAPPED_LINES else 1,
         overflow = TextOverflow.Ellipsis,

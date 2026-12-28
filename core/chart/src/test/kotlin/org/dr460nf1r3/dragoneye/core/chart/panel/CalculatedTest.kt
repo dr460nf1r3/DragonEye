@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +38,11 @@ class CalculatedTest {
     private val shown = mutableListOf<Int?>()
     private var input by mutableIntStateOf(1)
 
+    private val result: @Composable () -> Unit = {
+        val next = input
+        shown += rememberCalculated(next, threads = otherThread.threads) { next.also(calculated::add) }
+    }
+
     @Test
     fun `no result comes from the main thread, also not a small one`() {
         showResult()
@@ -48,7 +54,7 @@ class CalculatedTest {
 
     @Test
     fun `a picture has its result at once, because it is not drawn again`() {
-        show { CompositionLocalProvider(LocalInspectionMode provides true) { Result() } }
+        show { CompositionLocalProvider(LocalInspectionMode provides true) { result() } }
 
         assertEquals(listOf<Int?>(1), shown)
     }
@@ -93,7 +99,7 @@ class CalculatedTest {
 
         ready.countDown()
 
-        compose.waitUntil(TIMEOUT) {
+        compose.waitFor("The chart has no lines") {
             compose.onAllNodesWithContentDescription(CALCULATING).fetchSemanticsNodes().isEmpty()
         }
     }
@@ -111,13 +117,7 @@ class CalculatedTest {
         }
     }
 
-    private fun showResult() = show { Result() }
-
-    @Composable
-    private fun Result() {
-        val next = input
-        shown += rememberCalculated(next, threads = otherThread.threads) { next.also(calculated::add) }
-    }
+    private fun showResult() = show(result)
 
     private fun show(content: @Composable () -> Unit) =
         compose.setContent {
@@ -126,7 +126,6 @@ class CalculatedTest {
 
     private companion object {
         const val CALCULATING = "Calculating the chart"
-        const val TIMEOUT = 60_000L
         val LABELS = TimePlaceLabels(ENGLISH_UTC)
     }
 }

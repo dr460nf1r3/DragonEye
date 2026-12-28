@@ -28,7 +28,9 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.BarFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.HorizontalBarLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBars
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawUpright
 import org.dr460nf1r3.dragoneye.core.chart.draw.neededSpace
+import org.dr460nf1r3.dragoneye.core.chart.draw.painted
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
@@ -101,8 +103,9 @@ private fun ColumnScope.BarRows(
     val rows =
         modifier
             .fillMaxWidth()
-            .drawBehind { layout.drawBehind(this, drawing.colors) }
+            .plotBehind(layout, drawing.colors)
             .padding(bottom = layout.markHeight)
+            .titleAbove(layout, drawing.colors)
     if (selection == null) {
         Column(rows) {
             categories.forEach { category -> Spacer(Modifier.fillMaxWidth().height(height).bars(category, drawing)) }
@@ -126,6 +129,27 @@ private fun ColumnScope.BarRows(
     }
 }
 
+private fun Modifier.plotBehind(
+    layout: HorizontalBarLayout,
+    colors: ChartColors,
+): Modifier =
+    drawWithCache {
+        val plot = layout.turnedPlot(size.height)
+        onDrawBehind { layout.drawBehind(scope = this, plot = plot, colors = colors) }
+    }
+
+private fun Modifier.titleAbove(
+    layout: HorizontalBarLayout,
+    colors: ChartColors,
+): Modifier =
+    drawWithCache {
+        val title = layout.categoryTitle(size.height)
+        onDrawWithContent {
+            drawContent()
+            title?.let { drawUpright(it, center = Offset(x = it.size.height / 2f, y = size.height / 2), colors) }
+        }
+    }
+
 // The last times are the ones that matter now.
 private fun BarChartModel.firstRows(count: Int): IntRange =
     if (names.isTime) names.count - count..<names.count else 0..<count
@@ -146,6 +170,7 @@ private fun Modifier.bars(
     drawWithCache {
         val (model, content, layout, text, colors) = drawing
         val name = layout.nameOf(model.names.labels[category])
+        val radius = content.radius.toFloat()
         val marks =
             BarFrame(layout.rowArea(size.height), isHorizontal = true).marks(
                 bars = model.bars(category),
@@ -154,8 +179,11 @@ private fun Modifier.bars(
                 hasLabels = content.valueVisibility != ValueVisibility.NEVER,
                 isStacked = model.isStacked,
             )
+        val bars = marks.map { it.painted(radius = radius, isHorizontal = true, text = text, colors = colors) }
         onDrawBehind {
-            drawText(name, colors.quietText, Offset(x = 0f, y = (size.height - name.size.height) / 2))
-            drawBars(marks = marks, radius = content.radius.toFloat(), isHorizontal = true, colors = colors)
+            name?.let {
+                drawText(it, colors.quietText, Offset(x = layout.nameLeft, y = (size.height - it.size.height) / 2))
+            }
+            drawBars(bars)
         }
     }

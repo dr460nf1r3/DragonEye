@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -39,42 +41,59 @@ internal fun CellTable(
     columns: StableList<TableColumn>,
     content: PanelContent.Table,
     window: LongRange?,
-    onOpen: ((row: Int) -> Unit)?,
+    onOpen: ((TableRow) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
         val scroll = rememberScrollState()
         val layout = rememberTableLayout(columns, scroll, maxWidth)
-        val rowHeight = content.cellHeight.minimum().coerceAtLeast(if (onOpen == null) 0.dp else TOUCH_SIZE)
-        Column(Modifier.horizontalScroll(scroll)) {
-            if (content.hasHeader) {
-                ColumnRow(layout) { column, width -> HeaderCell(column, Modifier.width(width.total)) }
-                HorizontalDivider(Modifier.width(layout.total))
-            }
-            LazyColumn(Modifier.weight(1f, fill = false)) {
-                items(columns.maxOf { it.cells.size }) { row ->
-                    ColumnRow(
-                        layout = layout,
-                        modifier =
-                            Modifier
-                                .height(IntrinsicSize.Min)
-                                .heightIn(min = rowHeight)
-                                .tableRow(rowText(columns, row), onOpen?.let { { it(row) } }),
-                    ) { column, width ->
-                        Cell(
-                            cell = column.cells[row],
-                            column = column,
-                            valueWidth = width.value,
-                            window = window,
-                            modifier = Modifier.width(width.total).heightIn(min = rowHeight).fillMaxHeight(),
-                        )
-                    }
+        if (layout == null) {
+            CalculatingChart()
+        } else {
+            CellRows(layout = layout, scroll = scroll, content = content, window = window, onOpen = onOpen)
+        }
+    }
+}
+
+@Composable
+private fun CellRows(
+    layout: TableLayout,
+    scroll: ScrollState,
+    content: PanelContent.Table,
+    window: LongRange?,
+    onOpen: ((TableRow) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val rowHeight = content.cellHeight.minimum().coerceAtLeast(if (onOpen == null) 0.dp else TOUCH_SIZE)
+    Column(modifier.horizontalScroll(scroll)) {
+        if (content.hasHeader) {
+            ColumnRow(layout) { column, width -> HeaderCell(column, Modifier.width(width.total)) }
+            HorizontalDivider(Modifier.width(layout.total))
+        }
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(layout.columns.maxOf { it.cells.size }) { index ->
+                val row = remember(layout.columns, index) { TableRow(layout.columns, index) }
+                ColumnRow(
+                    layout = layout,
+                    modifier =
+                        Modifier
+                            .height(IntrinsicSize.Min)
+                            .heightIn(min = rowHeight)
+                            .tableRow(rowText(row), onOpen?.let { { it(row) } }),
+                ) { column, width ->
+                    Cell(
+                        cell = row.cellOf(column),
+                        column = column,
+                        valueWidth = width.value,
+                        window = window,
+                        modifier = Modifier.width(width.total).heightIn(min = rowHeight).fillMaxHeight(),
+                    )
                 }
             }
-            if (columns.any { it.footer.isNotEmpty() }) {
-                HorizontalDivider(Modifier.width(layout.total))
-                ColumnRow(layout) { column, width -> Footer(column, Modifier.width(width.total)) }
-            }
+        }
+        if (layout.columns.any { it.footer.isNotEmpty() }) {
+            HorizontalDivider(Modifier.width(layout.total))
+            ColumnRow(layout) { column, width -> Footer(column, Modifier.width(width.total)) }
         }
     }
 }
@@ -91,14 +110,11 @@ private fun Modifier.tableRow(
 }
 
 @Composable
-private fun rowText(
-    columns: StableList<TableColumn>,
-    row: Int,
-): String {
-    val named = columns.filterNot { it.hasTables }
+private fun rowText(row: TableRow): String {
+    val named = row.columns.filterNot { it.hasTables }
     val values =
         named.take(SPOKEN_VALUES).map { column ->
-            val value = column.shownText(column.cells[row]).ifEmpty { stringResource(R.string.chart_no_data) }
+            val value = column.shownText(row.cellOf(column)).ifEmpty { stringResource(R.string.chart_no_data) }
             stringResource(R.string.chart_series_value, column.title, value)
         }
     val more = named.size - values.size
@@ -134,7 +150,7 @@ private fun Footer(
                 text = value.shownText(),
                 color = if (value.text == null) colors.onSurfaceVariant else colors.onSurface,
                 style = MaterialTheme.typography.labelLargeEmphasized,
-                textAlign = column.alignment.toTextAlign(),
+                textAlign = column.footerAlignment.toTextAlign(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),

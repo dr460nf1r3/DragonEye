@@ -15,9 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.LIMITS
 import org.dr460nf1r3.dragoneye.core.chart.PIE
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
+import org.dr460nf1r3.dragoneye.core.chart.calculatedPie
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
 import org.dr460nf1r3.dragoneye.core.chart.pieScene
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
@@ -31,6 +33,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val MISSING = "The chart has at most 1000 slices. 3 values are missing"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,6 +55,15 @@ class PieDrawingTest {
     }
 
     @Test
+    fun `says the state of a slice that has a colour of a threshold`() {
+        compose.showSmall(pieScene(PIE, "db" to 90.0, "web" to 10.0, options = LIMITS))
+
+        compose
+            .onNodeWithContentDescription("Share. db: 90%, 90%, state critical. web: 10%, 10%, state OK")
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun `says ten slices and the number of the others`() {
         compose.showSmall(pieScene(PIE, *Array(12) { "s$it" to 1.0 + it }))
 
@@ -65,6 +78,27 @@ class PieDrawingTest {
         compose
             .onNodeWithContentDescription("Share. in: 12, 100%. Not in the chart, because the value is below zero: out")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `names the number of the values after the most slices of a chart`() {
+        compose.showSmall(calculatedPie(count = 1003))
+
+        compose.onNodeWithContentDescription("+990 more. $MISSING", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `full screen shows the number of the values after the most slices`() {
+        ShownChart(compose, calculatedPie(count = 1003))
+
+        compose.onNodeWithText(MISSING).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a chart with the most slices has no notice`() {
+        compose.showSmall(calculatedPie(count = 1000))
+
+        compose.onNodeWithContentDescription("at most", substring = true).assertDoesNotExist()
     }
 
     @Test

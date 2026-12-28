@@ -37,16 +37,24 @@ internal class TableLayout(
     fun startOf(column: Int): Dp = edges[column].dp
 }
 
+/** Null until the texts of the [columns] are measured. */
 @Composable
 internal fun rememberTableLayout(
     columns: StableList<TableColumn>,
     scroll: ScrollState,
     available: Dp,
-): TableLayout {
+): TableLayout? {
     val density = LocalDensity.current
-    val widths = rememberColumnWidths(columns, available)
-    return remember(columns, widths, scroll, available, density) {
-        TableLayout(columns = columns, widths = widths, scroll = scroll, available = available, density = density)
+    val measured = rememberMeasured(columns) ?: return null
+    return remember(measured, scroll, available, density) {
+        val widths = measured.widthsIn(available)
+        TableLayout(
+            columns = measured.columns,
+            widths = widths,
+            scroll = scroll,
+            available = available,
+            density = density,
+        )
     }
 }
 

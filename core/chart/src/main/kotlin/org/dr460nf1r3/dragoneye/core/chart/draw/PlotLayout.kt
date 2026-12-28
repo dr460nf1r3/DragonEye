@@ -43,16 +43,24 @@ internal fun plotLayout(
     )
 }
 
-/** The height of a plot between its labels, which have a half line above it and one line below it. */
+/**
+ * The height of a plot between its labels, which have a half line above it and [linesBelow] it. Without a line, the
+ * lowest value still has its lower half there.
+ */
 internal fun plotHeight(
     size: Size,
     text: PlotText,
-): Float = (size.height - text.lineHeight / 2 - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
+    linesBelow: Int = 1,
+): Float {
+    val below = if (linesBelow == 0) text.lineHeight / 2 else linesBelow * (text.lineHeight + text.pixels(GAP))
+    return (size.height - text.lineHeight / 2 - below).coerceAtLeast(1f)
+}
 
 internal fun plotArea(
     axes: List<AxisLayout>,
     size: Size,
     text: PlotText,
+    height: Float = plotHeight(size, text),
 ): Rect {
     val top = text.lineHeight / 2
     val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
@@ -61,7 +69,7 @@ internal fun plotArea(
         left = left,
         top = top,
         right = (size.width - right).coerceAtLeast(left + 1),
-        bottom = top + plotHeight(size, text),
+        bottom = top + height,
     )
 }
 

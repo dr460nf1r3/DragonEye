@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
+import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
+import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
@@ -46,6 +48,9 @@ internal val PIE_SCENES: Map<String, PanelScene> =
                 DONUT,
                 *Array(24) { "a-service-with-a-long-name-$it" to 100.0 - it * 3 },
             ),
+        "pie_states" to
+            pieScene(PIE.copy(labels = setOf(Part.NAME)), "db" to 90.0, "web" to 60.0, "tmp" to 4.0, options = LIMITS),
+        "pie_missing" to calculatedPie(count = 1003),
         "pie_one" to pieScene(PIE.copy(labels = setOf(Part.VALUE)), "up" to 7.0),
         "pie_all_zero" to pieScene(DONUT, "failed" to 0.0, "aborted" to 0.0),
         "pie_error" to
@@ -59,8 +64,9 @@ internal fun pieScene(
     content: PieChartContent,
     vararg values: Pair<String, Double?>,
     unit: String? = null,
+    options: FieldOptions = FieldOptions(unit = unit),
 ) = PanelScene(
-    samplePanel(content, FieldOptions(unit = unit), title = "Share"),
+    samplePanel(content, options, title = "Share"),
     sampleData(
         Frame(
             refId = "A",
@@ -73,3 +79,9 @@ internal fun pieScene(
         ),
     ),
 )
+
+/** A pie with a slice for each of [count] series. */
+internal fun calculatedPie(count: Int): PanelScene {
+    val series = Array(count) { seriesOf("s$it", listOf(1.0)) }
+    return PanelScene(samplePanel(PIE.copy(reduce = reduceWith()), title = "Share"), sampleData(*series))
+}

@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 
-private const val MEASURED_ROWS = 50
+internal const val MEASURED_ROWS = 50
 
 /**
  * A column with its rows and with one text for each calculation of its [footer]. Two columns are only equal if they are
@@ -22,6 +22,9 @@ internal class TableColumn(
 ) {
     val look: Look = style.look ?: Look.Plain
     val alignment: Alignment = style.alignment ?: Alignment.AUTO
+
+    /** The numbers of a gauge are always after its bar. */
+    val footerAlignment: Alignment = if (look is Look.Gauge) Alignment.RIGHT else alignment
 
     /** The text of the header, which the dashboard can hide. */
     val name: String = if (style.isHeaderHidden == true || hasTables) "" else title

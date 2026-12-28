@@ -28,18 +28,43 @@ class ValueLinkTest {
             )
 
         val expected =
-            DataLink(
-                title = "Disks of a b",
-                url = "https://stack.example/grafana/d/disk?var-site=a%20b&var-disk=\${__value.raw}&from=now-1h&to=now",
+            "Disks of a b" to
+                "https://stack.example/grafana/d/disk?var-site=a%20b&var-disk=\${__value.raw}&from=now-1h&to=now"
+        assertEquals(listOf(expected, expected), resolved(link).map { it.withoutValues() })
+    }
+
+    @Test
+    fun `an address that starts in a value of the row gets the server after it is filled in`() {
+        val link = DataLink(title = "Host", url = "\${__data.fields.path}")
+        val paths = listOf("/d/abc/host", "/grafana/d/abc", "?var-host=a", "https://docs.example/a")
+
+        val addresses =
+            paths.map { path -> resolved(link).first().filledWith { name, _ -> path.takeIf { name == "__data" } }.url }
+
+        val expected =
+            listOf(
+                "https://stack.example/grafana/d/abc/host",
+                "https://stack.example/grafana/d/abc",
+                "https://stack.example/grafana/d/node?var-host=a",
+                "https://docs.example/a",
             )
-        assertEquals(listOf(expected, expected), resolved(link))
+        assertEquals(expected, addresses)
+    }
+
+    @Test
+    fun `an address over several lines is one line`() {
+        val link = DataLink(title = "Host", url = "https://x.example/a?\nb=1\n&c=2")
+
+        assertEquals("https://x.example/a?b=1&c=2", link.filledWith { _, _ -> null }.url)
     }
 
     @Test
     fun `an address that is complete stays as it is`() {
-        val links = listOf("https://docs.example/a", "\${__data.fields.runbook}").map { DataLink(title = "", url = it) }
+        val addresses = listOf("https://docs.example/a", "\${__data.fields.runbook}")
 
-        assertEquals(links, links.flatMap { resolved(it).take(1) })
+        val links = addresses.flatMap { resolved(DataLink(title = "", url = it)).take(1) }
+
+        assertEquals(addresses, links.map { it.withoutValues().second })
     }
 
     @Test
@@ -64,6 +89,8 @@ class ValueLinkTest {
 
         assertEquals("\${b}", filled.title)
     }
+
+    private fun DataLink.withoutValues() = filledWith { _, _ -> null }.run { title to url }
 
     // The link is in the defaults and in an override, because both get the values.
     private fun resolved(link: DataLink): List<DataLink> {
