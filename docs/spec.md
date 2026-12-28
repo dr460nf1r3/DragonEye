@@ -562,6 +562,7 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 - **Old values.** A value on the home screen that is older than 30 minutes, or whose last refresh failed, is grey, with a clock and its time. A value that the app never read is a text with the reason, and never `0`. The end of the session deletes the values of the profile, so its widgets only say _Signed out_.
 - **Quick Settings tile.** The tile starts the app with `startActivityAndCollapse` and a `PendingIntent`. Android refuses an `Intent` there since `targetSdk` 34.
 - **Widgets.** A `RemoteViews` bitmap that is too large throws an exception with `targetSdk` 37. The stat widget thus shows values and no graph.
+- **Widget sizes.** The metadata of a widget has its smallest size and no largest one. `WidgetScale.sizes` has the sizes with an own layout, and Android takes the nearest one that fits. `WidgetRoom` measures the texts with the font size of the phone and divides the space for both widgets. The value takes the largest step of `WidgetText` that fits. The reason of an old value leaves first, then the time, then the title, and never the value. An old value without its time has the clock next to it. The stat widget is at least 180 dp wide, because a value with a unit does not fit into two cells with the largest font.
 
 Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26.
 

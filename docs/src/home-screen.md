@@ -25,15 +25,26 @@ something else later, touch and hold the widget and tap the button for its setti
 
 Silenced and inhibited alerts are not in the number, as in the alert list. The widget
 has the colour of the worst severity, and it is green if no alert fires. A small
-widget does not have space for each severity, so it shows the worst one and how many
-alerts are left. Make it larger to see all of them.
+widget does not have space for each severity, so it shows the worst ones and how many
+alerts are left. The smallest widget only has the number and the symbol of the worst
+severity. Make it larger to see all of them.
 
 ![The widget Stat panel with the memory of four nodes, each with a symbol for its threshold](images/home-screen/stat.png)
 
 A stat panel uses the time range and the variables that are saved in the dashboard.
 The widget shows up to 4 values and no graph. A small widget only has space for
-the first value. `+3` next to it means that the panel has three more values, so make the
-widget larger to see them.
+the first values. `+3` behind a value means that the panel has three more values, so make
+the widget larger to see them.
+
+_Firing alerts_ is at least two cells wide on most phones, and _Stat panel_ is at least
+three cells wide, because a value with its unit does not fit into two cells if the font of
+the phone is large. Both can be one cell high.
+
+If the space or the font size does not allow all parts, the value gets smaller, and the
+other parts leave in this order: the reason of an old value, the time, then the title. In a
+widget that is one cell high, the time of an old value takes the place of the title. With the
+largest font of Android, a small stat widget can also leave out the names of the values and
+the `+3`. TalkBack always reads all of them.
 
 A tap on _Firing alerts_ opens the alerts, and a tap on _Stat panel_ opens the
 dashboard. If the widget belongs to another profile than the active one, the app
@@ -45,8 +56,8 @@ The app refreshes the widgets and the tile about each 15 minutes. Android can de
 this, for example if the battery is low or if you did not use the app for some days.
 The widget also changes when you load the alerts in the app.
 
-The time of the value is at the bottom. A value that is older than 30 minutes, or
-whose last refresh failed, is grey and has a clock:
+The time of the value is at the bottom if the widget has space for it. A value that is
+older than 30 minutes, or whose last refresh failed, is grey and always has a clock:
 
 ![The widget Firing alerts in grey, with a clock and the text Old, 1:05 PM: Not refreshed](images/home-screen/old.png)
 

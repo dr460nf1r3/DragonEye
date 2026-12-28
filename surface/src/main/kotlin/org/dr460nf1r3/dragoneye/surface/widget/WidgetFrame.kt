@@ -2,13 +2,12 @@ package org.dr460nf1r3.dragoneye.surface.widget
 
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -27,7 +26,6 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.surface.R
 
@@ -39,6 +37,7 @@ internal fun WidgetFrame(
     target: Intent,
     content: @Composable () -> Unit,
 ) {
+    val room = widgetRoom()
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier =
@@ -49,46 +48,29 @@ internal fun WidgetFrame(
                 .cornerRadius(android.R.dimen.system_app_widget_background_radius)
                 .clickable(actionStartActivity(target))
                 .semantics { contentDescription = description }
-                .padding(if (isRow()) WidgetScale.spacing.itemGap else WidgetScale.spacing.cardPadding),
+                .padding(horizontal = room.horizontalPadding, vertical = room.verticalPadding),
     ) { content() }
 }
 
+/** Draws the [arrangement]. A card has its parts at the edges, and a row has them together in the middle. */
 @Composable
-@ReadOnlyComposable
-internal fun isRow(): Boolean = LocalSize.current.height < WidgetScale.card.height
-
-@Composable
-@ReadOnlyComposable
-internal fun isLarge(): Boolean = LocalSize.current.height >= WidgetScale.largeCard.height
-
-/** The style of the most important value. On a small card, an old value gives space to the reason below it. */
-@Composable
-@ReadOnlyComposable
-internal fun mainStyle(
+internal fun WidgetParts(
+    arrangement: Arrangement,
     tone: WidgetTone,
-    isOld: Boolean,
-): TextStyle = if (isOld && !isLarge()) WidgetScale.value(tone.content) else WidgetScale.hero(tone.content)
-
-/** The [title] at the top, the [age] at the bottom, and the [content] between them. */
-@Composable
-internal fun WidgetCard(
-    tone: WidgetTone,
-    title: String,
-    age: String?,
     isOld: Boolean,
     content: @Composable () -> Unit,
 ) {
-    Column(GlanceModifier.fillMaxSize()) {
-        Text(title, style = WidgetScale.title(tone.content), maxLines = 1)
-        Box(contentAlignment = Alignment.CenterStart, modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
-            content()
-        }
+    val room = widgetRoom()
+    val (top, age) = arrangement.around
+    Column(if (room.isRow) GlanceModifier.fillMaxWidth() else GlanceModifier.fillMaxSize()) {
+        if (top != null) Text(top, style = room.topRole.style(tone.content), maxLines = 1)
+        val space = if (room.isRow) GlanceModifier else GlanceModifier.defaultWeight()
+        Box(contentAlignment = Alignment.CenterStart, modifier = space.fillMaxWidth()) { content() }
         if (age != null) AgeLine(age, isOld, tone)
     }
 }
 
-// Only an old value has the clock, so the difference does not depend on the colour alone. Its reason is at the end and
-// needs a second line on a small card.
+// Only an old value has the clock, so the difference does not depend on the colour alone.
 @Composable
 private fun AgeLine(
     age: String,
@@ -100,9 +82,63 @@ private fun AgeLine(
             OldMark(tone, GlanceModifier.size(WidgetScale.smallMarkSize))
             Spacer(GlanceModifier.width(WidgetScale.spacing.lineGap))
         }
-        Text(age, style = WidgetScale.label(tone.content), maxLines = 2)
+        Text(age, style = WidgetText.LABEL.style(tone.content))
     }
 }
+
+/**
+ * One [value] with its mark in front of it. The clock takes the place of the mark of the [severity] if no other part
+ * says that the value is old. The [aside] is behind the value, and [more] is at the end of the line.
+ */
+@Composable
+internal fun ValueLine(
+    value: String,
+    step: WidgetText,
+    tone: WidgetTone,
+    severity: Severity?,
+    hasClock: Boolean,
+    aside: String? = null,
+    more: String? = null,
+    markSize: Dp = WidgetScale.smallMarkSize,
+) {
+    val width = if (more == null) GlanceModifier else GlanceModifier.fillMaxWidth()
+    Row(width, verticalAlignment = Alignment.CenterVertically) {
+        val mark = GlanceModifier.size(markSize)
+        if (hasClock) {
+            OldMark(tone, mark)
+        } else if (severity != null) {
+            SeverityMark(severity, tone, mark)
+        }
+        if (hasClock || severity != null) Spacer(GlanceModifier.width(markGap(step)))
+        Text(value, style = step.style(tone.content), maxLines = 1)
+        val space = if (more == null) GlanceModifier else GlanceModifier.defaultWeight()
+        if (aside != null) Aside(aside, tone, space)
+        if (more != null) Aside(more, tone)
+    }
+}
+
+@Composable
+private fun Aside(
+    text: String,
+    tone: WidgetTone,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    Row(modifier) {
+        Spacer(GlanceModifier.width(WidgetScale.spacing.iconGap))
+        Text(text, style = WidgetText.LABEL.style(tone.content), maxLines = 1)
+    }
+}
+
+/** The width of a [ValueLine] without its aside. */
+internal fun WidgetRuler.lineWidth(
+    value: String,
+    step: WidgetText,
+    markSize: Dp = WidgetScale.smallMarkSize,
+): Dp = markSize + markGap(step) + width(value, step)
+
+// A value as small as the text around it also has the gap of that text.
+private fun markGap(step: WidgetText): Dp =
+    if (step < WidgetText.SMALL) WidgetScale.spacing.iconGap else WidgetScale.spacing.lineGap
 
 @Composable
 internal fun OldMark(
@@ -132,11 +168,14 @@ internal fun SeverityMark(
     )
 }
 
-/** A widget without a value: one sentence that says why. */
+/** A widget without a value: one sentence that says why. TalkBack reads all of it, also if its end has no space. */
 @Composable
 internal fun WidgetMessage(
     text: String,
     tone: WidgetTone,
 ) {
-    Text(text, style = WidgetScale.title(tone.content), maxLines = 2)
+    val room = widgetRoom()
+    val role = room.roleOf(text) ?: WidgetText.LABEL
+    val lines = if (room.ruler.areWordsWhole(text, role, room.width)) room.lines(role) else 1
+    Text(text, style = role.style(tone.content), maxLines = lines)
 }
