@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.logview
 
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.testing.screens.picture
+import org.dr460nf1r3.dragoneye.testing.screens.pictureWithText
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,7 +25,12 @@ class LogLineDetailScreenshotTest {
         detail("Detail_json", line("""{"msg":"stopped","http":{"request":{"id":"a1"}},"tags":["disk","root"]}"""))
 
     @Test
-    fun longText() = detail("Detail_long", line("0123456789 ".repeat(900)))
+    fun longText() {
+        val line = line("0123456789 ".repeat(30_000))
+        pictureWithText("Detail_long", text = partsOf(line.text).first()) {
+            LogLineDetail(line = line, zone = ZoneOffset.UTC, onFilter = {})
+        }
+    }
 
     private fun detail(
         name: String,

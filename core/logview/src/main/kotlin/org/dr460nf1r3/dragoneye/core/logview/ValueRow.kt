@@ -17,7 +17,10 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
-/** A label or a field with its actions. A copy has the whole [value], and the row has its start. A field of the text is not a label, so [onFilter] is null for it. */
+/**
+ * A label or a field with its actions. A copy has the whole [value], and the row has its start. A field of the text is
+ * not a label, so [onFilter] is null for it.
+ */
 @Composable
 internal fun ValueRow(
     name: String,

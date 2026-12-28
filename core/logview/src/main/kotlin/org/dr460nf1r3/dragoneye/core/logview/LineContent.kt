@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.logs.line.LineField
 import org.dr460nf1r3.dragoneye.core.logs.line.fieldsOf
+import org.dr460nf1r3.dragoneye.core.model.visibleText
 
 private const val QUICK = 10_000
 
@@ -20,7 +21,9 @@ internal data class LineContent(
     val fields: List<LineField>,
 )
 
-internal fun contentOf(text: String): LineContent = LineContent(parts = partsOf(text), fields = fieldsOf(text))
+/** The fields have their exact values, because the user can copy them. */
+internal fun contentOf(text: String): LineContent =
+    LineContent(parts = partsOf(visibleText(text)), fields = fieldsOf(text))
 
 /** Null until the [threads] have read a long [text], because it would stop the main thread. */
 @Composable

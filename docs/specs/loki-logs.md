@@ -211,6 +211,10 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 - The row shows the first 1000 characters and an ellipsis, because the layout of a line with a megabyte would stop the
   list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
   on its own.
+- A program can write codes for a terminal, and an attacker can write characters that nobody sees or that change the
+  order of the text. `visibleText` of `core:model` removes the ANSI codes and shows each other control, direction and
+  invisible character as its number, for example `\u202E`. The rows, the detail and the values use it. The buttons and
+  the actions copy the exact text. A selection has the text as the app shows it.
 - The row has no margin at the sides, because a screen and a panel have different ones.
 - A caller can leave out the time and the level, because a logs panel has an option for each of them. Without an action, the
   row is not a button and has no minimum height.
@@ -280,6 +284,10 @@ Detail:
   pane or the sheet before it leaves the screen.
 - The text is a lazy list of parts with at most 2000 characters, because the layout of a line with a megabyte would stop the
   app. The user can select the text of one part. The button copies the whole line.
+- For a text above 10,000 characters, a background thread makes the parts and reads the fields, because this work would
+  stop the main thread. The labels and the button are there from the start, and the text follows.
+- The row of a label or a field shows the first 1000 characters of its name and of its value. The action copies the whole
+  value. `Fact` of `core:ui` has a limit of 10,000 characters for all screens.
 - A line above 256 Ki characters cannot be copied, because Android refuses such a large message to the clipboard.
 - The fields of JSON and logfmt have only the action to copy, because a filter for them needs a parser in the query. The
   labels of a parser are in a group of their own and have both filters.

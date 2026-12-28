@@ -77,8 +77,19 @@ class LogLineSheetTest {
         listOf("job", "payload").forEach { assertShown(hasText(it) and hasText("x".repeat(SHOWN_CHARACTERS) + "…")) }
         choose("payload", action = "Copy the value")
 
-        val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
-        assertEquals(value, clipboard.primaryClip?.getItemAt(0)?.text)
+        assertEquals(value, copied())
+    }
+
+    @Test
+    fun `hidden characters are visible, but the clipboard has the exact text`() {
+        val value = "\u001B[31mred\u001B[0m \u202Edlo"
+        show(LogLine(time = NOON, text = value, stream = LogStream(mapOf("job" to value))))
+
+        compose.onAllNodesWithText("red \\u202Edlo", substring = true).assertCountEquals(2)
+        compose.onNodeWithText("Copy the line").performClick()
+        assertEquals(value, copied())
+        choose("job", action = "Copy the value")
+        assertEquals(value, copied())
     }
 
     @Test
@@ -107,6 +118,14 @@ class LogLineSheetTest {
         compose.onNodeWithText("Copy the value").assertIsDisplayed()
         compose.onAllNodesWithText("Filter for this value").assertCountEquals(0)
     }
+
+    private fun copied() =
+        RuntimeEnvironment
+            .getApplication()
+            .getSystemService(ClipboardManager::class.java)
+            .primaryClip
+            ?.getItemAt(0)
+            ?.text
 
     private fun choose(
         label: String,
