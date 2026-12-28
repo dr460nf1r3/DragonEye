@@ -113,6 +113,7 @@ A query variable also has these fields:
 
 - The variables load in groups. A group has all variables whose dependencies have a value.
 - Variables that use each other do not block the dashboard. The first one of the cycle gets the open reference as text.
+  It keeps the options that it finds and has a notice with the names of all variables of the cycle.
   A variable that only uses one of them waits for its value.
 - A change of a value loads only the variables that depend on it, directly or through another one.
 - A change of the time range loads only the variables with `refresh` "On time range change", and then the ones that
@@ -138,8 +139,14 @@ A query variable also has these fields:
 - `html` escapes `&`, `<`, `>`, `'` and `"`. `lucene` gives `__empty__` for an empty list.
 - The custom value of "All" is used without a format, except for `text`, `percentencode` and `queryparam`. It can use
   other variables.
-- The text of a text panel gets the values with `html`, and as code with `raw`. The app shows Markdown and HTML, and a
-  value from a link must not add markup to it.
+- The text of a text panel gets the values with `html`, and as code with `raw`. In Markdown, the signs of Markdown get
+  the codes of HTML too. If the dashboard does not offer the value, this also applies to a reference with a format, so
+  `${name:raw}` cannot add a link to the text.
+- `singlequote` and `doublequote` also escape `\` and a line end, which Grafana does not do.
+- The text of a query, of the options of all variables, or of all copies together has at most 1,000,000 signs from
+  values (`MOST_SIGNS`). A variable in a variable can double the length at each step, so 30 constants would need more
+  memory than a server has. The variable or the panel then says that the text is too long.
+- The references of a text are read from its start to its end, sign by sign, so the time only grows with the length.
 - A label value in PromQL is always escaped, also its quotation marks. Grafana does this only with an
   experimental switch. Without it, a value with `"` breaks the query.
 
@@ -170,8 +177,10 @@ The built-in variables are:
   are resolved. A filter without a label or a value does not count.
 - "One of" with the value `$__all` and `=~` with `.*` mean "All". Such a filter stays in the variable and in a link, but
   no query has it, and `${filters["env"]}` gives an empty text for it.
-- The app parses the query and adds each filter to each selector as a matcher. A matcher with the same label and the
-  same value is replaced. "One of" becomes `=~` with the values joined by `|`.
+- The app parses the query and adds each filter to each selector as a matcher. "One of" becomes `=~` with the values
+  joined by `|`.
+- If the query itself has a matcher with the same label and the same value, it gets the operator of the filter, as in
+  Grafana. A matcher that another filter added stays, so `env="a"` and `env!="a"` are both in the query and find nothing.
 - The names of metrics with special characters, for example `{"metric.name"}`, keep their form.
 - A query that cannot be parsed runs without a change, and the panel shows a notice that the filter is missing in it.
   Grafana adds the filter to the part that it can read. The app does not, because the user cannot see which part of the
@@ -217,9 +226,9 @@ The built-in variables are:
   own key.
 - A copy has a stable key from the value, not from the position. A change of the values keeps the scroll position, the
   loaded data and the opened rows of the copies that remain.
-- **Difference from Grafana**: A panel or a row has at most 1000 copies, and the copies of the rows around it count too.
-  For example, a panel in a row with 100 copies has at most 10 copies in each of them. The first values stay, and a
-  notice above the panels says that some are missing. Grafana has no limit, but a phone would run out of memory.
+- **Difference from Grafana**: All repeats of a dashboard make at most 1000 copies together (`MOST_COPIES`), and a copy
+  of a row counts too. The first ones stay, in the order of the dashboard, and a notice above the panels says that some
+  are missing. Rows in rows count level by level. Grafana has no limit, but a phone would run out of memory.
 
 ## 9. Variables that Grafana adds
 
@@ -238,11 +247,16 @@ The built-in variables are:
   new. A tap on a value, a point or a table cell shows the links of its field.
 - `var-<name>=<value>` in a link sets a variable, several times for several values. An ad hoc filter has the form
   `var-<name>=<label>|<operator>|<value>`, with the escapes `__gfp__`, `__gfc__` and `__gfh__`.
+- `var-<name>=` without a value is an empty selection. A selection that the app writes into a link and reads again is
+  the same.
 - A variable with `skipUrlSync` and a constant are left out when the app writes a link.
 - An address that is not HTTP or HTTPS does not open. Its link stays visible and is disabled, and it says why. This
   check runs after the variables are resolved.
-- A value in the address of a panel link or a data link has the format `uriencode`. In a dashboard link it has the
-  default format, which is what Grafana does in both places.
+- A value in the address of a link is encoded like `encodeURIComponent`, so it cannot add a parameter with `&`, `#` or
+  `?`. This applies to dashboard links, panel links and data links. The other formats are encoded too, except for
+  `queryparam`, `customqueryparam` and `percentencode`, which are already complete.
+- Only the format `raw` puts the text of a value into the address as it is, because the author of the dashboard then
+  wants several parts. A value that the dashboard does not offer (section 16) is encoded there too.
 - In a card, a touch opens the panel, so the links are in the full-screen panel. The links of the panel are chips above
   the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
   the values are below the chart, at the cursor or at the last time.
@@ -290,6 +304,9 @@ The built-in variables are:
 - The app deletes the choices of a profile when the profile is deleted, when its user signs out, and when it gets the
   address of another Grafana. A value can be the name of a host or of a tenant. No log line has a value.
 - A choice belongs to the user who made it, as a snapshot does. Another user of the same profile does not see it.
+- An open dashboard also has an owner: the profile, the address of Grafana and the user. If one of them changes, its
+  choices, its answers and its open tabs are removed from the memory. The values of the link that opened it stay, and the
+  same user keeps the choices after a new login.
 - The file keeps the last 100 dashboards of each profile.
 - If the file cannot be read, the dashboard opens with its saved values. If it cannot be written, the log has a line
   without the value.
@@ -406,32 +423,46 @@ Tests:
 - A value of a variable is data of the user. The app does not write it to the Android log. A log line has only the name.
 - A value goes into a query only through a format or an escape. A test tries `"`, `'`, `\`, `}`, a backtick, a line end
   and `$` in a value.
-- **Difference from Grafana**: In the default format of Prometheus and Loki, a value gets an escape for `"`, `'`, a
-  backtick, `\` and a line end, also when the variable has only one value. Grafana leaves some of them, so there a value
-  can end its string and change the query. The server reads the escape as the same sign, so a query that works in
-  Grafana finds the same data. There are two exceptions, which are the price of the rule: a text variable whose value
-  is a piece of LogQL needs the format `raw`, and a value for a regular expression in `"` must not have the escapes of
-  the string itself.
+- **Free values**: The dashboard offers the options of its variables, their saved values, "All" and the empty value.
+  Each other value is free: a value from a link that is no option, a text that the user typed, and the text of a search
+  (`$__searchFilter`). An option that is made from a free value is free too. The kept choices and a widget do not store
+  the origin, because the app finds it out again from the options.
+- **Difference from Grafana**: A free value never changes the structure of a query. `QueryWriter` is the only place with
+  this rule. It reads the query from its start (`QueryPlace`) and knows for each reference if it is in a string, in a
+  comment or outside of both. It knows PromQL, LogQL, and the math and SQL expressions of the server.
+- In a string, a free value gets the escapes of that string, also with an explicit format such as `raw`.
+- Outside of a string, a free value can only be a name, a number or a duration, such as `up`, `0.95` or `5m`. The
+  formats that write their own quotes also work. For each other value the app does not send the query, and the panel or
+  the variable names the variables. This also applies to a sign and to a text that the user typed, for example `-5` or
+  `| json`. Such a value must be an option of the variable or its saved value in Grafana.
+- A test writes random values into queries of each language, and compares the strings, the comments and the brackets with
+  the ones of a query with a value without special signs.
+- **Difference from Grafana**: In the default format of Prometheus and Loki, a value that the dashboard offers also gets
+  an escape for `"`, `'`, a backtick, `\` and a line end, also when the variable has only one value. Grafana leaves some
+  of them, so there a value can end its string and change the query. The server reads the escape as the same sign, so a
+  query that works in Grafana finds the same data. There are two exceptions, which are the price of the rule: an option
+  that is a piece of LogQL needs the format `raw`, and a value for a regular expression in `"` must not have the escapes
+  of the string itself.
 - PromQL refuses `\"` between single quotes, so a `"` becomes `\x22` there.
 - A string between backticks has no escapes. There, a value only loses its backticks, which become `\x60`. A regular
   expression still finds the backtick, and `|=` does not.
-- An explicit format such as `${name:raw}` has no such escape. The app only accepts it for a value that the user chose or
-  typed, or that the variable offers. A value that only a link gives is refused in `raw`, and in the other formats if it
-  has one of the signs above. The app then does not send the query, and the panel or the variable names the reason. After
-  the user chooses the value in the sheet, the query runs. The kept choices and a widget keep the origin of a value.
+- An explicit format such as `${name:raw}` has no such escape for a value that the dashboard offers.
 - A link is checked after its variables are resolved, so a value cannot change the address into `javascript:` or
   `intent:`.
 - The regular expression of a variable, a condition, an override or a value mapping comes from the server and can be
   slow by mistake or on purpose. The app has its own engine for them with the rules of JavaScript, because the one of
   Java reads some patterns differently and nothing can stop it. An expression has 100,000
-  characters and 200 levels at most, and 10,000,000 steps and 16 MB for all texts of one calculation. There is no limit
-  of time. At the limit, or if the app cannot read the expression, the
-  variable fails and names it. `DashboardRegex.parse` is the only place that reads a regular expression of the
-  dashboard.
+  characters and 200 levels at most, and 16 MB for all texts of one calculation. One load of a dashboard has 10,000,000
+  steps, and 50 more for each sign of a text, which all its variables, conditions and copies share. There is no limit
+  of time. At the limit, or if the app cannot read the expression, the variable fails and names it. A condition then
+  hides nothing. `DashboardRegex.parse` is the only place that reads a regular expression of the dashboard.
+- The functions of `DashboardViewer`, `VariableEditor` and `PanelReader` are `suspend` or give a flow, and they calculate
+  on `CalculationThreads`. `CalculationThreadTest` calls each of them, because a large dashboard must not stop the screen.
 - No regular expression of the server reaches `java.util.regex`. The patterns of the app itself do, and Android runs them
   with ICU, which refuses a brace that ends nothing and also reads letters outside ASCII for `\w`. A pattern for a name
-  is therefore written as `[A-Za-z0-9_]+`, as Grafana reads it. The path of a reference has at most 9,999 parts in
-  brackets, because a longer one needs more stack than ICU has and would stop the app.
+  is therefore written as `[A-Za-z0-9_]+`, as Grafana reads it. The detekt rule `RegexForAndroid` finds the others. A
+  text of the server with a repeat of parts, for example the options `a\,b`, is read sign by sign, because an expression
+  needs a part of the stack for each repeat.
 - `__user.email` goes only into a query or link that names it. The app shows the full address before it opens a link
   outside Grafana.
 
@@ -461,4 +492,6 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 - The time range is not kept, so that a dashboard never opens in the past by surprise.
 - A shortcut uses the kept choices, and a widget has its own values.
 - A label value is always escaped in PromQL, which differs from the default of Grafana.
+- A text box cannot add a part of a query, also when the user typed it. To permit it for a typed value would need the
+  origin of each value in the kept choices, the widgets and the links.
 - Group-by is done by the server. The console thus gets the query without it.

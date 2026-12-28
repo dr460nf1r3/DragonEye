@@ -59,9 +59,9 @@ selected value. The copies are next to each other or below each other, as set in
 Grafana. The direction is only visible on a screen that shows the grid. If the variable
 has no value, there is one copy with the value _None_.
 
-A panel or a row has at most 1000 copies, because the phone would run out of memory
-otherwise. The copies of the rows around it count too. If there are more, a notice above
-the panels says _Not all copies are shown_. Choose fewer values to see the others.
+A dashboard has at most 1000 copies of panels and rows together, because the phone would
+run out of memory otherwise. If there are more, a notice above the panels says _Not all
+copies are shown_. Choose fewer values to see the others.
 
 ## Kept values
 
@@ -88,19 +88,20 @@ the variable does not offer the value, for example for a host that is down. It w
 the value that the app keeps, and the kept value does not change until you change a
 variable.
 
-Somebody else can write a link, so its values must not change what a query does:
+Somebody else can write a link, so its values must not change what a query does. The app
+has these rules for each value that the variable does not offer, also if you typed it:
 
-- In a query, the app writes quotation marks, backslashes and line ends of a value in
-  such a way that they are only text. This applies to all values, not only to the ones
-  from a link.
-- The formats `raw`, `regex` and others can switch this off in a dashboard. If a query
-  uses the value of a link with `raw`, or with another format and one of these signs, the
-  app does not send the query. The panel shows _Value of a link not used_ with the name
-  of the variable. If you trust the value, choose it yourself in the variable. The query
-  then runs.
+- Inside quotes, for example in `up{job="$job"}`, the value is only text. Quotation
+  marks, backslashes and line ends in it do not end the text.
+- Outside of quotes, for example in `rate($metric[5m])`, the value can only be a name, a
+  number or a duration such as `5m`. If it is something else, the app does not send the
+  query. The panel shows _Value not used_ with the name of the variable.
 
-This is different from Grafana. A text box variable that contains a part of a LogQL query
-needs the format `raw` in the dashboard, e.g. `${filter:raw}`.
+This is different from Grafana, which sends any text. If a text box of your dashboard
+adds a part of a query, for example `| json`, the app refuses it. Change the variable in
+Grafana to the type _Custom_ with the parts that you need as its values, and use it with
+the format `raw`, e.g. `${filter:raw}`. The value that is saved in the dashboard also
+works.
 
 ## If a variable fails
 
@@ -112,6 +113,10 @@ values of all variables again.
 
 The app stops a regular expression that takes too long. The message has the expression,
 which must then be changed in Grafana.
+
+If two variables use each other in their queries, neither can be loaded first. The
+message _Variables use each other_ has their names. Remove one of the references in
+Grafana.
 
 If the notice _Shared variables are missing_ is above the panels, Grafana did not give the
 variables of the folder or the organisation. Reload the dashboard. If the notice stays,
