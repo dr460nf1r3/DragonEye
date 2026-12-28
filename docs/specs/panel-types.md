@@ -256,12 +256,16 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   series with a colour field has the colour of its highest value.
 - All series with the same unit share one vertical axis, also those without a unit. The first series decides the scale,
   the lowest minimum and the highest maximum are the limits, and the first title counts.
+- If a value mapping of the colour field has a colour, only the mappings decide. A value without one is grey, also if the
+  field has thresholds.
 - If the dashboard gives an axis no title, the app makes one from the names of the fields. Such a title is never cut:
   without space for the whole text it is left out, and the description has the names. A title of the dashboard stays and
   can lose its end.
 - Different from Grafana: The vertical axis fits the visible points. The outline of a point is at least 1 dp wide, so a
   pale point stays visible. Two series with the same name keep all words of it. The panel hides a point that has no
-  place on a logarithmic axis. A colour ramp has 64 steps.
+  place on a logarithmic axis. A colour ramp has 64 steps. Mappings that only have a text leave the colour to the
+  field, thresholds in percent have colours, and a ramp keeps the minimum and the maximum of the field. Without a value
+  for the colour, a point has the colour of its series.
 
 ### Candlestick
 
