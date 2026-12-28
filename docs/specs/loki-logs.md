@@ -422,12 +422,33 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 
 - A log line is data of the user. The app does not write a line, a query or a label value to the Android log.
 - Log lines are not stored on the device. The query log stores the query text only.
-- The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type that has a query of
-  Loki and a column with text, because a table, a stat or a state timeline can show a line too. The text can also come from
-  a server-side expression. The column `tsNs` marks the lines of a data source whose type is not known. Offline, such a
-  panel shows _Not in the saved data_.
-- The snapshot keeps the numbers of a metric query of Loki with their labels. If the author of a dashboard makes a label
-  from a part of a line, for example with `sum by (msg)`, this part is a label and stays in the snapshot.
+- The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type if one of its
+  queries can return a part of a line, because a table, a stat or a state timeline can show a line too. One such query is
+  enough, because a server-side expression gives the answer of another query under its own name. Offline, such a panel
+  shows _Not in the saved data_.
+- A surface has the same rule, because its file is not encrypted. `PanelReader` of `core:dashboard` gives no values for a
+  panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
+  before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
+  panel. The alerts widget and the tile store counts, and the shortcuts store titles.
+- The widget says that it cannot show log lines. In its setup, such a panel is in the list with the reason, and the user
+  cannot choose it.
+- `Panel.hasLogLines` in `core:dashboard` is the only function for this rule. The snapshot and `PanelReader` both use it.
+- `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.hasLogLines`
+  gives it the query as the server got it, with the values of the variables, so a stage in a variable counts too. These
+  queries can return a part of a line:
+  - A query for lines.
+  - A metric query with a stage that makes labels, which are `json`, `logfmt`, `pattern`, `regexp`, `unpack` and
+    `label_format`. The function has a list of the stages that make no labels from a line (line filter, label filter,
+    `line_format`, `decolorize`, `drop`, `keep`), so a stage that a later version of Loki adds counts too. A
+    `label_replace` only uses labels that the query already has, so the stage before it decides.
+  - A query that the parser cannot read, for example because it has a variable without a value. A macro as the range, for
+    example `[$__auto]`, is not an error, because the Loki plugin replaces it.
+  - A query for a data source whose type neither Grafana nor the dashboard gives.
+- A metric query with only a selector, filters and the other stages of that list keeps its numbers and its labels in the
+  snapshot.
+- If the dashboard has a wrong type for the data source and the user cannot list the data sources, the column `tsNs` marks
+  the lines. Only the answer shows this, so the setup of the widget lists such a panel as usual, and the widget then says
+  that it cannot show log lines.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done

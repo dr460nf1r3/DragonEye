@@ -26,9 +26,19 @@ internal class TargetParser(
             .map { targetOf(it, refId = refIds.next(it.filledText("refId")), panelSource = source) }
             .map { it to typeOf(it, panelType) }
             .filterNot { (target, type) -> target.isEmptyPrometheusQuery(type) }
-            .map { (target, type) -> if (type == LOKI) target.forLoki(isForLines) else target }
+            .map { (target, type) -> target.withSource(type, isForLines) }
             .toList()
     }
+
+    private fun Target.withSource(
+        type: String?,
+        isForLines: Boolean,
+    ): Target =
+        when (type) {
+            null -> copy(hasUnknownSource = !isServerExpression)
+            LOKI -> forLoki(isForLines)
+            else -> this
+        }
 
     private fun typeOf(
         target: Target,

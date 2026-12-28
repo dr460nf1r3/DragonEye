@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.login.SessionEnds
 import org.dr460nf1r3.dragoneye.push.AppScope
 import org.dr460nf1r3.dragoneye.push.PushStart
+import org.dr460nf1r3.dragoneye.update.UpdateSchedule
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -22,16 +23,20 @@ class DragonEyeApplication :
     internal lateinit var sessionEnds: Lazy<SessionEnds>
 
     @Inject
+    internal lateinit var updates: Lazy<UpdateSchedule>
+
+    @Inject
     @AppScope
     internal lateinit var scope: CoroutineScope
 
-    /** The push and the surfaces have one WorkManager. */
+    /** The push, the surfaces and the update check have one WorkManager. */
     override val workManagerConfiguration: Configuration by lazy { Configuration.Builder().build() }
 
-    /** The first screen does not wait for the push. */
+    /** The first screen does not wait for the push and the update check. */
     override fun onCreate() {
         super.onCreate()
         scope.launch { push.get().start() }
         scope.launch { sessionEnds.get().start() }
+        scope.launch { updates.get().start(scope) }
     }
 }

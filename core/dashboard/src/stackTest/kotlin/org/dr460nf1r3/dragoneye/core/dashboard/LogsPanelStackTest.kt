@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.logs.logLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Reads the known lines of `dev/stack/loki-lines.json` through the dashboard `logs.json`. */
@@ -103,13 +105,38 @@ class LogsPanelStackTest {
             TEXT_PANELS.forEach { title ->
                 assertEquals(title, 5, (states.getValue(title) as PanelState.Ready).data.logLines().size)
             }
+            val labels = (states.getValue("Lines for each message") as PanelState.Ready).data.labels()
+            assertTrue("$labels", "disk almost full" in labels)
             assertEquals(
-                listOf("Up"),
+                setOf("Up", "Lines for each job"),
                 saved.snapshot.panels.keys
-                    .map(titles::get),
+                    .map(titles::get)
+                    .toSet(),
             )
             val text = SnapshotFormat.encode(saved.snapshot)
-            listOf("disk almost full", "scrape finished", "req-0002").forEach { assertFalse(it, it in text) }
+            listOf("disk almost full", "scrape finished", "req-0002").forEach {
+                assertFalse(it, it in text)
+            }
+        }
+
+    /** A widget stores what the reader gives, in a file without encryption. */
+    @Test
+    fun `a surface gets no part of a log line`() =
+        runTest {
+            app.openWithToken(profile, UID)
+            val listed =
+                app.reader
+                    .panels(profile, UID)
+                    .expectSuccess()
+                    .filter { it.panel.sentTargets.isNotEmpty() }
+
+            val readings = listed.mapNotNull { app.reader.read(profile, UID, it.panel.key).expectSuccess() }
+
+            val stored = setOf("Up", "Lines for each job")
+            assertEquals(stored, readings.map { it.panel.title }.toSet())
+            assertTrue(readings.all { it.data.frames.isNotEmpty() })
+            val offered = listed.filterNot { it.hasPossibleLogLines }
+            assertEquals(stored, offered.map { it.panel.title }.toSet())
         }
 
     private suspend fun lines(
@@ -124,6 +151,8 @@ class LogsPanelStackTest {
         assertEquals(emptyMap<String, String>(), state.data.errors)
         return state.data.logLines()
     }
+
+    private fun PanelData.labels() = frames.flatMap { it.fields }.flatMap { it.labels.values }
 
     private fun jobsOf(lines: List<LogLine>) = lines.map { it.stream.labels["job"] }
 

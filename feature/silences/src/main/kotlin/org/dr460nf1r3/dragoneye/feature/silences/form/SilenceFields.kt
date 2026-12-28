@@ -19,6 +19,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
+import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
@@ -36,7 +39,16 @@ internal fun SilenceFields(
     val partGap = MaterialTheme.spacing.partGap
     ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
         Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
-            MatcherFields(state, onChange = { actions.onChange(form.copy(matchers = it)) })
+            Section(stringResource(R.string.silences_matchers)) {
+                MatcherFields(
+                    matchers = Matchers(form.matchers),
+                    hasInvalid = SilenceProblem.INVALID_MATCHER in state.problems,
+                    onChange = { actions.onChange(form.copy(matchers = it)) },
+                    problem =
+                        R.string.silences_matches_everything
+                            .takeIf { SilenceProblem.MATCHES_EVERYTHING in state.problems },
+                )
+            }
             MatchedAlertsCard(state.matched, actions)
         }
         EndFields(
@@ -66,19 +78,6 @@ internal fun SilenceFields(
             SaveButton(state, actions.onSave)
         }
     }
-}
-
-@Composable
-internal fun ProblemText(
-    @StringRes text: Int,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = stringResource(text),
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodySmall,
-    )
 }
 
 @Composable
