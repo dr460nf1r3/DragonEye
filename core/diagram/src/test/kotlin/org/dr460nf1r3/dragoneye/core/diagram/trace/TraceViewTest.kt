@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.panelOf
 import org.dr460nf1r3.dragoneye.core.diagram.scrollFrom
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -60,7 +61,7 @@ class TraceViewTest {
         waitUntilGone("lock rows")
         compose.onNodeWithText("reserve").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show the spans below reserve").performClick()
-        compose.waitUntil { compose.onAllNodes(hasText("lock rows")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor(hasText("lock rows"))
     }
 
     @Test
@@ -105,6 +106,6 @@ class TraceViewTest {
     }
 
     private fun waitUntilGone(text: String) {
-        compose.waitUntil { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
+        compose.waitFor("$text is still there") { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.diagram.RefreshedPanel
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,7 +66,7 @@ class FlameRefreshTest {
         panel.show(calls(1_000, last = "old"))
         touchLastCall()
         compose.onNodeWithText("Focus").performClick()
-        compose.waitUntil { panel.has("Reset") }
+        compose.waitFor("There is no Reset") { panel.has("Reset") }
 
         panel.refresh(calls(500, last = "new")) { panel.has(GONE) }
 
@@ -77,7 +78,7 @@ class FlameRefreshTest {
         compose
             .onNodeWithContentDescription("Flame graph", substring = true)
             .performTouchInput { click(Offset(x = 350f, y = 36f)) }
-        compose.waitUntil { panel.has("Focus") }
+        compose.waitFor("There is no Focus") { panel.has("Focus") }
     }
 
     // Many calls that are too narrow for a bar, and then one large one.

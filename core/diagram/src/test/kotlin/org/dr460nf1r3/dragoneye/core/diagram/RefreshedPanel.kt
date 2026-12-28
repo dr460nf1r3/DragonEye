@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.time.ZoneOffset
@@ -44,7 +45,7 @@ internal class RefreshedPanel(
         sign: () -> Boolean,
     ) {
         compose.runOnIdle { data = dataOf(*frames) }
-        compose.waitUntil {
+        compose.waitFor("The result is not there") {
             compose.onRoot().captureToImage()
             sign()
         }

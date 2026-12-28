@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -29,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.panelOf
 import org.dr460nf1r3.dragoneye.core.diagram.scrollFrom
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -117,13 +117,13 @@ class FlameGraphTest {
         compose.onNodeWithText("10 (10%)").assertIsDisplayed()
 
         compose.onNodeWithText("Focus").performClick()
-        waitUntil(hasText("Focus") and isNotEnabled())
+        compose.waitFor(hasText("Focus") and isNotEnabled())
         tap(x = 350f, row = 1)
         waitFor("70 (70%)")
         compose.onNodeWithText("70 (70%)").assertIsDisplayed()
 
         compose.onNodeWithText("Reset").performClick()
-        waitUntil(hasText("Focus") and isEnabled())
+        compose.waitFor(hasText("Focus") and isEnabled())
         tap(x = 350f, row = 1)
         waitFor("idle")
         compose.onNodeWithText("idle").assertIsDisplayed()
@@ -218,10 +218,7 @@ class FlameGraphTest {
         compose.awaitCalculation()
     }
 
-    private fun waitFor(text: String) = waitUntil(hasText(text))
-
-    private fun waitUntil(sign: SemanticsMatcher) =
-        compose.waitUntil { compose.onAllNodes(sign).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = compose.waitFor(hasText(text))
 
     private fun tap(
         x: Float,

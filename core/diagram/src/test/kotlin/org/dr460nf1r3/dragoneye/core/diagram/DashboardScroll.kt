@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 
 /** How far a dashboard scrolls if a finger moves up on the panel whose [description] starts like this. */
 internal fun ComposeContentTestRule.scrollFrom(
@@ -29,7 +30,7 @@ internal fun ComposeContentTestRule.scrollFrom(
             }
         }
     }
-    waitUntil { onAllNodes(hasContentDescription(description, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    waitFor(hasContentDescription(description, substring = true))
     onNodeWithContentDescription(description, substring = true).performTouchInput { swipeUp() }
     return runOnIdle { scroll.value }
 }

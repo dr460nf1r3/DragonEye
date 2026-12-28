@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -135,6 +136,6 @@ class DiagramPanelTest {
     // The picture is ready on another thread.
     private fun waitFor(matcher: SemanticsMatcher) {
         compose.settle()
-        compose.waitUntil { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor(matcher)
     }
 }

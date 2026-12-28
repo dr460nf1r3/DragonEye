@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.robolectric.RuntimeEnvironment
 import java.time.ZoneOffset
@@ -71,7 +72,7 @@ internal class DiagramPictures(
             press(label)
             compose.awaitCalculation()
         }
-        if (sign != null) compose.waitUntil { compose.onAllNodes(sign).fetchSemanticsNodes().isNotEmpty() }
+        if (sign != null) compose.waitFor(sign)
         compose.windowPicture(name)
     }
 

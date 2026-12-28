@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.diagram
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +31,7 @@ class FunctionRowTest {
         val scene = (checkNotNull(diagram(panelOf(FlameGraphContent()), dataOf(shopProfile()))) as Diagram.Flames).scene
         compose.setContent { Themed { FunctionList(scene, onOpen = {}) } }
         val row = hasText("runtime.", substring = true) and hasClickAction()
-        compose.waitUntil { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor(row)
 
         val rows = compose.onAllNodes(row)
         repeat(rows.fetchSemanticsNodes().size) { rows[it].assertHeightIsAtLeast(48.dp) }
