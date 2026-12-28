@@ -66,6 +66,9 @@ public class ShownField internal constructor(
     /** Empty for a row that has no value. */
     public fun textAt(row: Int): String = shown(row).text
 
+    /** A [number] that is calculated from the values of the field. */
+    public fun textOf(number: Double): String = content.display.show(CellValue.Number(number)).text
+
     /** The colour of the value, or the one of the field if the value has no meaning. */
     public fun colorAt(row: Int): MarkColor = shown(row).color?.let(::MarkColor) ?: ownColor
 

@@ -43,6 +43,22 @@ class MarkColorsTest {
         assertEquals(Color.Black, themes.getValue("light").textOn(Color.White, wanted = Color.Black))
     }
 
+    @Test
+    fun `each place of a ramp is visible on the surface and has a readable text`() {
+        val ramps = listOf("continuous-YlRd", "continuous-BlYlRd").map { checkNotNull(MarkRamp.named(it)) }
+        themes.forEach { (name, theme) ->
+            for (ramp in ramps) {
+                for (step in 0..10) {
+                    val mark = theme.markOf(MarkColor.onRamp(ramp, share = step / 10f))
+                    val text = theme.textOn(mark, wanted = theme.text)
+                    val contrasts = listOf(theme.surface, text).map { contrastRatio(first = mark, second = it) }
+                    assertTrue("$name $ramp $step $contrasts", contrasts.first() >= MARK_CONTRAST)
+                    assertTrue("$name $ramp $step $contrasts", contrasts.last() >= TEXT_CONTRAST)
+                }
+            }
+        }
+    }
+
     private fun forEachColor(check: (name: String, theme: MarkColors, color: MarkColor) -> Unit) {
         themes.forEach { (name, theme) -> colors.forEach { check("$name $it", theme, MarkColor.named(it)) } }
     }

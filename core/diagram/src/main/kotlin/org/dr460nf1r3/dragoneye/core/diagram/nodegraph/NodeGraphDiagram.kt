@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.DiagramRequest
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.icon.iconPath
 import org.dr460nf1r3.dragoneye.core.diagram.icon.icons
+import org.dr460nf1r3.dragoneye.core.diagram.noData
 
 private const val MOST_NODES = 200
 
@@ -24,8 +25,6 @@ internal suspend fun nodeGraphDiagram(
         is Graph -> if (result.nodes.isEmpty()) noData(request.words) else drawing(result, request, content)
         is GraphProblem -> Diagram.Message(result.text(request.words))
     }
-
-private fun noData(words: Resources) = Diagram.Message(words.getString(R.string.diagram_no_data))
 
 private suspend fun drawing(
     all: Graph,

@@ -383,6 +383,13 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 - Colours by value or by package. A comparison uses a ramp with a neutral middle, and the list has a sign for each
   change. The call tree and the sandwich view are left out, because the list and "Focus" answer the same questions.
 - Description: the total, and the five functions with the highest own value.
+- Decision: the graph is a list of rows and not the plane, because only its width has a meaning. Each row draws its own
+  bars, so only the visible rows cost time. "Focus" is the zoom.
+- Decision: focus and selection are stored as the path of names, so they stay after a refresh.
+- Decision: a comparison uses blue and red and not green and red, which not all people can tell apart.
+- Decision: a tap on a function of the list opens the graph at its most expensive call.
+- Different from Grafana: a chain of similar calls is not joined into a group. A sort order has one direction. A bar has
+  the name without its import path. The calls below a bar that is too narrow are not drawn.
 
 ### Traces
 

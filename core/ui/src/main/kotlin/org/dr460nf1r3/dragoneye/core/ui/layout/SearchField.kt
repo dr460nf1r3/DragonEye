@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.feature.dashboards.component
+package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
@@ -16,11 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
+import org.dr460nf1r3.dragoneye.core.ui.R
 
+/** Finds a part of a list. The button at its end clears it. */
 @Composable
-internal fun SearchField(
+public fun SearchField(
     text: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
@@ -29,7 +29,7 @@ internal fun SearchField(
     TextField(
         state = text,
         placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(painterResource(Icons.drawable.ui_search), contentDescription = null) },
+        leadingIcon = { Icon(painterResource(R.drawable.ui_search), contentDescription = null) },
         trailingIcon =
             if (text.text.isEmpty()) {
                 null
@@ -53,8 +53,8 @@ internal fun SearchField(
 private fun ClearButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
-            painter = painterResource(Icons.drawable.ui_clear),
-            contentDescription = stringResource(R.string.dashboards_clear_search),
+            painter = painterResource(R.drawable.ui_clear),
+            contentDescription = stringResource(R.string.ui_clear_search),
         )
     }
 }

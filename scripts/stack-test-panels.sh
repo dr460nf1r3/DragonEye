@@ -45,6 +45,9 @@ panel_checks() {
 	panel_answers "TestData gives the places of a map" diagrams "Cities" \
 		'.results.A.frames[0].data.values[1] | length == 3'
 
+	panel_answers "TestData gives the calls of a profile" profiles "Profile" \
+		'.results.A.frames[0].data.values | [.[0], .[3]] | map(length) == [5, 5]'
+
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2
 }

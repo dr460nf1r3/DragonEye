@@ -5,7 +5,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
@@ -14,12 +13,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
 /** The types of the core of Grafana that the app has no options for. Null for any other type. */
-internal fun undrawnTypeOf(type: String): PanelContent? = chartOf(type) ?: listingOf(type) ?: diagramOf(type)
+internal fun undrawnTypeOf(type: String): PanelContent? = chartOf(type) ?: listingOf(type)
 
 private fun chartOf(type: String): PanelContent? =
     when (type) {
@@ -84,21 +82,6 @@ private fun listingOf(type: String): PanelContent? =
 
         "logstable" -> {
             LogsTableContent
-        }
-
-        else -> {
-            null
-        }
-    }
-
-private fun diagramOf(type: String): PanelContent? =
-    when (type) {
-        "flamegraph" -> {
-            FlameGraphContent
-        }
-
-        "traces" -> {
-            TracesContent
         }
 
         else -> {

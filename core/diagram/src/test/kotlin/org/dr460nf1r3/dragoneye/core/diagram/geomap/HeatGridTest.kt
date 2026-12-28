@@ -30,6 +30,16 @@ class HeatGridTest {
     }
 
     @Test
+    fun `the warmth of two places next to each other adds up`() {
+        val places = listOf(Offset(x = 7.5f, y = 10.5f), Offset(x = 13.5f, y = 10.5f)).map { it to 1f }
+        val single = heatOf(places.take(1), reach = 5f, blur = 5f).warmthAt(column = 10, row = 10)
+
+        val both = heatOf(places, reach = 5f, blur = 5f).warmthAt(column = 10, row = 10)
+
+        assertEquals(1 - (1 - single) * (1 - single), both, NEAR)
+    }
+
+    @Test
     fun `a row outside of the window still warms its edge`() {
         val grid =
             heatOf(listOf(Offset(x = -2.5f, y = 5.5f) to 1f, Offset(x = -90f, y = 5f) to 1f), reach = 5f, blur = 5f)

@@ -2,28 +2,18 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.geo.GeoFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MapFigure
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
-import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Clock
-import java.time.ZoneOffset
 
 /** What the diagrams of the app need from a real Grafana: their options, their frames and its static files. */
 class DiagramPanelsStackTest {
@@ -33,8 +23,8 @@ class DiagramPanelsStackTest {
     @Test
     fun `a node graph has its nodes, its edges and its icon`() =
         runTest {
-            val panel = panel("Services")
-            val (nodes, edges) = panel.data().frames
+            val panel = stackPanel(http, uid = "dragoneye-diagrams", title = "Services")
+            val (nodes, edges) = panel.stackData(http).frames
 
             assertEquals(NodeGraphContent(), panel.content)
             assertEquals(listOf("nodes", "edges"), listOf(nodes.refId, edges.refId))
@@ -52,14 +42,14 @@ class DiagramPanelsStackTest {
     @Test
     fun `a canvas has its elements, the field of a value and an image of Grafana`() =
         runBlocking {
-            val panel = panel("Tank")
+            val panel = stackPanel(http, uid = "dragoneye-diagrams", title = "Tank")
             val (tank, level) = (panel.content as CanvasContent).elements
             val metric = level.figure as CanvasFigure.Metric
 
             assertEquals(CanvasFigure.Form.RECTANGLE, (tank.figure as CanvasFigure.Shape).form)
             val field =
                 panel
-                    .data()
+                    .stackData(http)
                     .frames
                     .single()
                     .fields
@@ -72,12 +62,12 @@ class DiagramPanelsStackTest {
     @Test
     fun `a map has its places, the outlines and the tables of names from Grafana`() =
         runBlocking {
-            val panel = panel("Cities")
+            val panel = stackPanel(http, uid = "dragoneye-diagrams", title = "Cities")
             val (layer) = (panel.content as GeomapContent).layers
             val style = (layer.figure as MapFigure.Markers).style
             val fields =
                 panel
-                    .data()
+                    .stackData(http)
                     .frames
                     .single()
                     .fields
@@ -94,27 +84,4 @@ class DiagramPanelsStackTest {
                 }
             assertEquals(listOf(51, 40, 52), places.map { it?.run { latitude.toInt() } })
         }
-
-    private suspend fun panel(title: String): Panel =
-        GrafanaDashboardCatalog(http, ParserThreads())
-            .load(TestStack.profile, "dragoneye-diagrams")
-            .value()
-            .rows
-            .flatMap { it.panels }
-            .single { it.title == title }
-
-    private suspend fun Panel.data(): PanelData {
-        val end = Clock.systemUTC().instant()
-        val request =
-            PanelRequest(
-                targets = targets,
-                range = TimeRange(start = end.minusSeconds(60), end = end),
-                intervalMilliseconds = 1_000,
-                maxDataPoints = 60,
-                zone = ZoneOffset.UTC,
-            )
-        return GrafanaPanelQueries(http, ParserThreads()).run(TestStack.profile, request).value()
-    }
-
-    private fun Field.texts() = List(column.size) { column.cellAt(it).plainText() }
 }

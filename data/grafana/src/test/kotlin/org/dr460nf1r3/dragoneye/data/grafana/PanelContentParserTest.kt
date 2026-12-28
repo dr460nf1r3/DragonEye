@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -168,8 +169,18 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        val undrawn = contents - setOf("nodeGraph", "canvas", "geomap")
+        val undrawn = contents - setOf("nodeGraph", "canvas", "geomap", "flamegraph")
         undrawn.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
+    }
+
+    @Test
+    fun `a flame graph can have only its graph`() {
+        val options = listOf("""{}""", """{"showFlameGraphOnly": false}""", """{"showFlameGraphOnly": true}""")
+
+        assertEquals(
+            listOf(false, false, true).map(::FlameGraphContent),
+            options.map { parse("""{"type": "flamegraph", "options": $it}""") },
+        )
     }
 
     @Test

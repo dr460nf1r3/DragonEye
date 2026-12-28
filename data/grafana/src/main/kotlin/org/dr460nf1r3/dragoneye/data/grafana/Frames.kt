@@ -56,7 +56,7 @@ internal fun frameOf(
                 field = fields[index],
                 values = values,
                 entities = frame.data.entities?.getOrNull(index),
-                enumeration = frame.data.enums?.getOrNull(index),
+                enumeration = frame.data.enums?.getOrNull(index) ?: fields[index].enumeration,
             )
         }
     val type = typeOf(frame.schema.meta)

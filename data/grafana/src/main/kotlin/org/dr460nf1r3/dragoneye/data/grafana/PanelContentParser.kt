@@ -63,10 +63,7 @@ internal object PanelContentParser {
             "table" -> tableOf(options)
             "text" -> textOf(options)
             "state-timeline" -> stateTimelineOf(options)
-            "nodeGraph" -> nodeGraphOf(options)
-            "canvas" -> canvasOf(options)
-            "geomap" -> geomapOf(options)
-            else -> null
+            else -> diagramOf(type, options)
         }
     }
 

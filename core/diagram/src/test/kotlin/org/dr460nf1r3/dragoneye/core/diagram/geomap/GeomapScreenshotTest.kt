@@ -143,6 +143,24 @@ class GeomapScreenshotTest {
         picturesOf(GeomapContent(listOf(file, markers()), EUROPE), cities()).large("geomap_areas")
     }
 
+    /** The text of Essen would cover the one of Bochum, so only the first one is there. */
+    @Test
+    fun labels() {
+        val towns =
+            Frame(
+                refId = "A",
+                name = null,
+                fields =
+                    listOf(
+                        fieldOf("city", listOf("Bochum", "Essen", "Rome")),
+                        fieldOf("lat", 51.48, 51.46, 41.9),
+                        fieldOf("lon", 7.22, 7.01, 12.5),
+                    ),
+            )
+        val style = MapStyle(label = MapStyle.Label(Dimension.Text(fixed = "", field = "city")))
+        picturesOf(GeomapContent(listOf(markers(style)), EUROPE), towns).large("geomap_labels")
+    }
+
     @Test
     fun heat() = cloud().large("geomap_heat")
 

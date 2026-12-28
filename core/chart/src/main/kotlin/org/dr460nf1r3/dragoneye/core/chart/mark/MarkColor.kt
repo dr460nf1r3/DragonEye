@@ -15,6 +15,12 @@ public data class MarkColor internal constructor(
         /** A grey of the dashboard, or a colour that nobody chose. */
         public val Neutral: MarkColor = MarkColor(ChartColor.Meaning(Severity.NEUTRAL))
 
+        /** The colour for a [share] of the way from the lowest to the highest value of a [ramp]. */
+        public fun onRamp(
+            ramp: MarkRamp,
+            share: Float,
+        ): MarkColor = MarkColor(ChartColor.Ramp(style = ramp.style, share = share.toDouble()))
+
         /** The hue of a colour of the dashboard, for example `dark-red` or `#73BF69`. */
         public fun named(color: String): MarkColor = hueOf(color)?.let { MarkColor(ChartColor.Hue(it)) } ?: Neutral
     }

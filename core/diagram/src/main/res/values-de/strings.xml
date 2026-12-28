@@ -50,4 +50,22 @@
         <item quantity="one">%1$s: %2$d Zeile ohne bekannten Ort</item>
         <item quantity="other">%1$s: %2$d Zeilen ohne bekannten Ort</item>
     </plurals>
+    <string name="diagram_functions">Funktionen</string>
+    <string name="diagram_profile">Flame Graph. Gesamt: %1$s. Höchste Eigenwerte: %2$s</string>
+    <string name="diagram_totals">vorher %1$s, nachher %2$s</string>
+    <string name="diagram_sort">Sortieren nach</string>
+    <string name="diagram_own">Eigen</string>
+    <string name="diagram_total">Gesamt</string>
+    <string name="diagram_before">Vorher</string>
+    <string name="diagram_after">Nachher</string>
+    <string name="diagram_change">Änderung</string>
+    <string name="diagram_new">neu</string>
+    <string name="diagram_gone">entfernt</string>
+    <string name="diagram_by_package">Nach Paket</string>
+    <string name="diagram_by_value">Nach Wert</string>
+    <string name="diagram_focus">Fokussieren</string>
+    <string name="diagram_reset">Zurücksetzen</string>
+    <string name="diagram_search_functions">Funktionen suchen</string>
+    <string name="diagram_no_function">Keine Funktion hat diesen Text im Namen.</string>
+    <string name="diagram_no_numbers">Das Feld „%1$s“ enthält keine Zahlen.</string>
 </resources>

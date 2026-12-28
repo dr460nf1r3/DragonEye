@@ -55,4 +55,26 @@
         <item quantity="one">%1$s: %2$d row has no known place</item>
         <item quantity="other">%1$s: %2$d rows have no known place</item>
     </plurals>
+    <string name="diagram_functions">Functions</string>
+    <string name="diagram_flames" translatable="false">Graph</string>
+    <string name="diagram_profile">Flame graph. Total: %1$s. Highest own values: %2$s</string>
+    <string name="diagram_totals">%1$s before, %2$s after</string>
+    <string name="diagram_name_value" translatable="false">%1$s %2$s</string>
+    <string name="diagram_value_share" translatable="false">%1$s (%2$s)</string>
+    <string name="diagram_sort">Sort by</string>
+    <string name="diagram_own">Own</string>
+    <string name="diagram_total">Total</string>
+    <string name="diagram_name" translatable="false">Name</string>
+    <string name="diagram_before">Before</string>
+    <string name="diagram_after">After</string>
+    <string name="diagram_change">Change</string>
+    <string name="diagram_new">new</string>
+    <string name="diagram_gone">removed</string>
+    <string name="diagram_by_package">By package</string>
+    <string name="diagram_by_value">By value</string>
+    <string name="diagram_focus">Focus</string>
+    <string name="diagram_reset">Reset</string>
+    <string name="diagram_search_functions">Search functions</string>
+    <string name="diagram_no_function">No function has this text in its name.</string>
+    <string name="diagram_no_numbers">The field “%1$s” has no numbers.</string>
 </resources>

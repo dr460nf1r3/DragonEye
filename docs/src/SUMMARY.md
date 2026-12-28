@@ -8,6 +8,7 @@
 - [Dashboards](dashboards.md)
 - [Data of a panel](panel-data.md)
 - [Diagrams](diagrams.md)
+- [Flame graphs and traces](flame-graphs-and-traces.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

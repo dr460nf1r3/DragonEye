@@ -59,6 +59,19 @@ internal class DiagramPictures(
         compose.windowPicture(name)
     }
 
+    /** After the user touched one thing with each of these [labels]. */
+    fun touched(
+        name: String,
+        vararg labels: String,
+    ) {
+        showLarge()
+        labels.forEach { label ->
+            press(label)
+            waitForDrawing()
+        }
+        compose.windowPicture(name)
+    }
+
     fun list(name: String) {
         showLarge()
         openList()
@@ -82,10 +95,13 @@ internal class DiagramPictures(
                 Box(Modifier.padding(MaterialTheme.spacing.screenMargin)) { content() }
             }
         }
+        waitForDrawing()
+    }
+
+    private fun waitForDrawing() =
         compose.waitUntil {
             compose.onAllNodes(hasContentDescription(text(R.string.diagram_loading))).fetchSemanticsNodes().isEmpty()
         }
-    }
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 }

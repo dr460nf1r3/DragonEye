@@ -54,6 +54,11 @@ class ShownFieldTest {
     }
 
     @Test
+    fun `a calculated number has the unit of the field`() {
+        assertEquals("1.50 KiB", fieldWith(FieldOptions(unit = "bytes")).textOf(1_536.0))
+    }
+
+    @Test
     fun `a field with one colour has no scale`() {
         val single = Thresholds(ABSOLUTE, listOf(Thresholds.Step(null, "green")))
 

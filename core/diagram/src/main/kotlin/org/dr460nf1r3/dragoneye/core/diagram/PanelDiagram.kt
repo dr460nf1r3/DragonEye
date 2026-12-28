@@ -30,6 +30,8 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
+import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.LargeFlameGraph
+import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.SmallFlameGraph
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramPlane
 import org.dr460nf1r3.dragoneye.core.diagram.plane.LargeDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.plane.rememberPlaneState
@@ -51,11 +53,10 @@ public fun PanelDiagram(
         legendLimit = SHORT_LEGEND,
         modifier = modifier.heightInList(DEFAULT_HEIGHT),
     ) { diagram, inner ->
-        DiagramPlane(
-            scene = diagram.scene,
-            state = rememberPlaneState(),
-            modifier = inner.clearAndSetSemantics { contentDescription = diagram.description },
-        )
+        when (diagram) {
+            is Diagram.Drawing -> DiagramPlane(diagram.scene, rememberPlaneState(), inner.describedAs(diagram))
+            is Diagram.Flames -> SmallFlameGraph(diagram.scene, inner, rowsModifier = Modifier.describedAs(diagram))
+        }
     }
 }
 
@@ -69,11 +70,11 @@ public fun LargePanelDiagram(
         input = input,
         legendLimit = LONG_LEGEND,
         modifier = modifier,
-    ) {
-        diagram,
-        inner,
-        ->
-        LargeDiagram(scene = diagram.scene, description = diagram.description, modifier = inner)
+    ) { diagram, inner ->
+        when (diagram) {
+            is Diagram.Drawing -> LargeDiagram(diagram.scene, diagram.description, inner)
+            is Diagram.Flames -> LargeFlameGraph(diagram.scene, diagram.description, inner)
+        }
     }
 }
 
@@ -82,7 +83,7 @@ private fun LoadedDiagram(
     input: DiagramInput,
     legendLimit: Int,
     modifier: Modifier = Modifier,
-    drawing: @Composable (diagram: Diagram.Drawing, modifier: Modifier) -> Unit,
+    drawing: @Composable (diagram: Diagram.Picture, modifier: Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         when (
@@ -100,7 +101,7 @@ private fun LoadedDiagram(
                 }
             }
 
-            is Diagram.Drawing -> {
+            is Diagram.Picture -> {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
                     if (diagram.notices.isNotEmpty() || input.data.errors.isNotEmpty()) {
                         Column {
@@ -137,9 +138,12 @@ private fun rememberDiagram(
 }
 
 @Composable
-private fun DiagramLoading() {
+internal fun DiagramLoading() {
     val text = stringResource(R.string.diagram_loading)
     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
         LoadingIndicator(Modifier.semantics { contentDescription = text })
     }
 }
+
+private fun Modifier.describedAs(diagram: Diagram.Picture) =
+    clearAndSetSemantics { contentDescription = diagram.description }
