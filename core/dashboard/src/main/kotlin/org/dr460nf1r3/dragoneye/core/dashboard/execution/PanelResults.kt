@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.panelsFor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -14,8 +16,10 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isDenial
+import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,8 +39,11 @@ internal class PanelResults
     @Inject
     constructor(
         private val periods: DashboardPeriods,
+        /** Null for the results of one run, which nobody else sees. */
+        private val owners: ProfileOwners?,
     ) : ProfileData {
         private val current = MutableStateFlow(NOTHING)
+        private val turn = Mutex()
         private val kept = MutableStateFlow<Pair<Profile, DashboardSnapshot>?>(null)
 
         /** Forgets the results if the [view] shows another dashboard, other values or another time window. */
@@ -80,15 +87,17 @@ internal class PanelResults
             end: ProfileEnd,
         ) {
             current.update { if (it.view?.run { this.profile.id } == profile) NOTHING else it }
-            kept.update { last -> last.takeUnless { it?.run { first.id } == profile } }
+            turn.withLock { kept.update { last -> last.takeUnless { it?.run { first.id } == profile } } }
         }
 
         /** The [snapshot] fills the gaps of the same dashboard, so the next one does not lose what this one has. */
-        fun remember(
+        suspend fun remember(
             profile: Profile,
             snapshot: DashboardSnapshot,
         ) {
-            kept.value = profile to snapshot
+            turn.withLock {
+                if (owners == null || owners.ownerOf(profile) != null) kept.value = profile to snapshot
+            }
         }
 
         /** Null if the [view] is no longer open. */

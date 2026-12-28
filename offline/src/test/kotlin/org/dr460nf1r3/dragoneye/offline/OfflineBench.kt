@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -36,7 +37,8 @@ internal class OfflineBench(
 ) {
     val profiles = FakeProfileStore(HOME, WORK)
     val sessions = FakeSessions().apply { setState(HOME.id, DRAGON) }
-    val store = FakeOfflineStore()
+    private val owners = FakeProfileOwners(sessions, profiles)
+    val store = FakeOfflineStore(profiles, owners)
     val alerts = FakeAlertSource()
     val silences = FakeSilenceControl()
     val catalog = FakeDashboardCatalog()
@@ -54,7 +56,7 @@ internal class OfflineBench(
     val refresh =
         OfflineRefresh(
             profiles = profiles,
-            sessions = sessions,
+            owners = owners,
             store = store,
             sources =
                 OfflineSources(

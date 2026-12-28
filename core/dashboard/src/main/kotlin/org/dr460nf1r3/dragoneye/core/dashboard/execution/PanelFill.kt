@@ -37,7 +37,7 @@ internal class PanelFill
             pause: Duration,
             isEnd: (StackError) -> Boolean,
             awaitTurn: suspend () -> Unit = {},
-            onResult: (DashboardView) -> Unit = {},
+            onResult: suspend (DashboardView) -> Unit = {},
         ): StackError? {
             val panels = missingPanels(view, pause)
             val width = view.widths.values.maxOrNull() ?: DEFAULT_WIDTH
@@ -73,7 +73,7 @@ internal class PanelFill
         private suspend fun fill(
             view: DashboardView,
             panel: Panel,
-            onResult: (DashboardView) -> Unit,
+            onResult: suspend (DashboardView) -> Unit,
         ): StackError? {
             val period = periods.periodOf(view.resolved.dashboard)
             val state = answers.answer(view, panel, period)

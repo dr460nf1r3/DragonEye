@@ -23,12 +23,14 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelReader
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
+import org.dr460nf1r3.dragoneye.testing.fakes.sessionsOf
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -52,7 +54,7 @@ internal class SurfaceApplication :
         private val appearance = FakeAppearanceSettings()
         val catalog = FakeDashboardCatalog()
         val panels = FakePanelReader()
-        val dashboards = KnownDashboards()
+        val dashboards = KnownDashboards(FakeProfileOwners(sessionsOf(HOME, OFFICE)))
         val shelf = FakeShortcutShelf()
         private val store = FakeSurfaceStore()
         private val display = FakeSurfaceDisplay()

@@ -55,7 +55,7 @@ internal class LiveDashboardRefresh
             view: DashboardView,
             last: DashboardSnapshot?,
         ): Outcome<Unit> {
-            val results = PanelResults(periods)
+            val results = PanelResults(periods, owners = null)
             last?.let { results.remember(view.profile, it) }
             results.open(view)
             val errors = mutableListOf<StackError>()

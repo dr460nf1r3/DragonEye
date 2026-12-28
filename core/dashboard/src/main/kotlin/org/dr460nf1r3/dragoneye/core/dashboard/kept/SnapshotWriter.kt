@@ -27,7 +27,7 @@ internal class SnapshotWriter
         private val results: PanelResults,
         private val periods: DashboardPeriods,
     ) {
-        fun save(view: DashboardView) {
+        suspend fun save(view: DashboardView) {
             val dashboard = view.resolved.dashboard
             val period = periods.periodOf(dashboard)
             val range = period.rangeOf(view.window)

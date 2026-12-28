@@ -199,7 +199,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        data:grafana, data:github, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:kept, core:notify,
                        core:query, core:surface, core:update, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:kept, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:kept, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:kept, core:update, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
@@ -485,14 +485,16 @@ The test stack runs the relay that Gradle builds from the checkout, because Grad
 
 A store with data of a server or a user implements `ProfileData` of `core:model`, also when the data is only in memory. `AllProfileData` calls all of them when one of these ends happens:
 
-| `ProfileEnd`    | Caller                                                                            |
-| --------------- | --------------------------------------------------------------------------------- |
-| `DELETED`       | `CascadingProfileStore`, before and after the profile goes                        |
-| `MOVED`         | `CascadingProfileStore`, before and after the profile gets another Grafana URL    |
-| `SIGNED_OUT`    | `SessionsWithProfileData`, before and after the sign-out                          |
-| `SESSION_ENDED` | `SessionEnds`, when a session ends by itself, and at each start without a session |
+| `ProfileEnd`    | Caller                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `DELETED`       | `CascadingProfileStore`, before and after the profile goes                                                        |
+| `MOVED`         | `CascadingProfileStore`, before and after the profile gets another Grafana URL                                    |
+| `SIGNED_OUT`    | `SessionsWithProfileData`, before and after the sign-out                                                          |
+| `SESSION_ENDED` | `SessionEnds`, when a session ends by itself or another user takes its place, and at each start without a session |
 
 The call after the change is necessary, because an answer that is on its way can be saved until then. A store thus has to accept the same call two times.
+
+An answer can also come after the second call. `SessionHttp` of `core:auth` gives no answer to a read whose user is gone, and each store refuses a write for a profile without an owner. The store asks for the owner in the same lock or the same update as its write. If the write can wait, for example in `KeptWriter` or for the end of a refresh, it remembers the owner of its answer and writes only for this one.
 
 | Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
 | ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
@@ -508,9 +510,10 @@ To add a store:
 
 1. Implement `ProfileData`, and decide each `ProfileEnd` in a `when` without `else`. Data that must stay after `SESSION_ENDED` needs the owner of `ProfileOwners`, which is a digest of the Grafana URL and the login name.
 2. Register the class in a Hilt module of its own Gradle module, with `@Binds`, `@IntoSet` and the return type `ProfileData`. The parameter has the type of the class and not of its contract.
-3. Add a line to the table above.
+3. Add a subclass of `ProfileDataContract` of `testing:fakes`. It writes an answer before and after each end, and the next owner must not see it.
+4. Add a line to the table above.
 
-`ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
+`ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set or has no test with the contract. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
 
 A value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one.
 

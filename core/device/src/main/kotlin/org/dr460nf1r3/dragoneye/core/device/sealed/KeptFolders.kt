@@ -17,7 +17,7 @@ import java.io.File
 internal class KeptFolders(
     private val root: File,
     private val logger: Logger,
-    private val ownerOf: suspend (Profile) -> String?,
+    val ownerOf: suspend (Profile) -> String?,
 ) {
     /** Call it in the lock of the write, so a write cannot come after the [deleteAll] of a sign-out. */
     suspend fun ofOwner(profile: Profile): File? {

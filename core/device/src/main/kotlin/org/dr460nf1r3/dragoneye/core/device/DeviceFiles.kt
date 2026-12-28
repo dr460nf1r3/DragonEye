@@ -62,7 +62,8 @@ internal class DeviceFiles(
     val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data)
     val owners = StoredProfileOwners(savedProfiles, life.userOf)
     val queryLogs = FileQueryLogStore(settings.queries(), owners, logger)
-    val offline = FileOfflineStore(settings.offline(), savedProfiles, logger)
+    val offline =
+        FileOfflineStore(file = settings.offline(), owners = owners, profiles = savedProfiles, logger = logger)
 
     // Without data for offline use, no entry has an owner, so nothing is read or written.
     private val keptFolders =

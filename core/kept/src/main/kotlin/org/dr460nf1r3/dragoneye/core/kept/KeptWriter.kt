@@ -22,6 +22,8 @@ private const val ALL = ""
  * Gives the answers of the servers to the [store] without a wait for the caller. An open screen can read every few
  * seconds, so an entry is written at once and then at most one time per minute, with its last value. The app must have
  * only one of it.
+ *
+ * A write that waits belongs to the owner of its answer, so it never becomes an entry of the next one.
  */
 public class KeptWriter(
     private val store: KeptStore,
@@ -31,7 +33,7 @@ public class KeptWriter(
     private val turn = Mutex()
     private val waiting = WaitingWrites()
 
-    public fun <T> save(
+    public suspend fun <T> save(
         profile: Profile,
         entry: KeptEntry<T>,
     ) {
@@ -42,7 +44,7 @@ public class KeptWriter(
      * Writes what [next] makes of the value in the store. If this is null, the store gets the value that waited before,
      * or stays as it is.
      */
-    public fun <T> save(
+    public suspend fun <T> save(
         profile: Profile,
         kind: KeptKind<T>,
         id: String,
@@ -57,7 +59,7 @@ public class KeptWriter(
     }
 
     /** Changes the value that is in the store or on its way to it. The entry must have no title. */
-    public fun <T> change(
+    public suspend fun <T> change(
         profile: Profile,
         kind: KeptKind<T>,
         id: String,
@@ -83,7 +85,7 @@ public class KeptWriter(
     }
 
     /** Deletes the entries of the [kind] that are not in [ids]. */
-    public fun retain(
+    public suspend fun retain(
         profile: Profile,
         kind: KeptKind<*>,
         ids: Set<String>,
@@ -103,14 +105,20 @@ public class KeptWriter(
         store.delete(profile, kind, id)
     }
 
-    private fun put(
+    private suspend fun put(
         profile: Profile,
         kind: KeptKind<*>,
         id: String,
         next: (before: Write?) -> Write,
     ) {
+        val owner = store.ownerOf(profile) ?: return
         val place = Place(profile, kind, id)
-        if (waiting.put(place, next)) {
+        val isFirst =
+            waiting.put(place) { before ->
+                val write = next(before)
+                Write { if (store.ownerOf(profile) == owner) write.run() }
+            }
+        if (isFirst) {
             scope.launch {
                 while (waiting.hasWork(place)) {
                     write(place)

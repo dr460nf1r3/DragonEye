@@ -33,6 +33,8 @@ internal class EncryptedKeptStore(
     private val lock = Mutex()
     private var isAgeChecked = false
 
+    override suspend fun ownerOf(profile: Profile): String? = folders.ownerOf(profile)
+
     override suspend fun <T> read(
         profile: Profile,
         kind: KeptKind<T>,

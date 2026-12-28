@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
@@ -121,6 +122,20 @@ class OfflineRefreshTest {
 
             assertEquals(run(RefreshRun.End.TIME_LIMIT, dashboards = 2), bench.runHome())
             assertEquals(2.minutes.inWholeMilliseconds, currentTime)
+        }
+
+    /** The run began for a user who is not there any more. */
+    @Test
+    fun `the next user does not see the last run of the user before`() =
+        runTest {
+            val bench = OfflineBench(backgroundScope)
+            bench.catalog.summaries += summary("a")
+            bench.onDashboard = {
+                bench.sessions.setState(HOME.id, signedInAs("other"))
+                Outcome.Success(Unit)
+            }
+
+            assertEquals(null, bench.runHome())
         }
 
     /** Android can end the process as soon as the work is done. */

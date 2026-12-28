@@ -470,3 +470,5 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 44. The first 100 panels of a dashboard and the visible ones count for this rule. A panel that the app never asks for cannot block it.
 45. Whether a result is due follows the time since the start of the phone (`ElapsedTime`), because the user or the network can set the clock. The clock only gives the age on the screen. A saved result has no other time than that of the clock, so a time in the future makes it due.
 46. The age on the screen starts its minute again when the user comes back and when the time or the time zone changes, because the wait of a minute stands still while the phone sleeps.
+47. `ProfileDataContract` is one test for all stores with data of a profile. `OfflineStore.note` saves the last run and the stars for the owner who had them at the start, and `KeptWriter` writes what waits only for the owner of the answer.
+48. `FileNotificationStore` accepts a change without a session, because the user can change the rules of a profile that is signed out. `ShownNotifications` refuses the alerts of a user who is gone.

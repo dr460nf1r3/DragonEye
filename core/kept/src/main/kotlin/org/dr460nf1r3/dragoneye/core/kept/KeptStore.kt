@@ -10,6 +10,9 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
  * No function fails. A value that the phone cannot save or read counts as missing, and the log has the reason.
  */
 public interface KeptStore {
+    /** Whose entries the [profile] has now, or null if nobody can read or write one. */
+    public suspend fun ownerOf(profile: Profile): String?
+
     public suspend fun <T> read(
         profile: Profile,
         kind: KeptKind<T>,

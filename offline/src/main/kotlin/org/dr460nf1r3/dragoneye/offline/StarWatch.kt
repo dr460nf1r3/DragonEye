@@ -7,6 +7,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
+import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import javax.inject.Inject
 
 /** Notes if a profile has a starred dashboard, so the refresh in the background can end with the last star. */
@@ -15,6 +17,7 @@ internal class StarWatch
     constructor(
         private val store: OfflineStore,
         private val kept: KeptStore,
+        private val owners: ProfileOwners,
     ) : DashboardObserver {
         override suspend fun onDashboards(
             profile: Profile,
@@ -37,6 +40,7 @@ internal class StarWatch
             profile: Profile,
             hasStars: Boolean,
         ) {
-            store.updateState(profile.id) { it.copy(hasStars = hasStars) }
+            val owner = owners.ownerOf(profile)
+            if (owner != null) store.note(profile, owner) { it.copy(hasStars = hasStars) }
         }
     }

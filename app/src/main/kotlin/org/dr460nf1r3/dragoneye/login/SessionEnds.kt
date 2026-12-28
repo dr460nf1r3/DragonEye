@@ -4,13 +4,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.auth.login
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -21,7 +23,7 @@ import javax.inject.Inject
 
 /**
  * Tells the stores that a server ended the login of a profile. The process can end right after the session, so each
- * start of the app tells it again.
+ * start of the app tells it again. Another user in the place of the one before is also an end.
  */
 internal class SessionEnds
     @Inject
@@ -43,7 +45,16 @@ internal class SessionEnds
                 .flatMapLatest { all -> all.map(::endsOf).merge() }
 
         private fun endsOf(profile: ProfileId): Flow<ProfileId> =
-            sessions.state(profile).filter { it == SessionState.SignedOut }.map { profile }
+            sessions
+                .login(profile)
+                .withPrevious()
+                .filter { (before, now) -> now == null || before != null }
+                .map { profile }
+
+        private fun Flow<String?>.withPrevious(): Flow<Pair<String?, String?>> =
+            distinctUntilChanged()
+                .runningFold(Pair<String?, String?>(null, null)) { last, now -> last.second to now }
+                .drop(1)
 
         private suspend fun forget(profile: ProfileId) =
             try {

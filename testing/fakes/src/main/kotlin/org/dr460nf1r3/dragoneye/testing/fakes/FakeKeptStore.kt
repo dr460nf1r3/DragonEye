@@ -9,14 +9,16 @@ import org.dr460nf1r3.dragoneye.core.kept.toHeader
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
-/** The [ownerOf] is null if nobody has a session, or if the profile has another Grafana now. */
+/** The [owner] is null if nobody has a session, or if the profile has another Grafana now. */
 class FakeKeptStore(
-    private val ownerOf: (Profile) -> String? = { "dragon" },
+    private val owner: suspend (Profile) -> String? = { "dragon" },
 ) : KeptStore {
     private val entries = mutableMapOf<Place, Pair<KeptHeader, String>>()
 
     /** The IDs of all writes in their order. */
     val writes = mutableListOf<String>()
+
+    override suspend fun ownerOf(profile: Profile): String? = owner(profile)
 
     override suspend fun <T> read(
         profile: Profile,
@@ -65,7 +67,7 @@ class FakeKeptStore(
 
     override suspend fun size(): Long = entries.values.sumOf { (_, text) -> text.length.toLong() }
 
-    private fun placeOf(
+    private suspend fun placeOf(
         profile: Profile,
         kind: KeptKind<*>,
         id: String,

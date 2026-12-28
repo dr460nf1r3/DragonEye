@@ -8,13 +8,14 @@ import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StarWatchTest {
     private val store = FakeOfflineStore()
     private val kept = FakeKeptStore()
-    private val watch = StarWatch(store, kept)
+    private val watch = StarWatch(store, kept, FakeProfileOwners())
 
     @Test
     fun `the list decides if the profile has a star`() =

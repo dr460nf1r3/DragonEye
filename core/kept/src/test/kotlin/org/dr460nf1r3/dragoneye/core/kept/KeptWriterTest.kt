@@ -63,7 +63,7 @@ class KeptWriterTest {
     @Test
     fun `a flush writes what waits, and only one time`() =
         runTest {
-            val writer = writerWithWaiting("second")
+            val writer = writerWithWaiting(this, "second")
             writer.flush()
             assertEquals("second", kept())
 
@@ -90,7 +90,7 @@ class KeptWriterTest {
     @Test
     fun `a change also has the value that still waits, and keeps its time`() =
         runTest {
-            val writer = writerWithWaiting("second")
+            val writer = writerWithWaiting(this, "second")
             writer.change(SAMPLE_PROFILE, KEPT_TEXT, "a") { "$it, changed" }
             advanceTimeBy(61.seconds)
 
@@ -100,7 +100,7 @@ class KeptWriterTest {
     @Test
     fun `a value can depend on the one in the store, and nothing keeps that one`() =
         runTest {
-            val writer = writerWithWaiting("second")
+            val writer = writerWithWaiting(this, "second")
             writer.save(SAMPLE_PROFILE, KEPT_TEXT, "a") { null }
             advanceTimeBy(61.seconds)
             assertEquals("second", kept())
@@ -122,7 +122,7 @@ class KeptWriterTest {
     @Test
     fun `a deletion does not wait, and wins over a value that waits`() =
         runTest {
-            val writer = writerWithWaiting("late")
+            val writer = writerWithWaiting(this, "late")
             writer.delete(SAMPLE_PROFILE, KEPT_TEXT, "a")
             runCurrent()
             assertEquals(null, kept())
@@ -144,7 +144,7 @@ class KeptWriterTest {
     @Test
     fun `a clear deletes what is there and what waits`() =
         runTest {
-            val writer = writerWithWaiting("late")
+            val writer = writerWithWaiting(this, "late")
             writer.clear()
             advanceTimeBy(300.seconds)
 
@@ -152,12 +152,16 @@ class KeptWriterTest {
         }
 
     // The first value is written at once, and the next one waits for its turn.
-    private fun TestScope.writerWithWaiting(text: String): KeptWriter =
-        writer().apply {
-            save(SAMPLE_PROFILE, keptText("first"))
-            runCurrent()
-            save(SAMPLE_PROFILE, keptText(text))
-        }
+    private suspend fun writerWithWaiting(
+        test: TestScope,
+        text: String,
+    ): KeptWriter {
+        val writer = test.writer()
+        writer.save(SAMPLE_PROFILE, keptText("first"))
+        test.runCurrent()
+        writer.save(SAMPLE_PROFILE, keptText(text))
+        return writer
+    }
 
     private fun TestScope.writer() = KeptWriter(store, backgroundScope)
 

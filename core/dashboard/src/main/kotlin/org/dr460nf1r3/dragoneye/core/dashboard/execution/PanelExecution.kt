@@ -100,7 +100,7 @@ internal class PanelExecution
             }
         }
 
-        fun remember(
+        suspend fun remember(
             profile: Profile,
             snapshot: DashboardSnapshot,
         ) = results.remember(profile, snapshot)

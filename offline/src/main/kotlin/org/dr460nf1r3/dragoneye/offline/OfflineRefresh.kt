@@ -2,8 +2,6 @@ package org.dr460nf1r3.dragoneye.offline
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
@@ -11,8 +9,10 @@ import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
 import org.dr460nf1r3.dragoneye.core.kept.toProblem
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import java.time.Clock
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
@@ -24,7 +24,7 @@ internal class OfflineRefresh
     @Inject
     constructor(
         private val profiles: ProfileStore,
-        private val sessions: Sessions,
+        private val owners: ProfileOwners,
         private val store: OfflineStore,
         private val sources: OfflineSources,
         private val writer: KeptWriter,
@@ -33,17 +33,20 @@ internal class OfflineRefresh
         /** Asks nothing for a profile that was deleted or needs a login while the work waited. */
         suspend fun run(id: ProfileId) {
             val profile = profiles.profiles.first().find { it.id == id }
-            val isSignedIn = sessions.state(id).first() is SessionState.SignedIn
-            if (profile != null && isSignedIn && store.enabled.first()) refresh(profile)
+            val owner = profile?.let { owners.ownerOf(it) }
+            if (owner != null && store.enabled.first()) refresh(profile, owner)
         }
 
-        private suspend fun refresh(profile: Profile) {
+        private suspend fun refresh(
+            profile: Profile,
+            owner: String,
+        ) {
             var dashboards = 0
             val end =
                 withTimeoutOrNull(LONGEST_RUN) { sources.read(profile, onDashboard = { dashboards++ }).toEnd() }
                     ?: RefreshRun.End.TIME_LIMIT
             writer.flush()
-            store.updateState(profile.id) { it.copy(lastRun = RefreshRun(clock.instant(), end, dashboards)) }
+            store.note(profile, owner) { it.copy(lastRun = RefreshRun(clock.instant(), end, dashboards)) }
         }
     }
 

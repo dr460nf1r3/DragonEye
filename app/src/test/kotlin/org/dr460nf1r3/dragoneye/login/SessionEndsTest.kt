@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
@@ -45,6 +46,21 @@ class SessionEndsTest {
             sessions.setState(home.id, SessionState.SignedOut)
 
             assertEquals(listOf(work.id, home.id).map { it to ProfileEnd.SESSION_ENDED }, data.ends)
+        }
+
+    /** The app can miss the short time without a session between two logins. */
+    @Test
+    fun `another user ends the session of the user before, and the same user does not`() =
+        runTest(UnconfinedTestDispatcher()) {
+            profiles.delete(work.id)
+            sessions.setState(home.id, SIGNED_IN)
+            ends.follow(backgroundScope)
+
+            sessions.setState(home.id, SessionState.SignedIn(SIGNED_IN.user.copy(displayName = "Dragon")))
+            assertEquals(emptyList<Any>(), data.ends)
+
+            sessions.setState(home.id, signedInAs("other"))
+            assertEquals(listOf(home.id to ProfileEnd.SESSION_ENDED), data.ends)
         }
 
     @Test

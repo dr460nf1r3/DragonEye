@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.kept.RefreshInterval
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.OfflineStoreContract
 import org.junit.Assert.assertEquals
@@ -43,7 +44,8 @@ class FileOfflineStoreTest : OfflineStoreContract() {
     fun open() {
         val logger = FakeLogger()
         val stored = SettingsFiles(folder.root, CoroutineScope(process), logger).offline()
-        file = FileOfflineStore(stored, profiles, logger)
+        file =
+            FileOfflineStore(file = stored, owners = FakeProfileOwners(), profiles = profiles, logger = logger)
     }
 
     /** The store writes this file first and removes an empty directory in its place. */

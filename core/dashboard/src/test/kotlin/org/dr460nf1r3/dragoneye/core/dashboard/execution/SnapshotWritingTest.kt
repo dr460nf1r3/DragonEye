@@ -7,21 +7,18 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
-import org.dr460nf1r3.dragoneye.core.dashboard.LAST_HOUR
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.failOn
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
-import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
-import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
+import org.dr460nf1r3.dragoneye.core.dashboard.snapshotOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -44,16 +41,7 @@ class SnapshotWritingTest {
             bench.viewer.panels(viewOf(resolved, "a")).last()
             runCurrent()
 
-            val range = periodOf(start = START.minusSeconds(3_600), end = START)
-            val expected =
-                DashboardSnapshot(
-                    takenAt = START,
-                    resolved = resolved,
-                    window = LAST_HOUR,
-                    range = range,
-                    panels = mapOf(PanelKey("a") to SnapshotPanel(result(1.0), range, START)),
-                )
-            assertEquals(expected, bench.snapshot())
+            assertEquals(snapshotOf(resolved), bench.snapshot())
         }
 
     @Test

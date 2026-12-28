@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.architecture
 
+import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -62,6 +63,18 @@ class ProfileDataTest {
                 .toSet()
 
         registered.assertNone("Register the class with @Binds and @IntoSet") { it.name !in inSet }
+    }
+
+    @Test
+    fun `each ProfileData refuses what comes too late`() {
+        val tests =
+            Konsist.scopeFromTest().classes().filter { test ->
+                test.parents(indirectParents = true).any { it.name == "ProfileDataContract" }
+            }
+
+        registered.assertNone("Add a subclass of ProfileDataContract for the class") { store ->
+            tests.none { Regex("\\b${store.name}\\(").containsMatchIn(it.text) }
+        }
     }
 
     @Test

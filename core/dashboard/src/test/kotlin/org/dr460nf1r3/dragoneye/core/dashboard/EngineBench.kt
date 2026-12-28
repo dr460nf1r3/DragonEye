@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -35,6 +36,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
 import kotlin.time.Duration
@@ -55,7 +57,7 @@ internal class EngineBench(
     val zone = FakeDeviceZone()
     val clock = SchedulerClock(test)
     private val periods = DashboardPeriods(clock, zone, test.testTimeSource)
-    val results = PanelResults(periods)
+    val results = PanelResults(periods, FakeProfileOwners())
     private val answers = PanelAnswers(panels, results)
     val writer = KeptWriter(kept, test.backgroundScope)
     private val snapshots = SnapshotWriter(writer, results, periods)
@@ -161,4 +163,16 @@ internal fun EngineBench.failOn(
     panels.answer = { request ->
         if (request.targets.first().expression == expression) Outcome.Failure(error) else others
     }
+}
+
+/** The panel "a" of the last hour. */
+internal fun snapshotOf(resolved: ResolvedDashboard): DashboardSnapshot {
+    val range = periodOf(start = START.minusSeconds(3_600), end = START)
+    return DashboardSnapshot(
+        takenAt = START,
+        resolved = resolved,
+        window = LAST_HOUR,
+        range = range,
+        panels = mapOf(PanelKey("a") to SnapshotPanel(result(1.0), range, START)),
+    )
 }

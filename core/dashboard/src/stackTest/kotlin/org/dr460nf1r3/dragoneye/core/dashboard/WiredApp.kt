@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.CuttableConnection
@@ -53,7 +54,7 @@ internal class WiredApp private constructor(
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val scope = CoroutineScope(SupervisorJob())
     val writer = KeptWriter(kept, scope)
-    private val results = PanelResults(periods)
+    private val results = PanelResults(periods, FakeProfileOwners(sessions))
     private val queries = GrafanaPanelQueries(authentication.http, threads)
     private val answers = PanelAnswers(queries, results)
     private val snapshots = SnapshotWriter(writer, results, periods)
