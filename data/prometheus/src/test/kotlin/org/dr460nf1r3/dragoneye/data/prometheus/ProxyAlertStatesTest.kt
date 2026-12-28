@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.prometheus
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -47,12 +48,14 @@ class ProxyAlertStatesTest {
     private val clock = MovedClock(START.plusSeconds(300))
     private val states = mutableListOf<String>()
     private val starts = mutableListOf<String>()
+    private val active = mutableListOf<Map<String, String>>()
     private val http =
         FakeAuthenticatedHttp { request ->
             val query = request.field("query")
             val body =
                 when {
                     query == null -> RULES
+                    request.path.endsWith("/query") -> vector(active)
                     "ALERTS_FOR_STATE" in query -> matrix(starts)
                     else -> matrix(states)
                 }
@@ -70,7 +73,7 @@ class ProxyAlertStatesTest {
             assertEquals(
                 listOf(
                     state(start = 52, end = 75, isFiring = false),
-                    state(start = 90, end = 105, isFiring = true),
+                    state(start = 82, end = 105, isFiring = true),
                 ),
                 read().byPanel[PANEL],
             )
@@ -83,20 +86,12 @@ class ProxyAlertStatesTest {
                 series(DOWN + mapOf("alertname" to "Fast (all)", "alertstate" to "firing"), 285 to 1.0, 300 to 1.0)
             starts += series(DOWN + ("alertname" to "Fast (all)"), 285 to active(280), 300 to active(280))
 
+            active += DOWN + mapOf("alertname" to "Fast (all)", "alertstate" to "firing", "__name__" to "ALERTS")
+
             val expected =
                 state(start = 280, end = 300, isFiring = true)
                     .copy(name = "Fast (all)", expression = "up < 1", isActive = true)
             assertEquals(listOf(expected), read().byPanel[PANEL])
-        }
-
-    @Test
-    fun `a range that ends after now does not end an alert that fires`() =
-        runTest {
-            clock.now = START.plusSeconds(200)
-            states += series(DOWN + ("alertstate" to "firing"), 180 to 1.0, 195 to 1.0)
-
-            assertEquals(listOf(true), read().byPanel[PANEL]?.map { it.isActive })
-            assertEquals(START.plusSeconds(200), read().byPanel[PANEL]?.single()?.end)
         }
 
     @Test
@@ -132,10 +127,10 @@ class ProxyAlertStatesTest {
             val asked = http.requests.mapNotNull { it.field("query") }.toSet()
             val names = """{alertname=~"Down|Fast \\(all\\)"}"""
             assertEquals(
-                setOf("max_over_time(ALERTS$names[15s])", "max_over_time(ALERTS_FOR_STATE$names[15s])"),
+                setOf("max_over_time(ALERTS$names[15s])", "max_over_time(ALERTS_FOR_STATE$names[15s])", "ALERTS$names"),
                 asked,
             )
-            val request = http.requests.last()
+            val request = http.requests.last { it.path.endsWith("/query_range") }
             assertEquals(
                 listOf("1798286400", "1798286700", "15", "500"),
                 listOf("start", "end", "step", "limit").map(request::field),
@@ -148,7 +143,7 @@ class ProxyAlertStatesTest {
         runTest {
             read(resolution = 45.seconds)
 
-            assertEquals("45", http.requests.last().field("step"))
+            assertEquals(setOf("45"), http.requests.mapNotNull { it.field("step") }.toSet())
         }
 
     @Test
@@ -185,7 +180,7 @@ class ProxyAlertStatesTest {
             val shown = read("node_disk_bytes").byPanel.getValue(PANEL).single()
 
             assertEquals(START.plusSeconds(240), shown.start)
-            assertEquals("120", http.requests.last().field("step"))
+            assertEquals(setOf("120"), http.requests.mapNotNull { it.field("step") }.toSet())
         }
 
     @Test
@@ -256,6 +251,15 @@ private fun matrix(series: List<String>) =
         prefix = "[",
         postfix = "]",
     )}}}"""
+
+private fun vector(series: List<Map<String, String>>): String {
+    val samples =
+        series.joinToString { labels ->
+            val metric = JsonObject(labels.mapValues { JsonPrimitive(it.value) })
+            """{"metric": $metric, "value": [${START.epochSecond + 300}, "1"]}"""
+        }
+    return """{"status": "success", "data": {"resultType": "vector", "result": [$samples]}}"""
+}
 
 private fun series(
     labels: Map<String, String>,

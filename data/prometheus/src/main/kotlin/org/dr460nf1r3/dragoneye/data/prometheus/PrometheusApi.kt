@@ -32,9 +32,9 @@ internal class PrometheusApi(
 
     /** The expression is in the body, because it can be longer than the address that a reverse proxy accepts. */
     suspend fun <T> query(
-        vararg parameters: Pair<String, String>,
+        parameters: List<Pair<String, String>>,
         read: (ApiResponse) -> Outcome<T>,
-    ): Outcome<T> = post("api/v1/query", parameters.toList(), read)
+    ): Outcome<T> = post("api/v1/query", parameters, read)
 
     /** A value for each step of a period. */
     suspend fun <T> rangeQuery(

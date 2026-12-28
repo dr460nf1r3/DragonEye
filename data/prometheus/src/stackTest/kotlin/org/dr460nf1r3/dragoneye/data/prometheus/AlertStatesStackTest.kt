@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 private const val CYCLE = 120L
@@ -59,6 +60,21 @@ class AlertStatesStackTest {
             assertEquals(setOf("TargetDown" to "critical"), states.map { it.name to it.severity }.toSet())
         }
 
+    @Test
+    fun `a long step and a range into the future do not hide an alert`() =
+        runTest(timeout = (3 * CYCLE).seconds) {
+            eventually(
+                read = { read("""up{job="prometheus"}""", range = Duration.ofDays(30), resolution = 2.hours) },
+                limit = Duration.ofSeconds(2 * CYCLE),
+            ) { states -> states.any { it.name == "Blinking" && it.isFiring } }
+
+            val down = """up{instance="127.0.0.1:9199"}"""
+            val month = read(down, Duration.ofDays(30), 2.hours)
+            val today = read(down, Duration.ofMinutes(15), 1.seconds, future = Duration.ofHours(9))
+
+            listOf(month, today).forEach { states -> assertEquals(1, states.count { it.isFiring && it.isActive }) }
+        }
+
     // The data stays when the stack stops, so a cycle can be cut at its start or at its end. Only one that this
     // Prometheus evaluated from the start until after the end counts.
     private fun AlertState.isInCycleAfter(started: Long): Boolean {
@@ -80,13 +96,18 @@ class AlertStatesStackTest {
 
     private fun AlertState.lastSecond() = end.epochSecond
 
-    private suspend fun read(expression: String): List<AlertState> {
+    private suspend fun read(
+        expression: String,
+        range: Duration = Duration.ofMinutes(15),
+        resolution: kotlin.time.Duration = 1.seconds,
+        future: Duration = Duration.ZERO,
+    ): List<AlertState> {
         val now = clock.instant()
         val request =
             AlertStateRequest(
                 expressions = mapOf(PANEL to listOf(expression)),
-                range = TimeRange(start = now - Duration.ofMinutes(15), end = now),
-                resolution = 1.seconds,
+                range = TimeRange(start = now - range, end = now + future),
+                resolution = resolution,
             )
         return source
             .read(TestStack.profile, request)

@@ -69,8 +69,7 @@ public class ProxyLabelQueries
         ): Outcome<List<String>> =
             api(profile, source)
                 .query(
-                    "query" to expression,
-                    "time" to PrometheusApi.roundedUp(at),
+                    parameters = listOf("query" to expression, "time" to PrometheusApi.roundedUp(at)),
                     read = PrometheusAnswerParser::samples,
                 )
 

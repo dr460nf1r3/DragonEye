@@ -14,14 +14,17 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.query.rule.ChartRule
 import org.dr460nf1r3.dragoneye.core.query.rule.ChartRules
+import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.query.rule.nameMatcher
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 
 internal const val MOST_SERIES = 500
-private val LONGEST_REUSE = Duration.ofMinutes(1)
+private val LONGEST_REUSE = 1.minutes.toJavaDuration()
 private val NO_STATES = AlertStates(byPanel = emptyMap(), isIncomplete = false)
 
 /** Reads the series `ALERTS` and `ALERTS_FOR_STATE`, which Prometheus writes for its own rules. */
@@ -40,16 +43,45 @@ public class ProxyAlertStates(
         rulesOf(profile).then { known ->
             val charts =
                 request.expressions.mapValues { known.rules.matching(it.value) }.filterValues { it.isNotEmpty() }
-            if (charts.isEmpty()) {
+            val now = clock.instant()
+            if (charts.isEmpty() || request.range.start >= now) {
                 Outcome.Success(NO_STATES)
             } else {
-                val used = charts.values.flatten()
-                val steps = AlertSteps.forRequest(known.groups, used, request, clock.instant())
-                series(PrometheusApi(http, threads, profile), used, steps).then {
-                    Outcome.Success(it.statesFor(charts))
-                }
+                val used = charts.values.flatten().distinctBy { it.rule }
+                val rules = used.groupBy { known.intervals.getValue(it.rule) }
+                val answer =
+                    history(
+                        prometheus = PrometheusApi(http, threads, profile),
+                        rules = rules,
+                        request = request,
+                        now = now,
+                    )
+                answer.then { Outcome.Success(it.statesFor(charts)) }
             }
         }
+
+    // An alert can start between two queries. The one for the active alerts is the last one, or it would seem to end.
+    private suspend fun history(
+        prometheus: PrometheusApi,
+        rules: Map<Duration, List<ChartRule>>,
+        request: AlertStateRequest,
+        now: Instant,
+    ): Outcome<AlertHistory> {
+        val until = request.range.end.coerceAtMost(now)
+        val byStep = rules.entries.groupBy({ AlertSteps.covering(it.key, request, until) }) { it.value }
+        val found = mutableMapOf<Rule.Alerting, AlertSeries>()
+        for ((steps, parts) in byStep) {
+            val part = parts.flatten()
+            when (val answer = series(prometheus, part, steps)) {
+                is Outcome.Failure -> return answer
+                is Outcome.Success -> found += part.associate { it.rule to answer.value }
+            }
+        }
+        val active = ActiveAlerts.parametersFor(rules, request.range, now)
+        return prometheus
+            .query(active) { PrometheusAnswerParser.data(it, WireVector.serializer()) }
+            .then { Outcome.Success(AlertHistory(ActiveAlerts(it), found)) }
+    }
 
     private suspend fun series(
         prometheus: PrometheusApi,
@@ -60,7 +92,7 @@ public class ProxyAlertStates(
             val matcher = rules.nameMatcher()
             val starts = async { matrix(prometheus, "ALERTS_FOR_STATE{$matcher}", steps) }
             matrix(prometheus, "ALERTS{$matcher}", steps).then { states ->
-                starts.await().then { Outcome.Success(AlertSeries(states, it, steps)) }
+                starts.await().then { Outcome.Success(AlertSeries(steps, states, it)) }
             }
         }
 
@@ -91,5 +123,9 @@ public class ProxyAlertStates(
         val groups: List<RuleGroup>,
     ) {
         val rules = ChartRules(groups.flatMap { it.rules })
+
+        /** Two groups can have the same rule, and the slower one then decides. */
+        val intervals: Map<Rule, Duration> =
+            groups.sortedBy { it.interval }.flatMap { group -> group.rules.map { it to group.interval } }.toMap()
     }
 }

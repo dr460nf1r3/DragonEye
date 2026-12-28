@@ -7,6 +7,8 @@ import java.time.Instant
 internal data class AlertPeriod(
     val start: Instant,
     val end: Instant,
+    /** True if the alert still has the state. */
+    val isActive: Boolean = false,
 )
 
 /**
