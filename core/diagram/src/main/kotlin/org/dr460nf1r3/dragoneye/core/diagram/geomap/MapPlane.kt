@@ -11,9 +11,11 @@ import kotlin.math.pow
 internal const val WORLD: Float = 256f
 internal val WHOLE = Rect(Offset.Zero, Size(width = WORLD, height = WORLD))
 private const val HALF_TURN = 180.0
+private const val LARGEST_ZOOM = 30.0
 
 /** The dp for one unit of the plane at a zoom level of Grafana. */
-internal fun scaleOf(zoom: Double): Float = 2.0.pow(zoom).toFloat()
+internal fun scaleOf(zoom: Double): Float =
+    2.0.pow(zoom.coerceIn(minimumValue = 0.0, maximumValue = LARGEST_ZOOM)).toFloat()
 
 internal fun GeoPoint.onPlane(): Offset {
     val turned =

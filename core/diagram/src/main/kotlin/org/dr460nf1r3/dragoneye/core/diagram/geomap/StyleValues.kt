@@ -29,7 +29,7 @@ internal class StyleValues(
 
     fun colorAt(row: Int): MarkColor? = if (colors == null) color else colors.colorAt(row)
 
-    fun sizeAt(row: Int): Float = sizes.sizeAt(row)
+    fun sizeAt(row: Int): Float = sizes.sizeAt(row).coerceAtLeast(0f)
 
     fun rotationAt(row: Int): Float = style.rotation.angleAt(row, angles)
 

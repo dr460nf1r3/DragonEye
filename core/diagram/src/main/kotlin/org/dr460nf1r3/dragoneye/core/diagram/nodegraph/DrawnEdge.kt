@@ -6,6 +6,9 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.boundsOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.cut
 
 private const val STEP = 4f
+
+// A text of a node is not wider than this.
+private const val MOST_STEPS = 100
 private const val ARROW = 10f
 private const val SOURCE_SPACE = 5f
 private const val TARGET_SPACE = 3f
@@ -49,7 +52,10 @@ internal class DrawnEdge(
         line: List<Offset>,
     ): List<Offset> {
         var rest = line
-        while (rest.isNotEmpty() && label.contains(rest.first())) rest = rest.cut(start = STEP, end = 0f)
+        var steps = 0
+        while (steps++ < MOST_STEPS && rest.firstOrNull()?.let(label::contains) == true) {
+            rest = rest.cut(start = STEP, end = 0f)
+        }
         return rest
     }
 }

@@ -34,7 +34,8 @@ internal class ScaleValues(
 
     private fun shareOf(row: Int): Float {
         val number = field.numberAt(row) ?: lowest
-        return ((number - lowest) / (highest - lowest)).toFloat().coerceIn(minimumValue = 0f, maximumValue = 1f)
+        val share = (number / 2 - lowest / 2) / (highest / 2 - lowest / 2)
+        return share.toFloat().coerceIn(minimumValue = 0f, maximumValue = 1f)
     }
 }
 
@@ -42,9 +43,10 @@ internal fun Dimension.Angle.angleAt(
     row: Int,
     values: ShownField?,
 ): Float {
-    val number = values.numberAt(row = row)?.toFloat() ?: 0f
+    val number = values.lengthAt(row) ?: 0f
     return when {
         values == null -> fixed
+        max <= min || max == 0f -> min
         isClamped -> number.coerceIn(minimumValue = min, maximumValue = max)
         else -> number % max
     }

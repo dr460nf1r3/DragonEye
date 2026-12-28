@@ -6,6 +6,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
 internal const val COST_FIELD = "value"
+
+// The sum of all calls stays a number.
+private const val HIGHEST_COST = 1e200
 private const val LEVEL_FIELD = "level"
 private const val OWN_FIELD = "self"
 private const val NAME_FIELD = "label"
@@ -47,7 +50,8 @@ private fun Frame.costs(
     return numbers(own)?.let { Costs(total = totals.costs(), own = it.costs()) }
 }
 
-private fun List<Double?>.costs() = DoubleArray(size) { row -> this[row]?.takeIf { it.isFinite() && it > 0 } ?: 0.0 }
+private fun List<Double?>.costs() =
+    DoubleArray(size) { row -> this[row]?.takeIf { it.isFinite() && it > 0 }?.coerceAtMost(HIGHEST_COST) ?: 0.0 }
 
 // Each call is at most one level below the call before it.
 private fun levelsOf(numbers: List<Double?>): IntArray {

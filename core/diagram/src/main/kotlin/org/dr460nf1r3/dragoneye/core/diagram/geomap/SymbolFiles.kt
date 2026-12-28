@@ -29,7 +29,7 @@ internal suspend fun PanelFiles.lookOf(
         }
     return MapMark.Look(
         symbol = symbol,
-        opacity = style.opacity * opacity,
+        opacity = (style.opacity * opacity).coerceIn(minimumValue = 0f, maximumValue = 1f),
         side = Offset(x = style.horizontal.side, y = style.vertical.side),
         label = style.label,
     )

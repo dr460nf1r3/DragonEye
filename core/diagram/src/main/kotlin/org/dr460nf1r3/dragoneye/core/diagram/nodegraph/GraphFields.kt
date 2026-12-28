@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneFact
 import java.math.BigDecimal
@@ -45,9 +44,6 @@ internal class GraphFields(
 /** The name without the prefix that says what the field is for, unless the dashboard has a name for it. */
 internal val ShownField.shortName: String
     get() = options.displayName ?: field.name.substringAfter("__")
-
-/** Null for a number that cannot be a length. */
-internal fun ShownField?.lengthAt(row: Int): Float? = numberAt(row)?.run { toFloat().takeIf { it > 0 } }
 
 internal fun ShownField?.isTrueAt(row: Int): Boolean =
     when (val cell = this?.cellAt(row)) {

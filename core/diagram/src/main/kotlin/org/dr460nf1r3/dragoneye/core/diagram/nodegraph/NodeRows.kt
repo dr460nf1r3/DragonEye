@@ -4,8 +4,11 @@ import androidx.compose.ui.geometry.Offset
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColor
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownField
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.lengthAt
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
+
+private const val LARGEST_NODE = 1_000f
 
 /** Ported from public/app/plugins/panel/nodeGraph/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
 internal fun GraphFields.nodeAt(
@@ -24,7 +27,7 @@ internal fun GraphFields.nodeAt(
         arcs = arcsAt(row, arcs),
         color = if (color == null || color.options.color == null) color.colorNamedAt(row) else color.colorAt(row),
         icon = named("icon").plainAt(row),
-        radius = named("noderadius").lengthAt(row) ?: NODE_RADIUS,
+        radius = named("noderadius").sizeAt(row, LARGEST_NODE) ?: NODE_RADIUS,
         isHighlighted = named("highlighted").isTrueAt(row),
         place = placeAt(row),
         facts = factsAt(row, values, arcs.map(ArcField::field)),
@@ -50,7 +53,13 @@ private fun arcsAt(
 }
 
 private fun GraphFields.placeAt(row: Int): Offset? {
-    val x = named("fixedx").numberAt(row)
-    val y = named("fixedy").numberAt(row)
-    return if (x == null || y == null) null else Offset(x = x.toFloat(), y = y.toFloat())
+    val x = named("fixedx").lengthAt(row)
+    val y = named("fixedy").lengthAt(row)
+    return if (x == null || y == null) null else Offset(x = x, y = y)
 }
+
+/** Null for a number that cannot be a size. */
+internal fun ShownField?.sizeAt(
+    row: Int,
+    largest: Float,
+): Float? = lengthAt(row)?.takeIf { it > 0 }?.coerceAtMost(largest)

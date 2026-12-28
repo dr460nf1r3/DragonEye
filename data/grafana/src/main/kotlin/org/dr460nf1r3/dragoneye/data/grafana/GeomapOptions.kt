@@ -165,18 +165,18 @@ private fun locationOf(location: JsonObject): MapLocation {
 
 private fun viewOf(view: JsonObject): MapView {
     val id = view.text("id")
-    val zoom = view.number("zoom")
+    val zoom = view.limited("zoom")
     if (id == "fit") {
         return MapView.Data(
             layer = if (view.flag("allLayers") == false) view.text("layer") else null,
             isLastOnly = view.flag("lastOnly") == true,
-            maxZoom = zoom ?: view.number("maxZoom"),
+            maxZoom = zoom ?: view.limited("maxZoom"),
             padding = view.length("padding") ?: MapView.Data().padding,
         )
     }
     val place =
         if (id == "coords") {
-            MapView.Place(longitude = view.number("lon") ?: 0.0, latitude = view.number("lat") ?: 0.0)
+            MapView.Place(longitude = view.limited("lon") ?: 0.0, latitude = view.limited("lat") ?: 0.0)
         } else {
             REGIONS[id] ?: MapView.Place()
         }

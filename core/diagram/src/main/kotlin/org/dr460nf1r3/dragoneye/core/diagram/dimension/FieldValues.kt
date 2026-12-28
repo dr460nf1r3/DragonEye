@@ -53,5 +53,12 @@ internal val ShownField.lastRow: Int?
 
 internal fun ShownField?.plainAt(row: Int): String = this?.run { field.column.cellAt(row).plainText() }.orEmpty()
 
+/** As far from the middle of a plane as an element can be. A float still knows a tenth of a unit there. */
+internal const val FARTHEST: Float = 1_000_000f
+
+/** A place or a length on a plane. */
+internal fun ShownField?.lengthAt(row: Int): Float? =
+    numberAt(row)?.run { toFloat().coerceIn(minimumValue = -FARTHEST, maximumValue = FARTHEST) }
+
 internal fun ShownField?.numberAt(row: Int): Double? =
     (this?.run { field.column.cellAt(row) } as? CellValue.Number)?.run { value.takeIf { it.isFinite() } }

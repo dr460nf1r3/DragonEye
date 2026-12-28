@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Dimension
 
 private const val FIXED = "fixed"
 private const val FIELD = "field"
+private const val MOST = 1e6
 private const val NO_COLOR = "grey"
 
 /** Null without this color in the options, which is not the same as a color without a value. */
@@ -41,4 +42,8 @@ internal fun JsonObject.scaleOf(
     )
 }
 
-internal fun JsonObject.length(name: String): Float? = number(name)?.toFloat()
+/** No option needs a larger number, and a calculation with this one stays finite. */
+internal fun JsonObject.limited(name: String): Double? =
+    number(name)?.takeUnless(Double::isNaN)?.coerceIn(minimumValue = -MOST, maximumValue = MOST)
+
+internal fun JsonObject.length(name: String): Float? = limited(name)?.toFloat()

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.canvas
 
 import androidx.compose.ui.geometry.Offset
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.FARTHEST
 import org.dr460nf1r3.dragoneye.core.diagram.plane.bendOf
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -14,8 +15,14 @@ internal fun bentLine(
     first: Pair<Offset, Offset>,
 ): List<Offset> {
     val way = first.second - first.first
-    return listOf(start) + corners.map { first.first + Offset(x = it.x * way.x, y = it.y * way.y) } + end
+    return listOf(start) + corners.map { (first.first + Offset(x = it.x * way.x, y = it.y * way.y)).nearby() } + end
 }
+
+private fun Offset.nearby() =
+    Offset(
+        x = x.coerceIn(minimumValue = -FARTHEST, maximumValue = FARTHEST),
+        y = y.coerceIn(minimumValue = -FARTHEST, maximumValue = FARTHEST),
+    )
 
 /**
  * The curve of a corner takes at most half of the pieces next to it. Ported from

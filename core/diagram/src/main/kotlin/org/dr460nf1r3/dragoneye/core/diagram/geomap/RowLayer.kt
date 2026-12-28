@@ -80,9 +80,12 @@ internal class RowLayer(
         val heat =
             MapPart.Heat(
                 points = drawn.places,
-                weights = placed.rows.map { (row, _) -> weights.sizeAt(row) },
-                radius = figure.radius,
-                blur = figure.blur,
+                weights =
+                    placed.rows.map { (row, _) ->
+                        weights.sizeAt(row).coerceIn(minimumValue = 0f, maximumValue = 1f)
+                    },
+                radius = figure.radius.coerceAtLeast(0f),
+                blur = figure.blur.coerceAtLeast(0f),
                 ramp = MarkRamp.named(mode) ?: checkNotNull(MarkRamp.named(HEAT_RAMP)),
             )
         return drawn.copy(

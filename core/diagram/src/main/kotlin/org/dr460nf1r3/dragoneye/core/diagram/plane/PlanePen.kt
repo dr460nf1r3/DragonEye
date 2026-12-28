@@ -31,6 +31,10 @@ import kotlin.math.ceil
 // Two texts for each of the 200 nodes and the 200 edges that a graph usually has at most.
 private const val KEPT_TEXTS = 1_024
 private const val SMALLEST_TEXT = 8f
+private const val LARGEST_TEXT = 100f
+
+// The limit of Android for a text without a limit of its height is higher.
+private const val WIDEST = 100_000
 private val STEADY_WIDTH = 160.dp
 
 /** The colours of the theme and the texts of a drawing. */
@@ -123,7 +127,12 @@ internal class PlanePen(
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
             constraints = Constraints(maxWidth = STEADY_WIDTH.roundToPx()),
-            density = Density(density = density * size / style.fontSize.value, fontScale = fontScale),
+            density =
+                Density(
+                    density =
+                        density * size.coerceIn(minimumValue = 1f, maximumValue = LARGEST_TEXT) / style.fontSize.value,
+                    fontScale = fontScale,
+                ),
         )
 
     private fun Rect.cornerFor(
@@ -179,7 +188,7 @@ internal class PlanePen(
         style = style.merge(textAlign = text.align),
         overflow = TextOverflow.Ellipsis,
         maxLines = text.lines,
-        constraints = Constraints(maxWidth = width),
+        constraints = Constraints(maxWidth = width.coerceIn(minimumValue = 0, maximumValue = WIDEST)),
         density = Density(density, fontScale = 1f),
     )
 

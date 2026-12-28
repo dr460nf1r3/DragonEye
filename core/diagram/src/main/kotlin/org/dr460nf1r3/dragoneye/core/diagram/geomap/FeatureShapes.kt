@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Dimension
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Comparison
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MapFigure
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MapStyle
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.FARTHEST
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.markOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.boundsOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
@@ -32,8 +33,8 @@ internal fun GeoFeature.shapeWith(style: MapStyle): MapShape? {
         bounds = boundsOf(points.flatten()),
         isArea = shape is GeoShape.Areas,
         color = colorOf(color, style),
-        opacity = numberOf("fill-opacity") ?: style.opacity,
-        lineWidth = numberOf("stroke-width") ?: style.lineWidth,
+        opacity = (numberOf("fill-opacity") ?: style.opacity).coerceIn(minimumValue = 0f, maximumValue = 1f),
+        lineWidth = (numberOf("stroke-width") ?: style.lineWidth).coerceAtLeast(0f),
     )
 }
 
@@ -45,7 +46,7 @@ internal fun GeoFeature.marksWith(
     (shape as? GeoShape.Points)?.points.orEmpty().map { point ->
         MapMark(
             at = point.onPlane(),
-            radius = numberOf("marker-size") ?: style.size.fixed,
+            radius = (numberOf("marker-size") ?: style.size.fixed).coerceAtLeast(0f),
             color = colorOf("marker-color", style),
             look = look,
             rotation = style.rotation.fixed,
@@ -58,7 +59,12 @@ private fun GeoFeature.textOf(source: Dimension.Text): String? =
 
 private fun GeoFeature.valueOf(name: String): CellValue = properties[name] ?: CellValue.Missing
 
-private fun GeoFeature.numberOf(name: String): Float? = valueOf(name).plainText()?.toFloatOrNull()
+private fun GeoFeature.numberOf(name: String): Float? =
+    valueOf(name)
+        .plainText()
+        ?.toFloatOrNull()
+        ?.takeIf { it.isFinite() }
+        ?.coerceAtMost(FARTHEST)
 
 private fun GeoFeature.colorOf(
     name: String,

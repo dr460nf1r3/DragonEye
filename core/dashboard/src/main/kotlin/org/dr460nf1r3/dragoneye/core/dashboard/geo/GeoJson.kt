@@ -36,7 +36,10 @@ private fun shapeOf(geometry: JsonObject?): GeoShape? {
 private fun lineOf(places: JsonElement): List<GeoPoint> = places.parts.mapNotNull(::pointOf)
 
 private fun pointOf(place: JsonElement): GeoPoint? {
-    val (longitude, latitude) = List(2) { (place.parts.getOrNull(it) as? JsonPrimitive)?.doubleOrNull }
+    val (longitude, latitude) =
+        List(2) {
+            (place.parts.getOrNull(it) as? JsonPrimitive)?.doubleOrNull?.takeIf(Double::isFinite)
+        }
     return if (longitude == null || latitude == null) null else GeoPoint(longitude, latitude)
 }
 
