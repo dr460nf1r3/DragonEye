@@ -6,8 +6,8 @@ plugins {
 
 dependencies {
     api(project(":core:dashboard"))
-    implementation(project(":core:model"))
-    implementation(libs.kotlinx.serialization.core)
+    api(project(":core:model"))
+    api(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
