@@ -22,8 +22,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
+import java.lang.reflect.Method
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.Continuation
 
 private typealias Question = suspend EngineBench.(DashboardView) -> Any?
 
@@ -100,8 +102,9 @@ internal class CalculationThreadTest(
 
         private val OF_VIEWER =
             mapOf<String, Question>(
-                "resolve" to { view -> resolve(view.resolved.dashboard) },
-                "resolutions" to { view ->
+                "resolve(Profile, Dashboard, VariableSelection, TimeWindow, EarlierResolution)" to
+                    { view -> resolve(view.resolved.dashboard) },
+                "resolutions(Profile, Dashboard, VariableSelection, TimeWindow, EarlierResolution)" to { view ->
                     val steps =
                         viewer.resolutions(
                             profile = SAMPLE_PROFILE,
@@ -111,25 +114,27 @@ internal class CalculationThreadTest(
                         )
                     steps.toList()
                 },
-                "panels" to { view -> viewer.panels(view).first() },
-                "expressions" to { view -> viewer.expressions(view, PanelKey("1")) },
-                "links" to { view -> viewer.links(view, PanelKey("1")) },
+                "panels(DashboardView)" to { view -> viewer.panels(view).first() },
+                "expressions(DashboardView, String)" to { view -> viewer.expressions(view, PanelKey("1")) },
+                "links(DashboardView, String, DataPoint)" to { view -> viewer.links(view, PanelKey("1")) },
             )
         private val OF_EDITOR =
             mapOf<String, Question>(
-                "search" to { view -> editor.search(view, VariableKey("host"), "no") },
-                "labels" to { view -> editor.labels(view, FILTERS) },
-                "values" to { view -> editor.values(view, FILTERS, "job") },
-                "operators" to { view -> editor.operators(view, FILTERS) },
+                "search(DashboardView, VariableKey, String)" to
+                    { view -> editor.search(view, VariableKey("host"), "no") },
+                "labels(DashboardView, VariableKey)" to { view -> editor.labels(view, FILTERS) },
+                "values(DashboardView, VariableKey, String)" to { view -> editor.values(view, FILTERS, "job") },
+                "operators(DashboardView, VariableKey)" to { view -> editor.operators(view, FILTERS) },
             )
         private val OF_READER =
             mapOf<String, Question>(
-                "panels" to { reader.panels(SAMPLE_PROFILE, "node") },
-                "read" to { reader.read(SAMPLE_PROFILE, "node", PanelKey("1")) },
+                "panels(Profile, String, VariableSelection)" to { reader.panels(SAMPLE_PROFILE, "node") },
+                "read(Profile, String, String, VariableSelection)" to
+                    { reader.read(SAMPLE_PROFILE, "node", PanelKey("1")) },
             )
 
         // It only gives the result of the catalog or of the store, which have their own threads.
-        private const val WITHOUT_CALCULATION = "open"
+        private const val WITHOUT_CALCULATION = "open(Profile, String)"
 
         @JvmStatic
         @Parameters(name = "{0}")
@@ -138,12 +143,16 @@ internal class CalculationThreadTest(
                 questions(VariableEditor::class.java, OF_EDITOR) +
                 questions(PanelReader::class.java, OF_READER)
 
-        // The compiler adds a hash to the name of a function that has a value class.
+        // The compiler adds a hash to the name of a function that has a value class, and a parameter for `suspend`.
+        private fun signatureOf(function: Method): String =
+            (function.parameterTypes.toList() - Continuation::class.java)
+                .joinToString(prefix = function.name.substringBefore('-') + "(", postfix = ")") { it.simpleName }
+
         private fun questions(
             contract: Class<*>,
             questions: Map<String, Question>,
         ): List<Array<Any>> {
-            val functions = contract.methods.filterNot { it.isSynthetic }.map { it.name.substringBefore('-') }
+            val functions = contract.methods.filterNot { it.isSynthetic }.map(::signatureOf)
             val missing = functions.toSet() - questions.keys - WITHOUT_CALCULATION
             check(missing.isEmpty()) { "Add $missing of ${contract.simpleName} to this test." }
             return questions.map { (name, question) -> arrayOf("${contract.simpleName}.$name", question) }
