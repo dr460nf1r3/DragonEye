@@ -25,7 +25,7 @@ private const val MOST_ENTRIES = 100
 private const val MOST_REDIRECTS = 5
 private const val HTTPS_PORT = 443
 
-// More than any row shows. An offline snapshot has the text too.
+// More than any row shows.
 private const val LONGEST_TEXT = 500
 private val LONGEST_CALL = Duration.ofSeconds(15)
 

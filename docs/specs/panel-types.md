@@ -283,7 +283,9 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 
 A list panel has no query. Its rows are native list items and not a drawing, so they need no separate description. Each
 row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
-full screen shows all. A snapshot keeps the rows.
+full screen shows all. A snapshot keeps the rows of a dashboard list only. The alerts screen keeps no alert on the phone,
+because an old one is misleading, and an alert list follows it. A feed is not data of the stack. These panels show _Not
+in the saved data_.
 
 - **Dashboard list:** Starred dashboards and a search with text, tags and folder, headings, folder names, and the time
   range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the

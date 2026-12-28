@@ -3,9 +3,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -58,7 +60,7 @@ internal class PanelResults
                 takenAt = takenAt,
                 resolved = view.resolved,
                 range = range,
-                panels = results.mapValues { (_, result) -> result.state.data },
+                panels = results.mapValues { (_, result) -> result.state.data.toKeep() },
             )
         }
 
@@ -87,6 +89,9 @@ internal class PanelResults
             }
         }
     }
+
+// An old alert is misleading, and a feed is not data of the stack. A new type of rows has to ask for its place here.
+private fun PanelData.toKeep() = copy(items = items as? DashboardItems)
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity() = Triple(profile, resolved, window)
