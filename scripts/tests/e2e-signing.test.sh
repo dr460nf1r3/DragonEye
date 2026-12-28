@@ -22,8 +22,7 @@ adb() {
 	uninstall) echo "$2" >>"$work/removed" ;;
 	esac
 }
-open_app() { [ "$(wc -l <"$work/packages")" = 2 ] || touch "$work/early"; }
-record() { :; }
+record() { [ "$(wc -l <"$work/packages")" = 2 ] || touch "$work/early"; }
 install_both() { install_apks && test_flavor full && test_flavor foss; }
 has_test_key() {
 	[ "$(grep --count --fixed-strings "SHA-256 digest: $(<"$work/fingerprint")" "$work/installed")" = 2 ]
@@ -36,4 +35,15 @@ passes "e2e: installs both flavors" install_both
 passes "e2e: the installed APKs have the certificate of the test key" has_test_key
 passes "e2e: installs both flavors before the test of the first one" test ! -e "$work/early"
 passes "e2e: tests and removes the application that it installed" diff "$work/packages" "$work/removed"
+
+# A step fails, and the job only has the output until somebody reads the evidence.
+# shellcheck disable=SC2329 # test_flavor calls them.
+failed_step() (
+	record() { return 1; }
+	on_screen() { echo "the screen has: Sign in"; }
+	save_evidence() { :; }
+	fail() { exit 1; }
+	test_flavor foss
+)
+refuses "e2e: prints the screen of a failed step" "the screen has: Sign in" failed_step
 passes "e2e: leaves no key in the repository" test -z "$(git status --porcelain)"

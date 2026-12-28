@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,11 +49,11 @@ class MainActivityTest {
         val wallpaper = background()
 
         compose.onNodeWithText("DragonEye colours").performScrollTo().performClick()
-        compose.waitUntil(timeoutMillis = 10_000) { background() != wallpaper }
+        compose.waitFor("the chosen colours are not shown") { background() != wallpaper }
         compose.onNodeWithText("Dark").performClick()
 
         val nightMode = shadowOf(compose.activity.getSystemService(UiModeManager::class.java))
-        compose.waitUntil(timeoutMillis = 10_000) {
+        compose.waitFor("Android does not get the chosen theme") {
             nightMode.applicationNightMode == UiModeManager.MODE_NIGHT_YES
         }
     }

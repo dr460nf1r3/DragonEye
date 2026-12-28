@@ -156,8 +156,6 @@ jobs:
   end-to-end:
     name: End to end
     needs: [gradle, stack-test, release-build]
-    # A manual start tests a branch before its merge. A pull request does not wait 90 minutes for each push.
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

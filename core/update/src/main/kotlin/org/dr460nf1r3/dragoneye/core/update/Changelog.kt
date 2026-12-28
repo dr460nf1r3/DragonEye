@@ -3,8 +3,8 @@ package org.dr460nf1r3.dragoneye.core.update
 public const val CHANGELOG_LIMIT: Int = 4_000
 
 private const val CUT = "…"
-private val HEADING = Regex("""#{1,6}(?:\s+(.*))?""")
-private val ITEM = Regex("""[-*](?:\s+(.*))?""")
+private val HEADING = Regex("""#{1,6}(?:[ \t]+(.*))?""")
+private val ITEM = Regex("""[-*](?:[ \t]+(.*))?""")
 
 private val CONTROLS_AND_DIRECTIONS = Regex("""[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]""")
 

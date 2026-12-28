@@ -45,3 +45,14 @@ if grep --quiet --fixed-strings "the log of another process" "$work/output"; the
 	failed "stack: prints only the log of the process that ended" "it has the log of another process"
 fi
 echo "ok    stack: prints only the log of the process that ended"
+
+# node_exporter collects all metrics for each request of /metrics. On a busy runner that takes longer than the
+# time of a probe, and process-compose then ends the process although it works.
+light_probes() {
+	! grep --line-number 'ready [0-9]* "/metrics"' "$scripts/../nix/stack.nix"
+}
+passes "stack: no probe asks for a page that collects metrics" light_probes
+slow_probes() {
+	grep --quiet 'timeout_seconds = [5-9];' "$scripts/../nix/stack.nix"
+}
+passes "stack: a probe waits longer than a second for a busy runner" slow_probes

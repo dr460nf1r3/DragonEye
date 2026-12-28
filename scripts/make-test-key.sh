@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes a keystore for a test and prints the fingerprint of its certificate: make-test-key.sh <keystore> <password> [<alias>]
-# The real key is never made with this script. docs/src/releases.md has the steps for it.
+# The real key is never made with this script.
 set -euo pipefail
 
 export DRAGONEYE_TEST_PASSWORD=$2

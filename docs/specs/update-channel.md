@@ -77,7 +77,7 @@ Effect on an installed app:
 
 ### Build
 
-The script `scripts/build-fdroid-repo.sh` runs in the release job, after `scripts/sign-release.sh`:
+The script `scripts/build-fdroid-repo.sh` runs in the job `Sign`, after `scripts/sign-release.sh`:
 
 1. It takes the APKs of the last two versions from the repository of the release before.
 2. It checks the signature, the application ID and the version of each APK, old and new.
@@ -110,7 +110,7 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
 - The step writes the keystore to a temporary directory outside of the repository and deletes it at its end. The
   configuration of `fdroidserver` has the name of the environment variable, not the password.
 - `.github/fdroid-certificate.sha256` has the fingerprint. The job `Release tag` refuses a tag without this file.
-- `docs/src/releases.md` gets the steps to create the key. The owner keeps a copy of the keystore and the password
+- The owner creates the key and keeps a copy of the keystore and the password
   outside of GitHub, and separate from the copy of the APK key. The place is not recorded in the repository.
 - A lost repository key costs each user one action: they add the repository again with a new fingerprint. The apps
   and the profiles stay. A lost APK key is worse, because each user then has to install the app again.
@@ -138,7 +138,7 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
 - `scripts/check-pipeline.sh` gets the new steps, the second step with secrets, the permissions and the environment of
   the website. The table of jobs in `docs/src/development.md` gets the job `Website`.
 - The shells `release` and `ci` and the check `scripts` get what they need of `fdroidserver`, `jq` and `yq`.
-  `fdroidserver` comes from `cache.nixos.org`, so the release job trusts no new binary cache.
+  `fdroidserver` comes from `cache.nixos.org`, so the job `Sign` trusts no new binary cache.
 
 A failure of the website does not remove the release. The owner starts the failed job again.
 
@@ -331,7 +331,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 
 - One release has passed through the pipeline, and its website has the book and the repository.
 - The five tests on a device in section 10 have passed, with two real releases.
-- The page "Install and update" exists, and `introduction.md`, `README.md`, `releases.md` and `development.md` agree
+- The page "Install and update" exists, and `introduction.md`, `README.md` and `development.md` agree
   with it.
 - Section 3 of the base specification names the F-Droid repository in the row "Distribution".
 
@@ -363,5 +363,5 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 8. The app shows the changelog of GitHub as plain text and needs no signed metadata file. Alternative: a file with a signature, for which the
    app needs a third key or a check of the F-Droid index.
 9. The notification has low importance and exists one time per version.
-10. The repository is built in the release job, with one approval. Alternative: a separate job, which keeps the two keys
+10. The repository is built in the job `Sign`, with one approval. Alternative: a separate job, which keeps the two keys
     on different machines and needs a second approval for each release.
