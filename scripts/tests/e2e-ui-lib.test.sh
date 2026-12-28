@@ -43,10 +43,10 @@ adb() {
 	"shell uiautomator dump"*) arrives dump ;;
 	"exec-out cat"*)
 		cat "$work/screen-$position.xml"
-		if [[ -n ${moves:-} ]]; then
-			arrives move && sed --in-place 's/\[40,700\]\[360,760\]/[40,637][360,697]/' "$work/screen-2.xml"
-			[[ $moves != always ]] || sed --in-place "s/\[40,[0-9]*\]\[360,/[40,$((RANDOM % 600))][360,/" "$work/screen-2.xml"
-		fi
+		case ${moves:-} in
+		once) ! arrives move || sed --in-place 's/\[40,700\]\[360,760\]/[40,637][360,697]/' "$work/screen-2.xml" ;;
+		always) sed --in-place 's/\[40,700\]/[40,higher]/; s/\[40,600\]/[40,700]/; s/higher/600/' "$work/screen-2.xml" ;;
+		esac
 		;;
 	"shell input swipe"*)
 		if (($5 > $7)); then position=$((position < 2 ? position + 1 : 2)); else position=$((position > 0 ? position - 1 : 0)); fi
