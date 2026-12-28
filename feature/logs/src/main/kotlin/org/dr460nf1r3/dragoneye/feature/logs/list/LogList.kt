@@ -41,7 +41,7 @@ internal fun LogList(
     zone: ZoneId,
     chosen: String?,
     list: LazyListState,
-    onChoose: (String) -> Unit,
+    onChoose: (KeyedLine) -> Unit,
     actions: LogsActions,
     insets: PaddingValues,
     modifier: Modifier = Modifier,
@@ -70,7 +70,7 @@ internal fun LogList(
                         line = entry.line,
                         time = time,
                         isWrapped = state.settings.isWrapped,
-                        onClick = { onChoose(entry.key) },
+                        onClick = { onChoose(entry) },
                         modifier = Modifier.marked(entry.key == chosen),
                     )
                 }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,9 +18,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.logview.LogLineDetail
 import org.dr460nf1r3.dragoneye.core.logview.LogLineSheet
+import org.dr460nf1r3.dragoneye.core.logview.rememberOpenLine
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.layout.closeOnBack
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.feature.logs.R
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogEditor
@@ -39,14 +40,13 @@ internal fun LogPanes(
     modifier: Modifier = Modifier,
 ) {
     val answer = state.result.answer
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val line = remember(answer?.lines, chosen) { answer?.run { lines.find { it.key == chosen }?.line } }
-    val close = { chosen = null }
+    val open = rememberOpenLine(remember(answer?.lines) { answer?.run { StableList(lines) } })
+    val line = open.line
     val list = rememberLazyListState()
     StartAtTop(list, run = answer?.number)
     BoxWithConstraints(modifier) {
         val isWide = maxWidth >= WindowWidth.Expanded
-        val closing by closeOnBack(isOpen = isWide && line != null, onClose = close)
+        val closing by closeOnBack(isOpen = isWide && line != null, onClose = open::close)
         val pane: @Composable () -> Unit = {
             Box(Modifier.graphicsLayer { alpha = 1f - closing }) {
                 if (line == null) ChooseLine() else LogLineDetail(line = line, zone = zone, onFilter = actions.onFilter)
@@ -59,15 +59,15 @@ internal fun LogPanes(
             LogList(
                 state = state,
                 zone = zone,
-                chosen = chosen.takeIf { isWide },
+                chosen = open.key.takeIf { isWide },
                 list = list,
-                onChoose = { chosen = it },
+                onChoose = open::show,
                 actions = actions,
                 insets = listInsets,
             ) { LogEditor(state = state, text = text, zone = zone, actions = actions) }
         }
         if (!isWide && line != null) {
-            LogLineSheet(line = line, zone = zone, onDismiss = close, onFilter = actions.onFilter)
+            LogLineSheet(line = line, zone = zone, onDismiss = open::close, onFilter = actions.onFilter)
         }
     }
 }
