@@ -109,4 +109,4 @@ private fun FieldText(
 /** Brackets and quotes are easier to tell apart in a font where all characters have the same width. */
 @Composable
 @ReadOnlyComposable
-public fun queryStyle(): TextStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
+internal fun queryStyle(): TextStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)

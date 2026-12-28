@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit
 import org.dr460nf1r3.dragoneye.core.ui.R as Common
 
 /** Six levels share four colours, so a colour never stands without the [title]. */
-public val LogLevel.look: Severity
+internal val LogLevel.look: Severity
     get() =
         when (this) {
             LogLevel.CRITICAL, LogLevel.ERROR -> Severity.CRITICAL
@@ -23,7 +23,7 @@ public val LogLevel.look: Severity
         }
 
 @get:StringRes
-public val LogLevel.title: Int
+internal val LogLevel.title: Int
     get() =
         when (this) {
             LogLevel.CRITICAL -> Common.string.ui_critical

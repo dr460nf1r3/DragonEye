@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 
 /** Asks for a name. If a query already has it, the same dialog asks again before it is replaced. */
 @Composable
-public fun SaveDialog(
+internal fun SaveDialog(
     isKnown: (name: String) -> Boolean,
     onSave: (name: String) -> Unit,
     onDismiss: () -> Unit,
