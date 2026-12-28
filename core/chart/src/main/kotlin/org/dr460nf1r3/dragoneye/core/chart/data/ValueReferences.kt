@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
 private val WEB_ADDRESS = Regex("^https?://.+", RegexOption.IGNORE_CASE)
-private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?])(?:\.(\w+))?""")
+private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?\])(?:\.([A-Za-z0-9_]+))?""")
 
 /** Whether the [address] is a web page. Another scheme can start any app of the phone. */
 internal fun isWebAddress(address: String): Boolean = WEB_ADDRESS.matches(address)
