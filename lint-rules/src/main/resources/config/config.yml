@@ -17,6 +17,8 @@ dragoneye:
     active: true
   NotNullAssertion:
     active: true
+  RegexForAndroid:
+    active: true
   SuppressionWithoutReason:
     active: true
   TokenInLog:

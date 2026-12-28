@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColor
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
@@ -32,7 +31,7 @@ internal fun DrawScope.drawNode(
             color = pen.colors.selection,
             radius = node.radius + node.ring + SELECTION_GAP / 2 + least,
             center = center,
-            style = Stroke(2 * least),
+            style = pen.strokes.withWidth(2 * least),
         )
     }
     drawRing(node = node, center = center, width = node.ring.coerceAtLeast(least), pen = pen, alpha = emphasis.alpha)
@@ -53,7 +52,7 @@ private fun DrawScope.drawRing(
     pen: PlanePen,
     alpha: Float,
 ) {
-    val style = Stroke(width)
+    val style = pen.strokes.withWidth(width)
     if (node.arcs.isEmpty()) {
         val color = node.color?.let(pen::markOf) ?: pen.colors.line
         drawCircle(color = color, radius = node.radius, center = center, alpha = alpha, style = style)
@@ -86,7 +85,7 @@ internal fun DrawScope.drawEdge(
     val isSelected = emphasis == Emphasis.SELECTED
     val color = edge.color(pen, isSelected)
     val wide = edge.thickness.plusIf(isSelected).plusIf(edge.isHighlighted)
-    val style = Stroke(width = wide.coerceAtLeast(LEAST_LINE.toPx() / place.view.scale), pathEffect = look.dashes)
+    val style = look.strokes.withWidth(wide.coerceAtLeast(LEAST_LINE.toPx() / place.view.scale))
     drawPath(path = look.line, color = color, alpha = emphasis.alpha, style = style)
     drawPath(look.arrow, color, alpha = emphasis.alpha)
     with(pen) {

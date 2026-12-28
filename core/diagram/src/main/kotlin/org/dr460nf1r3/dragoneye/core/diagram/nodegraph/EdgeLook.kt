@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlacedText
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneText
+import org.dr460nf1r3.dragoneye.core.diagram.plane.Strokes
 import org.dr460nf1r3.dragoneye.core.diagram.plane.arrowOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.pointAt
@@ -19,10 +20,12 @@ internal class EdgeLook private constructor(
     val drawn: DrawnEdge,
 ) {
     val line: Path = pathOf(drawn.line)
-    val dashes: PathEffect? =
-        drawn.edge.dashes
-            .takeIf { it.isNotEmpty() }
-            ?.let { PathEffect.dashPathEffect(it.toFloatArray()) }
+    val strokes: Strokes =
+        Strokes(
+            drawn.edge.dashes
+                .takeIf { it.isNotEmpty() }
+                ?.let { PathEffect.dashPathEffect(it.toFloatArray()) },
+        )
     val arrow: Path =
         drawn.line.run {
             val way = last() - get(size - 2)

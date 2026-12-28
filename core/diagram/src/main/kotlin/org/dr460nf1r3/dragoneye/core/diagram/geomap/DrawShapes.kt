@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.diagram.geomap
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
@@ -18,7 +17,7 @@ internal fun DrawScope.drawLand(
 ) {
     drawShown(land, place) { shape ->
         drawPath(shape.path, pen.colors.ground)
-        drawPath(shape.path, pen.colors.line, style = Stroke(BORDER.toPx() / place.view.scale))
+        drawPath(shape.path, pen.colors.line, style = pen.strokes.withWidth(BORDER.toPx() / place.view.scale))
     }
 }
 
@@ -31,7 +30,7 @@ internal fun DrawScope.drawShapes(
     drawShown(shapes, place) { shape ->
         val color = shape.color?.let(pen::markOf) ?: Color.Transparent
         if (shape.isArea) drawPath(shape.path, color, alpha = shape.opacity)
-        drawPath(shape.path, color, style = Stroke(shape.lineWidth.dp.toPx() / place.view.scale))
+        drawPath(shape.path, color, style = pen.strokes.withWidth(shape.lineWidth.dp.toPx() / place.view.scale))
     }
 }
 

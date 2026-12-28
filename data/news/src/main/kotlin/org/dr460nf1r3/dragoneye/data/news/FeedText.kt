@@ -9,7 +9,8 @@ private const val START = 200
 private const val DECLARATION = "<?xml"
 private const val LARGEST_CODE_POINT = 0x10FFFF
 private const val HEXADECIMAL = 16
-private val ENCODING = Regex("""^\s*<\?xml[^>]*encoding\s*=\s*["']([a-zA-Z0-9_.:\-]+)["']""")
+private const val NAME_END = "(?![A-Za-z0-9_])"
+private val ENCODING = Regex("""^[ \t\r\n]*<\?xml[^>]*encoding[ \t\r\n]*=[ \t\r\n]*["']([a-zA-Z0-9_.:\-]+)["']""")
 
 // The bytes of each mark as characters of ISO 8859-1.
 private val MARKS =
@@ -20,8 +21,16 @@ private val MARKS =
     )
 
 // An open tag hides the rest, as in a browser. Without it, the search for the end starts again at each tag.
-private val INVISIBLE = Regex("""(?is)<(script|style)\b.*?(</\1\s*>|\z)|<!--.*?(-->|\z)""")
-private val BREAK = Regex("""(?i)</?(p|br|div|li|ul|ol|tr|td|h[1-6]|blockquote|pre)\b[^>]*(>|$)""")
+private val INVISIBLE =
+    Regex(
+        """<(script|style)$NAME_END.*?(</\1[ \t\r\n]*>|\z)|<!--.*?(-->|\z)""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
+private val BREAK =
+    Regex(
+        """</?(p|br|div|li|ul|ol|tr|td|h[1-6]|blockquote|pre)$NAME_END[^>]*(>|$)""",
+        RegexOption.IGNORE_CASE,
+    )
 private val TAG = Regex("""</?[a-zA-Z!][^>]*(>|$)""")
 private val ENTITY = Regex("""&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);""")
 

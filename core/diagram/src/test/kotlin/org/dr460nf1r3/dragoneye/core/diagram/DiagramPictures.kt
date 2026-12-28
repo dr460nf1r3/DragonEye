@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -21,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.robolectric.RuntimeEnvironment
 import java.time.ZoneOffset
@@ -69,7 +69,7 @@ internal class DiagramPictures(
         showLarge()
         labels.forEach { label ->
             press(label)
-            waitForDrawing()
+            compose.awaitCalculation()
         }
         if (sign != null) compose.waitUntil { compose.onAllNodes(sign).fetchSemanticsNodes().isNotEmpty() }
         compose.windowPicture(name)
@@ -98,13 +98,8 @@ internal class DiagramPictures(
                 Box(Modifier.padding(MaterialTheme.spacing.screenMargin)) { content() }
             }
         }
-        waitForDrawing()
+        compose.awaitCalculation()
     }
-
-    private fun waitForDrawing() =
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription(text(R.string.diagram_loading))).fetchSemanticsNodes().isEmpty()
-        }
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 }

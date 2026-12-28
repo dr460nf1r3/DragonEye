@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.junit.Rule
 import org.junit.Test
@@ -29,9 +29,7 @@ class DashboardDiagramsScreenshotTest {
 
     private fun screen(name: String) {
         compose.setContent { Themed { DashboardScreen(DIAGRAMS, onBack = {}, onAction = {}) } }
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription("Calculating the chart")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.awaitCalculation()
         compose.windowPicture(name)
     }
 }

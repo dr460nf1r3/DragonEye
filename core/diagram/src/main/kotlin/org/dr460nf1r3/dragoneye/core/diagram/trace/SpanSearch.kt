@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.diagram.trace
 
-private val SPACE = Regex("""\s+""")
+private val SPACE = Regex("""[ \t\r\n]+""")
 
 /**
  * If the span has one of the words of the [search] in any of its texts.

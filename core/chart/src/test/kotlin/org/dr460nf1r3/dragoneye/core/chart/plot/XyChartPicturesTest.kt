@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.junit.Rule
 import org.junit.Test

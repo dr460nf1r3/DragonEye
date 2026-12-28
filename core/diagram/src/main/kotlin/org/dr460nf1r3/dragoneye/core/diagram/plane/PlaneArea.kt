@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.plane
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
 
 // Half of the 48 dp that Android wants for each target.
 private const val REACH = 24f
@@ -37,6 +38,7 @@ internal sealed interface PlaneArea {
         val points: List<Offset>,
     ) : PlaneArea {
         override val middle get() = points.pointAt(share = 0.5f)
+        val path: Path by lazy { pathOf(points) }
     }
 }
 

@@ -19,11 +19,13 @@ internal class MapScene(
     val parts: List<MapPart>,
     override val items: List<PlaneItem>,
     override val start: PlaneStart?,
-    private val coordinates: Coordinates,
+    coordinates: Coordinates,
 ) : DiagramScene {
     override val byId = items.associateBy(PlaneItem::id)
     override val bounds = WHOLE
     override val scales = PlaneScales(largestFit = LARGEST_FIT, largest = scaleOf(LARGEST_ZOOM.toDouble()))
+
+    private val graticule = Graticule(coordinates)
 
     override fun DrawScope.draw(
         place: PlanePlace,
@@ -31,12 +33,12 @@ internal class MapScene(
         pen: PlanePen,
     ) {
         drawLand(land, place, pen)
-        drawGraticule(coordinates, place, pen)
+        with(graticule) { draw(place, pen) }
         parts.forEach { part ->
             when (part) {
                 is MapPart.Shapes -> drawShapes(part.shapes, place, pen)
                 is MapPart.Tracks -> drawTracks(part.tracks, place, pen)
-                is MapPart.Marks -> drawMarks(part.marks, place, pen)
+                is MapPart.Marks -> drawMarks(part.shown, place, pen)
                 is MapPart.Heat -> drawHeat(part, place, pen)
             }
         }

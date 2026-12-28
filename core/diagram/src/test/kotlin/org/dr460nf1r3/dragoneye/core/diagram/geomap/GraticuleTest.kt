@@ -20,8 +20,8 @@ class GraticuleTest {
 
     @Test
     fun `a line is inside of the visible part`() {
-        assertEquals(listOf(-30.0, 0.0, 30.0), graticuleLines(-40.0..45.0, step = 30.0))
-        assertEquals(listOf(0.1, 0.2, 0.3), graticuleLines(0.1..0.35, step = 0.1))
+        assertEquals(listOf(-30.0, 0.0, 30.0), linesIn(-40.0..45.0, step = 30.0))
+        assertEquals(listOf(0.1, 0.2, 0.3), linesIn(0.1..0.35, step = 0.1))
     }
 
     @Test
@@ -37,4 +37,9 @@ class GraticuleTest {
     fun `the names are in the language of the user`() {
         assertEquals("12,5° O", Coordinates(words, Locale.GERMANY).longitude(12.5))
     }
+
+    private fun linesIn(
+        visible: ClosedFloatingPointRange<Double>,
+        step: Double,
+    ) = buildList { forEachDegree(visible, step, ::add) }
 }

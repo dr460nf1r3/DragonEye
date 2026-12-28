@@ -1,9 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.draw
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.SeenCandles
-import org.dr460nf1r3.dragoneye.core.chart.math.ValueScale
 
 /**
  * The candles of a panel in their [style].
@@ -24,7 +22,4 @@ internal data class CandleMarks(
         val pen = CandlePen(frame = frame, column = column, style = style, text = text)
         return { clipRect(frame.area) { with(pen) { drawCandles(seen.candles, price, volume) } } }
     }
-
-    private fun PlotLayout.scaleOf(series: ChartSeries?): ValueScale? =
-        axes.firstOrNull { it.axis.key == series?.axis }?.run { values.scale }
 }

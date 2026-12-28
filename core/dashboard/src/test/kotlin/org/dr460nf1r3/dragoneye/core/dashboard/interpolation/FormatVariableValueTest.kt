@@ -28,6 +28,7 @@ class FormatVariableValueTest {
         assertEquals("'test''value'", formatSingle(name = "sqlstring", value = "test'value"))
         assertEquals("'test\n", formatSingle(name = "raw", value = "'test\n"))
         assertEquals("value\\/4", formatSingle(name = "lucene", value = "value/4"))
+        assertEquals("a\\\u00a0b\\ c", formatSingle(name = "lucene", value = "a\u00a0b c"))
         assertEquals(
             "&lt;script&gt;alert(asd)&lt;/script&gt;",
             formatSingle(name = "html", value = "<script>alert(asd)</script>"),

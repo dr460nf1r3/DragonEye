@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -16,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,9 +59,7 @@ class DiagramNoticesTest {
         content: @Composable () -> Unit,
     ) {
         compose.setContent { Themed { content() } }
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription("Calculating the chart")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.awaitCalculation()
 
         compose.onNodeWithText(text).assertIsDisplayed()
     }

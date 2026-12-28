@@ -7,9 +7,11 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val VISIBLE = 1_000
-private const val QUIET = 200L
+private val QUIET = 300.milliseconds
 
 /**
  * Proves that the main thread does not read a large result. The panel describes itself as [calculating] until its
@@ -20,7 +22,7 @@ class ResultReads(
     private val calculating: String,
 ) {
     private val reads = AtomicInteger()
-    private val others = AtomicInteger()
+    private val lastRead = AtomicLong()
     private var ready = CountDownLatch(1)
 
     /** Counts the work of the main thread, and holds back the one of all others until the test is ready for it. */
@@ -36,13 +38,16 @@ class ResultReads(
                     reads.incrementAndGet()
                 } else {
                     ready.await()
-                    others.incrementAndGet()
+                    lastRead.set(System.nanoTime())
                 }
                 return valueOf(index)
             }
         }
 
-    /** The [refresh] gives the [panel] another result. A comparison of the same values in both would read all of them. */
+    /**
+     * The [refresh] gives the [panel] another result with the same values. A comparison of both results would read all
+     * of them.
+     */
     fun assertNoWork(
         refresh: () -> Unit,
         panel: @Composable () -> Unit,
@@ -69,14 +74,11 @@ class ResultReads(
 
     /** Ends the calculations that still wait. */
     fun finish() {
+        lastRead.set(System.nanoTime())
         ready.countDown()
     }
 
-    private fun isQuiet(): Boolean {
-        val before = others.get()
-        Thread.sleep(QUIET)
-        return before == others.get()
-    }
+    private fun isQuiet() = System.nanoTime() - lastRead.get() > QUIET.inWholeNanoseconds
 
     // A table reads the cells that are visible, and only them.
     private fun checkVisibleReads() = check(reads.get() < VISIBLE) { "The main thread reads ${reads.get()} values" }

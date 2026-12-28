@@ -8,7 +8,7 @@ private const val ELLIPSIS = "…"
 private val ORDER_SIGNS = Regex("""[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]""")
 
 // A half of a character is no text, and a parser can make one from a wrong number.
-private val SPACE = Regex("""[\s\p{Cc}\p{Cs}\p{Z}]+""")
+private val SPACE = Regex("""[\p{Cc}\p{Cs}\p{Z}]+""")
 
 /**
  * A [text] of a server that is not in the stack, as one line of at most [longest] characters. It has no control

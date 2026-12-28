@@ -21,6 +21,7 @@ class DragonEyeRuleSetProvider : RuleSetProvider {
                 ::HardcodedSpacing,
                 ::HardcodedTextStyle,
                 ::NotNullAssertion,
+                ::RegexForAndroid,
                 { config -> SuppressionWithoutReason(config, Clock.systemDefaultZone()) },
                 ::TokenInLog,
                 ::VagueClassName,

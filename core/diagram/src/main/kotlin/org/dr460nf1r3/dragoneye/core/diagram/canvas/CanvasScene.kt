@@ -56,7 +56,7 @@ internal class CanvasScene(
         }
         drawnById[selected]?.let { drawn ->
             rotate(drawn.element.place.rotation, pivot = place.toScreen(drawn.rect.center)) {
-                drawSelection(drawn.rect.shownOn(place), pen.colors.selection)
+                drawSelection(drawn.rect.shownOn(place), pen)
             }
         }
     }

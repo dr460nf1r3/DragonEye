@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure.Align
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure.Form
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure.Label
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneText
+import org.dr460nf1r3.dragoneye.core.diagram.plane.Strokes
 
 // The size of the texts of a page of Grafana.
 private const val PAGE_TEXT = 14f
@@ -38,7 +39,9 @@ internal data class ElementLook(
             radius = drawn.element.border.radius,
         )
     val imageArea: Rect? = drawn.image?.run { placeOf(fit, size, rect) }
-    val gap: PathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, DASH))
+
+    /** The line around an element without its image. */
+    val gap = Strokes(PathEffect.dashPathEffect(floatArrayOf(DASH, DASH)))
 
     /** The lock of a button. */
     val lock: Rect =

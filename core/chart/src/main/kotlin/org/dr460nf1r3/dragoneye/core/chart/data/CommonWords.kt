@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-private val SPACES = Regex("""\s+""")
+private val SPACES = Regex("""[ \t\r\n]+""")
 
 /**
  * The names without the words that all of them have at the start and at the end. A name without another word would be

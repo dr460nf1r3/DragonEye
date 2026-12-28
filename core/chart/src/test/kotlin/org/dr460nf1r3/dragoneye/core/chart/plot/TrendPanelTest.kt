@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

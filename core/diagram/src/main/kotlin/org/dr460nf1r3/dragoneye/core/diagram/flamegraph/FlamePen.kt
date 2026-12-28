@@ -3,13 +3,12 @@ package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -29,6 +28,7 @@ private const val FADED = 0.4f
 private val BAR_HEIGHT = 24.dp
 private val NARROWEST_TEXT = 20.dp
 private val GAP = 0.5.dp
+private val OUTLINE = 2.dp
 
 /** Prepares the rows of one [view]. A row is only as high as Android wants it for the size of its text. */
 @Immutable
@@ -53,7 +53,7 @@ internal class FlamePen(
             area = area,
             color = color,
             label = if (area.width >= NARROWEST_TEXT.toPx()) label(bar.call, area, color) else null,
-            outline = if (bar.call == view.selected) colors.text else Color.Unspecified,
+            outline = if (bar.call == view.selected) DrawnBar.Outline(colors.text, Stroke(OUTLINE.toPx())) else null,
         )
     }
 

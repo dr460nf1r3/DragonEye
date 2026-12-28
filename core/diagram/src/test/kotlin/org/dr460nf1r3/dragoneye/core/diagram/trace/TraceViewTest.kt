@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
 import org.dr460nf1r3.dragoneye.core.diagram.scrollFrom
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -100,13 +101,7 @@ class TraceViewTest {
 
     private fun show() {
         compose.setContent { Themed { LargePanelDiagram(input) } }
-        waitForTrace()
-    }
-
-    private fun waitForTrace() {
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription("Calculating the chart")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.awaitCalculation()
     }
 
     private fun waitUntilGone(text: String) {

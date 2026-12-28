@@ -31,6 +31,7 @@ class WindowTextTest {
     @Test
     fun `a period without a name shows both borders`() {
         assertEquals("now-1h to now-5m", text(from = "now-1h", to = "now-5m"))
+        assertEquals("now-\u0663h to now", text(from = "now-\u0663h", to = "now"))
         assertEquals("now-99999999999h to now", text(from = "now-99999999999h", to = "now"))
     }
 

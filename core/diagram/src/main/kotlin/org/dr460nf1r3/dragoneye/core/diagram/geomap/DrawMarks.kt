@@ -1,65 +1,30 @@
 package org.dr460nf1r3.dragoneye.core.diagram.geomap
 
-import androidx.collection.MutableLongSet
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneArea
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
-import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
+import org.dr460nf1r3.dragoneye.core.diagram.plane.onPlane
 
 private val BORDER = 1.5.dp
 private val CHOSEN = 2.dp
 private const val DOT = 0.4f
-private const val SPOTS = 0x10000L
-private const val LAST_SPOT = 0xFFFF
-private const val SIGHTS = 0x100000000L
-private const val LAST_SIGHT = 0xFFFFFFFFL
-
-// Two marks with the same look and with less than this distance are not two marks for the eye.
-private val SAME = 2.dp
 
 internal fun DrawScope.drawMarks(
-    marks: List<MapMark>,
+    marks: ShownMarks,
     place: PlanePlace,
     pen: PlanePen,
 ) {
-    val shown = marks.shownIn(place, pixel = SAME.toPx(), edge = (marks.maxOfOrNull { it.radius } ?: 0f).dp.toPx() * 2)
+    val shown = marks.visibleIn(place)
     shown.forEach { drawMark(it, place, pen) }
     val labels = MapLabels(pen)
     shown.forEach { mark ->
         val space = if (mark.color == null) 0f else mark.radius.dp.toPx()
         with(labels) { write(text = mark.text, label = mark.look.label, at = place.toScreen(mark.at), space = space) }
     }
-}
-
-/** The visible marks without those that another one covers. The [edge] is the size of the largest one in pixels. */
-internal fun List<MapMark>.shownIn(
-    place: PlanePlace,
-    pixel: Float,
-    edge: Float,
-): List<MapMark> {
-    val visible = place.visible.inflate(edge / place.view.scale)
-    val taken = MutableLongSet(size)
-    return filter { mark ->
-        visible.contains(mark.at) &&
-            place.toScreen(mark.at).run {
-                taken.add(keyOf(column = (x / pixel).toInt(), row = (y / pixel).toInt(), sight = mark.sight))
-            }
-    }
-}
-
-// A window has less than 65,536 columns and rows, so a mark does not need an object as its key.
-private fun keyOf(
-    column: Int,
-    row: Int,
-    sight: Int,
-): Long {
-    val spot = (column and LAST_SPOT) * SPOTS + (row and LAST_SPOT)
-    return spot * SIGHTS + (sight.toLong() and LAST_SIGHT)
 }
 
 private fun DrawScope.drawMark(
@@ -71,7 +36,7 @@ private fun DrawScope.drawMark(
     val radius = mark.radius.dp.toPx()
     val center = place.toScreen(mark.at) + mark.look.side * radius
     val border = BORDER.toPx().coerceAtMost(radius)
-    val stroke = Stroke(border)
+    val stroke = pen.strokes.withWidth(border)
     when (val symbol = mark.look.symbol) {
         MapSymbol.Disc -> {
             drawCircle(color = color, radius = radius, center = center, alpha = mark.look.opacity)
@@ -108,14 +73,14 @@ internal fun DrawScope.drawChosen(
     val width = CHOSEN.toPx()
     val color = pen.colors.selection
     if (area is PlaneArea.Line) {
-        drawPath(pathOf(area.points.map(place::toScreen)), color, style = Stroke(2 * width))
+        onPlane(place) { drawPath(area.path, color, style = pen.strokes.withWidth(2 * width / place.view.scale)) }
     } else {
         val radius = (area as? PlaneArea.Mark)?.radius ?: 0f
         drawCircle(
             color = color,
             radius = radius.dp.toPx() + 2 * width,
             center = place.toScreen(area.middle),
-            style = Stroke(width),
+            style = pen.strokes.withWidth(width),
         )
     }
 }

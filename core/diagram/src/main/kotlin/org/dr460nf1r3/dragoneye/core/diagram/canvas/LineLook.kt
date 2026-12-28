@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasConnection.Arrow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasConnection.Style
+import org.dr460nf1r3.dragoneye.core.diagram.plane.Strokes
 import org.dr460nf1r3.dragoneye.core.diagram.plane.arrowOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.cut
 import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
@@ -22,12 +23,14 @@ internal class LineLook(
 ) {
     val space: Rect = line.space
 
-    val dashes: PathEffect? =
-        when (line.style) {
-            Style.SOLID -> null
-            Style.DASHED -> PathEffect.dashPathEffect(floatArrayOf(DASH, DASH))
-            Style.DOTTED -> PathEffect.dashPathEffect(floatArrayOf(DOT, DOT))
-        }
+    val strokes: Strokes =
+        Strokes(
+            when (line.style) {
+                Style.SOLID -> null
+                Style.DASHED -> PathEffect.dashPathEffect(floatArrayOf(DASH, DASH))
+                Style.DOTTED -> PathEffect.dashPathEffect(floatArrayOf(DOT, DOT))
+            },
+        )
 
     private var last = PathsOfWidth(line, line.width)
 

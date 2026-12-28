@@ -7,8 +7,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.AxisName
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
+import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
+import org.dr460nf1r3.dragoneye.core.chart.math.ValueScale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 
 private val GAP = 6.dp
@@ -24,6 +26,10 @@ internal data class PlotLayout(
     val shapes: List<SeriesShape>,
     val marks: DrawScope.() -> Unit = {},
 )
+
+/** Null if no axis is for the [series]. */
+internal fun PlotLayout.scaleOf(series: ChartSeries?): ValueScale? =
+    axes.firstOrNull { it.axis.key == series?.axis }?.run { values.scale }
 
 internal fun plotLayout(
     model: TimeSeriesModel,

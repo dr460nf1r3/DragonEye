@@ -22,13 +22,14 @@ private const val NATIVE_NAMES = """
     violet wheat white whitesmoke yellow yellowgreen
 """
 
-private val SPACE = Regex("""\s+""")
+private val SPACE = Regex("""[ \t\r\n]+""")
 private val NATIVE = NATIVE_NAMES.trim().split(SPACE).toSet()
 private val SHADES = Regex("(super-light-|light-|semi-dark-|dark-)?(red|orange|yellow|green|blue|purple)")
 private val SPECIAL = setOf("transparent", "panel-bg", "text")
 private val HEX = Regex("#[0-9a-fA-F]{3,}")
 private val CHANNELS = Regex("""(?:rgb|hsl)a?\((.*)\)""")
-private val SPACES = Regex("""color\(\s*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec-2020)\s(.*)\)""")
+private val SPACES =
+    Regex("""color\([ \t\r\n]*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec-2020)[ \t\r\n](.*)\)""")
 
 /**
  * Whether Grafana can draw the color [text]. It skips another text, because it would leave the panel empty.

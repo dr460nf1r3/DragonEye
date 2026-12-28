@@ -34,7 +34,9 @@ internal fun DrawScope.drawElement(
         val width =
             drawn.element.border.width
                 .coerceAtLeast(LEAST_LINE.toPx() / place.view.scale)
-        clipPath(look.outline) { drawPath(look.outline, pen.markOf(drawn.border), style = Stroke(2 * width)) }
+        clipPath(look.outline) {
+            drawPath(look.outline, pen.markOf(drawn.border), style = pen.strokes.withWidth(2 * width))
+        }
     }
     if (drawn.hasImageGap) drawGap(look, place, pen)
     when (val figure = drawn.element.figure) {
@@ -55,16 +57,16 @@ private fun DrawScope.drawPicture(look: ElementLook) {
 /** Draws in pixels, so the frame has the same width with each zoom. */
 internal fun DrawScope.drawSelection(
     rect: Rect,
-    color: Color,
+    pen: PlanePen,
 ) {
     val space = SELECTION.toPx()
     val outer = rect.inflate(space)
     drawRoundRect(
-        color = color,
+        color = pen.colors.selection,
         topLeft = outer.topLeft,
         size = outer.size,
         cornerRadius = CornerRadius(2 * space),
-        style = Stroke(space),
+        style = pen.strokes.withWidth(space),
     )
 }
 
@@ -113,12 +115,13 @@ private fun DrawScope.drawButton(
         cornerRadius = CornerRadius(rect.minDimension * BUTTON_CORNER),
     )
     with(pen) { writeIn(text = look.text, box = look.box, below = look.above, place = place, color = color) }
-    drawLock(look.lock, color)
+    drawLock(look.lock, color, style = pen.strokes.withWidth(look.lock.width * LOCK_LINE))
 }
 
 private fun DrawScope.drawLock(
     rect: Rect,
     color: Color,
+    style: Stroke,
 ) {
     drawRoundRect(
         color = color,
@@ -133,9 +136,9 @@ private fun DrawScope.drawLock(
         startAngle = 180f,
         sweepAngle = 180f,
         useCenter = false,
-        topLeft = Offset(x = rect.center.x - bow / 2, y = rect.top + rect.width * LOCK_LINE / 2),
+        topLeft = Offset(x = rect.center.x - bow / 2, y = rect.top + style.width / 2),
         size = bowSize,
-        style = Stroke(rect.width * LOCK_LINE),
+        style = style,
     )
 }
 
@@ -155,8 +158,7 @@ private fun DrawScope.drawGap(
     place: PlanePlace,
     pen: PlanePen,
 ) {
-    val style = Stroke(width = LEAST_LINE.toPx() / place.view.scale, pathEffect = look.gap)
-    drawPath(look.outline, pen.colors.line, style = style)
+    drawPath(look.outline, pen.colors.line, style = look.gap.withWidth(LEAST_LINE.toPx() / place.view.scale))
 }
 
 // An element that the app cannot draw is a frame with a text.

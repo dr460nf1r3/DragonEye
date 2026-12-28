@@ -18,7 +18,7 @@ private const val LETTERS_OF_DAY = 2
 // The longer token comes first. A token that `momentText` knows is here too, because it can contain a shorter one.
 private val TOKEN =
     Regex(
-        """\\(.)|\[([^]]*)]|LTS|LT|L{1,4}|l{1,4}|DDDD|DDD|DD|Do|D|dddd|ddd|dd|d|kk|k|S{1,9}|YYYY|YY|Q|WW|W|E|zz|z""",
+        """\\(.)|\[([^\]]*)\]|LTS|LT|L{1,4}|l{1,4}|DDDD|DDD|DD|Do|D|dddd|ddd|dd|d|kk|k|S{1,9}|YYYY|YY|Q|WW|W|E|zz|z""",
     )
 
 // The order of the parts is that of English, which is the default of Grafana.

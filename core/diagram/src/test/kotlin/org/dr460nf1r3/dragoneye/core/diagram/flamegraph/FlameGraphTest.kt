@@ -7,7 +7,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -29,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
 import org.dr460nf1r3.dragoneye.core.diagram.scrollFrom
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -147,7 +147,7 @@ class FlameGraphTest {
         tap(x = 100f, row = 1)
         waitFor("Focus")
         compose.onNodeWithText("Focus").performClick()
-        waitForBars()
+        compose.awaitCalculation()
 
         press("Functions")
         press("idle")
@@ -204,7 +204,7 @@ class FlameGraphTest {
         isGraphOnly: Boolean = false,
     ) {
         compose.setContent { Themed { LargePanelDiagram(input(frame, isGraphOnly)) } }
-        waitForBars()
+        compose.awaitCalculation()
     }
 
     private fun press(label: String) {
@@ -215,13 +215,7 @@ class FlameGraphTest {
     private fun showGraph() {
         show()
         compose.onNodeWithText("Graph").performClick()
-        waitForBars()
-    }
-
-    private fun waitForBars() {
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription("Calculating the chart")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.awaitCalculation()
     }
 
     private fun waitFor(text: String) = waitUntil(hasText(text))

@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasConnection
@@ -49,6 +48,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.rememberPlaneState
 import org.dr460nf1r3.dragoneye.core.diagram.trace.LargeTrace
 import org.dr460nf1r3.dragoneye.core.diagram.trace.purchase
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -246,9 +246,7 @@ class HostileNumbersTest {
                 Themed { picture?.let { key(it) { Shown(it, onPlane = { plane -> state = plane }) } } }
             }
         }
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription("Calculating the chart")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.awaitCalculation()
     }
 
     private fun zoom(shown: Diagram.Drawing) =

@@ -9,7 +9,9 @@ import org.dr460nf1r3.dragoneye.core.chart.mark.MarkRamp
 internal sealed interface MapPart {
     data class Marks(
         val marks: List<MapMark>,
-    ) : MapPart
+    ) : MapPart {
+        val shown = ShownMarks(marks)
+    }
 
     data class Tracks(
         val tracks: List<MapTrack>,

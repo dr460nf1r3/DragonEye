@@ -52,7 +52,7 @@ private fun parsedPairs(text: String): JsonElement =
     JsonObject(KeyValueReader(text).read().mapValues { JsonPrimitive(it.value) })
 
 private fun delimiterParser(delimiter: String): TextParser {
-    val separator = Regex("""\s*${Regex.escape(delimiter)}\s*""")
+    val separator = Regex("""[ \t\r\n]*${Regex.escape(delimiter)}[ \t\r\n]*""")
     return { text -> JsonObject(text.trim().split(separator).associateWith { ONE }) }
 }
 

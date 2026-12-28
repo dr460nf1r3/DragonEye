@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.time.ZoneOffset
@@ -34,9 +35,7 @@ internal class RefreshedPanel(
                 LargePanelDiagram(DiagramInput(panel = panel, data = data, zone = ZoneOffset.UTC, files = files))
             }
         }
-        compose.waitUntil {
-            compose.onAllNodes(hasContentDescription("Calculating the chart")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.awaitCalculation()
     }
 
     /** Draws each frame until a [sign] of the new data is there, because the old picture must not mix with it. */

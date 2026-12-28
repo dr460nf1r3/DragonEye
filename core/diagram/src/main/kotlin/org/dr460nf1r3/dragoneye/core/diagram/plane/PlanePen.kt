@@ -50,6 +50,9 @@ internal class PlanePen(
     private val style: TextStyle,
     private val screen: Density,
 ) {
+    /** The lines without gaps. */
+    val strokes: Strokes = Strokes()
+
     private val density = screen.density
     private val layouts = Kept(KEPT_TEXTS, ::layoutOf)
     private val steadyLayouts = Kept(KEPT_TEXTS, ::steadyLayoutOf)

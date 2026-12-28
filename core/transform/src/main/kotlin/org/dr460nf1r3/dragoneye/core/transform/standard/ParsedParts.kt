@@ -21,7 +21,7 @@ internal const val FRACTION: String = "S"
 
 /** A token of a pattern, or a text between brackets or behind a backslash. */
 internal val PARSED_TOKEN: Regex =
-    Regex("""\\(.)|\[([^]]*)]|MMMM|MMM|MM?|DDDD|DDD|DD|Do|D|dddd|ddd|dd|d|YYYY|YY|HH?|hh?|kk?|mm?|ss?|S+|ZZ?|A|a""")
+    Regex("""\\(.)|\[([^\]]*)\]|MMMM|MMM|MM?|DDDD|DDD|DD|Do|D|dddd|ddd|dd|d|YYYY|YY|HH?|hh?|kk?|mm?|ss?|S+|ZZ?|A|a""")
 
 private val MONTH_NAMES: Map<String, Int> =
     listOf(TextStyle.FULL, TextStyle.SHORT)

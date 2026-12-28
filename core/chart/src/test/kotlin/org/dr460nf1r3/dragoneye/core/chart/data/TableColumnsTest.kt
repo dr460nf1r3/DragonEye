@@ -49,6 +49,14 @@ class TableColumnsTest {
         assertEquals(listOf("sd10", "SD2", "sd1", ""), sorted)
     }
 
+    /** A text with a digit of another script must not be read as a number, because it can have letters too. */
+    @Test
+    fun `sorts texts with the digits of another script`() {
+        val texts = tableOf("text" to Column.Texts(listOf("\u0663ab", "2")))
+
+        assertEquals(listOf("2", "\u0663ab"), textsOf(texts, column = 0, sort = listOf(Sort("text", false))))
+    }
+
     @Test
     fun `a second sort only counts for equal values`() {
         val sorted = columnsOf(Sort("used", isDescending = true), Sort("disk", isDescending = false))
