@@ -28,7 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.time.Instant
+import java.time.Clock
 
 private const val MODULE = "org.dr460nf1r3.dragoneye.wear.phone"
 private val HOME = SAMPLE_PROFILE.copy(alertmanagerUid = "alerts")
@@ -52,6 +52,10 @@ class WatchGraphTest {
     /** Google Play services can start the service again for each message. */
     @Test
     fun `an action that arrives two times is known the second time`() {
+        val first = requests()
+        val second = requests()
+        assertNotSame(first, second)
+        val clock = first.part("actions").part("clock") as Clock
         val action =
             WatchRequest.Act(
                 id = "1",
@@ -59,11 +63,8 @@ class WatchGraphTest {
                 alert = Fingerprint("00000000000000a1"),
                 action = NotificationAction.ACKNOWLEDGE,
                 lock = WatchLock.UNLOCKED,
-                sentAt = Instant.now(),
+                sentAt = clock.instant(),
             )
-        val first = requests()
-        val second = requests()
-        assertNotSame(first, second)
 
         assertEquals(WatchAnswer.Failed(ReadProblem.SIGNED_OUT), answer(first, action))
         assertEquals(WatchAnswer.Refused(Refusal.INVALID), answer(second, action))
