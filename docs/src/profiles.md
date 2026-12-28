@@ -20,7 +20,8 @@ After the first login, the app reads the data sources of Grafana. It chooses the
 default Prometheus, Alertmanager and Loki data source, or the first one of a type
 if none is the default. To use another one, open the profile and select it. The
 list only contains data sources that your Grafana account can read. The
-Alertmanager and the Loki data source can also be _None_.
+Alertmanager and the Loki data source can also be _None_. With a Loki data source, the
+navigation has the entry [_Logs_](logs.md).
 
 If you update the app from a version without a Loki data source, open the profile
 while you are signed in. The app then chooses the Loki data source and does not

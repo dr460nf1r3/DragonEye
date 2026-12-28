@@ -7,10 +7,13 @@ metrics.
 On a phone, the buttons _History_ and _Saved_ change between the two lists. If the
 window is wide enough, the lists are next to each other.
 
-![The history with five queries and the time of their last run](images/query-history/history.png)
-![Four saved queries in the order of their names](images/query-history/saved.png)
+![The history with six queries and the time of their last run](images/query-history/history.png)
+![Five saved queries in the order of their names](images/query-history/saved.png)
 
-Tap a query to open it in the console. It opens as the same kind of result, a table
+If the profile has a Loki data source, the lists also have the queries of the
+[log screen](logs.md). They have the word _Logs_ below the text, and open there.
+
+Tap another query to open it in the console. It opens as the same kind of result, a table
 or a graph. The lists do not store the period, so a query always opens with the
 default period of one hour.
 
@@ -25,7 +28,8 @@ zone of the phone.
 
 ## Saved queries
 
-The saved queries are in the order of their names. To save a query, use the console.
+The saved queries are in the order of their names. To save a query, use the console
+or the log screen.
 If a list shows only the start of a long expression, open the query to see all of it.
 
 ## Deleting queries

@@ -49,19 +49,19 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                                                    |
-| -------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                                                    |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line. |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                              |
-| `core:logview` | Android | The row of a line. The log screen and the logs panel use it.                                                                                               |
-| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                                                      |
+| Module         | Type    | Content                                                                                                                                                                        |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                                                                        |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query. |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                  |
+| `core:logview` | Android | The row of a line. The log screen and the logs panel use it.                                                                                                                   |
+| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                                                                          |
 
 `core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
-`feature:logs` is empty. A plugin whose libraries nobody uses fails the dependency analysis, and the test task fails when
-Hilt generates sources for a module without tests. Its build script thus has only `dragoneye.android.library`. The
-package that adds the first class also adds `dragoneye.android.feature` and the edges in the graph.
+`core:queryview` (Android) has the parts that the query console and the log screen share: the query field, the run
+button, the period button, the dialog that saves a query, and the notes about an error and an old result. They were in
+`feature:query`, and a feature module cannot use another one. Section 4.10 has the decisions of the log screen.
 
 ### 4.1 The contract
 
@@ -116,7 +116,10 @@ package that adds the first class also adds `dragoneye.android.feature` and the 
   still read a file without log queries.
 - A log query has no mode (`TABLE` or `GRAPH`), because the lines have only one view.
 - Both languages share the 100 places of the history. A saved name is unique in both languages.
-- The query console, its completion and its log show only PromQL entries until the log screen can open the others.
+- The completion of the console reads only PromQL entries. The screen of the query log shows both languages if the
+  profile has a Loki data source, and only PromQL without one. A tap on a LogQL entry opens the log screen.
+- The bin of the query log deletes the entries of both languages, also when the LogQL ones are not visible, because the
+  question names the complete history.
 
 ### 4.5 The matchers of a PromQL query
 
@@ -142,7 +145,7 @@ because the log screen uses it and a feature module does not depend on a data mo
 - `LogPage.limit` tells the paging that the server permits fewer lines than the query asked for. The later pages ask for
   this maximum, so Loki refuses only one request.
 - A page that is full and has no new line means that its timestamp has as many lines as the server permits, or more. The
-  list continues before this timestamp, and `hasGap` is true. A request with the direction `forward` could give as many
+  list continues before this timestamp, and `gaps` has the number of lines above this place, so the notice is there. A request with the direction `forward` could give as many
   lines again, but it only moves the problem to a higher number, so the app does not send one. If the
   timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
 - `isFull` is true when the list has 10,000 lines and the range has older ones.
@@ -202,6 +205,62 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 - A Grafana without Loki changes nothing in the profile, so the app proposes the data source when Loki exists.
 - A change of the Grafana URL removes the data source and the choice of _None_. Any other change of the form keeps both.
 
+### 4.10 The log screen
+
+Navigation:
+
+- The key is `LogsKey(search: LogSearch? = null)`. `LogSearch(expression, window, source)` has the LogQL text, a
+  `TimeWindow` with the last hour as its default, and the UID of a data source. A key with a search runs it at once and
+  is a screen above the others with a back button. `LogsKey()` is the destination of the navigation.
+- `source` is for a panel with another data source than the profile. It counts only for the profile that is active when
+  the screen opens, because a UID of one Grafana has no meaning in another one.
+- `ShellState.Ready.hasLogs` follows the active profile. When the data source goes away, the app also removes `LogsKey()`
+  from the back stack. A screen of a link stays, and says that the profile has no data source.
+
+Query:
+
+- The state has one text. The builder is a view of this text and not a second state. The mode changes only when the user
+  touches the switch or when another part of the app sets a text that the builder cannot show. Typing never changes it, so
+  the field does not disappear while the user writes.
+- The builder button is off while the builder cannot show the text, and a line below the field says so.
+- The names and the values in the picker come from Loki with the period and with the other matchers, if Loki accepts
+  these as a selector. Loki lists only labels with a line in the period, so the user can also write a name or a value.
+- A name that the grammar cannot read as a label, for example `json`, is not in the list (section 4.3).
+- A value from the list ends the choice for `=` and `!=`. For a regular expression it becomes one more alternative with
+  its special characters escaped, and a button ends the choice.
+- The app runs a query only after a tap: on the button, on a filter of the detail or on a link. A change in the builder
+  does not run it, because each change would be a request and an entry in the history.
+- Another period runs the visible query again if the text is still the one that ran. It makes no new entry in the history,
+  and neither does a pull or the restore after the end of the process.
+- "Filter for" and "filter out" change the query of the visible lines and not the text in the editor, because the user
+  sees the label on one of these lines. They then run the query. If Loki would refuse it, the new query is only in the
+  editor, with the reason below it.
+- The field has no completion, because the picker has the names and the values.
+
+Lines:
+
+- `LogRuns` of `core:logs` runs the query and loads the older lines. It is a JVM class, so `LogRunsStackTest` of
+  `data:loki` runs the steps of the screen against the test stack.
+- The lines stay while the next query runs and when it fails. A note above them then names their query.
+- The editor is the first item of the list and scrolls away with it. On a phone, a fixed editor would leave half of the
+  height for the lines.
+- The end of the list loads older lines alone. After an error it waits for a tap.
+- The notice about missing lines is at the place where they can be missing, and not above the list.
+- Wrap and limit are in the sheet _Display and limit_. They count for all profiles, and `core:device` stores them in
+  `logs.json`. The limit is one of 100, 200, 500, 1000 and 2000. A new limit counts from the next run, because the pages of
+  one list need the same limit.
+- The screen has no filter for the level of its own. "Filter for" on the label of the level is this filter.
+
+Detail:
+
+- A window from 840 dp shows the detail next to the list, and a smaller one shows a sheet. The back gesture closes the
+  pane or the sheet before it leaves the screen.
+- The text is a lazy list of parts with at most 2000 characters, because the layout of a line with a megabyte would stop the
+  app. The user can select the text of one part. The button copies the whole line.
+- A line above 256 Ki characters cannot be copied, because Android refuses such a large message to the clipboard.
+- The fields of JSON and logfmt have only the action to copy, because a filter for them needs a parser in the query. The
+  labels of a parser are in a group of their own and have both filters.
+
 ## 5. Log screen
 
 - The screen is a destination of the navigation, next to the query console.
@@ -219,7 +278,7 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   `detected_level` can be a filter only after the pipe, not in the stream selector.
 - The end of the list loads the next older lines. Pull to refresh loads the newest ones.
 - A tap on a line opens its detail: the full line, all labels and the structured metadata. Each label has
-  the actions "filter for" and "filter out". For structured metadata, the action adds a label filter after the pipe, which the builder mode shows as its own chip row. The line and each value can be copied.
+  the actions "filter for" and "filter out". For structured metadata, the action adds a label filter after the pipe, which the builder mode shows next to the line filters. The line and each value can be copied.
 - A line that is JSON or logfmt shows its fields as a list in the detail. Grafana has no such function, so this is own code with own tests.
 - The query log of section 6.3 also keeps the log queries. An entry has its language and opens in the screen of that language.
 - The empty, loading and error states use the components of `core:ui`. A LogQL error shows the message of Loki.

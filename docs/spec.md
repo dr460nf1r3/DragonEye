@@ -132,7 +132,7 @@ A profile holds one stack:
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
-- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. No screen shows logs until the follow-up of section 13 is complete.
+- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. The log screen is in the navigation only if there is one.
 - Relay URL (optional). The access token of the relay is in the encrypted storage and not in the profile.
 
 The app supports more than one profile. A feature is hidden when its data source or URL is empty.
@@ -148,8 +148,9 @@ The app supports more than one profile. A feature is hidden when its data source
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                     |
+| `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result         |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                          |
-| `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the LogQL grammar, the builder of a log query        |
+| `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the run of a query, the LogQL grammar, the builder   |
 | `core:logview`            | Android | The row of a log line, for the log screen and the logs panel                                                                              |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                       |
@@ -167,7 +168,7 @@ The app supports more than one profile. A feature is hidden when its data source
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                |
 | `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                     |
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                  |
-| `feature:logs`            | Android | The log screen                                                                                                                            |
+| `feature:logs`            | Android | The log screen with the selector editor and the detail of a line                                                                          |
 | `feature:health`          | Android | Stack health                                                                                                                              |
 | `feature:settings`        | Android | Profiles, login, app lock                                                                                                                 |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                           |
@@ -188,18 +189,18 @@ The modules may only have these dependencies on each other. An architecture test
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
-                       feature:query, feature:health, feature:notifications,
+                       feature:query, feature:logs, feature:health, feature:notifications,
                        surface, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
-                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:ui, core:model
+                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:logs, core:notify, core:query,
+                       core:queryview, core:surface, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
 feature:history    ──▶ core:alerts, core:ui, core:model
-feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
-feature:logs
+feature:query      ──▶ core:query, core:queryview, core:alerts, core:chart, core:dashboard, core:ui, core:model
+feature:logs       ──▶ core:logs, core:logview, core:query, core:queryview, core:alerts, core:dashboard, core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
@@ -210,10 +211,11 @@ push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui
-core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
+core:queryview     ──▶ core:query, core:chart, core:dashboard, core:ui, core:model
+core:device        ──▶ core:auth, core:dashboard, core:logs, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
-data:loki          ──▶ core:auth, core:logs, core:model
+data:loki          ──▶ core:alerts, core:auth, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
@@ -230,9 +232,10 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
-- A line without an arrow is a module that needs no other one. `feature:logs` has no code until the package of the log screen of [Loki logs](specs/loki-logs.md) fills it.
+- A line without an arrow is a module that needs no other one.
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
 - `core:logview` is a module of its own, because `feature:logs` and `feature:dashboards` both show the row of a log line, and a feature module cannot use another one. In `core:ui`, each feature module, `surface` and `push:notifications` would get `core:logs` with the LogQL parser.
+- `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no PromQL and no LogQL.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
@@ -487,7 +490,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. A profile with a Loki data source has Logs as the fourth one. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -674,7 +677,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 
 - Each profile has its own queries, because another stack has other metrics. A deleted profile takes its queries with it.
 - The history has the last 100 queries, the newest one first. A query that runs again moves to the top. The same expression as a table and as a graph is two entries.
-- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. The console and this screen show only the PromQL entries, because the console cannot open the others.
+- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. A PromQL entry opens in the console, and a LogQL entry in the log screen. LogQL entries are in the lists only if the profile has a Loki data source.
 - A saved query has a name. A second query with the same name replaces the first one. The order is the one of the names.
 - The queries are not in the Android backup, like all files of the app that belong to a profile.
 
@@ -1206,7 +1209,7 @@ These items are open:
 
 These items are not planned. The design must not prevent them.
 
-- Loki logs, Grafana Explore links, Wear OS tile.
+- The links to the logs and the logs panel of [Loki logs](specs/loki-logs.md), Grafana Explore links, Wear OS tile.
 - `MetricStyle` and the selection of a language per app (section 5.3). No milestone contains them.
 - A Live Update for a running silence (section 5.3).
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
