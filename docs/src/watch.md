@@ -26,7 +26,7 @@ take it as an update and replace the phone app.
    the watch app on the same machine, because two apps with different signatures do not find each
    other.
 
-2. Download the file of the watch app and [check it](releases.md#check-a-downloaded-file).
+2. Download the file of the watch app and [check it](install.md#check-a-downloaded-file).
 
 3. On the watch, open the settings, tap the build number seven times to turn on the developer
    options, and turn on wireless debugging there. Choose to pair a new device. The watch then

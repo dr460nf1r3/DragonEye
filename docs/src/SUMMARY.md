@@ -31,4 +31,3 @@
 
 - [Development environment and test stack](development.md)
 - [Test on a real watch](watch-test.md)
-- [Releases and signing](releases.md)

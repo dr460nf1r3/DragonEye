@@ -1,7 +1,6 @@
 # The pages that show no screen of the app. scripts/check-docs-images.sh wants an image on every other page.
 relay.md # Setup of a server
 development.md # Tools for contributors, no screen of the app
-releases.md # Setup of the signing key and the pipeline
 background-updates.md # Describes work without a screen, and the choice of the period is in notification-settings.md
 unifiedpush.md # Setup of a distributor and the relay, and the screen is in notification-settings.md
 fcm.md # Setup of Firebase and the relay

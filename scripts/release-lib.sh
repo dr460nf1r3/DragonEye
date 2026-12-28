@@ -53,7 +53,7 @@ fdroid_archive() { echo dragoneye-fdroid.tar.gz; }
 # expected_certificate <file> prints the fingerprint of the certificate that signs each APK or each F-Droid index.
 expected_certificate() {
 	local fingerprint
-	[ -f "$1" ] || fail "$1 does not exist. docs/src/releases.md describes how to create the key and this file"
+	[ -f "$1" ] || fail "$1 does not exist. It has the SHA-256 fingerprint of the certificate of the key, in one line"
 	fingerprint=$(<"$1")
 	[[ $fingerprint =~ ^[0-9a-f]{64}$ ]] || fail "$1 must have one line with 64 lowercase hexadecimal digits"
 	echo "$fingerprint"

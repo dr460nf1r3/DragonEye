@@ -125,9 +125,8 @@ rule "nothing may stop a release, and only a newer push may stop the run of a pu
 	".concurrency[\"cancel-in-progress\"] == \"\${{ github.event_name == 'pull_request' }}\"" "$ci"
 rule "a manual start must have its own group, or a push to the branch stops its run" \
 	".concurrency.group == \"pipeline-\${{ github.event_name }}-\${{ github.ref }}\"" "$ci"
-rule "the job end-to-end must run for a tag, for main and for a manual start, and not for a pull request" \
-	".jobs[\"end-to-end\"].if == \"github.ref_type == 'tag' || github.ref == 'refs/heads/main'\"
-		+ \" || github.event_name == 'workflow_dispatch'\"" "$ci"
+rule "the job end-to-end must run for each event, so it has no condition" \
+	'.jobs["end-to-end"] | has("if") | not' "$ci"
 
 rule "the jobs sign and release must run for a tag only" \
 	"[.jobs[\"sign\", \"release\"].if] | all(. == \"github.ref_type == 'tag'\")" "$ci"

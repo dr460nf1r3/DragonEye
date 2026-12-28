@@ -20,7 +20,7 @@ if [ -e "$certificate" ]; then
 	((links > 0)) || fail "$page has no link to the F-Droid repository. Add $link"
 	((links == correct)) || fail "$page has a link with another fingerprint. Replace it with $link"
 elif grep --quiet --fixed-strings -- "$address?fingerprint=" "$page"; then
-	fail "$page has a fingerprint, but there is no key. Add $certificate as docs/src/releases.md describes"
+	fail "$page has a fingerprint, but there is no key. Add $certificate, which has the SHA-256 fingerprint of the certificate of the repository key"
 elif ((links > 0)); then
 	fail "$page has the address of the F-Droid repository without its fingerprint. A client then trusts the first key it sees"
 fi

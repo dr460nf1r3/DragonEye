@@ -158,9 +158,9 @@ refuses "check-pipeline: refuses the keys for a manual start on a branch" "for a
 	in_sign "s/^    if: .*/& || github.event_name == 'workflow_dispatch'/"
 refuses "check-pipeline: refuses a website for a manual start on a branch" "after the job release" \
 	in_website "s/^    if: .*/& || github.event_name == 'workflow_dispatch'/"
-for condition in "github.ref_type == 'tag' || github.ref == 'refs\/heads\/main'" "github.event_name != 'push'" "always()"; do
-	refuses "check-pipeline: refuses the emulator with the condition $condition" "must run for a tag, for main and for a manual start" \
-		in_end_to_end "s/^    if: .*/    if: $condition/"
+for condition in "github.ref_type == 'tag' || github.ref == 'refs\/heads\/main'" "github.event_name != 'pull_request'" "always()"; do
+	refuses "check-pipeline: refuses the emulator with the condition $condition" "must run for each event, so it has no condition" \
+		in_end_to_end "s/^    needs: .*/&\n    if: $condition/"
 done
 refuses "check-pipeline: refuses a result that does not know the event" "must give the ref and the event" \
 	broken "$ci" 's/ "[$]GITHUB_EVENT_NAME"//'

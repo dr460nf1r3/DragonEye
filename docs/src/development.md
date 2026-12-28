@@ -228,18 +228,18 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 
 ### Jobs
 
-| Job               | Content                                                                                                             | Runs for                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `Flake check`     | `nix flake check`                                                                                                   | everything                      |
-| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                                           | tags                            |
-| `Gradle check`    | `gradle check` and the coverage report                                                                              | everything                      |
-| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                                       | everything                      |
-| `Release build`   | The release APKs of both flavors and of the watch app, without a signature, and the relay, built twice and compared | everything                      |
-| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                                                    | `main`, tags and a manual start |
-| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything                      |
-| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags                            |
-| `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags                            |
-| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                                                  | tags                            |
+| Job               | Content                                                                                                             | Runs for   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `Flake check`     | `nix flake check`                                                                                                   | everything |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                                           | tags       |
+| `Gradle check`    | `gradle check` and the coverage report                                                                              | everything |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                                       | everything |
+| `Release build`   | The release APKs of both flavors and of the watch app, without a signature, and the relay, built twice and compared | everything |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                                                    | everything |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything |
+| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags       |
+| `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags       |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                                                  | tags       |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -270,8 +270,8 @@ Then add a branch rule for `main` that requires the check `Pipeline result`.
 
 ### Manual start
 
-A pull request does not run the job `End to end`, because it takes up to 90 minutes. To test a branch on the
-emulator before the merge, push the branch and start the workflow for it:
+A pull request runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. To run the pipeline for a
+branch that has no pull request, push the branch and start the workflow for it:
 
 ```bash
 gh workflow run ci.yml --ref <branch>
@@ -313,7 +313,9 @@ pages, `ScriptedSetupTest` fails until `sign_in` in `scripts/e2e.sh` and
 so the script sets the language of the emulator to `en-US`.
 
 The script fails if `/dev/kvm` is missing. If the app crashes, the script stops at once and prints
-the exception and its causes. After a failure, the directory
+the exception and its causes. If a step fails, the script also prints what the screen has at
+this moment. Each tap must change something on the screen, or the script repeats it and then fails with
+`the tap on ... had no effect`. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of
 each process of the test stack without its tokens. The pipeline uploads it as an artifact.
 
