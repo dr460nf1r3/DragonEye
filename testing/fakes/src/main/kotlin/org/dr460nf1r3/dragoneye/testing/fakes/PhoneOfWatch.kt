@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
 import org.dr460nf1r3.dragoneye.core.wear.WatchActions
 import org.dr460nf1r3.dragoneye.core.wear.WatchFollower
+import org.dr460nf1r3.dragoneye.core.wear.WatchItems
 import org.dr460nf1r3.dragoneye.core.wear.WatchOutlet
 import org.dr460nf1r3.dragoneye.core.wear.WatchPermission
 import org.dr460nf1r3.dragoneye.core.wear.WatchPublisher
@@ -27,8 +28,11 @@ class PhoneOfWatch(
     val silences = FakeSilenceControl()
     val queue = FakeRefreshQueue()
 
-    private val sources = WatchSources(profiles, lock)
-    private val publisher = WatchPublisher(outlet, sources, clock)
+    val logins = FakeProfileLogins()
+    val items = WatchItems(outlet)
+
+    private val sources = WatchSources(profiles, lock, logins)
+    private val publisher = WatchPublisher(items, sources, clock)
     val alerts = ObservedAlertSource(server, setOf(publisher))
     val follower = WatchFollower(sources, publisher, alerts)
     private val actions =

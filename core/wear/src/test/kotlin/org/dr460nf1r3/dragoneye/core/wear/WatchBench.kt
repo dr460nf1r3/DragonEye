@@ -37,6 +37,8 @@ internal class WatchBench(
     val silences get() = phone.silences
     val queue get() = phone.queue
     val alerts get() = phone.alerts
+    val logins get() = phone.logins
+    val items get() = phone.items
 
     suspend fun item(profile: Profile = HOME): WatchAlerts? = outlet.items()[profile.id]
 

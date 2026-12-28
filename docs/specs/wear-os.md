@@ -251,8 +251,30 @@ Work package 3 made `wear:phone`, the setting and the link into the app. These a
 - The manifest has no filter for `CAPABILITY_CHANGED`. It would start the process each time that a watch connects. A process
   that runs sees a new watch by its listener. A process that does not run starts with each request of the watch, also with one
   for an unknown profile, and then writes the items of all profiles.
-- A sign-out tells each `AlertObserver` that the login ended. The watch thus loses the names of the alerts at once and shows
-  "login needed". An answer that is on its way during the sign-out can come back until the next refresh.
+
+### End of the content
+
+The content of an item must not outlive its user, because the Data Layer has it also while the watch is away.
+
+| Event                      | Item after it                                  | How                                               |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------- |
+| Sign-out                   | No content, problem `SIGNED_OUT`               | `KeptData`, before and after the login ends       |
+| The session ends by itself | No content, problem `SIGNED_OUT`               | The next answer of Alertmanager, `WatchPublisher` |
+| Another Grafana URL        | No content and no problem, then the new alerts | `CascadingProfileStore`, before and after         |
+| The profile is deleted     | No content, and then no item                   | `CascadingProfileStore`, then `WatchFollower`     |
+| The app lock is turned on  | Only the counts                                | `WatchFollower`                                   |
+
+- The item stays without content instead of a deletion. The watch and the tile can thus show "login needed" and do not take it
+  for a missing phone, which is the state without any item. A deletion is only for a profile that does not exist.
+- The contract is `KeptContent` in `core:model`. The two places that already delete the snapshots and the values of the widgets
+  call it, so there is no second mechanism. `WatchItems` implements it, and `foss` has no implementation.
+- An answer that arrives late does not bring the content back. `WatchPublisher` asks for the login and compares the Grafana URL
+  at the time of the write, as the widgets do. For this, `SurfaceLogins` is now `ProfileLogins` in `core:model`.
+- A session that ends by itself is seen at the next read of the alerts. With a watch, this is at most one period of the
+  background refresh.
+- A sign-out waits at most 2 seconds for Google Play services. If they do not answer in this time, the next read of the alerts
+  removes the content.
+- A failure of the network keeps the last content with its age.
 
 ### Link into the app
 

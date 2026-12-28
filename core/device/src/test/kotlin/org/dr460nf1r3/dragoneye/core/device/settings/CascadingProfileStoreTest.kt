@@ -17,6 +17,7 @@ class CascadingProfileStoreTest {
             val profiles =
                 CascadingProfileStore(
                     saved,
+                    contents = emptySet(),
                     forgetGrafana = { profile ->
                         urls +=
                             saved.profiles

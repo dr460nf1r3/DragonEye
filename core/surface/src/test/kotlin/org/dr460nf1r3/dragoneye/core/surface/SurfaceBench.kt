@@ -6,11 +6,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import java.time.Duration
@@ -25,7 +25,7 @@ internal class SurfaceBench(
     val store = FakeSurfaceStore(state)
     val profiles = FakeProfileStore(HOME, OFFICE)
     val lock = FakeAppLockSettings()
-    val logins = FakeSurfaceLogins()
+    val logins = FakeProfileLogins()
     val display = FakeSurfaceDisplay()
     val work = FakeSurfaceWork()
     val shelf = FakeShortcutShelf()

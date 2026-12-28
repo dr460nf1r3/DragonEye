@@ -75,6 +75,18 @@ class WatchFollowerTest {
         }
 
     @Test
+    fun `another Grafana gives its own alerts to the watch at once`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.items.forget(HOME.id, problem = null)
+            assertNull(bench.details(HOME))
+
+            bench.profiles.save(HOME.copy(grafanaUrl = "https://other.example.org"))
+
+            assertNotNull(bench.details(HOME))
+        }
+
+    @Test
     fun `an item of an older version is written again`() =
         runTest(UnconfinedTestDispatcher()) {
             bench.outlet.put(HOME.id, """{"version":0}""".encodeToByteArray())

@@ -76,6 +76,14 @@ class WatchGraphTest {
         assertTrue("$observers", observers.any { it === refresh.part("publisher") })
     }
 
+    /** The profile store has them for another Grafana and for a deletion, and the sign-out gets the same set. */
+    @Test
+    fun `the items of the publisher lose their content with the profile`() {
+        val contents = requests().part("profiles").part("contents") as Set<*>
+
+        assertTrue("$contents", contents.any { it === requests().part("refresh").part("publisher").part("items") })
+    }
+
     @Test
     fun `the process starts the link to the watch`() {
         val provider = ComponentName(application, InitializationProvider::class.java)

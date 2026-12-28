@@ -8,8 +8,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
@@ -32,12 +34,14 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
+    private val forgotten = mutableListOf<Pair<ProfileId, ReadProblem?>>()
     private val files =
         DeviceFiles(
             context = application,
             masterKey = MemoryMasterKey(),
             logger = FakeLogger(),
             userOf = { "dragon" },
+            contents = setOf(KeptContent { profile, problem -> forgotten += profile to problem }),
         )
 
     @Test
@@ -144,6 +148,22 @@ class DeviceFilesTest {
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
 
             assertEquals("{}", stored("surfaces.json"))
+        }
+
+    /** The watch keeps the names of the alerts, and nobody has to sign in to read them there. */
+    @Test
+    fun `another Grafana and a deletion remove the content outside of the files`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(emptyList<Any>(), forgotten)
+
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+            assertEquals(setOf(SAMPLE_PROFILE.id to null), forgotten.toSet())
+            forgotten.clear()
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            assertEquals(setOf(SAMPLE_PROFILE.id to null), forgotten.toSet())
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()

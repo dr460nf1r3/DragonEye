@@ -1,0 +1,113 @@
+package org.dr460nf1r3.dragoneye.core.wear
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private val SIGNED_OUT = Reading<WatchContent>(last = null, problem = ReadProblem.SIGNED_OUT)
+
+/** The content of an item must not outlive its user. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class WatchItemsTest {
+    private val bench = WatchBench().apply { server.alerts += alert() }
+
+    @Test
+    fun `a sign-out removes the content of its profile and says why`() =
+        runTest {
+            fill()
+
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+            assertFalse("DiskFull" in bench.outlet.textOf(HOME.id))
+            assertNotNull(bench.details(WORK))
+        }
+
+    /** A watch that is away gets the items again when it comes back. */
+    @Test
+    fun `the content also goes without a watch`() =
+        runTest {
+            fill()
+            bench.outlet.isPaired = false
+
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+        }
+
+    @Test
+    fun `a late answer after a sign-out does not write the content again`() =
+        runTest {
+            fill()
+            bench.whileReading = {
+                bench.logins.signedOut += HOME.id
+                bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+            }
+
+            bench.alerts.alerts(HOME)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+        }
+
+    @Test
+    fun `another Grafana removes the content, and a late answer of the old one does not bring it back`() =
+        runTest {
+            fill()
+            bench.whileReading = {
+                bench.profiles.save(HOME.copy(grafanaUrl = "https://other.example.org"))
+                bench.items.forget(HOME.id, problem = null)
+            }
+
+            bench.alerts.alerts(HOME)
+
+            assertEquals(Reading<WatchContent>(), bench.item()?.reading)
+        }
+
+    @Test
+    fun `a session that ends by itself removes the content, with a watch and without one`() =
+        runTest {
+            fill()
+            bench.server.error = StackError.SignedOut
+            bench.alerts.alerts(HOME)
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+
+            bench.outlet.isPaired = false
+            bench.alerts.alerts(WORK)
+            assertEquals(SIGNED_OUT, bench.item(WORK)?.reading)
+        }
+
+    @Test
+    fun `a profile without an item gets none, and an item of another version goes away`() =
+        runTest {
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+            assertNull(bench.item())
+
+            bench.outlet.put(HOME.id, "{}".encodeToByteArray())
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            assertTrue(bench.outlet.items().isEmpty())
+        }
+
+    @Test
+    fun `a slow watch does not hold the sign-out for more than two seconds`() =
+        runTest {
+            fill()
+            bench.outlet.delay = CompletableDeferred()
+
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            assertEquals(2_000L, currentTime)
+        }
+
+    private suspend fun fill() = listOf(HOME, WORK).forEach { bench.alerts.alerts(it) }
+}

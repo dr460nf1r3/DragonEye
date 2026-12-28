@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
+import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -34,13 +35,15 @@ import java.io.File
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
  * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots
- * belong to the user that [userOf] gives for a profile, or null without a session.
+ * belong to the user that [userOf] gives for a profile, or null without a session. The [contents] are outside of the files
+ * and go with them.
  */
 internal class DeviceFiles(
     context: Context,
     masterKey: MasterKey,
     logger: Logger,
     userOf: suspend (ProfileId) -> String?,
+    contents: Set<KeptContent>,
     disk: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + disk)
@@ -66,6 +69,7 @@ internal class DeviceFiles(
     val profiles: ProfileStore =
         CascadingProfileStore(
             FileProfileStore(settings.profiles()),
+            contents = contents,
             forgetGrafana = { profile ->
                 snapshots.deleteAll(profile)
                 shown.delete(profile)
