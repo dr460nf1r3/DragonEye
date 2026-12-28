@@ -185,21 +185,33 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 
 - An item has a version number next to its content. One number is enough, because each side compares it with its own: a
   higher one means that this side needs an update, and a lower one that the other side needs it. The watch thus shows
-  "Update the watch app" or "Update the phone app". A field that only adds something does not change the number.
+  "Update the watch app" or "Update the phone app". A field with a default does not change the number, because the reader
+  ignores what it does not know. Each other change does, also a new constant of an enum, because an older app cannot read it.
+- The version is 2. The suppressed alerts could have been a field with a default, but an old watch would ignore it and go on to say
+  "Alert is over" about an inhibited alert. A watch that says "Update the watch" is right. The answers "Clocks differ" and
+  "Phone could not send" also need version 2. `WatchFormatTest` has the names of all constants next to the number.
 - The phone sends the labels `instance`, `host`, `service`, `job`, `namespace`, `pod`, `device` and `mountpoint`, at most
   four of them. A value with `://` is not sent, because it can be the address of a server. In a name and in a summary, `…`
   replaces such an address.
-- The hosts of Grafana, the relay and the identity provider of the profile do not leave the phone, also without `://`, with a
-  port or in upper case. A host of one word, for example `grafana`, is often the name of a program too. In a name and a summary
-  it is thus only removed with its port. A profile whose name is such a host has only a number on the watch.
+- The hosts of Grafana, the relay and the identity provider of the profile do not leave the phone. `OwnHosts` does not look for the
+  spelling of the settings. It decodes each word until nothing changes (percent, also more than one time, the escapes of JSON and
+  of a shell, HTML entities, quoted-printable), makes wide letters normal, removes invisible characters, and compares each name in
+  its ASCII form and each IPv6 address with all of its groups. A pattern for each spelling would always miss the next one.
+- The whole word goes and not only the host, because nobody can say where an encoded address ends. A word that has more than
+  eight layers of encoding goes too, because nobody knows what it says. A subdomain of the host goes as well.
+- The search does not know a host in Base64, in a hash or with spaces between its letters, or an IPv4 address as one number.
+- A host of one word, for example `grafana`, is often the name of a program too. In a name and a summary it is thus only removed
+  with its port or after `//`. A profile whose name is such a host has only a number on the watch.
 - A name has at most 100 characters, a summary 200 and a value of a label 60. With these limits, 50 alerts are smaller
   than 100 KB, also with Chinese text, which needs three bytes for each character.
-- Active alerts come before silenced ones, and in both parts the highest severity is first. An inhibited or muted alert
-  is not sent. The item has the total, so the watch can show "50 of 73".
+- Active alerts come before silenced ones, and in both parts the highest severity is first. The item has the total,
+  so the watch can show "50 of 73".
+- An inhibited or muted alert is not in the list, because nobody can act on it. The item has the fingerprints of at most 300 of them
+  and their number, so the watch does not say that such an alert is over. If there are more than 300, the watch says "Not
+  all alerts" for one that it does not find. With the app lock on, the item only has the number.
 - The item says in `isAppLocked` whether the app lock is the reason for missing names. After the lock is turned off, the names
   come with the next answer of the server, and until then the watch says that the phone has not sent them. The field has a
-  default, so the version of the format stays the same: an old watch ignores it, and the item of an old phone reads as
-  unknown, for which the watch has the same text. A new version number would stop an old watch for no reason.
+  default, and the watch has the same text for unknown and for no lock, so this field alone needs no new version.
 - With the app lock on, the item also has no name of the profile. A change of the lock writes all items again at once and
   does not wait for the next refresh.
 - The Data Layer is the only store. `WatchPublisher` has no copy of what it wrote. The Data Layer gives no event for
@@ -214,21 +226,22 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
   the alerts comes after the answer. The first version of this rule waited for the time of the undo and then wrote. That lost
   the action without a notice if the process of the phone ended in this time, and a failure showed 12 seconds late.
 - An undo ends the silence that the action made, with `NotificationActions.undo`. There is nothing else to restore, because an
-  action only changes an active alert and always makes a new silence. Alertmanager keeps the expired silence in its list.
+  action only changes an active alert, which includes `UNPROCESSED` as in the alert list, and always makes a new silence. Alertmanager keeps the expired silence in its list.
 - The phone accepts an undo until 15 seconds after the write, which are the 10 seconds on the watch and 5 seconds for the way
   of the answer and the undo. After that the answer is `TooLate`, and the silence stays.
 - An action has the time of the watch at which it was sent. The phone accepts it for one minute before and after its own time,
   and refuses it without a time. The watch then says "Clocks differ". A copy of the same bytes thus cannot make a silence again
   later. An undo needs no time, because it only ends the silence of a known action.
 - The phone keeps the ID of each accepted action for as long as its time is valid, and refuses a known ID. The IDs are in the state
-  file of the surfaces, so they are also known after a new start of the process. If the file cannot be written, the action is
-  refused.
+  file of the surfaces, so they are also known after a new start of the process. If the file cannot be written, the answer
+  is the refusal `NOT_SAVED` and nothing goes to the server, because the phone would not know a copy of the message.
 - The phone keeps the silence of an action in memory, and the undo only names the action. The watch thus cannot end any other
   silence. If the process of the phone ends in this time, the undo gets the answer `TooLate`.
 - The phone changes one thing at a time. An undo that arrives while its action still writes waits for it.
 - A write without an answer, `StackError.AnswerLost` or no end within 8 seconds, gives the watch the answer `Unknown`. This
   counts for an action and for an undo. The phone does not repeat the write and refreshes the alerts, and the watch offers
-  neither the same action nor an undo until the next data item. A message that arrives a second time writes nothing.
+  neither the same action nor an undo until it has data from after the end. A message that arrives a second time writes nothing.
+- If the alert needs no action, the answer says why: it is over, silenced already, or suppressed.
 - The watch must have a screen lock and be unlocked for each action, also if the phone is unlocked. The phone thus does not
   need its own lock state for the decision.
 - The phone checks the lock of the watch, the app lock, the setting and the profile before an action, and again before its undo.
@@ -260,9 +273,15 @@ Work package 3 made `wear:phone`, the setting and the link into the app. These a
 
 - `WatchItems` is the only way to the items. It has one lock and one time limit for all its callers, so a task of Google Play
   services that never ends cannot stop a sign-out. A limit for each caller would leave a gap when a new caller comes.
-- A write that fails deletes the item, because the old content can have names that the app lock now hides. If the deletion fails
-  too, the item is a debt. The next change settles it first, and `WatchFollower` tries again after 1 second, and then with longer
-  pauses up to 15 minutes. A debt is only in memory. After a new start, `WatchFollower` compares each item with the settings.
+- A write that fails is a debt. An answer of the server that did not get to the watch, also after a time limit, marks its profile
+  as unwritten. `WatchFollower` reads and writes this profile again after 1 second, and then with longer pauses up to 15 minutes.
+  Without this, the watch could say "No active alerts" until the next refresh. A phone without a watch has no such debt. This one
+  is only in memory. If the process ends in this time, the next refresh corrects the item, and until then its data is at most 30
+  minutes current.
+- If content must go and its item can be neither emptied nor deleted, the item is a debt too, and the next change settles it
+  first. This debt is also in the state file of the surfaces, with the ID of the profile and the reason and no name or address.
+  After a new Grafana URL and the end of the process, nothing else knows that the item has the alerts of the old server. A mark of the
+  server in the item was the other choice, but each mark that the phone can compare also lets somebody test a guess of the address.
 - `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
   the items of both.
 - The phone answers a request only if its sender has the capability `dragoneye_watch`, connected or not. Another node, or a
@@ -329,22 +348,24 @@ The content of an item must not outlive its user, because the Data Layer has it 
 
 ### What the watch knows
 
-The watch says "No alerts" or "Alert is over" only if it knows. `WatchState` in `core:wear` is a sealed type with a case for each
+The watch says "No active alerts" or "Alert is over" only if it knows. `WatchState` in `core:wear` is a sealed type with a case for each
 kind of knowledge, and `WatchState.words` in `wear:tile` is the only mapping of it to texts. The mapping has no `else`, so a new
 case does not compile without a text. The list, the screen of an alert, the dimmed display, the tile and the complication use it.
 
-| State                        | List, tile, complication, dimmed display            | Open alert that is not in the data            |
-| ---------------------------- | --------------------------------------------------- | --------------------------------------------- |
-| `Missing`                    | Nothing from the phone                              | The same                                      |
-| `UpdateWatch`, `UpdatePhone` | Update the watch, update the phone                  | The same                                      |
-| `Unreadable`                 | Watch error                                         | The same                                      |
-| `NotRead`                    | Alerts not read, or the problem of the phone        | The same                                      |
-| `Old`                        | The old counts. An old zero has no number: Old data | Old data                                      |
-| `Incomplete`                 | The counts, and in the list "Not all alerts"        | Not all alerts                                |
-| `Active`                     | The counts                                          | Alert is over, or names are missing or hidden |
-| `Empty`                      | No alerts                                           | Alert is over, or names are missing or hidden |
-| Another profile is shown     | The state of that profile                           | Another profile                               |
+| State                        | List, tile, complication, dimmed display            | Open alert that is not in the data           |
+| ---------------------------- | --------------------------------------------------- | -------------------------------------------- |
+| `Missing`                    | Nothing from the phone                              | The same                                     |
+| `UpdateWatch`, `UpdatePhone` | Update the watch, update the phone                  | The same                                     |
+| `Unreadable`                 | Watch error                                         | The same                                     |
+| `NotRead`                    | Alerts not fetched, or the problem of the phone     | The same                                     |
+| `Old`                        | The old counts. An old zero has no number: Old data | Old data                                     |
+| `Incomplete`                 | The counts, and in the list "Not all alerts"        | Not all alerts, or suppressed                |
+| `Active`                     | The counts                                          | Over, suppressed, or names missing or hidden |
+| `Empty`                      | No active alerts                                    | Over, suppressed, or names missing or hidden |
+| Another profile is shown     | The state of that profile                           | Another profile                              |
 
+- `Empty` also counts for a profile with only silenced or suppressed alerts. "No active alerts" is true for it on each surface, and
+  the list has the silenced alerts below this title. "No alerts" would be wrong.
 - The mapping is in `wear:tile`, because `wear:app` depends on this module already. Its strings are there too.
 - `WATCH_CASES` of `testing:fakes` has the data and the text of each case. `TileCasesTest` and `AppCasesTest` run all surfaces with
   it, and `WatchStateTest` fails if a case of `WatchState` is not in the table. There are two tests and not one, because the
@@ -376,6 +397,9 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 - Each screen is a `TransformingLazyColumn`, also a short one, because no text of some lines fits on a small round display with
   the largest font. The crown scrolls it. The main action of a screen is its edge button: refresh, acknowledge, undo or
   close. A label that is too long for the edge button becomes smaller instead of breaking inside a word.
+- The library makes the label of an edge button pale if the list leaves it less than 44 dp, and it stays so without a scroll. If at
+  least 30 dp are free, `WatchList` thus gives the button 44 dp, and the difference comes from the gap above it. `WatchListTest`
+  measures the contrast for many heights of a list.
 - The predictive back of the platform closes a screen (`rememberSwipeDismissableSceneStrategy`). The open screens are only
   in the memory of the process, so no file on the watch names an alert.
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
@@ -408,8 +432,12 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   line of the clock, and the library has no role for it. `watchPicture` and
   `WatchListTest` fail if a text is in the space of the clock.
 - After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the watch has
-  data that is newer than the one from before the request. The only offer is to open the alert on the phone. The watch then
-  sends one `Refresh` for the profile, which changes nothing on the server, so the user does not have to do it.
+  data from after the end of the request. The only offer is to open the alert on the phone. Newer data alone is no proof, because
+  the phone reads the alerts and writes an item before it sends the silence.
+- The watch then sends one `Refresh` with the ID of the action, which changes nothing on the server. The phone waits for an action
+  that still runs, and does not start one with this ID any more. It reads the alerts and answers with the time of this data. If
+  this answer is lost too, data ends the doubt when it is 83 seconds newer than the request (`ENDS_WITHIN`): one minute for the
+  two clocks and the way, 15 seconds for a late undo and 8 seconds for the write.
 - A silenced alert has no action, because the phone would answer `NothingToDo`.
 - The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
 - A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could
