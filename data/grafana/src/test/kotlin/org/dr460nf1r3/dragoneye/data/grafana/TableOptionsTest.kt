@@ -14,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TableOptionsTest {
-    private val panels = PanelParser(Fixtures.names)
+    private val panels = PanelParser(Fixtures.names, hasLoki = true)
     private val sum = listOf(Calculation.Standard.SUM)
 
     @Test
@@ -30,7 +30,10 @@ class TableOptionsTest {
                 """{"type": "gauge", "mode": "lcd", "valueDisplayMode": "hidden"}""" to
                     Look.Gauge(DisplayMode.LCD, ValueMode.HIDDEN),
                 """{"type": "pill"}""" to Look.Pill,
-                """{"type": "sparkline"}""" to Look.Plain,
+                """{"type": "sparkline"}""" to Look.Sparkline(),
+                """{"type": "sparkline", "hideValue": true}""" to Look.Sparkline(isValueHidden = true),
+                """{"type": "data-links"}""" to Look.Links,
+                """{"type": "json-view"}""" to Look.Plain,
             )
 
         assertEquals(expected, expected.mapValues { (options, _) -> cell("""{"cellOptions": $options}""")?.look })

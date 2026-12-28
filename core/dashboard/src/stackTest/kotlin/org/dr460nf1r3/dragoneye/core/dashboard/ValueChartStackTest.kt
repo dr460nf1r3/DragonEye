@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent.Directio
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent.Mapping
@@ -66,10 +65,9 @@ class ValueChartStackTest {
         openWithToken(profile, DASHBOARD).rows.flatMap { it.panels }.single { it.title == title }
 
     private suspend fun WiredApp.frame(title: String): Frame {
-        val state = statesByTitle(profile, DASHBOARD).getValue(title)
-        check(state is PanelState.Ready) { "The panel has the state $state" }
-        assertEquals(emptyMap<String, String>(), state.data.errors)
-        return state.data.frames.single()
+        val data = dataOf(title, profile, openWithToken(profile, DASHBOARD))
+        assertEquals(emptyMap<String, String>(), data.errors)
+        return data.frames.single()
     }
 
     private companion object {

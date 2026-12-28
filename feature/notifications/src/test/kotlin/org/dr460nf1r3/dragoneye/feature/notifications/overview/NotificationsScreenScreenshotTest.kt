@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.overview
 
+import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
@@ -15,6 +17,8 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -29,8 +33,8 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 // High enough for the whole screen, because a picture does not scroll.
-private const val TALL = "w400dp-h2050dp-notnight-xhdpi"
-private const val TALL_DARK = "w400dp-h2050dp-night-xhdpi"
+private const val TALL = "w400dp-h2400dp-notnight-xhdpi"
+private const val TALL_DARK = "w400dp-h2400dp-night-xhdpi"
 private const val TALL_LARGE_FONT = "w400dp-h4300dp-notnight-xhdpi"
 private const val WIDE_TALL = "w900dp-h1550dp-notnight-xhdpi"
 
@@ -41,6 +45,7 @@ class NotificationsScreenScreenshotTest {
     private val push =
         settings(status = PushStatus.Registered(PushWay.UNIFIED_PUSH, NOW))
             .copy(distributors = Distributors(listOf(NTFY, SUNUP), current = NTFY), chosenReceivers = setOf("pager"))
+    private val limited = push.copy(matchers = MATCHERS, account = SAMPLE_ACCOUNT.copy(scope = LIMITS))
     private val problem =
         settings(status = PushStatus.Failed(PushProblem.RELAY_REFUSED, lastRegistration = NOW))
             .copy(receivers = Receivers.Failed(StackError.Unreachable))
@@ -60,6 +65,18 @@ class NotificationsScreenScreenshotTest {
     @Test
     @Config(qualifiers = TALL_DARK)
     fun pushDark() = screen("Push_dark", push)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun limits() = screen("Limits", limited)
+
+    @Test
+    @Config(qualifiers = TALL_DARK)
+    fun limitsDark() = screen("Limits_dark", limited)
+
+    @Test
+    @Config(qualifiers = GERMAN + TALL)
+    fun limitsGerman() = screen("Limits_german", limited)
 
     @Test
     @Config(qualifiers = TALL)
@@ -130,6 +147,15 @@ class NotificationsScreenScreenshotTest {
     }
 
     private companion object {
+        val CRITICAL = LabelMatcher(name = "severity", value = "critical|warning", LabelMatcher.Operation.MATCHES)
+        val MATCHERS = listOf(CRITICAL, LabelMatcher(name = "team", value = "web", LabelMatcher.Operation.NOT_EQUALS))
+        val LIMITS =
+            AlertScope(
+                listOf(
+                    listOf(LabelMatcher(name = "team", value = "db"), LabelMatcher(name = "site", value = "home")),
+                    listOf(LabelMatcher(name = "team", value = "web")),
+                ),
+            )
         val WORKDAYS = DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY
         val OFF = settings(status = PushStatus.Off).copy(choice = PushChoice.OFF)
     }

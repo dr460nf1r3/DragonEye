@@ -11,5 +11,3 @@ internal fun TimeSeriesModel.seenIn(window: LongRange): TimeSeriesModel {
         window = window,
     )
 }
-
-internal val TimeSeriesModel.values: Int get() = series.sumOf { it.samples.size }

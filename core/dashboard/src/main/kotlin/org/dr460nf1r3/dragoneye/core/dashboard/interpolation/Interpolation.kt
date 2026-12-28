@@ -23,11 +23,17 @@ internal class Interpolation(
 ) {
     private val variables = variables.associateBy { it.variable.name }
 
-    /** For a Prometheus expression. */
-    fun expression(text: String): String = replace(text, ValueFormat.PROMETHEUS)
+    /** For a PromQL or a LogQL expression. */
+    fun expression(
+        text: String,
+        isLogQl: Boolean = false,
+    ): String = replace(text, if (isLogQl) ValueFormat.LOKI else ValueFormat.PROMETHEUS)
 
-    /** For the other texts of a query, which have no default format of the data source. */
-    fun plain(text: String): String = replace(text, ValueFormat.GLOB)
+    /** For the other texts, which have no default format of the data source. An address has another [format]. */
+    fun plain(
+        text: String,
+        format: ValueFormat = ValueFormat.GLOB,
+    ): String = replace(text, format)
 
     /** For a text that the user reads. */
     fun label(text: String): String = replace(text, ValueFormat.TEXT)

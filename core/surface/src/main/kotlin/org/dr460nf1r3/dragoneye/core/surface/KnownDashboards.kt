@@ -25,6 +25,11 @@ public class KnownDashboards
             mutableLists.update { it + (profile to dashboards) }
         }
 
+        /** An empty list removes the shortcuts. Without a list, the ones of the last process would stay. */
+        public fun onSignOut(profile: ProfileId) {
+            mutableLists.update { it + (profile to emptyList()) }
+        }
+
         override suspend fun onStar(
             profile: ProfileId,
             uid: String,

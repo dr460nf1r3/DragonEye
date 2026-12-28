@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 
 private const val PROMETHEUS = "prometheus"
 private const val ALERTMANAGER = "alertmanager"
+private const val LOKI = "loki"
 
 @HiltViewModel(assistedFactory = ProfileViewModel.Factory::class)
 class ProfileViewModel
@@ -95,18 +96,8 @@ class ProfileViewModel
             attempt.update { it + 1 }
         }
 
-        fun choosePrometheus(uid: String) {
-            viewModelScope.launch { change { it.copy(prometheusUid = uid) } }
-        }
-
-        /** Null hides the alerts of this profile. */
-        fun chooseAlertmanager(uid: String?) {
-            viewModelScope.launch { change { it.copy(alertmanagerUid = uid) } }
-        }
-
-        /** The news panels must not ask the [host] any more. */
-        fun forbidFeed(host: String) {
-            viewModelScope.launch { change { it.copy(feedHosts = it.feedHosts - host) } }
+        internal fun change(choice: ProfileAction.Change) {
+            viewModelScope.launch { change(choice::applyTo) }
         }
 
         private fun whileBusy(action: suspend () -> Unit) {
@@ -127,9 +118,7 @@ class ProfileViewModel
                 combine(
                     profile
                         .filterNotNull()
-                        .distinctUntilChangedBy {
-                            it.copy(prometheusUid = "", alertmanagerUid = null, feedHosts = emptySet())
-                        },
+                        .distinctUntilChangedBy { it.withoutSources() },
                     sessions.state(id).map { it is SessionState.SignedIn }.distinctUntilChanged(),
                     attempt,
                 ) { profile, isSignedIn, _ -> profile.takeIf { isSignedIn } }
@@ -150,8 +139,13 @@ class ProfileViewModel
 
         private suspend fun load(profile: Profile): SourcesState =
             when (val answer = catalog.dataSources(profile)) {
-                is Outcome.Failure -> SourcesState.Failed(answer.error)
-                is Outcome.Success -> answer.value.toChoice().also { sources -> change { it.withProposal(sources) } }
+                is Outcome.Failure -> {
+                    SourcesState.Failed(answer.error)
+                }
+
+                is Outcome.Success -> {
+                    answer.value.toChoice().also { sources -> change { it.withMetrics(sources).withLogs(sources) } }
+                }
             }
 
         @AssistedFactory
@@ -160,8 +154,18 @@ class ProfileViewModel
         }
     }
 
+internal fun List<DataSource>.toChoice(): SourcesState.Loaded =
+    SourcesState.Loaded(
+        prometheus = filter { it.type == PROMETHEUS },
+        alertmanager = filter { it.type == ALERTMANAGER },
+        loki = filter { it.type == LOKI },
+    )
+
+internal fun Profile.withoutSources(): Profile =
+    copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null, isLokiDeclined = false, feedHosts = emptySet())
+
 // A profile without a Prometheus data source is new, so the user did not choose anything yet.
-internal fun Profile.withProposal(sources: SourcesState.Loaded): Profile =
+internal fun Profile.withMetrics(sources: SourcesState.Loaded): Profile =
     if (prometheusUid.isEmpty()) {
         copy(
             prometheusUid =
@@ -175,10 +179,8 @@ internal fun Profile.withProposal(sources: SourcesState.Loaded): Profile =
         this
     }
 
-internal fun List<DataSource>.toChoice(): SourcesState.Loaded =
-    SourcesState.Loaded(
-        prometheus = filter { it.type == PROMETHEUS },
-        alertmanager = filter { it.type == ALERTMANAGER },
-    )
+// Loki has its own condition, because a profile from before the logs already has a Prometheus data source.
+internal fun Profile.withLogs(sources: SourcesState.Loaded): Profile =
+    if (lokiUid == null && !isLokiDeclined) copy(lokiUid = sources.loki.proposal()?.uid) else this
 
 internal fun List<DataSource>.proposal(): DataSource? = find { it.isDefault } ?: firstOrNull()

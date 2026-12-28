@@ -8,12 +8,14 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.data.alertmanager.ProxyAlertSource
 import org.dr460nf1r3.dragoneye.data.alertmanager.ProxySilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRefreshQueue
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
@@ -43,11 +45,16 @@ class ExtendSilenceStackTest {
     private val notifier =
         SilenceNotifier(
             silences = silences,
-            store =
-                FakeNotificationStore().apply {
-                    rules.value = NotificationRules(silences = SilenceRule(leadMinutes = 1))
-                },
-            display = display,
+            shown =
+                ShownNotifications(
+                    store =
+                        FakeNotificationStore().apply {
+                            rules.value = NotificationRules(silences = SilenceRule(leadMinutes = 1))
+                        },
+                    display = display,
+                    profiles = FakeProfileStore(profile),
+                    isSignedIn = { authentication.sessions.loginName(it) != null },
+                ),
             queue = queue,
             creator = user,
             now = { clock.instant().atZone(ZoneOffset.UTC) },

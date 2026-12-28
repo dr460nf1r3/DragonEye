@@ -55,12 +55,15 @@ internal class PanelResults
             takenAt: Instant,
             range: TimeRange,
         ): DashboardSnapshot {
-            val results = current.value.results.filterValues { it.takenAt >= takenAt - SNAPSHOT_SPREAD }
+            val results =
+                current.value.results.filterValues { result ->
+                    !result.hasLogLines && result.takenAt >= takenAt - SNAPSHOT_SPREAD
+                }
             return DashboardSnapshot(
                 takenAt = takenAt,
                 resolved = view.resolved,
                 range = range,
-                panels = results.mapValues { (_, result) -> result.state.data.toKeep() },
+                panels = results.mapValues { (_, result) -> result.state.data }.filterValues { it.canBeKept() },
             )
         }
 
@@ -68,6 +71,7 @@ internal class PanelResults
             val state: PanelState.Ready,
             val points: Int,
             val takenAt: Instant,
+            val hasLogLines: Boolean,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */
@@ -91,7 +95,7 @@ internal class PanelResults
     }
 
 // An old alert is misleading, and a feed is not data of the stack. A new type of rows has to ask for its place here.
-private fun PanelData.toKeep() = copy(items = items as? DashboardItems)
+private fun PanelData.canBeKept() = items == null || items is DashboardItems
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity() = Triple(profile, resolved, window)

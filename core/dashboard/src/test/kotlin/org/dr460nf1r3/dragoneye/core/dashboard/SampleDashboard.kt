@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -18,6 +19,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -107,6 +110,8 @@ private val SAMPLE_CELLS =
         CellStyle.Look.ColoredBackground(isGradient = true, isWholeRow = true),
         CellStyle.Look.Gauge(PanelContent.BarGauge.DisplayMode.LCD, PanelContent.BarGauge.ValueMode.TEXT),
         CellStyle.Look.Pill,
+        CellStyle.Look.Links,
+        CellStyle.Look.Sparkline(isValueHidden = true),
     ).map { look ->
         CellStyle(
             look = look,
@@ -147,6 +152,7 @@ private val OPTIONS_OF_FIELDS =
         color = FieldColor(mode = "thresholds", fixed = null),
         cell = SAMPLE_CELLS.last(),
         visibility = FieldVisibility(isHidden = true, isHiddenInLegend = false),
+        links = listOf(DataLink(title = "Disk", url = "https://a.example/\${__value.raw}")),
     )
 
 private val RULES =
@@ -160,7 +166,7 @@ private val RULES =
                 FieldRules.Matcher.ByFrameRefId("A"),
             ).zip(STYLES + GraphStyle()).zip(SAMPLE_CELLS) { (matcher, style), cell ->
                 FieldRules.Override(matcher, FieldOptions(graph = style, cell = cell))
-            },
+            } + SAMPLE_CELLS.map { FieldRules.Override(FieldRules.Matcher.ByName("cell"), FieldOptions(cell = it)) },
     )
 
 private val TRANSFORMATIONS =
@@ -192,7 +198,9 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Table(hasHeader = true, listOf(PanelContent.Table.Sort("Value", isDescending = true))),
         PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "# Title"),
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
+        PanelContent.Logs(hasTime = true),
         PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
+        PanelContent.Unsupported("logs", PanelContent.Unsupported.Reason.NO_LOKI),
         HeatmapContent,
         NewsContent("https://feed.example.org/news.xml"),
         DashboardListContent(tags = listOf("os"), folder = DashboardListContent.Folder.One("linux")),
@@ -202,6 +210,7 @@ internal val EACH_PANEL: List<Panel> =
             origin = AlertListContent.Origin.Source(name = "Prometheus", uid = "p1"),
         ),
         GeomapContent,
+        LogsTableContent,
     ).mapIndexed { index, content ->
         Panel(
             key = PanelKey("$index"),
@@ -231,6 +240,7 @@ private fun sampleTarget() =
         format = "time_series",
         minStep = null,
         model = buildJsonObject { put("expr", JsonPrimitive("up")) },
+        loki = LokiOptions(maxLines = 40),
     )
 
 internal val LINKS: List<DashboardLink> =

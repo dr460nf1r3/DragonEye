@@ -23,7 +23,7 @@ import java.time.Month
 import kotlin.time.Duration.Companion.seconds
 
 class DashboardParserTest {
-    private val parser = DashboardParser(Fixtures.names)
+    private val parser = DashboardParser(Fixtures.names, hasLoki = true)
 
     @Test
     fun `reads the settings of the dashboard`() {

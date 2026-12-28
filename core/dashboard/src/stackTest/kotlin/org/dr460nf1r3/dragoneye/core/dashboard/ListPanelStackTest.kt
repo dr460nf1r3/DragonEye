@@ -7,7 +7,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.Origin
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.State
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
@@ -53,9 +52,6 @@ class ListPanelStackTest {
             assertEquals(TimeWindow(from = "now-15m", to = "now"), items.start.window)
         }
 
-    private suspend fun WiredApp.items(title: String): PanelItems {
-        val state = statesByTitle(profile, DASHBOARD).getValue(title)
-        check(state is PanelState.Ready) { "The panel has the state $state" }
-        return checkNotNull(state.data.items)
-    }
+    private suspend fun WiredApp.items(title: String): PanelItems =
+        checkNotNull(dataOf(title, profile, openWithToken(profile, DASHBOARD)).items)
 }

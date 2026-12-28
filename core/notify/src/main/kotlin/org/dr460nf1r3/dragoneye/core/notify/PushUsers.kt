@@ -24,15 +24,34 @@ internal class PushUsers(
     suspend fun fail(
         profile: ProfileId,
         problem: PushProblem,
+        refusal: String? = null,
     ) {
-        store.updateState(profile) { it.copy(problem = problem) }
+        store.updateState(profile) { it.copy(problem = problem, refusal = refusal) }
     }
 }
 
-/** Each error with an answer needs the user or the operator, and only the others can go away by themselves. */
+private const val TOO_MANY_REQUESTS = 429
+private const val ERROR_OF_SERVER = 500
+
+/** Most errors with an answer need the user or the operator, and only the others can go away by themselves. */
 internal fun StackError.toPushProblem(): PushProblem =
-    if (this == StackError.Unreachable || this == StackError.LocalNetworkBlocked) {
-        PushProblem.RELAY_UNREACHABLE
-    } else {
-        PushProblem.RELAY_REFUSED
+    when (this) {
+        StackError.Unreachable,
+        StackError.AnswerLost,
+        StackError.LocalNetworkBlocked,
+        -> PushProblem.RELAY_UNREACHABLE
+
+        is StackError.Server -> if (isTemporary(status)) PushProblem.RELAY_BUSY else PushProblem.RELAY_REFUSED
+
+        StackError.UntrustedCertificate,
+        StackError.SignedOut,
+        is StackError.RedirectedToLogin,
+        is StackError.Forbidden,
+        StackError.NotFound,
+        is StackError.NoResult,
+        StackError.StorageFailed,
+        is StackError.Malformed,
+        -> PushProblem.RELAY_REFUSED
     }
+
+private fun isTemporary(status: Int) = status == TOO_MANY_REQUESTS || status >= ERROR_OF_SERVER

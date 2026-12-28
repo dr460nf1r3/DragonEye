@@ -16,6 +16,6 @@ internal class GrafanaServer(
         credential: Credential,
     ): Outcome<Answer> =
         request.addressAt(profile.grafanaUrl, otherUrl = profile.relayUrl).then { address ->
-            transport.call(profile, request.signedFor(address, credential::sign))
+            transport.call(profile, request.signedFor(address, credential::sign), isWrite = !request.isRead)
         }
 }

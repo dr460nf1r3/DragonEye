@@ -74,6 +74,8 @@ class ValueMappingTest {
         )
         assertEquals("", patternText(pattern = "([^.]*).example.com", text = "", value = "hostname.example.com"))
         assertNull(patternText(pattern = "([^.]*).example.com", text = "$1", value = "hostname.acme.com"))
+        assertEquals("[a]-[b]", patternText(pattern = "/\\w/g", text = "[$&]", value = "a-b"))
+        assertEquals("up", patternText(pattern = "/^(?<state>\\w+)(?=:).*/", text = "$<state>", value = "up: 3"))
     }
 
     @Test

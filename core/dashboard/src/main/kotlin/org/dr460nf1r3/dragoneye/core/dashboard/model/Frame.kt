@@ -10,6 +10,8 @@ public data class Frame(
     val fields: List<Field>,
     /** Null if the source does not say what the frame is. */
     val type: Type? = null,
+    /** The number that stands for a frame in a cell of a table, for example the last one of its series. */
+    val value: Double? = null,
 ) {
     /** What the fields of a frame mean to each other. Grafana has it in the `meta` of the frame. */
     public enum class Type {
@@ -30,5 +32,8 @@ public data class Frame(
 
         /** Each row is one bucket with its limits. */
         HISTOGRAM,
+
+        /** Each row is one line of a log. */
+        LOG_LINES,
     }
 }

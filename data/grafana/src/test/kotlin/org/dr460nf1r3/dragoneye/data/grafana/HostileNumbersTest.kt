@@ -49,7 +49,7 @@ class HostileNumbersTest {
             val options = """{"seriesMapping": "manual", "series": [$series]}"""
             val panel = json("""{"type": "xychart", "pluginVersion": "10.4.0", "options": $options}""")
 
-            val rules = PanelParser(Fixtures.names).parse(panel, PanelKey("1")).fields
+            val rules = PanelParser(Fixtures.names, hasLoki = true).parse(panel, PanelKey("1")).fields
             rules.overrides.flatMap { it.options.sizes() }.forEach {
                 assertTrue("$number gave $it", it in 0.0..LARGEST)
             }
@@ -93,7 +93,7 @@ class HostileNumbersTest {
     private inline fun <reified T : Any> content(panel: String): T = PanelContentParser.parse(json(panel)).cast()
 
     private fun parsed(panel: String): FieldOptions =
-        PanelParser(Fixtures.names).parse(json(panel), PanelKey("1")).fields.defaults
+        PanelParser(Fixtures.names, hasLoki = true).parse(json(panel), PanelKey("1")).fields.defaults
 
     private companion object {
         val HOSTILE =

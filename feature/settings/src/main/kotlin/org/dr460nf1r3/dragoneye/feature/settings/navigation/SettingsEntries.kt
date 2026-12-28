@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormRoute
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.onboarding.OnboardingStep
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsRoute
 import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileRoute
 
@@ -20,6 +21,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     login: LoginViewModel,
     onOpenNotifications: () -> Unit,
 ) {
+    onboardingEntries(navigator)
     entry<SettingsKey>(metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE)) {
         SettingsRoute(
             onBack = navigator::back,
@@ -45,10 +47,11 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             id = key.id,
             onBack = navigator::back,
             onAdd = { profile ->
-                navigator.back()
+                if (key.isOnboarding) navigator.leaveOnboarding() else navigator.back()
                 navigator.open(ProfileKey(profile.id.value))
                 login.start(profile)
             },
+            step = OnboardingStep.PROFILE.takeIf { key.isOnboarding },
         )
     }
 }

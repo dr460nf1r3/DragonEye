@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.LegendItem
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
+import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
 /** Points and lines with a place on two axes of values. */
@@ -88,7 +89,7 @@ internal class XyChartDrawing(
 
     @Composable
     private fun rememberChart(input: PlotInput): PlotResult<XyChart>? =
-        rememberCalculated(input.fields.sumOf { it.field.column.size }, input.fields, content, input.region) {
+        rememberCalculated(input.fields.values, input.fields, content, input.region) {
             PlotResult(xyChartOf(input.fields, content, input.region))
         }
 }

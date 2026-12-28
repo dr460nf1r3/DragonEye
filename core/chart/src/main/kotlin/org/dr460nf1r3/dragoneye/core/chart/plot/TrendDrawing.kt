@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
+import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 
@@ -88,7 +89,7 @@ internal class TrendDrawing(
 
     @Composable
     private fun rememberTrend(input: PlotInput): TrendData? =
-        rememberCalculated(input.fields.sumOf { it.field.column.size }, input.fields, content) {
+        rememberCalculated(input.fields.values, input.fields, content) {
             trendOf(input.fields, content.xField)
         }
 }

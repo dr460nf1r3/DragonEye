@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye
 import android.Manifest
 import android.service.quicksettings.TileService
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.startup.InitializationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -44,7 +45,7 @@ class ProcessStartTest {
 
     // Two initialisations of WorkManager throw an exception, so the providers start after its first use.
     @Test
-    fun `the push and the surfaces share one work manager`() {
+    fun `the push, the surfaces and the update check share one work manager`() {
         waitForWork("registration")
         Robolectric.setupContentProvider(InitializationProvider::class.java)
         val app = RealScreens(compose).apply { addProfile() }
@@ -54,6 +55,9 @@ class ProcessStartTest {
 
         waitForWork("surface-refresh")
         waitForWork("silences-${app.profile().value}")
+        assertEquals("nobody has agreed to the check", emptyList<WorkInfo>(), workOf("update-check"))
+        app.openUpdates().performClick()
+        waitForWork("update-check")
     }
 
     @Test
@@ -69,12 +73,13 @@ class ProcessStartTest {
                 surfaces.state.first().alerts[profile.id]
             }
 
-        assertEquals("a profile without an Alertmanager", ReadProblem.GONE, answer?.problem)
+        assertEquals("a profile without a login", ReadProblem.SIGNED_OUT, answer?.problem)
     }
 
     private fun waitForWork(name: String) =
         compose.waitUntil("$name is not scheduled", 10_000) {
-            runBlocking { work.getWorkInfosForUniqueWorkFlow(name).first() }
-                .any { it.state == WorkInfo.State.ENQUEUED }
+            workOf(name).any { it.state == WorkInfo.State.ENQUEUED }
         }
+
+    private fun workOf(name: String) = runBlocking { work.getWorkInfosForUniqueWorkFlow(name).first() }
 }

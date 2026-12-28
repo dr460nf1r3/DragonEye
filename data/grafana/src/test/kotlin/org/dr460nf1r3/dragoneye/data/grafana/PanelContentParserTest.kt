@@ -149,7 +149,7 @@ class PanelContentParserTest {
 
     /** The names are the ones of the files `public/app/plugins/panel/<name>/plugin.json` of Grafana 13.4.0. */
     @Test
-    fun `knows each type of the core of Grafana`() {
+    fun `knows each type of the core of Grafana that has no drawing`() {
         val charts =
             listOf(
                 "heatmap",
@@ -161,7 +161,7 @@ class PanelContentParserTest {
                 "xychart",
                 "candlestick",
             )
-        val lists = listOf("alertlist", "dashlist", "annolist", "news", "logs", "logstable")
+        val lists = listOf("alertlist", "dashlist", "annolist", "news", "logstable")
         val diagrams = listOf("nodeGraph", "geomap", "canvas", "flamegraph", "traces")
 
         val contents = (charts + lists + diagrams).associateWith { parse("""{"type": "$it"}""") }
@@ -169,8 +169,8 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        (contents - DRAWN).forEach { (type, content) ->
-            assertEquals(type, content.cast<PanelContent.Tile>().typeName)
+        contents.values.filterIsInstance<PanelContent.Tile>().forEach { tile ->
+            assertEquals(tile, contents.getValue(tile.typeName))
         }
     }
 
@@ -187,9 +187,5 @@ class PanelContentParserTest {
             )
 
         assertEquals(panels, panels.mapValues { (panel, _) -> parse(panel) })
-    }
-
-    private companion object {
-        val DRAWN = setOf("trend", "xychart", "candlestick", "alertlist", "dashlist", "news")
     }
 }

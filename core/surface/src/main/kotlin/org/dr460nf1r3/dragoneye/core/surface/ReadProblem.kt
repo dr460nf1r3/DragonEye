@@ -9,6 +9,12 @@ public enum class ReadProblem {
 
     /** The dashboard, the panel or the data source does not exist now. */
     GONE,
+
+    /** The panel can show a part of a log line, which the app does not store. There is never an old value with it. */
+    LOG_LINES,
+
+    /** The app cannot calculate what the panel shows. There is never an old value with it, because it can be wrong. */
+    UNSUPPORTED,
     FAILED,
     ;
 
@@ -21,11 +27,17 @@ internal fun StackError.toProblem(): ReadProblem =
         StackError.SignedOut, is StackError.RedirectedToLogin -> ReadProblem.SIGNED_OUT
 
         StackError.Unreachable,
+        StackError.AnswerLost,
         StackError.LocalNetworkBlocked,
         StackError.UntrustedCertificate,
         -> ReadProblem.UNREACHABLE
 
         StackError.NotFound -> ReadProblem.GONE
+
+        is StackError.TransformationsMissing,
+        is StackError.RegexRefused,
+        is StackError.SeveralValues,
+        -> ReadProblem.UNSUPPORTED
 
         is StackError.Forbidden,
         is StackError.Malformed,

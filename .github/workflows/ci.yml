@@ -8,7 +8,8 @@ on:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
 
 concurrency:
-  group: pipeline-${{ github.ref }}
+  # With the event in the group, a push to a branch does not stop a manual run of the same branch.
+  group: pipeline-${{ github.event_name }}-${{ github.ref }}
   # A push to main must not stop the run of the push before it, and nothing must stop a release.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -155,7 +156,8 @@ jobs:
   end-to-end:
     name: End to end
     needs: [gradle, stack-test, release-build]
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    # A manual start tests a branch before its merge. A pull request does not wait 90 minutes for each push.
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -202,24 +204,25 @@ jobs:
       - name: Check the result of each job
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: scripts/pipeline-result.sh "$GITHUB_REF" <<<"$NEEDS"
+        run: scripts/pipeline-result.sh "$GITHUB_REF" "$GITHUB_EVENT_NAME" <<<"$NEEDS"
 
-  release:
-    name: Release
+  # This job has the keys and cannot write to the repository. The job release can write and has no key.
+  sign:
+    name: Sign
     needs: [pipeline-result, release-build]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: release
     permissions:
-      contents: write # Creates the release.
-      id-token: write # Signs the attestation.
-      attestations: write # Stores the attestation.
+      contents: read
+    outputs:
+      signed-checksums: ${{ steps.sign.outputs.files }}
+      fdroid-checksum: ${{ steps.fdroid.outputs.file }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       # Not setup-nix, because each job can write its cache, and its second binary cache is only for jscpd.
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
@@ -232,19 +235,78 @@ jobs:
           path: unsigned-apks
       - name: Get the tools before a step has a secret
         run: nix develop .#release -c true
+      - name: Get the F-Droid repository of the release before
+        run: nix develop .#release -c scripts/fetch-fdroid-repo.sh fdroid-before
       - name: Sign the APKs and check the certificate
+        id: sign
         env:
           APK_CHECKSUMS: ${{ needs.release-build.outputs.checksums }}
           DRAGONEYE_KEYSTORE: ${{ secrets.DRAGONEYE_KEYSTORE }}
           DRAGONEYE_KEYSTORE_PASSWORD: ${{ secrets.DRAGONEYE_KEYSTORE_PASSWORD }}
           TAG: ${{ github.ref_name }}
         run: nix develop .#release -c scripts/sign-release.sh "$TAG" unsigned-apks signed
+      - name: Build the F-Droid repository and check its index
+        id: fdroid
+        env:
+          DRAGONEYE_FDROID_KEYSTORE: ${{ secrets.DRAGONEYE_FDROID_KEYSTORE }}
+          DRAGONEYE_FDROID_KEYSTORE_PASSWORD: ${{ secrets.DRAGONEYE_FDROID_KEYSTORE_PASSWORD }}
+          TAG: ${{ github.ref_name }}
+        run: nix develop .#release -c scripts/build-fdroid-repo.sh "$TAG" signed fdroid-before
+      - name: Give the signed files to the job release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release
+          path: signed/
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: sign
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # Creates the release.
+      id-token: write # Signs the attestation.
+      attestations: write # Stores the attestation.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # For the same reasons as in the job sign.
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          set_as_trusted_user: false
+          github_access_token: none
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: signed
+      - name: Check that these are the files of the job sign
+        env:
+          FDROID_CHECKSUM: ${{ needs.sign.outputs.fdroid-checksum }}
+          SIGNED_CHECKSUMS: ${{ needs.sign.outputs.signed-checksums }}
+          TAG: ${{ github.ref_name }}
+        run: nix develop .#release -c scripts/publish-release.sh "$TAG" signed --check-only
       - name: Attest the provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: signed/*
       - name: Create the release
         env:
+          FDROID_CHECKSUM: ${{ needs.sign.outputs.fdroid-checksum }}
           GH_TOKEN: ${{ github.token }}
+          SIGNED_CHECKSUMS: ${{ needs.sign.outputs.signed-checksums }}
           TAG: ${{ github.ref_name }}
         run: nix develop .#release -c scripts/publish-release.sh "$TAG" signed
+
+  # The release of a workflow starts no other workflow, so this job calls it.
+  website:
+    name: Website
+    needs: release
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: read
+      pages: write # Deploys the website.
+      id-token: write # Proves to GitHub Pages which workflow deploys.
+    uses: ./.github/workflows/docs.yml

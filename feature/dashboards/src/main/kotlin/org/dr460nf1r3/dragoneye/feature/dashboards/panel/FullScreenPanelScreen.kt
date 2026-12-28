@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.chart.panel.openWeb
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -22,7 +23,6 @@ import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.openAddress
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 
 private val LOW_WINDOW = 480.dp
@@ -72,7 +72,7 @@ internal fun FullScreenPanelRoute(
                 }
 
                 is FullScreenPanelAction.OpenBrowser -> {
-                    browser.openAddress(action.address)
+                    browser.openWeb(action.address)
                 }
 
                 is FullScreenPanelAction.UseList -> {

@@ -4,13 +4,17 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 internal class PanelParser(
     private val names: DataSourceNames,
+    private val hasLoki: Boolean,
 ) {
     private val targets = TargetParser(names)
 
@@ -22,37 +26,54 @@ internal class PanelParser(
     private fun panelOf(
         panel: JsonObject,
         key: PanelKey,
-    ) = Panel(
-        key = key,
-        title = panel.text("title").orEmpty(),
-        description = panel.filledText("description"),
-        grid = panel.gridPosition(),
-        targets = targets.parse(panel),
-        query =
-            QueryOptions(
-                maxDataPoints = panel.whole("maxDataPoints"),
-                minInterval = panel.filledText("interval"),
-                relativeTime = panel.filledText("timeFrom"),
-                timeShift = panel.filledText("timeShift"),
-            ),
-        fields = fieldsOf(panel),
-        repeat = panel.filledText("repeat"),
-        scope = VariableSelection(),
-        transformations = transformationsOf(panel),
-        content = PanelContentParser.parse(panel).withSourceUid(names),
-        repeatLayout =
-            RepeatLayout(
-                isVertical = panel.text("repeatDirection") == "v",
-                perRow = panel.whole("maxPerRow")?.takeIf { it > 0 } ?: RepeatLayout().perRow,
-            ),
-        timeZone =
-            panel
-                .group("options")
-                .texts("timezone")
-                .firstOrNull()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let(::zoneOf),
-    )
+    ): Panel {
+        val targets = targets.parse(panel)
+        val content = PanelContentParser.parse(panel).withSourceUid(names).shownWith(targets)
+        return Panel(
+            key = key,
+            title = panel.text("title").orEmpty(),
+            description = panel.filledText("description"),
+            grid = panel.gridPosition(),
+            targets = targets.takeUnless { content.isWithoutLogs() }.orEmpty(),
+            query =
+                QueryOptions(
+                    maxDataPoints = panel.whole("maxDataPoints"),
+                    minInterval = panel.filledText("interval"),
+                    relativeTime = panel.filledText("timeFrom"),
+                    timeShift = panel.filledText("timeShift"),
+                ),
+            fields = fieldsOf(panel),
+            repeat = panel.filledText("repeat"),
+            scope = VariableSelection(),
+            transformations = transformationsOf(panel),
+            content = content,
+            repeatLayout =
+                RepeatLayout(
+                    isVertical = panel.text("repeatDirection") == "v",
+                    perRow = panel.whole("maxPerRow")?.takeIf { it > 0 } ?: RepeatLayout().perRow,
+                ),
+            timeZone =
+                panel
+                    .group("options")
+                    .texts("timezone")
+                    .firstOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let(::zoneOf),
+        )
+    }
+
+    // The profile decides if the app shows log lines at all.
+    private fun PanelContent.shownWith(targets: List<Target>): PanelContent =
+        when {
+            this !is PanelContent.Logs -> this
+            targets.any { it.loki == null && it.shared == null } -> PanelContent.Unsupported(LOGS, Reason.LOG_SOURCE)
+            !hasLoki -> PanelContent.Unsupported(LOGS, Reason.NO_LOKI)
+            else -> this
+        }
+
+    // Nobody would see the answer, and the snapshot of the dashboard would keep it.
+    private fun PanelContent.isWithoutLogs() =
+        this is PanelContent.Unsupported && (reason == Reason.LOG_SOURCE || reason == Reason.NO_LOKI)
 
     private fun fieldsOf(panel: JsonObject): FieldRules {
         val rules = FieldRulesParser.parse(panel.group("fieldConfig"))

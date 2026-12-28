@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.activeStep
-import org.dr460nf1r3.dragoneye.core.chart.format.displayOf
 import org.dr460nf1r3.dragoneye.core.chart.format.isNotANumber
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
@@ -61,11 +60,7 @@ private fun PanelField.states(
 }
 
 // Without a text of the dashboard the time has no state, so an outage stays visible as a gap.
-private fun PanelField.mappedStateOf(cell: CellValue): TimelineState? =
-    options.mappings
-        .orEmpty()
-        .displayOf(cell)
-        ?.let { stateOf(cell) }
+private fun PanelField.mappedStateOf(cell: CellValue): TimelineState? = display.mappingOf(cell)?.let { stateOf(cell) }
 
 private fun PanelField.rangeOf(
     cell: CellValue,

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chart_calculating">Diagramm wird berechnet</string>
     <string name="chart_extent">%1$s von %2$s bis %3$s</string>
     <string name="chart_trend_frames">Die Abfragen liefern mehrere Ergebnisse, ein Trend zeigt aber nur eines. Führe sie mit einer Transformation zusammen.</string>
     <string name="chart_trend_field">Das Ergebnis hat kein Feld %1$s</string>

@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.referencesIn
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Logger
@@ -110,7 +111,12 @@ internal class VariableResolution
                 }
 
                 is Outcome.Failure -> {
-                    if (offer.error.isStackWide) offer else Outcome.Success(unchanged(variable, wanted))
+                    if (offer.error.isStackWide) {
+                        offer
+                    } else {
+                        Outcome
+                            .Success(unchanged(variable, wanted, VariableProblem.Failed(offer.error)))
+                    }
                 }
             }
         }
@@ -124,10 +130,16 @@ internal class VariableResolution
         private fun unchanged(
             variable: Variable,
             wanted: VariableValue?,
+            problem: VariableProblem,
         ): ResolvedVariable {
             logger.warn("The options of the variable ${variable.name} are not available, so it keeps its value")
             val value = wanted ?: VariableValue.Chosen(emptyList())
-            return ResolvedVariable(variable, (value as? VariableValue.Chosen)?.options.orEmpty(), value)
+            return ResolvedVariable(
+                variable = variable,
+                options = (value as? VariableValue.Chosen)?.options.orEmpty(),
+                value = value,
+                problem = problem,
+            )
         }
 
         /** What the values depend on. The [globals] have the macros of the data source. */

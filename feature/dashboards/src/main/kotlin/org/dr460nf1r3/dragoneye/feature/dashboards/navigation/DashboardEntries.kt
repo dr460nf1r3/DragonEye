@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.ui.navigation.rememberSharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.navigation.unlessNextToEachOther
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.listItem
@@ -24,11 +25,15 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelRoute
 
 private const val SCENE = "dashboards"
 
-/** The [transition] must be the one of the display of the app. */
+/**
+ * The [transition] must be the one of the display of the app. The [notice] is a card of the app above the dashboards,
+ * and null when the app has nothing to say.
+ */
 fun EntryProviderScope<NavKey>.dashboardEntries(
     navigator: Navigator,
     transition: SharedTransitionScope,
     links: DashboardLinks,
+    notice: @Composable () -> Notice?,
 ) {
     entry<DashboardListKey>(
         metadata =
@@ -39,6 +44,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onOpenSettings = links.common.onOpenSettings,
             onSignIn = links.common.onSignIn,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),
+            notice = notice(),
         )
     }
     entry<DashboardKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->

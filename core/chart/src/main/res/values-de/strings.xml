@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chart_calculating">Diagramm wird berechnet</string>
     <string name="chart_no_data">Keine Daten</string>
     <string name="chart_unsupported">%1$s nicht darstellbar</string>
     <string name="chart_unsupported_plugin">Dieser Typ kommt von einem Plugin, das kein Teil von Grafana ist.</string>
@@ -7,8 +8,13 @@
     <string name="chart_unsupported_library">Das Dashboard verwendet ein Bibliothekspanel, das Grafana nicht hat.</string>
     <string name="chart_unsupported_old">Die Optionen sind von einer alten Version von Grafana. Sie werden umgewandelt, wenn das Dashboard im Browser gespeichert wird.</string>
     <string name="chart_unsupported_calculation">Die App kennt diese Berechnung nicht.</string>
+    <string name="chart_unsupported_log_source">Die App kann nur die Logzeilen einer Loki-Datenquelle anzeigen.</string>
+    <string name="chart_no_loki">Wähle im Profil eine Loki-Datenquelle, um diese Logzeilen zu sehen.</string>
     <string name="chart_unsupported_version">Diese Version der App kann diesen Typ nicht zeichnen.</string>
     <string name="chart_transformations">Zeigt die Daten ohne ihre Transformationen, weil die App %1$s nicht hat</string>
+    <string name="chart_unread_regex">Der reguläre Ausdruck %1$s hat keine Wirkung, weil die App ihn nicht lesen kann</string>
+    <string name="chart_slow_regex">Der reguläre Ausdruck %1$s hat keine Wirkung, weil er zu lange dauert</string>
+    <string name="chart_no_lines">Keine Logzeilen</string>
     <string name="chart_query_failed">Abfrage %1$s fehlgeschlagen: %2$s</string>
     <plurals name="chart_more">
         <item quantity="one">+%1$d weiterer Eintrag</item>
@@ -41,6 +47,13 @@
     <string name="chart_unique_values">Alle verschiedenen Werte</string>
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: letzter Wert %2$s, Minimum %3$s, Maximum %4$s</string>
+    <string name="chart_below_zero">Nicht im Diagramm, weil der Wert unter null liegt: %1$s</string>
+    <plurals name="chart_more_categories">
+        <item quantity="one">%1$d weitere Kategorie</item>
+        <item quantity="other">%1$d weitere Kategorien</item>
+    </plurals>
+    <string name="chart_no_categories">Die Daten enthalten weder Text noch Zeit für die Kategorien</string>
+    <string name="chart_no_numbers">Die Daten enthalten keine Zahlen</string>
     <string name="chart_with_state">%1$s, Zustand %2$s</string>
     <string name="chart_state_info">Info</string>
     <string name="chart_state_warning">Warnung</string>
@@ -65,4 +78,5 @@
     <string name="chart_move_left">Nach links bewegen</string>
     <string name="chart_move_right">Nach rechts bewegen</string>
     <string name="chart_no_place">Kein Wert ausgewählt</string>
+    <string name="chart_open_row">Zeile anzeigen</string>
 </resources>

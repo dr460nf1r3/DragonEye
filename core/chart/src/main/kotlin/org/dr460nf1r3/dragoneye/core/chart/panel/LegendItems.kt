@@ -37,4 +37,4 @@ internal fun legendItems(rows: List<TimelineRow>): StableList<LegendItem> {
     return StableList(items)
 }
 
-private fun PanelField.isInLegend() = options.visibility?.isHiddenInLegend != true
+internal fun PanelField.isInLegend() = options.visibility?.isHiddenInLegend != true

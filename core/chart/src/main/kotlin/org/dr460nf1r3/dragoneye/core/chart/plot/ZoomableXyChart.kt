@@ -81,7 +81,7 @@ internal fun ColumnScope.XyPlot(
     selected: () -> Long? = { null },
     input: @Composable (XyLayout) -> Modifier = { Modifier },
 ) {
-    val text = rememberPlotText(cachedLabels = 0)
+    val text = rememberPlotText()
     val colors = rememberChartColors()
     val pointColors = remember(chart, colors) { chart.colors.associateWith(colors::colorOf) }
     Column(Modifier.weight(1f)) {

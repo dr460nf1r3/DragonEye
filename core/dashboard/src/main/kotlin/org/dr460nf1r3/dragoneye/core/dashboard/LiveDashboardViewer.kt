@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.expressionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -93,7 +92,7 @@ internal class LiveDashboardViewer
                                 expand(
                                     dashboard = dashboard,
                                     variables = resolved.value,
-                                    globals = globals,
+                                    addresses = addresses,
                                     links = links,
                                 ),
                             )
@@ -113,13 +112,13 @@ internal class LiveDashboardViewer
         private fun expand(
             dashboard: Dashboard,
             variables: List<ResolvedVariable>,
-            globals: Globals,
+            addresses: LinkAddresses,
             links: LinkResolution,
         ): ResolvedDashboard =
             ResolvedDashboard(
                 dashboard = dashboard,
                 variables = variables,
-                rows = RepeatExpansion(Interpolation(variables, globals)).expand(dashboard.rows),
+                rows = RepeatExpansion(links.interpolation, addresses).expand(dashboard.rows),
                 links = dashboard.links.mapNotNull(links::resolve),
             )
     }

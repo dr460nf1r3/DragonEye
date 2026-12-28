@@ -30,6 +30,7 @@
         <item quantity="one">%1$d more</item>
         <item quantity="other">%1$d more</item>
     </plurals>
+    <string name="surface_hidden" translatable="false">+%1$d</string>
     <string name="surface_no_data">No data</string>
     <string name="surface_read_at">At %1$s</string>
     <!-- Android cuts the end of a long text, so the warning is at the start. The first value is a time or a date. The
@@ -45,6 +46,8 @@
     <string name="surface_signed_out">Signed out</string>
     <string name="surface_unreachable">Server not reachable</string>
     <string name="surface_gone">Not found</string>
+    <string name="surface_log_lines">Cannot show log lines</string>
+    <string name="surface_unsupported">Cannot show this panel</string>
     <string name="surface_failed">Server error</string>
     <string name="surface_not_refreshed">Not refreshed</string>
 
@@ -57,6 +60,8 @@
     <string name="surface_choose_dashboard">Choose a dashboard</string>
     <string name="surface_choose_panel">Choose a stat panel</string>
     <string name="surface_untitled">Panel without a title</string>
+    <string name="surface_log_lines_hint">A widget cannot show this panel. Its query can return log lines, and the app does not store them.</string>
+    <string name="surface_transformation_hint">A widget cannot show this panel. It has a transformation that the app does not have, so its values would be wrong.</string>
     <string name="surface_starred">Starred</string>
     <string name="surface_empty_profile">No profile fits</string>
     <string name="surface_empty_profile_hint">Add a profile in the app. The widget for alerts needs one with an Alertmanager.</string>

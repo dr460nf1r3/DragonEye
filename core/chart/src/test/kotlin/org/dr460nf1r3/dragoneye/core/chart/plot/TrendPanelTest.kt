@@ -110,7 +110,8 @@ class TrendPanelTest {
         )
 
         compose.onNodeWithContentDescription("Calculating the chart").assertIsDisplayed()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("torque").fetchSemanticsNodes().isNotEmpty() }
+        compose.awaitCalculation()
+        compose.onNodeWithText("torque").assertIsDisplayed()
         val text = "Engine. rpm from 0 rpm to 14999 rpm. torque from 0 Nm to 14999 Nm"
         compose.onNodeWithContentDescription(text).assertIsDisplayed()
     }

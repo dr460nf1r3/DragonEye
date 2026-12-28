@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.chart.data.TableCell.Pill
-import org.dr460nf1r3.dragoneye.core.chart.format.displayOf
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.SERIES_COLORS
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
@@ -34,11 +33,7 @@ private fun PanelField.meaningOf(
     part: CellValue,
     severity: Severity?,
 ): Severity? {
-    val isMapped =
-        part is CellValue.Number || options.mappings
-            .orEmpty()
-            .displayOf(part)
-            ?.color != null
+    val isMapped = part is CellValue.Number || display.mappingOf(part)?.color != null
     return severity.takeIf { isMapped }
 }
 

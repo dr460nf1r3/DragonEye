@@ -23,7 +23,7 @@ class TransformationStackTest {
     fun `the app transforms the answers of another data source`() =
         runTest {
             val data =
-                WiredApp().statesByTitle(profile, uid = "dragoneye-data").mapValues { (_, state) -> dataOf(state) }
+                shownStates().mapValues { (_, state) -> dataOf(state) }
             val sorted = listOf("region: south north north south", "product: pear apple pear apple", "Sold: 12 10 7 4")
             val expected =
                 mapOf(
@@ -60,7 +60,7 @@ class TransformationStackTest {
     @Test
     fun `the buckets of a histogram do not include the buckets below them`() =
         runTest {
-            val states = WiredApp().statesByTitle(profile, uid = "dragoneye-data")
+            val states = shownStates()
             val buckets = dataOf(states.getValue("Buckets of a histogram")).frames.single()
             val names = buckets.fields.drop(1).map { nameOf(it, buckets) }
 
@@ -69,6 +69,9 @@ class TransformationStackTest {
             val slowest = buckets.fields.last().column as Column.Numbers
             assertTrue("${slowest.values}", slowest.values.filterNotNull().all { it == 0.0 })
         }
+
+    private suspend fun shownStates() =
+        WiredApp().run { statesByTitle(profile, openWithToken(profile, "dragoneye-data")) }
 
     private fun dataOf(state: PanelState): PanelData {
         check(state is PanelState.Ready) { "The panel has the state $state" }

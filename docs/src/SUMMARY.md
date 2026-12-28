@@ -4,14 +4,18 @@
 
 # Use the app
 
+- [Install and update](install.md)
 - [Profiles and login](profiles.md)
 - [Dashboards](dashboards.md)
 - [Data of a panel](panel-data.md)
-- [Trend and XY charts](value-charts.md)
-- [Candlestick charts](candlestick.md)
-- [Alert lists](alert-list.md)
-- [Dashboard lists](dashboard-list.md)
-- [News](news.md)
+  - [Bar chart](bar-chart.md)
+  - [Pie chart](pie-chart.md)
+  - [Table](table.md)
+  - [Trend and XY charts](value-charts.md)
+  - [Candlestick charts](candlestick.md)
+  - [Alert lists](alert-list.md)
+  - [Dashboard lists](dashboard-list.md)
+  - [News](news.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

@@ -24,10 +24,15 @@ internal fun FieldRules.optionsFor(
     allFrames: List<Frame>,
 ): FieldOptions {
     val matching = overrides.filter { it.matcher.matches(field, frame, allFrames) }.map { it.options }
-    val base = defaults.changedBy(field.options.withBaseOf(defaults.thresholds))
+    val allLinks = listOfNotNull(field.options.links, defaults.links)
+    val base =
+        defaults
+            .changedBy(field.options.withBaseOf(defaults.thresholds))
+            .copy(links = if (allLinks.isEmpty()) null else allLinks.flatten())
     val options = matching.fold(base, FieldOptions::changedBy)
     return options.copy(
         mappings = matching.fromLastToFirst { it.mappings }?.plus(base.mappings.orEmpty()) ?: base.mappings,
+        links = matching.fromLastToFirst { it.links }?.plus(base.links.orEmpty()) ?: base.links,
         cell = options.cell?.run { copy(footer = matching.fromLastToFirst { it.cell?.footer } ?: footer) },
     )
 }
@@ -58,6 +63,7 @@ private fun FieldOptions.changedBy(override: FieldOptions) =
         cell = merged(base = cell, override = override.cell) { style, change -> style.changedBy(change) },
         visibility = merged(base = visibility, override = override.visibility) { all, change -> all.changedBy(change) },
         hasOwnRange = override.hasOwnRange ?: hasOwnRange,
+        links = override.links ?: links,
     )
 
 private fun CellStyle.changedBy(override: CellStyle) =

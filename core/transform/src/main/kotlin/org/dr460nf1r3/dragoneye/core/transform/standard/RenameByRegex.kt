@@ -2,9 +2,9 @@ package org.dr460nf1r3.dragoneye.core.transform.standard
 
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.replacedBy
 import org.dr460nf1r3.dragoneye.core.transform.StepReader
-import org.dr460nf1r3.dragoneye.core.transform.TransformationProblem
+import org.dr460nf1r3.dragoneye.core.transform.regexOf
 import org.dr460nf1r3.dragoneye.core.transform.stepWith
 
 /**
@@ -21,9 +21,7 @@ internal val RENAME_BY_REGEX: StepReader =
     stepWith<RegexOptions> { frames, _ -> renamed(frames) }
 
 private fun RegexOptions.renamed(frames: List<Frame>): List<Frame> {
-    val search =
-        DashboardRegex.parse(regex)
-            ?: throw TransformationProblem("'$regex' is not a valid regular expression.")
+    val search = regexOf(regex)
     return frames.map { frame ->
         frame.copy(
             fields =

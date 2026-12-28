@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.AxisName
+import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
@@ -51,27 +52,43 @@ internal fun axesLayout(
     labels: PlaceLabels,
     text: PlotText,
 ): PlotLayout {
-    val top = text.lineHeight / 2
-    val height = (size.height - top - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
-    val axes = axisLayouts(model, height, text)
-    val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
-    val right = axes.filter { it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
-    val frame =
-        PlotFrame(
-            area =
-                Rect(
-                    left = left,
-                    top = top,
-                    right = (size.width - right).coerceAtLeast(left + 1),
-                    bottom = top + height,
-                ),
-            window = model.window,
-        )
-    return PlotLayout(
+    val axes = axisLayouts(axes = model.axes, window = model.window, height = plotHeight(size, text), text = text)
+    val frame = PlotFrame(area = plotArea(axes, size, text), window = model.window)
+    return axes.layoutIn(frame = frame, size = size, labels = labels, text = text)
+}
+
+internal fun List<AxisLayout>.layoutIn(
+    frame: PlotFrame,
+    size: Size,
+    labels: PlaceLabels,
+    text: PlotText,
+): PlotLayout =
+    PlotLayout(
         frame = frame,
-        axes = axes,
+        axes = this,
         timeLabels = labels.labelsOf(frame = frame, text = text, width = size.width),
         shapes = emptyList(),
+    )
+
+/** The height of a plot between its labels, which have a half line above it and one line below it. */
+internal fun plotHeight(
+    size: Size,
+    text: PlotText,
+): Float = (size.height - text.lineHeight / 2 - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
+
+internal fun plotArea(
+    axes: List<AxisLayout>,
+    size: Size,
+    text: PlotText,
+): Rect {
+    val top = text.lineHeight / 2
+    val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
+    val right = axes.filter { it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
+    return Rect(
+        left = left,
+        top = top,
+        right = (size.width - right).coerceAtLeast(left + 1),
+        bottom = top + plotHeight(size, text),
     )
 }
 
@@ -82,8 +99,9 @@ internal fun AxisLayout.space(text: PlotText): Float {
 }
 
 // A phone has space for one axis on each side. More axes only have the values in the legend.
-private fun axisLayouts(
-    model: TimeSeriesModel,
+internal fun axisLayouts(
+    axes: List<ChartAxis>,
+    window: LongRange,
     height: Float,
     text: PlotText,
 ): List<AxisLayout> {
@@ -93,11 +111,11 @@ private fun axisLayouts(
             length = height.toDouble(),
             minimumDistance = maxOf(a = text.pixels(distance), b = text.lineHeight).toDouble(),
         )
-    val shown = model.axes.filter { !it.isHidden }
+    val shown = axes.filter { !it.isHidden }
     val left = shown.firstOrNull { it.key.style.placement != Placement.RIGHT }
     val right = shown.firstOrNull { it !== left }
-    return model.axes.map { axis ->
-        val values = axis.valueAxis(model.window, length)
+    return axes.map { axis ->
+        val values = axis.valueAxis(window, length)
         val isLabelled = axis === left || axis === right
         AxisLayout(
             axis = axis,

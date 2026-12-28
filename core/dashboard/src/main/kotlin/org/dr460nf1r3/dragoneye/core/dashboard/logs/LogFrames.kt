@@ -1,0 +1,57 @@
+package org.dr460nf1r3.dragoneye.core.dashboard.logs
+
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import java.time.Instant
+
+private const val NANOSECONDS = "tsNs"
+private const val LABELS = "labels"
+private const val LABEL_TYPES = "labelTypes"
+private val NOT_THE_LINE = setOf(NANOSECONDS, LABELS, LABEL_TYPES, "id")
+
+/**
+ * The log lines of all frames, the newest first. A frame without a time or without a text has none.
+ * Ported from public/app/features/logs/legacyLogsFrame.ts and logsFrame.ts of Grafana 13.4.0 (AGPL-3.0-only).
+ */
+public fun PanelData.logLines(): List<LogLine> = frames.flatMap { it.logLines() }.sortedByDescending { it.time }
+
+/** The plugin of Loki adds the column to each frame with lines. Another data source can say it in the type. */
+internal fun Frame.hasLogLines(): Boolean = type == Frame.Type.LOG_LINES || fields.any { it.name == NANOSECONDS }
+
+private fun Frame.logLines(): List<LogLine> {
+    val times = fields.firstNotNullOfOrNull { it.column as? Column.Times }?.epochMilliseconds
+    val line = fields.find { it.column is Column.Texts && it.name !in NOT_THE_LINE }
+    return if (times == null || line == null) emptyList() else logLines(times, line)
+}
+
+private fun Frame.logLines(
+    times: List<Long?>,
+    line: Field,
+): List<LogLine> {
+    val nanoseconds = textsOf(NANOSECONDS)
+    val labels = textsOf(LABELS)
+    val types = textsOf(LABEL_TYPES)
+    val reader = LineLabelsReader(line.labels)
+    return times.mapIndexedNotNull { row, milliseconds ->
+        val exact = nanoseconds.getOrNull(row)?.toLongOrNull()?.let { Instant.ofEpochSecond(0, it) }
+        (exact ?: milliseconds?.let(Instant::ofEpochMilli))?.let { time ->
+            val groups = reader.read(labels = labels.getOrNull(row), types = types.getOrNull(row))
+            LogLine(
+                time = time,
+                text = (line.column as Column.Texts).values[row].orEmpty(),
+                stream = groups.stream,
+                metadata = groups.metadata,
+                parsed = groups.parsed,
+            )
+        }
+    }
+}
+
+private fun Frame.textsOf(name: String): List<String?> =
+    fields
+        .firstNotNullOfOrNull { field -> (field.column as? Column.Texts)?.takeIf { field.name == name } }
+        ?.values
+        .orEmpty()

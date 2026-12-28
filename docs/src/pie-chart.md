@@ -1,0 +1,46 @@
+# Pie chart
+
+A pie chart shows the share of each value in a sum. The app draws a pie or a donut, as
+the panel is set in Grafana.
+
+![A donut in full screen with the percent of each service in its slice, and a list of the services with their values below it](images/pie-chart/donut.png)
+
+In a dashboard, the legend is below the chart. It has as many rows as the panel has space
+for, and then the number of the other values. If the panel is wide enough, the legend is
+at the side.
+
+Tap the panel to open it in full screen. To read a value, tap its slice or its row in the
+list. The line above the list then has the name, the value and the percent, and a donut
+also shows the value in its centre. A second tap on the row ends the selection, and so
+does a tap beside the slices. If a slice is too thin for a finger, use the list.
+
+The text of a slice is only shown if it fits into the slice. The legend also has the
+value or the percent if the panel shows them in the slices.
+
+## Values without a slice
+
+A percent is the share in the sum of the visible slices.
+
+- A value below zero has no slice, because it is not a part of a sum. The panel names
+  it above the chart, and the list still has its value.
+- A field that is hidden from the visualization has no slice and no row.
+- If all values are zero, the chart is an empty grey ring or circle.
+
+By default, a panel shows at most 25 values. If the panel has its own limit, the app uses
+it up to 1000 values. The values after the limit are not a part of the sum, as in Grafana.
+
+## Options
+
+| Option in Grafana                | In the app                                                          |
+| -------------------------------- | ------------------------------------------------------------------- |
+| Show, Calculation, Limit, Fields | Supported. If there are several calculations, the first one is used |
+| Pie chart type, Slice sorting    | Supported                                                           |
+| Labels                           | Name, value and percent, in this order                              |
+| Legend visibility, limit, values | Supported                                                           |
+| Legend mode, placement, width    | Ignored. The legend is always a list                                |
+| Tooltip                          | Ignored. A tap selects one slice                                    |
+| Colour scheme _Gradient_         | Ignored. The slices have the colours of the palette                 |
+| Data links                       | Ignored                                                             |
+
+Unit, decimals, thresholds, value mappings and overrides work as in
+[all panels](dashboards.md#supported-panels). The decimals also apply to the percent.

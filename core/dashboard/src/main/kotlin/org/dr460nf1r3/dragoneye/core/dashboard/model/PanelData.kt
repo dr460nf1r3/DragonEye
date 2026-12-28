@@ -11,4 +11,6 @@ public data class PanelData(
     val unsupportedTransformations: List<String> = emptyList(),
     /** The rows of a list panel. Null for any other type. */
     val items: PanelItems? = null,
+    /** The expressions of the panel that must not be used for the [frames]. */
+    val refusedRegexes: List<RefusedRegex> = emptyList(),
 )

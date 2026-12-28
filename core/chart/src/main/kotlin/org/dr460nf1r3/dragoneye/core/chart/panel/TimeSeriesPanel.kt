@@ -17,13 +17,14 @@ private const val LEGEND_ROWS = 3
 @Composable
 internal fun TimeSeriesPanel(
     model: TimeSeriesModel,
+    legend: StableList<LegendItem>,
     content: PanelContent.TimeSeries,
     region: Region,
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = model.series.isEmpty(), modifier = modifier) {
         TimeSeriesPlot(model, TimePlaceLabels(region), Modifier.fillMaxWidth().weight(1f))
-        SeriesLegend(StableList(model.series), content.legend)
+        ItemLegend(legend, content.legend)
     }
 }
 

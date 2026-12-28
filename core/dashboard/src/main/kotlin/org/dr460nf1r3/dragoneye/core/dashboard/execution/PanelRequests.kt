@@ -85,7 +85,7 @@ internal fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
 
 private fun Target.interpolated(values: Interpolation): Target =
     copy(
-        expression = values.expression(expression),
+        expression = values.expression(expression, isLogQl = loki != null),
         legend = legend?.let(values::plain),
         minStep = minStep?.let(values::plain),
     )

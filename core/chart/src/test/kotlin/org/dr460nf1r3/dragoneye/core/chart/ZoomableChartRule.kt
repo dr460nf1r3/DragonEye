@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -54,7 +55,10 @@ internal val OUTAGE =
         ),
     )
 
-/** A zoomable chart on the screen, with the time that the caller would keep. */
+/**
+ * A zoomable chart on the screen, with the time that the caller would keep. It has no ripple, because the sparks of a
+ * ripple are at another place in each image.
+ */
 internal class ShownChart(
     private val compose: ComposeContentTestRule,
     scene: PanelScene,
@@ -67,7 +71,7 @@ internal class ShownChart(
     init {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalRippleConfiguration provides null) {
                     Surface {
                         ZoomableChart(
                             panel = scene.panel,

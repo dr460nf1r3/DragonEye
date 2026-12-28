@@ -67,6 +67,7 @@ class ProfileFormViewModelTest {
                     grafanaUrl = "https://lab.example/grafana",
                     prometheusUid = "",
                     alertmanagerUid = null,
+                    lokiUid = null,
                 )
             assertEquals(ProfileFormState.Saved(expected, isNew = true), saved)
             assertEquals(listOf(HOME, expected), profiles.profiles.first())
@@ -165,11 +166,32 @@ class ProfileFormViewModelTest {
     @Test
     fun `another Grafana needs a new choice of the data sources`() =
         runTest {
+            profiles.save(HOME.copy(isLokiDeclined = true))
+
             edit { it.copy(grafanaUrl = "https://other.example") }
 
             val changed = profiles.profiles.first().single()
             assertEquals("", changed.prometheusUid)
             assertEquals(null, changed.alertmanagerUid)
+            assertEquals(null, changed.lokiUid)
+            assertEquals(false, changed.isLokiDeclined)
+        }
+
+    @Test
+    fun `another name keeps the data sources, also the choice of none`() =
+        runTest {
+            edit { it.copy(name = "House") }
+            assertEquals(listOf(HOME.copy(name = "House")), profiles.profiles.first())
+
+            profiles.save(HOME.copy(lokiUid = null, isLokiDeclined = true))
+            edit { it.copy(name = "House") }
+            assertEquals(
+                true,
+                profiles.profiles
+                    .first()
+                    .single()
+                    .isLokiDeclined,
+            )
         }
 
     @Test

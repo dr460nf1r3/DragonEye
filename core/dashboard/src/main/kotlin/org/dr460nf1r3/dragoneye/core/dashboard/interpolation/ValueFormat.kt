@@ -19,6 +19,11 @@ internal enum class ValueFormat {
                     value.joined { escapePrometheusString(it) }
                 }
     },
+
+    /** The default in an expression of Loki, which has the same reason. */
+    LOKI {
+        override fun format(value: ReferencedValue): String = value.allText ?: lokiText(value)
+    },
     REGEX {
         override fun format(value: ReferencedValue): String =
             value.allText ?: alternatives(value.values.map(::escapePattern))
@@ -117,6 +122,7 @@ internal enum class ValueFormat {
 
     companion object {
         private const val ARGUMENT_SIGN = ':'
+        private val NAMED = entries - setOf(PROMETHEUS, LOKI)
 
         /** Formats by the [name] in a reference. Grafana also uses the glob format for a name that it does not know. */
         fun format(
@@ -124,7 +130,7 @@ internal enum class ValueFormat {
             value: ReferencedValue,
         ): String {
             val parts = name.split(ARGUMENT_SIGN)
-            val format = entries.find { it != PROMETHEUS && it.name.equals(parts.first(), true) } ?: GLOB
+            val format = NAMED.find { it.name.equals(parts.first(), true) } ?: GLOB
             return format.format(value, arguments = parts.drop(1))
         }
     }

@@ -29,6 +29,16 @@ class ModuleBorderTest {
         }
     }
 
+    /** The usual colour of this button has too little contrast on an area with a meaning. */
+    @Test
+    fun `a file with an area that has a meaning uses the button for it`() {
+        val areas =
+            productionFiles.filter { it.importsAnyOf("$CORE_UI.state.NoticeCard", "$CORE_UI.status.containerOf") }
+        areas.assertNone("Use NoticeButton of core:ui, which has the colour of the text around it") {
+            it.importsAnyOf("androidx.compose.material3.OutlinedButton")
+        }
+    }
+
     @Test
     fun `a data module depends on neither Compose nor a feature module`() {
         filesIn(":data:").assertNone("Return a model and draw it in the feature module") {
@@ -77,6 +87,7 @@ class ModuleBorderTest {
     private fun KoFileDeclaration.isNetworkModule() = gradlePath.startsWith(":data:") || gradlePath in LOGIN_MODULES
 
     private companion object {
+        const val CORE_UI = "org.dr460nf1r3.dragoneye.core.ui"
         const val FEATURES = "org.dr460nf1r3.dragoneye.feature."
         val CHART_LOGIC = listOf("math", "format").map { "org.dr460nf1r3.dragoneye.core.chart.$it" }
         val LOGIN_MODULES = setOf(":core:auth", RELAY, TEST_STACK)

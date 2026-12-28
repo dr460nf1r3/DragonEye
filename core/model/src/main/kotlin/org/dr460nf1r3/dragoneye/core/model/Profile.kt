@@ -17,6 +17,10 @@ public data class Profile(
     val relayUrl: String?,
     val areUserCertificatesTrusted: Boolean,
     val silenceRules: SilenceRules = SilenceRules(),
+    /** A profile that an older version stored has no such field, so it needs the default. */
+    val lokiUid: String? = null,
+    /** The user chose to have no Loki data source, so the app does not propose one again. */
+    val isLokiDeclined: Boolean = false,
     /** The servers of news feeds that the user permitted. They are not a part of the stack. */
     val feedHosts: Set<String> = emptySet(),
 )

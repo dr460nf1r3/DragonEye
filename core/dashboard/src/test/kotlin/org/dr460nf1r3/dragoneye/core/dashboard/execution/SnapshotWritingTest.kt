@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.result
@@ -29,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -54,6 +57,23 @@ class SnapshotWritingTest {
                     panels = mapOf(PanelKey("a") to result(1.0)),
                 )
             assertEquals(expected, bench.snapshot())
+        }
+
+    /** Without the names, the saved data would look like the result of the panel. */
+    @Test
+    fun `names the transformations that the saved data does not have`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.transformer.answer = { Outcome.Success(it.copy(unsupportedTransformations = listOf("spatial"))) }
+            val changed =
+                panel("a")
+                    .copy(transformations = listOf(Transformation(id = "spatial", options = JsonObject(emptyMap()))))
+            val resolved = bench.resolve(dashboard(rowOf(changed), isStarred = true))
+
+            bench.viewer.panels(viewOf(resolved, "a")).last()
+
+            val expected = result(1.0).copy(unsupportedTransformations = listOf("spatial"))
+            assertEquals(mapOf(PanelKey("a") to expected), bench.snapshot()?.panels)
         }
 
     @Test
@@ -112,15 +132,9 @@ class SnapshotWritingTest {
             val shown = bench.viewer.panels(viewOf(resolved, *contents.keys.toTypedArray())).last()
 
             assertEquals(3, shown.values.count { (it as PanelState.Ready).data.items != null })
-            val kept = checkNotNull(bench.snapshot()).panels.mapValues { (_, data) -> data.items?.javaClass }
-            assertEquals(
-                mapOf(
-                    PanelKey("alerts") to null,
-                    PanelKey("news") to null,
-                    PanelKey("list") to DashboardItems::class.java,
-                ),
-                kept,
-            )
+            val kept = checkNotNull(bench.snapshot()).panels
+            assertEquals(setOf(PanelKey("list")), kept.keys)
+            assertTrue(kept.getValue(PanelKey("list")).items is DashboardItems)
         }
 
     private suspend fun EngineBench.snapshotAfterScroll(pause: Duration): DashboardSnapshot? {

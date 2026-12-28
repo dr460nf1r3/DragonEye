@@ -101,7 +101,14 @@ internal class PanelExecution
                 is Outcome.Success -> {
                     val answer = outcome.value
                     PanelState.Ready(answer.data, answer.range).also { state ->
-                        results.keep(view, panel.key, PanelResults.Result(state, answer.points, period.now))
+                        val result =
+                            PanelResults.Result(
+                                state = state,
+                                points = answer.points,
+                                takenAt = period.now,
+                                hasLogLines = answer.hasLogLines,
+                            )
+                        results.keep(view, panel.key, result)
                     }
                 }
             }

@@ -49,8 +49,8 @@ internal class OidcServer(
 
     /**
      * The TLS connection to the token endpoint proves who made the ID token, so its signature is not checked.
-     * The user info only adds to the ID token. A provider can have no such endpoint, or refuse an access token that is
-     * for another service.
+     * The user info only adds to the ID token. A provider can have no such endpoint, have it on a third
+     * server, or refuse an access token that is for another service.
      */
     suspend fun identify(
         login: PendingLogin,
@@ -80,7 +80,7 @@ internal class OidcServer(
         answer: TokenAnswer,
     ): Outcome<UserIdentity> =
         discovery.endpoints(login.profile, login.client).then { server ->
-            val info = server.userInfo?.let { userInfo(login.profile, it, answer) } ?: known
+            val info = server.ownUserInfo?.let { userInfo(login.profile, it, answer) } ?: known
             if (info.subject == known.subject) {
                 Outcome.Success(info.orFrom(known).toIdentity())
             } else {

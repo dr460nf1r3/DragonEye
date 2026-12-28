@@ -18,7 +18,9 @@ internal class LinkResolution(
 ) {
     private val timeQuery = timeQueryOf(window)
     private val variableQuery = variableQueryOf(variables)
-    private val interpolation =
+
+    /** Also knows the period and the variables as parts of an address. */
+    val interpolation: Interpolation =
         Interpolation(
             variables,
             globals.with(mapOf("__url_time_range" to timeQuery, "__all_variables" to variableQuery)),

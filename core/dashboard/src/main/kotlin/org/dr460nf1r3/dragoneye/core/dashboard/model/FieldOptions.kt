@@ -20,4 +20,5 @@ public data class FieldOptions(
     val visibility: FieldVisibility? = null,
     /** The limits come from the values of this field and not from those of all fields. */
     val hasOwnRange: Boolean? = null,
+    val links: List<DataLink>? = null,
 )

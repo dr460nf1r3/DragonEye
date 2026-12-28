@@ -98,9 +98,6 @@ class TableColumnsTest {
         assertEquals(listOf("false", "true", "true"), textsOf(types, column = 3, sort = listOf(Sort("flag", false))))
     }
 
-    private fun tableOf(vararg columns: Pair<String, Column>) =
-        Frame(refId = "A", name = null, fields = columns.map { (name, column) -> columnOf(name, column) })
-
     private fun textsOf(
         table: Frame,
         column: Int,
