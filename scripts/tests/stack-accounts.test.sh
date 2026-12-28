@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/test-lib.sh"
 
-# A Grafana that keeps its user, its service accounts and the valid token in files. A new token is new each time.
+# A Grafana that keeps its user, its service accounts, the valid token and its objects in files. A new token is new each
+# time.
 mkdir -p "$work/bin" "$work/state" "$work/grafana"
 echo "#!$BASH" >"$work/bin/curl"
 cat >>"$work/bin/curl" <<'SH2'
 cd "$GRAFANA_FILES" || exit 1
 [ ! -e down ] || exit 7
-method=GET token=''
+method=GET token='' data=''
 while (($# > 1)); do
 	case $1 in
 	--request) method=$2 && shift ;;
 	--header) [[ $2 != @* ]] || token=$(sed 's/^Authorization: Bearer //' "${2#@}") ;&
-	--user | --data | --noproxy | --output) shift ;;
+	--data) data=$2 && shift ;;
+	--user | --noproxy | --output) shift ;;
 	esac
 	shift
 done
@@ -27,12 +29,14 @@ case "$method $path" in
 "DELETE /api/serviceaccounts/"*) sed --in-place "/^${path##*/}$/d" accounts ;;
 "POST /api/serviceaccounts") wc -l <calls >>accounts && echo "{\"id\": $(tail -n 1 accounts)}" ;;
 "POST /api/serviceaccounts/"*) echo "token of $(tail -n 1 accounts)" >token && jq --raw-input '{key: .}' token ;;
+"GET /apis/"*) [ -e "objects/${path##*/}" ] ;;
+"POST /apis/"*) name=$(if [ "$data" = @- ]; then cat; else cat "${data#@}"; fi | jq --exit-status --raw-output .metadata.name) && mkdir -p objects && touch "objects/$name" ;;
 *) exit 22 ;;
 esac
 SH2
 chmod +x "$work/bin/curl"
 touch "$work/grafana/accounts"
-export PATH=$work/bin:$PATH GRAFANA_FILES=$work/grafana DRAGONEYE_STATE=$work/state
+export PATH=$work/bin:$PATH GRAFANA_FILES=$work/grafana DRAGONEYE_STATE=$work/state DRAGONEYE_STACK_SRC=$scripts/../dev/stack
 token=$DRAGONEYE_STATE/grafana-viewer-token
 
 accounts() {
@@ -42,6 +46,8 @@ accounts() {
 called() { grep --quiet --line-regexp --fixed-strings -- "$1" "$GRAFANA_FILES/calls"; }
 not_called() { ! called "$1"; }
 has_valid_token() { diff "$token" "$GRAFANA_FILES/token"; }
+has_shared_objects() { diff <(printf '%s\n' dragoneye-shared shared_folder--dragoneye shared_global) <(ls "$GRAFANA_FILES/objects"); }
+made_no_object() { ! grep --quiet '^POST /apis/' "$GRAFANA_FILES/calls"; }
 has_one_account() { [ "$(wc -l <"$GRAFANA_FILES/accounts")" = 1 ]; }
 
 passes "stack-accounts: makes the accounts at the first start" accounts
@@ -50,7 +56,10 @@ passes "stack-accounts: gives the role to the local user and not to a similar on
 passes "stack-accounts: keeps the token" has_valid_token
 passes "stack-accounts: only the owner can read the token" test "$(stat --format %a "$token")" = 600
 
+passes "stack-accounts: makes the shared variables and their dashboard" has_shared_objects
+
 passes "stack-accounts: runs again on a restart" accounts
+passes "stack-accounts: makes no shared variable again" made_no_object
 passes "stack-accounts: makes no second user" not_called "POST /api/admin/users"
 passes "stack-accounts: makes no second service account" not_called "POST /api/serviceaccounts"
 passes "stack-accounts: has the same token" has_valid_token
