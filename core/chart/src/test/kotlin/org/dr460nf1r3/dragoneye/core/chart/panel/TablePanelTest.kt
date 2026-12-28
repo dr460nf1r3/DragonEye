@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -71,6 +72,19 @@ class TablePanelTest {
         compose.onNodeWithText("Disks of web-1").performClick()
 
         assertEquals(listOf("https://x.example/web-1"), pages.addresses)
+    }
+
+    @Test
+    fun `a link without a web address says why it does not open`() {
+        val links = listOf(DataLink("Call", url = "tel:1"), DataLink("Runbook", url = "\${__data.fields.gone}"))
+        show(sceneOf(host, used, links = links), isLarge = true)
+
+        compose.onNodeWithContentDescription(FIRST_ROW).performClick()
+
+        compose.onNodeWithText("Call").assertIsNotEnabled()
+        compose.onNodeWithText("Cannot be opened, because this is not a web address: tel:1").assertIsDisplayed()
+        compose.onNodeWithText("Runbook").assertIsNotEnabled()
+        compose.onNodeWithText("Cannot be opened, because the address is empty").assertIsDisplayed()
     }
 
     @Test

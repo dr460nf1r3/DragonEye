@@ -7,7 +7,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainNumber
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 
 private val WEB_ADDRESS = Regex("^https?://.+", RegexOption.IGNORE_CASE)
 private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?])(?:\.(\w+))?""")
@@ -15,19 +14,22 @@ private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?])(?:\.(
 /** Whether the [address] is a web page. Another scheme can start any app of the phone. */
 internal fun isWebAddress(address: String): Boolean = WEB_ADDRESS.matches(address)
 
-/** The links of one value to web pages, with the values of its [row]. The [neighbours] are all fields of the frame. */
+/** The links of one value, with the values of its [row]. The [neighbours] are all fields of the frame. */
 internal fun PanelField.linksAt(
     row: Int,
     neighbours: List<PanelField>,
-): List<DataLink> =
+): List<ValueLink> =
     options.links.orEmpty().mapNotNull { link ->
         val filled =
             link.filledWith { name, path ->
                 referenced(name = name, path = path, row = row, neighbours = neighbours)
             }
-        filled
-            .takeIf { isWebAddress(it.url) }
-            ?.run { if (title.isBlank()) copy(title = url) else this }
+        val title = filled.title.ifBlank { filled.url }
+        if (title.isBlank()) {
+            null
+        } else {
+            ValueLink(title = title, url = filled.url, address = filled.url.takeIf(::isWebAddress))
+        }
     }
 
 /**

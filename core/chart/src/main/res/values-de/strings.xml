@@ -74,4 +74,6 @@
     <string name="chart_no_place">Kein Wert ausgewählt</string>
     <string name="chart_open_row">Zeile anzeigen</string>
     <string name="chart_calculating">Diagramm wird berechnet</string>
+    <string name="chart_link_empty">Lässt sich nicht öffnen, weil die Adresse leer ist</string>
+    <string name="chart_link_refused">Lässt sich nicht öffnen, weil das keine Webadresse ist: %1$s</string>
 </resources>

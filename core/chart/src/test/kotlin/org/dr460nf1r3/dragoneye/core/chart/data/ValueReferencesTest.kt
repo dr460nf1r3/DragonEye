@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LinkBase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -84,8 +85,33 @@ class ValueReferencesTest {
         val fromValue = listOf(linkTo("\${__data.fields[\"address\"]}"))
         val values = listOf("https://c.example/x y", "tel:1")
 
-        assertEquals(addresses.take(2), linksOf(addresses.map(::linkTo)).map { it.url })
-        assertEquals(listOf("https://c.example/x%20y"), values.flatMap { linksOf(fromValue, it) }.map { it.url })
+        assertEquals(addresses.take(2), linksOf(addresses.map(::linkTo)).mapNotNull { it.address })
+        assertEquals(
+            listOf("https://c.example/x%20y"),
+            values.flatMap { linksOf(fromValue, it) }.mapNotNull { it.address },
+        )
+    }
+
+    @Test
+    fun `a link that cannot open says so, and keeps its title and what it leads to`() {
+        val named = DataLink(title = "Call", url = "\${__data.fields[\"address\"]}")
+
+        val refused = linksOf(listOf(named, linkTo("tel:2"), linkTo("")), address = "tel:1")
+
+        val expected =
+            listOf(
+                ValueLink(title = "Call", url = "tel:1", address = null),
+                ValueLink(title = "tel:2", url = "tel:2", address = null),
+            )
+        assertEquals(expected, refused)
+    }
+
+    @Test
+    fun `an address without a server starts at the one of the dashboard`() {
+        val base = LinkBase(grafanaUrl = "https://stack.example", uid = "home")
+        val link = linkTo("\${__data.fields[\"address\"]}").copy(base = base)
+
+        assertEquals("https://stack.example/d/abc/host", linksOf(listOf(link), "/d/abc/host").single().address)
     }
 
     @Test
@@ -107,7 +133,7 @@ class ValueReferencesTest {
         links: List<DataLink>,
         address: String = "",
         row: Int = 1,
-    ): List<DataLink> {
+    ): List<ValueLink> {
         val with = frame.copy(fields = frame.fields + columnOf("address", Column.Texts(List(3) { address })))
         val options = FieldOptions(unit = "percent", links = links)
         val rule = FieldRules.Override(FieldRules.Matcher.ByName("CoolNumber"), options)

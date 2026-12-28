@@ -132,6 +132,8 @@ private fun TrendCell(
     }
 }
 
+private val TableCell.hasPage: Boolean get() = links.any { it.address != null }
+
 @Composable
 private fun LinksCell(
     cell: TableCell,
@@ -141,7 +143,7 @@ private fun LinksCell(
     CellRow(column, modifier) {
         Text(
             text = column.shownText(cell),
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.run { if (cell.hasPage) primary else onSurfaceVariant },
             style = MaterialTheme.typography.bodyMedium,
             maxLines = if (column.isWrapped) WRAPPED_LINES else 1,
             overflow = TextOverflow.Ellipsis,
@@ -270,7 +272,7 @@ private fun CellText(
         text = cell.display.text,
         color = color,
         textAlign = align,
-        textDecoration = if (cell.links.isEmpty()) null else TextDecoration.Underline,
+        textDecoration = if (cell.hasPage) TextDecoration.Underline else null,
         style = MaterialTheme.typography.bodyMedium,
         maxLines = if (isWrapped) WRAPPED_LINES else 1,
         overflow = TextOverflow.Ellipsis,

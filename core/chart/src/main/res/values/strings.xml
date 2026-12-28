@@ -77,4 +77,6 @@
     <string name="chart_no_place">No value selected</string>
     <string name="chart_open_row">Show row</string>
     <string name="chart_calculating">Calculating the chart</string>
+    <string name="chart_link_empty">Cannot be opened, because the address is empty</string>
+    <string name="chart_link_refused">Cannot be opened, because this is not a web address: %1$s</string>
 </resources>

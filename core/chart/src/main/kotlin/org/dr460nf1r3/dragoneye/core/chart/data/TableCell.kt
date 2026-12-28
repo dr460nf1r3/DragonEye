@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
 /**
@@ -17,7 +16,7 @@ internal class TableCell(
     /** The tables that belong to the row. */
     val tables: List<Frame> = emptyList(),
     private val course: Frame? = null,
-    links: () -> List<DataLink> = ::emptyList,
+    links: () -> List<ValueLink> = ::emptyList,
 ) {
     /** The samples of the series, or null if it has none. */
     val trend: List<TimedValue<Double>>? by lazy { course?.trend() }
@@ -25,8 +24,7 @@ internal class TableCell(
     /** The number of values that a [trend] reads. */
     val trendSize: Int get() = course?.run { fields.sumOf { it.column.size } } ?: 0
 
-    /** All of them lead to web pages. */
-    val links: List<DataLink> by lazy(links)
+    val links: List<ValueLink> by lazy(links)
 
     internal data class Pill(
         val text: String,

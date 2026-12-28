@@ -120,7 +120,7 @@ class NestedCellsTest {
 
         val shown = used.cells.flatMap { it.links }
         assertEquals(listOf("Open 2", "Open 1"), shown.map { it.title })
-        assertEquals(listOf("https://x.example/b", "https://x.example/a"), shown.map { it.url })
+        assertEquals(listOf("https://x.example/b", "https://x.example/a"), shown.map { it.address })
     }
 
     /** The texts of the cells are only calculated when they are visible. */
