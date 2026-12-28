@@ -38,8 +38,8 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.isLegible
 import org.dr460nf1r3.dragoneye.core.diagram.plane.rememberPlaneState
 import org.dr460nf1r3.dragoneye.core.diagram.trace.LargeTrace
 import org.dr460nf1r3.dragoneye.core.diagram.trace.SmallTrace
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private val DEFAULT_HEIGHT = 200.dp

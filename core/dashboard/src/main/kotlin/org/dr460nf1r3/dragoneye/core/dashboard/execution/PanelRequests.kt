@@ -13,13 +13,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.leastColumnWidth
 import org.dr460nf1r3.dragoneye.core.dashboard.model.variablesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
@@ -96,7 +94,8 @@ internal class PanelRequests
             }
         }
 
-        private fun filtered(
+        /** The [target] as the server gets it. */
+        fun filtered(
             target: Target,
             values: Interpolation,
             dashboard: Dashboard,
@@ -107,32 +106,6 @@ internal class PanelRequests
                     filters.applied(target = sent, written = written, values = values, dashboard = dashboard),
                 )
             }
-        }
-
-        /** Empty if there is no such panel or if the period is not valid. */
-        fun expressionsOf(
-            view: DashboardView,
-            key: PanelKey,
-            period: QueryPeriod,
-        ): List<PanelExpression> {
-            val panel = view.resolved.panel(key)
-            val values = panel?.let { view.valuesFor(it, period) } ?: return emptyList()
-            val shown = view.windowOf(panel.query.interpolated(values), period)
-            val uid = view.profile.prometheusUid
-            return panel.targets
-                .filter { it.expression.isNotBlank() && values.source(it.sourceUid) == uid }
-                .mapNotNull { asked ->
-                    val target = asked.copy(sourceUid = uid)
-                    val sent = filtered(target, values, view.resolved.dashboard) as? Outcome.Success
-                    sent?.run {
-                        PanelExpression(
-                            refId = target.refId,
-                            expression = value.target.expression,
-                            isGraph = target.isRange,
-                            window = shown,
-                        )
-                    }
-                }
         }
 
         data class Prepared(
@@ -172,7 +145,7 @@ private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
     return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: default
 }
 
-private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
+internal fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
     copy(
         minInterval = minInterval?.let(values::plain),
         relativeTime = relativeTime?.let(values::plain),
@@ -200,19 +173,6 @@ private fun Target.calculatedWith(
         all.query(resampleWindow.orEmpty(), QueryLanguage.MATH).then { window ->
             Outcome.Success(copy(expression = text, resampleWindow = window.takeIf { resampleWindow != null }))
         }
-    }
-}
-
-// A window that ends now still moves in the console, so only a panel with its own time gets a fixed one.
-private fun DashboardView.windowOf(
-    options: QueryOptions,
-    period: QueryPeriod,
-): TimeWindow {
-    val range = period.rangeOf(window, options)
-    return if (range == null || range == period.rangeOf(window)) {
-        window
-    } else {
-        TimeWindow(from = range.start.toEpochMilli().toString(), to = range.end.toEpochMilli().toString())
     }
 }
 

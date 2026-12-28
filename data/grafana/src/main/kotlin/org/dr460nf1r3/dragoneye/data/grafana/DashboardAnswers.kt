@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.pathSegment
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -45,12 +46,15 @@ internal class DashboardAnswers(
         }
     }
 
+    // Only the classic API tells what the user can do with the annotations.
     private suspend fun classic(
         profile: Profile,
         uid: String,
     ): Outcome<DashboardAnswer> =
         http.read(profile, ApiRequest(Method.GET, "/api/dashboards/uid/${pathSegment(uid)}")).then { text ->
-            Outcome.Success(DashboardAnswer(text))
+            parserThreads.parse { decode<Classic>(text, subject = "The dashboard") }.then { classic ->
+                Outcome.Success(DashboardAnswer(text, annotationRights = classic.meta.annotationsPermissions.dashboard))
+            }
         }
 
     private inner class Load(
@@ -58,18 +62,29 @@ internal class DashboardAnswers(
         private val uid: String,
         private val api: NewerApi,
     ) {
-        suspend fun newer(): Outcome<DashboardAnswer> {
-            val answer = http.read(profile, api.dashboard(version = "v1", uid = uid))
-            val isRefused = answer is Outcome.Failure && answer.error.isRefusal
-            return if (isRefused) classic(profile, uid) else answer.then { completed(it) }
-        }
+        suspend fun newer(): Outcome<DashboardAnswer> =
+            coroutineScope {
+                val classic = async { classic(profile, uid) }
+                val answer = http.read(profile, api.dashboard(version = "v1", uid = uid))
+                val isRefused = answer is Outcome.Failure && answer.error.isRefusal
+                val newest = if (isRefused) Outcome.Success(null) else answer.then { completed(it) }
+                newest.then { found ->
+                    val old = classic.await()
+                    if (found == null) old else Outcome.Success(found.copy(annotationRights = old.rights()))
+                }
+            }
 
-        private suspend fun completed(converted: String): Outcome<DashboardAnswer> =
+        // A dashboard is also readable without the rights.
+        private fun Outcome<DashboardAnswer>.rights() =
+            (this as? Outcome.Success)?.run { value.annotationRights } ?: AnnotationRights()
+
+        // Null if the server could not convert the dashboard.
+        private suspend fun completed(converted: String): Outcome<DashboardAnswer?> =
             parserThreads.parse { decode<Head>(converted, subject = "The dashboard") }.then { head ->
                 val conversion = head.status.conversion
                 when {
                     conversion.isFailed -> {
-                        classic(profile, uid)
+                        Outcome.Success(null)
                     }
 
                     conversion.storedVersion.startsWith("v2") -> {
@@ -113,6 +128,21 @@ internal class DashboardAnswers(
                 is Outcome.Failure -> copy(notices = notices + DashboardNotice.MISSING_SHARED_VARIABLES)
             }
     }
+
+    @Serializable
+    private data class Classic(
+        val meta: Meta = Meta(),
+    )
+
+    @Serializable
+    private data class Meta(
+        val annotationsPermissions: Permissions = Permissions(),
+    )
+
+    @Serializable
+    private data class Permissions(
+        val dashboard: AnnotationRights = AnnotationRights(),
+    )
 
     @Serializable
     private data class Head(

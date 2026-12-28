@@ -14,7 +14,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems.Problem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment

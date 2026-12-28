@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +32,7 @@ class ProfileFeedTest {
     private var gate = CompletableDeferred(Unit)
     private var error: StackError? = null
     private val feed =
-        ProfileFeed(profiles, Clock.fixed(NOW, ZoneOffset.UTC)) { profile ->
+        ProfileFeed(profiles.own(), Clock.fixed(NOW, ZoneOffset.UTC)) { profile ->
             reads++
             gate.await()
             error?.let { Outcome.Failure(it) } ?: Outcome.Success("${profile.name} $reads")
@@ -59,11 +60,11 @@ class ProfileFeedTest {
     fun `another profile never shows the content of the one before`() =
         runTest {
             val state = shown()
-            gate = CompletableDeferred()
             profiles.activate(office.id)
             runCurrent()
 
-            assertEquals(FeedState.Loading, state.value)
+            assertEquals(FeedState.NoProfile, state.value)
+            assertEquals(1, reads)
         }
 
     @Test

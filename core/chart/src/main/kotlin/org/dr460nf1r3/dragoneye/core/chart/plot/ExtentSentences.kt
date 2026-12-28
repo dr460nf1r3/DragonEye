@@ -6,7 +6,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.FieldExtent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 // Nobody listens to a hundred series.
 private const val MAX_SENTENCES = 11

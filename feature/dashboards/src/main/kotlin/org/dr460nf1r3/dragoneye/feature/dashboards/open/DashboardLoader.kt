@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.auth.loginNames
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -27,8 +28,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -38,7 +39,7 @@ internal class DashboardLoader
     @Inject
     constructor(
         private val viewer: DashboardViewer,
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val sessions: Sessions,
         private val choices: KeptChoices,
     ) {
@@ -51,8 +52,9 @@ internal class DashboardLoader
             dashboard: OpenDashboard,
             asks: LoadRequests,
         ): Flow<LoadedDashboard> =
-            profiles.active.map { it?.copy(feedHosts = emptySet()) }.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.map { it?.copy(feedHosts = emptySet()) }.distinctUntilChanged().flatMapLatest { profile ->
                 if (profile == null) {
+                    dashboard.forget()
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {
                     combine(owner(profile), asks.attempts, ::Pair).flatMapLatest { (owner, _) ->
@@ -64,12 +66,10 @@ internal class DashboardLoader
                 }
             }
 
-        private fun owner(profile: Profile): Flow<ChoiceOwner> =
+        private fun owner(profile: Profile): Flow<ScreenOwner> =
             sessions
-                .state(profile.id)
-                .map { (it as? SessionState.SignedIn)?.run { user.login } }
-                .map { user -> ChoiceOwner(profile = profile.id, address = profile.grafanaUrl, user = user) }
-                .distinctUntilChanged()
+                .loginNames(profile.id)
+                .map { user -> ScreenOwner(profile = profile.id, server = profile.grafanaUrl, user = user) }
 
         private inner class ProfileLoad(
             private val profile: Profile,

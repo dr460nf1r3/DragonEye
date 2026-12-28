@@ -16,9 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 
 private const val MAX_LINES = 3
+private val MARK_SIZE = 20.dp
 
 /** The last action of a top bar. It has the screens that the bar has no space for. */
 @Composable
@@ -48,6 +51,7 @@ public fun MenuButton(
             menu.entries.forEach { entry ->
                 DropdownMenuItem(
                     text = { Text(entry.label, maxLines = MAX_LINES, overflow = TextOverflow.Ellipsis) },
+                    trailingIcon = entry.mark?.let { { StatusMark(it.severity, it.description, size = MARK_SIZE) } },
                     onClick = {
                         isOpen = false
                         entry.onClick()

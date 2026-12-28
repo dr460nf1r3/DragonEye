@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
-import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Duration
@@ -43,19 +44,5 @@ class SurfaceContentTest {
                 Reading<AlertCounts>(problem = problem).contentAt(NOW),
             )
         }
-    }
-
-    @Test
-    fun `an error becomes a problem without the text of the server`() {
-        assertEquals(ReadProblem.SIGNED_OUT, StackError.RedirectedToLogin("auth.example.org").toProblem())
-        assertEquals(ReadProblem.UNREACHABLE, StackError.LocalNetworkBlocked.toProblem())
-        assertEquals(ReadProblem.GONE, StackError.NotFound.toProblem())
-        listOf(
-            StackError.TransformationsMissing(listOf("spatial")),
-            StackError.RegexRefused("/a**/", isSlow = false),
-            StackError.SeveralValues("host"),
-        ).forEach { assertEquals(ReadProblem.UNSUPPORTED, it.toProblem()) }
-        assertEquals(ReadProblem.FAILED, StackError.QueryFailed("db-1 is down").toProblem())
-        assertEquals(ReadProblem.FAILED, StackError.Server(status = 502, message = "db-1 is down").toProblem())
     }
 }

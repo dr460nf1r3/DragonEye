@@ -21,6 +21,7 @@ internal class DashboardParser(
     private val hasLoki: Boolean,
 ) {
     private val variables = VariableParser(names)
+    private val annotations = AnnotationQueryParser(names)
 
     fun parse(
         answer: String,
@@ -59,6 +60,7 @@ internal class DashboardParser(
                         read.copy(
                             isStarred = isStarred,
                             notices = answer.notices + read.notices,
+                            annotationRights = answer.annotationRights,
                             hasAccountNames = ACCOUNT_NAME.containsMatchIn(answer.text + answer.shared),
                         ),
                     )
@@ -115,6 +117,7 @@ internal class DashboardParser(
             calendar = calendarOf(settings),
             scrapeIntervals = names.scrapeIntervals,
             sourceTypes = names.types,
+            annotations = annotations.parse(source),
         )
     }
 

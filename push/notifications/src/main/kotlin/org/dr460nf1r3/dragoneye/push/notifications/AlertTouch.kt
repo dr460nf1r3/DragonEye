@@ -22,10 +22,6 @@ internal data class AlertTouch(
                 NotificationAction.SILENCE_ONE_HOUR -> ActionText.SILENCE
             }
 
-    /** The alerts that count as new after the touch. Only the end of a silence makes alerts new. */
-    val newAlerts: Set<Fingerprint>
-        get() = if (isUndo) alerts else emptySet()
-
     override fun undoOf(result: ActionResult): ActionTouch =
         if (result is ActionResult.Done) copy(undo = result.silence) else this
 }

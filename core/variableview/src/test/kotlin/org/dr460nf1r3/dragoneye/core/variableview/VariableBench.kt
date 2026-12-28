@@ -13,7 +13,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot

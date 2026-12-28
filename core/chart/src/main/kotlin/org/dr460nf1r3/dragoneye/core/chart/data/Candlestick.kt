@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent.Value
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import kotlin.math.ceil
 
 // More are narrower than a pixel of a phone.

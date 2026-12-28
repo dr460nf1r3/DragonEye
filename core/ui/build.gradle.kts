@@ -13,7 +13,9 @@ kotlin.compilerOptions.optIn.addAll(
 
 dependencies {
     api(project(":core:alerts"))
+    api(project(":core:look"))
     api(project(":core:model"))
+    api(project(":core:update"))
     api(libs.androidx.compose.animation)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
@@ -34,6 +36,7 @@ dependencies {
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)

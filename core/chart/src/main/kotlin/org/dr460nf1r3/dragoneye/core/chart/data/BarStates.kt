@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** What the colours of all bars say. It is made with the model, because it reads each value. */
 internal class BarStates private constructor(

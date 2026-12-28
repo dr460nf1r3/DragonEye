@@ -2,13 +2,18 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelDetails
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelSteps
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
@@ -29,6 +34,8 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListing
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertStateSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
@@ -49,17 +56,19 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
 internal class EngineBench(
     test: TestScope,
+    val snapshots: FakeSnapshotStore = FakeSnapshotStore(),
     threads: CalculationThreads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
     val source = FakeSourceVariables()
-    val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
     val accounts = FakeAccountSource(Outcome.Failure(StackError.NotFound))
     val zone = FakeDeviceZone()
+    val annotations = FakeAnnotationSource()
+    val alerts = FakeAlertStateSource()
     val transformer = FakePanelTransformer()
-    val alerts = FakeAlertListing()
+    val alertLists = FakeAlertListing()
     val feeds = FakeFeedReader()
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
     val files = FakeGrafanaFiles()
@@ -73,13 +82,17 @@ internal class EngineBench(
             queries = panels,
             requests = requests,
             steps = PanelSteps(transformer = transformer, files = files, device = zone, work = work),
-            lists = PanelLists(catalog = catalog, alerts = alerts, feeds = feeds, profiles = profiles),
+            lists = PanelLists(catalog = catalog, alerts = alertLists, feeds = feeds, profiles = profiles),
             work = work,
         )
+    private val details = PanelDetails(requests, periods)
+    private val permits = QueryPermits()
+    private val results = PanelResults()
+    private val writer = SnapshotWriter(snapshots, results)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
-            catalog = catalog,
-            snapshots = snapshots,
+            opening = DashboardOpening(catalog, snapshots),
+            details = details,
             resolution =
                 DashboardResolution(
                     variables = VariableResolution(VariableOffers(catalog, sources, threads), filters, logger),
@@ -91,12 +104,20 @@ internal class EngineBench(
             execution =
                 PanelExecution(
                     answers = panelAnswers,
-                    requests = requests,
-                    snapshots = snapshots,
-                    results = PanelResults(),
+                    permits = permits,
+                    snapshots = writer,
+                    results = results,
                     periods = periods,
                 ),
-            periods = periods,
+            events =
+                EventExecution(
+                    queries = EventQueries(requests, details),
+                    annotations = annotations,
+                    alerts = alerts,
+                    permits = permits,
+                    snapshots = writer,
+                    periods = periods,
+                ),
             threads = threads,
         )
 

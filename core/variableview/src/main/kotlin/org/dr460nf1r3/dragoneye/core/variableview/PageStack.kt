@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 // A part of the width is sufficient to show the direction.
 private const val WAY = 4

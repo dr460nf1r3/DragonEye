@@ -132,6 +132,20 @@ class ProfileFlowTest {
         }
 
     @Test
+    fun `a delete that failed can be repeated`() {
+        profiles.error = StackError.StorageFailed
+        compose.onNodeWithContentDescription("Delete profile").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Profile not deleted").assertIsDisplayed()
+
+        profiles.error = null
+        compose.onNodeWithText("Try again").performClick()
+
+        compose.waitForIdle()
+        assertEquals(1, backs)
+    }
+
+    @Test
     fun `the login of another profile is not shown`() {
         login = LoginState.Ended(WORK.id, LoginResult.Cancelled)
 

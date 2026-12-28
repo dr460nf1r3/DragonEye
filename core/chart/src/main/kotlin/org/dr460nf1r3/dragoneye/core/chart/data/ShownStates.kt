@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 private val FROM_BEST = listOf(Severity.OK, Severity.NEUTRAL, Severity.INFO, Severity.WARNING, Severity.CRITICAL)
 

@@ -17,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.data.texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Part
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import kotlin.math.ceil
 

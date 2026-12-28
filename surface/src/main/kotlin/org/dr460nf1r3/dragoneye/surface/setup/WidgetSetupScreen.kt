@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenList
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -28,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup

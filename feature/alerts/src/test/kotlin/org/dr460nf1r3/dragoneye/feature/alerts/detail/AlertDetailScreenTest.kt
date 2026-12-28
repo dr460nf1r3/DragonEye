@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +14,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
@@ -48,9 +50,10 @@ class AlertDetailScreenTest {
             silenceRules = SilenceRules(acknowledgementMinutes = 45),
         )
     private val bench = AlertBench(alert, profile = profile)
-    private val openedLinks = mutableListOf<String>()
+    private val opened = mutableListOf<Address>()
     private val openedSilences = mutableListOf<SilenceId>()
     private val rules = mutableListOf<Fingerprint>()
+    private val logs = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
 
     @Test
@@ -146,25 +149,11 @@ class AlertDetailScreenTest {
             mapOf("runbook" to "https://wiki.example.org/down", "note" to "intent://evil", "summary" to "x")
         bench.source.alerts[0] = alert.copy(annotations = annotations, generatorUrl = "javascript:alert(1)")
         show()
-        compose.onNodeWithText("Open in Prometheus").assertDoesNotExist()
-        compose.onNodeWithText("intent://evil").performScrollTo().performClick()
-        compose.onNodeWithText("Open").assertDoesNotExist()
-
         compose.onNodeWithText("runbook").performScrollTo().performClick()
-        compose.settle()
-        compose.onNodeWithText("Open").performClick()
-        assertEquals(listOf("https://wiki.example.org/down"), openedLinks)
-    }
+        compose.onNodeWithText("intent://evil").performClick()
 
-    @Test
-    fun `a phone without a browser says so`() {
-        show { throw IllegalArgumentException(it) }
-        compose.onNodeWithText("Open in Prometheus").performScrollTo().performClick()
-        compose.settle()
-        compose.onNodeWithText("Open").performClick()
-        compose.settle()
-
-        compose.onNodeWithText("No app can open this link.").assertIsDisplayed()
+        compose.onNodeWithText("Open in Prometheus").assertDoesNotExist()
+        assertEquals(listOf<Address>(ServerAddress("https://wiki.example.org/down")), opened)
     }
 
     @Test
@@ -203,6 +192,14 @@ class AlertDetailScreenTest {
     }
 
     @Test
+    fun `the logs of the alert are one tap away`() {
+        show()
+        compose.onNodeWithText("Show logs").performScrollTo().performClick()
+
+        assertEquals(listOf(alert.fingerprint), logs)
+    }
+
+    @Test
     fun `the rule of the alert is one tap away`() {
         show()
         compose.onNodeWithText("Show the rule").performScrollTo().performClick()
@@ -210,16 +207,9 @@ class AlertDetailScreenTest {
         assertEquals(listOf(alert.fingerprint), rules)
     }
 
-    private fun show(
-        viewModel: AlertDetailViewModel = bench.detail(alert),
-        open: (String) -> Unit = { openedLinks += it },
-    ) {
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) = open(uri)
-            }
+    private fun show(viewModel: AlertDetailViewModel = bench.detail(alert)) {
         compose.show {
-            CompositionLocalProvider(LocalUriHandler provides browser) {
+            CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 AlertDetailRoute(
                     fingerprint = alert.fingerprint.value,
                     onBack = {},
@@ -228,6 +218,7 @@ class AlertDetailScreenTest {
                             onOpenSilence = { openedSilences += it },
                             onOpenHistory = { histories += it },
                             onOpenRule = { rules += it.fingerprint },
+                            onShowLogs = { logs += it.fingerprint },
                         ),
                     viewModel = viewModel,
                 )

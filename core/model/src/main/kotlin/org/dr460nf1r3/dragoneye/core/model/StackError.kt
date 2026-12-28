@@ -94,6 +94,9 @@ public sealed interface StackError {
     /** This device cannot write a file, for example because it has no free storage. */
     public data object StorageFailed : StackError
 
+    /** The memory of a phone has no place for an answer of this size. The app does not read it to the end. */
+    public data object AnswerTooLarge : StackError
+
     /** The answer is not what the API promises. */
     public data class Malformed(
         val detail: String,

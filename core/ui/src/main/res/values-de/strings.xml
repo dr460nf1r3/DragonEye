@@ -54,13 +54,10 @@
     <string name="ui_text_too_long_hint">Die Variablen des Dashboards verwenden einander, und ihre Werte sind zusammen zu lang.</string>
     <string name="ui_calculation_failed">Dieses Panel kann nicht gezeichnet werden</string>
     <string name="ui_calculation_failed_hint">Seine Daten haben eine Berechnung der App abgebrochen. Das Protokoll der App nennt die Art des Fehlers.</string>
+    <string name="ui_too_large">Antwort zu groß</string>
+    <string name="ui_too_large_hint">Die Antwort des Servers hat mehr als 16 MB, deshalb liest die App sie nicht. Wähle einen kürzeren Zeitraum oder füge einen Filter hinzu.</string>
     <string name="ui_malformed">Unerwartete Antwort</string>
     <string name="ui_malformed_hint">Der Server hat etwas gesendet, das die App nicht lesen kann: %1$s</string>
-    <string name="ui_critical">Kritisch</string>
-    <string name="ui_warning">Warnung</string>
-    <string name="ui_info">Info</string>
-    <string name="ui_other">Andere</string>
-    <string name="ui_unnamed_alert">Alert ohne Namen</string>
     <plurals name="ui_many_alerts">
         <item quantity="one">%1$d Alert stummschalten?</item>
         <item quantity="other">%1$d Alerts stummschalten?</item>
@@ -75,6 +72,16 @@
     <string name="ui_cancel">Abbrechen</string>
     <string name="ui_less_than_minute">&lt; 1 Min.</string>
     <string name="ui_no_profile">Kein Profil</string>
+    <string name="ui_open_page">Diese Seite öffnen?</string>
+    <string name="ui_page_refused">Dieser Link lässt sich nicht öffnen</string>
+    <string name="ui_page_refused_hint">Die App öffnet nur Webseiten, und das ist keine gültige Adresse einer Webseite.</string>
+    <string name="ui_not_encrypted">Nicht verschlüsselt</string>
+    <string name="ui_not_encrypted_hint">Andere im Netzwerk können diese Seite lesen und ändern.</string>
+    <string name="ui_other_letters">Ungewöhnliche Zeichen</string>
+    <string name="ui_other_letters_hint">Dieser Name kann dem eines anderen Servers ähneln. Seine genaue Form ist %1$s.</string>
+    <string name="ui_open">Öffnen</string>
+    <string name="ui_copy_address">Adresse kopieren</string>
+    <string name="ui_no_browser">Keine App auf diesem Gerät kann den Link öffnen</string>
 
     <string name="ui_matcher_label">Label</string>
     <string name="ui_matcher_value">Wert</string>
@@ -87,6 +94,4 @@
     <string name="ui_matcher_remove">Matcher %1$s entfernen</string>
     <string name="ui_matcher_no_label">Gib den Namen eines Labels ein</string>
     <string name="ui_matcher_wrong_regex">Kein gültiger regulärer Ausdruck</string>
-    <string name="ui_open_page">Diese Seite öffnen?</string>
-    <string name="ui_open">Öffnen</string>
 </resources>

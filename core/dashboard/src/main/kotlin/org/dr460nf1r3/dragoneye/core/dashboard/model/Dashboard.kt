@@ -22,4 +22,6 @@ public data class Dashboard(
     val notices: Set<DashboardNotice> = emptySet(),
     /** True if a text of the dashboard has the name of the user or of the organization in it. */
     val hasAccountNames: Boolean = false,
+    val annotations: List<AnnotationQuery> = emptyList(),
+    val annotationRights: AnnotationRights = AnnotationRights(),
 )

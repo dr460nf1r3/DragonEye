@@ -13,12 +13,14 @@ dependencies {
     api(project(":core:alerts"))
     api(project(":core:model"))
     api(project(":core:notify"))
+    api(project(":core:surface"))
     api(project(":core:ui"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
     api(libs.kotlinx.coroutines.core)
 
+    implementation(project(":core:look"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.animation.core)
@@ -34,6 +36,7 @@ dependencies {
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)

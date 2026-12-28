@@ -19,11 +19,13 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.net.HttpURLConnection
 
-/** Calls the test stack as [user], so a data module can test against real answers without the login of the app. */
+/** Calls the test stack as a user, so a data module can test against real answers without the login of the app. */
 class StackHttp(
-    private val user: StackUser,
+    authorize: () -> String,
 ) : AuthenticatedHttp {
-    private val authorization by lazy { user.authorization().also(::createUser) }
+    private val authorization by lazy(authorize)
+
+    constructor(user: StackUser) : this({ user.authorization().also(::createUser) })
 
     override suspend fun send(
         profile: Profile,
@@ -42,17 +44,6 @@ class StackHttp(
             .newCall(call)
             .executeAsync()
             .use(::outcomeOf)
-    }
-
-    // Grafana creates the user at the first request and refuses others at the same time. The app sends those again.
-    private fun createUser(authorization: String) {
-        val url = "${TestStack.profile.grafanaUrl}/api/user".toHttpUrl()
-        val request = Request.Builder().url(url).header(name = "Authorization", value = authorization)
-        TestStack
-            .client()
-            .newCall(request.build())
-            .execute()
-            .close()
     }
 
     private fun urlOf(
@@ -108,4 +99,15 @@ class StackHttp(
     private companion object {
         val JSON = "application/json".toMediaType()
     }
+}
+
+// Grafana creates the user at the first request and refuses others at the same time. The app sends those again.
+private fun createUser(authorization: String) {
+    val url = "${TestStack.profile.grafanaUrl}/api/user".toHttpUrl()
+    val request = Request.Builder().url(url).header(name = "Authorization", value = authorization)
+    TestStack
+        .client()
+        .newCall(request.build())
+        .execute()
+        .close()
 }

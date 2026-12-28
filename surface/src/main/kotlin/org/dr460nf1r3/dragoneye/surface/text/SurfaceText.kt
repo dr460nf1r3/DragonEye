@@ -6,8 +6,8 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
-import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.core.ui.time.TimeText
 import org.dr460nf1r3.dragoneye.surface.R

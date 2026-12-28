@@ -6,8 +6,8 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.worst
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The rows of one page with their [legend], which is empty if the dashboard does not want one. */
 @Immutable

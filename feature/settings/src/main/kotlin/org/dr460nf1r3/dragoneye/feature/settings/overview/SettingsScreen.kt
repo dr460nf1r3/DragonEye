@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -58,7 +58,7 @@ internal fun SettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updates by updateModel.state.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableStateOf<ShownChanges?>(null) }
-    val openPage = confirmedOpener()
+    val opener = addressOpener()
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
         onPauseOrDispose {}
@@ -71,7 +71,7 @@ internal fun SettingsRoute(
                 onChoose = updateModel::choose,
                 onCheck = updateModel::check,
                 onOpenChanges = { shown = it },
-                onOpenPage = openPage,
+                onOpenPage = opener::open,
             ),
         onBack = onBack,
         onOpenProfile = onOpenProfile,
@@ -83,7 +83,7 @@ internal fun SettingsRoute(
     )
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
     if (shown != null && changes != null) {
-        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = openPage)
+        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = opener::open)
     }
 }
 

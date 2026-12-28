@@ -60,6 +60,7 @@ internal class PanelParser(
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(::zoneOf),
             links = dataLinksOf(panel),
+            id = panel.text("id")?.toLongOrNull(),
         )
     }
 

@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
+private const val SEPARATOR = "\u0000"
+
 /** For the other texts of a query, which have no default format of the data source. */
 internal fun Interpolation.plain(text: String): String = replace(text, ValueFormat.GLOB)
 
@@ -18,6 +20,12 @@ internal fun Interpolation.content(text: PanelContent.Text): String =
 /** For the UID of a data source. A query has one data source, so the first one of a list counts. */
 internal fun Interpolation.source(text: String): String =
     replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() }?.takeIf(budget::take) }
+
+/** One text for each value, if a variable in the [text] has several of them. */
+internal fun Interpolation.each(text: String): List<String> =
+    replaceReferences(text) { reference ->
+        valueOf(reference)?.run { (fixedText ?: values.joinToString(SEPARATOR)).takeIf(budget::take) }
+    }.split(SEPARATOR)
 
 /** All sources that the [text] stands for. A variable of a dashboard can ask several ones. */
 internal fun Interpolation.sources(text: String): List<String> {

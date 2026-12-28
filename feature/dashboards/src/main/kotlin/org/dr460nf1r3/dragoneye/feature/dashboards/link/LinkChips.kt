@@ -13,8 +13,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipLabel
 import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.core.look.R as Look
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /**
@@ -71,7 +72,7 @@ internal fun LinkIcon(
         }
 
         is ResolvedLink.Target.Refused -> {
-            Icon(painterResource(Icons.drawable.ui_info), contentDescription = null, modifier = modifier)
+            Icon(painterResource(Look.drawable.look_info), contentDescription = null, modifier = modifier)
         }
     }
 }

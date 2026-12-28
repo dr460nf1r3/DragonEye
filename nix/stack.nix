@@ -208,6 +208,7 @@ let
     ../scripts/stack-test-logs.sh
     ../scripts/stack-test-variables.sh
     ../scripts/stack-test-panels.sh
+    ../scripts/stack-test-annotations.sh
     ../scripts/stack-test.sh
   ];
 

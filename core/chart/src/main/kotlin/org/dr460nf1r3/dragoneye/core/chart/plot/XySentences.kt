@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.XyChart
 import org.dr460nf1r3.dragoneye.core.chart.data.XyPoints
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import java.text.NumberFormat
 import java.util.Locale
 

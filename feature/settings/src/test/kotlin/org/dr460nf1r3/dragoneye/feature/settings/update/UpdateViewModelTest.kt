@@ -6,9 +6,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
 import org.dr460nf1r3.dragoneye.core.update.ChangelogLine
 import org.dr460nf1r3.dragoneye.core.update.CheckFailure
 import org.dr460nf1r3.dragoneye.core.update.ReleaseAnswer
+import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.core.update.StartCard
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
@@ -55,7 +57,7 @@ class UpdateViewModelTest {
                         Changes(
                             version = "1.4.1",
                             lines = listOf(ChangelogLine.Item("New")),
-                            page = "https://releases.example/1.4.1",
+                            page = ReleasePage(ReleaseVersion(major = 1, minor = 4, patch = 1)),
                             hasVersionsBetween = true,
                         ),
                 )
@@ -142,6 +144,21 @@ class UpdateViewModelTest {
             model.keepSeen()
 
             assertNull(model.current().card)
+        }
+
+    @Test
+    fun `a user with the watch app sees which file the watch needs`() =
+        runTest {
+            bench.turnOn()
+            val model = bench.viewModel()
+            model.check()
+            assertNull(model.current().notice?.watchFile)
+            assertNull(model.current().ownWatchFile)
+
+            bench.surfaces.update { it.copy(hasWatch = true) }
+
+            assertEquals("dragoneye-1.4.1-wear.apk", model.current().notice?.watchFile)
+            assertEquals("dragoneye-1.2.0-wear.apk", model.current().ownWatchFile)
         }
 
     private suspend fun UpdateViewModel.current() = state.filterNotNull().first()

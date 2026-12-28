@@ -11,9 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_START
@@ -23,14 +25,17 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleTimes
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import java.time.Duration
+import java.time.Instant
 import java.time.ZoneOffset
 
 /** Four samples, one each hour, with the values 10 to 40. */
@@ -67,12 +72,21 @@ internal val OUTAGE_HISTORY = OUTAGE.copy(panel = samplePanel(StatusHistoryConte
 internal class ShownChart(
     private val compose: ComposeContentTestRule,
     scene: PanelScene,
+    canAdd: Boolean = false,
+    events: List<ChartEvent> = emptyList(),
     isCalculating: Boolean = false,
 ) {
+    val added = mutableListOf<Pair<Instant, Instant?>>()
+    val shownEvents = mutableListOf<List<ChartEvent>>()
     val haptics = FeltHaptics()
     var viewport by mutableStateOf(SAMPLE_RANGE)
     val length: Duration get() = Duration.between(viewport.start, viewport.end)
-    val node = compose.onNodeWithContentDescription(scene.panel.title, substring = true)
+    private val actions =
+        EventActions(
+            onShow = { shownEvents += it },
+            onAdd = { start: Instant, end: Instant? -> added += start to end }.takeIf { canAdd },
+        )
+    val node = compose.onNodeWithContentDescription("${scene.panel.title}. ", substring = true)
 
     init {
         compose.setContent {
@@ -90,12 +104,18 @@ internal class ShownChart(
                             onViewportChange = { viewport = it },
                             modifier = Modifier.padding(12.dp),
                             zone = ZoneOffset.UTC,
+                            events = StableList(events),
+                            eventActions = actions,
                         )
                     }
                 }
             }
         }
     }
+
+    fun actions(): List<String> = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+
+    fun description(): String = node.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
 
     fun perform(label: String) {
         val actions = node.fetchSemanticsNode().config[SemanticsActions.CustomActions]

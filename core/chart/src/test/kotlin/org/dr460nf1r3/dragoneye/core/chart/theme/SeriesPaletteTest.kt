@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.contrastRatio
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
+import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.allPages
@@ -91,6 +92,14 @@ class ProxyLogSourceStackTest(
             assertEquals("The query gives samples and no log lines", problem("count_over_time($MISSING[5m])"))
             val error = (labelNames("{job=") as Outcome.Failure).error
             assertTrue("$error", "parse error" in (error as StackError.QueryFailed).message)
+        }
+
+    @Test
+    fun `accepts a regular expression with a brace that has no backslash`() =
+        runTest {
+            val filters = listOf("{", "}", "a{1,").map { LineFilter(it, LineFilter.Operation.MATCHES) }
+
+            filters.forEach { assertTrue("$it", lines("$MISSING $it") is Outcome.Success) }
         }
 
     @Test

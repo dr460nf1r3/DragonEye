@@ -1,14 +1,12 @@
 package org.dr460nf1r3.dragoneye.push
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -18,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
+import org.dr460nf1r3.dragoneye.login.mergeEach
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,12 +44,7 @@ internal class PushSync
 
         private fun profileChanges(): Flow<Unit> = profiles.profiles.distinctUntilChanged().map {}
 
-        @OptIn(ExperimentalCoroutinesApi::class)
-        private fun logins(): Flow<Unit> =
-            profiles.profiles
-                .map { all -> all.map { it.id } }
-                .distinctUntilChanged()
-                .flatMapLatest { all -> all.map(::loginsOf).merge() }
+        private fun logins(): Flow<Unit> = profiles.mergeEach(::loginsOf)
 
         private fun loginsOf(profile: ProfileId): Flow<Unit> =
             sessions

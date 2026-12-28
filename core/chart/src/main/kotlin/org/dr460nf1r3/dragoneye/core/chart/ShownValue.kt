@@ -11,9 +11,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.severity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import java.util.Locale
 
 /**

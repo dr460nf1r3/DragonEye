@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.Calculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.GaugePanel
@@ -28,11 +29,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The drawing of a type with a chart. Its description replaces the marks for a screen reader. */
 @Composable
@@ -41,19 +43,20 @@ internal fun ChartBody(
     content: PanelContent.Chart,
     data: PanelData,
     input: PlotInput,
+    events: StableList<ChartEvent>,
     touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
-    val spoken = spokenText(panel, input)
+    val spoken = spokenText(panel, input, events)
     val described = if (spoken == null) modifier else modifier.describedAs(spoken)
     val shown = ShownInput(input, touch, spoken)
     when (content) {
         is PanelContent.TimeSeries -> {
-            TimeSeriesBody(input, content, described)
+            TimeSeriesBody(input = input, content = content, events = events, modifier = described)
         }
 
         is PanelContent.StateTimeline -> {
-            TimelineBody(input, content, described)
+            TimelineBody(input = input, content = content, events = events, modifier = described)
         }
 
         is PanelContent.Stat -> {
@@ -106,6 +109,7 @@ internal fun ChartBody(
 private fun TimeSeriesBody(
     input: PlotInput,
     content: PanelContent.TimeSeries,
+    events: StableList<ChartEvent>,
     modifier: Modifier = Modifier,
 ) {
     Calculated(
@@ -117,7 +121,13 @@ private fun TimeSeriesBody(
         },
         modifier = modifier,
     ) { (model, legend) ->
-        TimeSeriesPanel(model = model, legend = legend, content = content, region = input.region)
+        TimeSeriesPanel(
+            model = model,
+            marks = rememberMarks(events, model.window),
+            legend = legend,
+            content = content,
+            region = input.region,
+        )
     }
 }
 
@@ -125,6 +135,7 @@ private fun TimeSeriesBody(
 private fun TimelineBody(
     input: PlotInput,
     content: PanelContent.StateTimeline,
+    events: StableList<ChartEvent>,
     modifier: Modifier = Modifier,
 ) {
     Calculated(
@@ -133,7 +144,12 @@ private fun TimelineBody(
         calculate = { timelineModel(input, content).firstPage(content.rowsPerPage, content.legend, input.region) },
         modifier = modifier,
     ) { page ->
-        StateTimelinePanel(page = page, style = content.style, region = input.region)
+        StateTimelinePanel(
+            page = page,
+            style = content.style,
+            region = input.region,
+            marks = rememberMarks(events, page.model.window),
+        )
     }
 }
 

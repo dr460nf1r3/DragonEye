@@ -36,6 +36,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.look.R as Look
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val VALUES_SHARE = 0.4f
@@ -157,7 +158,7 @@ private val ResolvedLink.Target.icon: Int
         when (this) {
             is ResolvedLink.Target.Browser -> Icons.drawable.ui_browser
             is ResolvedLink.Target.OneDashboard, is ResolvedLink.Target.Dashboards -> Icons.drawable.ui_dashboard
-            is ResolvedLink.Target.Refused -> Icons.drawable.ui_info
+            is ResolvedLink.Target.Refused -> Look.drawable.look_info
         }
 
 /** Why the app does not open the address. */

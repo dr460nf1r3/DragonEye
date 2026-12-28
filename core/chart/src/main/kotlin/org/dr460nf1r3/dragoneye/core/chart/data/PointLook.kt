@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.severityOf
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import kotlin.math.round
 import kotlin.math.sqrt
 

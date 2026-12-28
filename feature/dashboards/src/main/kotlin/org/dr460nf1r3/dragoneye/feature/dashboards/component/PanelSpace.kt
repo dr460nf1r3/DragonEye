@@ -7,13 +7,18 @@ import androidx.compose.ui.platform.LocalDensity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.leastColumnWidth
 
-/** Says how many samples fit next to each other: one for each pixel, or one for each column of the [content]. */
+/**
+ * Gives the number of samples that fit next to each other, and the width in dp. There is a sample for each pixel,
+ * or for each column of the [content].
+ */
 @Composable
 internal fun Modifier.onSpaceChanged(
     content: PanelContent,
-    onChange: (Int) -> Unit,
+    onChange: (samples: Int, width: Int) -> Unit,
 ): Modifier {
     val density = LocalDensity.current
     val column = content.leastColumnWidth?.let { it * density.density } ?: 1f
-    return onSizeChanged { onChange((it.width / column).toInt()) }
+    return onSizeChanged { size ->
+        onChange((size.width / column).toInt(), with(density) { size.width.toDp() }.value.toInt())
+    }
 }

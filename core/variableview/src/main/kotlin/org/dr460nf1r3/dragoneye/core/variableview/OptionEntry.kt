@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.variableview
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** One row in the list of the options. */
 @Immutable

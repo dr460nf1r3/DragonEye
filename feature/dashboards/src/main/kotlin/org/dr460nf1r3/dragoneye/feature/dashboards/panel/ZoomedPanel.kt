@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -63,6 +63,7 @@ internal suspend fun FullScreenPanelState.withQueries(
         copy(
             panel = links?.run { panel.copy(fields = fields) } ?: panel,
             queries = feed.expressions(zoomed, panel.key),
+            logs = feed.logs(zoomed, panel.key),
             links = links?.own.orEmpty(),
         )
     } else {
@@ -82,10 +83,6 @@ internal fun LoadedDashboard.Ready.zoomedTo(
             resolved = resolved.copy(rows = resolved.rows.map { it.withOwnTime(key) }),
         )
     }
-
-/** Grafana reads digits as milliseconds since 1970. */
-internal fun TimeRange.toWindow(): TimeWindow =
-    TimeWindow(from = start.toEpochMilli().toString(), to = end.toEpochMilli().toString())
 
 // The chart already shows the shifted time, so the query must not shift it again.
 private fun Row.withOwnTime(key: PanelKey): Row =

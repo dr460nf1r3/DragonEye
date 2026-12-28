@@ -10,9 +10,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TextMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.ZoneOffset

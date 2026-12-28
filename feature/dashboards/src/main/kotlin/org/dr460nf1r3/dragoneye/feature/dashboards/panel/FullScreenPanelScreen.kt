@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -14,20 +17,25 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.DeskState
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventWindows
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointedValue
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 
 private val LOW_WINDOW = 480.dp
 
@@ -40,61 +48,79 @@ internal fun FullScreenPanelRoute(
     onOpenQuery: (PanelExpression) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onUseList: (ListingAction.Leave) -> Unit,
+    onOpenLogs: (PanelLogs) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
-        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
+        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> {
+            it.create(FullScreenPanelKey(uid, panel))
+        },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val point by viewModel.point.collectAsStateWithLifecycle()
+    val desk by viewModel.annotations.state.collectAsStateWithLifecycle()
+    val point by viewModel.touched.value.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
-    val openPage = confirmedOpener()
-    val leave = { target: ResolvedLink.Target ->
-        target.leave(uid = uid, onOpenDashboard = onOpenDashboard, onOpenPage = openPage, onStay = onBack)
-    }
+    val opener = addressOpener()
     val follow = { action: FullScreenPanelAction ->
-        viewModel.handle(action)
         when (action) {
-            FullScreenPanelAction.Back, FullScreenPanelAction.ApplyRange -> onBack()
-            FullScreenPanelAction.SignIn -> onSignIn()
-            is FullScreenPanelAction.OpenQuery -> onOpenQuery(action.query)
-            is FullScreenPanelAction.OpenLink -> leave(action.link.target)
-            is FullScreenPanelAction.OpenBrowser -> openPage(action.address)
-            is FullScreenPanelAction.UseList -> onUseList(action.action)
-            FullScreenPanelAction.Refresh, FullScreenPanelAction.ResetZoom, FullScreenPanelAction.CloseLinks -> Unit
-            is FullScreenPanelAction.Zoom, is FullScreenPanelAction.Measure -> Unit
-            is FullScreenPanelAction.ShowPoint, is FullScreenPanelAction.PermitFeed -> Unit
+            FullScreenPanelAction.Back -> {
+                onBack()
+            }
+
+            FullScreenPanelAction.SignIn -> {
+                onSignIn()
+            }
+
+            FullScreenPanelAction.ApplyRange -> {
+                viewModel.applyRange()
+                onBack()
+            }
+
+            is FullScreenPanelAction.OpenQuery -> {
+                onOpenQuery(action.query)
+            }
+
+            is FullScreenPanelAction.ShowLogs -> {
+                onOpenLogs(action.logs)
+            }
+
+            is FullScreenPanelAction.OpenBrowser -> {
+                opener.open(ServerAddress(action.address))
+            }
+
+            is FullScreenPanelAction.UseList -> {
+                onUseList(action.action)
+            }
+
+            is FullScreenPanelAction.OpenLink -> {
+                viewModel.follow(action.link)
+                action.link.target.leave(uid = uid, onOpenDashboard = onOpenDashboard, opener = opener, onStay = onBack)
+            }
+
+            is FullScreenPanelAction.Own -> {
+                viewModel.handle(action)
+            }
         }
     }
-    FullScreenPanelScreen(state = state, onAction = follow, modifier = modifier, files = viewModel.files)
+    FullScreenPanelScreen(
+        state = state,
+        files = viewModel.files,
+        desk = desk,
+        onAction = follow,
+        modifier = modifier,
+    )
     PanelSheets(point, linked, follow)
 }
 
-private fun FullScreenPanelViewModel.handle(action: FullScreenPanelAction) {
+private fun FullScreenPanelViewModel.handle(action: FullScreenPanelAction.Own) {
     when (action) {
         FullScreenPanelAction.Refresh -> refresh()
-
         FullScreenPanelAction.ResetZoom -> resetZoom()
-
-        FullScreenPanelAction.ApplyRange -> applyRange()
-
         is FullScreenPanelAction.Zoom -> zoomTo(action.range)
-
-        is FullScreenPanelAction.Measure -> measure(action.samples)
-
-        is FullScreenPanelAction.ShowPoint -> show(action.point)
-
-        is FullScreenPanelAction.OpenLink -> follow(action.link)
-
+        is FullScreenPanelAction.Measure -> measure(samples = action.samples, width = action.width)
+        is FullScreenPanelAction.Annotate -> annotations.handle(action.action)
+        is FullScreenPanelAction.ShowPoint -> touched.show(action.point)
         FullScreenPanelAction.CloseLinks -> follow(null)
-
         is FullScreenPanelAction.PermitFeed -> permitFeed(action.host)
-
-        FullScreenPanelAction.Back,
-        FullScreenPanelAction.SignIn,
-        is FullScreenPanelAction.OpenQuery,
-        is FullScreenPanelAction.OpenBrowser,
-        is FullScreenPanelAction.UseList,
-        -> Unit
     }
 }
 
@@ -127,10 +153,22 @@ internal fun FullScreenPanelScreen(
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
     files: PanelFiles = PanelFiles.None,
+    desk: DeskState = DeskState(),
 ) {
+    val snackbars = remember { SnackbarHostState() }
+    if (state is FullScreenPanelState.Content) {
+        EventWindows(
+            desk = desk,
+            zone = state.zone,
+            snackbars = snackbars,
+            onSignIn = { onAction(FullScreenPanelAction.SignIn) },
+            onAction = { onAction(FullScreenPanelAction.Annotate(it)) },
+        )
+    }
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW_WINDOW
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
                 SmallTopBar(
                     onBack = { onAction(FullScreenPanelAction.Back) },

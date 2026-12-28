@@ -30,7 +30,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.runs
 import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Gaps
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Interpolation
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val AREA_ALPHA = 0.2f
 private val LINE_WIDTH = 2.dp

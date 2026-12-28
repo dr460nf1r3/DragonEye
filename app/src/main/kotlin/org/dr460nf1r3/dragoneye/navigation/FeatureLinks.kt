@@ -36,6 +36,7 @@ internal fun Navigator.dashboardLinks(common: CommonLinks): DashboardLinks =
     DashboardLinks(
         common = common,
         onOpenQuery = ::openQuery,
+        onOpenLogs = ::openLogs,
         onOpenAlerts = { labels -> openAlertsOf(labels.map { (name, value) -> LabelMatcher(name, value) }) },
         onOpenRule = { name -> open(RulesKey(search = name)) },
     )
@@ -48,6 +49,7 @@ internal fun Navigator.alertLinks(common: CommonLinks): AlertLinks =
         onEditNewSilence = { open(SilenceFormKey(fingerprint = it.value)) },
         onOpenHistory = { open(HistoryKey(it?.value)) },
         onOpenRule = ::openRule,
+        onShowLogs = ::showLogs,
     )
 
 internal fun Navigator.openAlert(fingerprint: Fingerprint) = open(AlertKey(fingerprint.value))

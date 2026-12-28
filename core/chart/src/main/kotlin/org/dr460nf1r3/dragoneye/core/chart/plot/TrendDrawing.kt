@@ -34,7 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The time series drawing with places of numbers in the role of the times. */
 internal class TrendDrawing(

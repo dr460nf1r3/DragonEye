@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.ProfileLogins
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
@@ -28,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
-import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
 import org.dr460nf1r3.dragoneye.login.KeptData
 import org.dr460nf1r3.dragoneye.login.SessionsWithKeptData
@@ -149,8 +149,8 @@ internal interface PushModule {
 
         /** Not from the [sessions], because their sign-out changes the surfaces. */
         @Provides
-        fun surfaceLogins(authentication: Authentication): SurfaceLogins =
-            SurfaceLogins { authentication.sessions.loginName(it) != null }
+        fun profileLogins(authentication: Authentication): ProfileLogins =
+            ProfileLogins { authentication.sessions.loginName(it) != null }
 
         @Provides
         fun sessions(

@@ -125,8 +125,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-nix
       - uses: ./.github/actions/gradle-cache
-      - name: Build the APKs of both flavors without a signature, and the relay
-        run: nix develop --accept-flake-config .#ci -c gradle :app:assembleFullRelease :app:assembleFossRelease :relay:distTar
+      - name: Build the APKs of both flavors and of the watch app without a signature, and the relay
+        run: nix develop --accept-flake-config .#ci -c gradle :app:assembleFullRelease :app:assembleFossRelease :wear:app:assembleRelease :relay:distTar
       - name: Give the checksums of these files to the jobs that use them
         id: checksums
         run: |
@@ -141,16 +141,19 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-apks
-          # With two paths, the artifact keeps the directories from the root of the repository.
+          # With more than one path, the artifact keeps the directories from the root of the repository.
           path: |
             app/build/outputs/apk/*/release/*-unsigned.apk
+            wear/app/build/outputs/apk/release/app-release-unsigned.apk
             relay/build/distributions/dragoneye-relay.tar.gz
           if-no-files-found: error
       - name: Upload the R8 mappings, which translate a stack trace of a release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: r8-mappings
-          path: app/build/outputs/mapping/*/mapping.txt
+          path: |
+            app/build/outputs/mapping/*/mapping.txt
+            wear/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
   end-to-end:

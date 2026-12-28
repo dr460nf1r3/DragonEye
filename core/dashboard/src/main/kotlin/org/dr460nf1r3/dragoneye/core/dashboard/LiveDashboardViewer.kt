@@ -1,20 +1,23 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.Flow
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelDetails
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
-import org.dr460nf1r3.dragoneye.core.dashboard.links.linksOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -23,27 +26,17 @@ import javax.inject.Inject
 internal class LiveDashboardViewer
     @Inject
     constructor(
-        private val catalog: DashboardCatalog,
-        private val snapshots: SnapshotStore,
+        private val opening: DashboardOpening,
         private val resolution: DashboardResolution,
+        private val details: PanelDetails,
         private val execution: PanelExecution,
-        private val periods: DashboardPeriods,
+        private val events: EventExecution,
         private val threads: CalculationThreads,
     ) : DashboardViewer {
         override suspend fun open(
             profile: Profile,
             uid: String,
-        ): Outcome<OpenDashboard> =
-            when (val loaded = catalog.load(profile, uid)) {
-                is Outcome.Success -> {
-                    Outcome.Success(OpenDashboard.Live(loaded.value))
-                }
-
-                is Outcome.Failure -> {
-                    val snapshot = if (loaded.error.isOutage) snapshots.read(profile.id, uid) else null
-                    snapshot?.let { Outcome.Success(OpenDashboard.Snapshot(it)) } ?: loaded
-                }
-            }
+        ): Outcome<OpenDashboard> = opening.open(profile, uid)
 
         override suspend fun resolve(
             profile: Profile,
@@ -86,13 +79,20 @@ internal class LiveDashboardViewer
         override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             threads.calculate(execution.run(view))
 
+        override fun events(request: EventRequest): Flow<DashboardEvents> = threads.calculate(events.run(request))
+
         override suspend fun expressions(
             view: DashboardView,
             panel: PanelKey,
-        ): List<PanelExpression> = threads.calculate { execution.expressionsOf(view, panel) }
+        ): List<PanelExpression> = threads.calculate { details.expressionsOf(view, panel) }
 
         override suspend fun links(
             view: DashboardView,
             panel: PanelKey,
-        ): PanelLinks? = threads.calculate { view.linksOf(panel, periods.periodOf(view.resolved.dashboard)) }
+        ): PanelLinks? = threads.calculate { details.linksOf(view, panel) }
+
+        override suspend fun logs(
+            view: DashboardView,
+            panel: PanelKey,
+        ): List<PanelLogs> = threads.calculate { details.logsOf(view, panel) }
     }

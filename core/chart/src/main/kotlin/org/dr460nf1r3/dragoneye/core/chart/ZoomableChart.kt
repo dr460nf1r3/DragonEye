@@ -25,8 +25,9 @@ import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
+import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
@@ -34,28 +35,31 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
+import org.dr460nf1r3.dragoneye.core.chart.panel.EventControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargeTimelinePlot
+import org.dr460nf1r3.dragoneye.core.chart.panel.LegendHeading
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
-import org.dr460nf1r3.dragoneye.core.chart.panel.ViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
+import org.dr460nf1r3.dragoneye.core.chart.panel.eventsAt
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
 import org.dr460nf1r3.dragoneye.core.chart.panel.labelOn
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
@@ -71,11 +75,16 @@ public val PanelContent.isZoomable: Boolean
         this is PanelContent.TimeSeries || this is PanelContent.StateTimeline ||
             (this as? PanelContent.Plot)?.run { drawing().isZoomable } == true
 
+/** Whether the panel shows annotations and the states of the alerts, as in Grafana. */
+public val PanelContent.hasEvents: Boolean
+    get() = this is PanelContent.TimeSeries || this is PanelContent.StateTimeline
+
 /**
  * A chart for a whole screen. Two fingers zoom the time axis, and one finger moves it. A tap or a mouse shows the
  * values at one time, and a finger that stays before it moves takes the cursor with it. A chart with the focus has the
  * same on the keyboard. A touch on a value below the chart that has links gives it to [onPoint]. The caller keeps the
- * [viewport] and should load new [data] when it changes.
+ * [viewport] and should load new [data] when it changes. With the [eventActions] a tap on a mark shows its [events],
+ * and a hold can add an annotation.
  */
 @Composable
 public fun ZoomableChart(
@@ -86,6 +95,8 @@ public fun ZoomableChart(
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
     onPoint: ((DataPoint) -> Unit)? = null,
+    events: StableList<ChartEvent> = StableList(emptyList()),
+    eventActions: EventActions? = null,
 ) {
     val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
     Column(
@@ -94,12 +105,15 @@ public fun ZoomableChart(
     ) {
         PanelNotices(data, refused)
         PanelBoundary(panel, SameObject(data), viewport, modifier = Modifier.weight(1f)) {
+            val shown = if (panel.content.hasEvents) events else StableList(emptyList())
             LargeBody(panel = panel, data = data, refused = refused, viewport = viewport, zone = zone) { input ->
                 ChartView(
                     viewport = viewport,
                     onViewportChange = onViewportChange,
-                    description = spokenText(panel, input) ?: panel.title,
+                    description = spokenText(panel, input, shown) ?: panel.title,
                     region = input.region,
+                    events = shown,
+                    actions = eventActions.takeIf { panel.content.hasEvents },
                     onPoint = onPoint,
                 )
             }
@@ -174,6 +188,7 @@ private fun ColumnScope.LargeTimeSeries(
             model = model,
             labels = TimePlaceLabels(input.region),
             modifier = Modifier.fillMaxWidth().weight(1f),
+            events = rememberMarks(view.events, model.window),
             cursor = cursor,
             input = gestures,
         )
@@ -197,6 +212,7 @@ private fun ColumnScope.LargeTimeline(
             style = content.style,
             region = input.region,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            marks = rememberMarks(view.events, page.model.window),
             cursor = cursor,
             input = gestures,
         )
@@ -233,8 +249,8 @@ internal fun ColumnScope.ChartWithCursor(
         PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         return
     }
-    val control = rememberChartControl(stops, view.axis, height)
-    ChartShortcuts(view.axis)
+    val control = rememberChartControl(stops, view, height)
+    ChartShortcuts(StableList(control.commands), view.axis)
     plot({ control.cursor.time }) { frame ->
         Modifier.operatedBy(control, view).chartKeys(control).chartGestures(frame, control)
     }
@@ -243,6 +259,8 @@ internal fun ColumnScope.ChartWithCursor(
         cursor = control.cursor.time,
         axis = view.axis,
         modifier = Modifier.heightAtMost(LEGEND_SHARE),
+        events = remember(view.events, stops, control.cursor.time) { view.eventsAt(control.cursor.time, stops.window) },
+        heading = { title -> LegendHeading(control.events, title = title) },
         onPoint = view.onPoint,
     )
 }
@@ -250,18 +268,20 @@ internal fun ColumnScope.ChartWithCursor(
 @Composable
 internal fun rememberChartControl(
     stops: CursorStops,
-    axis: ViewAxis,
+    view: ChartView,
     height: CursorHeight = remember { CursorHeight() },
     placeOf: (Long) -> Long = { it },
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
-    val currentAxis by rememberUpdatedState(axis)
+    val currentView by rememberUpdatedState(view)
     val currentPlaceOf by rememberUpdatedState(placeOf)
     return remember(haptics, height) {
+        val cursor = ChartCursor(stops = { currentStops }, haptics = haptics, height = height)
         ChartControl(
-            axis = { currentAxis },
-            cursor = ChartCursor(stops = { currentStops }, haptics = haptics, height = height),
+            axis = { currentView.axis },
+            cursor = cursor,
+            events = EventControl(events = { currentView.events }, actions = { currentView.actions }, cursor = cursor),
             placeOf = { currentPlaceOf(it) },
         )
     }
@@ -273,7 +293,7 @@ internal fun Modifier.operatedBy(
     control: ChartControl,
     view: ChartView,
 ): Modifier {
-    val labels = ChartCommand.entries.associateWith { stringResource(it.labelOn(view.axis)) }
+    val labels = control.commands.associateWith { stringResource(it.labelOn(view.axis)) }
     return semantics {
         contentDescription = view.description
         customActions =

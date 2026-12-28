@@ -13,7 +13,6 @@ import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -21,9 +20,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
-import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
@@ -32,7 +32,6 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
@@ -84,6 +83,7 @@ internal fun AlertDetailScreen(
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
+    val opener = addressOpener()
     val content = state as? AlertDetailState.Content
     val time = ShownTime(now = content?.run { loaded.now } ?: Instant.EPOCH, zone = zone)
     val isNextToList = LocalListDetailSceneScope.current != null
@@ -122,7 +122,7 @@ internal fun AlertDetailScreen(
                     links = links,
                     onRefresh = onRefresh,
                     onEvent = onEvent,
-                    onOpenLink = rememberLinkOpener(snackbars),
+                    onOpenLink = { opener.open(ServerAddress(it)) },
                     insets = insets,
                 )
             }
@@ -136,14 +136,6 @@ internal fun AlertDetailScreen(
         onSignIn = links.common.onSignIn,
         onEditNewSilence = links.onEditNewSilence,
     )
-}
-
-// Android can have no browser, for example in a work profile.
-@Composable
-private fun rememberLinkOpener(snackbars: SnackbarHostState): (String) -> Unit {
-    val scope = rememberCoroutineScope()
-    val message = stringResource(R.string.alerts_no_browser)
-    return confirmedOpener(onNoBrowser = { scope.launch { snackbars.showSnackbar(message) } })
 }
 
 @Composable
@@ -202,6 +194,7 @@ private fun Detail(
                 alert = state.alert,
                 onOpenLink = onOpenLink,
                 onOpenRule = { links.onOpenRule(state.alert) },
+                onShowLogs = { links.onShowLogs(state.alert) },
                 modifier = section,
             )
         }
@@ -245,10 +238,17 @@ private fun LazyListScope.facts(
     alert: Alert,
     onOpenLink: (String) -> Unit,
     onOpenRule: () -> Unit,
+    onShowLogs: () -> Unit,
     modifier: Modifier,
 ) {
     item(key = "annotations") {
-        Annotations(alert = alert, onOpenLink = onOpenLink, onOpenRule = onOpenRule, modifier = modifier)
+        Annotations(
+            alert = alert,
+            onOpenLink = onOpenLink,
+            onOpenRule = onOpenRule,
+            onShowLogs = onShowLogs,
+            modifier = modifier,
+        )
     }
     item(key = "labels") {
         Section(stringResource(R.string.alerts_labels), modifier) { LabelChips(Labels(alert.labels)) }

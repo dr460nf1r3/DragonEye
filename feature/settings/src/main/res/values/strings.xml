@@ -42,6 +42,7 @@
     <string name="settings_updates_installed">DragonEye %1$s</string>
     <string name="settings_updates_available">DragonEye %1$s is available</string>
     <string name="settings_updates_file">The file for this phone is %1$s. An F-Droid client offers the update by itself.</string>
+    <string name="settings_updates_watch">The watch needs %1$s. Install it with a computer, because this phone cannot do it.</string>
     <string name="settings_updates_page">Open release page</string>
     <string name="settings_updates_news">What is new</string>
     <string name="settings_updates_news_in">What is new in %1$s</string>
@@ -65,6 +66,8 @@
     <string name="settings_delete_title">Delete %1$s?</string>
     <string name="settings_delete_text">The app signs out and removes the profile and its saved dashboards from this phone. The server does not change.</string>
     <string name="settings_delete_confirm">Delete</string>
+    <string name="settings_not_deleted">Profile not deleted</string>
+    <string name="settings_not_deleted_hint">The app could not delete all data of this profile from this phone.</string>
     <string name="settings_keep">Keep</string>
     <string name="settings_activate">Use this profile</string>
     <string name="settings_sign_in">Sign in</string>
@@ -146,6 +149,9 @@
     <string name="settings_relay_token_missing">Enter your token of the relay</string>
     <string name="settings_relay_token_refused">The relay refused this token. The operator can have removed your user or made a new token.</string>
     <string name="settings_relay_token_wrong">This text cannot be a token. A token has no spaces.</string>
+    <string name="settings_relay_token_not_saved">This token is not saved yet</string>
+    <string name="settings_relay_token_again">Enter the token again</string>
+    <string name="settings_relay_token_failed_hint">The profile is saved, but the token of the relay is not. %1$s</string>
     <string name="settings_relay_not_ready">Relay not ready</string>
     <string name="settings_relay_not_ready_hint">The profile is saved, but the app cannot read the history of the alerts without a valid token.</string>
     <string name="settings_relay_failed_hint">The profile is saved, but the check of the relay failed. %1$s</string>

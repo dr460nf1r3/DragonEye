@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.format.RampStyle
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
 import org.dr460nf1r3.dragoneye.core.ui.status.colorOf
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf

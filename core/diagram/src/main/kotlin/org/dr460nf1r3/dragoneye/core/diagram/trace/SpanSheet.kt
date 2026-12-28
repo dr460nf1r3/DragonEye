@@ -15,7 +15,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneFact
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** All that a trace knows about a [span]. An address in it is text and not a link, because it comes from a server. */

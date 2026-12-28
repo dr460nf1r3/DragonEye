@@ -14,6 +14,7 @@ dependencies {
     api(libs.androidx.compose.ui)
 
     implementation(project(":core:chart"))
+    implementation(project(":core:look"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.collection)

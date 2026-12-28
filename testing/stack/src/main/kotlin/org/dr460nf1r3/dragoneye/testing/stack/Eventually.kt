@@ -16,13 +16,14 @@ private const val PAUSE_MILLIS = 250L
 suspend fun <T : Any> eventually(
     read: suspend () -> T?,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    limit: Duration = LIMIT,
     condition: (T) -> Boolean,
 ): T =
     withContext(dispatcher) {
-        val end = System.nanoTime() + LIMIT.toNanos()
+        val end = System.nanoTime() + limit.toNanos()
         var value = read()
         while (value == null || !condition(value)) {
-            check(System.nanoTime() < end) { "The stack still gives this after $LIMIT: ${value ?: "nothing"}" }
+            check(System.nanoTime() < end) { "The stack still gives this after $limit: ${value ?: "nothing"}" }
             delay(PAUSE_MILLIS)
             value = read()
         }

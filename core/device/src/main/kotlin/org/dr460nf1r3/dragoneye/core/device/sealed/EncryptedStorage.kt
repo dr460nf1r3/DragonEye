@@ -9,28 +9,46 @@ import androidx.datastore.tink.AeadSerializer
 import com.google.crypto.tink.Aead
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 
-/** One file for each name. The name is part of the encryption, so the content is not valid in another file. */
+/**
+ * One file for each name. The name is part of the encryption, so the content is not valid in another file. The
+ * [plainFiles] are what an older version of the app wrote without encryption, by the name that they have here.
+ */
 internal class EncryptedStorage(
     private val directory: File,
     private val key: Aead,
     private val scope: CoroutineScope,
     private val logger: Logger,
+    plainFiles: Map<String, File> = emptyMap(),
 ) : SealedStorage {
+    private val plainFiles = plainFiles.mapValues { (_, file) -> PlainFile(file) }
     private val files = ConcurrentHashMap<String, DataStore<ByteArray>>()
 
     override fun <T> open(
         name: String,
         serializer: Serializer<T>,
     ): DataStore<T> = DecodedStore(files.computeIfAbsent(name, ::openFile), serializer)
+
+    /** Without it, a plain file stays until something reads its content. */
+    suspend fun movePlainFiles() {
+        plainFiles.filterValues { it.isThere() }.keys.forEach { name ->
+            try {
+                files.computeIfAbsent(name, ::openFile).data.first()
+            } catch (exception: IOException) {
+                logger.warn("The file $name is not encrypted yet", exception)
+            }
+        }
+    }
 
     private fun openFile(name: String): DataStore<ByteArray> =
         DataStoreFactory.create(
@@ -40,6 +58,7 @@ internal class EncryptedStorage(
                     logger.warn("The encrypted file $name cannot be read and starts empty")
                     Bytes.defaultValue
                 },
+            migrations = listOfNotNull(plainFiles[name]),
             scope = scope,
             produceFile = { File(directory, name) },
         )

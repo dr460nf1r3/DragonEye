@@ -116,5 +116,9 @@
     <string name="notifications_lock_screen">Sperrbildschirm, für alle Profile</string>
     <string name="notifications_lock_screen_actions">Aktionen ohne Entsperren</string>
     <string name="notifications_lock_screen_actions_hint">Jede Person mit diesem Gerät kann dann Alerts stummschalten und Stummschaltungen verlängern oder beenden</string>
-    <string name="notifications_lock_screen_app_lock">Nicht möglich, solange die App-Sperre an ist</string>
+
+    <string name="notifications_watch">Uhr, für alle Profile</string>
+    <string name="notifications_watch_actions">Aktionen von der Uhr</string>
+    <string name="notifications_watch_actions_hint">Du kannst dort Alerts quittieren und stummschalten, auch wenn dieses Gerät gesperrt ist</string>
+    <string name="notifications_not_with_app_lock">Nicht möglich, solange die App-Sperre an ist</string>
 </resources>

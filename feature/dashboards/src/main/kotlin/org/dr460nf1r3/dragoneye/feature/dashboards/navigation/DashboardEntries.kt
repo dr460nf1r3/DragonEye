@@ -67,6 +67,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onBack = navigator::back,
             onSignIn = links.common.onSignIn,
             onOpenQuery = links.onOpenQuery,
+            onOpenLogs = links.onOpenLogs,
             onOpenDashboard = { target -> navigator.open(DashboardKey(target.uid, target.start)) },
             onUseList = links::follow,
             modifier =

@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableTraits.Place
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /**
  * Shows the last one of the open [pages], and back leads to the one before it. A choice also goes back, so the user can

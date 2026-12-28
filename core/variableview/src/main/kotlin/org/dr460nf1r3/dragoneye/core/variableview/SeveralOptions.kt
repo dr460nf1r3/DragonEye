@@ -17,7 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** Several options at once. They are only a choice with the button at the end, so the panels load one time. */
 @Composable

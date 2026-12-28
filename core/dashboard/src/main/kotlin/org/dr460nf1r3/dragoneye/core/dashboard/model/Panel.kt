@@ -25,6 +25,8 @@ public data class Panel(
     val section: SectionKey? = null,
     val conditions: Conditions? = null,
     val links: List<DataLink> = emptyList(),
+    /** The ID in Grafana, which all copies of a repeated panel share. Null if the panel is not from Grafana. */
+    val id: Long? = null,
 ) {
     /** Empty for a type that shows no result, for example a text, although a dashboard can have old queries for it. */
     val sentTargets: List<Target> get() = if (content.hasResult) targets else emptyList()

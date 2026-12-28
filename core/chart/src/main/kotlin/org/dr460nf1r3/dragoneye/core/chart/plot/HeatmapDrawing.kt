@@ -33,8 +33,8 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.theme.heatmapPalette
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** How many values are in each bucket over time, as a colour. */
 internal class HeatmapDrawing(

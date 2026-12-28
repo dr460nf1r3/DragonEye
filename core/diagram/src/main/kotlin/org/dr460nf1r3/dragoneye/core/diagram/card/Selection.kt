@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.diagram.R
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /**
  * The element that the user chose. Its [identity] is the same in new data, which a place in the data is not. Each

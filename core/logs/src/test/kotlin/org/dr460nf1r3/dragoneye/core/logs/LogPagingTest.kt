@@ -96,6 +96,17 @@ class LogPagingTest {
         }
 
     @Test
+    fun `the gap is behind the lines of the time that has too many`() =
+        runTest {
+            val lines = listOf(line("new", at = 9)) + List(5) { line("$it", at = 5) } + line("old", at = 1)
+
+            val paging = sourceOf(lines, maximum = 3).allPages(SAMPLE_PROFILE, query(limit = 3))
+
+            assertEquals(listOf("new", "0", "1", "2", "old"), paging.lines.map { it.text })
+            assertEquals(setOf(4), paging.gaps)
+        }
+
+    @Test
     fun `a range without lines has one page`() {
         val paging = LogPaging(query(limit = 3)).with(LogPage(emptyList(), limit = 3))
 
@@ -109,6 +120,47 @@ class LogPagingTest {
         assertFullness(isFull = false, lines.take(LogPaging.MAX_LINES), limit = LogPaging.MAX_LINES + 1)
         assertFullness(isFull = true, lines.take(LogPaging.MAX_LINES), limit = LogPaging.MAX_LINES)
         assertFullness(isFull = true, lines, limit = LogPaging.MAX_LINES + 2)
+    }
+
+    @Test
+    fun `a list of long lines is full at the total size, and it has at least one line`() {
+        val third = "x".repeat(LogPaging.MAX_CHARACTERS / 3 - 10)
+        val lines = List(5) { line(third, at = 9 - it) }
+        val first = LogPaging(query(limit = 2)).with(LogPage(lines.take(2), limit = 2))
+        assertEquals(false, first.isFull)
+
+        val second = first.with(LogPage(lines.drop(1), limit = 3))
+        assertEquals(listOf(3, true, null), listOf(second.lines.size, second.isFull, second.next))
+
+        val single = LogPaging(query(limit = 2)).with(LogPage(listOf(line(third.repeat(4), at = 9)), limit = 2))
+        assertEquals(listOf(1, false), listOf(single.lines.size, single.isFull))
+    }
+
+    @Test
+    fun `the labels of a line count for the size`() {
+        val large = mapOf("trace" to "x".repeat(LogPaging.MAX_CHARACTERS / 2))
+        val lines = listOf(line("a", at = 9).copy(metadata = large), line("b", at = 8).copy(parsed = large))
+
+        val paging = LogPaging(query(limit = 2)).with(LogPage(lines, limit = 2))
+
+        assertEquals(listOf(1, true), listOf(paging.lines.size, paging.isFull))
+    }
+
+    /** Each page has its own objects for the streams, also for a stream of the page before it. */
+    @Test
+    fun `the labels of a stream count once for each page`() {
+        val value = "x".repeat(LogPaging.MAX_CHARACTERS / 5)
+
+        fun page(at: Int): List<LogLine> {
+            val large = LogStream(mapOf("job" to value))
+            return List(2) { line("$it", at = at - it).copy(stream = large) }
+        }
+
+        val first = LogPaging(query(limit = 2)).with(LogPage(page(at = 90), limit = 2))
+        val pages = (1..5).runningFold(first) { paging, page -> paging.with(LogPage(page(90 - 2 * page), limit = 2)) }
+
+        assertEquals(listOf(2, 4, 6, 8, 8, 8), pages.map { it.lines.size })
+        assertEquals(listOf(false, false, false, false, true, true), pages.map { it.isFull })
     }
 
     private fun assertFullness(

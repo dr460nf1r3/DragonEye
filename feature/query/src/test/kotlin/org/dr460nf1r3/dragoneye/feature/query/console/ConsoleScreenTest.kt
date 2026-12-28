@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
@@ -55,6 +58,7 @@ class ConsoleScreenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val environment = ConsoleEnvironment()
+    private var isSignedOut by mutableStateOf(false)
     private val opened = mutableListOf<String>()
     private val editor get() = compose.onNode(hasSetTextAction())
 
@@ -343,6 +347,16 @@ class ConsoleScreenTest {
         compose.onNodeWithText("Run").assertIsDisplayed()
     }
 
+    @Test
+    fun `without a session an empty result offers the login until the user signs in`() {
+        show()
+        compose.runOnIdle { isSignedOut = true }
+        compose.onNodeWithText("Sign in").performClick()
+        assertEquals(listOf("login"), opened)
+        compose.runOnIdle { isSignedOut = false }
+        compose.onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
     private fun type(text: String) {
         editor.performTextInput(text)
         compose.pauseTyping()
@@ -375,6 +389,7 @@ class ConsoleScreenTest {
                             onOpenTargets = { opened += "targets" },
                             onOpenRules = { opened += "rules" },
                         ),
+                    isSignedOut = isSignedOut,
                     viewModel = viewModel,
                 )
             }

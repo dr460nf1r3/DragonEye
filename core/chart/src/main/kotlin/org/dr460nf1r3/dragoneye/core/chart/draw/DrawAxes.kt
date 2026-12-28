@@ -38,8 +38,9 @@ internal fun DrawScope.drawLabels(
     colors: ChartColors,
 ) {
     val area = layout.frame.area
+    val labelTop = area.bottom + layout.strip + LABEL_GAP.toPx()
     layout.timeLabels.forEach { (middle, label) ->
-        drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = area.bottom + LABEL_GAP.toPx()))
+        drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = labelTop))
     }
     layout.axes.forEach { axis ->
         axis.ticks.forEach { (value, label) ->

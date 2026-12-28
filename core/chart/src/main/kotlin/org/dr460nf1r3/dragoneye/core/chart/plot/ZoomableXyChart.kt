@@ -46,7 +46,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.rememberChartControl
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The cursor of this chart is a point and not a place on the axis, because many points can have the same place. */
 @Composable
@@ -65,8 +65,9 @@ internal fun ColumnScope.ZoomableXyChart(
         return
     }
     val (shown, stops) = seen
-    val control = rememberChartControl(stops, axis) { index -> shown.ordered[index.toInt()].second.place }
-    ChartShortcuts(axis)
+    val control =
+        rememberChartControl(stops, view.copy(axis = axis)) { index -> shown.ordered[index.toInt()].second.place }
+    ChartShortcuts(StableList(control.commands), axis)
     XyPlot(chart = shown, window = window, selected = { control.cursor.time }) { layout ->
         Modifier
             .operatedBy(control, view.copy(axis = axis))
@@ -131,6 +132,7 @@ private fun PointValues(
         title = point?.let { chart.series[it.first].series.name } ?: stringResource(R.string.chart_no_point),
         rows = rows,
         cursor = selected,
+        events = StableList(emptyList()),
         modifier = modifier,
         onPoint = onPoint,
     )

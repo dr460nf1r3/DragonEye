@@ -24,7 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.lineStroke
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.visibleSidesOf
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private val BAR_GAP = 1.dp
 private val NO_LABELS = PlaceLabels { _, _, _ -> emptyList() }

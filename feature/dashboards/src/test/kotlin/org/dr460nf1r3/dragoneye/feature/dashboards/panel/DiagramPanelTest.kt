@@ -88,18 +88,10 @@ class DiagramPanelTest {
     @Test
     fun `the whole screen has the list of the elements`() {
         val viewModel = screens.panel(graph.value)
+        val screen = panelScreen(graph, viewModel)
         compose.setContent {
             Themed {
-                FullScreenPanelRoute(
-                    uid = UID,
-                    panel = graph.value,
-                    onBack = {},
-                    onSignIn = {},
-                    onOpenQuery = {},
-                    onOpenDashboard = {},
-                    onUseList = {},
-                    viewModel = viewModel,
-                )
+                screen()
             }
         }
         waitFor(hasText("List"))

@@ -22,5 +22,5 @@ public interface DescribedAlert {
         get() = SUMMARIES.firstNotNullOfOrNull { annotations[it]?.ifEmpty { null } }
 
     public val severity: AlertSeverity
-        get() = AlertSeverity.find(labels)
+        get() = AlertSeverity.named(labels[SEVERITY_LABEL])
 }

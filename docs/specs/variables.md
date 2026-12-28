@@ -180,6 +180,18 @@ The built-in variables are:
   screen knows the theme.
 - `${__url}` is the address of the same dashboard in Grafana, because the app has no address of its own. It has no slug.
 
+### Annotations
+
+- The queries for annotations get the values and the ad hoc filters from the same code as the queries of a panel, so the
+  escape rules are the same. `EventQueries` does this.
+- Each value of a variable in a tag is an own tag. The app does not run a query for tags that has no tag.
+- The name of a query and the formats of its title and its text have the values too. Grafana leaves a variable in a format
+  as it is.
+- If a query cannot have a value, it is not sent, and the menu of the annotations names it. If it cannot have a filter,
+  it runs without the filter, and no notice says so.
+- The rights for annotations are only in the answer of the classic API. The app thus asks this API at the same time as the
+  v1 API. If it does not answer, the dashboard opens without the rights, and the user cannot add an annotation.
+
 ## 7. Ad hoc filters and group-by
 
 - A filter has a label, an operator and one or more values. The operators are `=`, `!=`, `=~`, `!~`, `<`, `<=`, `>`,
@@ -281,8 +293,9 @@ The built-in variables are:
   the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
   the values are below the chart, at the cursor or at the last time.
 - A link to the same dashboard changes its values and goes back to it.
-- An address of the server opens only after the user saw all of it. `confirmedOpener` is the one function for this, also
-  for alerts, news, text panels and the notes of a new version.
+- An address of the server opens only after the user saw all of it. `addressOpener()` of `core:ui` is the one way to
+  it, also for alerts, news, text panels and annotations. An address of a dashboard in the Grafana of the profile opens in
+  the app, but one with `viewPanel` opens in the browser, because the app offers it for a panel that it cannot draw.
 - All panels use one mechanism for the links of a value, which has two phases. `DashboardViewer.links` puts the values of
   the dashboard into the links, with the period of the view, so a zoomed panel has its own period in them. The chart puts
   the value, its row and its series into them when the user opens them. `resolvedLinks` then checks the address.
@@ -333,9 +346,11 @@ The built-in variables are:
   of the user count without being an option.
 - The app deletes the choices of a profile when the profile is deleted, when its user signs out, and when it gets the
   address of another Grafana. A value can be the name of a host or of a tenant. No log line has a value.
+  `KeptDashboardData` deletes them together with the snapshots.
 - A choice belongs to the user who made it, as a snapshot does. Another user of the same profile does not see it.
-- An open dashboard also has an owner: the profile, the address of Grafana and the user. If one of them changes, its
-  choices, its answers and its open tabs are removed from the memory. The values of the link that opened it stay, and the
+- An open dashboard also has an owner, which is the `ScreenOwner` of `core:auth`: the profile, the address of Grafana and
+  the user. If another owner follows, `OpenDashboard.forget` removes its choices, its answers, its events and its open
+  tabs from the memory. The values of the link that opened it stay, and the
   same user keeps the choices after a new login.
 - The file keeps the last 100 dashboards of each profile.
 - If the file cannot be read, the dashboard opens with its saved values. If it cannot be written, the log has a line

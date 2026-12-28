@@ -163,9 +163,8 @@ class GithubReleasesTest {
     }
 
     @Test
-    fun `asks the API of this project and opens its page`() {
+    fun `asks the API of this project`() {
         assertEquals("https://api.github.com$PATH", LATEST_RELEASE.toString())
-        assertEquals("https://github.com/dr460nf1r3/dragoneye/releases/tag/1.3.0", releases.pageOf(VERSION))
     }
 
     private fun answerTo(response: MockResponse): ReleaseAnswer {

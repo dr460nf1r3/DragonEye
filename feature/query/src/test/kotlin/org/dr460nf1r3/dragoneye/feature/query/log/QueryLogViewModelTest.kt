@@ -8,6 +8,8 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.startSession
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,25 +34,51 @@ class QueryLogViewModelTest {
             environment.run("down", profile = WORK.id)
             val viewModel = shown()
             assertEquals(listOf("up"), viewModel.past())
-            assertEquals(listOf("Up" to Mode.GRAPH), viewModel.content().saved.map { it.entry.name to it.query.mode })
+            assertEquals(listOf("Up" to Mode.GRAPH), viewModel.content().saved.map { it.entry.name to it.mode })
 
             environment.profiles.activate(WORK.id)
-            runCurrent()
-            assertEquals(listOf("down"), viewModel.past())
-            assertEquals(emptyList<LoggedQuery>(), viewModel.content().saved)
+            val ofWork = shown()
+            assertEquals(listOf("down"), ofWork.past())
+            assertEquals(emptyList<LoggedQuery>(), ofWork.content().saved)
         }
 
-    /** The console cannot open a log query. */
     @Test
-    fun `a log query is not in the lists, and an undo keeps it in the log`() =
+    fun `an undo does not give a query to the next user of the profile`() =
+        runTest {
+            environment.sessions.startSession(SAMPLE_PROFILE.id, "dragon")
+            environment.run("up")
+            val viewModel = shown()
+            viewModel.deletePast("up")
+            runCurrent()
+            val deletion = checkNotNull(viewModel.content().deletion)
+
+            environment.sessions.startSession(SAMPLE_PROFILE.id, "kim")
+            viewModel.undo(deletion)
+            runCurrent()
+
+            assertEquals(QueryLogState.NoProfile, viewModel.state.value)
+            assertEquals(emptyList<String>(), shown().past())
+        }
+
+    @Test
+    fun `the log queries are in the lists, also without a data source for them`() =
+        runTest {
+            environment.run("up")
+            environment.runLogs("{}")
+
+            assertEquals(listOf("{}", "up"), shown().past())
+        }
+
+    @Test
+    fun `an undo keeps the language of a query`() =
         runTest {
             val logs = """{app="a"}"""
             environment.run("up")
             environment.runLogs(logs)
             val viewModel = shown()
-            assertEquals(listOf("up"), viewModel.past())
 
-            viewModel.deletePast("up")
+            viewModel.deletePast(logs)
+            assertEquals(listOf("up"), viewModel.past())
             viewModel.undoLast()
 
             val languages = environment.log().past.map { it.expression to it.language }
@@ -162,8 +190,7 @@ class QueryLogViewModelTest {
             environment.profiles.delete(HOME.id)
             runCurrent()
 
-            assertEquals(WORK.id, viewModel.content().profile)
-            assertEquals(null, viewModel.content().deletion)
+            assertEquals(QueryLogState.NoProfile, viewModel.state.value)
         }
 
     @Test
@@ -177,7 +204,7 @@ class QueryLogViewModelTest {
             viewModel.forget(first)
             runCurrent()
             val second = viewModel.content().deletion!!
-            assertEquals("b", second.query.query.expression)
+            assertEquals("b", second.query.expression)
 
             viewModel.forget(second)
             runCurrent()

@@ -24,11 +24,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 
@@ -36,9 +37,9 @@ private val DEFAULT_HEIGHT = 200.dp
 
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
- * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone]. With
- * a [touch], the user can open the links of a value, the rows of a table and all of a log line. In a card, a touch
- * belongs to the card.
+ * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
+ * Only a time series and a state timeline show the [events]. With a [touch], the user can open the links of a value,
+ * the rows of a table and all of a log line. In a card, a touch belongs to the card.
  */
 @Composable
 public fun PanelChart(
@@ -47,6 +48,7 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
+    events: StableList<ChartEvent> = StableList(emptyList()),
     touch: PanelTouch? = null,
 ) {
     val content = panel.content
@@ -60,7 +62,15 @@ public fun PanelChart(
             range,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         ) {
-            PanelBody(panel = panel, data = data, refused = refused, range = range, zone = zone, touch = touch)
+            PanelBody(
+                panel = panel,
+                data = data,
+                refused = refused,
+                range = range,
+                zone = zone,
+                events = events,
+                touch = touch,
+            )
         }
     }
 }
@@ -72,6 +82,7 @@ private fun PanelBody(
     refused: RefusedExpressions,
     range: TimeRange?,
     zone: ZoneId,
+    events: StableList<ChartEvent>,
     touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
@@ -86,6 +97,7 @@ private fun PanelBody(
                     content = content,
                     data = data,
                     input = input,
+                    events = events,
                     touch = touch,
                     modifier = modifier,
                 )
@@ -126,6 +138,7 @@ internal fun rememberInput(
 internal fun spokenText(
     panel: Panel,
     input: PlotInput,
+    events: StableList<ChartEvent>,
 ): String? {
     val content = panel.content
     return if (content is PanelContent.Plot) {
@@ -133,8 +146,14 @@ internal fun spokenText(
     } else if (content is PanelContent.Table) {
         null
     } else {
-        rememberCalculated(panel, input) {
-            chartDescription(panel = panel, fields = input.fields, region = input.region, window = input.window)
+        rememberCalculated(panel, input, events) {
+            chartDescription(
+                panel = panel,
+                fields = input.fields,
+                region = input.region,
+                window = input.window,
+                events = events,
+            )
         }?.let { descriptionText(it) }
     }
 }

@@ -15,12 +15,14 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
 import org.dr460nf1r3.dragoneye.core.diagram.PanelDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.NO_DATA
@@ -40,6 +42,7 @@ internal fun PanelCard(
     isSnapshot: Boolean,
     zone: ZoneId,
     files: PanelFiles,
+    events: StableList<ChartEvent>,
     onOpen: () -> Unit,
     onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -72,7 +75,7 @@ internal fun PanelCard(
                     zone = zone,
                     onUseList = onUseList,
                 ) { shown ->
-                    PanelPicture(panel = panel, result = shown, zone = zone, files = files)
+                    PanelPicture(panel = panel, result = shown, zone = zone, files = files, events = events)
                 }
             }
         }
@@ -85,12 +88,13 @@ private fun PanelPicture(
     result: PanelResult,
     zone: ZoneId,
     files: PanelFiles,
+    events: StableList<ChartEvent>,
 ) {
     val data = result.answer?.data ?: NO_DATA
     if (panel.isDiagram) {
         PanelDiagram(DiagramInput(panel = panel, data = data, zone = zone, files = files))
     } else {
-        PanelChart(panel = panel, data = data, range = result.answer?.range, zone = zone)
+        PanelChart(panel = panel, data = data, range = result.answer?.range, zone = zone, events = events)
     }
 }
 

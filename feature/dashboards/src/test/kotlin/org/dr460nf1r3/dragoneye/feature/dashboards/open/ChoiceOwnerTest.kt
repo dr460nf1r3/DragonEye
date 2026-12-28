@@ -61,11 +61,11 @@ class ChoiceOwnerTest {
             settle()
 
             profiles.activate(OTHER.id)
-            settle()
+            val next = screens.open()
             assertEquals(VariableSelection(), selections.last())
-            assertEquals(source.window, (viewModel.state.value as DashboardState.Content).window)
+            assertEquals(source.window, (next.state.value as DashboardState.Content).window)
 
-            viewModel.variables.choose(VariableKey("host"), chosen("db"))
+            next.variables.choose(VariableKey("host"), chosen("db"))
             settle()
             assertEquals(setOf("host"), keptOf(OTHER.id)?.run { values.keys })
             assertEquals(setOf("job"), keptOf(SAMPLE_PROFILE.id)?.run { values.keys })
@@ -94,6 +94,7 @@ class ChoiceOwnerTest {
             assertEquals(mapOf("job" to chosen("node")), selections.last().values)
 
             signInAgain("guest")
+            screens.open()
             assertEquals(VariableSelection(), selections.last())
         }
 

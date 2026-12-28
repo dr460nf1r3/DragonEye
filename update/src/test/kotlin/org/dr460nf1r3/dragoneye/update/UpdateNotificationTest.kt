@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeReleaseSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -17,7 +16,7 @@ import org.robolectric.Shadows.shadowOf
 class UpdateNotificationTest {
     private val application = RuntimeEnvironment.getApplication()
     private val manager = application.getSystemService(NotificationManager::class.java)
-    private val display = UpdateNotification(application, FakeReleaseSource())
+    private val display = UpdateNotification(application)
 
     @Test
     fun `is quiet, visible on the lock screen and names the version`() {
@@ -43,7 +42,7 @@ class UpdateNotificationTest {
         tap.send()
 
         val opened = shadowOf(application).nextStartedActivity
-        assertEquals(Intent.ACTION_VIEW to "https://releases.example/1.3.1", opened.action to opened.dataString)
+        assertEquals(Intent.ACTION_VIEW to NEW.copy(patch = 1).page, opened.action to opened.dataString)
     }
 
     @Test

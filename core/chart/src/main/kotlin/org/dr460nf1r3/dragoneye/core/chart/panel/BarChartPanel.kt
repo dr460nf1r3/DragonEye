@@ -17,7 +17,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.VerticalBarLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.isHorizontal
 import org.dr460nf1r3.dragoneye.core.chart.draw.neededSpace
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val LEGEND_ITEMS = 6
 private const val LEGEND_ROWS = 3

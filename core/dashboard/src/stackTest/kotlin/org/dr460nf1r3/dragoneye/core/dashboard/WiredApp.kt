@@ -4,13 +4,18 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelDetails
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelSteps
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -24,11 +29,13 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
 import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAccountSource
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAnnotationSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
 import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
 import org.dr460nf1r3.dragoneye.data.loki.LokiVariables
 import org.dr460nf1r3.dragoneye.data.prometheus.PrometheusVariables
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyAlertStates
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
@@ -80,9 +87,14 @@ internal class WiredApp private constructor(
         LiveVariableEditor(offers = offers, filters = filters, periods = periods, threads = calculations)
     private val requests = PanelRequests(filters)
     private val work = PanelWork(calculations, logger)
+    private val details = PanelDetails(requests, periods)
+    private val queries = GrafanaPanelQueries(authentication.http, threads)
+    private val results = PanelResults()
+    private val permits = QueryPermits()
+    private val writer = SnapshotWriter(snapshots, results)
     private val answers =
         PanelAnswers(
-            queries = GrafanaPanelQueries(authentication.http, threads),
+            queries = queries,
             requests = requests,
             steps =
                 PanelSteps(
@@ -102,8 +114,8 @@ internal class WiredApp private constructor(
         )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
-            catalog = catalog,
-            snapshots = snapshots,
+            opening = DashboardOpening(catalog, snapshots),
+            details = details,
             resolution =
                 DashboardResolution(
                     variables = VariableResolution(offers, filters, logger),
@@ -115,12 +127,20 @@ internal class WiredApp private constructor(
             execution =
                 PanelExecution(
                     answers = answers,
-                    requests = requests,
-                    snapshots = snapshots,
-                    results = PanelResults(),
+                    permits = permits,
+                    snapshots = writer,
+                    results = results,
                     periods = periods,
                 ),
-            periods = periods,
+            events =
+                EventExecution(
+                    queries = EventQueries(requests, details),
+                    annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
+                    alerts = ProxyAlertStates(authentication.http, threads, clock),
+                    permits = permits,
+                    snapshots = writer,
+                    periods = periods,
+                ),
             threads = calculations,
         )
 

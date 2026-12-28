@@ -61,7 +61,7 @@ class VariableScreenTest {
 
     @Test
     fun `the data source of the dashboard has the labels of a filter`() {
-        screens.editor.labels = Outcome.Success(Suggestions(listOf("zone")))
+        screens.variableEditor.labels = Outcome.Success(Suggestions(listOf("zone")))
         compose.open(screens, filterVariable())
         compose.tap("Add filter")
 

@@ -12,7 +12,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.THRESHOLD_COLORS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /**
  * The fields of the bars. If the thresholds give the bars their colours, the steps of the thresholds are in the legend

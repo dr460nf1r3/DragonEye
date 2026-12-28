@@ -24,9 +24,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -138,7 +138,7 @@ private fun FilterRow(
         trailingContent = {
             IconButton(onClick = { onChange(entry.variable, entry.variable.filtered.without(entry.filter)) }) {
                 Icon(
-                    painter = painterResource(Icons.drawable.ui_close),
+                    painter = painterResource(Icons.drawable.ui_clear),
                     contentDescription = stringResource(R.string.variableview_remove_this_filter, text),
                 )
             }

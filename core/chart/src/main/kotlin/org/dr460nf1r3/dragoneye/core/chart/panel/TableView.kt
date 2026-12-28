@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** What a table needs besides its own fields. With a [touch], a tap opens a row. */
 @Immutable

@@ -46,6 +46,7 @@ class ConsoleRestoreTest {
                 key = ConsoleKey(),
                 onBack = {},
                 links = ConsoleLinks(),
+                isSignedOut = false,
                 viewModel = remember { viewModel() },
             )
         }

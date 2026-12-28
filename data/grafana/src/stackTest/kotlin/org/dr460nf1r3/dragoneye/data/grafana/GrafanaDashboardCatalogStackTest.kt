@@ -36,6 +36,7 @@ class GrafanaDashboardCatalogStackTest {
                     "expressions",
                     "logs",
                     "browser",
+                    "annotations",
                     "variables",
                     "filters",
                     "loki-variables",

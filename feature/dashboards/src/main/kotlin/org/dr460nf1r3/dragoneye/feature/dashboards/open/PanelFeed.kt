@@ -4,10 +4,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import javax.inject.Inject
 
@@ -34,6 +37,8 @@ internal class PanelFeed
                 follow(query.view, PanelResults(query.subject, shown, awaited))
             }
 
+        fun events(request: EventRequest): Flow<DashboardEvents> = viewer.events(request)
+
         suspend fun expressions(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
@@ -44,6 +49,11 @@ internal class PanelFeed
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
         ): PanelLinks? = viewer.links(ready.toView(widths = emptyMap(), refresh = null), panel)
+
+        suspend fun logs(
+            ready: LoadedDashboard.Ready,
+            panel: PanelKey,
+        ): List<PanelLogs> = viewer.logs(ready.toView(widths = emptyMap(), refresh = null), panel)
 
         private fun follow(
             view: DashboardView,

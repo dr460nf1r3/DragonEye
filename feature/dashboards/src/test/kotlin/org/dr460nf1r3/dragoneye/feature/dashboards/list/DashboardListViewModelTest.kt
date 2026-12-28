@@ -170,18 +170,23 @@ class DashboardListViewModelTest {
         }
 
     @Test
-    fun `the snapshots of another profile stay hidden`() =
+    fun `another profile gets neither the list nor a star`() =
         runTest {
             screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(dashboard()))
             val work = SAMPLE_PROFILE.copy(id = ProfileId("work"))
             val viewModel = open()
-            screens.catalog.error = StackError.Unreachable
 
             screens.profiles.save(work)
             screens.profiles.activate(work.id)
+            viewModel.setStarred(UID, isStarred = false)
             settle()
 
-            assertEquals(DashboardListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(DashboardListState.NoProfile, viewModel.state.value)
+            assertTrue(
+                screens.catalog.summaries
+                    .single { it.uid == UID }
+                    .isStarred,
+            )
         }
 
     @Test

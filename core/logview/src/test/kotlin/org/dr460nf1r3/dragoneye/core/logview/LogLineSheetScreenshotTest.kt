@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,5 +41,5 @@ class LogLineSheetScreenshotTest {
     fun german() = sheet("Sheet_german")
 
     private fun sheet(name: String) =
-        compose.windowPicture(name) { LogLineSheet(DETAILED_LINE, SHOWN_TIME, onDismiss = {}) }
+        compose.windowPicture(name) { LogLineSheet(line = DETAILED_LINE, zone = ZoneOffset.UTC, onDismiss = {}) }
 }

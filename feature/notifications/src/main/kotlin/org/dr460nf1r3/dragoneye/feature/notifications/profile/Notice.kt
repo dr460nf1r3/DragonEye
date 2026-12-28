@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
 import androidx.compose.runtime.Immutable
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** The state of the notifications of a profile in words. */
 @Immutable

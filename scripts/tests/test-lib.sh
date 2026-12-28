@@ -55,29 +55,36 @@ unsigned_release() {
 		mkdir -p "$1/app/build/outputs/apk/$flavor/release"
 		echo "$flavor" >"$1/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
 	done
-	mkdir -p "$1/relay/build/distributions"
+	mkdir -p "$1/wear/app/build/outputs/apk/release" "$1/relay/build/distributions"
+	echo wear >"$1/wear/app/build/outputs/apk/release/app-release-unsigned.apk"
 	echo relay >"$1/relay/build/distributions/dragoneye-relay.tar.gz"
 }
 
 # installable_release <directory> <version> makes the same files with real APKs, because only these can be signed.
 installable_release() {
-	local flavor suffix code platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
+	local flavor watch='<uses-feature android:name="android.hardware.type.watch" />'
 	unsigned_release "$1"
-	code=$(awk -F . '{ print ($1 * 100 + $2) * 100 + $3 }' <<<"$2")
 	for flavor in full foss; do
-		suffix=''
-		[ "$flavor" = full ] || suffix=.$flavor
-		cat >"$work/AndroidManifest.xml" <<-XML
-			<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.dr460nf1r3.dragoneye$suffix">
-				<uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
-				<application android:hasCode="false" />
-			</manifest>
-		XML
-		"${build_tools[0]}/aapt2" link --manifest "$work/AndroidManifest.xml" -I "${platforms[0]}/android.jar" \
-			--version-code "$code" --version-name "$2" -o "$work/unaligned.apk"
-		"${build_tools[0]}/zipalign" -f -P 16 4 "$work/unaligned.apk" \
-			"$1/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
+		installable_apk "$1/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk" "$2" \
+			"$([ "$flavor" = full ] || echo ".$flavor")"
 	done
+	installable_apk "$1/wear/app/build/outputs/apk/release/app-release-unsigned.apk" "$2" "" "$watch"
+}
+
+# installable_apk <file> <version> <suffix of the application ID> [<element of the manifest>]
+installable_apk() {
+	local code platforms=("$ANDROID_HOME"/platforms/android-*) build_tools=("$ANDROID_HOME"/build-tools/*)
+	code=$(awk -F . '{ print ($1 * 100 + $2) * 100 + $3 }' <<<"$2")
+	cat >"$work/AndroidManifest.xml" <<-XML
+		<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.dr460nf1r3.dragoneye$3">
+			<uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
+			${4:-}
+			<application android:hasCode="false" />
+		</manifest>
+	XML
+	"${build_tools[0]}/aapt2" link --manifest "$work/AndroidManifest.xml" -I "${platforms[0]}/android.jar" \
+		--version-code "$code" --version-name "$2" -o "$work/unaligned.apk"
+	"${build_tools[0]}/zipalign" -f -P 16 4 "$work/unaligned.apk" "$1"
 }
 
 # test_key <name> <password> [<alias>] makes a keystore and the file with its fingerprint, if they do not exist yet.

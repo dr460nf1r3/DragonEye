@@ -16,6 +16,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Login through an OpenID Connect provider, or with a Grafana user or a service account token (section 4.1).
 - Push notifications through Firebase Cloud Messaging (FCM) or UnifiedPush.
 - A relay service that connects Alertmanager to the push services.
+- An app, a tile and a complication for a watch with Wear OS, which get the alerts from the phone ([Wear OS tile and app](specs/wear-os.md)). Only the flavor `full` has the link to it.
 - A Nix development shell and a local test stack.
 
 ### Out of scope
@@ -23,7 +24,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana Cloud.
 - Dashboard editing.
 - Grafana-managed alert rules. Alerts come from Alertmanager only.
-- Tempo and other data sources. Loki has its own specification, [Loki logs](specs/loki-logs.md), and Wear OS is in section 13.
+- Tempo and other data sources. Loki has its own specification, [Loki logs](specs/loki-logs.md), and the watch app has [Wear OS](specs/wear-os.md).
 - iOS.
 
 ## 3. Decisions
@@ -133,7 +134,7 @@ A profile holds one stack:
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
-- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again. A logs panel shows its lines only if the profile has a Loki data source, and it reads them from the data source that the dashboard gives for the panel. The log screen of [Loki logs](specs/loki-logs.md) does not exist yet.
+- UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again.
 - Relay URL (optional). The token of the relay is in the encrypted storage and not in the profile.
 - the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2)
 
@@ -141,89 +142,106 @@ The app supports more than one profile. The way to a feature is always there, al
 
 ### 4.3 Android modules
 
-| Module                    | Type    | Content                                                                                                                                                                   |
-| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                             |
-| `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                                                               |
-| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the ports that `core:device` implements |
-| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log              |
-| `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                |
-| `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                      |
-| `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
-| `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                          |
-| `core:logs`               | JVM     | The contract for the logs of Loki, a line and its labels, the paging, the LogQL grammar, the builder of a log query                                                       |
-| `core:logview`            | Android | The row and the detail of a log line, for the log screen and the logs panel                                                                                               |
-| `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
-| `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
-| `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
-| `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                          |
-| `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                            |
-| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
-| `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                        |
-| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
-| `core:variableview`       | Android | The bar and the sheets of the variables, for the dashboard screen and the setup of a widget                                                                               |
-| `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
-| `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                           |
-| `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
-| `data:loki`               | JVM     | Loki HTTP API client                                                                                                                                                      |
-| `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
-| `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                             |
-| `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                          |
-| `data:news`               | JVM     | Client of the feeds of the news panel, without the login                                                                                                                  |
-| `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                                                  |
-| `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                                                         |
-| `feature:silences`        | Android | Silence list, silence form                                                                                                                                                |
-| `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                                                     |
-| `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                  |
-| `feature:logs`            | Android | The log screen                                                                                                                                                            |
-| `feature:health`          | Android | Stack health                                                                                                                                                              |
-| `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates and their changes                                                                                                  |
-| `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                           |
-| `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                |
-| `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                  |
-| `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                                                             |
-| `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                                                      |
-| `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                                                    |
-| `update`                  | Android | The work that checks once a day, the notification about a new version and its channel                                                                                     |
-| `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                                                         |
-| `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                                                  |
-| `testing:screens`         | Android | Window sizes and languages, the comparison with a reference image, the check of the touch targets, the haptics that a screen caused, the wait for a condition             |
-| `testing:stack`           | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                                                                          |
-| `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                                                                    |
-| `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                                                          |
-| `relay`                   | JVM     | Relay service (section 4.6)                                                                                                                                               |
+| Module                    | Type    | Content                                                                                                                                                                          |
+| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                    |
+| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                     |
+| `core:model`              | JVM     | Profile, time range, errors, the age of a value, the ports for settings, the unlock and the log                                                                                  |
+| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the owner of a screen, the ports that `core:device` implements       |
+| `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                       |
+| `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                             |
+| `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                            |
+| `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                                 |
+| `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the run of a query, the LogQL grammar, the builder, the selector for the labels of an alert |
+| `core:logview`            | Android | The row and the detail of a log line, for the log screen and the logs panel                                                                                                      |
+| `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                           |
+| `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                              |
+| `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                                  |
+| `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                                 |
+| `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                                   |
+| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                                      |
+| `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                               |
+| `core:variableview`       | Android | The bar and the sheets of the variables, for the dashboard screen and the setup of a widget                                                                                      |
+| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                                     |
+| `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, icon and word of a severity           |
+| `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                  |
+| `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                         |
+| `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                                  |
+| `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                       |
+| `data:loki`               | JVM     | Loki HTTP API client                                                                                                                                                             |
+| `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                       |
+| `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                                    |
+| `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                                 |
+| `data:news`               | JVM     | Client of the feeds of the news panel, without the login                                                                                                                         |
+| `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                                                         |
+| `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                                                                |
+| `feature:silences`        | Android | Silence list, silence form                                                                                                                                                       |
+| `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                                                            |
+| `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                         |
+| `feature:logs`            | Android | The log screen with the selector editor                                                                                                                                          |
+| `feature:health`          | Android | Stack health                                                                                                                                                                     |
+| `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates and their changes                                                                                                         |
+| `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                                  |
+| `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                       |
+| `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                         |
+| `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                                                                    |
+| `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                                                             |
+| `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                                                           |
+| `update`                  | Android | The work that checks once a day, the notification about a new version and its channel                                                                                            |
+| `wear:phone`              | Android | The phone side of the Wearable Data Layer, only for the flavor `full`                                                                                                            |
+| `wear:watch`              | Android | The watch side of the Wearable Data Layer                                                                                                                                        |
+| `wear:app`                | Android | The application of the watch, with the application ID and the version of `app`                                                                                                   |
+| `wear:tile`               | Android | The tile and complication                                                                                                                                                        |
+| `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                                                                |
+| `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                                                         |
+| `testing:screens`         | Android | Window sizes and languages, the comparison with a reference image, the check of the touch targets, the haptics that a screen caused, the wait for a condition                    |
+| `testing:stack`           | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                                                                                 |
+| `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                                                                           |
+| `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                                                                 |
+| `relay`                   | JVM     | Relay service (section 4.6)                                                                                                                                                      |
+| `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result                                                |
 
-The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too:
+The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too. A module without an edge has an empty right side:
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
-                       feature:query, feature:health, feature:notifications,
-                       surface, update, push:notifications, push:work, push:unifiedpush, push:fcm,
+                       feature:query, feature:logs, feature:health, feature:notifications,
+                       surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
                        data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
-                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:transform, core:update, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:update, core:ui, core:model
-feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
-feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
-feature:history    ──▶ core:alerts, core:ui, core:model
-feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
-feature:logs
-feature:health     ──▶ core:health, core:alerts, core:ui, core:model
-feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
-surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:variableview, core:ui,
+                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:logs, core:notify, core:query,
+                       core:queryview, core:surface, core:transform, core:update, core:wear, core:look, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:look, core:ui,
+                       core:model
+feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:surface, core:update, core:look, core:ui,
+                       core:model
+feature:alerts     ──▶ core:alerts, core:auth, core:look, core:ui, core:model
+feature:silences   ──▶ core:alerts, core:auth, core:look, core:ui, core:model
+feature:history    ──▶ core:alerts, core:look, core:ui, core:model
+feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:queryview, core:look, core:ui,
+                       core:model
+feature:logs       ──▶ core:logs, core:logview, core:query, core:queryview, core:alerts, core:dashboard, core:look,
+                       core:ui, core:model
+feature:health     ──▶ core:health, core:alerts, core:look, core:ui, core:model
+feature:notifications ──▶ core:notify, core:surface, core:alerts, core:look, core:ui, core:model
+surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:variableview, core:look, core:ui,
                        core:model
 update             ──▶ core:update, core:ui
-push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
+push:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
-core:chart         ──▶ core:dashboard, core:logs, core:logview, core:transform, core:ui, core:model
-core:diagram       ──▶ core:chart, core:dashboard, core:ui, core:model
-core:ui            ──▶ core:alerts, core:model
-core:logview       ──▶ core:logs, core:ui, core:model
-core:variableview  ──▶ core:dashboard, core:ui, core:model
-core:device        ──▶ core:alerts, core:auth, core:dashboard, core:notify, core:query, core:surface, core:update,
+wear:app           ──▶ wear:tile, wear:watch, core:wear, core:alerts, core:notify, core:look, core:model
+wear:phone         ──▶ core:wear, core:surface, core:alerts, core:model
+wear:watch         ──▶ core:wear
+wear:tile          ──▶ core:wear, core:alerts, core:look, core:model
+core:chart         ──▶ core:dashboard, core:logs, core:logview, core:look, core:transform, core:ui, core:model
+core:diagram       ──▶ core:chart, core:dashboard, core:look, core:ui, core:model
+core:ui            ──▶ core:alerts, core:look, core:model, core:update
+core:look          ──▶ core:alerts
+core:queryview     ──▶ core:query, core:chart, core:dashboard, core:look, core:ui, core:model
+core:logview       ──▶ core:logs, core:look, core:ui, core:model
+core:variableview  ──▶ core:dashboard, core:look, core:ui, core:model
+core:device        ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:notify, core:query, core:surface, core:update,
                        core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
@@ -237,6 +255,7 @@ core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:update        ──▶ core:model
 core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model
 core:health        ──▶ core:alerts, core:model
+core:wear          ──▶ core:alerts, core:notify, core:model
 core:notify        ──▶ core:alerts, core:model
 core:alerts        ──▶ core:model
 core:lezer
@@ -248,8 +267,9 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
-- A line without an arrow is a module that needs no other one. `feature:logs` has no code until the package of the log screen of [Loki logs](specs/loki-logs.md) fills it.
+- A line without an arrow is a module that needs no other one.
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
+- `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no PromQL and no LogQL.
 - `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
 - `core:variableview` is a module of its own for the same reason. `feature:dashboards` and `surface` both show the variables, and a feature module cannot depend on another one.
 - `core:dashboard` depends on `core:logs`, because it reads the log lines out of the answer for a panel. This has no Android, so a test against the test stack proves it.
@@ -258,7 +278,10 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
+- An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
+- The release page of this project is a `ReleasePage` and opens without a question. The app makes its address itself, from a constant and a checked `ReleaseVersion`, so the user would have nothing to check, and a question without a reason teaches a user to confirm each one. The type takes a version and no text, so no address from an answer can get in. A new fixed page needs its own type in the same way.
 - `core:ui` has the behaviour that all screens share. `ProfileFeed` loads the content of the active profile again and keeps the last content while it loads or if this fails. `TimeText` writes each time and age, and `deviceZone()` gives a time zone that follows the setting of the phone.
+- `Transport` of `core:auth` refuses an answer of more than 16 MB with `StackError.AnswerTooLarge`. It counts the bytes after gzip while they arrive, and it does not read the rest. The parsed answer needs some times this size, and Android gives an app 256 MB on many phones, so a larger answer could end the app. A write with such an answer is `AnswerLost`.
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
@@ -272,7 +295,8 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `app/src/main/app_shortcuts.xml`, because Android reads them without the app. A Gradle task writes the application ID of the flavor into them.
 - The application configures WorkManager, and WorkManager starts at its first use. The push, `surface` and `update` use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
-- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth`, `core:transform` and the `data` modules, because they wire the real classes of the app.
+- `wear:app` is an application of its own and has no flavor. It does not use `core:ui`, because Compose for Wear OS has its own Material library and one APK must not have both. What the two applications share is in `core:look`. [specs/wear-os.md](specs/wear-os.md) has the reasons for the modules of the watch.
+- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts`, `core:logs` and `core:notify` also use `core:auth`, `core:transform` and the `data` modules, because they wire the real classes of the app.
 
 ### 4.4 Technology
 
@@ -318,6 +342,10 @@ Versions as of 2026-12-27, from the Maven metadata of each project. Milestone 0 
 | Firebase Messaging     | 26.0.3                        |
 | WorkManager            | 2.12.0                        |
 | Glance                 | 1.2.0                         |
+| Wear Compose           | 1.7.2                         |
+| Wear Tiles             | 1.6.2                         |
+| ProtoLayout            | 1.4.2                         |
+| Play services Wearable | 20.0.1                        |
 | App Startup            | 1.2.0                         |
 | Tink Web Push          | 1.15.0, only in `stackTest`   |
 
@@ -327,6 +355,7 @@ Known conflicts:
 - Kotlin 2.5.0 lists Gradle 9.8.1 and AGP 9.4.1 as the newest fully supported versions. The development shell has Gradle 9.9.4. Deprecation warnings are possible, and section 8 makes warnings errors.
 - Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler. New Kotlin 2.5 syntax possibly does not parse.
 - The UnifiedPush connector 3.3.6 brings `com.google.crypto.tink:tink`, and the app has `tink-android` with the same classes. The build then fails with `Duplicate class com.google.crypto.tink`. `push:unifiedpush` must exclude `tink` and add `tink-android` as `runtimeOnly`. A build of both flavors with the connector, Firebase and WorkManager proved this on 2026-12-27.
+- Roborazzi 1.84.0 brings Espresso 3.5.1, which calls a method that Android 17 removed. The image of a view then fails with `NoSuchMethodException: android.hardware.input.InputManager.getInstance()`. A module without the test library of Compose needs a constraint on Espresso 3.7.0, as `wear:tile` has it.
 - Kover with AGP 9.5 and Robolectric with API 37.2 are not confirmed.
 
 #### Material 3 Expressive in version 1.5.0
@@ -515,7 +544,9 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `ExtendedFloatingActionButton` for the create action of a screen, through `AddButton` of `core:ui`. No screen has more than one. `FloatingActionButtonMenu` is only for a screen with several create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Until a profile exists, the app starts with the onboarding. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Navigation**: four top-level destinations: Dashboards, Alerts, Query, Logs. Until a profile exists, the app starts with the onboarding. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Owner of the screens**: the open screens belong to the active profile, its Grafana URL and its user. If one of them changes, or the session ends, `app` closes all screens except the first one and deletes the saved state and the view model of all of them, also when it finds this at its start. This applies to each screen, because a filter, a search text and an open dashboard say as much about a company as a query. There are two exceptions. What somebody opens or types without a session stays after the login, for example a link, but not if another user had the last session. The app lock is not a change, so the screens stay behind it. A link of another profile opens after the old screens are closed.
+- **Guard of the view models**: a view model lives until the shell closes its screen, and it can have a query from a link that did not run yet. Each view model thus reads the active profile from `OwnProfile`, which gives null for good after another profile, another Grafana URL or another user follows. A view model then sends no request and writes nothing. Hilt gives a view model and all its parts the same `OwnProfile` (`@ViewModelScoped`), and it takes its owner when it is created, because the first write of a screen can be its first look at the profile. The end of a session is not enough for this, because each request then fails with "signed out" and the same user can sign in again. The implementation is `GuardedProfile` of `core:auth`, with the same rule for the owner that the shell uses. `feature:settings` has no guard, because it manages all profiles.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -552,7 +583,7 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddressHost`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 
@@ -631,7 +662,8 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
 - Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines or the spans of a trace. After the end of the session it shows none, because the user is not known.
-- From a panel in full screen, open one of its queries in the query console.
+- From a panel in full screen, open one of its queries in the query console, and its log lines in the log screen ([Loki logs](specs/loki-logs.md), section 6).
+- The annotations of Grafana and the alert states of Prometheus on time series and state timeline panels. The user can add an annotation. See [annotations.md](specs/annotations.md).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
 **Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
@@ -644,7 +676,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - List, create, edit and expire silences (`/api/v2/silences`).
 - Create a silence from an alert with the matchers filled in.
 - Alertmanager status and cluster peers (`/api/v2/status`), as a part of the stack health (section 6.3).
-- From an alert, open its rule expression in the query console and its generator link.
+- From an alert, open its rule expression in the query console, its generator link and the log lines with its labels.
 
 #### Remote control
 
@@ -715,9 +747,10 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 
 #### History and saved queries
 
-- Each profile has its own queries, because another stack has other metrics. A deleted profile takes its queries with it.
+- Each profile has its own queries, because another stack has other metrics.
+- A query can name hosts, tenants and services, so the queries belong to the user of the profile. Another user does not see them, and without a session nobody does. Section 5.2 says the same for the open screens. The history goes at a sign-out, at the end of the session, with the profile and with another Grafana URL. A saved query is the work of its user, so it goes only with the profile and with another Grafana URL.
 - The history has the last 100 queries, the newest one first. A query that runs again moves to the top. The same expression as a table and as a graph is two entries.
-- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. The console and this screen show only the PromQL entries, because the console cannot open the others.
+- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. A PromQL entry opens in the console, and a LogQL entry in the log screen. The lists have both languages, also when the profile has no Loki data source (section 4.2). "Delete the history" deletes the entries of both languages, and its question says so.
 - A saved query has a name. A second query with the same name replaces the first one. The order is the one of the names.
 - The queries are not in the Android backup, like all files of the app that belong to a profile.
 
@@ -991,10 +1024,10 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 | Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only  |
 | Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events |
 | Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events |
-| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events |
+| Release build   | Release builds of both flavors and of the watch app, not signed, and the relay archive, each built two times and compared                    | All events |
 | End to end      | Both flavors on an emulator against the test stack                                                                                           | All events |
 | Pipeline result | One result for all jobs above                                                                                                                | All events |
-| Sign            | Signed APKs of both flavors, the F-Droid repository and checksums, after the approval                                                        | Tags only  |
+| Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                   | Tags only  |
 | Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                               | Tags only  |
 | Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only  |
 
@@ -1041,13 +1074,13 @@ Rules for the jobs `Sign` and `Release`:
 - `Release` gets the signed files as the artifact `signed-release`, and their checksums as outputs of `Sign`: one from `scripts/sign-release.sh`, and one from `scripts/build-fdroid-repo.sh`. `scripts/publish-release.sh --check-only` compares them before the attestation, so a replaced file gets no attestation, and the last step compares them again.
 - A release starts from a tag that `scripts/release.sh` creates. The job `Release tag` refuses a tag that does not match `versionName` or that is not on `main`. The job `Sign` compares the tag with `versionName` again before it signs. The job `Release` refuses to publish if the tag on GitHub moved during the wait for the approval.
 - The signing keystore and its password are secrets of a GitHub environment named `release`. Only the job `Sign` uses this environment, and the environment requires an approval. No job for a pull request can read these secrets.
-- `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs have the content that the emulator tested.
+- `scripts/sign-release.sh` signs the APKs of the job `Release build` with `apksigner`. Gradle has no signing configuration, so no plugin and no dependency of the build runs next to the key, and the released APKs of the phone have the content that the emulator tested. No test starts the release build of the watch app, because the pipeline has no watch. The script also refuses an APK with a wrong application ID, a wrong version or the wrong kind of device.
 - Both jobs trust only `cache.nixos.org`. They do not use the action `setup-nix`, because the jobs that run Gradle plugins can write the Nix store cache of this action, and because the action trusts the binary cache of Chaotic-Nyx, which is only for jscpd. The jobs use the shell `release`, which has only the tools that sign and publish, and they are not a trusted user of Nix.
 - The job `Release build` gives the SHA-256 checksums of its APKs and of the relay archive to the job `Sign` as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses files with other checksums.
 - GitHub gives the permissions to a job and not to a step. The job `Release` thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of both jobs, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
 - The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes come from git-cliff. The release has the two APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these five files, and `scripts/publish-release.sh` refuses to publish others.
+- The release notes come from git-cliff. The release has the three APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these six files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 
 - `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
@@ -1142,9 +1175,11 @@ Limits:
 
 - A `feature` module does not depend on another `feature` module.
 - A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
+- Only `AddressHost` of `core:ui` opens an address. The exceptions are the browser step of the login and the update notification, which opens the release page without the app.
 - A file with a `NoticeCard` or a severity container does not use `OutlinedButton`. `NoticeButton` of `core:ui` has enough contrast there.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
+- A `feature` module except `feature:settings` does not read `ProfileStore`. `OwnProfile` of `core:model` gives it the profile (section 5.2).
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
 - Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
@@ -1152,18 +1187,19 @@ Limits:
 - Only `data:github` knows the API of GitHub, and it makes its own HTTP client. No client of a profile can thus reach the update check.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
-- Only `push:fcm` uses a library of Firebase or Google Play services, and only `fullImplementation` in `app` names this module. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
+- Only `push:fcm`, `wear:phone` and `wear:watch` use a library of Firebase or Google Play services. Only `fullImplementation` in `app` names the first two, and only the watch app `wear:app` names the last one. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
+- No module that `wear:app` contains is `core:auth`, `core:device` or a `data` module, no `wear` module uses a network client, and the watch app does not ask for the permission `INTERNET`. Only `core:wear` has the format and the paths of the messages. Of the `wear` modules, `app` has only `wear:phone`, and only in `full`.
 - The app does not depend on a `testing` module.
 - The packages `math` and `format` of `core:chart` use neither Compose nor Android.
 - Each ViewModel and each parser has a test file.
 - Each destination of the navigation shows a composable with the suffix `Screen`.
-- Each screen composable has a preview and a screenshot test.
+- Each screen composable of a feature, of `app` and of `wear:app` has a preview and a screenshot test.
 - Each sheet and each dialog that is not private has a screenshot test of itself or of its content. It is found by the suffix `Sheet` or `Dialog` or by the window that it opens. It needs no preview, because the preview of Android Studio does not draw a window. A private composable belongs to the one that calls it, and `core:ui` and `core:chart` show their shared parts in images of their own. `architecture-tests/screens-without-image` has the exceptions, each with a reason and a date after which it fails.
 - A class has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
 - The app has a baseline profile of its own (section 7.6).
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
 - A test waits with `waitFor` of `testing:screens`, not with `waitUntil` of Compose (section 9.1).
-- No two drawables have the same content. An icon of two modules is in `core:ui`.
+- No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 
 ### 8.5 Risks
 
@@ -1242,10 +1278,11 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 ## 10. Security
 
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
+- The query history and the saved queries are encrypted with the same key, in the file `sealed/queries`, because a query can have host names, label values and tenant names. The first start after an update moves the plain file `settings/queries.json` of an older version into it and deletes the plain one. If the Keystore does not answer, the plain file stays, and the next start tries again.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
 - A sign-out and the removal of a profile delete the snapshots of the profile. Another Grafana URL also deletes them, with each login method. A session that ends by itself does not delete them, because the same user usually signs in again. Until then the app does not read them and writes no new ones, and if another user signs in, it deletes them.
-- The values of the widgets are not encrypted, so they do not stay without a session. The end of the session, a sign-out, the removal of a profile and another Grafana URL delete them. A sign-out also removes the dashboards of the profile from the app shortcuts. A shortcut that the user pinned stays, because Android does not let an app remove it.
+- The values of the widgets are not encrypted, so they do not stay without a session. The end of the session, a sign-out, the removal of a profile and another Grafana URL delete them. The same events remove the alerts of the profile from a watch. A sign-out also removes the dashboards of the profile from the app shortcuts. Section 6.3 says when the queries go. A shortcut that the user pinned stays, because Android does not let an app remove it.
 - The notifications of a profile and their stored state belong to one user of one Grafana. A sign-out, the end of the session, another Grafana URL and the removal of a profile cancel the notifications of the alerts and the silences, also a Live Update, and delete the group keys, the fingerprints, the IDs of the silences and the times. If alerts still waited for a refresh, the app only keeps that there were some, and the next refresh shows all alerts. The choices of the user for the profile stay: the push service, the receivers, the matchers, the polling period and the settings of the channels. They go with the profile. The quiet hours and the rules of the severities apply to all profiles and always stay. The registration at the relay ends as in section 6.4, so not at the end of a session. A push can thus still say that there is an alert which the app cannot read. This notification names no alert, and the end of a session keeps it.
 - HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
@@ -1323,8 +1360,7 @@ These items are open:
 
 These items are not planned. The design must not prevent them.
 
-- Grafana Explore links, Wear OS tile.
+- The live tail of [Loki logs](specs/loki-logs.md), Grafana Explore links.
 - `MetricStyle` of API 37 for the notifications. They use `BigTextStyle` (section 6.4).
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
-- Grafana annotations and alert state changes on time series panels.
 - Critical alerts that bypass Do Not Disturb, with the system permission for this.

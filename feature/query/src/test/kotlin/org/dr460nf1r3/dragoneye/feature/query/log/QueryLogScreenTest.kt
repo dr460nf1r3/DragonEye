@@ -43,7 +43,10 @@ class QueryLogScreenTest {
     private val restoration = StateRestorationTester(compose)
     private val environment = QueryLogEnvironment()
     private val haptics = FeltHaptics()
+    private var isSignedOut = false
+    private var signIns = 0
     private val opened = mutableListOf<NavKey>()
+    private val logs = mutableListOf<String>()
     private val navigator =
         object : Navigator {
             override fun open(key: NavKey) {
@@ -62,6 +65,15 @@ class QueryLogScreenTest {
 
         val expected = listOf(ConsoleQuery("node_load1", Mode.GRAPH), ConsoleQuery("sum(up)", Mode.TABLE))
         assertEquals(expected.map(::ConsoleKey), opened)
+    }
+
+    @Test
+    fun `a log query opens in the screen of the logs`() {
+        runBlocking { environment.runLogs("{}") }
+        show()
+        compose.onNodeWithText("{}").performClick()
+
+        assertEquals(listOf("{}") to emptyList<NavKey>(), logs to opened)
     }
 
     @Test
@@ -109,6 +121,7 @@ class QueryLogScreenTest {
     fun `asks before it deletes the history`() {
         show()
         compose.onNodeWithContentDescription(CLEAR).performClick()
+        compose.onNodeWithText("all queries of this profile, PromQL and LogQL", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("up").assertIsDisplayed()
 
@@ -168,6 +181,16 @@ class QueryLogScreenTest {
         compose.onAllNodesWithText("Undo").assertCountEquals(0)
     }
 
+    @Test
+    fun `without a session there is only the way to the login`() {
+        isSignedOut = true
+        show()
+        compose.onNodeWithText("Saved").assertDoesNotExist()
+        compose.onNodeWithText("Sign in").performClick()
+
+        assertEquals(1, signIns)
+    }
+
     private fun show() {
         runBlocking {
             environment.run("up")
@@ -175,7 +198,17 @@ class QueryLogScreenTest {
             environment.save(name = "Services", expression = "sum(up)")
         }
         val viewModel = environment.open()
-        restoration.setContent { Themed(haptics = haptics) { QueryLogRoute(navigator, viewModel = viewModel) } }
+        restoration.setContent {
+            Themed(haptics = haptics) {
+                QueryLogRoute(
+                    navigator = navigator,
+                    onOpenLogs = { logs += it },
+                    onSignIn = { signIns++ },
+                    isSignedOut = isSignedOut,
+                    viewModel = viewModel,
+                )
+            }
+        }
         compose.waitForIdle()
     }
 }

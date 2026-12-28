@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.data.worst
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 @Immutable
 internal data class ListingLines<out T : ListingLine>(

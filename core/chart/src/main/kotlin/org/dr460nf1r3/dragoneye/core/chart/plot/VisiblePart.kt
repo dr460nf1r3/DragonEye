@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.SeenCandles
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** What the panel shows of its candles, with the values and the places for the cursor. */
 internal data class VisiblePart(

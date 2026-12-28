@@ -1,5 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
@@ -11,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -34,7 +39,10 @@ import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.picture
+import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -53,6 +61,7 @@ private val CONTENT =
         snapshot = null,
         problem = null,
         queries = listOf(PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)),
+        logs = listOf(PanelLogs.Related(promql = "up", window = LAST_3_HOURS)),
     )
 
 private val ZOOMED =
@@ -82,6 +91,9 @@ private val STALE = ready() to StackError.Unreachable
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
 class FullScreenPanelScreenScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
     @Test
     fun phone() = screen("Panel_phone", CONTENT)
 
@@ -126,11 +138,14 @@ class FullScreenPanelScreenScreenshotTest {
     }
 
     @Test
-    fun logs() {
-        val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE))
-        val logs = panel(key = "logs", title = "Grafana log", content = PanelContent.Logs(hasTime = true))
-        screen("Panel_logs", CONTENT.copy(panel = logs, result = lines, queries = emptyList()))
-    }
+    fun logs() = screen("Panel_logs", linesOf("A"))
+
+    @Test
+    fun logsMenu() = openMenu(name = "Panel_logs_menu", button = "More")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun logsMenuGerman() = openMenu(name = "Panel_logs_menu_german", button = "Mehr")
 
     @Test
     fun severalValues() {
@@ -226,6 +241,25 @@ class FullScreenPanelScreenScreenshotTest {
 
     @Test
     fun missing() = screen("Panel_missing", FullScreenPanelState.Failed(StackError.NotFound))
+
+    private fun linesOf(vararg queries: String): FullScreenPanelState.Content {
+        val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE))
+        val logs = panel(key = "logs", title = "Grafana log", content = PanelContent.Logs(hasTime = true))
+        val links =
+            queries.map {
+                PanelLogs.Lines(refId = it, expression = "{job=\"grafana\"}", source = "loki", window = LAST_3_HOURS)
+            }
+        return CONTENT.copy(panel = logs, result = lines, queries = emptyList(), logs = links)
+    }
+
+    private fun openMenu(
+        name: String,
+        button: String,
+    ) {
+        compose.setContent { Themed { FullScreenPanelScreen(linesOf("A", "B"), onAction = {}) } }
+        compose.onNodeWithContentDescription(button).performSemanticsAction(SemanticsActions.OnClick)
+        compose.windowPicture(name)
+    }
 
     private fun screen(
         name: String,

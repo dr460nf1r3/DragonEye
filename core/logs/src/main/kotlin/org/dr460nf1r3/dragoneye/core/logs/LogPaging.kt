@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.logs
 
 import java.time.Instant
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * The lines of a query that a list shows, and the way to the older ones. Send [next] to a [LogSource], and give its
@@ -19,14 +21,18 @@ public class LogPaging private constructor(
 
     /**
      * Lines can be missing, because one time has as many lines as the server gives in one page, or more. The next page
-     * would have the same lines again, so the list continues with the lines before this time.
+     * would have the same lines again, so the list continues with the lines before this time. Each number is the number
+     * of [lines] above such a place.
      */
+    public val gaps: Set<Int>
+        get() = state.gaps
+
     public val hasGap: Boolean
-        get() = state.hasGap
+        get() = gaps.isNotEmpty()
 
     /** The range has older lines, but the list has no place for them. */
     public val isFull: Boolean
-        get() = state.hasOlder && lines.size >= MAX_LINES
+        get() = state.hasOlder && (state.isCut || lines.size >= MAX_LINES || state.characters >= MAX_CHARACTERS)
 
     private val repeated: List<LogLine>
         get() = lines.takeLastWhile { it.time < state.end }
@@ -47,17 +53,23 @@ public class LogPaging private constructor(
     /** Adds the answer to [next]. */
     public fun with(page: LogPage): LogPaging {
         val new = page.lines.without(repeated)
-        val all = lines + new
+        val sizes = new.sizes().runningFold(state.characters, Long::plus).drop(1)
+        val fitting = sizes.count { it <= MAX_CHARACTERS }.coerceAtLeast(if (lines.isEmpty()) 1 else 0)
+        val kept = new.take(fitting).take(MAX_LINES - lines.size)
+        val isCut = kept.size < new.size
+        val all = lines + kept
         val oldest = all.lastOrNull()?.time ?: query.range.start
         val isStuck = new.isEmpty() && !page.isLast
         val end = if (isStuck) oldest else oldest.plusNanos(1)
         val isAtStart = page.isLast || end <= query.range.start
         val following =
             State(
-                lines = all.take(MAX_LINES),
+                lines = all,
+                characters = sizes.getOrElse(kept.size - 1) { state.characters },
                 end = end,
-                hasOlder = all.size > MAX_LINES || !isAtStart,
-                hasGap = hasGap || isStuck,
+                isCut = isCut,
+                hasOlder = isCut || !isAtStart,
+                gaps = if (isStuck) gaps + all.size else gaps,
                 permitted = if (page.limit < nextLimit) page.limit else state.permitted,
             )
         return LogPaging(query, following)
@@ -65,10 +77,13 @@ public class LogPaging private constructor(
 
     private data class State(
         val lines: List<LogLine> = emptyList(),
+        val characters: Long = 0,
         /** The end of the next range. */
         val end: Instant,
+        /** The last page has lines for which the list has no place. */
+        val isCut: Boolean = false,
         val hasOlder: Boolean = true,
-        val hasGap: Boolean = false,
+        val gaps: Set<Int> = emptySet(),
         /** The largest limit that the server permits, as far as an answer told it. */
         val permitted: Int = Int.MAX_VALUE,
     )
@@ -76,8 +91,22 @@ public class LogPaging private constructor(
     public companion object {
         /** More lines need too much memory. */
         public const val MAX_LINES: Int = 10_000
+
+        /** Loki can give lines with 256 KB, and 10,000 of them do not fit in the memory of a phone. */
+        public const val MAX_CHARACTERS: Int = 16_000_000
     }
 }
+
+// The lines of a page share the labels of their stream, so these count with the first line. Another page has its own.
+private fun List<LogLine>.sizes(): List<Long> {
+    val counted = Collections.newSetFromMap<LogStream>(IdentityHashMap())
+    return map { line ->
+        val labels = if (counted.add(line.stream)) line.stream.labels.size() else 0
+        line.text.length + line.metadata.size() + line.parsed.size() + labels
+    }
+}
+
+private fun Map<String, String>.size(): Long = entries.sumOf { (name, value) -> name.length.toLong() + value.length }
 
 // Two lines can be equal, for example after a `line_format`, so each of the shown lines removes one line only.
 private fun List<LogLine>.without(shown: List<LogLine>): List<LogLine> {

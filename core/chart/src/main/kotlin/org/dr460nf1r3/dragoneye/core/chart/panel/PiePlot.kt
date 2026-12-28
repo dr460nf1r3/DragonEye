@@ -33,7 +33,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.pieSlices
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private val THINNEST_RING = 20.dp
 

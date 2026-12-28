@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,6 +21,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.PERCENT
 import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
@@ -29,7 +30,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.RUNBOOK
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.assertAsksForRunbook
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
@@ -82,14 +82,8 @@ class PanelLinkTest {
     @Before
     fun open() {
         val viewModel = screens.panel(key.value)
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) {
-                    opened += uri
-                }
-            }
         compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides browser) {
+            CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 DragonEyeTheme(isMotionRemoved = true) {
                     FullScreenPanelRoute(
                         uid = UID,
@@ -97,6 +91,7 @@ class PanelLinkTest {
                         onBack = { opened += "back" },
                         onSignIn = {},
                         onOpenQuery = {},
+                        onOpenLogs = {},
                         onOpenDashboard = { opened += it },
                         onUseList = {},
                         viewModel = viewModel,
@@ -108,8 +103,10 @@ class PanelLinkTest {
     }
 
     @Test
-    fun `a page of the panel only opens after the user saw its address`() {
-        compose.assertAsksForRunbook(opened)
+    fun `a page of the panel gives its address to the confirmation`() {
+        compose.tap("Runbook")
+
+        assertEquals(listOf<Any>(ServerAddress(RUNBOOK)), opened)
     }
 
     @Test
@@ -132,12 +129,11 @@ class PanelLinkTest {
     }
 
     @Test
-    fun `a page of a value only opens after the user saw its address`() {
+    fun `a page of a value gives its address to the confirmation`() {
         tapValue()
         compose.tap("Page")
 
-        compose.onNodeWithText(RUNBOOK).assertIsDisplayed()
-        assertEquals(emptyList<Any>(), opened)
+        assertEquals(listOf<Any>(ServerAddress(RUNBOOK)), opened)
     }
 
     @Test

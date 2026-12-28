@@ -10,7 +10,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import org.dr460nf1r3.dragoneye.core.update.ReleaseSource
 import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.core.update.UpdateDisplay
 import javax.inject.Inject
@@ -25,7 +24,6 @@ internal class UpdateNotification
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
-        private val releases: ReleaseSource,
     ) : UpdateDisplay {
         private val manager = NotificationManagerCompat.from(context)
 
@@ -68,7 +66,7 @@ internal class UpdateNotification
             PendingIntent.getActivity(
                 context,
                 ID,
-                Intent(Intent.ACTION_VIEW, releases.pageOf(version).toUri()),
+                Intent(Intent.ACTION_VIEW, version.page.toUri()),
                 PendingIntent.FLAG_IMMUTABLE,
             )
     }

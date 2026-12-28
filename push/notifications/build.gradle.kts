@@ -14,6 +14,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(project(":core:alerts"))
     implementation(project(":core:ui"))
+    implementation(project(":core:look"))
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)

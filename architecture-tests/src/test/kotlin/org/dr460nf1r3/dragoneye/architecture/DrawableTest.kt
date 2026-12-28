@@ -13,7 +13,7 @@ class DrawableTest {
     fun `no two drawables have the same content`() {
         assertTrue("The test found no drawable", drawables.isNotEmpty())
         val copies = drawables.groupBy { it.readText().withoutLayout() }.values.filter { it.size > 1 }
-        val correction = "Keep one of them. An icon of two modules is in core:ui"
+        val correction = "Keep one of them. An icon of two modules is in core:ui, or in core:look if the watch shows it"
         assertEquals(correction, emptyList<Any>(), copies.map { files -> files.map { it.pathInProject } })
     }
 

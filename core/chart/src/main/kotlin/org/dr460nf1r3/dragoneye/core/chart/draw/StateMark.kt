@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.draw
 
 import androidx.compose.ui.geometry.Offset
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** The place of the shape that says the state of a mark without its colour. */
 internal data class StateMark(

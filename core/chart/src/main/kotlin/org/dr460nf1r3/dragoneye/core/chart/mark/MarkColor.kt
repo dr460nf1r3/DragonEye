@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.mark
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.format.hueOf
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** Why a mark has its colour. [MarkColors] gives the colour itself, because only the theme knows it. */
 @Immutable

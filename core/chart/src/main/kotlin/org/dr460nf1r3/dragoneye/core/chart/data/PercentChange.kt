@@ -5,7 +5,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.numberText
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduce
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import java.math.BigDecimal
 import java.math.MathContext
 

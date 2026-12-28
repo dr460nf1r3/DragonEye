@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingLine.Role
 
 internal sealed interface AlertLine : ListingLine {

@@ -9,5 +9,13 @@ public class InstalledApp(
     public val changes: String by lazy(readChanges)
 
     /** The name that the APK of this flavor has on the release page. */
-    public fun fileOf(version: ReleaseVersion): String = "dragoneye-$version-$flavor.apk"
+    public fun fileOf(version: ReleaseVersion): String = fileOf(version, flavor)
+
+    /** The watch app has no flavor. */
+    public fun watchFileOf(version: ReleaseVersion): String = fileOf(version, "wear")
+
+    private fun fileOf(
+        version: ReleaseVersion,
+        part: String,
+    ) = "dragoneye-$version-$part.apk"
 }

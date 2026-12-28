@@ -6,7 +6,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
-import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.junit.rules.TemporaryFolder
 import java.io.File
@@ -15,8 +14,9 @@ import java.io.File
 internal class SealedFilesRule : TemporaryFolder() {
     val masterKey = MemoryMasterKey()
     val logger = FakeLogger()
+    val plainFile get() = File(root, "settings/moved.json")
     private var process = Job()
-    private var storage: SealedStorage? = null
+    private var storage: EncryptedStorage? = null
 
     fun key() = KeySetFile(File(root, "keys"), masterKey, logger)
 
@@ -35,7 +35,7 @@ internal class SealedFilesRule : TemporaryFolder() {
 
     suspend fun load(name: String = "sessions"): String = open(name).data.first()
 
-    fun storage(): SealedStorage {
+    fun storage(): EncryptedStorage {
         val opened = storage ?: openStorage()
         storage = opened
         return opened
@@ -49,6 +49,7 @@ internal class SealedFilesRule : TemporaryFolder() {
             key = key(),
             scope = CoroutineScope(process),
             logger = logger,
+            plainFiles = mapOf("moved" to plainFile),
         )
 
     /** The name and the content of each file. */

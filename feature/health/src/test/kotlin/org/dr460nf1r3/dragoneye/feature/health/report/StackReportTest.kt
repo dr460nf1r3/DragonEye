@@ -3,8 +3,8 @@ package org.dr460nf1r3.dragoneye.feature.health.report
 import org.dr460nf1r3.dragoneye.core.health.HealthProblem
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealth.Share
 import org.dr460nf1r3.dragoneye.core.health.Reading
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
 import org.dr460nf1r3.dragoneye.feature.health.allAre

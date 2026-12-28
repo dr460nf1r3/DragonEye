@@ -42,20 +42,20 @@ class PanelListsTest {
         runTest {
             val bench = EngineBench(this)
             val items = AlertItems(sections = emptyList(), count = 3)
-            bench.alerts.answer = Outcome.Success(items)
+            bench.alertLists.answer = Outcome.Success(items)
 
             val state = bench.show(AlertListContent(name = "Disk \$host", matchers = "host=\$host"))
 
             assertEquals(items, (state as PanelState.Ready).data.items)
             val request = AlertListContent(name = "Disk alpha", matchers = "host=alpha") to "node"
-            assertEquals(listOf(request), bench.alerts.requests)
+            assertEquals(listOf(request), bench.alertLists.requests)
         }
 
     @Test
     fun `an alert list that Prometheus does not answer has an error and no rows`() =
         runTest {
             val bench = EngineBench(this)
-            bench.alerts.answer = Outcome.Failure(StackError.NotFound)
+            bench.alertLists.answer = Outcome.Failure(StackError.NotFound)
 
             assertEquals(PanelState.Failed(StackError.NotFound), bench.show(AlertListContent()))
         }
@@ -149,7 +149,7 @@ class PanelListsTest {
                 bench.viewer.panels(viewOf(bench.resolve(source, selecting("host" to chosen(host))), "list")).last()
             }
 
-            assertEquals(listOf("alpha", "beta"), bench.alerts.requests.map { (content, _) -> content.name })
+            assertEquals(listOf("alpha", "beta"), bench.alertLists.requests.map { (content, _) -> content.name })
         }
 
     private fun entry(link: String) = Feed.Entry(title = "Title", text = "", date = null, link = link)

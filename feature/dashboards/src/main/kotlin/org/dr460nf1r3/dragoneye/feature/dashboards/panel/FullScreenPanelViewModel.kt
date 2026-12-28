@@ -10,7 +10,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,23 +20,29 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import org.dr460nf1r3.dragoneye.core.dashboard.links.resolvedLinks
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFeed
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFocus
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.isAddingAllowed
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointedValue
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.TouchedValue
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.KeptEvents
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsFor
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import java.time.Instant
 
@@ -49,37 +54,44 @@ private const val ZOOM = "zoom"
 internal class FullScreenPanelViewModel
     @AssistedInject
     constructor(
-        @Assisted("uid") private val uid: String,
-        @Assisted("panel") panel: String,
+        @Assisted screen: FullScreenPanelKey,
         saved: SavedStateHandle,
         private val connections: DashboardConnections,
         private val feed: PanelFeed,
         private val search: LinkSearch,
+        services: AnnotationDesk.Services,
     ) : ViewModel() {
-        private val key = PanelKey(panel)
+        private val uid = screen.uid
+        private val key = PanelKey(screen.panel)
         private val connection = connections.connect(uid, saved, viewModelScope)
         private val dashboard = connection.dashboard
         val files: PanelFiles = connections.filesOf(dashboard)
 
         // The borders in milliseconds, which is a type that Android can save. Null shows the time of the dashboard.
         private val zoom = saved.getMutableStateFlow<LongArray?>(ZOOM, null)
-        private val width = MutableStateFlow<Int?>(null)
-        private val pointed = MutableStateFlow<PointedValue?>(null)
-
-        /** The value that the user touched, or null. */
-        val point: StateFlow<PointedValue?> = pointed.asStateFlow()
+        private val samples = MutableStateFlow<Int?>(null)
+        val touched = TouchedValue()
 
         /** Null while no link to several dashboards is open. */
         val linked: StateFlow<LinkedDashboards?> = search.linked
         private var last = dashboard.panels.shown[key] ?: PanelResult()
 
+        // The chart shows what a gesture did at once, and only the queries wait for its end.
+        private val restingZoom: Flow<TimeRange?> =
+            zoom.debounce { if (it == null) 0 else GESTURE_REST_MILLIS }.map { it?.toTimeRange() }
+        private val events = EventFeed(connection, feed, EventFocus(key, restingZoom))
+
+        val annotations =
+            AnnotationDesk(services = services, dashboard = dashboard, panel = key, scope = viewModelScope)
+
         val state: StateFlow<FullScreenPanelState> =
             combine(
                 flow = connection.loaded,
-                flow2 = results().onStart { emit(last) },
+                flow2 = connection.whileOpen(results()).onStart { emit(last) },
                 flow3 = zoom.map { it?.toTimeRange() },
                 flow4 = connection.snapshotClock,
-            ) { loaded, result, zoom, now ->
+                flow5 = events.events,
+            ) { loaded, result, zoom, now, events ->
                 when (loaded) {
                     LoadedDashboard.Loading -> {
                         FullScreenPanelState.Loading
@@ -90,9 +102,9 @@ internal class FullScreenPanelViewModel
                     }
 
                     is LoadedDashboard.Ready -> {
-                        val device = connection.deviceZone()
-                        val shown = loaded.stateOf(key = key, result = result, zoom = zoom, now = now, device = device)
-                        shown.withQueries(feed, loaded.zoomedTo(zoom, key))
+                        loaded
+                            .shown(result = result, zoom = zoom, now = now, events = events)
+                            .withQueries(feed, loaded.zoomedTo(zoom, key))
                     }
                 }
             }.stateIn(
@@ -120,19 +132,19 @@ internal class FullScreenPanelViewModel
             zoom.value = null
         }
 
-        fun show(point: DataPoint) {
-            pointed.value = PointedValue(name = point.seriesName, text = point.text, links = point.resolvedLinks())
-        }
-
         /** Null closes the links that are open. */
         fun follow(link: ResolvedLink?) {
-            pointed.value = null
+            touched.close()
             with(search) { viewModelScope.follow(link, dashboard, uid) }
         }
 
-        /** The queries need the [pixels] of the chart, because more points than that are not visible. */
-        fun measure(pixels: Int) {
-            width.value = pixels
+        /** The queries need the number of [samples], because more are not visible, and the events the [width] in dp. */
+        fun measure(
+            samples: Int,
+            width: Int,
+        ) {
+            this.samples.value = samples
+            events.measure(width)
         }
 
         fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)
@@ -140,14 +152,26 @@ internal class FullScreenPanelViewModel
         // The panel must be there at the start of the transition from the dashboard. Its queries can come later.
         private fun firstState(): FullScreenPanelState =
             dashboard.loaded?.run {
-                stateOf(
-                    key = key,
-                    result = last,
-                    zoom = zoom.value?.toTimeRange(),
-                    now = snapshot?.takenAt,
-                    device = connection.deviceZone(),
-                )
+                shown(result = last, zoom = zoom.value?.toTimeRange(), now = snapshot?.takenAt, events = events.last)
             } ?: FullScreenPanelState.Loading
+
+        private fun LoadedDashboard.Ready.shown(
+            result: PanelResult,
+            zoom: TimeRange?,
+            now: Instant?,
+            events: KeptEvents,
+        ): FullScreenPanelState {
+            val device = connection.deviceZone()
+            val state = stateOf(key = key, result = result, zoom = zoom, now = now, device = device)
+            return if (state is FullScreenPanelState.Content) {
+                state.copy(
+                    events = events.eventsFor(this).byPanel[key].orEmpty(),
+                    isAddingAllowed = isAddingAllowed(state.panel, dashboard.choices.value),
+                )
+            } else {
+                state
+            }
+        }
 
         private fun results(): Flow<PanelResult> {
             var followed = connection.refreshes.value
@@ -165,23 +189,20 @@ internal class FullScreenPanelViewModel
         private fun queries(): Flow<PanelQuery> =
             combine(
                 flow = connection.ready,
-                flow2 = width.filterNotNull().debounce(GESTURE_REST_MILLIS),
+                flow2 = samples.filterNotNull().debounce(GESTURE_REST_MILLIS),
                 flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
-                flow4 = zoom.debounce { if (it == null) 0 else GESTURE_REST_MILLIS }.map { it?.toTimeRange() },
+                flow4 = restingZoom,
                 flow5 = connection.refreshes,
-            ) { ready, width, refresh, zoom, refreshes ->
+            ) { ready, samples, refresh, zoom, refreshes ->
                 val interval = if (zoom == null) refresh else RefreshChoice(interval = null)
                 ready
                     .zoomedTo(zoom, key)
-                    .toQuery(widths = mapOf(key to width), refresh = interval, refreshes = refreshes)
+                    .toQuery(widths = mapOf(key to samples), refresh = interval, refreshes = refreshes)
             }
 
         @AssistedFactory
         fun interface Factory {
-            fun create(
-                @Assisted("uid") uid: String,
-                @Assisted("panel") panel: String,
-            ): FullScreenPanelViewModel
+            fun create(screen: FullScreenPanelKey): FullScreenPanelViewModel
         }
     }
 

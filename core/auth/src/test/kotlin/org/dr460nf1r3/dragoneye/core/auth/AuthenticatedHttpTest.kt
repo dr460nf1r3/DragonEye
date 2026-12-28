@@ -142,7 +142,7 @@ class AuthenticatedHttpTest {
 
             val answer = app.http.send(stack.profile, fileRequest(byteLimit = 9))
 
-            assertEquals(Outcome.Failure(StackError.Malformed("The file has more than 9 bytes")), answer)
+            assertEquals(Outcome.Failure(StackError.AnswerTooLarge), answer)
         }
 
     private fun fileRequest(byteLimit: Long) =

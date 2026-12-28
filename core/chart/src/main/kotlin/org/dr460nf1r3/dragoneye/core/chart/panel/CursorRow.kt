@@ -20,7 +20,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.sampleNear
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val SMALLEST_SHARE = 0.05
 internal const val NO_VALUE = "\u2013"

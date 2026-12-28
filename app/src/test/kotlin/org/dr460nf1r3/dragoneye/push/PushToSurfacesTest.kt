@@ -15,10 +15,10 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.groupOf
@@ -40,7 +40,7 @@ class PushToSurfacesTest {
             store = store,
             profiles = FakeProfileStore(WITH_RELAY),
             lock = FakeAppLockSettings(),
-            logins = FakeSurfaceLogins(),
+            logins = FakeProfileLogins(),
         )
     private val readings =
         SurfaceReadings(sources = sources, display = FakeSurfaceDisplay(), work = FakeSurfaceWork(), clock = clock)

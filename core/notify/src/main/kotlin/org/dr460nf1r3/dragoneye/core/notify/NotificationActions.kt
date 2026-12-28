@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
+import org.dr460nf1r3.dragoneye.core.alerts.ACTIVE_STATES
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
-import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
@@ -36,13 +36,11 @@ public class NotificationActions(
         action: NotificationAction,
         alerts: Set<Fingerprint>,
     ): ActionResult {
-        val firing =
-            source.alerts(profile).then { all ->
-                Outcome.Success(all.filter { it.fingerprint in alerts && it.state == AlertState.ACTIVE })
-            }
-        return when (firing) {
-            is Outcome.Success -> write(profile, action, firing.value)
-            is Outcome.Failure -> ActionResult.Failed(firing.error)
+        val found =
+            source.alerts(profile).then { all -> Outcome.Success(all.filter { it.fingerprint in alerts }) }
+        return when (found) {
+            is Outcome.Success -> write(profile, action, found.value)
+            is Outcome.Failure -> ActionResult.Failed(found.error)
         }
     }
 
@@ -74,10 +72,11 @@ public class NotificationActions(
         action: NotificationAction,
         alerts: List<Alert>,
     ): ActionResult {
-        if (alerts.isEmpty()) return ActionResult.NothingToDo
+        val active = alerts.filter { it.state in ACTIVE_STATES }
+        if (active.isEmpty()) return ActionResult.NothingToDo(alerts.mapTo(mutableSetOf()) { it.state })
         return when (val user = creator(profile.id)) {
             is Outcome.Success -> {
-                draftOf(profile = profile, action = action, alerts = alerts, user = user.value)?.let {
+                draftOf(profile = profile, action = action, alerts = active, user = user.value)?.let {
                     submit(profile, it)
                 }
                     ?: ActionResult.OpenApp

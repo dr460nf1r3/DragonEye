@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneFact
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.FactRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**

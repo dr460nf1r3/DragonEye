@@ -69,7 +69,7 @@ internal fun RemovableChip(
             }
         }
         Part(isEnabled = isEnabled, shape = END, onClick = onRemove, modifier = Modifier.width(TARGET)) {
-            Icon(painterResource(Icons.drawable.ui_close), removal, Modifier.size(AssistChipDefaults.IconSize))
+            Icon(painterResource(Icons.drawable.ui_clear), removal, Modifier.size(AssistChipDefaults.IconSize))
         }
     }
 }

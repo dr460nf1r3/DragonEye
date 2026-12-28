@@ -5,7 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.toSize
 import org.dr460nf1r3.dragoneye.core.chart.data.Bar
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** A bar at its place on the screen. The [label] is null if it has no space. */
 internal data class BarMark(

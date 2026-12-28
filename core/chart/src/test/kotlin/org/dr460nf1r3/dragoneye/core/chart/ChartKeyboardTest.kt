@@ -77,9 +77,17 @@ class ChartKeyboardTest {
     @Test
     fun `escape hides the cursor, and then belongs to the screen again`() {
         press(Key.DirectionLeft)
-        assertEquals(true, pressEscape())
+        assertEquals(true, isUsed(NativeKeyEvent.KEYCODE_ESCAPE))
         assertCursor("Last")
-        assertEquals(false, pressEscape())
+        assertEquals(false, isUsed(NativeKeyEvent.KEYCODE_ESCAPE))
+    }
+
+    @Test
+    fun `the keys of the events belong to the screen if they have nothing to do`() {
+        val pressed = listOf(NativeKeyEvent.KEYCODE_A, NativeKeyEvent.KEYCODE_E).map(::isUsed)
+
+        assertEquals(listOf(false, false), pressed)
+        assertEquals(false, shortcuts().flatMap { it.items }.any { it.label == "Add annotation" })
     }
 
     @Test
@@ -112,10 +120,8 @@ class ChartKeyboardTest {
     }
 
     // The result says whether the chart used the key.
-    private fun pressEscape(): Boolean =
-        shown.node.performKeyPress(
-            KeyEvent(NativeKeyEvent(NativeKeyEvent.ACTION_DOWN, NativeKeyEvent.KEYCODE_ESCAPE)),
-        )
+    private fun isUsed(key: Int): Boolean =
+        shown.node.performKeyPress(KeyEvent(NativeKeyEvent(NativeKeyEvent.ACTION_DOWN, key)))
 
     private fun assertCursor(title: String) {
         compose.onNodeWithText(title).assertIsDisplayed()

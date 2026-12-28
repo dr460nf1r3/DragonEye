@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** One line of a list panel. */
 internal interface ListingLine {

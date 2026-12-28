@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -23,6 +24,14 @@ class ProfileFormScreenScreenshotTest {
     @Config(qualifiers = "w400dp-h1530dp-notnight-xhdpi")
     fun `new profile before it is saved`() =
         captureForm("ProfileForm_filled_light", ProfileFormState.Editing(HOME.toForm(), isNew = true))
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a change that the phone cannot write`() =
+        captureForm(
+            "ProfileForm_not_saved",
+            ProfileFormState.Editing(HOME.toForm(), isNew = false, storageProblem = StackError.StorageFailed),
+        )
 
     @Test
     @Config(qualifiers = PHONE_DARK)

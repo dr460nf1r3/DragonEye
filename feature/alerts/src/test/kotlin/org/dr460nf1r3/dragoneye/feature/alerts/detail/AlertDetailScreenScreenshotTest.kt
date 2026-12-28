@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.loaded
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.occurrence
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -58,6 +59,10 @@ class AlertDetailScreenScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun wide() = screen("Detail_wide", content())
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("Detail_german", content())
 
     @Test
     fun acknowledged() = screen("Detail_acknowledged", content(ALERTS[1]))

@@ -350,9 +350,9 @@ Table cells:
   action does nothing (section 14). A link is also available on a value with another cell type.
 - A tap on a row in full screen opens a sheet with all values, a larger line, the links and the nested table. In Grafana
   a tap on a value follows its link, but a row of a phone is too narrow to hit one value among several.
-- Every address from a cell or a text panel goes through `confirmedOpener` (section 10 of [variables](variables.md)). It
-  opens web pages only, and a link to anything else has a disabled button with the reason. A dashboard of the same
-  Grafana opens in the app.
+- Every address from a cell or a text panel goes through `addressOpener()` of `core:ui`, so the app shows its host and
+  asks before it opens. Only a web page can open, and a link to anything else has a disabled button with the reason. A
+  dashboard of the same Grafana opens in the app.
 - A path becomes an address of the Grafana server only after the values of the row are in it, because a value can be the
   start of the address.
 - The variables of the dashboard are put into a link with the titles of the panels, so a snapshot has them. The
@@ -743,8 +743,8 @@ app                ──▶ core:transform, data:news
   5,000,000 cells of a frame, 20,000 places of a map layer, 2,048 signs of an address. A panel above a limit has a
   message or a notice.
 - The result of a `-- Dashboard --` source is calculated once in each round. A panel is visited once.
-- `confirmedOpener` in `core:ui` is the only function that opens an address of a dashboard. It refuses what is not HTTP
-  or HTTPS, and it shows the whole address first.
+- `addressOpener()` in `core:ui` is the only way to open an address of a dashboard. The sheet shows the host, so a link
+  whose text names another page cannot hide its target. It refuses what is not HTTP or HTTPS.
 - An address is never resolved while the screen is drawn. `isLocalAddress` reads only the text, and it knows the short forms
   `127.1` and `2130706433` that a browser accepts. It refuses leading zeros, because systems read them differently.
 - The permission for the server of a news feed ends when the Grafana address of the profile changes.
@@ -765,6 +765,17 @@ app                ──▶ core:transform, data:news
 - An image has at most 4096 x 4096 pixels and 5 MB, and the app decodes it in the size that it draws.
 - A regular expression can come from any editor of the dashboard. Its time and its memory have a limit, as the next
   section says.
+
+### Annotations and alert states
+
+- Only a time series and a state timeline show the events of [annotations.md](annotations.md), as in Grafana. `hasEvents`
+  in `core:chart` is the only rule for this. It also applies to the text of TalkBack, the values at the cursor and the
+  actions in full screen.
+- The places of the marks are calculated with the layout of the chart, outside of the main thread.
+- An answer of a server has at most 16 MB, and a file of Grafana can have a smaller limit. `ByteLimit` in `core:auth`
+  applies both, and an answer above the limit is the error `AnswerTooLarge`.
+- `FeedPermissions` is in `core:dashboard`, because a feature module must not read the profiles without `OwnProfile`. It
+  only changes the profile that the dashboard was loaded with.
 
 ### Regular expressions of a dashboard
 

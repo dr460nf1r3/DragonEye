@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,26 +37,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.variableview.VariableBar
 import org.dr460nf1r3.dragoneye.core.variableview.VariablePage
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
@@ -64,7 +61,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val CLOSED_ARROW = -90f
-private const val NOTICE = "notice"
 private const val EMPTY_SHARE = 0.7f
 
 // The width is the one of the pane, because a list can be next to the dashboard.
@@ -88,6 +84,7 @@ internal fun DashboardPanels(
     val sides = margins.sides()
     BoxWithConstraints(modifier) {
         val arrangement = arrangementFor(maxWidth)
+        MeasureEvents(maxWidth, onAction)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
         LazyColumn(
@@ -129,6 +126,16 @@ internal fun DashboardPanels(
             }
         }
     }
+}
+
+// The space for all charts is known before the first one of them.
+@Composable
+private fun MeasureEvents(
+    width: Dp,
+    onAction: (DashboardAction) -> Unit,
+) {
+    val currentOnAction by rememberUpdatedState(onAction)
+    SideEffect(width) { currentOnAction(DashboardAction.ChangeEvents(EventAction.Measure(width.value.toInt()))) }
 }
 
 private val PanelBand.key: String get() = "band/${panels.first().panel.key.value}"
@@ -183,60 +190,6 @@ private fun LazyListScope.variables(
     }
 }
 
-private fun LazyListScope.notices(
-    state: DashboardState.Content,
-    onAction: (DashboardAction) -> Unit,
-    modifier: Modifier,
-) {
-    if (state.snapshot != null) {
-        item(key = "snapshot", contentType = NOTICE) {
-            SnapshotNotice(state.snapshot, modifier)
-        }
-    }
-    items(state.notices.toList(), key = { "notice/$it" }, contentType = { NOTICE }) { UnreadPart(it, modifier) }
-    if (state.problem != null && state.snapshot == null) {
-        item(key = "problem", contentType = NOTICE) {
-            ErrorCard(
-                error = state.problem,
-                onRetry = { onAction(DashboardAction.Refresh) },
-                onSignIn = { onAction(DashboardAction.SignIn) },
-                modifier = modifier,
-            )
-        }
-    }
-}
-
-@Composable
-private fun UnreadPart(
-    notice: DashboardNotice,
-    modifier: Modifier = Modifier,
-) {
-    val (title, explanation) =
-        when (notice) {
-            DashboardNotice.SIMPLIFIED_SECTIONS -> {
-                R.string.dashboards_simplified to R.string.dashboards_simplified_hint
-            }
-
-            DashboardNotice.MISSING_SHARED_VARIABLES -> {
-                R.string.dashboards_shared_missing to R.string.dashboards_shared_missing_hint
-            }
-
-            DashboardNotice.TOO_MANY_PANELS -> {
-                R.string.dashboards_many_panels to R.string.dashboards_many_panels_hint
-            }
-
-            DashboardNotice.TOO_MANY_COPIES -> {
-                R.string.dashboards_many_copies to R.string.dashboards_many_copies_hint
-            }
-        }
-    NoticeCard(
-        severity = Severity.INFO,
-        title = stringResource(title),
-        explanation = stringResource(explanation),
-        modifier = modifier,
-    )
-}
-
 @Composable
 private fun NoPanels(modifier: Modifier = Modifier) {
     EmptyState(
@@ -259,6 +212,7 @@ private fun Band(
         PanelCard(
             panel = panel,
             result = state.results[panel.key],
+            events = StableList(state.events[panel.key].orEmpty()),
             isSnapshot = state.snapshot != null,
             zone = state.zoneOf(panel.key),
             files = files,
@@ -280,7 +234,7 @@ private fun Modifier.reportWidth(
     DisposableEffect(panel.key) {
         onDispose { currentOnAction(DashboardAction.ShowPanel(panel.key, width = null)) }
     }
-    return onSpaceChanged(panel.content) { onAction(DashboardAction.ShowPanel(panel.key, it)) }
+    return onSpaceChanged(panel.content) { samples, _ -> onAction(DashboardAction.ShowPanel(panel.key, samples)) }
 }
 
 @Composable

@@ -11,7 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems.Kind
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 
 /** The links to other dashboards, in the sections that the panel has. */

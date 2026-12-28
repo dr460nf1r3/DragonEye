@@ -5,5 +5,6 @@
     <string name="query_duration">Dauer</string>
     <string name="query_graph">Graph</string>
     <string name="query_no_profile">Kein Profil</string>
+    <string name="query_logs">Logs</string>
     <string name="query_table">Tabelle</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import org.dr460nf1r3.dragoneye.core.chart.event.SAMPLE_EVENTS
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -128,6 +129,19 @@ internal class ZoomableChartTest(
             start1 = center - Offset(x = from, y = 0f),
             end1 = center - Offset(x = to, y = 0f),
         )
+    }
+
+    @Test
+    fun `only the types with events of Grafana name and show them`() {
+        val shown = ShownChart(compose = compose, scene = type.scene, canAdd = true, events = SAMPLE_EVENTS)
+        val hasEvents = type != ChartType.STATUS_HISTORY
+
+        repeat(2) { shown.perform("Next value") }
+
+        assertEquals(hasEvents, "Show annotations and alerts" in shown.actions())
+        assertEquals(hasEvents, "Add annotation" in shown.actions())
+        assertEquals(hasEvents, "QueueFull" in shown.description())
+        assertEquals(hasEvents, compose.onAllNodesWithText("QueueFull is firing").fetchSemanticsNodes().isNotEmpty())
     }
 
     /** The [second] value is the one from 10:00 to 11:00. */

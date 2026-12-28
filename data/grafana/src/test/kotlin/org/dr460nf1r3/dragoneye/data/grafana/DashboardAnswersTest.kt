@@ -79,7 +79,7 @@ class DashboardAnswersTest {
         runTest {
             answers[V1] = Outcome.Failure(StackError.SignedOut)
             assertEquals(Outcome.Failure(StackError.SignedOut), catalog.load(SAMPLE_PROFILE, "a"))
-            assertFalse(http.requests.any { it.path == CLASSIC })
+            assertEquals(1, http.requests.count { it.path == CLASSIC })
 
             answers[V1] = converted("v2")
             answers[V2] = Outcome.Failure(StackError.Unreachable)

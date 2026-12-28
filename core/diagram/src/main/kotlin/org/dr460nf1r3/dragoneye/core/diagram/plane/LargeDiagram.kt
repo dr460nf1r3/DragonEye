@@ -25,7 +25,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.card.rememberIsScreenRead
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberSelection
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** A plane for a whole screen, with its gestures, the facts of a selected element, and all elements as a list. */

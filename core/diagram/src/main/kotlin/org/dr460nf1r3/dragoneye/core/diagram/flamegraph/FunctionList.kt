@@ -25,7 +25,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.card.FactLines
 import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** The functions of a profile with their costs. Each name is complete, which it is not in a narrow bar. */

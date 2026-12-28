@@ -63,6 +63,9 @@ internal class PanelResults
             }
         }
 
+        fun hasResultOf(view: DashboardView): Boolean =
+            current.value.run { results.isNotEmpty() && this.view?.identity() == view.identity() }
+
         fun snapshot(
             view: DashboardView,
             takenAt: Instant,
@@ -113,3 +116,6 @@ internal class PanelResults
 
 // An old alert is misleading, and a feed is not data of the stack. A new type of rows has to ask for its place here.
 private fun PanelData.canBeKept() = items == null || items is DashboardItems
+
+// The part of a view that decides which results it can show.
+internal fun DashboardView.identity(): Any = Triple(profile, resolved, window)

@@ -82,6 +82,7 @@ internal class TimelineScene(
 
 internal fun DrawScope.drawTimeline(
     scene: TimelineScene,
+    events: EventScene,
     cursor: Long?,
     colors: ChartColors,
 ) {
@@ -90,6 +91,7 @@ internal fun DrawScope.drawTimeline(
         row.blocks.forEach { drawTimelineBlock(it) }
         row.marks.forEach { drawRunMark(it) }
     }
+    drawEvents(events, scene.frame.area, edge = colors.surface)
     if (cursor != null) {
         val area = scene.frame.area.copy(right = size.width)
         drawCursorOnBlocks(x = PlotFrame(area, scene.frame.window).xOf(cursor), area = area, colors = colors)

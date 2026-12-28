@@ -9,8 +9,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,7 +36,9 @@ class CursorLegendTest {
                     }
                 },
             )
-        compose.setContent { Themed { CursorValues("web-1", rows, cursor) } }
+        compose.setContent {
+            Themed { CursorValues(title = "web-1", rows = rows, cursor = cursor, events = StableList(emptyList())) }
+        }
         assertEquals(null, said())
 
         cursor = 41

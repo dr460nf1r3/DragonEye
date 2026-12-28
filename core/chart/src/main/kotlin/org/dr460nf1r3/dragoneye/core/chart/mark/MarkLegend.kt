@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.dr460nf1r3.dragoneye.core.chart.panel.CompactLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.LegendItem
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The [names] next to each other with a block in their colour. At most [limit] of them are visible. */
 @Composable

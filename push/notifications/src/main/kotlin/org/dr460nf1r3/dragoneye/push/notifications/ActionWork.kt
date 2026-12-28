@@ -6,13 +6,11 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.ActionResult
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
-import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
+import org.dr460nf1r3.dragoneye.core.notify.isRefreshNeeded
+import org.dr460nf1r3.dragoneye.core.notify.refreshAfterAction
 import javax.inject.Inject
 
-/**
- * Changes Alertmanager as the user touched it. Each change needs a refresh. Without one, the state of the phone still
- * has the silenced alerts, and they make no sound after the silence.
- */
+/** Changes Alertmanager as the user touched it, and refreshes the notifications after a change. */
 internal class ActionWork
     @Inject
     constructor(
@@ -22,25 +20,15 @@ internal class ActionWork
     ) {
         suspend fun run(touch: ActionTouch): ActionResult {
             val profile = profiles.profiles.first().find { it.id == touch.tag.profile }
-            val result = if (profile == null) ActionResult.NothingToDo else act(profile, touch)
-            when (result) {
-                is ActionResult.Done,
-                is ActionResult.Extended,
-                is ActionResult.Ended,
-                ActionResult.SilenceOver,
-                ActionResult.NothingToDo,
-                ActionResult.TakenBack,
-                -> refresh(touch)
-
-                ActionResult.OpenApp, is ActionResult.Failed -> Unit
-            }
+            val result = if (profile == null) ActionResult.NothingToDo() else act(profile, touch)
+            if (result.isRefreshNeeded) refresh(touch)
             return result
         }
 
         /** Also corrects the notification if nobody knows the result. */
         suspend fun refresh(touch: ActionTouch) {
             when (touch) {
-                is AlertTouch -> queue.refresh(touch.tag.profile, RefreshScope.naming(touch.newAlerts))
+                is AlertTouch -> queue.refreshAfterAction(touch.tag.profile, touch.alerts, touch.isUndo)
                 is SilenceTouch -> queue.refreshSilences(touch.tag.profile)
             }
         }

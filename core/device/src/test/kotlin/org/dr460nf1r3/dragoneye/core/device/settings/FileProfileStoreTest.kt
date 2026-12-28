@@ -24,7 +24,12 @@ class FileProfileStoreTest : ProfileStoreContract() {
 
     @Before
     fun openStore() {
-        store = FileProfileStore(SettingsFiles(folder.root, CoroutineScope(process), FakeLogger()).profiles())
+        val logger = FakeLogger()
+        store = FileProfileStore(SettingsFiles(folder.root, CoroutineScope(process), logger).profiles(), logger)
+    }
+
+    override fun breakWrites() {
+        File(folder.root, "profiles.json.tmp").mkdir()
     }
 
     @Test

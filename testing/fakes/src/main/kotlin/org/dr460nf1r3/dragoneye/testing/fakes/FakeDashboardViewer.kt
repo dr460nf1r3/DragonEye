@@ -4,14 +4,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -37,9 +41,11 @@ class FakeDashboardViewer(
 
     /** The steps before the result of [resolution]. */
     var steps: Flow<ResolvedDashboard> = emptyFlow()
-
+    var logs: (TimeWindow) -> List<PanelLogs> = { emptyList() }
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
+    val shownEvents = MutableStateFlow(DashboardEvents())
+    val eventRequests = mutableListOf<EventRequest>()
     val views = mutableListOf<DashboardView>()
 
     override suspend fun open(
@@ -84,6 +90,13 @@ class FakeDashboardViewer(
         return panelStates
     }
 
+    override fun events(request: EventRequest): Flow<DashboardEvents> {
+        eventRequests += request
+        return shownEvents.map { events ->
+            events.copy(byPanel = events.byPanel.filterKeys { request.panel == null || it == request.panel })
+        }
+    }
+
     override suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,
@@ -93,4 +106,9 @@ class FakeDashboardViewer(
         view: DashboardView,
         panel: PanelKey,
     ): PanelLinks? = links(view)
+
+    override suspend fun logs(
+        view: DashboardView,
+        panel: PanelKey,
+    ): List<PanelLogs> = logs(view.window)
 }

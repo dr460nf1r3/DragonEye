@@ -35,7 +35,7 @@ internal object LokiAnswerParser {
 
     /** The names of labels or the values of a label, in the order of the alphabet. */
     fun names(response: ApiResponse): Outcome<List<String>> =
-        read(response, WireNames.serializer()) { Outcome.Success(it.data.sorted()) }
+        read(response, WireNames.serializer()) { Outcome.Success(it.data.distinct().sorted()) }
 
     /** The values of a field in the lines, in the order of the alphabet. Loki leaves the list out if it is empty. */
     fun fieldValues(response: ApiResponse): Outcome<List<String>> =

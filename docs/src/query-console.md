@@ -86,8 +86,9 @@ To save the query with a name, tap the bookmark in the top bar. If a query with 
 name exists, the app asks before it replaces the old one. The saved query has the
 expression and the view, but not the period.
 
-Each run is written into the history, also if the query fails. The clock in the top
-bar opens the history and the saved queries. Each profile has its own.
+Each run is written into the history while you are signed in, also if the query fails. The clock in the top
+bar opens the history and the saved queries. Each profile has its own. If the session
+ends, [the history and the text in the console are deleted](query-history.md#without-a-session).
 
 ## Problems
 

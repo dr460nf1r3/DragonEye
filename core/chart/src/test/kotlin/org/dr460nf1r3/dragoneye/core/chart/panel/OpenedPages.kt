@@ -4,22 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 
-/** Stands for the browser and keeps the addresses that it would open. */
+/** Stands for the sheet of the app and keeps the addresses that it would show. */
 @Stable
-internal class OpenedPages : UriHandler {
-    val addresses = mutableListOf<String>()
-
-    override fun openUri(uri: String) {
-        addresses += uri
-    }
+internal class OpenedPages {
+    val addresses = mutableListOf<Address>()
+    private val opener = AddressOpener { addresses += it }
 
     @Composable
     fun Around(content: @Composable () -> Unit) {
         Themed {
-            CompositionLocalProvider(LocalUriHandler provides this, content = content)
+            CompositionLocalProvider(LocalUriHandler provides opener, content = content)
         }
     }
 }

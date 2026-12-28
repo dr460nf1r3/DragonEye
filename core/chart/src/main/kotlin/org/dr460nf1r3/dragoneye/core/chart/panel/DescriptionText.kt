@@ -12,22 +12,36 @@ import org.dr460nf1r3.dragoneye.core.chart.ChartDescription.Course
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription.Series
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 // Nobody listens to a hundred series.
 private const val MAX_SERIES = 10
 
 /** The sentences that a screen reader says instead of the marks. */
 @Composable
+@ReadOnlyComposable
 internal fun descriptionText(description: ChartDescription): String {
     val series = description.series.take(MAX_SERIES).map { it.sentence() }
     val rest = description.series.size - series.size
     val end = if (rest > 0) listOf(pluralStringResource(R.plurals.chart_more, count = rest, rest)) else emptyList()
     val body = series.ifEmpty { listOf(stringResource(R.string.chart_no_data)) } + end
-    return (listOf(description.title).filter { it.isNotEmpty() } + body).joinToString(". ")
+    return (listOf(description.title).filter { it.isNotEmpty() } + body + events(description)).joinToString(". ")
 }
 
 @Composable
+@ReadOnlyComposable
+private fun events(description: ChartDescription): List<String> =
+    listOfNotNull(
+        description.annotations.takeIf { it > 0 }?.let {
+            pluralStringResource(R.plurals.chart_annotations, count = it, it)
+        },
+        description.firing
+            .takeIf { it.isNotEmpty() }
+            ?.let { stringResource(R.string.chart_firing_alerts, it.joinToString()) },
+    )
+
+@Composable
+@ReadOnlyComposable
 private fun Series.sentence(): String {
     val shown = last.orNoData()
     val values =
@@ -49,6 +63,7 @@ internal fun String.withState(color: ChartColor?): String = color?.severity?.let
 internal fun String.withState(severity: Severity) = stringResource(R.string.chart_with_state, this, severity.text())
 
 @Composable
+@ReadOnlyComposable
 private fun Course.sentence(
     name: String,
     state: String,
@@ -61,6 +76,7 @@ private fun Course.sentence(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun String.orNoData(): String = ifEmpty { stringResource(R.string.chart_no_data) }
 
 @Composable

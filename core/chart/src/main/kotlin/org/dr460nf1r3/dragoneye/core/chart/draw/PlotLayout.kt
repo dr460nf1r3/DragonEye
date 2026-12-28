@@ -18,13 +18,15 @@ private val TICK_DISTANCE = 30.dp
 private val SMALL_TICK_DISTANCE = 15.dp
 private val SMALL_PLOT = 150.dp
 
-/** Everything about a time series plot that depends on its size. */
+/** Everything about a time series plot that depends on its size. The [strip] is the height of the event marks. */
 internal data class PlotLayout(
     val frame: PlotFrame,
     val axes: List<AxisLayout>,
     val timeLabels: List<Pair<Float, TextLayoutResult>>,
     val shapes: List<SeriesShape>,
     val marks: DrawScope.() -> Unit = {},
+    val strip: Float = 0f,
+    val events: EventScene? = null,
 )
 
 /** Null if no axis is for the [series]. */
@@ -36,8 +38,9 @@ internal fun plotLayout(
     size: Size,
     labels: PlaceLabels,
     text: PlotText,
+    strip: Float = 0f,
 ): PlotLayout {
-    val layout = axesLayout(model = model, size = size, labels = labels, text = text)
+    val layout = axesLayout(model = model, size = size, labels = labels, text = text, strip = strip)
     return layout.copy(shapes = layout.seriesShapes(text))
 }
 
@@ -54,10 +57,12 @@ internal fun axesLayout(
     size: Size,
     labels: PlaceLabels,
     text: PlotText,
+    strip: Float = 0f,
 ): PlotLayout {
-    val axes = axisLayouts(axes = model.axes, window = model.window, height = plotHeight(size, text), text = text)
-    val frame = PlotFrame(area = plotArea(axes, size, text), window = model.window)
-    return axes.layoutIn(frame = frame, size = size, labels = labels, text = text)
+    val above = size.copy(height = size.height - strip)
+    val axes = axisLayouts(axes = model.axes, window = model.window, height = plotHeight(above, text), text = text)
+    val frame = PlotFrame(area = plotArea(axes, above, text), window = model.window)
+    return axes.layoutIn(frame = frame, size = size, labels = labels, text = text).copy(strip = strip)
 }
 
 internal fun List<AxisLayout>.layoutIn(

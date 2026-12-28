@@ -27,7 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawGauge
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private val MINIMUM = DpSize(width = 100.dp, height = 100.dp)
 private const val TEXT_WIDTH_SHARE = 0.5f

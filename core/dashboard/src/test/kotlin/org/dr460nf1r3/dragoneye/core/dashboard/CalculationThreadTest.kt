@@ -4,6 +4,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.events.requestOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -47,7 +48,7 @@ internal class CalculationThreadTest(
     @Test
     fun `reads the dashboard on another thread`() =
         runTest {
-            val bench = EngineBench(this, CalculationThreads(threads))
+            val bench = EngineBench(this, threads = CalculationThreads(threads))
             bench.source.answer = { Outcome.Success(listOf("node")) }
             val source = watchedDashboard()
             bench.catalog.dashboards += source
@@ -117,6 +118,8 @@ internal class CalculationThreadTest(
                 "panels(DashboardView)" to { view -> viewer.panels(view).first() },
                 "expressions(DashboardView, String)" to { view -> viewer.expressions(view, PanelKey("1")) },
                 "links(DashboardView, String)" to { view -> viewer.links(view, PanelKey("1")) },
+                "logs(DashboardView, String)" to { view -> viewer.logs(view, PanelKey("1")) },
+                "events(EventRequest)" to { view -> viewer.events(requestOf(view.resolved)).first() },
             )
         private val OF_EDITOR =
             mapOf<String, Question>(

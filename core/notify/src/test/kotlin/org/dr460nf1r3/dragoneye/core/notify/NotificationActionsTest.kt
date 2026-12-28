@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.ACTIVE_STATES
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
@@ -78,7 +79,24 @@ class NotificationActionsTest {
 
             val silence = silences.saved.single()
             assertEquals(2, silence.matchers.size)
-            assertEquals(ActionResult.NothingToDo, run(NotificationAction.ACKNOWLEDGE, "Gone"))
+            assertEquals(ActionResult.NothingToDo(), run(NotificationAction.ACKNOWLEDGE, "Gone"))
+        }
+
+    /** The alert list also has a new alert among the active ones, before Alertmanager compared it with the silences. */
+    @Test
+    fun `acts on each active alert and says what the other ones are`() =
+        runTest {
+            val results =
+                AlertState.entries.associateWith { state ->
+                    source.alerts.clear()
+                    source.alerts += disk.copy(state = state)
+                    run(NotificationAction.ACKNOWLEDGE, "Disk")
+                }
+
+            assertEquals(ACTIVE_STATES, results.filterValues { it is ActionResult.Done }.keys)
+            (AlertState.entries - ACTIVE_STATES).forEach { state ->
+                assertEquals(ActionResult.NothingToDo(setOf(state)), results[state])
+            }
         }
 
     @Test

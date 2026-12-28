@@ -36,7 +36,7 @@ class NotificationSettingsViewModelTest {
     val main = MainDispatcher(UnconfinedTestDispatcher())
 
     private var environment = SettingsEnvironment()
-    private val viewModel by lazy { environment.open() }
+    private var viewModel = environment.open()
     private val content get() = viewModel.state.value as NotificationSettingsState.Content
     private val profile get() = checkNotNull(content.profile)
 
@@ -50,6 +50,10 @@ class NotificationSettingsViewModelTest {
             assertEquals(PushStatus.Polling(15), profile.status)
 
             environment.profiles.activate(WORK.id)
+            viewModel.choose(PushChoice.OFF)
+            viewModel.choosePeriod(60)
+            assertNull("the screen belongs to the other profile", content.profile)
+            open()
 
             assertEquals("Work", profile.name)
             assertEquals(PushChoice.FCM, profile.choice)
@@ -65,13 +69,24 @@ class NotificationSettingsViewModelTest {
             open()
 
             assertNull(content.profile)
-            assertEquals(true, content.isAppLockEnabled)
+            assertEquals(true, content.rules.isAppLockEnabled)
 
             val rule = SeverityRule(usual = Delivery.SILENT, quiet = Delivery.NONE)
             viewModel.changeRules { it.copy(severities = mapOf(AlertSeverity.WARNING to rule)) }
 
-            assertEquals(mapOf(AlertSeverity.WARNING to rule), content.rules.severities)
+            assertEquals(mapOf(AlertSeverity.WARNING to rule), content.rules.rules.severities)
             assertEquals(0, environment.changes)
+        }
+
+    @Test
+    fun `a watch that gets the app has its setting while the screen is open`() =
+        runTest {
+            open()
+            assertEquals(false, content.rules.hasWatch)
+
+            environment.surfaces.update { it.copy(hasWatch = true) }
+
+            assertEquals(true, content.rules.hasWatch)
         }
 
     @Test
@@ -185,6 +200,7 @@ class NotificationSettingsViewModelTest {
             assertNull(profile.account)
 
             environment.profiles.activate(WORK.id)
+            open()
             assertEquals(SAMPLE_ACCOUNT, profile.account)
         }
 
@@ -223,6 +239,7 @@ class NotificationSettingsViewModelTest {
         }
 
     private fun TestScope.open() {
+        viewModel = environment.open()
         val scope: CoroutineScope = backgroundScope
         scope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         viewModel.refresh()

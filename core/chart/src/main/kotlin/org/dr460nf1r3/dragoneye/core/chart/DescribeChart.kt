@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.shownText
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
+import org.dr460nf1r3.dragoneye.core.chart.event.within
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.format.timeLabel
@@ -17,10 +18,12 @@ import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.chart.panel.severity
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+import org.dr460nf1r3.dragoneye.core.model.serverLine
 import java.time.Duration
 import java.time.Instant
 
@@ -37,6 +40,7 @@ internal fun chartDescription(
     fields: List<PanelField>,
     region: Region,
     window: LongRange? = null,
+    events: List<ChartEvent> = emptyList(),
 ): ChartDescription {
     val series =
         when (val content = panel.content) {
@@ -81,7 +85,20 @@ internal fun chartDescription(
                 emptyList()
             }
         }
-    return ChartDescription(title = panel.title, series = series)
+    val visible = if (window == null || !panel.content.hasEvents) emptyList() else events.within(window)
+    return ChartDescription(
+        title = panel.title,
+        series = series,
+        annotations = visible.count { it is ChartEvent.Annotation },
+        firing =
+            visible
+                .asSequence()
+                .filterIsInstance<ChartEvent.AlertState>()
+                .filter { it.isFiring }
+                .map { serverLine(it.name) }
+                .distinct()
+                .toList(),
+    )
 }
 
 private fun describe(

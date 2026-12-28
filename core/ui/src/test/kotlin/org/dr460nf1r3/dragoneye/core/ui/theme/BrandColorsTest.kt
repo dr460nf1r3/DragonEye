@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

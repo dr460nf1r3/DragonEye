@@ -4,13 +4,15 @@ import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.alerts.activeBySeverity
+import org.dr460nf1r3.dragoneye.core.model.FRESH_FOR
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRepetitionOf
+import org.dr460nf1r3.dragoneye.core.model.next
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import javax.inject.Inject
 
 /**
@@ -34,7 +36,7 @@ public class SurfaceReadings
             changeFor(profile, answer) { state, valid ->
                 val old = state.alerts[profile.id]
                 val new = old.next(valid, now) { AlertCounts(it.activeBySeverity()) }
-                if (profile.id !in state.alertProfiles(active) || new.isRepetitionOf(old)) {
+                if (!state.needsAlertsOf(profile.id, active) || new.isRepetitionOf(old, within = SAME_COUNTS_FOR)) {
                     state
                 } else {
                     state.copy(alerts = state.alerts + (profile.id to new))
@@ -90,42 +92,6 @@ public class SurfaceReadings
             sources.store.update(change)
             display.redraw()
             if (old.widgets.isNotEmpty()) work.redrawAfter(FRESH_FOR)
-        }
-
-        private fun <A, T> Reading<T>?.next(
-            answer: Outcome<A>,
-            now: Instant,
-            value: (A) -> T?,
-        ): Reading<T> =
-            when (answer) {
-                is Outcome.Failure -> {
-                    Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
-                }
-
-                is Outcome.Success -> {
-                    val read = value(answer.value)
-                    Reading(
-                        last = read?.let { Dated(it, now) },
-                        problem = ReadProblem.CONFIDENTIAL.takeIf { read == null },
-                    )
-                }
-            }
-
-        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is. If the
-        // app cannot calculate the panel, the value from before can be wrong.
-        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? {
-            val isLost = error == StackError.SignedOut || error.toProblem() == ReadProblem.UNSUPPORTED
-            return if (isLost) null else this?.last
-        }
-
-        // The open alert list reads often. The same counts again are only worth a write when the shown time is old.
-        private fun <T> Reading<T>.isRepetitionOf(old: Reading<T>?): Boolean {
-            val shown = old?.last
-            val new = last
-            if (shown == null || new == null) return this == old
-            return problem == old.problem &&
-                new.value == shown.value &&
-                Duration.between(shown.readAt, new.readAt) in Duration.ZERO..SAME_COUNTS_FOR
         }
 
         private companion object {
