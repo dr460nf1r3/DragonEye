@@ -259,7 +259,7 @@ data source. Without both, there are at most 1000 lines. The panel does not load
 lines at the end of the list.
 
 The saved data of a starred dashboard never has log lines. Without a connection, a logs
-panel shows _Not in the saved data_, and so does each other panel with log lines, for
+panel shows _Log lines are not saved_, and so does each other panel with log lines, for
 example a table. This also applies to a graph if its query makes labels from the lines:
 
 - `sum by (job) (rate({job="node"} |= "error" [5m]))` is kept, because `job` is a label

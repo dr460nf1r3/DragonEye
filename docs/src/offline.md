@@ -18,8 +18,8 @@ earliest.
 
 The app does not keep dashboards without a star, results of the query console, the alert
 history, targets, rules or the stack health. Log lines are never kept, because they can
-contain passwords and personal data. A panel that can show a part of a log line is empty without a
-connection. See [Logs panel](dashboards.md#logs-panel).
+contain passwords and personal data. Without a connection, a panel that can show a part of a
+log line shows _Log lines are not saved_. See [Logs panel](dashboards.md#logs-panel).
 
 ## What the screens show
 
