@@ -52,6 +52,15 @@ class GuardedProfileTest {
         }
     }
 
+    /** The first write of a screen can be its first look at the profile. */
+    @Test
+    fun `it belongs to the owner of its start, also before somebody reads it`() =
+        runTest {
+            profiles.activate(work.id)
+
+            assertEquals(null, own.current())
+        }
+
     @Test
     fun `the same user can sign in again, but no other one`() =
         runTest {

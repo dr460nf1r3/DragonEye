@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.notifications
 
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
@@ -37,10 +38,10 @@ internal class SettingsEnvironment(
             onChanged.forEach { it() }
         }
 
-    fun open() =
+    fun open(own: OwnProfile = profiles.own()) =
         NotificationSettingsViewModel(
-            own = profiles.own(),
-            changes = SettingsChanges(profiles.own(), store),
+            own = own,
+            changes = SettingsChanges(own, store),
             store = store,
             reader = ProfileSettingsReader(store, alerts, push),
             appLock = appLock,

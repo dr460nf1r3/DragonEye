@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.testing.fakes
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
@@ -9,7 +11,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 
 /** The active profile for one view model, with the rule of the app. */
-fun ProfileStore.own(sessions: Sessions = FakeSessions()): OwnProfile = GuardedProfile(this, sessions)
+fun ProfileStore.own(sessions: Sessions = FakeSessions()): OwnProfile =
+    GuardedProfile(profiles = this, sessions = sessions, scope = CoroutineScope(Dispatchers.Unconfined))
 
 fun FakeSessions.startSession(
     profile: ProfileId,

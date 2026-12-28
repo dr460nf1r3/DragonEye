@@ -50,7 +50,8 @@ class NotificationSettingsViewModelTest {
             assertEquals(PushStatus.Polling(15), profile.status)
 
             environment.profiles.activate(WORK.id)
-            viewModel.choose(PushChoice.FCM)
+            viewModel.choose(PushChoice.OFF)
+            viewModel.choosePeriod(60)
             assertNull("the screen belongs to the other profile", content.profile)
             open()
 
