@@ -1,16 +1,19 @@
 package org.dr460nf1r3.dragoneye.core.logview
 
+import org.dr460nf1r3.dragoneye.core.model.limited
+
 internal const val SHOWN_CHARACTERS = 1_000
-private const val ELLIPSIS = '…'
+private const val ELLIPSIS = "…"
 private val LINE_BREAK = Regex("\r\n|\n|\r")
 
-/** The start of a line. The layout of a text with a megabyte would stop the list, and the detail has all of it. */
+/** The start of a line. The detail has all of it. */
 internal fun shownText(
     text: String,
     isWrapped: Boolean,
 ): String {
-    val start = if (text.length > SHOWN_CHARACTERS) text.cutAt(SHOWN_CHARACTERS) + ELLIPSIS else text
+    val start = shownStart(text)
     return if (isWrapped) start else start.replace(LINE_BREAK, " ")
 }
 
-private fun String.cutAt(length: Int): String = take(if (this[length - 1].isHighSurrogate()) length - 1 else length)
+/** The start of a text of a server, because the layout of a text with a megabyte would stop the app. */
+internal fun shownStart(text: String): String = limited(text, SHOWN_CHARACTERS + ELLIPSIS.length)

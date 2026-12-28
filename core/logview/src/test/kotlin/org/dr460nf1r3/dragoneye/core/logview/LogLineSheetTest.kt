@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.logview
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.ZoneOffset
 
@@ -60,7 +62,23 @@ class LogLineSheetTest {
     fun `shows the end of the text of a long line`() {
         show(line("word ".repeat(LONGEST / 5) + "end"))
 
+        compose.waitUntil {
+            compose.onAllNodesWithText("word word", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         assertShown(hasText("word end", substring = true))
+    }
+
+    @Test
+    fun `a long value is cut in its row, but not in the clipboard`() {
+        val value = "x".repeat(250 * 1024)
+        show(LogLine(time = NOON, text = """{"payload":"$value"}""", stream = LogStream(mapOf("job" to value))))
+        compose.waitUntil { compose.onAllNodesWithText("payload", substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+        listOf("job", "payload").forEach { assertShown(hasText(it) and hasText("x".repeat(SHOWN_CHARACTERS) + "…")) }
+        choose("payload", action = "Copy the value")
+
+        val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
+        assertEquals(value, clipboard.primaryClip?.getItemAt(0)?.text)
     }
 
     @Test
