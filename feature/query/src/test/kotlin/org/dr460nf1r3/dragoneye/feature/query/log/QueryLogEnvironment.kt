@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.query.log.withLogRun
 import org.dr460nf1r3.dragoneye.core.query.log.withRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -34,6 +35,11 @@ internal class QueryLogEnvironment(
     ) {
         runs++
         store.update(profile) { it.withRun(ConsoleQuery(expression, mode), START.plusSeconds(runs * 60)) }
+    }
+
+    suspend fun runLogs(expression: String) {
+        runs++
+        store.update(HOME.id) { it.withLogRun(expression, START.plusSeconds(runs * 60)) }
     }
 
     suspend fun save(

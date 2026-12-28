@@ -1,23 +1,25 @@
 package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
 /** The app keeps these types in files. A changed name makes the file of an older version unreadable. */
 class StoredFormatTest {
-    @Test
-    fun `reads a stored profile`() {
-        val stored =
-            """
-            {
-              "id": "a1", "name": "Home", "login": {"type": "oidc", "issuer": "https://auth.example.org", "clientId": "dragoneye"},
-              "grafanaUrl": "https://grafana.example.org", "prometheusUid": "prometheus",
-              "alertmanagerUid": "alertmanager", "relayUrl": null, "areUserCertificatesTrusted": true
-            }
-            """.trimIndent()
+    private val stored =
+        """
+        {
+          "id": "a1", "name": "Home", "login": {"type": "oidc", "issuer": "https://auth.example.org", "clientId": "dragoneye"},
+          "grafanaUrl": "https://grafana.example.org", "prometheusUid": "prometheus",
+          "alertmanagerUid": "alertmanager", "relayUrl": null, "areUserCertificatesTrusted": true
+        }
+        """.trimIndent()
 
+    @Test
+    fun `reads a profile from before the logs`() {
         val profile =
             Profile(
                 id = ProfileId("a1"),
@@ -28,6 +30,7 @@ class StoredFormatTest {
                 alertmanagerUid = "alertmanager",
                 relayUrl = null,
                 areUserCertificatesTrusted = true,
+                lokiUid = null,
             )
 
         assertEquals(profile, Json.decodeFromString<Profile>(stored))
@@ -41,6 +44,29 @@ class StoredFormatTest {
             SilenceRules(acknowledgementMinutes = 45, confirmationLimit = 3),
             Json.decodeFromString<SilenceRules>(stored),
         )
+    }
+
+    @Test
+    fun `keeps the Loki data source`() {
+        val profile = Json.decodeFromString<Profile>(stored).copy(lokiUid = "logs")
+
+        val written = Json.encodeToString(profile)
+        val fields = Json.parseToJsonElement(written).jsonObject
+
+        assertEquals("logs", fields.getValue("lokiUid").jsonPrimitive.content)
+        assertEquals(profile, Json.decodeFromString<Profile>(written))
+    }
+
+    @Test
+    fun `keeps the choice to have no Loki data source`() {
+        val profile = Json.decodeFromString<Profile>(stored)
+
+        val written = Json.encodeToString(profile.copy(isLokiDeclined = true))
+        val fields = Json.parseToJsonElement(written).jsonObject
+
+        assertEquals(false, profile.isLokiDeclined)
+        assertEquals("true", fields.getValue("isLokiDeclined").jsonPrimitive.content)
+        assertEquals(true, Json.decodeFromString<Profile>(written).isLokiDeclined)
     }
 
     @Test

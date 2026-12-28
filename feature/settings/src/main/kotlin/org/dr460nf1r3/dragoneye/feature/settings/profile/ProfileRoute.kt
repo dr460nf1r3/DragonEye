@@ -48,6 +48,7 @@ internal fun ProfileRoute(
                 ProfileAction.ReloadSources -> viewModel.reloadSources()
                 is ProfileAction.ChoosePrometheus -> viewModel.choosePrometheus(action.uid)
                 is ProfileAction.ChooseAlertmanager -> viewModel.chooseAlertmanager(action.uid)
+                is ProfileAction.ChooseLoki -> viewModel.chooseLoki(action.uid)
             }
         },
         onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },

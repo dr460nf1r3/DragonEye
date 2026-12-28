@@ -65,7 +65,8 @@
     <string name="settings_no_prometheus">No Prometheus data source</string>
     <string name="settings_no_prometheus_hint">Grafana has none that your account can read.</string>
     <string name="settings_alertmanager">Alertmanager data source</string>
-    <string name="settings_no_alertmanager">None</string>
+    <string name="settings_loki">Loki data source</string>
+    <string name="settings_no_source">None</string>
 
     <string name="settings_name">Name</string>
     <string name="settings_name_hint">Shown in the list of profiles</string>

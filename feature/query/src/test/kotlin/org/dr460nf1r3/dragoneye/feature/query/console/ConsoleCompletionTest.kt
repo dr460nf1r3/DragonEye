@@ -14,13 +14,17 @@ import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.withLogRun
+import org.dr460nf1r3.dragoneye.core.query.log.withRun
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
 
 /** The suggestions of the view model. */
 class ConsoleCompletionTest {
@@ -160,6 +164,21 @@ class ConsoleCompletionTest {
             viewModel.closeSuggestions()
             runCurrent()
             assertNull(viewModel.suggestions())
+        }
+
+    @Test
+    fun `the history of an empty query has no log query`() =
+        runTest {
+            val logs = """{app="a"}"""
+            environment.logs.update(SAMPLE_PROFILE.id) {
+                it.withLogRun(logs, Instant.EPOCH).withRun(ConsoleQuery("node_load1 + 1"), Instant.EPOCH)
+            }
+            val viewModel = shown()
+            viewModel.suggest()
+            runCurrent()
+
+            assertTrue("node_load1 + 1" in viewModel.labels())
+            assertFalse(logs in viewModel.labels())
         }
 
     @Test
