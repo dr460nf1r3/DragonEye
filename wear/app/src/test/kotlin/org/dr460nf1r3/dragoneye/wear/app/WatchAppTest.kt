@@ -1,20 +1,15 @@
 package org.dr460nf1r3.dragoneye.wear.app
 
-import android.os.Looper
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performRotaryScrollInput
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -24,53 +19,27 @@ import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
-import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
-import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
-import org.dr460nf1r3.dragoneye.core.wear.WatchContent
 import org.dr460nf1r3.dragoneye.core.wear.WatchLock
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
-import org.dr460nf1r3.dragoneye.testing.fakes.FakePhoneLink
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.screens.WATCH_LARGE
-import org.dr460nf1r3.dragoneye.wear.app.action.ActionViewModel
-import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsViewModel
-import org.dr460nf1r3.dragoneye.wear.app.place.PlacesViewModel
 import org.junit.Assert.assertEquals
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
 
 private const val DISK = "DiskFull"
 private val TARGET = PhoneTarget(SAMPLE_WATCH_ALERTS.profile, SAMPLE_WATCH_ALERT.fingerprint)
 
-/** The way of a user through the app, with a phone that the test answers for. */
+/** The way of a user through the app. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = WATCH_LARGE)
-class WatchAppTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
-
-    private val phone = FakePhoneLink()
-    private val clock = FakeClock(SAMPLE_WATCH_ALERTS.reading.last!!.readAt)
-
-    @Before
-    fun openApp() {
-        phone.data.value = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS))
-        val places = PlacesViewModel()
-        val alerts = AlertsViewModel(phone, clock)
-        val action = ActionViewModel(phone) { WatchLock.UNLOCKED }
-        compose.setContent { WatchApp(places, alerts, action) }
-    }
-
+class WatchAppTest : WatchAppUser() {
     @Test
     fun `acknowledges an alert and takes it back`() {
         tap(DISK)
@@ -216,54 +185,6 @@ class WatchAppTest {
         compose.onNode(isHeading() and hasText(DISK)).assertExists()
     }
 
-    private fun tap(text: String) {
-        shows(text)
-        compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-    }
-
-    private fun goBack() {
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
-    }
-
-    // The view models wait on the main thread, whose clock is not the one of Compose.
-    private fun pass(time: Duration) {
-        shadowOf(Looper.getMainLooper()).idleFor(time)
-        compose.waitForIdle()
-    }
-
-    private fun shows(text: String) {
-        compose.waitForIdle()
-        val matching = hasText(text)
-        if (compose.onAllNodes(matching).fetchSemanticsNodes().isEmpty()) {
-            compose.onNode(hasScrollAction()).performScrollToNode(matching)
-        }
-        compose.onNode(matching).assertExists()
-    }
-
-    private fun show(alerts: WatchAlerts) {
-        phone.data.value = PhoneData.Alerts(listOf(alerts))
-        compose.waitForIdle()
-    }
-
-    private fun answer(answer: WatchAnswer) {
-        phone.answerTo(phone.requests.lastIndex).complete(PhoneReply.Answered(answer))
-        compose.waitForIdle()
-    }
-
     private fun numbered(number: Int) =
         SAMPLE_WATCH_ALERT.copy(fingerprint = Fingerprint("%016x".format(number)), name = "Alert $number")
-
-    private fun WatchAlerts.readLater(): WatchAlerts {
-        val last = reading.last!!
-        return copy(reading = reading.copy(last = last.copy(readAt = last.readAt.plusSeconds(1))))
-    }
-
-    // Null for the app lock.
-    private fun WatchAlerts.with(alerts: List<WatchAlert>?): WatchAlerts {
-        val last = reading.last!!
-        val details = alerts?.let { WatchContent.Details(it, total = it.size) }
-        return copy(reading = reading.copy(last = last.copy(value = last.value.copy(details = details))))
-    }
 }

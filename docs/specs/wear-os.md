@@ -325,7 +325,9 @@ The content of an item must not outlive its user, because the Data Layer has it 
   in the memory of the process, so no file on the watch names an alert.
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
 - `PhoneData.Missing` does not say whether the phone is away, has no app or has no profile. The watch has one text for all
-  three. A failed refresh knows more and says "No phone".
+  three. The request that follows knows more. While it runs the screen says "Phone is working", and after a failure it has
+  the reason, for example "No phone" or "Update the phone". The edge button sends the request again. The answer that the
+  phone has no profile is no failure and keeps the text for all three.
 - Without any item, the app and the tile send a `Refresh` without a profile when they open. The phone then reads the alerts
   of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
   nullable instead of a second type of request, so the format has one refresh and the phone one path for it. The tile waits at most 2 seconds for them, because the system waits for

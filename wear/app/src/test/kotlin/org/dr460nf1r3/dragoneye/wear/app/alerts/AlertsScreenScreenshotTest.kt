@@ -134,11 +134,20 @@ class AlertsScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `nothing from the phone`() = capture("AlertsScreen_missing", AlertsState.Missing)
+    fun `nothing from the phone`() = capture("AlertsScreen_missing", AlertsState.Missing())
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
-    fun `nothing from the phone in German`() = capture("AlertsScreen_missing_german", AlertsState.Missing)
+    fun `nothing from the phone in German`() = capture("AlertsScreen_missing_german", AlertsState.Missing())
+
+    @Test
+    @Config(qualifiers = WATCH_SMALL)
+    fun `first request`() = capture("AlertsScreen_first_request", AlertsState.Missing(isRefreshing = true))
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `failed first request in German`() =
+        capture("AlertsScreen_first_failure_german", AlertsState.Missing(problem = PhoneEnd.NO_PHONE))
 
     @Test
     @Config(qualifiers = WATCH_SMALL)

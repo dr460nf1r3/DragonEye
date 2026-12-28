@@ -54,7 +54,7 @@ internal class AlertsViewModel
         val state: StateFlow<AlertsState> =
             combine(flow = phone.data, flow2 = choice, flow3 = refresh, flow4 = minutes) { data, choice, refresh, _ ->
                 when (data) {
-                    PhoneData.Missing -> AlertsState.Missing
+                    PhoneData.Missing -> AlertsState.Missing(refresh is Refresh.Running, refresh.problemWith(data))
                     PhoneData.UpdateWatch -> AlertsState.UpdateWatch
                     PhoneData.UpdatePhone -> AlertsState.UpdatePhone
                     is PhoneData.Alerts -> data.toState(choice, refresh)
@@ -68,19 +68,23 @@ internal class AlertsViewModel
         /** Asks the phone if the user looks at something that is not from this minute. */
         fun refreshOld() {
             val state = state.value
-            if (state == AlertsState.Missing) ask(profile = null)
-            if (state is AlertsState.Shown && !state.alerts.reading.isFromThisMinute()) refresh()
+            val isNew = state is AlertsState.Shown && state.alerts.reading.isFromThisMinute()
+            if (!isNew) refresh()
         }
 
         fun refresh() {
-            (state.value as? AlertsState.Shown)?.run { ask(alerts.profile) }
+            when (val state = state.value) {
+                is AlertsState.Missing -> ask(profile = null)
+                is AlertsState.Shown -> ask(state.alerts.profile)
+                AlertsState.Loading, AlertsState.UpdatePhone, AlertsState.UpdateWatch -> Unit
+            }
         }
 
         private fun ask(profile: ProfileId?) {
             if (refresh.value is Refresh.Running) return
             refresh.value = Refresh.Running
             viewModelScope.launch {
-                val end = phone.send(WatchRequest.Refresh(profile)).toEnd()
+                val end = phone.send(WatchRequest.Refresh(profile)).toEnd()?.takeUnless { it.isNothingToRead(profile) }
                 refresh.value = end?.toFailure(phone.data.first())
             }
         }
@@ -98,9 +102,15 @@ internal class AlertsViewModel
             profiles = profiles,
             now = clock.instant(),
             isRefreshing = refresh is Refresh.Running,
-            problem = (refresh as? Refresh.Failed)?.takeIf { it.data == this }?.end,
+            problem = refresh.problemWith(this),
         )
     }
+
+internal fun Refresh?.problemWith(data: PhoneData): PhoneEnd? =
+    (this as? Refresh.Failed)?.takeIf { it.data == data }?.end
+
+// Without a profile in the request, the phone has none at all, which is no failure.
+internal fun PhoneEnd.isNothingToRead(profile: ProfileId?) = profile == null && this == PhoneEnd.PROFILE_GONE
 
 internal fun PhoneEnd.toFailure(data: PhoneData) =
     Refresh.Failed(end = if (isUnsure) PhoneEnd.NOT_REFRESHED else this, data = data)

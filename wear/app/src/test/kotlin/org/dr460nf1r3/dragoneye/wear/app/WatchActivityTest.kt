@@ -10,6 +10,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// The SDK of Google finds out on its own threads that there is no service.
+private const val ANSWER_OF_THE_SDK = 10_000L
+
 /** The real wiring of the watch, whose Google Play services are missing here. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w227dp-h500dp-round-watch")
@@ -18,8 +21,8 @@ class WatchActivityTest {
     val compose = createAndroidComposeRule<WatchActivity>()
 
     @Test
-    fun `a watch without Google Play services says that it got nothing`() {
-        compose.waitUntil { compose.onAllNodes(hasText("Nothing from the phone")).fetchSemanticsNodes().size == 1 }
+    fun `a watch without Google Play services says that it finds no phone`() {
+        compose.waitUntil(ANSWER_OF_THE_SDK) { compose.onAllNodes(hasText("No phone")).fetchSemanticsNodes().size == 1 }
     }
 
     @Test

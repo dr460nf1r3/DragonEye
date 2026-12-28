@@ -14,7 +14,11 @@ internal sealed interface AlertsState {
     data object Loading : AlertsState
 
     /** The phone wrote nothing for this watch. */
-    data object Missing : AlertsState
+    data class Missing(
+        val isRefreshing: Boolean = false,
+        /** Why the last request gave none. */
+        val problem: PhoneEnd? = null,
+    ) : AlertsState
 
     data object UpdateWatch : AlertsState
 

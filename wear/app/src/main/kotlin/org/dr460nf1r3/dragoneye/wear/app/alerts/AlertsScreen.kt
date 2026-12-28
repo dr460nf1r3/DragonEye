@@ -34,11 +34,8 @@ internal fun AlertsScreen(
             ScreenScaffold {}
         }
 
-        AlertsState.Missing -> {
-            WatchList(edge = null) {
-                title(texts.textOf(R.string.watch_no_data), Severity.NEUTRAL)
-                text(texts.textOf(R.string.watch_no_data_hint))
-            }
+        is AlertsState.Missing -> {
+            WatchList(edge = refreshAction(texts, state.isRefreshing, reactions.onRefresh)) { missing(texts, state) }
         }
 
         AlertsState.UpdateWatch -> {
@@ -50,7 +47,7 @@ internal fun AlertsScreen(
         }
 
         is AlertsState.Shown -> {
-            WatchList(edge = state.refreshAction(texts, reactions.onRefresh)) {
+            WatchList(edge = refreshAction(texts, state.isRefreshing, reactions.onRefresh)) {
                 profile(texts, state, reactions.onProfiles)
                 val content = state.content
                 if (content == null) {
@@ -63,8 +60,23 @@ internal fun AlertsScreen(
     }
 }
 
-private fun AlertsState.Shown.refreshAction(
+private fun WatchListScope.missing(
     texts: WatchTexts,
+    state: AlertsState.Missing,
+) {
+    if (state.isRefreshing) {
+        title(texts.textOf(R.string.watch_sending))
+    } else if (state.problem != null) {
+        hint(texts, state.problem)
+    } else {
+        title(texts.textOf(R.string.watch_no_data), Severity.NEUTRAL)
+        text(texts.textOf(R.string.watch_no_data_hint))
+    }
+}
+
+private fun refreshAction(
+    texts: WatchTexts,
+    isRefreshing: Boolean,
     onRefresh: () -> Unit,
 ) = EdgeAction(
     label = texts.textOf(if (isRefreshing) R.string.watch_refreshing else R.string.watch_refresh),

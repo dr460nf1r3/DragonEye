@@ -1,0 +1,45 @@
+package org.dr460nf1r3.dragoneye.wear.app
+
+import androidx.compose.ui.test.onNodeWithText
+import org.dr460nf1r3.dragoneye.core.wear.PhoneData
+import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
+import org.dr460nf1r3.dragoneye.core.wear.Refusal
+import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
+import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
+import org.dr460nf1r3.dragoneye.testing.screens.WATCH_LARGE
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Where the watch has nothing to show or could not do something, it says why, and what helps. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = WATCH_LARGE)
+class WatchAppReasonsTest : WatchAppUser() {
+    @Test
+    fun `without any item the watch says that the phone works, and then why it got nothing`() {
+        show(PhoneData.Missing)
+        shows("Nothing from the phone")
+
+        tap("Refresh")
+        shows("Phone is working")
+        compose.onNodeWithText("Nothing from the phone").assertDoesNotExist()
+        assertEquals(WatchRequest.Refresh(), phone.requests.single())
+        reply(PhoneReply.NoPhone)
+        shows("No phone")
+
+        tap("Refresh")
+        reply(PhoneReply.UpdatePhone)
+        shows("Update the phone")
+    }
+
+    @Test
+    fun `a phone without a profile does not say that somebody deleted one`() {
+        show(PhoneData.Missing)
+        tap("Refresh")
+        answer(WatchAnswer.Refused(Refusal.NO_PROFILE))
+
+        shows("Connect the phone, open DragonEye there and add a profile.")
+    }
+}

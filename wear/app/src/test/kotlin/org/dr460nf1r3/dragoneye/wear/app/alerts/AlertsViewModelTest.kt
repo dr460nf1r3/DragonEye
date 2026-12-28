@@ -47,7 +47,7 @@ class AlertsViewModelTest {
         runTest {
             assertEquals(AlertsState.Loading, viewModel.state.value)
 
-            assertEquals(AlertsState.Missing, stateOf(PhoneData.Missing))
+            assertEquals(AlertsState.Missing(), stateOf(PhoneData.Missing))
             assertEquals(AlertsState.UpdateWatch, stateOf(PhoneData.UpdateWatch))
             assertEquals(AlertsState.UpdatePhone, stateOf(PhoneData.UpdatePhone))
         }
@@ -152,13 +152,17 @@ class AlertsViewModelTest {
         }
 
     @Test
-    fun `opening the app without any item wakes the phone, which then writes them all`() =
+    fun `opening the app without any item wakes the phone and shows how that ends`() =
         runTest {
             stateOf(PhoneData.Missing)
             viewModel.refreshOld()
             runCurrent()
 
             assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
+            assertEquals(AlertsState.Missing(isRefreshing = true), viewModel.state.value)
+
+            reply(PhoneReply.NoPhone)
+            assertEquals(AlertsState.Missing(problem = PhoneEnd.NO_PHONE), viewModel.state.value)
         }
 
     @Test
