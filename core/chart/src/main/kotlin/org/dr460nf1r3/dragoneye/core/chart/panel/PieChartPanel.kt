@@ -14,10 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.chart.data.MAX_SLICES
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.data.isBelowZero
 import org.dr460nf1r3.dragoneye.core.chart.data.texts
@@ -33,11 +35,12 @@ private const val LIST_SHARE = 0.5f
 @Composable
 internal fun PieChartPanel(
     items: StableList<PieItem>,
+    missing: Int,
     content: PieChartContent,
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = items.isEmpty(), modifier = modifier) {
-        BelowZeroNotice(items)
+        Notices(items, missing)
         val rows = remember(items, content) { StableList(items.inLegend(content)) }
         val parts = remember(content) { StableList((content.legend.parts + content.labels - Part.NAME).toList()) }
         PieAndLegend(
@@ -58,6 +61,7 @@ internal fun PieChartPanel(
 @Composable
 internal fun LargePieChart(
     items: StableList<PieItem>,
+    missing: Int,
     content: PieChartContent,
     description: String,
     modifier: Modifier = Modifier,
@@ -70,7 +74,7 @@ internal fun LargePieChart(
             if (item != null && item.key != key) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             key = item?.key
         }
-        BelowZeroNotice(items)
+        Notices(items, missing)
         PieAndLegend(
             legendShare = LIST_SHARE,
             pie = {
@@ -112,8 +116,16 @@ internal fun StableList<PieItem>.belowZero(): String? =
         ?.let { stringResource(R.string.chart_below_zero, it) }
 
 @Composable
-private fun BelowZeroNotice(items: StableList<PieItem>) {
-    items.belowZero()?.let { PanelNotice(it, Severity.INFO) }
+@ReadOnlyComposable
+internal fun missingValues(count: Int): String? =
+    if (count > 0) pluralStringResource(R.plurals.chart_missing_slices, count = count, MAX_SLICES, count) else null
+
+@Composable
+private fun Notices(
+    items: StableList<PieItem>,
+    missing: Int,
+) {
+    listOfNotNull(items.belowZero(), missingValues(missing)).forEach { PanelNotice(it, Severity.INFO) }
 }
 
 internal fun List<PieItem>.inLegend(content: PieChartContent): List<PieItem> =

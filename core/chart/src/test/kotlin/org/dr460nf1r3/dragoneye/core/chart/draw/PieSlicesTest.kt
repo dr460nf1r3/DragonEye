@@ -4,7 +4,7 @@ import androidx.compose.ui.geometry.Size
 import org.dr460nf1r3.dragoneye.core.chart.LIMITS
 import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
 import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
-import org.dr460nf1r3.dragoneye.core.chart.data.pieItems
+import org.dr460nf1r3.dragoneye.core.chart.data.pieOf
 import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -68,7 +68,7 @@ class PieSlicesTest {
     ): List<PieSlice> {
         val frame = pieFrame(Size(width = size, height = size), isDonut = true, thinnestRing = 20f)
         val fields = fieldsOf(*Array(values.size) { seriesOf("$it", listOf(values[it])) }, panel = panel)
-        val items = pieItems(fields, PieChartContent(reduceWith()))
+        val items = pieOf(fields, PieChartContent(reduceWith())).items
         return pieSlices(items = items, frame = frame, labels = labels, markSize = 10f) { lines ->
             measured += lines
             text.measureLines(lines)

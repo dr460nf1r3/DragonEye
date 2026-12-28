@@ -48,6 +48,10 @@
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: letzter Wert %2$s, Minimum %3$s, Maximum %4$s</string>
     <string name="chart_below_zero">Nicht im Diagramm, weil der Wert unter null liegt: %1$s</string>
+    <plurals name="chart_missing_slices">
+        <item quantity="one">Das Diagramm hat höchstens %1$d Segmente. %2$d Wert fehlt</item>
+        <item quantity="other">Das Diagramm hat höchstens %1$d Segmente. %2$d Werte fehlen</item>
+    </plurals>
     <plurals name="chart_more_categories">
         <item quantity="one">%1$d weitere Kategorie</item>
         <item quantity="other">%1$d weitere Kategorien</item>

@@ -241,7 +241,8 @@ Pie chart:
 - A selection stays until the user ends it. The title of the list says it, so a pie without a hole has it too.
 - A percent leaves out the values below zero. Grafana puts them into the sum, so its percents can be above 100.
 - A hidden field is not in the legend. Grafana keeps it there in grey, because its legend is a switch.
-- A dashboard can ask for any number of slices. The app stops at 1000, because more are thinner than a pixel.
+- A dashboard can ask for any number of slices. The app stops at 1000, because more are thinner than a pixel. A notice has
+  the number of the values that are missing.
 - The slices have the radius of Grafana without its margin of 16 pixels, but with space for the slice that grows. Their
   corners are not round, and the gap has the same width everywhere.
 - The colour mode `gradient` and the links of a slice are ignored.

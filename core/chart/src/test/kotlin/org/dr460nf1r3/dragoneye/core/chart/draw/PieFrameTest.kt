@@ -5,7 +5,7 @@ import androidx.compose.ui.geometry.Size
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
 import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
-import org.dr460nf1r3.dragoneye.core.chart.data.pieItems
+import org.dr460nf1r3.dragoneye.core.chart.data.pieOf
 import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
@@ -94,7 +94,7 @@ class PieFrameTest {
     private fun itemsOf(vararg values: Double): List<PieItem> {
         val content = PieChartContent(reduceWith(), order = PieChartContent.Order.NONE)
         val frames = values.mapIndexed { index, value -> seriesOf("$index", listOf(value)) }
-        return pieItems(fieldsOf(*frames.toTypedArray(), panel = panelOf(content)), content)
+        return pieOf(fieldsOf(*frames.toTypedArray(), panel = panelOf(content)), content).items
     }
 
     private fun PieFrame.nameAt(

@@ -29,8 +29,8 @@ A percent is the share in the sum of the visible slices.
 
 If the panel has the option _Calculate_, each series has a slice, and the limit does not
 apply. With _All values_, a panel shows at most 25 values. If the panel has its own limit, the
-app uses it. A chart has at most 1000 slices. The values after the limit are not a part of the
-sum, as in Grafana.
+app uses it. A chart has at most 1000 slices, and a line above it has the number of
+the values that are missing. The values after a limit are not a part of the sum.
 
 ## Options
 

@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
-import org.dr460nf1r3.dragoneye.core.chart.data.pieItems
+import org.dr460nf1r3.dragoneye.core.chart.data.pieOf
 import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
@@ -28,7 +28,7 @@ class PieLegendTest {
     @Test
     fun `one line has the largest slice and the number of the others`() {
         val fields = fieldsOf(*Array(5) { seriesOf("slice-$it", listOf(5.0 - it)) })
-        val items = StableList(pieItems(fields, PieChartContent(reduceWith())))
+        val items = StableList(pieOf(fields, PieChartContent(reduceWith())).items)
         compose.setContent {
             PieLegend(items, StableList(listOf(Part.VALUE)), Modifier.width(300.dp).height(20.dp))
         }

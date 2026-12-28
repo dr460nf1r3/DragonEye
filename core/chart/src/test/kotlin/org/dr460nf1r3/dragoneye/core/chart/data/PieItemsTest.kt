@@ -53,7 +53,7 @@ class PieItemsTest {
 
         val sizes =
             listOf(null, 0, 30).map { limit ->
-                pieItems(fields, PieChartContent(reduceWith(isShowingAllValues = true, limit = limit))).size
+                pieOf(fields, PieChartContent(reduceWith(isShowingAllValues = true, limit = limit))).items.size
             }
 
         assertEquals(listOf(25, 25, 30), sizes)
@@ -136,7 +136,7 @@ class PieItemsTest {
         val content = PieChartContent(reduceWith(isShowingAllValues = true, limit = 200_000))
         val fields = fieldsOf(tableOf("a" to Column.Numbers(values)), panel = panelOf(content))
 
-        assertEquals(1000, pieItems(fields, content).size)
+        assertEquals(1000, pieOf(fields, content).items.size)
         assertTrue("$reads reads", reads <= 2 * values.size)
     }
 
@@ -154,6 +154,6 @@ class PieItemsTest {
         val content = PieChartContent(reduceWith(limit = limit), order = order)
         val frames = values.map { (name, value) -> seriesOf(name, listOf(value)) }
         val fields = fieldsOf(*frames.toTypedArray(), panel = panelOf(content, options, overrides))
-        return pieItems(fields, content)
+        return pieOf(fields, content).items
     }
 }
