@@ -54,7 +54,7 @@ internal class NodeGraphScene(
                 id = drawn.id,
                 title = words.getString(R.string.diagram_edge, drawn.source.name, drawn.target.name),
                 facts = drawn.edge.facts,
-                area = PlaneArea.Line(drawn.line),
+                area = PlaneArea.Line(drawn.line.ifEmpty { listOf(drawn.source.center, drawn.target.center) }),
             )
         }
 

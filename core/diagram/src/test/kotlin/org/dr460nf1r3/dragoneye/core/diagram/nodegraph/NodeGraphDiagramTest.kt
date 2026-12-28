@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -70,6 +71,16 @@ class NodeGraphDiagramTest {
         val centers = drawing(nodesFrame(2, *places), edgesFrame("0" to "1")).centers()
 
         assertEquals(listOf(10f to 20f, 500f to -300f), centers.map { it.x to it.y })
+    }
+
+    @Test
+    fun `an edge between two nodes without a gap goes from middle to middle`() {
+        val places = arrayOf(fieldOf("fixedX", 0, 50), fieldOf("fixedY", 0, 0))
+
+        val edge = drawing(nodesFrame(2, *places), edgesFrame("0" to "1")).scene.items.first()
+
+        assertEquals(PlaneArea.Line(listOf(Offset.Zero, Offset(x = 50f, y = 0f))), edge.area)
+        assertEquals(Offset(x = 25f, y = 0f), edge.area.middle)
     }
 
     @Test
