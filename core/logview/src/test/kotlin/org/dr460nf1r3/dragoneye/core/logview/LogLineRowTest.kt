@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.time.Duration
 
 private const val TIME = "12:00:05.007\u202fPM"
@@ -39,6 +40,14 @@ class LogLineRowTest {
         val words = LogLevel.entries.map { resources.getString(it.title) }
 
         assertEquals(listOf("Critical", "Error", "Warning", "Info", "Debug", "Trace"), words)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE")
+    fun `the time and the level are in the language of the phone`() {
+        show(line("disk full", level = "err"))
+
+        compose.onNodeWithText("disk full").assertTextEquals("12:00:05,007 · Fehler", "disk full")
     }
 
     @Test

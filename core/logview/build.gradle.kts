@@ -12,6 +12,7 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
 
+    implementation(project(":core:model"))
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)

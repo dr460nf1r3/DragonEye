@@ -210,7 +210,7 @@ push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
-core:logview       ──▶ core:logs, core:ui
+core:logview       ──▶ core:logs, core:ui, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
