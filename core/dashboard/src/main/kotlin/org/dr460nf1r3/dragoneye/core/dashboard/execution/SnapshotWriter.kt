@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,7 +52,8 @@ internal class SnapshotWriter
             period: QueryPeriod,
         ) {
             val range = period.rangeOf(view.window)
-            if (view.resolved.dashboard.isStarred && range != null) {
+            val dashboard = view.resolved.dashboard
+            if (dashboard.isStarred && !dashboard.hasLineVariables && range != null) {
                 val events = eventsOf(view)
                 store.write(view.profile.id, results.snapshot(view, period.now, range).copy(events = events))
             }

@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -36,6 +37,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -97,6 +99,19 @@ class SnapshotWritingTest {
             val bench = benchWithResults()
 
             bench.viewer.panels(viewOf(bench.resolvedWith("a", isStarred = false), "a")).last()
+
+            assertNull(bench.snapshot())
+        }
+
+    /** The values are in the titles and in the variables, and not only in the answers. */
+    @Test
+    fun `keeps nothing of a dashboard whose variable has values from log lines`() =
+        runTest {
+            val bench = benchWithResults()
+            val field = queryVariable("user", query = "").copy(queryFields = mapOf("type" to "2", "label" to "user"))
+            val dashboard = dashboard(rowOf(panel("a")), variables = listOf(field), isStarred = true)
+
+            bench.viewer.panels(viewOf(bench.resolve(dashboard), "a")).last()
 
             assertNull(bench.snapshot())
         }
@@ -235,7 +250,7 @@ class SnapshotWritingTest {
     fun `keeps no event of other values of the variables`() =
         runTest {
             val bench = benchWithResults()
-            val resolved = bench.saveNote()
+            val resolved = bench.saveNote(chart("1", expression = "up{node=\"\$node\"}"))
 
             bench.viewer.panels(viewOf(resolved.copy(variables = listOf(OTHER_NODE)), "1")).last()
 
@@ -268,8 +283,8 @@ class SnapshotWritingTest {
     }
 
     // The offline copy has one panel and the annotation "kept".
-    private suspend fun EngineBench.saveNote(): ResolvedDashboard {
-        val resolved = resolve(dashboard(rowOf(chart("1")), isStarred = true))
+    private suspend fun EngineBench.saveNote(panel: Panel = chart("1")): ResolvedDashboard {
+        val resolved = resolve(dashboard(rowOf(panel), isStarred = true))
         annotations.answer = { Outcome.Success(listOf(annotation("kept"))) }
         viewer.panels(viewOf(resolved, "1")).last()
         viewer.events(requestOf(resolved, query(OWN))).last()

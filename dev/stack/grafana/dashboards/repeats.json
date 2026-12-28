@@ -1,0 +1,270 @@
+{
+  "uid": "dragoneye-repeats",
+  "title": "Repeats",
+  "tags": ["dragoneye", "test"],
+  "schemaVersion": 42,
+  "version": 1,
+  "editable": false,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "utc",
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "job",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": ["node", "prometheus"],
+          "value": ["node", "prometheus"]
+        },
+        "options": []
+      },
+      {
+        "name": "part",
+        "type": "custom",
+        "query": "a,b,c",
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": ["a", "b", "c"],
+          "value": ["a", "b", "c"]
+        },
+        "options": []
+      },
+      {
+        "name": "nothing",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=\"no-such-job\"}, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": false,
+        "multi": true,
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      },
+      {
+        "name": "no_match",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=\"no-such-job\"}, job)",
+          "refId": "A"
+        },
+        "regex": "",
+        "sort": 1,
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "name": "single",
+        "type": "custom",
+        "query": "x,y",
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "x",
+          "value": "x"
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Job $job",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "repeat": "job"
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "Part $part of $job",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$job $part"
+      },
+      "repeat": "part",
+      "repeatDirection": "h",
+      "maxPerRow": 2
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Up of $job",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{job=\"$job\"}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "row",
+      "title": "Directions",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Down $part",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$part"
+      },
+      "repeat": "part",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Without a value",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 7,
+      "type": "text",
+      "title": "None: $nothing",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "[$nothing]"
+      },
+      "repeat": "nothing",
+      "repeatDirection": "h"
+    },
+    {
+      "id": 8,
+      "type": "text",
+      "title": "All: $no_match",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "[$no_match]"
+      },
+      "repeat": "no_match",
+      "repeatDirection": "h"
+    },
+    {
+      "id": 9,
+      "type": "text",
+      "title": "Single $single",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "$single"
+      },
+      "repeat": "single",
+      "repeatDirection": "h"
+    }
+  ]
+}

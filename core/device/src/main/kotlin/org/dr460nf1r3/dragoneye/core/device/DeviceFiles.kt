@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedSnapshotStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
@@ -42,9 +44,10 @@ import java.io.File
 
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
- * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots
- * and the queries belong to the user that [userOf] gives for a profile, or null without a session. The [contents]
- * are outside of the files, as the notifications and the items of the watch, and go with the data of a Grafana.
+ * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots,
+ * the choices and the queries belong to the user that [userOf] gives for a profile, or null without a session. The
+ * [contents] are outside of the files, as the notifications and the items of the watch, and go with the data of a
+ * Grafana.
  */
 internal class DeviceFiles(
     context: Context,
@@ -76,6 +79,7 @@ internal class DeviceFiles(
             logger = logger,
             disk = disk,
         )
+    val choices: ChoiceStore = EncryptedChoiceStore(sealedStorage, logger, userOf = { userOf(it).first() })
     val queryLogs: QueryLogStore = FileQueryLogStore(encrypted, logger, userOf)
     private val storedProfiles = FileProfileStore(settings.profiles(), logger)
     private val states = FileNotificationStore(settings.notifications(), storedProfiles, logger)
@@ -88,6 +92,7 @@ internal class DeviceFiles(
             ofGrafana =
                 listOf(
                     deletion(logger, "snapshots", snapshots::deleteAll),
+                    deletion(logger, "values of the variables", choices::deleteAll),
                     deletion(logger, "values of the widgets", shown::delete),
                     queryLogs::delete,
                 ) +

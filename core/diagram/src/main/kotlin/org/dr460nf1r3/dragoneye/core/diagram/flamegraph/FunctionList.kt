@@ -22,9 +22,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.FactLines
+import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
-import org.dr460nf1r3.dragoneye.core.ui.layout.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 

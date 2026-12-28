@@ -11,4 +11,11 @@ public sealed interface VariableValue {
     public data class Chosen(
         val options: List<VariableOption>,
     ) : VariableValue
+
+    /** The value of [Variable.Filters]. The [groups] are the labels by which the user groups the queries. */
+    @Serializable
+    public data class Filtered(
+        val filters: List<LabelFilter>,
+        val groups: List<String> = emptyList(),
+    ) : VariableValue
 }

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
+import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
@@ -131,10 +132,10 @@ class XySeriesTest {
         assertEquals(listOf("host"), series.rest.map { it.name })
         assertEquals(
             listOf("x" to "2", "y" to "20", "people" to "40", "noise" to "30", "host" to "serverB"),
-            series.valuesOf(1),
+            series.shownValues(1),
         )
         val shown = seriesOf(data, options = listOf(options), overrides = mapOf("y" to hidden, "host" to hidden))
-        assertEquals(listOf("x", "people", "noise"), shown.single().valuesOf(0).map { it.first })
+        assertEquals(listOf("x", "people", "noise"), shown.single().shownValues(0).map { it.first })
     }
 
     @Test
@@ -142,7 +143,7 @@ class XySeriesTest {
         val options = both.copy(size = Matcher.ByName("y"), color = Matcher.ByName("x"))
         val series = seriesOf(rows("x", "y"), options = listOf(options), mapping = Mapping.MANUAL).single()
 
-        assertEquals(listOf("x" to "1", "y" to "10"), series.valuesOf(0))
+        assertEquals(listOf("x" to "1", "y" to "10"), series.shownValues(0))
     }
 
     @Test
@@ -154,10 +155,10 @@ class XySeriesTest {
             series
                 .getValue("cpu usage")
                 .copy(name = "cpu")
-                .valuesOf(0)[1]
+                .shownValues(0)[1]
                 .first,
         )
-        assertEquals("cpu", series.getValue("cpu").valuesOf(0)[1].first)
+        assertEquals("cpu", series.getValue("cpu").shownValues(0)[1].first)
     }
 
     // The first field has 1 and 2, and each other one ten times the number of its place.
@@ -181,3 +182,6 @@ class XySeriesTest {
         return xySeriesOf(fieldsOf(*frames, panel = panelOf(content, overrides = rules)), content)
     }
 }
+
+private fun XySeries.shownValues(row: Int): List<Pair<String, String>> =
+    shownFields().map { (name, field) -> name to field.shownAt(row).text }

@@ -45,6 +45,17 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 - **Low** `architecture-tests` `NoticeTest`: the test does not find a ported file that has no origin line and no entry in
   `NOTICE.md`.
 
+## Dashboard variables
+
+- **Low** `core:dashboard` `EventQueries.kt`: an annotation query that cannot have an ad hoc filter runs without it, and no
+  notice says so.
+- **Low** `core:dashboard` `PanelLinks.kt`: a value with the format `raw`, or a value in a title, can contain a `${__value}`
+  reference. The second phase then fills it in.
+- **Low** `core:dashboard` `SnapshotFormat.kt`: an old snapshot of a panel with transformations appears without a notice.
+- **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
+  test of the screen.
+- **Low** `core:chart` `PlotSpeedTest`: the limit is 2 seconds, and the test failed one time on a machine with a high load.
+
 ## Not verified
 
 These items have no proof, because they need a device or a service that the test stack does not have:

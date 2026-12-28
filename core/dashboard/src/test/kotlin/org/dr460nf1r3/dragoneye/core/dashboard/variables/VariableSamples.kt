@@ -31,6 +31,15 @@ internal fun queryVariable(
         choice = choice,
     )
 
+/** Has the jobs "app" and "node", and all of them are selected. */
+internal fun jobVariable(): Variable.Custom =
+    customVariable(
+        name = "job",
+        options = optionsOf("app", "node"),
+        choice = MULTI_WITH_ALL,
+        saved = VariableValue.All,
+    )
+
 internal fun customVariable(
     name: String,
     options: List<VariableOption>,

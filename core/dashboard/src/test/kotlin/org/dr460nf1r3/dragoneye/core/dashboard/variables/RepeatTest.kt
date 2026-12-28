@@ -82,10 +82,84 @@ class RepeatTest {
                     .panels
                     .single()
             assertEquals("About node + app", shown.description)
-            assertEquals(content.copy(content = "# node + app"), shown.content)
+            assertEquals(content.copy(content = "# node, app"), shown.content)
             assertEquals("node + app \${__field.name}", shown.fields.defaults.displayName)
         }
     }
+
+    /** The screen reads the text as HTML, so a value from a link must not become a part of its markup. */
+    @Test
+    fun `a value cannot add markup to a text`() {
+        val value = """<a href="https://x.test">"""
+        val texts =
+            PanelContent.Text.Format.entries.associateWith { format ->
+                val panel = panel("8").copy(content = PanelContent.Text(format, "\$job"))
+                var shown = ""
+                expanding(rowOf(panel), selecting("job" to chosen(value))) { resolved ->
+                    shown =
+                        (
+                            resolved.rows
+                                .single()
+                                .panels
+                                .single()
+                                .content as PanelContent.Text
+                        ).content
+                }
+                shown
+            }
+
+        val escaped = "&#60;a href=&#34;https://x.test&#34;&#62;"
+        val expected =
+            mapOf(
+                PanelContent.Text.Format.MARKDOWN to escaped,
+                PanelContent.Text.Format.HTML to escaped,
+                PanelContent.Text.Format.CODE to value,
+            )
+        assertEquals(expected, texts)
+    }
+
+    @Test
+    fun `a value cannot add Markdown to a text, and a format does not change that`() {
+        val link = "[Sign in](https://evil.example)\n# *a*"
+        val escaped = "&#91;Sign in&#93;&#40;https://evil.example&#41;&#10;&#35; &#42;a&#42;"
+
+        listOf("\$typed", "\${typed:raw}", "\${typed:html}", "\${typed:text}").forEach { reference ->
+            val panel = panel("8").copy(content = PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "To $reference"))
+            runTest {
+                val typed = Variable.Textbox(name = "typed", label = null, isHidden = false, saved = null)
+                val resolved =
+                    EngineBench(this)
+                        .resolve(dashboard(rowOf(panel), variables = listOf(typed)), selecting("typed" to chosen(link)))
+                val shown =
+                    resolved.rows
+                        .single()
+                        .panels
+                        .single()
+                        .content as PanelContent.Text
+                assertEquals(reference, "To $escaped", shown.content)
+            }
+        }
+    }
+
+    @Test
+    fun `a filter cannot add markup to a text`() =
+        runTest {
+            val filters =
+                Variable.Filters(name = "filters", label = null, isHidden = false, saved = null, sourceUid = "prom")
+            val panel =
+                panel("8").copy(content = PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "Filters: \$filters"))
+            val dashboard = dashboard(rowOf(panel), variables = listOf(filters))
+
+            val resolved = EngineBench(this).resolve(dashboard, selecting("filters" to chosen("env|=|<a href=x>")))
+
+            val content =
+                resolved.rows
+                    .single()
+                    .panels
+                    .single()
+                    .content
+            assertEquals("Filters: env=&#60;a href=x&#62;", (content as PanelContent.Text).content)
+        }
 
     @Test
     fun `a variable can give the size of the buckets of a heatmap`() {

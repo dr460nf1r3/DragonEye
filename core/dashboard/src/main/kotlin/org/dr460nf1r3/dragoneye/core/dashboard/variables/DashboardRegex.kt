@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternProgram
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternSearch
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepLimit
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.endSlotOf
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.flagsOf
@@ -23,7 +24,8 @@ private val IntRange.next: Int get() = last + if (isEmpty()) 2 else 1
 /**
  * A regular expression of a dashboard, which finds the same as in JavaScript. [parse] reads it, [finds] and [findAll]
  * search, and [replacedBy] replaces. Every part of the app that has an expression of a dashboard uses these functions.
- * All searches of an object have one limit, so an object is for one calculation and one thread.
+ * All searches of an object have one limit, so an object is for one calculation and one thread. The expressions of a
+ * dashboard itself share one limit for each load.
  *
  * The grammar is that of ECMAScript 2025 without the flags `u` and `v`, with annex B:
  * - `a|b`, `.`, `^`, `$`, `\b`, `\B`
@@ -39,8 +41,11 @@ private val IntRange.next: Int get() = last + if (isEmpty()) 2 else 1
  */
 public class DashboardRegex private constructor(
     private val program: PatternProgram,
+    private val budget: StepBudget,
+    /** False if the owner of the budget decides how much each text adds to it. */
+    private val hasOwnBudget: Boolean,
 ) {
-    private val limit = StepLimit(program.expression)
+    private val limit = StepLimit(program.expression, budget)
 
     /** Whether a replacement changes each place and not only the first one. */
     public val isGlobal: Boolean get() = program.flags.isGlobal
@@ -62,7 +67,7 @@ public class DashboardRegex private constructor(
     }
 
     private fun searchIn(text: String): PatternSearch {
-        limit.allow(text)
+        if (hasOwnBudget) budget.allow(text)
         return PatternSearch(program, text, limit)
     }
 
@@ -93,20 +98,28 @@ public class DashboardRegex private constructor(
          *
          * Ported from packages/grafana-data/src/text/string.ts of Grafana 13.4.0 (Apache-2.0).
          */
-        public fun parse(text: String): DashboardRegex? {
+        public fun parse(text: String): DashboardRegex? = parse(text, sharedBudget = null)
+
+        internal fun parse(
+            text: String,
+            sharedBudget: StepBudget?,
+        ): DashboardRegex? {
             val slashed = SLASHED.matchEntire(text)?.run { destructured.toList() }
             val (pattern, flags) = slashed ?: listOf("^$text$", "")
             val isReadable = text.length <= MAX_LENGTH && (slashed != null || !text.startsWith(SLASH))
-            return if (isReadable) compile(text, pattern, flags) else null
+            val program = if (isReadable) compile(text, pattern, flags) else null
+            return program?.let {
+                DashboardRegex(it, sharedBudget ?: StepBudget(), hasOwnBudget = sharedBudget == null)
+            }
         }
 
         private fun compile(
             text: String,
             pattern: String,
             flags: String,
-        ): DashboardRegex? =
+        ): PatternProgram? =
             try {
-                DashboardRegex(programOf(text, pattern, flagsOf(flags)))
+                programOf(text, pattern, flagsOf(flags))
             } catch (_: PatternProblem) {
                 null
             }

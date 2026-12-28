@@ -318,7 +318,7 @@ Pie chart:
   the number of the values that are missing.
 - The slices have the radius of Grafana without its margin of 16 pixels, but with space for the slice that grows. Their
   corners are not round, and the gap has the same width everywhere.
-- The colour mode `gradient` and the links of a slice are ignored.
+- The colour mode `gradient` is ignored. The row of the selected slice has a button for its links.
 - `DisplayText` has the number of its value, as `DisplayValue.numeric` in Grafana.
 - The limit only applies to _All values_. With a calculation, each series has a slice up to the 1000 of the app.
 - A slice with the colour of a threshold has the mark of its state, because the colour alone does not say it. The mark
@@ -337,7 +337,7 @@ Bar chart:
 - A value is not drawn if it does not fit. The cursor list in full screen has all of them.
 - A part below the rows belongs to the shapes of the threshold lines, because they would hide a value.
 - The legend has the steps of the thresholds, but not the items of value mappings.
-- The colour of the palette by value, the gradients and the links of a bar are ignored.
+- The colour of the palette by value, and the gradients are ignored.
 - A bar with the colour of a threshold has the mark of its state at zero, or after its end if the bar is too short.
 - The x field can hide its axis and give it a label. Its other placements are ignored, because the names are always
   below the bars or at their left side.
@@ -350,8 +350,9 @@ Table cells:
   action does nothing (section 14). A link is also available on a value with another cell type.
 - A tap on a row in full screen opens a sheet with all values, a larger line, the links and the nested table. In Grafana
   a tap on a value follows its link, but a row of a phone is too narrow to hit one value among several.
-- Every address from a cell or a text panel goes through `addressOpener()` of `core:ui`, so the app shows its
-  host and asks before it opens. Only a web page can open, and a link to anything else has a disabled button with the reason. A dashboard of the same Grafana opens in the browser too.
+- Every address from a cell or a text panel goes through `addressOpener()` of `core:ui`, so the app shows its host and
+  asks before it opens. Only a web page can open, and a link to anything else has a disabled button with the reason. A
+  dashboard of the same Grafana opens in the app.
 - A path becomes an address of the Grafana server only after the values of the row are in it, because a value can be the
   start of the address.
 - The variables of the dashboard are put into a link with the titles of the panels, so a snapshot has them. The
@@ -546,7 +547,7 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 - The texts on a plane scale with the zoom and not with the font size of Android. The limit of 8 sp uses the font size,
   so with a large font the user has to zoom in earlier. The list and the card have the font size of Android.
 - An entry of the list moves its element to the middle, at a size where one unit is at least 1 dp times the font scale.
-- No panel shows a data link or an action, so no address of a dashboard is opened.
+- No diagram shows a data link or an action, so no address of a dashboard is opened.
 - A selection is stored by an identity that a refresh keeps, for example the ID of a node, the ID of a span or the path
   of the names in a flame graph. Each new scene looks for it. If it is not there, the card closes and a notice names the
   lost element. No part keeps an index into a scene outside of the scene, because the next data can have fewer elements.
@@ -705,7 +706,7 @@ app                ──▶ core:transform, data:news
 ## 12. Not in this follow-up
 
 - External plugins, editing of any panel, and the actions of all panels.
-- Map tiles, exemplars, links on data points, and the multi-row tooltip of the browser.
+- Map tiles, exemplars, and the multi-row tooltip of the browser.
 - The render mode per row of the text panel in Grafana 13.4, and the image, JSON and Markdown cells of a table.
 - The design must not prevent these parts later.
 

@@ -6,9 +6,15 @@ internal class UniqueNames(
 ) {
     private val used = mutableSetOf<String>()
 
+    // The next number for a name, so many equal names do not count from the start each time.
+    private val numbers = mutableMapOf<String, Int>()
+
     fun next(name: String?): String {
         val base = name ?: unnamed
-        val copies = generateSequence(2) { it + 1 }.map { "$base-$it" }
-        return (sequenceOf(base) + copies).first(used::add)
+        if (used.add(base)) return base
+        var number = numbers[base] ?: 2
+        while (!used.add("$base-$number")) number++
+        numbers[base] = number + 1
+        return "$base-$number"
     }
 }

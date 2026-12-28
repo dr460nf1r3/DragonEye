@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.gradientOf
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.ValueMode
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment as CellAlignment
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -134,7 +135,7 @@ private fun TrendCell(
     }
 }
 
-private val TableCell.hasPage: Boolean get() = links.any { it.address != null }
+private val TableCell.hasPage: Boolean get() = links.any { it.target !is ResolvedLink.Target.Refused }
 
 @Composable
 private fun LinksCell(

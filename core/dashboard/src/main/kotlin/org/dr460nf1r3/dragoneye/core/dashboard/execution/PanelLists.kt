@@ -5,6 +5,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.AlertListing
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.FeedReader
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.links.startWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -68,7 +71,7 @@ internal class PanelLists
                     val start =
                         startWith(
                             window = view.window.takeIf { content.hasTime },
-                            variables = view.resolved.variables.takeIf { content.hasVariables },
+                            variables = values.variables.takeIf { content.hasVariables },
                         )
                     Outcome.Success(
                         dashboardItemsOf(
@@ -105,7 +108,7 @@ internal class PanelLists
                             title = entry.title,
                             text = entry.text,
                             date = entry.date,
-                            target = entry.link.ifEmpty { null }?.let(addresses::targetOf),
+                            target = addresses.targetOf(entry.link).takeIf { it !is ResolvedLink.Target.Refused },
                         )
                     },
                 problem = feed.problem,

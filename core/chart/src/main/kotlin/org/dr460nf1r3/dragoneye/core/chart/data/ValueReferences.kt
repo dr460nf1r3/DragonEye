@@ -1,85 +1,123 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.property
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainNumber
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
-import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.ui.address.isWebAddress
 
-private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?\])(?:\.([A-Za-z0-9_]+))?""")
-
-/** The links of one value, with the values of its [row]. The [neighbours] are all fields of the frame. */
-internal fun PanelField.linksAt(
-    row: Int,
-    neighbours: List<PanelField>,
-): List<ValueLink> =
-    options.links.orEmpty().mapNotNull { link ->
-        val filled =
-            link.filledWith { name, path ->
-                referenced(name = name, path = path, row = row, neighbours = neighbours)
-            }
-        val title = filled.title.ifBlank { filled.url }
-        if (title.isBlank()) {
-            null
-        } else {
-            ValueLink(title = title, url = filled.url, address = filled.url.takeIf(::isWebAddress))
-        }
-    }
+private const val FIELDS = "fields"
+private const val KEY_AND_PART = 2
 
 /**
- * The text for a reference, or null if its name is not known.
+ * The text for a reference in a link of the [shown] value, or null if its name is not known.
  * Ported from public/app/features/templating/dataMacros.ts of Grafana 13.4.0 (AGPL-3.0-only).
+ * Ported from packages/scenes/src/variables/macros/dataMacros.ts of Grafana Scenes 9.3.0 (Apache-2.0).
  */
 internal fun PanelField.referenced(
     name: String,
-    path: String?,
-    row: Int,
-    neighbours: List<PanelField>,
+    path: List<String>,
+    row: Int?,
+    shown: DisplayText,
 ): String? =
     when (name) {
-        "__value" -> if (path == "time") neighbours.timeAt(row) else valueAt(row, path)
-        "__data" -> path?.let { ofRow(it, row, neighbours) }
-        "__field" -> path?.let { field.property(path = it, source = this.name) }
-        "__series" -> (frame.name ?: this.name).takeIf { path == "name" }
+        "__value" -> valueText(path.joinToString("."), row, shown)
+        "__data" -> row?.takeIf { path.isNotEmpty() }?.let { ofRow(it, path) }
+        "__field" -> path.takeIf { it.isNotEmpty() }?.let { field.property(path = it, source = this.name) }
+        "__series" -> (frame.name?.ifEmpty { null } ?: this.name).takeIf { path == listOf("name") }
         else -> null
     }
 
-private fun List<PanelField>.timeAt(row: Int): String =
-    find { it.field.column is Column.Times }?.valueAt(row, part = "raw").orEmpty()
+private fun PanelField.valueText(
+    part: String,
+    row: Int?,
+    shown: DisplayText,
+): String =
+    when (part) {
+        "time" -> {
+            row?.let(::timeAt).orEmpty()
+        }
 
-private fun PanelField.valueAt(
-    row: Int,
-    part: String?,
-): String {
-    val cell = field.column.cellAt(row)
-    return when (part) {
-        "raw" -> cell.plainText().orEmpty()
-        "numeric" -> plainNumber(display.show(cell).number)
-        "text" -> display.show(cell).value.text
-        else -> display.show(cell).text
+        "raw" -> {
+            if (row == null) {
+                shown.numberText()
+            } else {
+                field.column
+                    .cellAt(row)
+                    .plainText()
+                    .orEmpty()
+            }
+        }
+
+        "numeric" -> {
+            shown.numberText()
+        }
+
+        else -> {
+            shown.text
+        }
     }
-}
+
+private fun PanelField.timeAt(row: Int): String =
+    ofFrame()
+        .find { it.field.column is Column.Times }
+        ?.run { field.column.cellAt(row).plainText() }
+        .orEmpty()
+
+// Unlike the value of the panel, a part of another cell has no unit.
+private fun DisplayText.part(name: String?): String =
+    when (name) {
+        "numeric" -> numberText()
+        "text" -> value.text
+        else -> text
+    }
+
+private fun DisplayText.numberText(): String = if (number.isNaN()) "" else plainNumber(number)
 
 private fun PanelField.ofRow(
-    path: String,
     row: Int,
-    neighbours: List<PanelField>,
-): String {
-    val (plain, quoted, part) = FIELD_PATH.matchEntire(path)?.destructured ?: return ofFrame(path)
-    val key = plain.ifEmpty { quoted }
-    val found =
-        neighbours.find { it.field.name == key }
-            ?: key.toIntOrNull()?.let(neighbours::getOrNull)
-            ?: neighbours.find { it.options.displayName == key || it.field.labels["name"] == key }
-    return found?.valueAt(row, part.ifEmpty { null }).orEmpty()
-}
+    path: List<String>,
+): String =
+    when (path.first()) {
+        "name" -> {
+            frame.name.orEmpty()
+        }
 
-private fun PanelField.ofFrame(path: String): String =
-    when (path) {
-        "name" -> frame.name.orEmpty()
-        "refId" -> frame.refId
-        else -> ""
+        "refId" -> {
+            frame.refId
+        }
+
+        FIELDS -> {
+            path
+                .getOrNull(1)
+                ?.let(::fieldNamed)
+                ?.cellText(row, path.getOrNull(KEY_AND_PART))
+                .orEmpty()
+        }
+
+        else -> {
+            ""
+        }
     }
+
+private fun PanelField.cellText(
+    row: Int,
+    part: String?,
+): String =
+    if (part == "raw") {
+        field.column
+            .cellAt(row)
+            .plainText()
+            .orEmpty()
+    } else {
+        shownAt(row).part(part)
+    }
+
+private fun PanelField.fieldNamed(key: String): PanelField? {
+    val all = ofFrame()
+    return all.find { it.field.name == key }
+        ?: key.toIntOrNull()?.let(all::getOrNull)
+        ?: all.find { it.options.displayName == key || it.field.labels["name"] == key }
+}

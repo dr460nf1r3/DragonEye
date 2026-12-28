@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.hasLogLines
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -9,7 +8,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
-import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.logs.logql.hasLineContent
 
 // Tempo, Jaeger and Zipkin all name the column like this.
@@ -32,14 +30,5 @@ internal fun Panel.isConfidential(
 internal fun Panel.canBeConfidential(targets: List<Target>): Boolean =
     content is PanelContent.Logs || content is LogsTableContent || content is TracesContent ||
         targets.any { if (it.loki == null) it.hasUnknownSource else hasLineContent(it.expression) }
-
-/** The same for the panels whose results the [panel] shows. */
-internal fun DashboardView.canBeConfidential(
-    panel: Panel,
-    period: QueryPeriod,
-): Boolean =
-    resolved.sourcesOf(panel).any { source ->
-        requestFor(source, period)?.let { source.canBeConfidential(it.targets) } ?: false
-    }
 
 private fun Frame.hasSpans(): Boolean = type == Frame.Type.SPANS || fields.any { it.name == SPAN_ID }

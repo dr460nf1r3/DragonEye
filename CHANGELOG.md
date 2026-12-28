@@ -14,7 +14,7 @@ The first release. It needs Android 16 and Grafana 13.
 
 ### Features
 
-- Dashboards of Grafana with native panels
+- Dashboards of Grafana with native panels and variables
 - Alerts of Alertmanager, which you can acknowledge and silence
 - Notifications through FCM, UnifiedPush or polling
 - Query console for PromQL with a history and saved queries

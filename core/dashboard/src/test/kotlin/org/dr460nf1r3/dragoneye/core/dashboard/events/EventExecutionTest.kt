@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -34,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.filterVariable
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
@@ -153,6 +155,43 @@ class EventExecutionTest {
             val sent = bench.annotations.requests.map { it.query.source }
             assertEquals(tagged.copy(tags = listOf("deploy", "job:node", "prometheus")), sent.first())
             assertEquals(prometheus.copy(expression = "up{job=~\"(node|prometheus)\"}"), sent.last())
+        }
+
+    @Test
+    fun `a query for events has the filters, and its texts have the values`() =
+        runTest {
+            val bench = EngineBench(this)
+            val job = customVariable("job", optionsOf("""a"b"""))
+            val dashboard = dashboard(rowOf(chart("1")), variables = listOf(job))
+            val chosen =
+                bench.resolve(
+                    dashboard.copy(sourceTypes = mapOf("prometheus" to "prometheus")),
+                    selecting("job" to chosen("""a"b""")),
+                )
+            val filters = filterVariable(LabelFilter("env", LabelFilter.Operator.EQUAL, listOf("test")))
+            val resolved = chosen.copy(variables = chosen.variables + filters)
+            val source =
+                Source.Prometheus(
+                    sourceUid = "prometheus",
+                    expression = $$"up{job=\"$job\"}",
+                    titleFormat = $$"$job of {{instance}}",
+                    textFormat = $$"Restart of ${job}",
+                )
+
+            bench.viewer.events(requestOf(resolved, query(source, name = $$"Restarts of $job"))).last()
+
+            val expected =
+                source.copy(
+                    expression = """up{job="a\"b"}[env=test]""",
+                    titleFormat = """a"b of {{instance}}""",
+                    textFormat = """Restart of a"b""",
+                )
+            val sent =
+                bench.annotations.requests
+                    .single()
+                    .query
+            assertEquals(expected, sent.source)
+            assertEquals("""Restarts of a"b""", sent.name)
         }
 
     @Test

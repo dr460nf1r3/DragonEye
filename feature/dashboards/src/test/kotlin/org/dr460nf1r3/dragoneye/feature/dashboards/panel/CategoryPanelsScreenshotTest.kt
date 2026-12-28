@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.feature.dashboards.ANSWERS
 import org.dr460nf1r3.dragoneye.feature.dashboards.ANSWERS_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.CATEGORIES
@@ -63,7 +64,7 @@ class CategoryPanelsScreenshotTest {
     private fun dashboard(
         name: String,
         content: DashboardState.Content,
-    ) = picture(name) { DashboardScreen(content, onBack = {}, onAction = {}) }
+    ) = picture(name) { DashboardScreen(state = content, lookup = VariableLookup.None, onBack = {}, onAction = {}) }
 
     private fun screen(
         name: String,

@@ -2,16 +2,20 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
-import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
+import org.dr460nf1r3.dragoneye.core.dashboard.links.resolvedLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneOffset
 
 private const val DASHBOARD = "dragoneye-categories"
 
@@ -52,13 +56,21 @@ class CellTransformationStackTest {
             val panels = WiredApp().openWithToken(profile, uid = DASHBOARD).rows.flatMap { it.panels }
             val panel = panels.single { it.title == "Rows with tables" }
             val rule = panel.fields.overrides.single()
+            val point =
+                DataPoint(
+                    text = "",
+                    seriesName = "",
+                    links = rule.options.links.orEmpty(),
+                    zone = ZoneOffset.UTC,
+                    names = { name, path -> if (name == "__value") "${path.joinToString("")}-1" else null },
+                )
 
-            val links =
-                rule.options.links.orEmpty().map { link ->
-                    link.filledWith { name, path -> if (name == "__value") "${path.orEmpty()}-1" else null }
-                }
-            val address = "${profile.grafanaUrl}/d/$DASHBOARD?var-host=raw-1"
-            assertEquals(listOf(DataLink(title = "Disks of text-1", url = address)), links)
+            val start =
+                DashboardStart(
+                    selection = VariableSelection(mapOf("host" to valueOf("raw-1")), fromLink = setOf("host")),
+                )
+            val target = ResolvedLink.Target.OneDashboard(DASHBOARD, start)
+            assertEquals(listOf(ResolvedLink("Disks of text-1", target)), point.resolvedLinks())
         }
 
     private suspend fun tableOf(title: String): Frame {

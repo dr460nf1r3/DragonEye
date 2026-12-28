@@ -69,7 +69,11 @@ private fun codeText(code: String): String {
 }
 
 private fun String.escaped(): String =
-    ENTITIES.entries.fold(this) { text, (character, entity) -> text.replace(oldValue = character, newValue = entity) }
+    ENTITIES.entries.fold(replace(AMPERSAND, "&amp;")) { text, (character, entity) ->
+        text.replace(oldValue = character, newValue = entity)
+    }
 
-// The first one is in all the others.
-private val ENTITIES = mapOf("&" to "&amp;", "<" to "&lt;", ">" to "&gt;", "\"" to "&quot;")
+private val ENTITIES = mapOf("<" to "&lt;", ">" to "&gt;", "\"" to "&quot;")
+
+// The value of a variable has a number for each sign that could be Markdown, and it must show as the sign.
+private val AMPERSAND = Regex("&(?!#[0-9]+;)")

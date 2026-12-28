@@ -41,6 +41,25 @@ public sealed interface StackError {
         val message: String,
     ) : NoResult
 
+    /** The app did not send a query, because a value that the dashboard does not offer could change its structure. */
+    public data class ValueRefused(
+        val variables: Set<String>,
+    ) : NoResult
+
+    /** The [variables] use each other, so the first one has no value for the last one. */
+    public data class VariableCycle(
+        val variables: List<String>,
+    ) : NoResult
+
+    /** The variables use each other, so their values make a text too long for the memory of the device. */
+    public data object TextTooLong : NoResult
+
+    /** The regular expression [expression] takes too long, or the app cannot read it. */
+    public data class RegexRefused(
+        val expression: String,
+        val isSlow: Boolean,
+    ) : NoResult
+
     /** The app has the data, but it cannot apply the transformation with this [id] of Grafana. */
     public data class TransformationFailed(
         val id: String,
@@ -60,12 +79,6 @@ public sealed interface StackError {
     /** The app cannot write the values of this [variable] in the language of the data source. */
     public data class SeveralValues(
         val variable: String,
-    ) : NoResult
-
-    /** The regular expression [expression] takes too long, or the app cannot read it. */
-    public data class RegexRefused(
-        val expression: String,
-        val isSlow: Boolean,
     ) : NoResult
 
     /** An error of the app stopped the calculation of the result. The log has its type. */

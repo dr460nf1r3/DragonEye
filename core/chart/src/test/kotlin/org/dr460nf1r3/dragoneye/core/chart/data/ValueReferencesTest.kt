@@ -1,11 +1,15 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.links.resolvedLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LinkBase
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,7 +35,7 @@ class ValueReferencesTest {
                 "\${__value.raw}" to "10",
                 "\${__value.numeric}" to "10",
                 "\${__value}" to "10%",
-                "\${__value.text}" to "10",
+                "\${__value.text}" to "10%",
                 "\${__value.time}" to "10000",
                 "\${__value:percentencode}" to "10%25",
             )
@@ -66,6 +70,9 @@ class ValueReferencesTest {
                 "\${__field.name}" to "CoolNumber",
                 "\${__field.labels.cluster}" to "US",
                 "\${__field.labels.region:percentencode}" to "west%3D1",
+                "\${__field.labels}" to """cluster="US", region="west=1"""",
+                "\${__field.labels.__values}" to "US, west=1",
+                "\${__data.fields[7]}|\${__data.other}|\${__field.other}" to "||",
             )
 
         assertEquals(expected, expected.mapValues { (reference, _) -> titleOf(reference) })
@@ -77,67 +84,57 @@ class ValueReferencesTest {
         assertEquals("", titleOf("\${__value.raw}", row = 2))
     }
 
-    /** The address comes from the server, so another scheme could start any app of the phone. */
     @Test
-    fun `only web pages are links`() {
-        val addresses =
-            listOf("https://a.example/", "HTTP://b.example/", "javascript:alert(1)", "intent://scan", "/d/disk", "")
-        val fromValue = listOf(linkTo("\${__data.fields[\"address\"]}"))
-        val values = listOf("https://c.example/x y", "tel:1")
-
-        assertEquals(addresses.take(2), linksOf(addresses.map(::linkTo)).mapNotNull { it.address })
-        assertEquals(
-            listOf("https://c.example/x%20y"),
-            values.flatMap { linksOf(fromValue, it) }.mapNotNull { it.address },
-        )
-    }
-
-    @Test
-    fun `a link that cannot open says so, and keeps its title and what it leads to`() {
-        val named = DataLink(title = "Call", url = "\${__data.fields[\"address\"]}")
-
-        val refused = linksOf(listOf(named, linkTo("tel:2"), linkTo("")), address = "tel:1")
-
+    fun `a calculated value has no row`() {
         val expected =
-            listOf(
-                ValueLink(title = "Call", url = "tel:1", address = null),
-                ValueLink(title = "tel:2", url = "tel:2", address = null),
+            mapOf(
+                "\${__value.raw} \${__value.numeric} \${__value}" to "15 15 15%",
+                "<\${__value.time}>" to "<>",
+                "\${__data.name}" to "\${__data.name}",
             )
-        assertEquals(expected, refused)
+
+        assertEquals(expected, expected.mapValues { (reference, _) -> titleOf(reference, row = null) })
     }
 
     @Test
     fun `an address without a server starts at the one of the dashboard`() {
         val base = LinkBase(grafanaUrl = "https://stack.example", uid = "home")
-        val link = linkTo("\${__data.fields[\"address\"]}").copy(base = base)
+        val link = DataLink(title = "", url = "\${__data.fields[\"address\"]}", base = base)
 
-        assertEquals("https://stack.example/d/abc/host", linksOf(listOf(link), "/d/abc/host").single().address)
+        val target = targetsOf(link, address = "/d/abc/host").single() as Target.OneDashboard
+
+        assertEquals("abc", target.uid)
     }
 
+    /** The address comes from the server, so another scheme could start any app of the phone. */
     @Test
-    fun `a link without a title has its address`() {
-        assertEquals("https://a.example/", linksOf(listOf(linkTo("https://a.example/"))).single().title)
-    }
+    fun `a value cannot start another app`() {
+        val link = DataLink(title = "", url = "\${__data.fields[\"address\"]}")
 
-    private fun linkTo(url: String) = DataLink(title = "", url = url)
+        assertEquals(listOf(Target.Refused("tel:1")), targetsOf(link, address = "tel:1"))
+        assertEquals(listOf(Target.Browser("https://c.example/x%20y")), targetsOf(link, "https://c.example/x y"))
+    }
 
     private fun titleOf(
         title: String,
-        row: Int = 1,
-    ): String {
-        val link = DataLink(title = "$title.", url = "https://x.example/")
-        return linksOf(listOf(link), row = row).single().title.dropLast(1)
-    }
+        row: Int? = 1,
+    ): String = linksOf(DataLink(title = "$title.", url = "https://x.example/"), row).single().title.dropLast(1)
+
+    private fun targetsOf(
+        link: DataLink,
+        address: String,
+    ): List<Target> = linksOf(link, address = address).map { it.target }
 
     private fun linksOf(
-        links: List<DataLink>,
+        link: DataLink,
+        row: Int? = 1,
         address: String = "",
-        row: Int = 1,
-    ): List<ValueLink> {
+    ): List<ResolvedLink> {
         val with = frame.copy(fields = frame.fields + columnOf("address", Column.Texts(List(3) { address })))
-        val options = FieldOptions(unit = "percent", links = links)
+        val options = FieldOptions(unit = "percent", links = listOf(link))
         val rule = FieldRules.Override(FieldRules.Matcher.ByName("CoolNumber"), options)
-        val fields = fieldsOf(with, panel = panelOf(overrides = listOf(rule)))
-        return fields.first().linksAt(row, fields)
+        val field = fieldsOf(with, panel = panelOf(overrides = listOf(rule))).first()
+        val shown = row?.let(field::shownAt) ?: field.display.show(CellValue.Number(15.0))
+        return field.pointAt(row, shown)?.resolvedLinks().orEmpty()
     }
 }

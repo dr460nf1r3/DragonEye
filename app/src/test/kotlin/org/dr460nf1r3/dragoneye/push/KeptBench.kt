@@ -15,8 +15,10 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceSources
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
+import org.dr460nf1r3.dragoneye.login.KeptDashboardData
 import org.dr460nf1r3.dragoneye.login.KeptData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeChoiceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
@@ -34,6 +36,7 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 /** What the phone keeps of [HOME], with counts of a widget. */
 internal class KeptBench {
     val snapshots = FakeSnapshotStore()
+    val choices = FakeChoiceStore()
     val queries = FakeQueryLogStore()
     val surfaces = FakeSurfaceStore(SurfaceState(WIDGETS, alerts = mapOf(HOME.id to COUNTS)))
 
@@ -59,7 +62,7 @@ internal class KeptBench {
                 clock = Clock.systemUTC(),
             )
         return KeptData(
-            snapshots = store,
+            dashboardData = KeptDashboardData(snapshots = store, choices = choices),
             readings = readings,
             dashboards = KnownDashboards(),
             contents = setOf(KeptContent { profile, problem -> forgotten += profile to problem }),

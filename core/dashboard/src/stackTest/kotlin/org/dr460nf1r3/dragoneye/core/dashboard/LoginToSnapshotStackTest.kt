@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -29,7 +28,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val NODE = "dragoneye-node"
-private const val PANEL_WIDTH = 1_000
 
 /** What a user does with the app, from the login to the look at the saved data on the way home. */
 class LoginToSnapshotStackTest {
@@ -130,16 +128,8 @@ class LoginToSnapshotStackTest {
         profile: Profile,
         resolved: ResolvedDashboard,
     ): Map<PanelKey, PanelState> {
-        val panels = resolved.rows.flatMap { it.panels }.filter { it.targets.isNotEmpty() }
-        val view =
-            DashboardView(
-                profile = profile,
-                resolved = resolved,
-                window = resolved.dashboard.window,
-                refresh = null,
-                widths = panels.associate { it.key to PANEL_WIDTH },
-            )
-        return viewer.panels(view).last()
+        val withQuery = resolved.panels().filter { it.targets.isNotEmpty() }.mapTo(mutableSetOf()) { it.key }
+        return viewer.panels(viewOf(profile, resolved)).last().filterKeys(withQuery::contains)
     }
 
     private fun ResolvedDashboard.variable(name: String): ResolvedVariable =

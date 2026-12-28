@@ -5,4 +5,6 @@ public data class EarlierResolution(
     val resolved: ResolvedDashboard,
     val selection: VariableSelection,
     val window: TimeWindow,
+    /** True if the dashboard only loads its data again. A time such as `now-1h` then has another meaning. */
+    val isRefresh: Boolean = false,
 )

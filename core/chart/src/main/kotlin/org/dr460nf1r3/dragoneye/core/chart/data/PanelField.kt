@@ -16,6 +16,8 @@ internal data class PanelField(
     val name: String,
     val index: Int,
     val display: FieldDisplay,
+    /** All fields of the [frame], also this one. A link can have their values. */
+    val ofFrame: () -> List<PanelField> = ::emptyList,
 ) {
     override fun equals(other: Any?): Boolean = this === other
 

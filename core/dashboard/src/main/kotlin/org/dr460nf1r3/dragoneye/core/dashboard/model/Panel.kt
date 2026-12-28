@@ -16,11 +16,15 @@ public data class Panel(
     /** The values that a repeat fixes for this copy. They win over the values of the dashboard. */
     val scope: VariableSelection,
     /** How the result changes before the panel draws it, in this order. */
-    val transformations: List<Transformation>,
+    val transformations: List<Transformation> = emptyList(),
     val content: PanelContent,
     val repeatLayout: RepeatLayout = RepeatLayout(),
     /** Null means the time zone of the dashboard. */
     val timeZone: DashboardZone? = null,
+    /** The row or the tab that has the variables of the panel. */
+    val section: SectionKey? = null,
+    val conditions: Conditions? = null,
+    val links: List<DataLink> = emptyList(),
     /** The ID in Grafana, which all copies of a repeated panel share. Null if the panel is not from Grafana. */
     val id: Long? = null,
 ) {

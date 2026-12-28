@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.KeptContent
@@ -68,12 +69,13 @@ class DeviceFilesTest {
         }
 
     @Test
-    fun `a deleted profile takes its snapshots, queries and notifications with it`() =
+    fun `a deleted profile takes its snapshots, choices, queries and notifications with it`() =
         runTest {
             val profiles = listOf(ProfileId("home"), ProfileId("work"))
             profiles.forEach { id ->
                 files.profiles.save(SAMPLE_PROFILE.copy(id = id))
                 files.snapshots.write(id, snapshot(uid = "node", title = "Node"))
+                files.choices.write(id, "node", VariableSelection())
                 files.queryLogs.update(id) { it.withSaved("Up", ConsoleQuery("up")) }
                 files.notifications.updateState(id) { it.copy(receivers = setOf("phone")) }
             }
@@ -87,6 +89,7 @@ class DeviceFilesTest {
                     .map { it.id },
             )
             assertEquals(listOf(0, 1), profiles.map { files.snapshots.list(it).size })
+            assertEquals(listOf(null, VariableSelection()), profiles.map { files.choices.read(it, "node") })
             assertEquals(
                 listOf(0, 1),
                 profiles.map { id ->
@@ -185,7 +188,7 @@ class DeviceFilesTest {
         }
 
     @Test
-    fun `another Grafana does not get the snapshots of the old one`() =
+    fun `another Grafana does not get the snapshots and choices of the old one`() =
         runTest {
             val oidc = LoginMethod.Oidc(issuer = "https://auth.lab", clientId = "app")
             val logins = listOf(LoginMethod.Password, LoginMethod.ServiceAccount, oidc)
@@ -193,6 +196,7 @@ class DeviceFilesTest {
             profiles.forEach { profile ->
                 files.profiles.save(profile)
                 files.snapshots.write(profile.id, snapshot(uid = "node", title = "Node"))
+                files.choices.write(profile.id, "node", VariableSelection())
             }
 
             profiles.forEach { files.profiles.save(it.copy(name = "Renamed")) }
@@ -200,6 +204,7 @@ class DeviceFilesTest {
 
             profiles.drop(1).forEach { files.profiles.save(it.copy(grafanaUrl = "https://other.example.org")) }
             assertEquals(listOf(1, 0, 0), profiles.map { files.snapshots.list(it.id).size })
+            assertEquals(listOf(VariableSelection(), null, null), profiles.map { files.choices.read(it.id, "node") })
             files.profiles.save(profiles.first().copy(grafanaUrl = "https://other.example.org"))
             assertEquals(emptyList<Any>(), files.snapshots.list(profiles.first().id))
         }

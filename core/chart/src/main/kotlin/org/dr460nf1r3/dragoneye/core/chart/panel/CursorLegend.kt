@@ -14,11 +14,15 @@ import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.event.EventIcon
 import org.dr460nf1r3.dragoneye.core.chart.event.name
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 // Nobody listens to a hundred values.
 private const val SPOKEN_VALUES = 10
+
+/** Puts something next to the title of a legend. */
+internal typealias LegendHeading = @Composable (title: @Composable (Modifier) -> Unit) -> Unit
 
 /** All [rows] with their value at the [cursor], or with their last value without one. */
 @Composable
@@ -28,7 +32,8 @@ internal fun CursorLegend(
     axis: ViewAxis,
     modifier: Modifier = Modifier,
     events: StableList<ChartEvent> = StableList(emptyList()),
-    heading: @Composable (title: @Composable (Modifier) -> Unit) -> Unit = { it(Modifier) },
+    heading: LegendHeading = { it(Modifier) },
+    onPoint: ((DataPoint) -> Unit)? = null,
 ) {
     CursorValues(
         title = cursor?.let(axis::textOf) ?: stringResource(axis.restingTitle()),
@@ -37,6 +42,7 @@ internal fun CursorLegend(
         modifier = modifier,
         events = events,
         heading = heading,
+        onPoint = onPoint,
     )
 }
 
@@ -48,7 +54,8 @@ internal fun CursorValues(
     cursor: Long?,
     events: StableList<ChartEvent>,
     modifier: Modifier = Modifier,
-    heading: @Composable (title: @Composable (Modifier) -> Unit) -> Unit = { it(Modifier) },
+    heading: LegendHeading = { it(Modifier) },
+    onPoint: ((DataPoint) -> Unit)? = null,
 ) {
     Column(modifier) {
         heading { titleModifier ->
@@ -64,10 +71,11 @@ internal fun CursorValues(
             }
             items(rows) { row ->
                 val value = row.valueAt(cursor)
-                LegendRow {
+                LegendRow(Modifier.opens(value.point, onPoint)) {
                     LegendMark(value.mark)
                     LegendText(row.name, Modifier.weight(1f))
                     LegendValue(value.text)
+                    if (value.point != null && onPoint != null) LinkMark()
                 }
             }
         }

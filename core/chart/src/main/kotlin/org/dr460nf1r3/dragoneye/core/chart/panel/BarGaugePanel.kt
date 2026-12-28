@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.BarShape
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBarGauge
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.NamePlacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.ValueMode
@@ -53,6 +54,7 @@ private val VERTICAL_MINIMUM = DpSize(width = 56.dp, height = 0.dp)
 internal fun BarGaugePanel(
     values: StableList<ReducedValue>,
     content: PanelContent.BarGauge,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val texts = StableList(values.map { it.shownText() })
@@ -68,6 +70,7 @@ internal fun BarGaugePanel(
             values = values,
             orientation = if (isVertical) Orientation.VERTICAL else Orientation.HORIZONTAL,
             minimum = if (isVertical) VERTICAL_MINIMUM else HORIZONTAL_MINIMUM,
+            onPoint = onPoint,
         ) { value, size ->
             val space = valueSpace(size, isVertical)
             val style = rememberFittingStyle(texts, space.copy(width = space.width - MARK_WIDTH))

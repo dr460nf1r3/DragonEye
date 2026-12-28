@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
@@ -57,13 +55,13 @@ private fun List<PanelField>.byFrame(): List<List<PanelField>> {
 private val PanelField.hasPalette: Boolean get() = ownColor() is ChartColor.Slot
 
 /**
- * The name and the value of each field that the dashboard does not hide for the point in a [row].
+ * The name of each field that the dashboard does not hide, for the values of a point.
  * Ported from XYChartTooltip in public/app/plugins/panel/xychart/XYChartTooltip.tsx of Grafana 13.4.0 (AGPL-3.0-only).
  */
-internal fun XySeries.valuesOf(row: Int): List<Pair<String, String>> =
+internal fun XySeries.shownFields(): List<Pair<String, PanelField>> =
     (listOf(x, y) + (listOfNotNull(size, color) + rest).withoutRepeats().filterNot { it === x || it === y })
         .filterNot { it.isHiddenInTooltip }
-        .map { field -> field.name.without(name) to field.display.show(field.field.column.cellAt(row)).text }
+        .map { field -> field.name.without(name) to field }
 
 // The name of the series is the title above the values.
 private fun String.without(series: String): String =

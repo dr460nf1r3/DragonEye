@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
 import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
+import org.dr460nf1r3.dragoneye.core.chart.panel.ANY_TOUCH
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
@@ -90,7 +91,7 @@ class SmallResultTest(
             Themed {
                 CompositionLocalProvider(LocalPanelLogger provides logger) {
                     Column {
-                        PanelChart(panel = panel, data = data, modifier = Modifier.height(150.dp), isLarge = true)
+                        PanelChart(panel = panel, data = data, modifier = Modifier.height(150.dp), touch = ANY_TOUCH)
                         if (content.isZoomable) {
                             ZoomableChart(
                                 panel = panel,

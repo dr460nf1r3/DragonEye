@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.feature.dashboards.CHECKS
 import org.dr460nf1r3.dragoneye.feature.dashboards.CHECK_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.DISTRIBUTIONS
@@ -57,7 +58,9 @@ class DistributionScreenshotTest {
     fun heatmap() = fullScreen("Panel_heatmap", REQUESTS, REQUEST_RESULT)
 
     private fun dashboard(name: String) =
-        distribution(name) { DashboardScreen(DISTRIBUTIONS, onBack = {}, onAction = {}) }
+        distribution(name) {
+            DashboardScreen(state = DISTRIBUTIONS, lookup = VariableLookup.None, onBack = {}, onAction = {})
+        }
 
     private fun fullScreen(
         name: String,

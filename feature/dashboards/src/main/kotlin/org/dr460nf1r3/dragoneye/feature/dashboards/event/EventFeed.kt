@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -64,9 +65,10 @@ internal class EventFeed(
         }
     }
 
+    // A query needs all values of the variables, and each round is only for the last ones.
     private fun rounds(): Flow<Round> =
         combine(
-            flow = connection.ready,
+            flow = connection.ready.filterNot { it.isLoading },
             flow2 = focus?.zoom ?: flowOf(null),
             flow3 = width.filterNotNull(),
             flow4 = dashboard.choices,

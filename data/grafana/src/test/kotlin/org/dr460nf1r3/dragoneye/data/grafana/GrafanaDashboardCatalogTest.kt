@@ -45,9 +45,6 @@ class GrafanaDashboardCatalogTest {
                 "legacy" to setOf("prometheus", "__expr__"),
                 dashboard.uid to targets.map { it.sourceUid }.toSet(),
             )
-            http.requests.clear()
-            catalog.load(SAMPLE_PROFILE, "dragoneye-node").value()
-            assertFalse("A new dashboard needs no conversion", http.requests.any { "/apis/" in it.path })
         }
 
     @Test

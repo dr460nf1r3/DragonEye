@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.pathSegment
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
@@ -50,17 +51,15 @@ public class GrafanaDashboardCatalog
                 val stars = async { readList<String, _>(profile, ApiRequest(Method.GET, "/api/user/stars")) { it } }
                 val sources = async { readableSources(profile) }
                 val answer = DashboardAnswers(http, parserThreads).read(profile, uid)
-                answer.then { (text, rights) ->
+                answer.then { found ->
                     stars.await().then { starred ->
                         sources.await().then { readable ->
-                            val dashboard =
-                                parse(
-                                    answer = text,
-                                    sources = readable,
-                                    isStarred = uid in starred,
-                                    hasLoki = profile.lokiUid != null,
-                                )
-                            dashboard.then { Outcome.Success(it.copy(annotationRights = rights)) }
+                            parse(
+                                answer = found,
+                                sources = readable,
+                                isStarred = uid in starred,
+                                hasLoki = profile.lokiUid != null,
+                            )
                         }
                     }
                 }
@@ -97,7 +96,7 @@ public class GrafanaDashboardCatalog
         }
 
         private suspend fun parse(
-            answer: String,
+            answer: DashboardAnswer,
             sources: List<DataSource>,
             isStarred: Boolean,
             hasLoki: Boolean,

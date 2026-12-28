@@ -1,11 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards
 
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.dashboard.FeedPermissions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
@@ -13,14 +16,19 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardSources
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.KeptChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PhoneTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.VariableControls
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationEditor
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeChoiceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
@@ -28,6 +36,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
@@ -40,6 +49,8 @@ internal class ScreenEnvironment(
     val viewer = FakeDashboardViewer()
     val catalog = FakeDashboardCatalog()
     val snapshots = FakeSnapshotStore()
+    val choices = FakeChoiceStore()
+    val variableEditor = FakeVariableEditor()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     val device = FakeDeviceZone(UTC)
     val files = FakeGrafanaFiles()
@@ -86,24 +97,35 @@ internal class ScreenEnvironment(
         key: String,
         saved: SavedStateHandle = SavedStateHandle(),
     ) = FullScreenPanelViewModel(
-        uid = UID,
-        panel = key,
+        screen = FullScreenPanelKey(uid = UID, panel = key),
         saved = saved,
         connections = connections(),
         feed = feed,
+        search = LinkSearch(catalog),
         services = AnnotationDesk.Services(editor, sessions),
     )
 
     private fun connections() =
         DashboardConnections(
             open = open,
-            loader = DashboardLoader(viewer, profiles.own(sessions), sessions),
+            loader =
+                DashboardLoader(
+                    viewer = viewer,
+                    own = profiles.own(sessions),
+                    sessions = sessions,
+                    choices = KeptChoices(choices),
+                ),
             stars = stars,
-            clock = clock,
-            device = device,
+            variables = VariableControls(KeptChoices(choices), variableEditor),
+            time = PhoneTime(clock, device),
             sources = DashboardSources(files, FeedPermissions(profiles)),
         )
 }
+
+/** What the app stored about the variables. */
+internal fun ScreenEnvironment.kept(): VariableSelection? = runBlocking { choices.read(SAMPLE_PROFILE.id, UID) }
+
+internal fun ScreenEnvironment.keptValues(): Map<String, VariableValue> = kept()?.values.orEmpty()
 
 /** The dashboard of the last query. */
 internal val FakeDashboardViewer.lastDashboard: ResolvedDashboard

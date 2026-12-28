@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
@@ -139,7 +140,7 @@ class NestedCellsTest {
 
         val shown = used.cells.flatMap { it.links }
         assertEquals(listOf("Open 2", "Open 1"), shown.map { it.title })
-        assertEquals(listOf("https://x.example/b", "https://x.example/a"), shown.map { it.address })
+        assertEquals(listOf("b", "a").map { Browser("https://x.example/$it") }, shown.map { it.target })
     }
 
     /** The texts of the cells are only calculated when they are visible. */

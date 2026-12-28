@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Account
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
@@ -15,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -33,6 +36,17 @@ class SnapshotFormatTest {
         val snapshot = snapshotOf(PanelData(frames = emptyList(), errors = mapOf("A" to "parse error")))
 
         assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
+    }
+
+    /** The file is from the version of the app that knew neither sections nor filters. */
+    @Test
+    fun `reads a snapshot of an older version`() {
+        val file = checkNotNull(javaClass.getResource("/snapshot-without-sections.json")).readText()
+
+        val resolved = SnapshotFormat.decode(file).resolved
+
+        assertEquals(EACH_VARIABLE.take(OLD_VARIABLES), resolved.dashboard.variables)
+        assertEquals(listOf("Panel 7"), resolved.rows.flatMap { it.panels }.map { it.title })
     }
 
     @Test
@@ -140,7 +154,18 @@ class SnapshotFormatTest {
                 refresh = 10.seconds,
                 timeZone = DashboardZone.Fixed("UTC"),
                 variables = EACH_VARIABLE,
-                rows = listOf(Row(title = null, isCollapsed = false, repeat = "job", panels = EACH_PANEL)),
+                rows =
+                    listOf(
+                        Row(
+                            title = null,
+                            isCollapsed = false,
+                            repeat = "job",
+                            panels = EACH_PANEL,
+                            key = SectionKey("0"),
+                            variables = EACH_VARIABLE.take(1),
+                        ),
+                    ),
+                notices = setOf(DashboardNotice.SIMPLIFIED_SECTIONS),
                 isStarred = true,
                 links = LINKS,
             )
@@ -154,6 +179,15 @@ class SnapshotFormatTest {
                     variables = variables,
                     rows = dashboard.rows,
                     links = RESOLVED_LINKS,
+                    sections = mapOf(SectionKey("0") to variables),
+                    account =
+                        Account(
+                            userId = "1",
+                            login = "a",
+                            email = "a@b.test",
+                            organizationId = "1",
+                            organization = "X",
+                        ),
                 ),
             range = TimeRange(start = takenAt.minusSeconds(900), end = takenAt),
             panels = mapOf(PanelKey("1") to result),

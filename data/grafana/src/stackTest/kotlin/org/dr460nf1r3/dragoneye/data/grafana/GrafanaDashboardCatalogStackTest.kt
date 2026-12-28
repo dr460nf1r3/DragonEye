@@ -28,8 +28,23 @@ class GrafanaDashboardCatalogStackTest {
             val all = viewer.search(profile, "").value().associateBy { it.uid }
             val found = viewer.search(profile, "OVERVIEW").value()
 
-            val known = listOf("node", "panels", "v2", "expressions", "logs", "browser", "annotations") + FAMILIES
-            assertEquals(known.map { "dragoneye-$it" }.toSet(), all.keys)
+            val known =
+                listOf(
+                    "node",
+                    "panels",
+                    "v2",
+                    "expressions",
+                    "logs",
+                    "browser",
+                    "annotations",
+                    "variables",
+                    "filters",
+                    "loki-variables",
+                    "repeats",
+                    "sections",
+                    "shared",
+                ) + FAMILIES
+            assertEquals(known.mapTo(mutableSetOf()) { "dragoneye-$it" }, all.keys)
             assertEquals(listOf("dragoneye-node"), found.map { it.uid })
             assertEquals("DragonEye", found.single().folder)
         }
@@ -93,8 +108,8 @@ class GrafanaDashboardCatalogStackTest {
                 }
             val catalog = GrafanaDashboardCatalog(withoutList, ParserThreads())
 
-            assertEquals(mapOf("prometheus" to "5s"), viewer.load(profile, "dragoneye-node").value().scrapeIntervals)
-            assertEquals(mapOf("prometheus" to "5s"), catalog.load(profile, "dragoneye-node").value().scrapeIntervals)
+            assertEquals(INTERVALS, viewer.load(profile, "dragoneye-node").value().scrapeIntervals)
+            assertEquals(INTERVALS, catalog.load(profile, "dragoneye-node").value().scrapeIntervals)
             assertEquals(SOURCES, catalog.dataSources(profile).value().toSet())
         }
 
@@ -144,6 +159,13 @@ class GrafanaDashboardCatalogStackTest {
                     isDefault = true,
                     scrapeInterval = "5s",
                 ),
+                DataSource(
+                    uid = "prometheus-b",
+                    name = "Prometheus B",
+                    type = "prometheus",
+                    isDefault = false,
+                    scrapeInterval = "5s",
+                ),
                 DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
                 DataSource(uid = "loki", name = "Loki", type = "loki", isDefault = false),
                 DataSource(
@@ -153,6 +175,7 @@ class GrafanaDashboardCatalogStackTest {
                     isDefault = false,
                 ),
             )
+        val INTERVALS = mapOf("prometheus" to "5s", "prometheus-b" to "5s")
         val FAMILIES = listOf("data", "distributions", "categories", "xy", "lists", "diagrams", "profiles")
         const val OLD = "dragoneye-old"
         const val STARRED = "dragoneye-panels"

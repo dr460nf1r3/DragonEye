@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.login
 
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
@@ -14,7 +13,7 @@ import javax.inject.Inject
 internal class KeptData
     @Inject
     constructor(
-        private val snapshots: SnapshotStore,
+        private val dashboardData: KeptDashboardData,
         private val readings: SurfaceReadings,
         private val dashboards: KnownDashboards,
         private val contents: Set<@JvmSuppressWildcards KeptContent>,
@@ -23,7 +22,7 @@ internal class KeptData
     ) {
         /** For a sign-out. */
         suspend fun forget(profile: ProfileId) {
-            snapshots.deleteAll(profile)
+            dashboardData.forget(profile)
             readings.onSignOut(profile)
             dashboards.onSignOut(profile)
             contents.forEach { it.forget(profile, ReadProblem.SIGNED_OUT) }

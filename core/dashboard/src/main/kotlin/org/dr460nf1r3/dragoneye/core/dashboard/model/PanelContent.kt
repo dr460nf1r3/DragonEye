@@ -142,7 +142,8 @@ public sealed interface PanelContent {
     @Serializable
     public data class Unsupported(
         override val typeName: String,
-        val reason: Reason,
+        /** Null in a snapshot of a version that had fewer types. */
+        val reason: Reason? = null,
     ) : Tile {
         override val hasResult: Boolean get() = false
 

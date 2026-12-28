@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,14 +39,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.variableview.VariableBar
+import org.dr460nf1r3.dragoneye.core.variableview.VariablePage
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
@@ -55,8 +58,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
-import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
-import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChips
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val CLOSED_ARROW = -90f
@@ -75,7 +76,7 @@ internal fun DashboardPanels(
     state: DashboardState.Content,
     files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
-    onOpenVariable: (String) -> Unit,
+    onOpenVariable: (VariablePage) -> Unit,
     margins: PaddingValues,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
@@ -92,15 +93,11 @@ internal fun DashboardPanels(
             modifier = Modifier.fillMaxSize(),
         ) {
             notices(state, onAction, Modifier.padding(sides))
-            if (state.variables.isNotEmpty()) {
-                item(key = "variables", contentType = "variables") {
-                    VariableChips(state, onOpenVariable, sides)
-                }
-            }
+            variables(section = null, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
             if (state.links.isNotEmpty()) {
                 item(key = "links", contentType = "links") {
                     LinkChips(
-                        state = state,
+                        links = StableList(state.links),
                         onOpen = { onAction(DashboardAction.OpenLink(it)) },
                         contentPadding = sides,
                     )
@@ -112,17 +109,9 @@ internal fun DashboardPanels(
                 }
             }
             state.rows.forEach { row ->
-                row.title?.let { title ->
-                    item(key = "row/${row.key}", contentType = "row") {
-                        RowHeader(
-                            title = title,
-                            row = row,
-                            sides = sides,
-                            onToggle = { onAction(DashboardAction.ToggleRow(row.key)) },
-                        )
-                    }
-                }
+                heading(row, onAction, sides)
                 if (!row.isCollapsed) {
+                    variables(section = row, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
                     items(bands.getValue(row.key), key = { it.key }, contentType = { "band" }) { band ->
                         Band(
                             band = band,
@@ -151,25 +140,53 @@ private fun MeasureEvents(
 
 private val PanelBand.key: String get() = "band/${panels.first().panel.key.value}"
 
-private fun LazyListScope.notices(
-    state: DashboardState.Content,
+private fun LazyListScope.heading(
+    row: PanelRow,
     onAction: (DashboardAction) -> Unit,
-    modifier: Modifier,
+    sides: PaddingValues,
 ) {
-    if (state.snapshot != null) {
-        item(key = "snapshot", contentType = "notice") {
-            SnapshotNotice(state.snapshot, modifier)
-        }
-    }
-    if (state.problem != null && state.snapshot == null) {
-        item(key = "problem", contentType = "notice") {
-            ErrorCard(
-                error = state.problem,
-                onRetry = { onAction(DashboardAction.Refresh) },
-                onSignIn = { onAction(DashboardAction.SignIn) },
-                modifier = modifier,
+    row.tabs?.let { group ->
+        item(key = "tabs/${group.parent}", contentType = "tabs") {
+            PanelTabs(
+                group = group,
+                selected = row.key,
+                onSelect = { onAction(DashboardAction.ShowTab(parent = group.parent, tab = it)) },
+                margin = sides.calculateStartPadding(LocalLayoutDirection.current),
             )
         }
+    }
+    row.title?.let { title ->
+        item(key = "row/${row.key}", contentType = "row") {
+            RowHeader(
+                title = title,
+                row = row,
+                sides = sides,
+                onToggle = { onAction(DashboardAction.ToggleRow(row.key)) },
+            )
+        }
+    }
+}
+
+// The variables of the whole dashboard have no section.
+private fun LazyListScope.variables(
+    section: PanelRow?,
+    state: DashboardState.Content,
+    onOpen: (VariablePage) -> Unit,
+    onAction: (DashboardAction) -> Unit,
+    sides: PaddingValues,
+) {
+    val variables = section?.variables ?: state.variables
+    if (variables.isEmpty()) return
+    item(key = "variables/${section?.key.orEmpty()}", contentType = "variables") {
+        VariableBar(
+            variables = StableList(variables),
+            onOpen = onOpen,
+            onEvent = { onAction(DashboardAction.ChangeVariables(it)) },
+            contentPadding = sides,
+            section = section?.let { SectionKey(it.key) },
+            isEnabled = state.snapshot == null,
+            isResettable = section == null && state.hasOwnValues,
+        )
     }
 }
 
@@ -205,13 +222,6 @@ private fun Band(
         )
     }
 }
-
-private fun ListingAction.toDashboardAction(): DashboardAction =
-    when (this) {
-        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
-        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
-        is ListingAction.Leave -> DashboardAction.UseList(this)
-    }
 
 // The queries need the width, and only the panels on the screen are queried.
 @Composable

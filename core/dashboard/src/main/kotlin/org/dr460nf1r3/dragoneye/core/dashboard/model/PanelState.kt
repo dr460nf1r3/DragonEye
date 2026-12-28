@@ -13,8 +13,11 @@ public sealed interface PanelState {
     public data class Ready(
         val data: PanelData,
         val range: TimeRange,
+        /** The queries that run without the filters, because the app cannot read them. */
+        val unfiltered: List<String> = emptyList(),
     ) : PanelState {
-        override fun equals(other: Any?): Boolean = other is Ready && other.data === data && other.range == range
+        override fun equals(other: Any?): Boolean =
+            other is Ready && other.data === data && other.range == range && other.unfiltered == unfiltered
 
         override fun hashCode(): Int = System.identityHashCode(data)
     }

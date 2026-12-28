@@ -1,0 +1,104 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "dragoneye-shared",
+    "annotations": {
+      "grafana.app/folder": "dragoneye",
+      "grafana.app/useCrossDashboardVariables": "{\"global\": \"all\", \"folder\": [\"shared_folder\"]}"
+    }
+  },
+  "spec": {
+    "title": "Shared variables",
+    "description": "",
+    "tags": ["dragoneye", "test"],
+    "cursorSync": "Off",
+    "editable": false,
+    "liveNow": false,
+    "preload": false,
+    "links": [],
+    "annotations": [],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now-15m",
+      "to": "now",
+      "autoRefresh": "",
+      "autoRefreshIntervals": ["10s", "1m"],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "variables": [
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "name": "own",
+          "query": "own,other",
+          "current": {
+            "text": "own",
+            "value": "own"
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "allowCustomValue": true
+        }
+      }
+    ],
+    "elements": {
+      "values": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Values",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "text",
+            "version": "",
+            "spec": {
+              "options": {
+                "mode": "markdown",
+                "content": "$shared_global $shared_folder $own"
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 4,
+              "element": {
+                "kind": "ElementReference",
+                "name": "values"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

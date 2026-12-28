@@ -29,29 +29,33 @@
         <item quantity="one">%1$d panel</item>
         <item quantity="other">%1$d panels</item>
     </plurals>
-    <string name="dashboards_unnamed_panel">Panel without a title</string>
     <string name="dashboards_open_panel">Open in full screen</string>
     <string name="dashboards_open_in_grafana">Open in Grafana</string>
     <string name="dashboards_panel_loading">Panel is loading</string>
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
 
-    <string name="dashboards_apply">Apply</string>
     <string name="dashboards_refresh">Refresh</string>
     <string name="dashboards_refresh_interval">Refresh interval</string>
     <string name="dashboards_refresh_off">Off</string>
 
-    <string name="dashboards_all">All</string>
-    <string name="dashboards_none">None</string>
-    <string name="dashboards_name_and_value" translatable="false">%1$s: %2$s</string>
-    <string name="dashboards_variable_unsupported">%1$s: not supported</string>
-    <string name="dashboards_value">Value</string>
-    <string name="dashboards_search_values">Search values</string>
-    <string name="dashboards_options_missing">The options of this variable are missing</string>
-    <string name="dashboards_no_values">There are no values.</string>
+    <string name="dashboards_unfiltered">A filter is missing</string>
+    <string name="dashboards_unfiltered_hint">The app cannot put a filter into these queries: %1$s. The panel shows more data than you chose.</string>
+
+    <string name="dashboards_unnamed_tab">Tab without a title</string>
+    <string name="dashboards_simplified">Simplified layout</string>
+    <string name="dashboards_simplified_hint">The app does not know a layout of this dashboard, so it shows these panels in rows.</string>
+    <string name="dashboards_many_panels">Not all panels are shown</string>
+    <string name="dashboards_many_panels_hint">This dashboard has more than 2000 panels and rows, and the app reads only the first ones. Open it in Grafana to see the others.</string>
+    <string name="dashboards_many_copies">Not all copies are shown</string>
+    <string name="dashboards_many_copies_hint">The repeats of this dashboard add more than 1000 panels and rows. Choose fewer values of their variables to see the others.</string>
+    <string name="dashboards_shared_missing">Shared variables are missing</string>
+    <string name="dashboards_shared_missing_hint">Grafana did not give the variables that several dashboards share. Panels that use them can be empty.</string>
 
     <string name="dashboards_link_browser">Opens in the browser:</string>
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
+    <!-- The name of a link in a small button that has no function -->
+    <string name="dashboards_link_refused">%1$s (not a web page)</string>
 
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_console">Open in the query console</string>
@@ -68,6 +72,7 @@
     <string name="dashboards_query_tags">Annotations with these tags: %1$s</string>
     <string name="dashboards_query_prometheus">Results of a Prometheus query</string>
     <string name="dashboards_query_unsupported">The app cannot run this query.</string>
+    <string name="dashboards_notice_unsupported">%1$s: not supported</string>
     <string name="dashboards_notice_unsupported_hint">The app only runs queries of Grafana itself and of the Prometheus server in the profile.</string>
     <string name="dashboards_notice_limited">%1$s: not complete</string>
     <plurals name="dashboards_notice_limited_hint">

@@ -13,9 +13,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /** Does the browser part of a login: signs in to Authelia, accepts the consent and stops at the redirect to the app. */
-class ScriptedBrowser(
-    private val user: StackUser,
+class ScriptedBrowser internal constructor(
+    private val login: String,
 ) {
+    constructor(user: StackUser) : this(user.login)
+
     /** Gives the complete redirect URI, as the app receives it from the browser. */
     fun authorize(authorizationUrl: String): String {
         val page = authorizationUrl.toHttpUrl()
@@ -36,12 +38,12 @@ class ScriptedBrowser(
     private fun signIn(): Session {
         val credentials =
             mapOf(
-                "username" to JsonPrimitive(user.login),
+                "username" to JsonPrimitive(login),
                 "password" to JsonPrimitive(StackUser.PASSWORD),
                 "keepMeLoggedIn" to JsonPrimitive(false),
             )
         return requestTo("/api/firstfactor", credentials).execute { response ->
-            check(response.isSuccessful) { "Authelia refused the password of ${user.login}: HTTP ${response.code}" }
+            check(response.isSuccessful) { "Authelia refused the password of $login: HTTP ${response.code}" }
             Session(response.headers("Set-Cookie").joinToString("; ") { it.substringBefore(';') })
         }
     }

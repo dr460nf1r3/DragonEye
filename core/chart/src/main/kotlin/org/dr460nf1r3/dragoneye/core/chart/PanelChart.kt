@@ -38,8 +38,8 @@ private val DEFAULT_HEIGHT = 200.dp
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
  * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
- * Only a time series and a state timeline show the [events]. If it [isLarge], a touch opens the rows of a table or all
- * of a log line. In a card, a touch belongs to the card.
+ * Only a time series and a state timeline show the [events]. With a [touch], the user can open the links of a value,
+ * the rows of a table and all of a log line. In a card, a touch belongs to the card.
  */
 @Composable
 public fun PanelChart(
@@ -49,7 +49,7 @@ public fun PanelChart(
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
     events: StableList<ChartEvent> = StableList(emptyList()),
-    isLarge: Boolean = false,
+    touch: PanelTouch? = null,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
@@ -69,7 +69,7 @@ public fun PanelChart(
                 range = range,
                 zone = zone,
                 events = events,
-                isLarge = isLarge,
+                touch = touch,
             )
         }
     }
@@ -83,7 +83,7 @@ private fun PanelBody(
     range: TimeRange?,
     zone: ZoneId,
     events: StableList<ChartEvent>,
-    isLarge: Boolean,
+    touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
     when (val content = panel.content) {
@@ -98,7 +98,7 @@ private fun PanelBody(
                     data = data,
                     input = input,
                     events = events,
-                    isLarge = isLarge,
+                    touch = touch,
                     modifier = modifier,
                 )
             }
@@ -110,7 +110,7 @@ private fun PanelBody(
                 data = data,
                 range = range,
                 zone = zone,
-                hasDetails = isLarge,
+                hasDetails = touch != null,
                 modifier = modifier,
             )
         }

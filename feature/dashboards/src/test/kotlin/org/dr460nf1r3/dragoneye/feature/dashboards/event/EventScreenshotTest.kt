@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
@@ -94,7 +95,7 @@ class EventScreenshotTest {
     fun dashboard() =
         picture("Events_dashboard") {
             val state = WORKING.copy(events = mapOf(PanelKey("cpu") to EVENTS), eventSettings = SETTINGS)
-            DashboardScreen(state, onBack = {}, onAction = {})
+            DashboardScreen(state = state, lookup = VariableLookup.None, onBack = {}, onAction = {})
         }
 
     @Test
@@ -121,7 +122,13 @@ class EventScreenshotTest {
                 onUndo = {},
                 onConsume = {},
             )
-            DashboardScreen(state = WORKING, onBack = {}, onAction = {}, snackbars = snackbars)
+            DashboardScreen(
+                state = WORKING,
+                lookup = VariableLookup.None,
+                onBack = {},
+                onAction = {},
+                snackbars = snackbars,
+            )
         }
 
     @Test

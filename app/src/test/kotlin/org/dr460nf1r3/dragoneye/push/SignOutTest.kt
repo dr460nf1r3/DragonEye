@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -51,6 +52,7 @@ class SignOutTest {
     private val kept = KeptBench()
     private val snapshots get() = kept.snapshots
     private val surfaces get() = kept.surfaces
+    private val choices get() = kept.choices
     private val queries get() = kept.queries
     private val storeThatObeysCancellation =
         object : SnapshotStore by snapshots {
@@ -71,6 +73,16 @@ class SignOutTest {
 
             assertEquals(emptyList<SnapshotSummary>(), snapshots.list(HOME.id))
             assertEquals(1, snapshots.list(work).size)
+        }
+
+    @Test
+    fun `a sign-out deletes the chosen values, also the ones that the user chooses meanwhile`() =
+        runTest {
+            choices.write(HOME.id, "node", VariableSelection())
+
+            signOut(backgroundScope) { choices.write(HOME.id, "late", VariableSelection()) }
+
+            assertEquals(listOf(null, null), listOf("node", "late").map { choices.read(HOME.id, it) })
         }
 
     /** A dashboard that is still open gets its last answer while the app waits for the relay. */

@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.PanelRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import kotlin.time.Duration.Companion.seconds
 
 internal val CPU_CHART =

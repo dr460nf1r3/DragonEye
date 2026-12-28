@@ -177,6 +177,6 @@ private fun Panel(
         modifier = Modifier.size(width = 360.dp, height = 220.dp),
         range = TimeRange(start = NOON, end = NOON.plusSeconds(300)),
         zone = ZoneOffset.UTC,
-        isLarge = hasDetails,
+        touch = ANY_TOUCH.takeIf { hasDetails },
     )
 }

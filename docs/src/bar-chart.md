@@ -61,7 +61,7 @@ The second column names each difference to Grafana.
 | Axis: width, grid lines, border, colour                         | Ignored                                                                                                     |
 | Legend: visibility, mode, values                                | Supported. The items for thresholds are shown in a list, but not in a table. Those for mappings are ignored |
 | Gradient mode, Tooltip, Highlight full area on hover, Text size | Ignored                                                                                                     |
-| Data links                                                      | Ignored                                                                                                     |
+| Data links                                                      | Supported in full screen, for the values of the selected group                                              |
 
 Unit, decimals, value mappings and overrides work as in
 [all panels](dashboards.md#supported-panels).

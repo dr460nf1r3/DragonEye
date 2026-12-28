@@ -44,5 +44,5 @@ internal class TableColumn(
             .orEmpty()
 
     fun shownText(cell: TableCell): String =
-        if (look == Look.Links) cell.links.joinToString { it.title } else cell.display.text
+        if (look == Look.Links) cell.links.joinToString { it.shownTitle } else cell.display.text
 }

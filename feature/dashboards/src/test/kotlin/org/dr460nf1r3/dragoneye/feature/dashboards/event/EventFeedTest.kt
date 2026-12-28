@@ -7,13 +7,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
-import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -156,7 +157,7 @@ class EventFeedTest {
             val before = (panel.state.value as FullScreenPanelState.Content).events
 
             viewer.resolution = { source, _ -> Outcome.Success(resolved(source, customVariable("job", listOf("db")))) }
-            dashboard.choose("job", VariableValue.All)
+            dashboard.variables.choose(VariableKey("job"), VariableValue.All)
             settle()
 
             assertEquals(listOf(OWN), before)

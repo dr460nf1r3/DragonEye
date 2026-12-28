@@ -21,15 +21,19 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFocus
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.isAddingAllowed
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.TouchedValue
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.KeptEvents
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
@@ -50,14 +54,15 @@ private const val ZOOM = "zoom"
 internal class FullScreenPanelViewModel
     @AssistedInject
     constructor(
-        @Assisted("uid") uid: String,
-        @Assisted("panel") panel: String,
+        @Assisted screen: FullScreenPanelKey,
         saved: SavedStateHandle,
         private val connections: DashboardConnections,
         private val feed: PanelFeed,
+        private val search: LinkSearch,
         services: AnnotationDesk.Services,
     ) : ViewModel() {
-        private val key = PanelKey(panel)
+        private val uid = screen.uid
+        private val key = PanelKey(screen.panel)
         private val connection = connections.connect(uid, saved, viewModelScope)
         private val dashboard = connection.dashboard
         val files: PanelFiles = connections.filesOf(dashboard)
@@ -65,6 +70,10 @@ internal class FullScreenPanelViewModel
         // The borders in milliseconds, which is a type that Android can save. Null shows the time of the dashboard.
         private val zoom = saved.getMutableStateFlow<LongArray?>(ZOOM, null)
         private val samples = MutableStateFlow<Int?>(null)
+        val touched = TouchedValue()
+
+        /** Null while no link to several dashboards is open. */
+        val linked: StateFlow<LinkedDashboards?> = search.linked
         private var last = dashboard.panels.shown[key] ?: PanelResult()
 
         // The chart shows what a gesture did at once, and only the queries wait for its end.
@@ -93,7 +102,9 @@ internal class FullScreenPanelViewModel
                     }
 
                     is LoadedDashboard.Ready -> {
-                        content(ready = loaded, result = result, zoom = zoom, now = now, events = events)
+                        loaded
+                            .shown(result = result, zoom = zoom, now = now, events = events)
+                            .withQueries(feed, loaded.zoomedTo(zoom, key))
                     }
                 }
             }.stateIn(
@@ -121,6 +132,12 @@ internal class FullScreenPanelViewModel
             zoom.value = null
         }
 
+        /** Null closes the links that are open. */
+        fun follow(link: ResolvedLink?) {
+            touched.close()
+            with(search) { viewModelScope.follow(link, dashboard, uid) }
+        }
+
         /** The queries need the number of [samples], because more are not visible, and the events the [width] in dp. */
         fun measure(
             samples: Int,
@@ -132,38 +149,29 @@ internal class FullScreenPanelViewModel
 
         fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)
 
-        // The panel must be there at the start of the transition from the dashboard.
+        // The panel must be there at the start of the transition from the dashboard. Its queries can come later.
         private fun firstState(): FullScreenPanelState =
-            dashboard.loaded?.let { ready ->
-                content(
-                    ready = ready,
-                    result = last,
-                    zoom = zoom.value?.toTimeRange(),
-                    now = ready.snapshot?.takenAt,
-                    events = events.last,
-                )
-            }
-                ?: FullScreenPanelState.Loading
+            dashboard.loaded?.run {
+                shown(result = last, zoom = zoom.value?.toTimeRange(), now = snapshot?.takenAt, events = events.last)
+            } ?: FullScreenPanelState.Loading
 
-        private fun content(
-            ready: LoadedDashboard.Ready,
+        private fun LoadedDashboard.Ready.shown(
             result: PanelResult,
             zoom: TimeRange?,
             now: Instant?,
             events: KeptEvents,
-        ): FullScreenPanelState =
-            ready.find(key)?.let { panel ->
-                val device = connection.deviceZone()
-                val shown = ready.zoomedTo(zoom, key)
-                ready
-                    .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
-                    .copy(
-                        queries = feed.expressions(shown, key),
-                        logs = feed.logs(shown, key),
-                        events = events.eventsFor(ready).byPanel[key].orEmpty(),
-                        isAddingAllowed = ready.isAddingAllowed(panel, dashboard.choices.value),
-                    )
-            } ?: FullScreenPanelState.Failed(StackError.NotFound)
+        ): FullScreenPanelState {
+            val device = connection.deviceZone()
+            val state = stateOf(key = key, result = result, zoom = zoom, now = now, device = device)
+            return if (state is FullScreenPanelState.Content) {
+                state.copy(
+                    events = events.eventsFor(this).byPanel[key].orEmpty(),
+                    isAddingAllowed = isAddingAllowed(state.panel, dashboard.choices.value),
+                )
+            } else {
+                state
+            }
+        }
 
         private fun results(): Flow<PanelResult> {
             var followed = connection.refreshes.value
@@ -194,10 +202,7 @@ internal class FullScreenPanelViewModel
 
         @AssistedFactory
         fun interface Factory {
-            fun create(
-                @Assisted("uid") uid: String,
-                @Assisted("panel") panel: String,
-            ): FullScreenPanelViewModel
+            fun create(screen: FullScreenPanelKey): FullScreenPanelViewModel
         }
     }
 

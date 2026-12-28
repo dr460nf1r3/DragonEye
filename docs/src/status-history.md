@@ -52,5 +52,5 @@ The following is ignored or different:
 - If the line width is 0, the app makes a very pale fill stronger, so that a block is
   always visible.
 - The legend is always below the rows. Its placement, its width and its mode are ignored.
-- The width of the axis, the time zones of the panel, all options of the tooltip, data links,
+- The width of the axis, the time zones of the panel, all options of the tooltip,
   actions and annotations are ignored.

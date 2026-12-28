@@ -80,6 +80,6 @@ private fun Table(
                 LIMITS.copy(cell = CellStyle(look = look)),
             ),
         data = sampleData(Frame(refId = "A", name = null, fields = listOf(used))),
-        isLarge = isLarge,
+        touch = ANY_TOUCH.takeIf { isLarge },
     )
 }

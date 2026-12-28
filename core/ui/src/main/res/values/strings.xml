@@ -46,6 +46,12 @@
     <string name="ui_shared_result_too_many">This panel needs the results of too many other panels.</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
+    <string name="ui_value_refused">Value not used</string>
+    <string name="ui_value_refused_hint">The query has this variable outside of quotes: %1$s. The dashboard does not offer its value, so the value can only be a name, a number or a duration there. Grafana sends any text.</string>
+    <string name="ui_variable_cycle">Variables use each other</string>
+    <string name="ui_variable_cycle_hint">No order gives each of these variables a value: %1$s. The query of the first one has the name of another one in it.</string>
+    <string name="ui_text_too_long">The text is too long</string>
+    <string name="ui_text_too_long_hint">The variables of the dashboard use each other, and their values together are too long.</string>
     <string name="ui_calculation_failed">This panel cannot be drawn</string>
     <string name="ui_calculation_failed_hint">Its data stopped a calculation of the app. The log of the app has the kind of the error.</string>
     <string name="ui_too_large">Answer too large</string>
@@ -66,6 +72,7 @@
     <string name="ui_cancel">Cancel</string>
     <string name="ui_less_than_minute">&lt; 1 min</string>
     <string name="ui_no_profile">No profile</string>
+    <string name="ui_name_and_value" translatable="false">%1$s: %2$s</string>
     <string name="ui_open_page">Open this page?</string>
     <string name="ui_page_refused">This link cannot open</string>
     <string name="ui_page_refused_hint">The app only opens web pages, and this is not a valid address of one.</string>

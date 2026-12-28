@@ -76,7 +76,7 @@ class StatPanelTest {
         var shown by mutableStateOf(content)
         val values = valuesOf("web" to listOf(20.0, 25.0))
         compose.setPanel(WIDE) { modifier ->
-            StatPanel(values = values, content = shown, window = null, modifier = modifier)
+            StatPanel(values = values, content = shown, window = null, onPoint = null, modifier = modifier)
         }
         val before = compose.placeOf("25").height
         compose.runOnIdle { shown = content.copy(percentChange = PercentChangeColor.STANDARD) }
@@ -93,6 +93,7 @@ class StatPanelTest {
                 values = valuesOf("web" to listOf(25.0)),
                 content = content,
                 window = null,
+                onPoint = null,
                 modifier = modifier,
             )
         }

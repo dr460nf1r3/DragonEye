@@ -1,19 +1,33 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.QueryLanguage
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.foreignQuery
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.language
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.texts
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
+import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.leastColumnWidth
+import org.dr460nf1r3.dragoneye.core.dashboard.model.variablesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.then
+import javax.inject.Inject
 
 private const val WIDTH_STEP = 100
 private const val NO_MINIMUM = "1ms"
@@ -32,45 +46,91 @@ internal fun DashboardView.pointsOf(panel: Panel): Int {
     }
 }
 
-/** Null if the period of the view or of the panel is not valid. */
-internal fun DashboardView.requestFor(
-    panel: Panel,
-    period: QueryPeriod,
-): PanelRequest? {
-    val values = valuesFor(panel, period) ?: return null
-    val options = panel.query.interpolated(values)
-    val points = pointsOf(panel)
-    val targets =
-        panel.targets
-            .filter { it.shared == null }
-            .map { it.copy(sourceUid = values.source(it.sourceUid)) }
-    val minimum = options.minInterval ?: resolved.dashboard.scrapeIntervalOf(targets)
-    return period.rangeOf(window, options)?.let { range ->
-        val interval = QueryInterval.milliseconds(range, points, minimum)
-        PanelRequest(
-            targets =
-                targets.map { target ->
-                    when {
-                        target.isServerExpression -> target.calculatedWith(values, interval)
-                        target.isForeign -> target.with(values.withInterval(interval))
-                        else -> target.interpolated(values)
+/** Puts the values of the variables and the filters into the queries of a panel. */
+internal class PanelRequests
+    @Inject
+    constructor(
+        private val filters: FilterValues,
+    ) {
+        /** Fails if the period of the [view] or of the [panel] is not valid, or if a query cannot have a value. */
+        fun prepare(
+            view: DashboardView,
+            panel: Panel,
+            period: QueryPeriod,
+        ): Outcome<Prepared> {
+            val values = view.valuesFor(panel, period)
+            val options = values?.let(panel.query::interpolated)
+            val range = options?.let { period.rangeOf(view.window, it) }
+            if (values == null || range == null) return Outcome.Failure(invalidPeriod(view.window))
+            val points = view.pointsOf(panel)
+            val dashboard = view.resolved.dashboard
+            val targets =
+                panel.sentTargets
+                    .filter { it.shared == null }
+                    .map { it.copy(sourceUid = values.source(it.sourceUid)) }
+            val interval =
+                QueryInterval.milliseconds(range, points, options.minInterval ?: dashboard.scrapeIntervalOf(targets))
+            val sent =
+                targets.mapOrFail { target ->
+                    if (target.isServerExpression) {
+                        target.calculatedWith(values, interval).then { calculated ->
+                            Outcome.Success(FilterValues.Filtered(calculated, isComplete = true))
+                        }
+                    } else {
+                        val all = if (target.isForeign) values.withInterval(interval) else values
+                        filtered(target, all, dashboard)
                     }
-                },
-            range = range,
-            intervalMilliseconds = interval,
-            maxDataPoints = points,
-            zone = period.zone,
+                }
+            return sent.then { filtered ->
+                val request =
+                    PanelRequest(
+                        targets = filtered.map { it.target },
+                        range = range,
+                        intervalMilliseconds = interval,
+                        maxDataPoints = points,
+                        zone = period.zone,
+                    )
+                Outcome.Success(Prepared(request, filtered.filterNot { it.isComplete }.map { it.target.refId }))
+            }
+        }
+
+        /** The [target] as the server gets it. */
+        fun filtered(
+            target: Target,
+            values: Interpolation,
+            dashboard: Dashboard,
+        ): Outcome<FilterValues.Filtered> {
+            val written = if (target.isForeign) target.model.texts().joinToString("\n") else target.expression
+            return target.interpolated(values).then { sent ->
+                Outcome.Success(
+                    filters.applied(target = sent, written = written, values = values, dashboard = dashboard),
+                )
+            }
+        }
+
+        data class Prepared(
+            val request: PanelRequest,
+            /** The names of the queries that run without the filters. */
+            val unfiltered: List<String>,
         )
     }
-}
 
-/** Null if the period of the view is not valid. */
+internal fun ResolvedDashboard.panel(key: PanelKey): Panel? =
+    rows.firstNotNullOfOrNull { row -> row.panels.find { it.key == key } }
+
+/** Null if the period of the view is not valid. The texts of several panels in the memory share one [budget]. */
 internal fun DashboardView.valuesFor(
     panel: Panel,
     period: QueryPeriod,
+    budget: TextBudget = TextBudget(),
 ): Interpolation? =
-    period.rangeOf(window)?.let { shown ->
-        Interpolation(resolved.variables, Globals.forDashboard(resolved.dashboard, shown, period.zone), panel.scope)
+    globalsOf(profile = profile, resolved = resolved, window = window, period = period)?.let { globals ->
+        Interpolation(
+            variables = resolved.variablesOf(panel),
+            globals = globals,
+            scope = panel.scope,
+            budget = budget,
+        )
     }
 
 // Grafana also has no minimum for a panel in which each query has its own data source.
@@ -92,34 +152,33 @@ internal fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
         timeShift = timeShift?.let(values::plain),
     )
 
-private fun Target.interpolated(values: Interpolation): Target =
-    copy(
-        expression = values.expression(expression, isLogQl = loki != null),
-        legend = legend?.let(values::plain),
-        minStep = minStep?.let(values::plain),
-    )
-
-private fun Target.with(values: Interpolation): Target = copy(model = model.withTexts(values::plain))
+private fun Target.interpolated(values: Interpolation): Outcome<Target> =
+    if (isForeign) {
+        values.foreignQuery(model).then { Outcome.Success(copy(model = it)) }
+    } else {
+        values.query(expression, language).then { text ->
+            Outcome.Success(
+                copy(expression = text, legend = legend?.let(values::plain), minStep = minStep?.let(values::plain)),
+            )
+        }
+    }
 
 // No data source replaces the macros of an expression, so the web interface of Grafana does it before it sends one.
 private fun Target.calculatedWith(
     values: Interpolation,
     intervalMilliseconds: Long,
-): Target {
+): Outcome<Target> {
     val all = values.withInterval(intervalMilliseconds)
-    return copy(expression = all.plain(expression), resampleWindow = resampleWindow?.let(all::plain))
+    return all.query(expression, language).then { text ->
+        all.query(resampleWindow.orEmpty(), QueryLanguage.MATH).then { window ->
+            Outcome.Success(copy(expression = text, resampleWindow = window.takeIf { resampleWindow != null }))
+        }
+    }
 }
 
 private fun Interpolation.withInterval(milliseconds: Long): Interpolation =
     with(mapOf("__interval" to QueryInterval.text(milliseconds), "__interval_ms" to "$milliseconds"))
 
 // The app does not know the language of such a query, so all it has is the query of the dashboard.
-private val Target.isForeign: Boolean get() = !isServerExpression && expression.isBlank()
-
-/** The name of a variable that the app cannot put into a query, because only its data source knows how to do it. */
-internal fun Panel.ambiguousVariable(values: Interpolation): String? =
-    targets
-        .asSequence()
-        .filter { it.shared == null && it.isForeign }
-        .flatMap { it.model.texts() }
-        .firstNotNullOfOrNull(values::ambiguousIn)
+internal val Target.isForeign: Boolean
+    get() = !isServerExpression && shared == null && expression.isBlank()

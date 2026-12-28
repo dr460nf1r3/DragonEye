@@ -76,7 +76,7 @@ internal class PieDrawing(
                 items = StableList(pie.items),
                 missing = pie.missing,
                 content = content,
-                description = view.description,
+                view = view,
                 modifier = inner,
             )
         }

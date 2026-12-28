@@ -8,6 +8,10 @@ import org.dr460nf1r3.dragoneye.core.model.StackError.SharedResultMissing.Reason
 /** The [panel] and each panel whose result is a part of its result. */
 internal fun ResolvedDashboard.sourcesOf(panel: Panel): List<Panel> = usesOf(panel).map { it.panel }.distinct()
 
+/** True if the [panel] or a source of it needs a variable that still loads. */
+internal fun ResolvedDashboard.isWaiting(panel: Panel): Boolean =
+    waiting.isNotEmpty() && sourcesOf(panel).any { it.key in waiting }
+
 /** All transformations between the data sources and the [panel]. */
 internal fun ResolvedDashboard.transformationsFor(panel: Panel): List<Transformation> =
     usesOf(panel).filter { it.hasTransformations }.flatMap { it.panel.transformations }

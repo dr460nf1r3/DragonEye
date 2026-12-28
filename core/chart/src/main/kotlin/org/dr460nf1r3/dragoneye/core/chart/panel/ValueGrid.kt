@@ -3,19 +3,24 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -26,11 +31,13 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.math.GridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.gridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.itemsInView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.floor
 
 private val SPACE = 8.dp
+private val MARK_MARGIN = 6.dp
 
 /**
  * Puts the values of a panel next to each other or above each other. If an item would be smaller than [minimum], the
@@ -42,6 +49,7 @@ internal fun ValueGrid(
     values: StableList<ReducedValue>,
     orientation: Orientation,
     minimum: DpSize,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
     item: @Composable (value: ReducedValue, size: DpSize) -> Unit,
 ) {
@@ -55,12 +63,36 @@ internal fun ValueGrid(
                 width = maxOf(a = shared.width, b = minimum.width.coerceAtMost(maxWidth)),
                 height = maxOf(a = shared.height, b = minimum.height.coerceAtMost(maxHeight)),
             )
+        val linked: @Composable (ReducedValue, DpSize) -> Unit = { value, size ->
+            LinkedValue(value.point, onPoint) { item(value, size) }
+        }
         if (grid.rows == 1) {
-            SingleRow(values = values, cell = cell, item = item)
+            SingleRow(values = values, cell = cell, item = linked)
         } else {
             val columns = grid.columns
-            Rows(values = values, columns = columns, cell = cell, isWide = cell.width > shared.width, item = item)
+            Rows(values = values, columns = columns, cell = cell, isWide = cell.width > shared.width, item = linked)
         }
+    }
+}
+
+@Composable
+private fun LinkedValue(
+    point: DataPoint?,
+    onPoint: ((DataPoint) -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    val isLinked = point != null && onPoint != null
+    val linked =
+        if (point != null &&
+            onPoint != null
+        ) {
+            Modifier.clip(MaterialTheme.shapes.large).opens(point, onPoint)
+        } else {
+            Modifier
+        }
+    Box(linked) {
+        content()
+        if (isLinked) LinkMark(Modifier.align(Alignment.TopEnd).padding(MARK_MARGIN))
     }
 }
 

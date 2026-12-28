@@ -5,8 +5,8 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 
 /**
- * The names that the Prometheus of a profile knows. The variables of a dashboard have `LabelQueries`, which gives all
- * values. These calls give at most [LIMIT] names, because a metric can have more values than a phone can load.
+ * The names that the Prometheus of a profile knows. The variables of a dashboard have `SourceVariables`, which gives
+ * all values. These calls give at most [LIMIT] names, because a metric can have more values than a phone can load.
  */
 public interface PromqlCatalog {
     /** The metrics with the [search] text in their name, or all of them if it is empty. */

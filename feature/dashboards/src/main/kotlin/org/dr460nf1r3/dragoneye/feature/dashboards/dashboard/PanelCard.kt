@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.NO_DATA
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.UnfilteredMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
@@ -65,6 +66,7 @@ internal fun PanelCard(
                 )
             }
             StaleMark(result, zone)
+            UnfilteredMark(result)
             Box(Modifier.fillMaxWidth()) {
                 PanelResultView(
                     panel = panel,

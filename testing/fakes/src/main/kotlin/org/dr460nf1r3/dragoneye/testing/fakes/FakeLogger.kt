@@ -14,6 +14,6 @@ class FakeLogger : Logger {
         message: String,
         cause: Throwable?,
     ) {
-        lines += listOfNotNull(message, cause).joinToString(": ")
+        lines += (listOf(message) + generateSequence(cause) { it.cause }).joinToString(": ")
     }
 }

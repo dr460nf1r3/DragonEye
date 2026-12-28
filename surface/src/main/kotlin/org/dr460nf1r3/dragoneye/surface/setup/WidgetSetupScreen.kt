@@ -31,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.surface.R
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
@@ -49,11 +50,14 @@ internal fun WidgetSetupRoute(
     BackHandler(enabled = state.isBackPossible, onBack = viewModel::goBack)
     WidgetSetupScreen(
         state = state,
+        lookup = viewModel.lookup,
         actions =
             WidgetSetupActions(
                 onChoose = viewModel::choose,
                 onBack = if (state.isBackPossible) viewModel::goBack else onCancel,
                 onRetry = viewModel::retry,
+                onVariable = viewModel::change,
+                onSave = viewModel::save,
                 onOpenApp = onOpenApp,
             ),
         modifier = modifier,
@@ -63,6 +67,7 @@ internal fun WidgetSetupRoute(
 @Composable
 internal fun WidgetSetupScreen(
     state: SetupState,
+    lookup: VariableLookup,
     actions: WidgetSetupActions,
     modifier: Modifier = Modifier,
 ) {
@@ -82,12 +87,16 @@ internal fun WidgetSetupScreen(
                 onSignIn = actions.onOpenApp,
                 modifier = Modifier.padding(insets),
             )
+        } else if (content is Content.Variables) {
+            VariableSetup(values = content, lookup = lookup, actions = actions, insets = insets) {
+                if (state.isValueHidden) LockNotice()
+            }
         } else if (content !is Content.Choices) {
             LoadingState(Modifier.padding(insets))
         } else if (content.all.isEmpty()) {
             EmptyState(
-                title = stringResource(words.empty),
-                explanation = stringResource(words.emptyHint),
+                title = words.empty?.let { stringResource(it) }.orEmpty(),
+                explanation = words.emptyHint?.let { stringResource(it) }.orEmpty(),
                 modifier = Modifier.padding(insets),
             )
         } else {
@@ -112,12 +121,7 @@ private fun ChoiceList(
     ScreenList(insets) {
         if (isValueHidden) {
             item(key = "notice") {
-                NoticeCard(
-                    severity = Severity.INFO,
-                    title = stringResource(R.string.surface_lock_notice),
-                    explanation = stringResource(R.string.surface_lock_notice_hint),
-                    modifier = Modifier.padding(bottom = spacing.sectionGap),
-                )
+                LockNotice(Modifier.padding(bottom = spacing.sectionGap))
             }
         }
         items(count = choices.all.size, key = { "choice-${choices.all[it].id}" }) { index ->
@@ -129,6 +133,16 @@ private fun ChoiceList(
             )
         }
     }
+}
+
+@Composable
+private fun LockNotice(modifier: Modifier = Modifier) {
+    NoticeCard(
+        severity = Severity.INFO,
+        title = stringResource(R.string.surface_lock_notice),
+        explanation = stringResource(R.string.surface_lock_notice_hint),
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -176,6 +190,7 @@ private fun WidgetSetupScreenPreview() {
     DragonEyeTheme(isMotionRemoved = false) {
         WidgetSetupScreen(
             state = SetupState(step = Step.DASHBOARD, content = Content.Choices(listOf(nodes))),
+            lookup = VariableLookup.None,
             actions = WidgetSetupActions(),
         )
     }

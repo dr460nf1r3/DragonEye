@@ -73,7 +73,13 @@ class ValueGridTest {
         val minimum = DpSize(width = 90.dp, height = 90.dp)
         val values = valuesOf(*Array(5000) { "v$it" to listOf(1.0) })
         compose.setPanel(PANEL) { modifier ->
-            ValueGrid(values = values, orientation = Orientation.HORIZONTAL, minimum = minimum, modifier = modifier) {
+            ValueGrid(
+                values = values,
+                orientation = Orientation.HORIZONTAL,
+                minimum = minimum,
+                onPoint = null,
+                modifier = modifier,
+            ) {
                 value,
                 size,
                 ->
@@ -98,7 +104,13 @@ class ValueGridTest {
     ): List<DpRect> {
         val values = valuesOf("A" to listOf(1.0), "B" to listOf(1.0), "C" to listOf(1.0))
         compose.setPanel(PANEL) { modifier ->
-            ValueGrid(values = values, orientation = orientation, minimum = minimum, modifier = modifier) {
+            ValueGrid(
+                values = values,
+                orientation = orientation,
+                minimum = minimum,
+                onPoint = null,
+                modifier = modifier,
+            ) {
                 value,
                 size,
                 ->

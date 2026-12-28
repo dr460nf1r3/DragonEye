@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
@@ -91,6 +92,7 @@ class LogsDashboardScreenshotTest {
         val results = mapOf(logs.key to result, PanelKey("cpu") to PanelResult(ready("web-1", middle = 30.0)))
         DashboardScreen(
             state = WORKING.copy(title = "Grafana", variables = emptyList(), rows = listOf(row), results = results),
+            lookup = VariableLookup.None,
             onBack = {},
             onAction = {},
         )

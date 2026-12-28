@@ -1,27 +1,15 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
-import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
-import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.checked
-import org.dr460nf1r3.dragoneye.core.dashboard.geo.GeoFiles
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
-import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
-import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
-import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.StackError.SharedResultMissing.Reason
@@ -32,17 +20,14 @@ import javax.inject.Inject
 // The width that Grafana gives to a panel that is not on the screen.
 private const val HIDDEN_WIDTH = 500
 
-private const val FIELD_LOOKUP = "fieldLookup"
-
 /** The result of one panel as it is drawn, from its queries, the results of other panels and its transformations. */
 internal class PanelAnswers
     @Inject
     constructor(
         private val queries: PanelQueries,
-        private val transformer: PanelTransformer,
+        private val requests: PanelRequests,
+        private val steps: PanelSteps,
         private val lists: PanelLists,
-        private val files: GrafanaFiles,
-        private val device: DeviceZone,
         private val work: PanelWork,
     ) {
         /** Panels with the same [round] get one answer for the same query. No error of a panel stops the other ones. */
@@ -58,23 +43,23 @@ internal class PanelAnswers
             view: DashboardView,
             period: QueryPeriod,
             round: QueryRound,
-        ): Outcome<Answer> {
-            val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
-            val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
-            val result =
-                items?.then { Outcome.Success(RawResult(NO_DATA.copy(items = it), isConfidential = false)) }
-                    ?: Context(view, period, round).drawn(panel)
-            return result.then { raw ->
-                Outcome.Success(
-                    Answer(
-                        data = raw.data,
-                        range = request.range,
-                        points = request.maxDataPoints,
-                        isConfidential = raw.isConfidential,
-                    ),
-                )
+        ): Outcome<Answer> =
+            requests.prepare(view, panel, period).then { prepared ->
+                val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
+                val result =
+                    items?.then { Outcome.Success(RawResult(NO_DATA.copy(items = it), isConfidential = false)) }
+                        ?: Context(view, period, round).drawn(panel, prepared)
+                result.then { raw ->
+                    Outcome.Success(
+                        Answer(
+                            data = raw.data,
+                            range = prepared.request.range,
+                            isConfidential = raw.isConfidential,
+                            unfiltered = raw.unfiltered,
+                        ),
+                    )
+                }
             }
-        }
 
         /** Why a surface cannot show the [panel], as far as it is known without its data. */
         fun refusalOf(
@@ -83,42 +68,48 @@ internal class PanelAnswers
             period: QueryPeriod,
         ): Refusal? =
             when {
-                view.canBeConfidential(panel, period) -> Refusal.CONFIDENTIAL
-                transformer.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
+                canBeConfidential(panel, view, period) -> Refusal.CONFIDENTIAL
+                steps.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
                 else -> null
             }
 
-        private suspend fun Context.drawn(panel: Panel): Outcome<RawResult> {
+        // The panels whose results the panel shows count too.
+        private fun canBeConfidential(
+            panel: Panel,
+            view: DashboardView,
+            period: QueryPeriod,
+        ): Boolean =
+            view.resolved.dashboard.hasLineVariables ||
+                view.resolved.sourcesOf(panel).any { source ->
+                    val prepared = requests.prepare(view, source, period) as? Outcome.Success
+                    prepared != null && source.canBeConfidential(prepared.value.request.targets)
+                }
+
+        private suspend fun Context.drawn(
+            panel: Panel,
+            prepared: PanelRequests.Prepared,
+        ): Outcome<RawResult> {
             val problem = view.resolved.sharingProblemOf(panel)
             if (problem != null) return Outcome.Failure(StackError.SharedResultMissing(problem))
-            return queried(panel).then { raw ->
+            return queried(panel, prepared).then { raw ->
                 transformed(panel, raw.data).then { data ->
                     Outcome.Success(raw.copy(data = work.stoppable { panel.checked(data) }))
                 }
             }
         }
 
-        private suspend fun Context.queried(panel: Panel): Outcome<RawResult> {
-            val request = view.requestFor(panel, period)
-            val ambiguous = view.valuesFor(panel, period)?.let(panel::ambiguousVariable)
+        private suspend fun Context.queried(
+            panel: Panel,
+            prepared: PanelRequests.Prepared,
+        ): Outcome<RawResult> {
+            val request = prepared.request
             val own =
-                when {
-                    request == null -> {
-                        Outcome.Failure(invalidPeriod(view.window))
-                    }
-
-                    ambiguous != null -> {
-                        Outcome.Failure(StackError.SeveralValues(ambiguous))
-                    }
-
-                    request.targets.isEmpty() -> {
-                        Outcome.Success(RawResult(NO_DATA, panel.canBeConfidential(emptyList())))
-                    }
-
-                    else -> {
-                        round.answerTo(request) { queries.run(view.profile, it) }.then {
-                            Outcome.Success(panel.raw(it, request))
-                        }
+                if (request.targets.isEmpty()) {
+                    Outcome.Success(RawResult(NO_DATA, panel.canBeConfidential(emptyList())))
+                } else {
+                    round.answerTo(request) { queries.run(view.profile, it) }.then { data ->
+                        val isConfidential = panel.isConfidential(request.targets, data)
+                        Outcome.Success(RawResult(data, isConfidential, prepared.unfiltered))
                     }
                 }
             return panel.targets.mapNotNull { it.shared }.fold(own) { result, shared ->
@@ -132,9 +123,11 @@ internal class PanelAnswers
                     ?: return Outcome.Failure(StackError.SharedResultMissing(Reason.NO_PANEL))
             return round.resultOf(source.key, shared.hasTransformations, period) {
                 with(showing(source)) {
-                    queried(source).then { raw ->
+                    requests.prepare(view, source, period).then { queried(source, it) }.then { raw ->
                         if (shared.hasTransformations) {
-                            transformed(source, raw.data).then { Outcome.Success(raw.copy(data = it)) }
+                            transformed(source, raw.data).then {
+                                Outcome.Success(raw.copy(data = it))
+                            }
                         } else {
                             Outcome.Success(raw)
                         }
@@ -143,44 +136,11 @@ internal class PanelAnswers
             }
         }
 
-        // The data of a source with an unknown transformation is not what the other transformations expect.
         private suspend fun Context.transformed(
             panel: Panel,
             data: PanelData,
-        ): Outcome<PanelData> {
-            val values = view.valuesFor(panel, period)
-            return if (values == null || panel.transformations.isEmpty() ||
-                data.unsupportedTransformations.isNotEmpty()
-            ) {
-                Outcome.Success(data)
-            } else {
-                val transformations = panel.transformations.map { it.with(values) }
-                val zones = zonesOf(panel).copy(tables = tablesFor(transformations))
-                work.stoppable { transformer.transform(data, transformations, zones) }
-            }
-        }
-
-        private suspend fun Context.tablesFor(transformations: List<Transformation>): Map<String, String> {
-            val lookups = transformations.filter { it.id == FIELD_LOOKUP }
-            val paths =
-                lookups.mapTo(linkedSetOf()) { lookup ->
-                    GeoFiles.gazetteerPath((lookup.options["gazetteer"] as? JsonPrimitive)?.contentOrNull)
-                }
-            return paths
-                .mapNotNull { path -> (files.text(view.profile, path) as? Outcome.Success)?.run { path to value } }
-                .toMap()
-        }
-
-        private fun Context.zonesOf(panel: Panel): PanelTransformer.Zones {
-            val own = device.current()
-            return PanelTransformer.Zones(
-                panel =
-                    view.resolved.dashboard
-                        .zoneOf(panel)
-                        .toZoneId(own),
-                device = own,
-            )
-        }
+        ): Outcome<PanelData> =
+            steps.transformed(panel = panel, data = data, values = view.valuesFor(panel, period), view = view)
 
         private class Context(
             val view: DashboardView,
@@ -194,18 +154,17 @@ internal class PanelAnswers
         data class Answer(
             val data: PanelData,
             val range: TimeRange,
-            val points: Int,
             val isConfidential: Boolean,
+            val unfiltered: List<String>,
         )
     }
 
 private operator fun RawResult.plus(other: RawResult) =
-    RawResult(data + other.data, isConfidential || other.isConfidential)
-
-private fun Panel.raw(
-    data: PanelData,
-    request: PanelRequest,
-) = RawResult(data, isConfidential(request.targets, data))
+    RawResult(
+        data = data + other.data,
+        isConfidential = isConfidential || other.isConfidential,
+        unfiltered = (unfiltered + other.unfiltered).distinct(),
+    )
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
@@ -221,6 +180,3 @@ internal fun ResolvedDashboard.panelWith(id: String): Panel? {
     val panels = rows.flatMap { it.panels }
     return panels.find { it.key.value == id } ?: panels.find { it.key.value.startsWith("$id/") }
 }
-
-private fun Transformation.with(values: Interpolation): Transformation =
-    copy(options = options.withTexts(values::plain), filter = filter?.withTexts(values::plain))

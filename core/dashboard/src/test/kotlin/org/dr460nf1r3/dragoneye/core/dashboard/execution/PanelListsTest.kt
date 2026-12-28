@@ -20,9 +20,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -82,7 +86,8 @@ class PanelListsTest {
 
             val items = EngineBench(this).dashboards(content)
 
-            assertEquals(DashboardStart(LAST_HOUR, selecting("host" to chosen("alpha"))), items.start)
+            val selection = selecting("host" to chosen("alpha")).copy(fromLink = setOf("host"))
+            assertEquals(DashboardStart(LAST_HOUR, selection), items.start)
         }
 
     @Test
@@ -111,6 +116,42 @@ class PanelListsTest {
             assertEquals(listOf(Target.Browser(links.first()), disk, null, null), items.entries.map { it.target })
         }
 
+    @Test
+    fun `each copy of a repeated list has the rows and the links of its own value`() =
+        runTest {
+            val bench = EngineBench(this)
+            val hosts = optionsOf("alpha", "beta")
+            bench.catalog.summaries += hosts.map { summary("Host ${it.value}", tag = it.value) }
+            val content = DashboardListContent(hasSearch = true, tags = listOf("\$host"), hasVariables = true)
+            val list = panel("list", repeat = "host").copy(content = content)
+            val variable =
+                customVariable(name = "host", options = hosts, choice = MULTI, saved = VariableValue.Chosen(hosts))
+            val resolved = bench.resolve(dashboard(rowOf(list), variables = listOf(variable)))
+            val keys = resolved.rows.flatMap { it.panels }.map { it.key }
+
+            val states = bench.viewer.panels(viewOf(resolved, *keys.map { it.value }.toTypedArray())).last()
+
+            val items = keys.map { itemsOf(states.getValue(it)) }
+            val titles = items.map { list -> list.sections.flatMap { it.dashboards.orEmpty() }.map { it.title } }
+            assertEquals(listOf(listOf("Host alpha"), listOf("Host beta")), titles)
+            assertEquals(hosts.map { chosen(it.value) }, items.map { it.start.selection.values["host"] })
+        }
+
+    @Test
+    fun `a list has new rows after its variable changed`() =
+        runTest {
+            val bench = EngineBench(this)
+            val variable = customVariable("host", optionsOf("alpha", "beta"))
+            val list = panel("list").copy(content = AlertListContent(name = "\$host"))
+            val source = dashboard(rowOf(list), variables = listOf(variable))
+
+            listOf("alpha", "beta").forEach { host ->
+                bench.viewer.panels(viewOf(bench.resolve(source, selecting("host" to chosen(host))), "list")).last()
+            }
+
+            assertEquals(listOf("alpha", "beta"), bench.alertLists.requests.map { (content, _) -> content.name })
+        }
+
     private fun entry(link: String) = Feed.Entry(title = "Title", text = "", date = null, link = link)
 
     private suspend fun EngineBench.dashboards(content: DashboardListContent) = items(content) as DashboardItems
@@ -131,4 +172,9 @@ class PanelListsTest {
         title: String,
         tag: String,
     ) = DashboardSummary(uid = title, title = title, folder = "Linux", tags = listOf(tag), isStarred = false)
+
+    private fun itemsOf(state: PanelState): DashboardItems {
+        check(state is PanelState.Ready) { "The panel has the state $state" }
+        return requireNotNull(state.data.items as? DashboardItems)
+    }
 }

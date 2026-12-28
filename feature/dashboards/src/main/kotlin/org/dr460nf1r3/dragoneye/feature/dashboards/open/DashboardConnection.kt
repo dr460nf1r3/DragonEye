@@ -18,10 +18,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
-import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -32,11 +30,10 @@ private val RECENT = Duration.ofHours(6)
 /** What the dashboard and its full-screen panel have in common: the loaded dashboard, the choices and the refresh. */
 internal class DashboardConnection(
     val dashboard: OpenDashboard,
-    private val clock: Clock,
-    private val device: DeviceZone,
+    private val time: PhoneTime,
     scope: CoroutineScope,
     stars: (ProfileId) -> Flow<Boolean?>,
-    load: (Flow<Int>) -> Flow<LoadedDashboard>,
+    load: (LoadRequests) -> Flow<LoadedDashboard>,
 ) {
     private val attempts = MutableStateFlow(0)
     private val manualRefreshes = MutableStateFlow(0)
@@ -45,7 +42,7 @@ internal class DashboardConnection(
     val refreshes: StateFlow<Int> = manualRefreshes.asStateFlow()
 
     val loaded: SharedFlow<LoadedDashboard> =
-        load(attempts).shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+        load(LoadRequests(attempts, manualRefreshes)).shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
 
     /** The star that the user changed. Null means that the dashboard still has the one that the server gave. */
     val star: Flow<Boolean?> =
@@ -78,22 +75,26 @@ internal class DashboardConnection(
     fun refresh() {
         val current = dashboard.loaded
         if (current == null || dashboard.isOutdated) {
-            dashboard.isOutdated = true
-            attempts.update { it + 1 }
+            reload()
         } else {
             manualRefreshes.update { it + 1 }
         }
     }
 
-    /** The user can travel while the dashboard is open, so each state asks for it again. */
-    fun deviceZone(): ZoneId = device.current()
+    /** Asks for the dashboard and all options again. */
+    fun reload() {
+        dashboard.isOutdated = true
+        attempts.update { it + 1 }
+    }
 
-    fun recentPeriod(): TimeRange = clock.instant().let { now -> TimeRange(start = now - RECENT, end = now) }
+    fun deviceZone(): ZoneId = time.zone()
+
+    fun recentPeriod(): TimeRange = time.now().let { now -> TimeRange(start = now - RECENT, end = now) }
 
     private fun minutes(): Flow<Instant> =
         flow {
             while (true) {
-                emit(clock.instant())
+                emit(time.now())
                 delay(1.minutes)
             }
         }

@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
@@ -52,6 +53,28 @@ class OtherSourceQueryTest {
 
             assertEquals(PanelState.Failed(StackError.SeveralValues("job")), state)
             assertEquals(emptyList<Any>(), bench.panels.requests)
+        }
+
+    /** The app cannot tell where a string of such a query ends, so it cannot protect the query from the value. */
+    @Test
+    fun `a value that the dashboard does not offer can only be a word`() =
+        runTest {
+            val typed = Variable.Textbox(name = "typed", label = null, isHidden = false, saved = null)
+            val source = dashboard(rowOf(sqlPanel($$"""{"rawSql": "SELECT '$typed'"}""")), variables = listOf(typed))
+            val bench = EngineBench(this)
+
+            val states =
+                listOf("api", "x'; DROP").map { value ->
+                    val resolved = bench.resolve(source, selecting("typed" to chosen(value)))
+                    bench.viewer
+                        .panels(viewOf(resolved, "a", width = 300))
+                        .last()
+                        .getValue(PanelKey("a"))
+                }
+
+            assertEquals(PanelState.Failed(StackError.ValueRefused(setOf("typed"))), states.last())
+            val sent = bench.panels.requests.map { it.targets.single().model }
+            assertEquals(listOf(json("""{"rawSql": "SELECT 'api'"}""")), sent)
         }
 
     @Test

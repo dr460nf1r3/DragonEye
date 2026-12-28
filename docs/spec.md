@@ -66,9 +66,10 @@ These steps are the login with OIDC. The other login methods are at the end of t
 2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is the custom scheme `org.dr460nf1r3.dragoneye:/oauth2redirect`.
 3. The provider can show a consent page. Authelia shows it at each new login. A token refresh needs no consent.
 4. The app stores the refresh token encrypted with a key from the Android Keystore. A provider can rotate the refresh token at each use, as Authelia does, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
-5. The app sends the access token as `Authorization: Bearer` to Grafana. The only other place that gets it is the `userinfo_endpoint` of the provider, one time during the login, and only if this endpoint has the same scheme, host and port as the issuer or as the `token_endpoint` of the discovery document. If the endpoint is on a third server, the app does not call it and takes the user from the ID token. If the ID token has no `sub`, the login fails.
-6. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
-7. The relay has its own token for each user (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
+5. The app calls `/api/user` of Grafana once before the session starts. Grafana 13.4 creates a new user at the first request and answers 401 to the requests that come at the same time. The app sends several requests after a login, so without this call it would renew the token, or end the session if the provider gave no refresh token. The answer does not stop the login.
+6. The app sends the access token as `Authorization: Bearer` to Grafana. The only other place that gets it is the `userinfo_endpoint` of the provider, one time during the login, and only if this endpoint has the same scheme, host and port as the issuer or as the `token_endpoint` of the discovery document. If the endpoint is on a third server, the app does not call it and takes the user from the ID token. If the ID token has no `sub`, the login fails.
+7. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
+8. The relay has its own token for each user (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
 
 The app does not follow redirects on API calls. A reverse proxy with forward-auth answers a request that it does not accept with a redirect to the login page, and the app must read this as "not authenticated".
 
@@ -144,9 +145,9 @@ The app supports more than one profile. The way to a feature is always there, al
 | Module                    | Type    | Content                                                                                                                                                                          |
 | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                    |
+| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                     |
 | `core:model`              | JVM     | Profile, time range, errors, the age of a value, the ports for settings, the unlock and the log                                                                                  |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the owner of a screen, the ports that `core:device` implements       |
-| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, settings, certificate trust, permission for the local network, unlock, appearance, Android log                                   |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                       |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                             |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                            |
@@ -160,6 +161,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                                   |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                                      |
 | `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                               |
+| `core:variableview`       | Android | The bar and the sheets of the variables, for the dashboard screen and the setup of a widget                                                                                      |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                                     |
 | `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, icon and word of a severity           |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                  |
@@ -208,7 +210,8 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:logs, core:notify, core:query,
                        core:queryview, core:surface, core:transform, core:update, core:wear, core:look, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:auth, core:look, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:look, core:ui,
+                       core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:surface, core:update, core:look, core:ui,
                        core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:look, core:ui, core:model
@@ -220,7 +223,8 @@ feature:logs       ──▶ core:logs, core:logview, core:query, core:queryview
                        core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:look, core:ui, core:model
 feature:notifications ──▶ core:notify, core:surface, core:alerts, core:look, core:ui, core:model
-surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:look, core:ui, core:model
+surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:variableview, core:look, core:ui,
+                       core:model
 update             ──▶ core:update, core:ui
 push:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
@@ -236,12 +240,13 @@ core:ui            ──▶ core:alerts, core:look, core:model, core:update
 core:look          ──▶ core:alerts
 core:queryview     ──▶ core:query, core:chart, core:dashboard, core:look, core:ui, core:model
 core:logview       ──▶ core:logs, core:look, core:ui, core:model
+core:variableview  ──▶ core:dashboard, core:look, core:ui, core:model
 core:device        ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:notify, core:query, core:surface, core:update,
                        core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
-data:loki          ──▶ core:alerts, core:auth, core:logs, core:model
+data:loki          ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
@@ -266,6 +271,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
 - `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no PromQL and no LogQL.
 - `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
+- `core:variableview` is a module of its own for the same reason. `feature:dashboards` and `surface` both show the variables, and a feature module cannot depend on another one.
 - `core:dashboard` depends on `core:logs`, because it reads the log lines out of the answer for a panel. This has no Android, so a test against the test stack proves it.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
@@ -649,8 +655,8 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Load a dashboard (`/api/dashboards/uid/:uid`) and draw its rows and panels in one column.
 - Run panel queries through Grafana (`/api/ds/query`), so the data source credentials stay in Grafana.
 - Time range picker, refresh interval, pull to refresh.
-- Template variables: query, custom, constant, interval (with "auto"), text box and data source types. Multi-value and "All".
-- Repeated panels and rows, with the direction that is set in Grafana.
+- Template variables with all types of Grafana 13.4 except the scopes, also for rows and tabs, with ad hoc filters and kept choices ([Dashboard variables](specs/variables.md)).
+- Repeated panels, rows and tabs, with the direction that is set in Grafana.
 - Times in the time zone of the panel, the dashboard or the phone, in this order. The start of the week and of the fiscal year come from the dashboard.
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.
@@ -1293,7 +1299,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
-- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)) or a span of a trace (section 10 of [Panel types](specs/panel-types.md)).
+- The file of the widgets has the IDs of the profiles and dashboards, the counts, the title and the values of the chosen panels, and the values of their variables that the user chose. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)) or a span of a trace (section 10 of [Panel types](specs/panel-types.md)).
 
 ## 11. Milestones
 

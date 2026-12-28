@@ -28,6 +28,7 @@ private val NO_STATES = AlertStates(byPanel = emptyMap(), isIncomplete = false)
 internal class EventExecution
     @Inject
     constructor(
+        private val queries: EventQueries,
         private val annotations: AnnotationSource,
         private val alerts: AlertStateSource,
         private val permits: QueryPermits,
@@ -53,11 +54,20 @@ internal class EventExecution
             coroutineScope {
                 val states = async { alertStates(request, period, range) }
                 val answers =
-                    request
-                        .annotationRequests(period, range)
+                    queries
+                        .annotations(request, period, range)
                         .map { async { answer(request.profile, it) } }
                         .awaitAll()
                 eventsOf(request.charts(), answers, states.await())
+            }
+
+        private suspend fun answer(
+            profile: Profile,
+            prepared: EventQueries.Prepared,
+        ): AnnotationAnswer =
+            when (val request = prepared.request) {
+                is Outcome.Failure -> AnnotationAnswer(prepared.query, request)
+                is Outcome.Success -> answer(profile, request.value)
             }
 
         private suspend fun answer(
@@ -69,8 +79,7 @@ internal class EventExecution
                 if (isSupported) {
                     permits.run { annotations.read(profile, request) }
                 } else {
-                    Outcome
-                        .Success(emptyList())
+                    Outcome.Success(emptyList())
                 }
             return AnnotationAnswer(request.query, outcome)
         }
@@ -80,6 +89,6 @@ internal class EventExecution
             period: QueryPeriod,
             range: TimeRange,
         ): Outcome<AlertStates> =
-            request.alertStateRequest(period, range)?.let { permits.run { alerts.read(request.profile, it) } }
+            queries.alertStates(request, period, range)?.let { permits.run { alerts.read(request.profile, it) } }
                 ?: Outcome.Success(NO_STATES)
     }

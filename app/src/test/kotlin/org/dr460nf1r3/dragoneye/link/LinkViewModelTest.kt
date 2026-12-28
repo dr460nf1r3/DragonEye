@@ -128,7 +128,13 @@ class LinkViewModelTest {
             val expected = LinkedScreens(SAMPLE_PROFILE.id, listOf(DashboardKey("nodes", start)), isAbove = true)
             assertEquals(expected, links.screens.first())
 
-            val others = listOf("https://other.example/d/nodes", "${SAMPLE_PROFILE.grafanaUrl}/alerting/list", "")
+            val others =
+                listOf(
+                    "https://other.example/d/nodes",
+                    "${SAMPLE_PROFILE.grafanaUrl}/alerting/list",
+                    "$dashboards?viewPanel=2",
+                    "",
+                )
             assertEquals(others.map { false }, others.map { links.openDashboard(it) })
             assertEquals(null, screenOf(links))
         }

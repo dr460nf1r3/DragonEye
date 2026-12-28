@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import java.time.ZoneId
 
 @Module
@@ -15,6 +16,13 @@ internal interface DashboardEngineModule {
 
     @Binds
     fun reader(reader: LivePanelReader): PanelReader
+
+    @Binds
+    fun editor(editor: LiveVariableEditor): VariableEditor
+
+    /** A data source type without an implementation has no options and no filters. */
+    @Multibinds
+    fun sourceVariables(): Map<String, SourceVariables>
 
     companion object {
         @Provides

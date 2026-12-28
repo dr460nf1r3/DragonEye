@@ -77,7 +77,7 @@ class OptionRulesTest {
         var options = emptyList<VariableOption>()
         runTest {
             val bench = EngineBench(this)
-            bench.labels.answer = { Outcome.Success(values) }
+            bench.source.answer = { Outcome.Success(values) }
             val variable = queryVariable(name = "host", query = "label_values(host)", regex = regex, sort = sort)
             options = bench.resolve(dashboard(variables = listOf(variable))).variables.flatMap { it.options }
         }

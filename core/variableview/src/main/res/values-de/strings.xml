@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="variableview_apply">Anwenden</string>
+    <string name="variableview_all">Alle</string>
+    <string name="variableview_none">Keine</string>
+    <string name="variableview_value">Wert</string>
+    <string name="variableview_search_values">Werte suchen</string>
+    <string name="variableview_no_values">Es gibt keine Werte.</string>
+    <string name="variableview_not_supported">Nicht unterstützt</string>
+    <string name="variableview_all_variables">Alle Variablen</string>
+    <string name="variableview_more_variables">Weitere Variablen</string>
+    <string name="variableview_reset">Zurücksetzen</string>
+    <string name="variableview_values_missing">Die Werte wurden nicht geladen</string>
+    <string name="variableview_other_source">Die App kann aus einer Datenquelle vom Typ %1$s keine Werte lesen.</string>
+    <string name="variableview_all_selected">Alle Werte sind ausgewählt</string>
+    <plurals name="variableview_selected">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <string name="variableview_other_value">Anderer Wert</string>
+    <string name="variableview_use_text">„%1$s“ verwenden</string>
+    <string name="variableview_not_complete">Die Liste ist nicht vollständig</string>
+    <string name="variableview_not_complete_hint">Die Abfragen dieses Dashboards sind zu lang, um alle zu lesen. Deshalb können Einträge einzelner Panels fehlen.</string>
+    <string name="variableview_add_filter">Filter hinzufügen</string>
+    <string name="variableview_change_filter">Filter ändern</string>
+    <string name="variableview_remove_filter">Filter entfernen</string>
+    <string name="variableview_remove_this_filter">Filter %1$s entfernen</string>
+    <string name="variableview_group_by">Gruppieren nach</string>
+    <string name="variableview_operator_equal">ist</string>
+    <string name="variableview_operator_not_equal">ist nicht</string>
+    <string name="variableview_operator_one_of">ist einer von</string>
+    <string name="variableview_operator_none_of">ist keiner von</string>
+    <string name="variableview_operator_matches">passt zum Muster</string>
+    <string name="variableview_operator_not_matches">passt nicht zum Muster</string>
+    <string name="variableview_operator_less">ist kleiner als</string>
+    <string name="variableview_operator_less_or_equal">ist höchstens</string>
+    <string name="variableview_operator_greater">ist größer als</string>
+    <string name="variableview_operator_greater_or_equal">ist mindestens</string>
+</resources>

@@ -29,8 +29,13 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.DeskState
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventWindows
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointedValue
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 
 private val LOW_WINDOW = 480.dp
 
@@ -46,55 +51,64 @@ internal fun FullScreenPanelRoute(
     onOpenLogs: (PanelLogs) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
-        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
+        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> {
+            it.create(FullScreenPanelKey(uid, panel))
+        },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val desk by viewModel.annotations.state.collectAsStateWithLifecycle()
+    val point by viewModel.touched.value.collectAsStateWithLifecycle()
+    val linked by viewModel.linked.collectAsStateWithLifecycle()
     val opener = addressOpener()
+    val follow = { action: FullScreenPanelAction ->
+        when (action) {
+            FullScreenPanelAction.Back -> {
+                onBack()
+            }
+
+            FullScreenPanelAction.SignIn -> {
+                onSignIn()
+            }
+
+            FullScreenPanelAction.ApplyRange -> {
+                viewModel.applyRange()
+                onBack()
+            }
+
+            is FullScreenPanelAction.OpenQuery -> {
+                onOpenQuery(action.query)
+            }
+
+            is FullScreenPanelAction.ShowLogs -> {
+                onOpenLogs(action.logs)
+            }
+
+            is FullScreenPanelAction.OpenBrowser -> {
+                opener.open(ServerAddress(action.address))
+            }
+
+            is FullScreenPanelAction.UseList -> {
+                onUseList(action.action)
+            }
+
+            is FullScreenPanelAction.OpenLink -> {
+                viewModel.follow(action.link)
+                action.link.target.leave(uid = uid, onOpenDashboard = onOpenDashboard, opener = opener, onStay = onBack)
+            }
+
+            is FullScreenPanelAction.Own -> {
+                viewModel.handle(action)
+            }
+        }
+    }
     FullScreenPanelScreen(
         state = state,
         files = viewModel.files,
         desk = desk,
-        onAction = { action ->
-            when (action) {
-                FullScreenPanelAction.Back -> {
-                    onBack()
-                }
-
-                FullScreenPanelAction.SignIn -> {
-                    onSignIn()
-                }
-
-                is FullScreenPanelAction.OpenQuery -> {
-                    onOpenQuery(action.query)
-                }
-
-                is FullScreenPanelAction.ShowLogs -> {
-                    onOpenLogs(action.logs)
-                }
-
-                FullScreenPanelAction.ApplyRange -> {
-                    viewModel.applyRange()
-                    onBack()
-                }
-
-                is FullScreenPanelAction.Own -> {
-                    viewModel.handle(action)
-                }
-
-                is FullScreenPanelAction.OpenBrowser -> {
-                    opener.open(ServerAddress(action.address))
-                }
-
-                is FullScreenPanelAction.UseList -> {
-                    action.action.follow(onUseList, viewModel::permitFeed) { target ->
-                        target.leave(uid = uid, onOpenDashboard = onOpenDashboard, onBack = onBack, opener = opener)
-                    }
-                }
-            }
-        },
+        onAction = follow,
         modifier = modifier,
     )
+    PanelSheets(point, linked, follow)
 }
 
 private fun FullScreenPanelViewModel.handle(action: FullScreenPanelAction.Own) {
@@ -104,18 +118,31 @@ private fun FullScreenPanelViewModel.handle(action: FullScreenPanelAction.Own) {
         is FullScreenPanelAction.Zoom -> zoomTo(action.range)
         is FullScreenPanelAction.Measure -> measure(samples = action.samples, width = action.width)
         is FullScreenPanelAction.Annotate -> annotations.handle(action.action)
+        is FullScreenPanelAction.ShowPoint -> touched.show(action.point)
+        FullScreenPanelAction.CloseLinks -> follow(null)
+        is FullScreenPanelAction.PermitFeed -> permitFeed(action.host)
     }
 }
 
-private fun ListingAction.follow(
-    onUseList: (ListingAction.Leave) -> Unit,
-    onPermitFeed: (String) -> Unit,
-    onOpenLink: (ResolvedLink.Target) -> Unit,
+@Composable
+private fun PanelSheets(
+    point: PointedValue?,
+    linked: LinkedDashboards?,
+    onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    when (this) {
-        is ListingAction.OpenLink -> onOpenLink(link.target)
-        is ListingAction.PermitFeed -> onPermitFeed(host)
-        is ListingAction.Leave -> onUseList(this)
+    if (point != null) {
+        PointSheet(
+            value = point,
+            onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) },
+            onDismiss = { onAction(FullScreenPanelAction.CloseLinks) },
+        )
+    }
+    if (linked != null) {
+        LinkedSheet(
+            linked = linked,
+            onOpen = { onAction(FullScreenPanelAction.OpenLink(ResolvedLink(linked.title, it))) },
+            onDismiss = { onAction(FullScreenPanelAction.CloseLinks) },
+        )
     }
 }
 

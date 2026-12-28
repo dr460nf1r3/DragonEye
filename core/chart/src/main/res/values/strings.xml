@@ -82,6 +82,7 @@
     <string name="chart_zoom_out">Zoom out</string>
     <string name="chart_earlier">Show earlier time</string>
     <string name="chart_later">Show later time</string>
+    <string name="chart_show_links">Show the links</string>
     <string name="chart_move_left">Move left</string>
     <string name="chart_move_right">Move right</string>
     <string name="chart_no_place">No value selected</string>

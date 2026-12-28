@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceRefresh
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceScenes
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceSources
 import org.dr460nf1r3.dragoneye.surface.setup.ChosenWidgets
+import org.dr460nf1r3.dragoneye.surface.setup.PanelSetup
 import org.dr460nf1r3.dragoneye.surface.setup.SetupEntryPoint
 import org.dr460nf1r3.dragoneye.surface.setup.WidgetSetupViewModel
 import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
@@ -20,6 +21,7 @@ import org.dr460nf1r3.dragoneye.surface.widget.PanelStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeChoiceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelReader
@@ -29,6 +31,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -105,7 +108,7 @@ internal class SurfaceApplication :
                 profiles = profiles,
                 lock = lock,
                 catalog = catalog,
-                panels = panels,
+                panels = PanelSetup(reader = panels, choices = FakeChoiceStore(), editor = FakeVariableEditor()),
                 widgets = ChosenWidgets(store, display, work),
             )
 

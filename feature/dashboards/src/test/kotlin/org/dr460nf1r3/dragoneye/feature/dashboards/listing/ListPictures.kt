@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardScreen
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
@@ -38,5 +39,7 @@ abstract class ListPictures {
     fun grid() = onDashboard("grid-wide")
 
     private fun onDashboard(variant: String) =
-        picture("${name}_$variant") { DashboardScreen(panels.toDashboard(), onBack = {}, onAction = {}) }
+        picture("${name}_$variant") {
+            DashboardScreen(state = panels.toDashboard(), lookup = VariableLookup.None, onBack = {}, onAction = {})
+        }
 }

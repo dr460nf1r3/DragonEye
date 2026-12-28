@@ -42,6 +42,22 @@ class FieldRulesParserTest {
     }
 
     @Test
+    fun `reads the links of a field, and an override can remove them`() {
+        val rules =
+            parse(
+                """
+                {"defaults": {"links": [{"title": "Job", "url": "/d/job"}]},
+                 "overrides": [{"matcher": {"id": "byName", "options": "a"},
+                                "properties": [{"id": "links", "value": []}, {"id": "unit", "value": "s"}]},
+                               {"matcher": {"id": "byName", "options": "b"}, "properties": [{"id": "unit"}]}]}
+                """.trimIndent(),
+            )
+
+        assertEquals(listOf(DataLink("Job", url = "/d/job")), rules.defaults.links)
+        assertEquals(listOf(emptyList<DataLink>(), null), rules.overrides.map { it.options.links })
+    }
+
+    @Test
     fun `reads the options of a graph`() {
         val style =
             GraphStyle(

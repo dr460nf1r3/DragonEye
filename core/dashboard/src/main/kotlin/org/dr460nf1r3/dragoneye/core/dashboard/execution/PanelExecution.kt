@@ -35,7 +35,7 @@ internal class PanelExecution
                     view.resolved.rows
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
-                val queried = panels.filter { it.isRead }
+                val queried = panels.filter { it.isRead && !view.resolved.isWaiting(it) }
                 var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it, periods.now()) }
                 emit(states)
@@ -93,15 +93,14 @@ internal class PanelExecution
 
                 is Outcome.Success -> {
                     val answer = outcome.value
-                    PanelState.Ready(answer.data, answer.range).also { state ->
-                        val result =
-                            PanelResults.Result(
-                                state = state,
-                                points = answer.points,
-                                takenAt = period.now,
-                                isConfidential = answer.isConfidential,
-                            )
-                        results.keep(view, panel.key, result)
+                    PanelState.Ready(answer.data, answer.range, answer.unfiltered).also { state ->
+                        results.keep(
+                            view = view,
+                            panel = panel,
+                            state = state,
+                            isConfidential = answer.isConfidential,
+                            takenAt = period.now,
+                        )
                     }
                 }
             }

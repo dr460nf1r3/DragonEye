@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
@@ -24,6 +25,9 @@ internal object StoreModule {
 
     @Provides
     fun snapshots(files: DeviceFiles): SnapshotStore = files.snapshots
+
+    @Provides
+    fun choices(files: DeviceFiles): ChoiceStore = files.choices
 
     @Provides
     fun profiles(files: DeviceFiles): ProfileStore = files.profiles

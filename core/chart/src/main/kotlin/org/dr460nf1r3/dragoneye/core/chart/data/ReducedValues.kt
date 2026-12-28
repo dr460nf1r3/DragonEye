@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.reduced
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
@@ -51,6 +49,7 @@ private fun PanelField.reduced(calculation: Calculation): ReducedValue {
         color = display.color ?: ownColor(),
         field = this,
         samples = timedNumbers(),
+        point = pointAt(row = null, shown = display),
     )
 }
 
@@ -64,6 +63,7 @@ private fun PanelField.rows(allFields: List<PanelField>): Sequence<ReducedValue>
             color = display.color ?: ownColor(),
             field = this,
             samples = emptyList(),
+            point = pointAt(row = row, shown = display),
         )
     }
 }
@@ -76,7 +76,7 @@ private fun PanelField.rowName(
         others
             .asSequence()
             .filter { it.field.column is Column.Texts }
-            .map { other -> other.textAt(row).text }
+            .map { other -> other.shownAt(row).text }
             .filter { it.isNotEmpty() }
             .toList()
     val isAmbiguous = texts.isEmpty() || others.any { it.field.column is Column.Numbers }
@@ -87,17 +87,8 @@ private fun PanelField.rowName(
     }
 }
 
-private fun PanelField.textAt(row: Int): DisplayText = display.show(field.column.cellAt(row))
-
 // Rows of one column would all have the colour of the column.
 private fun Sequence<ReducedValue>.withRowColors(): Sequence<ReducedValue> =
     mapIndexed { index, value ->
-        val color = if (value.color is ChartColor.Slot) ChartColor.Slot(index) else value.color
-        ReducedValue(
-            name = value.name,
-            display = value.display,
-            color = color,
-            field = value.field,
-            samples = value.samples,
-        )
+        if (value.color is ChartColor.Slot) value.copy(color = ChartColor.Slot(index)) else value
     }

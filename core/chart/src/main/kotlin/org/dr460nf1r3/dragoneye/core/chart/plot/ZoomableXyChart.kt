@@ -17,13 +17,16 @@ import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.XyChart
 import org.dr460nf1r3.dragoneye.core.chart.data.XyPoints
-import org.dr460nf1r3.dragoneye.core.chart.data.valuesOf
+import org.dr460nf1r3.dragoneye.core.chart.data.pointAt
+import org.dr460nf1r3.dragoneye.core.chart.data.shownAt
+import org.dr460nf1r3.dragoneye.core.chart.data.shownFields
 import org.dr460nf1r3.dragoneye.core.chart.draw.XyLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawSelection
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawXyPoints
 import org.dr460nf1r3.dragoneye.core.chart.draw.xyLayout
+import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.operatedBy
 import org.dr460nf1r3.dragoneye.core.chart.panel.AxisTitle
 import org.dr460nf1r3.dragoneye.core.chart.panel.Calculated
@@ -42,6 +45,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.rememberChartControl
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The cursor of this chart is a point and not a place on the axis, because many points can have the same place. */
@@ -70,7 +74,12 @@ internal fun ColumnScope.ZoomableXyChart(
             .chartKeys(control)
             .chartGestures(layout.axes.frame, control, layout::pointAt)
     }
-    PointValues(shown, control.cursor.time, Modifier.heightAtMost(LEGEND_SHARE))
+    PointValues(
+        chart = shown,
+        selected = control.cursor.time,
+        onPoint = view.onPoint,
+        modifier = Modifier.heightAtMost(LEGEND_SHARE),
+    )
 }
 
 @Composable
@@ -111,6 +120,7 @@ internal fun ColumnScope.XyPlot(
 private fun PointValues(
     chart: XyChart,
     selected: Long?,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val point = selected?.let { chart.ordered.getOrNull(it.toInt()) }
@@ -124,6 +134,7 @@ private fun PointValues(
         cursor = selected,
         events = StableList(emptyList()),
         modifier = modifier,
+        onPoint = onPoint,
     )
 }
 
@@ -133,4 +144,7 @@ private fun XyPoints.row(): CursorRow {
 }
 
 private fun XyPoints.rowsOf(row: Int): List<CursorRow> =
-    series.valuesOf(row).map { (name, text) -> CursorRow(name) { CursorValue(text, mark = null) } }
+    series.shownFields().map { (name, field) ->
+        val shown = field.shownAt(row)
+        CursorRow(name) { CursorValue(text = shown.text, point = field.pointAt(row, shown)) }
+    }

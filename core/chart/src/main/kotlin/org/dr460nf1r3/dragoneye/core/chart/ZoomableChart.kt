@@ -54,6 +54,7 @@ import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -81,8 +82,9 @@ public val PanelContent.hasEvents: Boolean
 /**
  * A chart for a whole screen. Two fingers zoom the time axis, and one finger moves it. A tap or a mouse shows the
  * values at one time, and a finger that stays before it moves takes the cursor with it. A chart with the focus has the
- * same on the keyboard. The caller keeps the [viewport] and should load new [data] when it changes. With the
- * [eventActions] a tap on a mark shows its [events], and a hold can add an annotation.
+ * same on the keyboard. A touch on a value below the chart that has links gives it to [onPoint]. The caller keeps the
+ * [viewport] and should load new [data] when it changes. With the [eventActions] a tap on a mark shows its [events],
+ * and a hold can add an annotation.
  */
 @Composable
 public fun ZoomableChart(
@@ -92,6 +94,7 @@ public fun ZoomableChart(
     onViewportChange: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
+    onPoint: ((DataPoint) -> Unit)? = null,
     events: StableList<ChartEvent> = StableList(emptyList()),
     eventActions: EventActions? = null,
 ) {
@@ -102,16 +105,18 @@ public fun ZoomableChart(
     ) {
         PanelNotices(data, refused)
         PanelBoundary(panel, SameObject(data), viewport, modifier = Modifier.weight(1f)) {
-            LargeBody(
-                panel = panel,
-                data = data,
-                refused = refused,
-                viewport = viewport,
-                onViewportChange = onViewportChange,
-                zone = zone,
-                events = if (panel.content.hasEvents) events else StableList(emptyList()),
-                eventActions = eventActions.takeIf { panel.content.hasEvents },
-            )
+            val shown = if (panel.content.hasEvents) events else StableList(emptyList())
+            LargeBody(panel = panel, data = data, refused = refused, viewport = viewport, zone = zone) { input ->
+                ChartView(
+                    viewport = viewport,
+                    onViewportChange = onViewportChange,
+                    description = spokenText(panel, input, shown) ?: panel.title,
+                    region = input.region,
+                    events = shown,
+                    actions = eventActions.takeIf { panel.content.hasEvents },
+                    onPoint = onPoint,
+                )
+            }
         }
     }
 }
@@ -122,30 +127,15 @@ private fun LargeBody(
     data: PanelData,
     refused: RefusedExpressions,
     viewport: TimeRange,
-    onViewportChange: (TimeRange) -> Unit,
     zone: ZoneId,
-    events: StableList<ChartEvent>,
-    eventActions: EventActions?,
-    modifier: Modifier = Modifier,
+    view: @Composable (PlotInput) -> ChartView,
 ) {
     val input = rememberInput(panel = panel, data = data, refused = refused, range = viewport, zone = zone)
     if (input == null) {
-        CalculatingPanel(modifier)
+        CalculatingPanel()
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
-            ZoomablePlot(
-                content = panel.content,
-                input = input,
-                view =
-                    ChartView(
-                        viewport = viewport,
-                        onViewportChange = onViewportChange,
-                        description = spokenText(panel, input, events) ?: panel.title,
-                        region = input.region,
-                        events = events,
-                        actions = eventActions,
-                    ),
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
+            ZoomablePlot(content = panel.content, input = input, view = view(input))
         }
     }
 }
@@ -271,6 +261,7 @@ internal fun ColumnScope.ChartWithCursor(
         modifier = Modifier.heightAtMost(LEGEND_SHARE),
         events = remember(view.events, stops, control.cursor.time) { view.eventsAt(control.cursor.time, stops.window) },
         heading = { title -> LegendHeading(control.events, title = title) },
+        onPoint = view.onPoint,
     )
 }
 

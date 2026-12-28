@@ -5,12 +5,14 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoMap
+import dagger.multibindings.StringKey
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.AlertListing
 import org.dr460nf1r3.dragoneye.core.dashboard.AlertStateSource
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
-import org.dr460nf1r3.dragoneye.core.dashboard.LabelQueries
+import org.dr460nf1r3.dragoneye.core.dashboard.SourceVariables
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealthSource
 import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
@@ -25,7 +27,9 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal interface PrometheusModule {
     @Binds
-    fun bindQueries(queries: ProxyLabelQueries): LabelQueries
+    @IntoMap
+    @StringKey("prometheus")
+    fun variables(variables: PrometheusVariables): SourceVariables
 
     companion object {
         @Provides

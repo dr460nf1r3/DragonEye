@@ -90,13 +90,14 @@ class RefreshTest {
     fun `stops after one retry when Grafana refuses each token`() =
         runTest {
             app.signIn()
+            val before = stack.requests.count { it.isForGrafana() }
             stack.override = { request ->
                 MockResponse(code = 401, body = """{"message":"Invalid JWT"}""").takeIf { request.isForGrafana() }
             }
 
             assertEquals(Outcome.Failure(StackError.Server(401, "Invalid JWT")), app.get())
             assertEquals(1, refreshes())
-            assertEquals(2, stack.requests.count { it.isForGrafana() })
+            assertEquals(before + 2, stack.requests.count { it.isForGrafana() })
         }
 
     @Test

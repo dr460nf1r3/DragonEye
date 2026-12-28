@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,12 +24,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.data.texts
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Part
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -75,6 +79,7 @@ internal fun SliceList(
     items: StableList<PieItem>,
     selected: PieItem?,
     onSelect: (PieItem?) -> Unit,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
@@ -86,25 +91,48 @@ internal fun SliceList(
     }
     LazyColumn(state = list, modifier = modifier) {
         items(items, key = { it.key }) { item ->
-            val isSelected = item.key == selected?.key
-            val colors = MaterialTheme.colorScheme
-            LegendRow(
-                Modifier
-                    .beyondEdges(MaterialTheme.spacing.iconGap)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(if (isSelected) colors.secondaryContainer else Color.Transparent)
-                    .selectable(selected = isSelected, onClick = { onSelect(item.takeUnless { isSelected }) })
-                    .heightIn(min = ROW_HEIGHT)
-                    .padding(horizontal = MaterialTheme.spacing.iconGap),
-            ) {
-                SliceName(
-                    item = item,
-                    color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                item.texts(LIST_PARTS).zip(widths).forEach { (text, width) ->
-                    LegendValue(text, Modifier.widthIn(min = width), TextAlign.End)
-                }
+            SliceRow(
+                item = item,
+                isSelected = item.key == selected?.key,
+                widths = StableList(widths),
+                onSelect = onSelect,
+                onPoint = onPoint,
+            )
+        }
+    }
+}
+
+// A touch on the row selects the slice, so its links need a button.
+@Composable
+private fun SliceRow(
+    item: PieItem,
+    isSelected: Boolean,
+    widths: StableList<Dp>,
+    onSelect: (PieItem?) -> Unit,
+    onPoint: ((DataPoint) -> Unit)?,
+) {
+    val colors = MaterialTheme.colorScheme
+    val point = item.value.point
+    LegendRow(
+        Modifier
+            .beyondEdges(MaterialTheme.spacing.iconGap)
+            .clip(MaterialTheme.shapes.small)
+            .background(if (isSelected) colors.secondaryContainer else Color.Transparent)
+            .selectable(selected = isSelected, onClick = { onSelect(item.takeUnless { isSelected }) })
+            .heightIn(min = ROW_HEIGHT)
+            .padding(horizontal = MaterialTheme.spacing.iconGap),
+    ) {
+        SliceName(
+            item = item,
+            color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        item.texts(LIST_PARTS).zip(widths).forEach { (text, width) ->
+            LegendValue(text, Modifier.widthIn(min = width), TextAlign.End)
+        }
+        if (isSelected && point != null && onPoint != null) {
+            IconButton(onClick = { onPoint(point) }) {
+                LinkMark(contentDescription = stringResource(R.string.chart_show_links))
             }
         }
     }

@@ -14,7 +14,11 @@ internal class BarSeries(
     val style: SeriesStyle = field.options.graph.toSeriesStyle()
 
     /** Null for a value that has no bar. */
-    fun valueAt(category: Int): Double? = values.getOrNull(rows.rowOf(field.frame, category))?.takeIf(Double::isFinite)
+    fun valueAt(category: Int): Double? = rowOf(category)?.let(values::get)
+
+    /** The row of the frame that has the value. */
+    fun rowOf(category: Int): Int? =
+        rows.rowOf(field.frame, category).takeIf { values.getOrNull(it)?.isFinite() == true }
 
     /** The end of the bar, which can be on the other side of zero. */
     fun heightAt(category: Int): Double? = valueAt(category)?.let { it * direction }

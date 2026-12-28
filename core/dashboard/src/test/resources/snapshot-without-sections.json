@@ -1,0 +1,426 @@
+{
+  "takenAt": "2026-12-26T12:00:00Z",
+  "resolved": {
+    "dashboard": {
+      "uid": "node",
+      "title": "Node",
+      "window": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "refresh": "PT10S",
+      "timeZone": {
+        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone.Fixed",
+        "zoneId": "UTC"
+      },
+      "variables": [
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Query",
+          "name": "job",
+          "label": "Job",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+          },
+          "sourceUid": "prometheus",
+          "query": "label_values(up, job)",
+          "regex": "/node.*/",
+          "sort": {
+            "order": "NATURAL",
+            "isDescending": true
+          },
+          "hasTimeRefresh": true,
+          "choice": {
+            "isMulti": true,
+            "hasAll": true,
+            "allValue": ".*"
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Custom",
+          "name": "top",
+          "label": null,
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "Five",
+                "value": "5"
+              }
+            ]
+          },
+          "options": [
+            {
+              "text": "Five",
+              "value": "5"
+            }
+          ],
+          "choice": {
+            "isMulti": true,
+            "hasAll": true,
+            "allValue": ".*"
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Constant",
+          "name": "env",
+          "label": null,
+          "isHidden": true,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "Five",
+                "value": "5"
+              }
+            ]
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Interval",
+          "name": "step",
+          "label": null,
+          "isHidden": false,
+          "saved": null,
+          "options": [
+            {
+              "text": "Five",
+              "value": "5"
+            }
+          ],
+          "automatic": {
+            "steps": 30,
+            "minimum": "10s"
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Textbox",
+          "name": "note",
+          "label": null,
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "Five",
+                "value": "5"
+              }
+            ]
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.DataSource",
+          "name": "source",
+          "label": null,
+          "isHidden": false,
+          "saved": null,
+          "sourceType": "prometheus",
+          "regex": null,
+          "choice": {
+            "isMulti": true,
+            "hasAll": true,
+            "allValue": ".*"
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Unsupported",
+          "name": "filter",
+          "label": null,
+          "isHidden": false,
+          "saved": null,
+          "typeName": "adhoc"
+        }
+      ],
+      "rows": [
+        {
+          "title": null,
+          "isCollapsed": false,
+          "repeat": "job",
+          "panels": [
+            {
+              "key": "7",
+              "title": "Panel 7",
+              "description": null,
+              "grid": {
+                "x": 0,
+                "y": 7,
+                "width": 24,
+                "height": 8
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "sourceUid": "prometheus",
+                  "expression": "up",
+                  "legend": "{{job}}",
+                  "isInstant": false,
+                  "isRange": true,
+                  "format": "time_series",
+                  "minStep": null,
+                  "model": {
+                    "expr": "up"
+                  }
+                }
+              ],
+              "query": {
+                "maxDataPoints": 100,
+                "minInterval": "10s",
+                "relativeTime": null,
+                "timeShift": "1d"
+              },
+              "fields": {
+                "defaults": {
+                  "unit": "percent"
+                },
+                "overrides": []
+              },
+              "repeat": "job",
+              "scope": {
+                "values": {
+                  "job": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                    "options": [
+                      {
+                        "text": "Five",
+                        "value": "5"
+                      }
+                    ]
+                  }
+                }
+              },
+              "hasTransformations": false,
+              "content": {
+                "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported",
+                "typeName": "geomap"
+              },
+              "repeatLayout": {
+                "isVertical": true,
+                "perRow": 3
+              },
+              "timeZone": {
+                "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone.Fixed",
+                "zoneId": "Asia/Tokyo"
+              }
+            }
+          ]
+        }
+      ],
+      "isStarred": true,
+      "links": [
+        {
+          "title": "Disk",
+          "target": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address",
+            "url": "/d/disk"
+          },
+          "hasTime": true,
+          "hasVariables": false
+        },
+        {
+          "title": "Disk",
+          "target": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged",
+            "tags": ["os"]
+          },
+          "hasTime": true,
+          "hasVariables": false
+        }
+      ]
+    },
+    "variables": [
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Query",
+          "name": "job",
+          "label": "Job",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+          },
+          "sourceUid": "prometheus",
+          "query": "label_values(up, job)",
+          "regex": "/node.*/",
+          "sort": {
+            "order": "NATURAL",
+            "isDescending": true
+          },
+          "hasTimeRefresh": true,
+          "choice": {
+            "isMulti": true,
+            "hasAll": true,
+            "allValue": ".*"
+          }
+        },
+        "options": [
+          {
+            "text": "node",
+            "value": "node"
+          }
+        ],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+          "options": [
+            {
+              "text": "node",
+              "value": "node"
+            }
+          ]
+        }
+      }
+    ],
+    "rows": [
+      {
+        "title": null,
+        "isCollapsed": false,
+        "repeat": "job",
+        "panels": [
+          {
+            "key": "7",
+            "title": "Panel 7",
+            "description": null,
+            "grid": {
+              "x": 0,
+              "y": 7,
+              "width": 24,
+              "height": 8
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "up",
+                "legend": "{{job}}",
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "expr": "up"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": 100,
+              "minInterval": "10s",
+              "relativeTime": null,
+              "timeShift": "1d"
+            },
+            "fields": {
+              "defaults": {
+                "unit": "percent"
+              },
+              "overrides": []
+            },
+            "repeat": "job",
+            "scope": {
+              "values": {
+                "job": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "Five",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            },
+            "hasTransformations": false,
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported",
+              "typeName": "geomap"
+            },
+            "repeatLayout": {
+              "isVertical": true,
+              "perRow": 3
+            },
+            "timeZone": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone.Fixed",
+              "zoneId": "Asia/Tokyo"
+            }
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "title": "Disk",
+        "target": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser",
+          "url": "https://docs.example/"
+        }
+      },
+      {
+        "title": "Disk",
+        "target": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard",
+          "uid": "disk",
+          "start": {
+            "window": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "selection": {
+              "values": {
+                "job": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+                },
+                "top": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "Five",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "title": "Disk",
+        "target": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards",
+          "tags": ["os"],
+          "start": {
+            "window": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "selection": {
+              "values": {
+                "job": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+                },
+                "top": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "Five",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "range": {
+    "start": "2026-12-26T11:45:00Z",
+    "end": "2026-12-26T12:00:00Z"
+  },
+  "panels": {
+    "1": {
+      "frames": [],
+      "errors": {
+        "A": "parse error"
+      }
+    }
+  }
+}

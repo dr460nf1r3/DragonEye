@@ -132,6 +132,7 @@ class LogsPanelStackTest {
                 app.reader
                     .panels(profile, UID)
                     .expectSuccess()
+                    .panels
                     .filter { it.panel.sentTargets.isNotEmpty() }
 
             val readings = listed.mapNotNull { app.reader.read(profile, UID, it.panel.key).expectSuccess() }
