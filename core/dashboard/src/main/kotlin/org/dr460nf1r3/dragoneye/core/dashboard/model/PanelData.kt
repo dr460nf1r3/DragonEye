@@ -9,4 +9,6 @@ public data class PanelData(
     val errors: Map<String, String>,
     /** The transformations that the app does not have. If there is one, the [frames] are as the queries gave them. */
     val unsupportedTransformations: List<String> = emptyList(),
+    /** The expressions of the panel that must not be used for the [frames]. */
+    val refusedRegexes: List<RefusedRegex> = emptyList(),
 )

@@ -55,7 +55,6 @@ class StepPipelineTest {
                 """{"id": "byRefId", "options": "A"}""" to listOf("a+", "b", "c"),
                 """{"id": "byRefId", "options": "A|C"}""" to listOf("a+", "b", "c+"),
                 """{"id": "byRefId", "options": "/^(?:A|C)$/"}""" to listOf("a+", "b", "c+"),
-                """{"id": "byRefId", "options": "/[/"}""" to listOf("a", "b", "c"),
                 """{"id": "byName", "options": "/b|c/"}""" to listOf("a", "b+", "c+"),
                 """{"id": "byRefId", "options": ""}""" to listOf("a+", "b+", "c+"),
                 """{"id": "smoke", "options": "A"}""" to listOf("a+", "b+", "c+"),

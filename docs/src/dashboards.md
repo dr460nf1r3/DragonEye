@@ -114,7 +114,7 @@ with `javascript:` or `intent:`.
 ### Errors
 
 If a panel cannot be loaded, it shows the error, and the other panels are not
-affected. _Query failed_ means that Prometheus or Grafana refused the query, and the
+affected. _Query failed_ means that the data source or Grafana refused the query, and the
 message below it says why. If a refresh fails, the panel keeps its last data and shows the error
 with the time of the data above the chart.
 
@@ -185,11 +185,18 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 
 - Only starred dashboards that you opened in the app are kept.
 - Only panels that were loaded have data. The others show _Not in the saved data_.
+- A panel with log lines, or with a part of a line in a label, is not kept. See
+  [Logs panel](#logs-panel) for the queries that this applies to.
 - The time range and the variables stay as they were when the data was saved.
 - The list only shows the saved dashboards and the age of their data. This also
   works if you start the app without a connection.
 - If you remove the star, the saved data of this dashboard is deleted. If you
   remove it in Grafana, this happens the next time the app loads the list.
+- If you sign out or delete the profile, all saved data of the profile is deleted.
+- If the session ends by itself, the saved data stays on the phone, but the app only
+  shows it after you sign in again. If another user signs in, it is deleted.
+- If you change the Grafana URL of the profile, the saved data of the old server is
+  deleted.
 
 ## Supported panels
 
@@ -231,6 +238,46 @@ interface of Grafana uses.
 | Bar gauge      | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
 | Table          | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer. The cell types are coloured text, coloured background (also for the whole row), gauge and pill.                                                                                                                                                      | No filter, no pages, and a tap on a column does not sort. The other cell types, such as sparkline, image and JSON, show the value as text. Frozen columns, row numbers, stripes and the maximum row height are ignored.                                                                                                   |
 | State timeline | Merging of equal values, visibility and alignment of values, row height, thresholds, value mappings, legend                                                                                                                                                                                                                                                                                              | The legend has at most 8 items. Pages, line width and fill opacity are ignored.                                                                                                                                                                                                                                           |
+| Logs           | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
 | Text           | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
 A panel of another type shows its type and [the reason](panel-data.md#panels-without-a-drawing).
+
+### Logs panel
+
+A logs panel shows the log lines of a Loki data source. The profile must have a Loki
+data source, as described in [Profiles and login](profiles.md). Without one, the panel
+shows _Choose a Loki data source in the profile to see these log lines_, and the app
+does not query it. A panel with the lines of another data source, for example
+Elasticsearch, is not supported.
+
+![A dashboard with a logs panel above a chart. Each line has its time, its level and a bar in the colour of the level](images/dashboards/logs.png)
+
+The lines scroll inside the panel. It starts at the newest line and stays there when
+the dashboard refreshes, unless you scroll away. If the oldest line is first, the
+newest line is at the bottom.
+
+Tap the panel to open it in full screen. There, tap a line to see its full text, its
+labels, the structured metadata and the fields of a line that is JSON or logfmt. To
+copy a text, press and hold it.
+
+![A logs panel in full screen, with one row for each line](images/dashboards/full-screen-logs.png)
+
+![The details of a line, with its text, its labels in three groups and its fields](images/dashboards/log-line.png)
+
+The panel shows as many lines as the query asks for, or as many as are set in the
+data source. Without both, there are at most 1000 lines. The panel does not load older
+lines at the end of the list.
+
+The saved data of a starred dashboard never has log lines. Without a connection, a logs
+panel shows _Not in the saved data_, and so does each other panel with log lines, for
+example a table. This also applies to a graph if its query makes labels from the lines:
+
+- `sum by (job) (rate({job="node"} |= "error" [5m]))` is kept, because `job` is a label
+  of the stream.
+- `sum by (msg) (rate({job="node"} | json [5m]))` is not kept, because `msg` is a part of
+  the line. The stages `json`, `logfmt`, `pattern`, `regexp`, `unpack` and `label_format`
+  have this effect, also if the labels do not show in the graph.
+
+If the app cannot read the query, or does not know the type of its data source, the panel
+is not kept either.

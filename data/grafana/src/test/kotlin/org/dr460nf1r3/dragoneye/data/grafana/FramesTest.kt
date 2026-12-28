@@ -76,6 +76,7 @@ class FramesTest {
                 "heatmap-cells" to Frame.Type.HEATMAP_CELLS,
                 "heatmap-rows" to Frame.Type.HEATMAP_ROWS,
                 "timeseries-long" to Frame.Type.TIME_SERIES_LONG,
+                "log-lines" to Frame.Type.LOG_LINES,
                 "timeseries-many" to Frame.Type.TIME_SERIES_MULTI,
                 "directory-listing" to null,
             )

@@ -96,7 +96,7 @@ class FileNotificationStoreTest : NotificationStoreContract() {
             store.updateState(home) { registered }
             store.updateState(work) { registered }
 
-            CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), file::delete).delete(home)
+            CascadingProfileStore(FakeProfileStore(SAMPLE_PROFILE), forgetGrafana = {}, file::delete).delete(home)
 
             assertEquals(ProfileNotifications(), store.state(home).first())
             assertEquals(registered, store.state(work).first())

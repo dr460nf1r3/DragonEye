@@ -5,7 +5,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
@@ -84,6 +86,24 @@ class WidgetSetupViewModelTest {
             setup.tap("7")
 
             assertEquals(HOME_CPU, store.state.value.widgets[1])
+        }
+
+    @Test
+    fun `a panel without a value for a widget says why and cannot be chosen`() =
+        Refusal.entries.forEach { refusal ->
+            runTest {
+                addDashboards()
+                panels.refused += PanelKey("7") to refusal
+                val setup = open(STAT, HOME)
+                setup.tap("nodes")
+                val list = setup.state.value.content
+                assertEquals(listOf(refusal), (list as Content.Choices).all.map { it.refusal })
+
+                setup.tap("7")
+
+                assertEquals(list, setup.state.value.content)
+                assertEquals(emptyMap<Int, WidgetChoice>(), store.state.value.widgets)
+            }
         }
 
     @Test

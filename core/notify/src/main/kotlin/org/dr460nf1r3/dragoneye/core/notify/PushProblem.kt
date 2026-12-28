@@ -12,6 +12,12 @@ public enum class PushProblem {
     /** The access token is missing or wrong, or the relay is too old for push messages. */
     RELAY_REFUSED,
 
+    /** The user or the relay has no place for another device. */
+    TOO_MANY_DEVICES,
+
+    /** The relay has too many requests or an error of its own. The next sync tries it again. */
+    RELAY_BUSY,
+
     /** The push service could not register the app. The next sync tries it again. */
     SERVICE_FAILED,
 

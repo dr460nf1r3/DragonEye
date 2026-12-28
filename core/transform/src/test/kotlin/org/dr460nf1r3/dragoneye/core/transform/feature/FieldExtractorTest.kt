@@ -88,7 +88,7 @@ class FieldExtractorTest {
 
     @Test
     fun `a regular expression that cannot be used takes the whole text`() {
-        listOf("", """, "regExp": "/[/"""", """, "regExp": "(?<a>x)"""").forEach { regex ->
+        listOf("", """, "regExp": "(?<a>x)"""").forEach { regex ->
             assertEquals(regex, listOf(texts("NewField", "x y")), extracted("regexp", text = "x y", regex))
         }
         assertEquals(emptyList<Field>(), extracted("regexp", text = "x", """, "regExp": "/(?<a>x)/g""""))

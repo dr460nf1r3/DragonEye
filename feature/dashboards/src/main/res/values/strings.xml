@@ -47,6 +47,7 @@
     <string name="dashboards_variable_unsupported">%1$s: not supported</string>
     <string name="dashboards_value">Value</string>
     <string name="dashboards_search_values">Search values</string>
+    <string name="dashboards_options_missing">The options of this variable are missing</string>
     <string name="dashboards_no_values">There are no values.</string>
 
     <string name="dashboards_link_browser">Opens in the browser:</string>

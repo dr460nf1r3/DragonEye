@@ -4,15 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
-import androidx.glance.LocalSize
-import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.size
-import androidx.glance.layout.width
 import androidx.glance.text.Text
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
@@ -66,7 +59,7 @@ internal class StatWidget : SurfaceWidget<StatValues>() {
         val title = stat?.title ?: LocalContext.current.getString(R.string.surface_stat)
         WidgetFrame(tone, description = text.describe(title, stat, content), target = target) {
             if (content is SurfaceContent.Missing) {
-                WidgetMessage(text.reason(content.reason), tone)
+                WidgetMessage(content.reason, text, tone)
             } else if (stat != null) {
                 Stat(stat = stat, content = content, text = text, tone = tone)
             }
@@ -92,107 +85,46 @@ internal fun Stat(
     text: SurfaceText,
     tone: WidgetTone,
 ) {
-    val old = content as? SurfaceContent.Stale
-    if (isRow()) {
-        StatRow(
-            stat = stat,
-            label = old?.let(text::shortAge) ?: stat.title,
-            text = text,
-            tone = tone,
-            isOld = old != null,
-        )
-    } else {
-        WidgetCard(tone = tone, title = stat.title, age = text.age(content), isOld = old != null) {
-            StatLines(stat = stat, text = text, tone = tone, isColored = old == null)
+    val room = widgetRoom()
+    val isOld = content is SurfaceContent.Stale
+    val choices = if (room.isRow) text.rowChoices(stat.title, content) else text.cardChoices(stat.title, content)
+    val noData = LocalContext.current.getString(R.string.surface_no_data)
+    val values = stat.values.ifEmpty { listOf(StatValue(name = null, text = noData, meaning = null)) }
+    val largest =
+        when {
+            stat.values.isEmpty() -> WidgetText.SMALL
+            stat.values.size > 1 || room.isRow -> WidgetText.MEDIUM
+            else -> WidgetText.HERO
         }
-    }
-}
-
-@Composable
-private fun StatRow(
-    stat: StatValues,
-    label: String,
-    text: SurfaceText,
-    tone: WidgetTone,
-    isOld: Boolean,
-) {
-    Column {
-        Text(label, style = WidgetScale.label(tone.content), maxLines = 1)
-        StatLine(
-            value = stat.values.firstOrNull(),
-            text = text,
-            tone = tone,
-            isColored = !isOld,
-            hidden = stat.values.size - 1,
-        )
-    }
-}
-
-// Shows as many values as fit. One value alone is large.
-@Composable
-private fun StatLines(
-    stat: StatValues,
-    text: SurfaceText,
-    tone: WidgetTone,
-    isColored: Boolean,
-) {
-    val single = stat.values.singleOrNull()
-    if (single != null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MeaningMark(single, tone, isColored)
-            Text(single.shown(), style = WidgetScale.hero(tone.content), maxLines = 1)
-        }
-    } else {
-        val lines = if (LocalSize.current.height >= WidgetScale.largeCard.height) StatValues.MAX_VALUES else 1
+    val arrangement = room.arrange(choices, largest) { step -> room.ruler.lineWidth(values.first().shown(), step) }
+    val lines = room.linesFor(values, arrangement, text)
+    val hasClock = isOld && arrangement.around.age == null
+    WidgetParts(arrangement, tone, isOld = isOld) {
         Column {
-            if (stat.values.isEmpty()) StatLine(value = null, text = text, tone = tone, isColored = isColored)
-            stat.values.take(lines).forEach { value ->
-                StatLine(
-                    value = value,
-                    text = text,
+            lines.forEachIndexed { index, line ->
+                if (line.isNameAbove) {
+                    Text(
+                        line.name.orEmpty(),
+                        style = WidgetText.LABEL.style(tone.content),
+                        maxLines = 1,
+                    )
+                }
+                ValueLine(
+                    value = line.value.shown(),
+                    step = line.step,
                     tone = tone,
-                    isColored = isColored,
-                    hidden = stat.values.size - lines,
+                    severity =
+                        line.value.meaning
+                            ?.takeUnless { isOld }
+                            ?.let { Severity.valueOf(it.name) },
+                    hasClock = hasClock && index == 0,
+                    aside = line.name.takeUnless { line.isNameAbove },
+                    more = line.more,
                 )
             }
         }
     }
 }
 
-@Composable
-private fun StatLine(
-    value: StatValue?,
-    text: SurfaceText,
-    tone: WidgetTone,
-    isColored: Boolean,
-    hidden: Int = 0,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (value == null) {
-            Text(LocalContext.current.getString(R.string.surface_no_data), style = WidgetScale.title(tone.content))
-        } else {
-            MeaningMark(value, tone, isColored)
-            Text(value.shown(), style = WidgetScale.value(tone.content), maxLines = 1)
-            val name = value.name.takeIf { value.text != null }
-            val rest = listOfNotNull(name, if (hidden > 0) text.more(hidden) else null).joinToString()
-            if (rest.isNotEmpty()) {
-                Spacer(GlanceModifier.width(WidgetScale.spacing.iconGap))
-                Text(rest, style = WidgetScale.label(tone.content), maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun MeaningMark(
-    value: StatValue,
-    tone: WidgetTone,
-    isColored: Boolean,
-) {
-    val meaning = value.meaning?.takeIf { isColored } ?: return
-    SeverityMark(Severity.valueOf(meaning.name), tone, GlanceModifier.size(WidgetScale.smallMarkSize))
-    Spacer(GlanceModifier.width(WidgetScale.spacing.iconGap))
-}
-
 // A panel can show the names alone.
-private fun StatValue.shown(): String = text ?: name.orEmpty()
+internal fun StatValue.shown(): String = text ?: name.orEmpty()

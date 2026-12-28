@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
 private const val OR = '|'
 
@@ -26,12 +25,12 @@ internal fun frameFilterOf(config: JsonObject?): (Frame) -> Boolean {
 private fun JsonObject?.text(name: String): String? = (this?.get(name) as? JsonPrimitive)?.contentOrNull
 
 private fun refIdFilterOf(pattern: String): (Frame) -> Boolean {
-    val regex = if (pattern.startsWith('/')) DashboardRegex.parse(pattern) else null
-    val refIds = if (pattern.startsWith('/')) setOf(pattern) else pattern.split(OR).toSet() + pattern
+    val regex = if (pattern.startsWith('/')) regexOf(pattern) else null
+    val refIds = pattern.split(OR).toSet() + pattern
     return { frame -> regex?.finds(frame.refId) ?: (frame.refId in refIds) }
 }
 
 private fun nameFilterOf(pattern: String): (Frame) -> Boolean {
-    val regex = DashboardRegex.parse(pattern)
-    return { frame -> regex?.finds(frame.name.orEmpty()) == true }
+    val regex = regexOf(pattern)
+    return { frame -> regex.finds(frame.name.orEmpty()) }
 }

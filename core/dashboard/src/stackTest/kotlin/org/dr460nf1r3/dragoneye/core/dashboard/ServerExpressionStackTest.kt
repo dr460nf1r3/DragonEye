@@ -25,7 +25,7 @@ class ServerExpressionStackTest {
                     "Resample" to mapOf("B" to setOf(21.0)),
                     "Classic condition" to mapOf("B" to setOf(1.0)),
                 )
-            val states = app.statesByTitle(profile, uid = "dragoneye-expressions")
+            val states = app.statesByTitle(profile, app.openWithToken(profile, "dragoneye-expressions"))
             assertEquals(expected, (states - UNKNOWN).mapValues { (_, state) -> valuesOf(state) })
             val error = (states.getValue(UNKNOWN) as PanelState.Failed).error as StackError.QueryFailed
             assertTrue(error.message, "could not find dependent node [Z]" in error.message)

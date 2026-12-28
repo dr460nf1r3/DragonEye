@@ -7,7 +7,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -74,10 +73,6 @@ private fun listingOf(type: String): PanelContent? =
 
         "news" -> {
             NewsContent
-        }
-
-        "logs" -> {
-            LogsContent
         }
 
         "logstable" -> {

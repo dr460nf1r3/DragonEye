@@ -16,7 +16,10 @@ public value class DeviceId(
         get() = FORMAT.matches(value)
 
     public companion object {
-        /** The relay answers a `PUT` with a [PushEndpoint] and a `DELETE` at this path, followed by the ID. */
+        /**
+         * The relay answers a `DELETE` at this path, followed by the ID, and a `PUT` with a [PushEndpoint] of an app
+         * from before [DeviceRegistration].
+         */
         public const val PATH: String = "/api/v1/devices"
         private val FORMAT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 

@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 internal const val THRESHOLD_COLORS = "thresholds"
@@ -20,6 +22,7 @@ internal class FieldDisplay(
     val range: Bounds,
     private val region: Region,
     private val hasMilliseconds: Boolean = false,
+    val refused: RefusedExpressions = RefusedExpressions(),
 ) {
     private val unit = options.unit.orEmpty()
     private val ramp = options.color?.run { rampStyleOf(mode) }
@@ -35,7 +38,7 @@ internal class FieldDisplay(
         tickDecimals: Int? = null,
     ): DisplayText {
         val number = numberOf(cell)
-        val mapped = options.mappings.orEmpty().displayOf(cell)
+        val mapped = mappingOf(cell)
         val color = mapped?.color
         val share = range.shareOf(number)
         return DisplayText(
@@ -46,6 +49,9 @@ internal class FieldDisplay(
         )
     }
 
+    /** What the dashboard shows instead of the value. */
+    fun mappingOf(cell: CellValue): ValueMapping.Display? = options.mappings.orEmpty().displayOf(cell, refused)
+
     /** The same options with another unit, for a number that a calculation gives. */
     fun withUnit(unit: String): FieldDisplay =
         FieldDisplay(
@@ -53,6 +59,7 @@ internal class FieldDisplay(
             range = range,
             region = region,
             hasMilliseconds = hasMilliseconds,
+            refused = refused,
         )
 
     private fun numberOf(cell: CellValue): Double =

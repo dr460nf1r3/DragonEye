@@ -1,11 +1,16 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
+
+private val SIGNED_OUT = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
 
 class SurfaceReadingsTest {
     private val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_ALERTS)))
@@ -38,13 +43,99 @@ class SurfaceReadingsTest {
             bench.server.alerts += alertOf("critical")
             bench.alerts.alerts(HOME)
             bench.pass(minutes = 15)
-            bench.server.error = StackError.SignedOut
+            bench.server.error = StackError.Unreachable
 
             bench.alerts.alerts(HOME)
 
             val counts = AlertCounts(mapOf(AlertSeverity.CRITICAL to 1))
-            assertEquals(readAt(counts).copy(problem = ReadProblem.SIGNED_OUT), bench.state.alerts[HOME.id])
+            assertEquals(readAt(counts).copy(problem = ReadProblem.UNREACHABLE), bench.state.alerts[HOME.id])
             assertEquals(2, bench.display.redraws)
+        }
+
+    /** The file is not encrypted. The line can be there from a time before the dashboard or the app changed. */
+    @Test
+    fun `a panel with log lines leaves nothing in the file, also not the value before`() =
+        runTest {
+            val line = StatValue(name = null, text = "msg=\"disk almost full\"", meaning = null)
+            val old = readAt(StatValues(title = "Last line", values = listOf(line)))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.values = null
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.LOG_LINES)), bench.state.stats)
+            assertFalse("disk almost full" in Json.encodeToString(bench.state))
+        }
+
+    /** The value before can be from a time when the app calculated without the transformation. */
+    @Test
+    fun `a panel that the app cannot calculate leaves no value`() =
+        runTest {
+            val old = readAt(StatValues(title = "CPU", values = emptyList()))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.error = StackError.TransformationsMissing(listOf("spatial"))
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.UNSUPPORTED)), bench.state.stats)
+        }
+
+    @Test
+    fun `the end of a session deletes the counts, because nobody knows who looks at them`() =
+        runTest {
+            bench.alerts.alerts(HOME)
+            bench.server.error = StackError.SignedOut
+
+            bench.alerts.alerts(HOME)
+
+            assertEquals(SIGNED_OUT, bench.state.alerts[HOME.id])
+        }
+
+    @Test
+    fun `a sign-out deletes the values of its profile only, and the widgets say it`() =
+        runTest {
+            val office = HOME_CPU.copy(profile = OFFICE.id)
+            val old =
+                SurfaceState(
+                    widgets = mapOf(1 to HOME_CPU, 2 to office, 3 to HOME_ALERTS),
+                    alerts = mapOf(HOME.id to readAt(TWO_CRITICAL), OFFICE.id to readAt(TWO_CRITICAL)),
+                    stats = mapOf(1 to readAt(CPU), 2 to readAt(CPU)),
+                )
+            val signedIn = SurfaceBench(old)
+
+            signedIn.readings.onSignOut(HOME.id)
+
+            val expected =
+                old.copy(alerts = old.alerts + (HOME.id to SIGNED_OUT), stats = old.stats + (1 to SIGNED_OUT))
+            assertEquals(expected, signedIn.state)
+            assertEquals(1, signedIn.display.redraws)
+        }
+
+    @Test
+    fun `an answer that comes after the sign-out is not stored`() =
+        runTest {
+            val both = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU, 2 to HOME_ALERTS)))
+            both.panels.whileReading = { both.logins.signedOut += HOME.id }
+
+            both.refresh.refresh()
+            both.pass(minutes = 15)
+            both.alerts.alerts(HOME)
+
+            assertEquals(mapOf(HOME.id to SIGNED_OUT), both.state.alerts)
+            assertEquals(mapOf(1 to SIGNED_OUT), both.state.stats)
+        }
+
+    @Test
+    fun `an answer of the Grafana that the profile had before is not stored`() =
+        runTest {
+            val moving = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU)))
+            moving.panels.whileReading = { moving.profiles.save(HOME.copy(grafanaUrl = "https://other.example.org")) }
+
+            moving.refresh.refresh()
+
+            assertEquals(emptyMap<Any, Any>(), moving.state.stats)
         }
 
     @Test

@@ -16,7 +16,6 @@ ui_timeout=${DRAGONEYE_E2E_TIMEOUT:-60}
 source "$scripts/e2e-ui-lib.sh"
 # shellcheck source=scripts/redact-lib.sh
 source "$scripts/redact-lib.sh"
-app=org.dr460nf1r3.dragoneye
 grafana_url=https://grafana.${DRAGONEYE_DOMAIN:?run it with with-stack}:8443
 ca=${DRAGONEYE_STATE:?run it with with-stack}/caddy/pki/authorities/local/root.crt
 
@@ -50,19 +49,24 @@ sign_with_test_key() {
 		DRAGONEYE_SIGNING_CERTIFICATE=$work/fingerprint "$scripts/sign-release.sh" "$version" "$unsigned" "$work/apks"
 }
 
+wait_for_boot() {
+	local deadline=$((SECONDS + ${DRAGONEYE_E2E_BOOT_TIMEOUT:-600}))
+	until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+		kill -0 "$emulator_pid" 2>/dev/null || fail "the emulator stopped: $(tail -n 5 "$evidence/emulator.log")"
+		((SECONDS < deadline)) || fail "Android did not start in time"
+		sleep 2
+	done
+}
+
 start_emulator() {
-	local image deadline=$((SECONDS + ${DRAGONEYE_E2E_BOOT_TIMEOUT:-600}))
+	local image
 	image=$(cd "${ANDROID_HOME:?}" && echo system-images/*/*/*)
 	[ -d "$ANDROID_HOME/$image" ] || fail "the Android SDK must have exactly one system image. Use the default shell"
 	avdmanager create avd --name e2e --package "${image//\//;}" --device pixel_7 <<<no >/dev/null
 	emulator -avd e2e -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect \
 		-memory 4096 -accel "${DRAGONEYE_E2E_ACCELERATION:-on}" >"$evidence/emulator.log" 2>&1 &
 	emulator_pid=$!
-	until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
-		kill -0 "$emulator_pid" 2>/dev/null || fail "the emulator stopped: $(tail -n 5 "$evidence/emulator.log")"
-		((SECONDS < deadline)) || fail "Android did not start in time"
-		sleep 2
-	done
+	wait_for_boot
 }
 
 # The app reads the store of the user only if the profile permits it, so the test also covers this switch.
@@ -78,6 +82,7 @@ trust_test_stack() {
 
 prepare_android() {
 	trust_test_stack
+	use_english wait_for_boot
 	# Nobody touches the screen during the installation, and nothing can be tapped on a dark or locked one.
 	adb shell svc power stayon true
 	adb shell input keyevent KEYCODE_WAKEUP
@@ -94,19 +99,21 @@ prepare_android() {
 
 open_app() {
 	adb shell am force-stop "$app"
-	adb shell am start -W -n "$app/.MainActivity" >/dev/null
+	adb shell am start -W -n "$app/org.dr460nf1r3.dragoneye.MainActivity" >/dev/null
 }
 
+# The tags are in SetupTags.kt. ScriptedSetupTest does these steps without an emulator.
 sign_in() {
-	tap "Open settings" && tap "Add profile" &&
-		write "Name" "Stack" &&
-		tap "User and password" swipe &&
-		write "Grafana URL" "$grafana_url" swipe &&
-		tap "Trust user certificates" swipe &&
-		tap "Save and sign in" swipe &&
-		write "User name" "local" &&
-		write "Password" "dragon:eye" &&
-		tap "Sign in" &&
+	tap_tag welcome_start &&
+		tap_tag updates_decline &&
+		write_tag profile_name "Stack" &&
+		tap_tag profile_password_login &&
+		write_tag profile_grafana_url "$grafana_url" &&
+		tap_tag profile_user_certificates &&
+		tap_tag profile_save &&
+		write_tag login_user_name "local" &&
+		write_tag login_password "dragon:eye" &&
+		tap_tag login_submit &&
 		see "Signed in as Local Editor"
 }
 
@@ -178,9 +185,17 @@ record() {
 	return "$status"
 }
 
+# A user can have both flavors on one phone, so both are there while the first one is tested.
+install_apks() {
+	local flavor
+	for flavor in full foss; do
+		adb install --no-streaming "$work/apks/dragoneye-$version-$flavor.apk" >/dev/null || fail "$flavor was not installed"
+	done
+}
+
 test_flavor() {
 	local flavor=$1 step
-	adb install --no-streaming "$work/apks/dragoneye-$version-$flavor.apk" >/dev/null || fail "$flavor was not installed"
+	app=$(application_id "$flavor")
 	open_app
 	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications; do
 		record "$flavor" "$step" || {
@@ -197,5 +212,6 @@ start_emulator
 prepare_android
 adb logcat -v threadtime >"$evidence/logcat.txt" &
 logcat_pid=$!
+install_apks
 for flavor in full foss; do test_flavor "$flavor"; done
 echo "Both flavors passed"

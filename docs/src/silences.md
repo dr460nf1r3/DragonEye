@@ -52,7 +52,8 @@ end it without opening the app. See
 [Silence that ends soon](notifications.md#silence-that-ends-soon).
 
 If the server is not reachable, the action fails with a message. The app does not
-repeat it later.
+repeat it later. If the connection ends after the app sent the change, the message is
+_No answer_, and the list is read again and shows if the change is saved.
 
 ## Create or edit a silence
 
@@ -107,7 +108,8 @@ this question. If you close the prompt or the unlock fails, nothing is saved. Th
 question then opens again and says why, and the form keeps your text.
 
 After the silence is saved, _Undo_ ends it, or restores the silence as it was before
-the change.
+the change. If the undo gets no answer, you cannot tap _Undo_ again, because this could
+create the silence twice. Look for it in the list instead.
 
 If you change the matchers of an active silence, Alertmanager ends it and creates
 another one. The old silence is then in the list as expired.
@@ -121,3 +123,4 @@ another one. The old silence is then in the list as expired.
 | _No Alertmanager_      | The profile has no Alertmanager data source. Tap _Open settings_ and choose one in the profile.               |
 | _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                            |
 | _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                      |
+| _No answer_            | The connection ended after the app sent the change. Look for the silence in the list before you save again.   |

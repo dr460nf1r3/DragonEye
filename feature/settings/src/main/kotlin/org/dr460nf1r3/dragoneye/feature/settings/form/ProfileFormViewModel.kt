@@ -59,6 +59,21 @@ class ProfileFormViewModel
                         isNew = opened == null,
                         isRelayTokenSaved = keepsRelayToken(form),
                     )
+                if (known != null && hasRelayToken) showAccount(known)
+            }
+        }
+
+        // The form does not wait for the relay. A save in the meantime can belong to another token.
+        private suspend fun showAccount(profile: Profile) {
+            val account = relay.accountOf(profile)
+            mutableState.update { state ->
+                if (state is ProfileFormState.Editing &&
+                    earlier == profile
+                ) {
+                    state.copy(relayAccount = account)
+                } else {
+                    state
+                }
             }
         }
 
@@ -122,7 +137,13 @@ class ProfileFormViewModel
             return if (problem == null) {
                 ProfileFormState.Saved(profile, editing.isNew)
             } else {
-                editing.copy(problems = emptyMap(), isRelayTokenSaved = hasRelayToken, relayProblem = problem)
+                editing
+                    .copy(
+                        problems = emptyMap(),
+                        isRelayTokenSaved = hasRelayToken,
+                        relayAccount = null,
+                        relayProblem = problem,
+                    )
             }
         }
 

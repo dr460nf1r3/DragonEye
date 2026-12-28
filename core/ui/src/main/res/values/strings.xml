@@ -8,6 +8,8 @@
     <string name="ui_sign_in">Sign in</string>
     <string name="ui_unreachable">Server not reachable</string>
     <string name="ui_unreachable_hint">Check the network connection, the VPN and the address in the profile.</string>
+    <string name="ui_answer_lost">No answer</string>
+    <string name="ui_answer_lost_hint">The change may be saved or not. Check the current state before you repeat it.</string>
     <string name="ui_local_network">Local network blocked</string>
     <string name="ui_local_network_hint">The server is in your local network. Android only connects the app to it with your permission.</string>
     <string name="ui_local_network_allow">Allow access</string>
@@ -29,10 +31,15 @@
     <string name="ui_query">Query failed</string>
     <string name="ui_transformation">Transformation failed</string>
     <string name="ui_transformation_hint">The app cannot apply the transformation “%1$s” of this panel. %2$s</string>
+    <string name="ui_missing_transformation">Transformation not supported</string>
+    <string name="ui_missing_transformation_hint">The app does not have %1$s, and the values without it would be wrong.</string>
     <string name="ui_too_many_rows">Too much data</string>
     <string name="ui_too_many_rows_hint">A transformation of this panel gives too many rows for this device. The limit is %1$,d. Choose a shorter time range.</string>
     <string name="ui_several_values">A variable has several values</string>
     <string name="ui_several_values_hint">The app cannot use several values of the variable “%1$s” in a query of this data source. Choose one value.</string>
+    <string name="ui_regex">A regular expression cannot be used</string>
+    <string name="ui_regex_hint">The app cannot read the regular expression %1$s.</string>
+    <string name="ui_slow_regex_hint">The app stopped the regular expression %1$s, because it takes too long.</string>
     <string name="ui_shared_result">No result from the other panel</string>
     <string name="ui_shared_result_no_panel">This panel shows the result of another panel, which is not in the dashboard.</string>
     <string name="ui_shared_result_circle">This panel shows the result of another panel, which again shows the result of this one.</string>
@@ -59,4 +66,17 @@
     <string name="ui_cancel">Cancel</string>
     <string name="ui_less_than_minute">&lt; 1 min</string>
     <string name="ui_no_profile">No profile</string>
+
+    <string name="ui_matcher_label">Label</string>
+    <string name="ui_matcher_value">Value</string>
+    <string name="ui_matcher_operator">Operator %1$s</string>
+    <string name="ui_matcher_equals">is</string>
+    <string name="ui_matcher_not_equals">is not</string>
+    <string name="ui_matcher_matches">matches the regular expression</string>
+    <string name="ui_matcher_not_matches">does not match the regular expression</string>
+    <string name="ui_matcher_operation" translatable="false">%1$s %2$s</string>
+    <string name="ui_matcher_add">Add matcher</string>
+    <string name="ui_matcher_remove">Remove matcher %1$s</string>
+    <string name="ui_matcher_no_label">Enter the name of a label</string>
+    <string name="ui_matcher_wrong_regex">Not a valid regular expression</string>
 </resources>

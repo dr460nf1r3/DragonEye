@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.ui.state.title
 import javax.inject.Inject
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** Draws the notification that says that there is an alert, but not which one. */
 internal class ErrorCards
@@ -39,7 +40,7 @@ internal class ErrorCards
         ): NotificationCompat.Builder =
             NotificationCompat
                 .Builder(context, AlertChannel.UNREADABLE.idFor(profile.id))
-                .setSmallIcon(R.drawable.notifications_eye)
+                .setSmallIcon(Icons.drawable.ui_eye)
                 .setColor(AlertSeverity.CRITICAL.colorIn(context))
                 .setContentTitle(context.getString(R.string.notifications_unreadable))
                 .setContentText(context.getString(error.title))

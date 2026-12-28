@@ -64,6 +64,7 @@
     <string name="alerts_undone">Undone</string>
     <string name="alerts_undo_failed">Not undone. %1$s: %2$s</string>
     <string name="alerts_failed">Nothing changed. %1$s: %2$s</string>
+    <string name="alerts_answer_lost" translatable="false">%1$s. %2$s</string>
     <string name="alerts_retry">Try again</string>
     <string name="alerts_sign_in">Sign in</string>
     <string name="alerts_no_common_label">These alerts have no label in common, so one silence cannot match only them. Silence them one by one.</string>

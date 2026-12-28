@@ -8,6 +8,8 @@
     <string name="ui_sign_in">Anmelden</string>
     <string name="ui_unreachable">Server nicht erreichbar</string>
     <string name="ui_unreachable_hint">Prüfe die Netzwerkverbindung, das VPN und die Adresse im Profil.</string>
+    <string name="ui_answer_lost">Keine Antwort</string>
+    <string name="ui_answer_lost_hint">Die Änderung ist vielleicht gespeichert, vielleicht auch nicht. Prüfe den aktuellen Stand, bevor du sie wiederholst.</string>
     <string name="ui_local_network">Lokales Netzwerk blockiert</string>
     <string name="ui_local_network_hint">Der Server steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis mit ihm.</string>
     <string name="ui_local_network_allow">Zugriff erlauben</string>
@@ -29,10 +31,15 @@
     <string name="ui_query">Abfrage fehlgeschlagen</string>
     <string name="ui_transformation">Transformation fehlgeschlagen</string>
     <string name="ui_transformation_hint">Die App kann die Transformation „%1$s“ dieses Panels nicht anwenden. %2$s</string>
+    <string name="ui_missing_transformation">Transformation nicht unterstützt</string>
+    <string name="ui_missing_transformation_hint">Die App hat %1$s nicht, und die Werte wären ohne diese Transformation falsch.</string>
     <string name="ui_too_many_rows">Zu viele Daten</string>
     <string name="ui_too_many_rows_hint">Eine Transformation dieses Panels ergibt zu viele Zeilen für dieses Gerät. Die Grenze ist %1$,d. Wähle einen kürzeren Zeitraum.</string>
     <string name="ui_several_values">Eine Variable hat mehrere Werte</string>
     <string name="ui_several_values_hint">Die App kann mehrere Werte der Variable „%1$s“ in einer Abfrage dieser Datenquelle nicht verwenden. Wähle einen Wert.</string>
+    <string name="ui_regex">Ein regulärer Ausdruck ist nicht verwendbar</string>
+    <string name="ui_regex_hint">Die App kann den regulären Ausdruck %1$s nicht lesen.</string>
+    <string name="ui_slow_regex_hint">Die App hat den regulären Ausdruck %1$s abgebrochen, weil er zu lange dauert.</string>
     <string name="ui_shared_result">Kein Ergebnis vom anderen Panel</string>
     <string name="ui_shared_result_no_panel">Dieses Panel zeigt das Ergebnis eines anderen Panels, das nicht im Dashboard ist.</string>
     <string name="ui_shared_result_circle">Dieses Panel zeigt das Ergebnis eines anderen Panels, das wiederum das Ergebnis dieses Panels zeigt.</string>
@@ -59,4 +66,16 @@
     <string name="ui_cancel">Abbrechen</string>
     <string name="ui_less_than_minute">&lt; 1 Min.</string>
     <string name="ui_no_profile">Kein Profil</string>
+
+    <string name="ui_matcher_label">Label</string>
+    <string name="ui_matcher_value">Wert</string>
+    <string name="ui_matcher_operator">Operator %1$s</string>
+    <string name="ui_matcher_equals">ist</string>
+    <string name="ui_matcher_not_equals">ist nicht</string>
+    <string name="ui_matcher_matches">passt zum regulären Ausdruck</string>
+    <string name="ui_matcher_not_matches">passt nicht zum regulären Ausdruck</string>
+    <string name="ui_matcher_add">Matcher hinzufügen</string>
+    <string name="ui_matcher_remove">Matcher %1$s entfernen</string>
+    <string name="ui_matcher_no_label">Gib den Namen eines Labels ein</string>
+    <string name="ui_matcher_wrong_regex">Kein gültiger regulärer Ausdruck</string>
 </resources>

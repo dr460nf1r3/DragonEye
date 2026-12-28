@@ -53,7 +53,7 @@ public class SurfaceRefresh
             state.statWidgets().forEach { (choice, widgets) ->
                 val profile = all[choice.profile]
                 if (profile != null && widgets.any { state.stats[it].isDueAt(clock.instant()) }) {
-                    readings.onStat(choice, stats.read(profile, choice))
+                    readings.onStat(profile, choice, stats.read(profile, choice))
                 }
             }
         }

@@ -38,7 +38,10 @@ internal sealed interface SilenceFormState {
         val isUndoing: Boolean = false,
         /** Why the undo did not work. */
         val error: StackError? = null,
-    ) : SilenceFormState
+    ) : SilenceFormState {
+        /** An undo can create the earlier silence again. A repeat of one whose answer was lost could make a copy. */
+        val isUndoPossible: Boolean get() = !isUndoing && error != StackError.AnswerLost
+    }
 
     data object Undone : SilenceFormState
 }

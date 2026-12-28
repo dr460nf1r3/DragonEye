@@ -18,6 +18,7 @@ dependencies {
     api(project(":core:dashboard"))
     api(project(":core:model"))
     api(project(":core:ui"))
+    api(project(":core:update"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.runtime)

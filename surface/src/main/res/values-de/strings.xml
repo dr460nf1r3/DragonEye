@@ -43,6 +43,8 @@
     <string name="surface_signed_out">Abgemeldet</string>
     <string name="surface_unreachable">Server nicht erreichbar</string>
     <string name="surface_gone">Nicht gefunden</string>
+    <string name="surface_log_lines">Kann keine Logzeilen anzeigen</string>
+    <string name="surface_unsupported">Kann dieses Panel nicht anzeigen</string>
     <string name="surface_failed">Serverfehler</string>
     <string name="surface_not_refreshed">Nicht aktualisiert</string>
 
@@ -55,6 +57,8 @@
     <string name="surface_choose_dashboard">Wähle ein Dashboard</string>
     <string name="surface_choose_panel">Wähle ein Stat-Panel</string>
     <string name="surface_untitled">Panel ohne Titel</string>
+    <string name="surface_log_lines_hint">Ein Widget kann dieses Panel nicht anzeigen. Die Abfrage kann Logzeilen liefern, und die App speichert keine Logzeilen.</string>
+    <string name="surface_transformation_hint">Ein Widget kann dieses Panel nicht anzeigen. Es hat eine Transformation, die die App nicht hat, und seine Werte wären falsch.</string>
     <string name="surface_starred">Favorit</string>
     <string name="surface_empty_profile">Kein passendes Profil</string>
     <string name="surface_empty_profile_hint">Lege in der App ein Profil an. Das Widget für Alerts braucht eines mit einem Alertmanager.</string>

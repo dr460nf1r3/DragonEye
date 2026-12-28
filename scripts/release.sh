@@ -7,7 +7,8 @@ if [ "${1:-}" = "--dry-run" ]; then
 	shift
 fi
 
-source "$(dirname "$0")/release-lib.sh"
+scripts=$(cd "$(dirname "$0")" && pwd)
+source "$scripts/release-lib.sh"
 
 cd "$(git rev-parse --show-toplevel)"
 
@@ -45,6 +46,7 @@ sed -i -E "s/^([[:space:]]*versionName = )\"[^\"]*\"$/\1\"$next\"/" "$version_fi
 git cliff --tag "$next" --output CHANGELOG.md
 # The commit hook refuses the changelog as git-cliff writes it.
 nix fmt -- CHANGELOG.md
+"$scripts/changelog-section.sh" CHANGELOG.md "$next" >/dev/null
 
 git add "$version_file" CHANGELOG.md
 git commit -m "chore(release): $next"

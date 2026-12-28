@@ -4,7 +4,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.transform.after
 import org.dr460nf1r3.dragoneye.core.transform.frameOf
 import org.dr460nf1r3.dragoneye.core.transform.numbers
-import org.dr460nf1r3.dragoneye.core.transform.problemOf
 import org.dr460nf1r3.dragoneye.core.transform.shownAs
 import org.dr460nf1r3.dragoneye.core.transform.times
 import org.junit.Assert.assertEquals
@@ -64,14 +63,6 @@ class RenameByRegexTest {
             listOf(frameOf(numbers("abc", 1)))
                 .after("renameByRegex", options = options("/(?<mid>b)/", pattern = "<$<mid>$<no>>"))
         assertEquals(listOf("a<b>c"), named.shown())
-    }
-
-    @Test
-    fun `an expression with an error is a problem`() {
-        assertEquals(
-            "'/[/' is not a valid regular expression.",
-            hosts.problemOf("renameByRegex", options = options("/[/", pattern = "$1")),
-        )
     }
 
     private fun shownAfter(

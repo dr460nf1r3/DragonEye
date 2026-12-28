@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 
@@ -18,4 +20,8 @@ internal data class ProfileSettings(
     val receivers: Receivers,
     /** Empty is all of them. */
     val chosenReceivers: Set<String>,
+    /** An alert must match all of them. */
+    val matchers: List<LabelMatcher> = emptyList(),
+    /** Null without a relay, and for a relay that is older than its users. */
+    val account: RelayAccount? = null,
 )

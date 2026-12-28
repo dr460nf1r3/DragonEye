@@ -23,6 +23,7 @@ private val FRAME_TYPES =
         "heatmap-rows" to Frame.Type.HEATMAP_ROWS,
         "heatmap-cells" to Frame.Type.HEATMAP_CELLS,
         "histogram" to Frame.Type.HISTOGRAM,
+        "log-lines" to Frame.Type.LOG_LINES,
     )
 
 /** A query without data gives a frame without fields. */
@@ -63,7 +64,10 @@ internal fun frameOf(
     return read.then { Outcome.Success(Frame(refId = refId, name = frame.schema.name, fields = it, type = type)) }
 }
 
-private fun typeOf(meta: JsonObject?): Frame.Type? = FRAME_TYPES[meta?.text("type")]
+// Only Loki uses the type. The other data sources for logs say how to show the frame.
+private fun typeOf(meta: JsonObject?): Frame.Type? =
+    FRAME_TYPES[meta?.text("type")]
+        ?: Frame.Type.LOG_LINES.takeIf { meta?.text("preferredVisualisationType") == "logs" }
 
 private fun fieldOf(
     field: FrameJson.FieldJson,

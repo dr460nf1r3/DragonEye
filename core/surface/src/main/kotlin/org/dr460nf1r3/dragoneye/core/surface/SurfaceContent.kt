@@ -35,6 +35,8 @@ public sealed interface SurfaceContent<out T> {
         SIGNED_OUT,
         UNREACHABLE,
         GONE,
+        LOG_LINES,
+        UNSUPPORTED,
         FAILED,
     }
 }
@@ -68,5 +70,7 @@ private fun ReadProblem?.reason(): SurfaceContent.Reason =
         ReadProblem.SIGNED_OUT -> SurfaceContent.Reason.SIGNED_OUT
         ReadProblem.UNREACHABLE -> SurfaceContent.Reason.UNREACHABLE
         ReadProblem.GONE -> SurfaceContent.Reason.GONE
+        ReadProblem.LOG_LINES -> SurfaceContent.Reason.LOG_LINES
+        ReadProblem.UNSUPPORTED -> SurfaceContent.Reason.UNSUPPORTED
         ReadProblem.FAILED -> SurfaceContent.Reason.FAILED
     }
