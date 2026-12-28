@@ -237,7 +237,8 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 | `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything                      |
 | `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main`, tags and a manual start |
 | `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything                      |
-| `Release`         | Signed APKs, the relay, checksums, attestation and GitHub release, after an approval           | tags                            |
+| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                           | tags                            |
+| `Release`         | The attestation and the GitHub release with the files of `Sign`                                | tags                            |
 | `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags                            |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
@@ -284,7 +285,7 @@ start in this case. If the command is refused, merge the workflow into `main` fi
 Once `main` has the workflow, you can also open _Actions_ on GitHub, select the workflow _Pipeline_, click
 _Run workflow_ and choose the branch.
 
-A manual start on a branch runs all jobs except `Release tag`, `Release` and `Website`. If `End to end` fails or
+A manual start on a branch runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. If `End to end` fails or
 is skipped, `Pipeline result` fails as well. A later push to the branch does not stop the run, but a second manual
 start on the same branch waits until the first one has ended. A manual start on a version tag runs the
 release too, which waits for its approval.
