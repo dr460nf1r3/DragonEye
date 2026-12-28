@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Clock
 import javax.inject.Inject
@@ -28,7 +29,7 @@ internal class SilenceActions
     ) {
         private val count = MutableStateFlow(0)
 
-        /** Counts the writes. The list loads again after each one. */
+        /** Counts the writes that the server has or can have. The list loads again after each one. */
         val changes: StateFlow<Int> = count.asStateFlow()
 
         suspend fun submit(
@@ -70,7 +71,8 @@ internal class SilenceActions
         }
 
         private fun <T> Outcome<T>.counted(): Outcome<T> {
-            if (this is Outcome.Success) count.update { it + 1 }
+            val isPossible = this is Outcome.Success || this == Outcome.Failure(StackError.AnswerLost)
+            if (isPossible) count.update { it + 1 }
             return this
         }
 
