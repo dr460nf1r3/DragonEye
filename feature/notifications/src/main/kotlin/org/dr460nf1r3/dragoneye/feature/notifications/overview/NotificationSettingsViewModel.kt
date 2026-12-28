@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -15,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
@@ -30,7 +29,7 @@ import javax.inject.Inject
 internal class NotificationSettingsViewModel
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val changes: SettingsChanges,
         rules: RuleReader,
         reader: ProfileSettingsReader,
@@ -111,7 +110,7 @@ internal class NotificationSettingsViewModel
         }
 
         private fun activeSettings(reader: ProfileSettingsReader): Flow<ProfileSettings?> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 if (profile == null) flowOf(null) else reader.settings(profile, refreshes.filter { it > 0 })
             }
     }

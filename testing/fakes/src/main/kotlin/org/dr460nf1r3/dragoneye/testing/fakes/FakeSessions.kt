@@ -30,6 +30,9 @@ class FakeSessions : Sessions {
             ),
         )
     var loginResult: LoginResult = LoginResult.SignedIn
+
+    /** False if the phone cannot write the sign-out. The session then goes on, and the caller does not know it. */
+    var isSignOutPossible = true
     val callbacks = mutableListOf<String>()
 
     /** The user name and the password of each login with a password. */
@@ -74,7 +77,7 @@ class FakeSessions : Sessions {
     }
 
     override suspend fun signOut(profile: ProfileId) {
-        setState(profile, SessionState.SignedOut)
+        if (isSignOutPossible) setState(profile, SessionState.SignedOut)
     }
 
     private fun resultFor(

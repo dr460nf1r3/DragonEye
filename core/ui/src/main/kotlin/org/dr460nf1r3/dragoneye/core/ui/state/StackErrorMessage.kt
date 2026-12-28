@@ -7,6 +7,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.ui.R
 
 /** What happened, and what the user can do about it. */
@@ -32,6 +33,7 @@ public val StackError.severity: Severity
             is StackError.Server,
             is StackError.QueryFailed,
             StackError.StorageFailed,
+            StackError.AnswerTooLarge,
             is StackError.Malformed,
             -> Severity.CRITICAL
         }
@@ -52,6 +54,7 @@ public val StackError.title: Int
             is StackError.Server -> R.string.ui_server
             is StackError.QueryFailed -> R.string.ui_query
             StackError.StorageFailed -> R.string.ui_storage
+            StackError.AnswerTooLarge -> R.string.ui_too_large
             is StackError.Malformed -> R.string.ui_malformed
         }
 
@@ -65,16 +68,16 @@ public fun StackError.message(): StackErrorMessage =
 private fun StackError.explanation(): String =
     when (this) {
         StackError.Unreachable, StackError.AnswerLost -> noAnswer(isWrite = this == StackError.AnswerLost)
-        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
         StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
         StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
         is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
         is StackError.Forbidden -> explanation()
         StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
-        is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
-        is StackError.QueryFailed -> message
-        StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
-        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
+        is StackError.Server -> stringResource(R.string.ui_server_hint, status, visibleStart(message.orEmpty())).trim()
+        is StackError.QueryFailed -> visibleStart(message)
+        StackError.StorageFailed, StackError.AnswerTooLarge -> noPlace(isAnswer = this == StackError.AnswerTooLarge)
+        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
+        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, visibleStart(detail))
     }
 
 @Composable
@@ -84,4 +87,10 @@ private fun noAnswer(isWrite: Boolean): String =
 
 @Composable
 @ReadOnlyComposable
-private fun StackError.Forbidden.explanation(): String = reason ?: stringResource(R.string.ui_forbidden_hint)
+private fun noPlace(isAnswer: Boolean): String =
+    stringResource(if (isAnswer) R.string.ui_too_large_hint else R.string.ui_storage_hint)
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.Forbidden.explanation(): String =
+    reason?.let(::visibleStart) ?: stringResource(R.string.ui_forbidden_hint)

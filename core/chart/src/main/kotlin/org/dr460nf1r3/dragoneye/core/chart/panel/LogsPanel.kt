@@ -7,23 +7,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.logLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
-import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.line.KeyedLine
 import org.dr460nf1r3.dragoneye.core.logs.line.withKeys
 import org.dr460nf1r3.dragoneye.core.logview.LogLineRow
 import org.dr460nf1r3.dragoneye.core.logview.LogLineSheet
+import org.dr460nf1r3.dragoneye.core.logview.rememberOpenLine
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import java.time.Instant
 import java.time.ZoneId
@@ -40,8 +37,7 @@ internal fun LogsPanel(
 ) {
     val lines = remember(data) { StableList(data.logLines().withKeys()) }
     val time = ShownTime(now = range?.end ?: lines.firstOrNull()?.run { line.time } ?: Instant.EPOCH, zone = zone)
-    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val open = rememberOpenLine(openKey, lines)
+    val open = rememberOpenLine(lines)
     if (lines.isEmpty()) {
         PanelMessage(stringResource(R.string.chart_no_lines), modifier)
     } else {
@@ -49,19 +45,12 @@ internal fun LogsPanel(
             lines = lines,
             content = content,
             time = time,
-            onOpen = { line: KeyedLine -> openKey = line.key }.takeIf { hasDetails && content.hasDetails },
+            onOpen = open::show.takeIf { hasDetails && content.hasDetails },
             modifier = modifier,
         )
     }
-    if (open != null) LogLineSheet(line = open, time = time, onDismiss = { openKey = null })
+    open.line?.let { LogLineSheet(line = it, zone = zone, onDismiss = open::close) }
 }
-
-// The next refresh can come without the line that the user reads.
-@Composable
-private fun rememberOpenLine(
-    key: String?,
-    lines: StableList<KeyedLine>,
-): LogLine? = remember(key) { lines.find { it.key == key }?.line }
 
 @Composable
 private fun LineList(

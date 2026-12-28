@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.notifications
 
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.notify.PushDistributor
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
@@ -15,6 +16,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushDistributors
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 
 /** The view model on top of the fakes. */
 internal class SettingsEnvironment(
@@ -39,10 +41,10 @@ internal class SettingsEnvironment(
             onChanged.forEach { it() }
         }
 
-    fun open() =
+    fun open(own: OwnProfile = profiles.own()) =
         NotificationSettingsViewModel(
-            profiles = profiles,
-            changes = SettingsChanges(profiles, store),
+            own = own,
+            changes = SettingsChanges(own, store),
             rules = RuleReader(store = store, appLock = appLock, surfaces = surfaces),
             reader = ProfileSettingsReader(store, alerts, push),
             push = push,

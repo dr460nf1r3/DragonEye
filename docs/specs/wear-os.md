@@ -314,6 +314,8 @@ The content of an item must not outlive its user, because the Data Layer has it 
   for a missing phone, which is the state without any item. A deletion is only for a profile that does not exist.
 - The contract is `KeptContent` in `core:model`. The two places that already delete the snapshots and the values of the widgets
   call it, so there is no second mechanism. `WatchItems` implements it, and `foss` has no implementation.
+  `CascadingProfileStore` keeps a profile whose data it cannot delete. The watch never causes this, because a deletion that
+  Google Play services did not do is a debt, and the profile must not wait for them.
 - An answer that arrives late does not bring the content back. `WatchPublisher` asks for the login and compares the Grafana URL
   at the time of the write, as the widgets do. For this, `SurfaceLogins` is now `ProfileLogins` in `core:model`.
 - A session that ends by itself is seen at the next read of the alerts. With a watch, this is at most one period of the

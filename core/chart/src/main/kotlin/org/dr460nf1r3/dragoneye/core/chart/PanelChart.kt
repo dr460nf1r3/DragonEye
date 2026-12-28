@@ -23,7 +23,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.GaugePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StatPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TablePanel
@@ -39,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Re
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 

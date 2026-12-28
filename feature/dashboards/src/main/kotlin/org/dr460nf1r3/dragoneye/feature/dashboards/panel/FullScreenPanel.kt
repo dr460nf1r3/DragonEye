@@ -20,6 +20,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +37,13 @@ import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -49,6 +53,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelAction.ShowLogs
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
@@ -178,7 +183,19 @@ internal fun RowScope.PanelBarActions(
         ?.let { DescriptionButton(it) }
     ConsoleButton(state, onOpen = { onAction(FullScreenPanelAction.OpenQuery(it)) })
     if (!state.panel.isStatic) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
+    if (state.logs.isNotEmpty()) {
+        OverflowMenu(Menu(state.logs.map { Menu.Entry(it.label(state.logs.size)) { onAction(ShowLogs(it)) } }))
+    }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun PanelLogs.label(count: Int): String =
+    if (this is PanelLogs.Lines && count > 1) {
+        stringResource(R.string.dashboards_show_logs_of, refId)
+    } else {
+        stringResource(R.string.dashboards_show_logs)
+    }
 
 @Composable
 private fun RefreshButton(onRefresh: () -> Unit) {

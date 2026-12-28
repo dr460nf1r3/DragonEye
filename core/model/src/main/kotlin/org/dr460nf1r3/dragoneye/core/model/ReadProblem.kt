@@ -33,6 +33,7 @@ public fun StackError.toProblem(): ReadProblem =
         is StackError.Malformed,
         is StackError.QueryFailed,
         is StackError.Server,
+        StackError.AnswerTooLarge,
         StackError.StorageFailed,
         -> ReadProblem.FAILED
     }

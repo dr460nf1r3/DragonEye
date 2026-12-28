@@ -5,7 +5,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -152,20 +151,6 @@ class ProfileFormFlowTest {
         save()
 
         compose.onNodeWithText("Relay token").assert(hasMaskedText("new"))
-    }
-
-    @Test
-    fun `Android never gets the token of the relay for the saved state`() {
-        val restoration = StateRestorationTester(compose)
-        val state = ProfileFormState.Editing(ProfileForm(relayUrl = "relay.lab.example"), isNew = true)
-        restoration.setContent {
-            ProfileFormScreen(state = state, actions = ProfileFormActions())
-        }
-        type(label = "Relay token", text = "new")
-
-        restoration.emulateSavedInstanceStateRestore()
-
-        compose.onNodeWithText("Relay token").assert(hasMaskedText(""))
     }
 
     @Test

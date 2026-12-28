@@ -1,5 +1,6 @@
 plugins {
     id("dragoneye.android.application")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -49,10 +50,12 @@ dependencies {
     implementation(project(":core:dashboard"))
     implementation(project(":core:device"))
     implementation(project(":core:health"))
+    implementation(project(":core:logs"))
     implementation(project(":core:look"))
     implementation(project(":core:model"))
     implementation(project(":core:notify"))
     implementation(project(":core:query"))
+    implementation(project(":core:queryview"))
     implementation(project(":core:surface"))
     implementation(project(":core:ui"))
     implementation(project(":core:update"))
@@ -68,6 +71,7 @@ dependencies {
     implementation(project(":feature:dashboards"))
     implementation(project(":feature:health"))
     implementation(project(":feature:history"))
+    implementation(project(":feature:logs"))
     implementation(project(":feature:notifications"))
     implementation(project(":feature:query"))
     implementation(project(":feature:settings"))

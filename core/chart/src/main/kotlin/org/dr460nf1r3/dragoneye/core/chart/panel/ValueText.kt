@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The text of a value. An empty one would look like a mistake. */
 @Composable

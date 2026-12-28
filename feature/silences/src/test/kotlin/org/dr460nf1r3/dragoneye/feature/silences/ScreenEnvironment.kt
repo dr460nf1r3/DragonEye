@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -38,7 +39,7 @@ internal class ScreenEnvironment(
 
     fun list() =
         SilenceListViewModel(
-            profiles = profiles,
+            own = profiles.own(sessions),
             sessions = sessions,
             silences = server,
             actions = actions,
@@ -50,7 +51,7 @@ internal class ScreenEnvironment(
         saved: SavedStateHandle = SavedStateHandle(),
     ) = SilenceFormViewModel(
         key = key,
-        profiles = profiles,
+        own = profiles.own(sessions),
         loader =
             SilenceFormLoader(
                 sessions = sessions,

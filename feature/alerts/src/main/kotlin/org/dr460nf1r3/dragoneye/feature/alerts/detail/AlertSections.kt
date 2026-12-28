@@ -87,6 +87,7 @@ internal fun Annotations(
     alert: Alert,
     onOpenLink: (String) -> Unit,
     onOpenRule: () -> Unit,
+    onShowLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val (links, texts) =
@@ -105,6 +106,7 @@ internal fun Annotations(
         }
         ChipRow {
             OutlinedButton(onOpenRule) { Text(stringResource(R.string.alerts_show_rule)) }
+            OutlinedButton(onShowLogs) { Text(stringResource(R.string.alerts_show_logs)) }
             (links + listOfNotNull(generator)).forEach { (name, url) -> LinkButton(name) { onOpenLink(url) } }
         }
     }

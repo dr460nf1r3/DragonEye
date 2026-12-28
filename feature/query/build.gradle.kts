@@ -12,8 +12,8 @@ kotlin.compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 dependencies {
     api(project(":core:alerts"))
     api(project(":core:model"))
-    api(project(":core:dashboard"))
     api(project(":core:query"))
+    api(project(":core:queryview"))
     api(project(":core:ui"))
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
@@ -22,6 +22,7 @@ dependencies {
 
     implementation(project(":core:look"))
     implementation(project(":core:chart"))
+    implementation(project(":core:dashboard"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)
@@ -33,10 +34,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.serialization.json)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)

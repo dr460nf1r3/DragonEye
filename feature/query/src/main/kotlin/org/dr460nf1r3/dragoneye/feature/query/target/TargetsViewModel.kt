@@ -9,7 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.query.target.TargetFilter
 import org.dr460nf1r3.dragoneye.core.query.target.TargetSource
@@ -30,11 +30,11 @@ internal class TargetsViewModel
     constructor(
         @Assisted key: TargetsKey,
         saved: SavedStateHandle,
-        profiles: ProfileStore,
+        own: OwnProfile,
         source: TargetSource,
         clock: Clock,
     ) : RefreshableModel() {
-        override val feed = ProfileFeed(profiles, clock, source::targets)
+        override val feed = ProfileFeed(own, clock, source::targets)
         private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
         private val pools = SavedChoice(saved, POOLS)
         private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = "")

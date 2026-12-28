@@ -70,6 +70,10 @@ class ProfileScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE)
+    fun `not deleted`() = capture("Profile_not_deleted", signedOut.copy(problem = ProfileProblem.NOT_DELETED))
+
+    @Test
+    @Config(qualifiers = PHONE)
     fun `waits for the browser`() =
         capture("Profile_browser_light", signedOut, LoginState.Running(HOME.id, LoginStep.BROWSER))
 

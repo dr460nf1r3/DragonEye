@@ -82,6 +82,8 @@ naming:
     excludes: ["**/test/**", "**/testing/fakes/contract/**"] # See FunctionNaming.
 
 potential-bugs:
+  Deprecation:
+    excludes: ["**/FakeKeystore.kt"] # The compiler does not find the newer constructor of Provider.
   LateinitUsage:
     ignoreAnnotated: ["Inject"] # Hilt sets the fields of an activity after its constructor.
 

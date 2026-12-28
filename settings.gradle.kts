@@ -33,6 +33,7 @@ include(
     ":core:model",
     ":core:notify",
     ":core:query",
+    ":core:queryview",
     ":core:surface",
     ":core:ui",
     ":core:update",

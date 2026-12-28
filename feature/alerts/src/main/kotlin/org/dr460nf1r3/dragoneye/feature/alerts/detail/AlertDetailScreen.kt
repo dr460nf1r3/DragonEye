@@ -209,6 +209,7 @@ private fun Detail(
                 alert = state.alert,
                 onOpenLink = onOpenLink,
                 onOpenRule = { links.onOpenRule(state.alert) },
+                onShowLogs = { links.onShowLogs(state.alert) },
                 modifier = section,
             )
         }
@@ -252,10 +253,17 @@ private fun LazyListScope.facts(
     alert: Alert,
     onOpenLink: (String) -> Unit,
     onOpenRule: () -> Unit,
+    onShowLogs: () -> Unit,
     modifier: Modifier,
 ) {
     item(key = "annotations") {
-        Annotations(alert = alert, onOpenLink = onOpenLink, onOpenRule = onOpenRule, modifier = modifier)
+        Annotations(
+            alert = alert,
+            onOpenLink = onOpenLink,
+            onOpenRule = onOpenRule,
+            onShowLogs = onShowLogs,
+            modifier = modifier,
+        )
     }
     item(key = "labels") {
         Section(stringResource(R.string.alerts_labels), modifier) { LabelChips(Labels(alert.labels)) }

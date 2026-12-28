@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.expressionsOf
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.logsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -109,6 +111,11 @@ internal class LiveDashboardViewer
             view: DashboardView,
             panel: PanelKey,
         ): List<PanelExpression> = view.expressionsOf(panel, periods.periodOf(view.resolved.dashboard))
+
+        override fun logs(
+            view: DashboardView,
+            panel: PanelKey,
+        ): List<PanelLogs> = view.logsOf(panel, periods.periodOf(view.resolved.dashboard))
 
         private fun expand(
             dashboard: Dashboard,

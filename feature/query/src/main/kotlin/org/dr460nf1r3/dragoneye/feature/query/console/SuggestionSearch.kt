@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.query.completion.CompletionRequest
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
+import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -27,7 +28,7 @@ internal class SuggestionSearch
     constructor(
         private val completion: PromqlCompletion,
         private val logs: QueryLogStore,
-        private val periods: ConsolePeriods,
+        private val periods: QueryPeriods,
     ) {
         private val current = MutableStateFlow<Suggestions?>(null)
         private var asking: Job? = null

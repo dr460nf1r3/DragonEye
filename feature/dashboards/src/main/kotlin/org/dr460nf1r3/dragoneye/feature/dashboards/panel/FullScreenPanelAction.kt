@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 
 internal sealed interface FullScreenPanelAction {
@@ -21,6 +22,10 @@ internal sealed interface FullScreenPanelAction {
     /** Opens the [query] in the console. */
     data class OpenQuery(
         val query: PanelExpression,
+    ) : FullScreenPanelAction
+
+    data class ShowLogs(
+        val logs: PanelLogs,
     ) : FullScreenPanelAction
 
     /** The queries need the width of the chart in [pixels]. */

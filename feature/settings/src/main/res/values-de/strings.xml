@@ -66,6 +66,8 @@
     <string name="settings_delete_title">%1$s löschen?</string>
     <string name="settings_delete_text">Die App meldet dich ab und entfernt das Profil und seine gespeicherten Dashboards von diesem Gerät. Auf dem Server ändert sich nichts.</string>
     <string name="settings_delete_confirm">Löschen</string>
+    <string name="settings_not_deleted">Profil nicht gelöscht</string>
+    <string name="settings_not_deleted_hint">Die App konnte nicht alle Daten dieses Profils von diesem Gerät löschen.</string>
     <string name="settings_keep">Behalten</string>
     <string name="settings_activate">Dieses Profil verwenden</string>
     <string name="settings_sign_in">Anmelden</string>
@@ -145,6 +147,9 @@
     <string name="settings_relay_token_missing">Gib dein Token für das Relay ein</string>
     <string name="settings_relay_token_refused">Das Relay hat dieses Token abgelehnt. Der Betreiber hat vielleicht deinen Benutzer entfernt oder ein neues Token erstellt.</string>
     <string name="settings_relay_token_wrong">Dieser Text kann kein Token sein. Ein Token hat keine Leerzeichen.</string>
+    <string name="settings_relay_token_not_saved">Dieses Token ist noch nicht gespeichert</string>
+    <string name="settings_relay_token_again">Gib das Token noch einmal ein</string>
+    <string name="settings_relay_token_failed_hint">Das Profil ist gespeichert, aber das Token des Relays nicht. %1$s</string>
     <string name="settings_relay_not_ready">Relay nicht bereit</string>
     <string name="settings_relay_not_ready_hint">Das Profil ist gespeichert, aber ohne gültiges Token kann die App den Verlauf der Alerts nicht lesen.</string>
     <string name="settings_relay_failed_hint">Das Profil ist gespeichert, aber die Prüfung des Relays ist fehlgeschlagen. %1$s</string>

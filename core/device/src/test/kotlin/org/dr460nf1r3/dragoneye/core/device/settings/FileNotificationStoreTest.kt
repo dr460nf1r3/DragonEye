@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
@@ -101,9 +102,8 @@ class FileNotificationStoreTest : NotificationStoreContract() {
 
             CascadingProfileStore(
                 profiles,
-                contents = emptySet(),
-                forgetGrafana = {},
-                file::delete,
+                ofGrafana = emptyList(),
+                ofProfile = listOf { Outcome.Success(file.delete(it)) },
             ).delete(home)
 
             assertEquals(ProfileNotifications(), store.state(home).first())

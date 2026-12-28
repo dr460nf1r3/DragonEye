@@ -30,6 +30,8 @@
     <string name="ui_query">Abfrage fehlgeschlagen</string>
     <string name="ui_storage">Nicht gespeichert</string>
     <string name="ui_storage_hint">Die App kann nicht in den Speicher dieses Geräts schreiben. Gib Speicherplatz frei und versuche es erneut.</string>
+    <string name="ui_too_large">Antwort zu groß</string>
+    <string name="ui_too_large_hint">Die Antwort des Servers hat mehr als 16 MB, deshalb liest die App sie nicht. Wähle einen kürzeren Zeitraum oder füge einen Filter hinzu.</string>
     <string name="ui_malformed">Unerwartete Antwort</string>
     <string name="ui_malformed_hint">Der Server hat etwas gesendet, das die App nicht lesen kann: %1$s</string>
     <plurals name="ui_many_alerts">

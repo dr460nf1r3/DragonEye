@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
@@ -38,7 +39,7 @@ class LinkViewModelTest {
         runTest {
             links.open(Link.Surface(SurfaceDestination.Dashboard(office.id, "nodes")))
 
-            assertEquals(replacing(DashboardListKey, DashboardKey("nodes")), links.screens.first())
+            assertEquals(replacing(office, DashboardListKey, DashboardKey("nodes")), links.screens.first())
             assertEquals(office, profiles.active.first())
         }
 
@@ -46,10 +47,10 @@ class LinkViewModelTest {
     fun `the alerts and a new silence open in the active profile`() =
         runTest {
             links.open(Link.Surface(SurfaceDestination.Alerts(null)))
-            assertEquals(replacing(AlertListKey()), links.screens.first())
+            assertEquals(replacing(SAMPLE_PROFILE, AlertListKey()), links.screens.first())
 
             links.open(Link.Surface(SurfaceDestination.NewSilence))
-            assertEquals(replacing(AlertListKey(), SilenceFormKey()), links.screens.first())
+            assertEquals(replacing(SAMPLE_PROFILE, AlertListKey(), SilenceFormKey()), links.screens.first())
             assertEquals(SAMPLE_PROFILE, profiles.active.first())
         }
 
@@ -61,8 +62,8 @@ class LinkViewModelTest {
             links.open(Link.Group(office.id, mapOf("job" to "node")))
             links.open(Link.Problem(office.id))
 
-            assertEquals(LinkedScreens(listOf(job), isAbove = true), links.screens.first())
-            assertEquals(LinkedScreens(listOf(ProfileKey("office")), isAbove = true), links.screens.first())
+            assertEquals(LinkedScreens(office.id, listOf(job), isAbove = true), links.screens.first())
+            assertEquals(LinkedScreens(office.id, listOf(ProfileKey("office")), isAbove = true), links.screens.first())
             assertEquals(office, profiles.active.first())
         }
 
@@ -71,7 +72,7 @@ class LinkViewModelTest {
         runTest {
             links.open(Link.Silences(office.id))
 
-            assertEquals(LinkedScreens(listOf(SilenceListKey), isAbove = true), links.screens.first())
+            assertEquals(LinkedScreens(office.id, listOf(SilenceListKey), isAbove = true), links.screens.first())
             assertEquals(office, profiles.active.first())
         }
 
@@ -82,9 +83,9 @@ class LinkViewModelTest {
             links.open(Link.Watch(PhoneTarget(office.id, alert = null)))
             links.open(Link.Watch(PhoneTarget(office.id, DISK)))
 
-            assertEquals(LinkedScreens(listOf(AlertListKey()), isAbove = true), links.screens.first())
+            assertEquals(LinkedScreens(office.id, listOf(AlertListKey()), isAbove = true), links.screens.first())
             assertEquals(
-                LinkedScreens(listOf(AlertListKey(), AlertKey(DISK.value)), isAbove = true),
+                LinkedScreens(office.id, listOf(AlertListKey(), AlertKey(DISK.value)), isAbove = true),
                 links.screens.first(),
             )
             assertEquals(office, profiles.active.first())
@@ -113,7 +114,10 @@ class LinkViewModelTest {
             assertEquals(null, screenOf(withoutProfile))
         }
 
-    private fun replacing(vararg screens: NavKey) = LinkedScreens(screens.toList(), isAbove = false)
+    private fun replacing(
+        profile: Profile,
+        vararg screens: NavKey,
+    ) = LinkedScreens(profile.id, screens.toList(), isAbove = false)
 
     private suspend fun screenOf(links: LinkViewModel) = withTimeoutOrNull(1_000) { links.screens.first() }
 }

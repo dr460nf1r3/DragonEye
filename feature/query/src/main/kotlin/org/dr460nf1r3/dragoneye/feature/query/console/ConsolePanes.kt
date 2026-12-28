@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.closeOnBack
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.ZoneId
 

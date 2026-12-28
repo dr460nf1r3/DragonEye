@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.device
 
 import android.app.Application
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
@@ -10,9 +11,11 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
@@ -27,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.security.ProviderException
 import java.time.Instant
 
 private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
@@ -36,12 +40,15 @@ class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val forgotten = mutableListOf<Pair<ProfileId, ReadProblem?>>()
     private val forgottenAlerts = mutableListOf<ProfileId>()
-    private val files =
+    private val masterKey = MemoryMasterKey()
+    private val files by lazy { open() }
+
+    private fun open() =
         DeviceFiles(
             context = application,
-            masterKey = MemoryMasterKey(),
+            masterKey = masterKey,
             logger = FakeLogger(),
-            userOf = { "dragon" },
+            userOf = { flowOf("dragon") },
             contents =
                 setOf(
                     KeptContent { profile, problem -> forgotten += profile to problem },
@@ -102,6 +109,47 @@ class DeviceFilesTest {
             )
         }
 
+    @Test
+    fun `the queries are only in an encrypted file, also those of an older version`() =
+        runTest {
+            val old = """{"logs":{"home":{"saved":[{"name":"Up","expression":"web-1","mode":"TABLE"}]}}}"""
+            File(application.filesDir, "settings").mkdirs()
+            File(application.filesDir, "settings/queries.json").writeText(old)
+
+            val expressions =
+                open()
+                    .queryLogs
+                    .log(SAMPLE_PROFILE.id)
+                    .first()
+                    .saved
+                    .map { it.expression }
+
+            assertEquals(listOf("web-1"), expressions)
+            assertEquals(emptySet<String>(), filesIn(application.filesDir))
+            assertEquals(setOf("keys", "sealed/queries"), filesIn(application.noBackupFilesDir))
+            assertEquals(false, "web-1" in File(application.noBackupFilesDir, "sealed/queries").readText())
+        }
+
+    /** The queries of an older version need a key, and then the Keystore of the phone. */
+    @Test
+    fun `a busy keystore keeps the profile but not its other data, and the user can delete it again`() =
+        runTest {
+            val old = File(application.filesDir, "settings/queries.json")
+            old.parentFile?.mkdirs()
+            old.writeText("""{"logs":{"home":{"saved":[{"name":"Up","expression":"up","mode":"TABLE"}]}}}""")
+            masterKey.fault = ProviderException("busy")
+            files.profiles.save(SAMPLE_PROFILE)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("phone")) }
+
+            assertEquals(Outcome.Failure(StackError.StorageFailed), files.profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals("{}", stored("notifications.json"))
+            assertEquals(SAMPLE_PROFILE, files.profiles.active.first())
+
+            masterKey.fault = null
+            assertEquals(Outcome.Success(Unit), files.profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals(listOf(null, false), listOf(files.profiles.active.first(), old.exists()))
+        }
+
     /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */
     @Test
     fun `a late registration does not bring the state of a deleted profile back`() =
@@ -157,6 +205,19 @@ class DeviceFilesTest {
         }
 
     @Test
+    fun `another Grafana takes the history and the saved queries of the old one`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.queryLogs.update(SAMPLE_PROFILE.id) { it.withSaved("Up", ConsoleQuery("up")) }
+
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(1, savedQueries())
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+
+            assertEquals(0, savedQueries())
+        }
+
+    @Test
     fun `another Grafana leaves no value of the old one for the widgets`() =
         runTest {
             files.profiles.save(SAMPLE_PROFILE)
@@ -178,11 +239,10 @@ class DeviceFilesTest {
             assertEquals(emptyList<Any>(), forgotten)
 
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
-            assertEquals(setOf(SAMPLE_PROFILE.id to null), forgotten.toSet())
-            forgotten.clear()
+            assertEquals("before and after the change", List(2) { SAMPLE_PROFILE.id to null }, forgotten)
 
             files.profiles.delete(SAMPLE_PROFILE.id)
-            assertEquals(setOf(SAMPLE_PROFILE.id to null), forgotten.toSet())
+            assertEquals("before and after the delete", List(4) { SAMPLE_PROFILE.id to null }, forgotten)
         }
 
     @Test
@@ -198,6 +258,11 @@ class DeviceFilesTest {
             files.profiles.delete(SAMPLE_PROFILE.id)
             assertEquals("before and after the delete", List(4) { SAMPLE_PROFILE.id }, forgottenAlerts)
         }
+
+    private suspend fun savedQueries(): Int {
+        val log = files.queryLogs.log(SAMPLE_PROFILE.id).first()
+        return log.saved.size
+    }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
 

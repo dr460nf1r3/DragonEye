@@ -10,7 +10,9 @@ import org.dr460nf1r3.dragoneye.core.query.log.withRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Instant
 
 internal val HOME = SAMPLE_PROFILE
@@ -22,11 +24,12 @@ private val START = Instant.parse("2026-12-26T14:00:00Z")
 internal class QueryLogEnvironment(
     vararg profiles: Profile = arrayOf(HOME, WORK),
 ) {
+    val sessions = FakeSessions()
     val profiles = FakeProfileStore(*profiles)
     val store = FakeQueryLogStore()
     private var runs = 0L
 
-    fun open() = QueryLogViewModel(profiles, store)
+    fun open() = QueryLogViewModel(profiles.own(sessions), store)
 
     suspend fun run(
         expression: String,
