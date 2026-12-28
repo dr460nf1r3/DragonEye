@@ -1,0 +1,19 @@
+package org.dr460nf1r3.dragoneye.testing.screens
+
+import androidx.compose.ui.test.junit4.ComposeTestRule
+
+/**
+ * Waits up to 10 seconds for the [condition], and then fails with the [problem].
+ *
+ * `waitUntil` of Compose only sleeps between two looks. With Robolectric the main thread is the one of the test, so it
+ * stands still unless the condition itself looks at the screen. The answer of a slow disk is then never delivered.
+ */
+fun ComposeTestRule.waitFor(
+    problem: String,
+    condition: () -> Boolean,
+) {
+    waitUntil(conditionDescription = problem, timeoutMillis = 10_000) {
+        waitForIdle()
+        condition()
+    }
+}

@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.surface.widget.addWidget
 import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.dr460nf1r3.dragoneye.testing.fakes.option
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -52,7 +53,7 @@ class WidgetSetupActivityTest {
         assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
 
         compose.onNodeWithText("Office").performClick()
-        compose.waitUntil { activity.isFinishing }
+        compose.waitFor("a choice does not close the screen") { activity.isFinishing }
 
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
         assertEquals(WIDGET, shadowOf(activity).resultIntent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
