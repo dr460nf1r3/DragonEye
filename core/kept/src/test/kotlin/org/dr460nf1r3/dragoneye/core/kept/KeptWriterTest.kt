@@ -126,6 +126,31 @@ class KeptWriterTest {
             assertEquals(listOf("b"), store.headers(SAMPLE_PROFILE, KEPT_TEXT).map { it.id })
         }
 
+    @Test
+    fun `writes nothing while the user does not want data for offline use`() =
+        runTest {
+            var isOn = false
+            val writer = KeptWriter(store, backgroundScope) { isOn }
+            writer.save(SAMPLE_PROFILE, keptText("unwanted"))
+            advanceTimeBy(61.seconds)
+            assertEquals(null, kept())
+
+            isOn = true
+            writer.save(SAMPLE_PROFILE, keptText("wanted"))
+            runCurrent()
+            assertEquals("wanted", kept())
+        }
+
+    @Test
+    fun `a clear deletes what is there and what waits`() =
+        runTest {
+            val writer = writerWithWaiting("late")
+            writer.clear()
+            advanceTimeBy(300.seconds)
+
+            assertEquals(null to 0L, kept() to store.size())
+        }
+
     // The first value is written at once, and the next one waits for its turn.
     private fun TestScope.writerWithWaiting(text: String): KeptWriter =
         writer().apply {

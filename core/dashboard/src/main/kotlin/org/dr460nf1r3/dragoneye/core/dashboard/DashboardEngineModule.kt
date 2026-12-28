@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.DashboardKeeper
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.LiveDashboardRefresh
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import java.time.ZoneId
 
@@ -16,6 +17,9 @@ import java.time.ZoneId
 internal interface DashboardEngineModule {
     @Binds
     fun viewer(viewer: LiveDashboardViewer): DashboardViewer
+
+    @Binds
+    fun refresh(refresh: LiveDashboardRefresh): DashboardRefresh
 
     @Binds
     fun reader(reader: LivePanelReader): PanelReader

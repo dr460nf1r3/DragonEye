@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -73,7 +72,7 @@ private fun subtitleOf(
     time: DataTime?,
 ): (@Composable () -> Unit)? {
     val lines: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap)) {
+        Row {
             text?.let { name ->
                 val shown = if (time == null) name else stringResource(R.string.ui_before_age, name)
                 Text(

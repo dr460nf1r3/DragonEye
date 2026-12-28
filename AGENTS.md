@@ -16,7 +16,7 @@ and the shortcuts. Section 12 of the specification has the open items.
   implementation can be in another one. Section 4.3 of the specification has the
   module graph and the content of each module.
 - `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
-- `surface/`: the widgets, the Quick Settings tile and the shortcuts. `core:surface` has their decisions.
+- `surface/`: widgets, Quick Settings tile, shortcuts. `offline/`: the refresh of the kept data in the background.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
   and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.

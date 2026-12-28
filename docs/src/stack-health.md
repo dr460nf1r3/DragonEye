@@ -6,8 +6,7 @@ the profile has no data source for Alertmanager or no relay URL, there is no car
 for it. To open it, use the menu at the end of the top bar of the alerts or of the query
 console.
 
-The summary at the top has the number of problems and the time at which the app
-read the values. A service with a problem is above the others, and its problems
+The summary has the number of problems, and the top bar has the age of the values. A service with a problem is above the others, and its problems
 have a coloured background.
 
 ![The stack health with one problem. The card of Prometheus is at the top, because one of five targets is down](images/stack-health/target-down.png)

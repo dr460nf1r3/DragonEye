@@ -64,6 +64,7 @@ dependencies {
     implementation(project(":push:notifications"))
     implementation(project(":push:unifiedpush"))
     implementation(project(":push:work"))
+    implementation(project(":offline"))
     implementation(project(":surface"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive)

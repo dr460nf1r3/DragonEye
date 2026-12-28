@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.kept
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.kept.Dated
@@ -30,7 +31,7 @@ internal class SnapshotWriter
                     resolved = view.resolved,
                     window = view.window,
                     range = range,
-                    panels = panels.mapValues { it.value.state.run { SnapshotPanel(data, range, readAt) } },
+                    panels = panels.mapValues { (_, result) -> result.state.toSnapshot() },
                 )
             val entry =
                 KeptEntry(
@@ -42,3 +43,6 @@ internal class SnapshotWriter
             writer.save(view.profile, entry)
         }
     }
+
+// Each panel has its own range, because an older result can be next to a new one.
+private fun PanelState.Ready.toSnapshot() = SnapshotPanel(data = data, range = range, readAt = readAt)

@@ -1,0 +1,55 @@
+package org.dr460nf1r3.dragoneye.feature.settings.offline
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.kept.KeptStore
+import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
+import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import javax.inject.Inject
+
+@HiltViewModel
+class SavedDataViewModel
+    @Inject
+    constructor(
+        private val store: OfflineStore,
+        kept: KeptStore,
+        private val writer: KeptWriter,
+    ) : ViewModel() {
+        private val attempt = MutableStateFlow(0)
+
+        /** Null until the phone has measured the data. */
+        val state: StateFlow<SavedData?> =
+            combine(store.enabled, attempt) { isOn, _ -> SavedData(isOn, kept.size()) }
+                .stateIn(viewModelScope, KEEP_FOR_ROTATION, null)
+
+        /** If the phone cannot save the choice, the writer goes on, so the data stays too. */
+        fun setOn(isOn: Boolean) {
+            viewModelScope.launch {
+                val isSaved = store.setEnabled(isOn) is Outcome.Success
+                if (isSaved && !isOn) deleteAll()
+            }
+        }
+
+        fun delete() {
+            viewModelScope.launch { deleteAll() }
+        }
+
+        /** The other screens and the background save data while this screen is not visible. */
+        fun measure() {
+            attempt.update { it + 1 }
+        }
+
+        private suspend fun deleteAll() {
+            writer.clear()
+            measure()
+        }
+    }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
@@ -17,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
@@ -67,8 +69,10 @@ internal class DeviceFiles(
             disk = disk,
         )
 
+    val offline = FileOfflineStore(settings.offline(), logger)
+
     /** Writes for as long as the process lives, because the answer of a closed screen counts too. */
-    val keptWriter = KeptWriter(kept, scope)
+    val keptWriter = KeptWriter(kept, scope) { offline.enabled.first() }
     val notifications = FileNotificationStore(settings.notifications(), logger)
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces())
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())

@@ -20,5 +20,4 @@ dependencies {
     "stackTestImplementation"(project(":data:grafana"))
     "stackTestImplementation"(project(":data:prometheus"))
     "stackTestImplementation"(project(":testing:fakes"))
-    "stackTestImplementation"(libs.okhttp)
 }

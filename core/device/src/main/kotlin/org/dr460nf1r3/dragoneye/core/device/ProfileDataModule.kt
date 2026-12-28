@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
@@ -33,6 +34,10 @@ internal interface ProfileDataModule {
     @IntoSet
     fun keptWrites(writer: KeptWriter): ProfileData
 
+    @Binds
+    @IntoSet
+    fun offline(store: FileOfflineStore): ProfileData
+
     companion object {
         @Provides
         fun all(stores: Provider<Set<@JvmSuppressWildcards ProfileData>>): AllProfileData = AllProfileData(stores::get)
@@ -45,6 +50,9 @@ internal interface ProfileDataModule {
 
         @Provides
         fun queryLogStore(files: DeviceFiles): FileQueryLogStore = files.queryLogs
+
+        @Provides
+        fun offlineStore(files: DeviceFiles): FileOfflineStore = files.offline
 
         @Provides
         fun notificationStore(files: DeviceFiles): FileNotificationStore = files.notifications

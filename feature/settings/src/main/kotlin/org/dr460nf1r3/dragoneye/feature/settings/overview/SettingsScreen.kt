@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
-import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
@@ -35,6 +34,9 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedData
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataSwitch
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataViewModel
 
 @Composable
 internal fun SettingsRoute(
@@ -44,20 +46,29 @@ internal fun SettingsRoute(
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    offline: SavedDataViewModel = hiltViewModel(),
 ) {
+    val savedData by offline.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
+        offline.measure()
         onPauseOrDispose {}
     }
     SettingsScreen(
         state = state,
-        onBack = onBack,
-        onOpenProfile = onOpenProfile,
-        onAddProfile = onAddProfile,
-        onOpenNotifications = onOpenNotifications,
-        onAppLockChange = viewModel::setAppLock,
-        onAppearanceChange = viewModel::setAppearance,
+        savedData = savedData,
+        actions =
+            SettingsActions(
+                onBack = onBack,
+                onOpenProfile = onOpenProfile,
+                onAddProfile = onAddProfile,
+                onOpenNotifications = onOpenNotifications,
+                onOfflineChange = offline::setOn,
+                onDeleteOffline = offline::delete,
+                onAppLockChange = viewModel::setAppLock,
+                onAppearanceChange = viewModel::setAppearance,
+            ),
         modifier = modifier,
     )
 }
@@ -65,21 +76,21 @@ internal fun SettingsRoute(
 @Composable
 internal fun SettingsScreen(
     state: SettingsState,
-    onBack: () -> Unit,
-    onOpenProfile: (ProfileId) -> Unit,
-    onAddProfile: () -> Unit,
-    onOpenNotifications: () -> Unit,
-    onAppLockChange: (Boolean) -> Unit,
-    onAppearanceChange: (Appearance) -> Unit,
+    savedData: SavedData?,
+    actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         topBar = {
-            ScreenTopBar(title = stringResource(R.string.settings_title), scrollBehavior = scroll, onBack = onBack)
+            ScreenTopBar(
+                title = stringResource(R.string.settings_title),
+                scrollBehavior = scroll,
+                onBack = actions.onBack,
+            )
         },
         floatingActionButton = {
-            AddButton(stringResource(R.string.settings_add_profile), onAddProfile)
+            AddButton(stringResource(R.string.settings_add_profile), actions.onAddProfile)
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
@@ -89,14 +100,7 @@ internal fun SettingsScreen(
             }
 
             is SettingsState.Content -> {
-                SettingsList(
-                    state = state,
-                    insets = insets,
-                    onOpenProfile = onOpenProfile,
-                    onOpenNotifications = onOpenNotifications,
-                    onAppLockChange = onAppLockChange,
-                    onAppearanceChange = onAppearanceChange,
-                )
+                SettingsList(state = state, savedData = savedData, insets = insets, actions = actions)
             }
         }
     }
@@ -105,11 +109,9 @@ internal fun SettingsScreen(
 @Composable
 private fun SettingsList(
     state: SettingsState.Content,
+    savedData: SavedData?,
     insets: PaddingValues,
-    onOpenProfile: (ProfileId) -> Unit,
-    onOpenNotifications: () -> Unit,
-    onAppLockChange: (Boolean) -> Unit,
-    onAppearanceChange: (Appearance) -> Unit,
+    actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -125,17 +127,21 @@ private fun SettingsList(
                 profile = profile,
                 index = index,
                 count = state.profiles.size,
-                onClick = { onOpenProfile(profile.id) },
+                onClick = { actions.onOpenProfile(profile.id) },
                 modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
             )
         }
         item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
-        item { NotificationsRow(onOpenNotifications) }
+        item { NotificationsRow(actions.onOpenNotifications) }
+        if (savedData != null) {
+            item { SectionHeading(stringResource(R.string.settings_offline), Modifier.headingItem(isFirst = false)) }
+            item { SavedDataSwitch(savedData, actions.onOfflineChange, actions.onDeleteOffline) }
+        }
         item { SectionHeading(stringResource(R.string.settings_appearance), Modifier.headingItem(isFirst = false)) }
-        item { AppearanceChoices(state.appearance, onAppearanceChange) }
+        item { AppearanceChoices(state.appearance, actions.onAppearanceChange) }
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
-        item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
+        item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = actions.onAppLockChange) }
     }
 }
 
@@ -158,12 +164,8 @@ private fun SettingsScreenPreview() {
                         ),
                     appLock = AppLockOption.ON,
                 ),
-            onBack = {},
-            onOpenProfile = {},
-            onAddProfile = {},
-            onOpenNotifications = {},
-            onAppLockChange = {},
-            onAppearanceChange = {},
+            savedData = SavedData(isOn = true, size = 3_400_000),
+            actions = SettingsActions(),
         )
     }
 }

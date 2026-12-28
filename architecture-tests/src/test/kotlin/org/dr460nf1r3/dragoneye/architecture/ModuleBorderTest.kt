@@ -58,6 +58,18 @@ class ModuleBorderTest {
         }
     }
 
+    /** A write that waits for the connection would change the stack at a time that the user does not expect. */
+    @Test
+    fun `no work in the background changes a silence`() {
+        val appFiles = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
+        val classes = appFiles.flatMap { it.classesAndInterfaces() }
+        val works = classes.filter { it.name.endsWith("Worker") || it.hasAnnotationWithName("EntryPoint") }
+        assertTrue("Konsist found no work", works.any { it.name.endsWith("Worker") })
+        works.assertNone("Refuse the write and tell the user, because no write waits for the connection") { work ->
+            WRITERS.any(work.text::contains)
+        }
+    }
+
     @Test
     fun `the app does not depend on a testing module`() {
         val appFiles = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
@@ -78,6 +90,7 @@ class ModuleBorderTest {
 
     private companion object {
         const val FEATURES = "org.dr460nf1r3.dragoneye.feature."
+        val WRITERS = listOf("RemoteControl", "SilenceControl", "SilenceRestore")
         val CHART_LOGIC = listOf("math", "format").map { "org.dr460nf1r3.dragoneye.core.chart.$it" }
         val LOGIN_MODULES = setOf(":core:auth", RELAY, TEST_STACK)
     }

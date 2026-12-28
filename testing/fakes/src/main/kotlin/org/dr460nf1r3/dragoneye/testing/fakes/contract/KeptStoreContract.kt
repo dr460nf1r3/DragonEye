@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -91,6 +92,20 @@ abstract class KeptStoreContract {
             store().deleteAll(SAMPLE_PROFILE.id)
             assertNull(read(id = "b"))
             assertEquals(Dated(THIRD, KEPT_AT), read(work))
+        }
+
+    @Test
+    fun `tells its size, and deletes the entries of all profiles`() =
+        runTest {
+            store().write(SAMPLE_PROFILE, keptText(FIRST))
+            val one = store().size()
+            store().write(work, keptText(THIRD))
+
+            assertTrue("$one bytes", one > 0 && store().size() > one)
+
+            store().deleteAll()
+            assertEquals(0L, store().size())
+            assertNull(read(work))
         }
 
     @Test

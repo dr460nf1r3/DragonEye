@@ -26,6 +26,43 @@
     <string name="settings_app_lock_failed">Still on. The unlock did not work: %1$s</string>
     <string name="settings_app_lock_unavailable">Set up a screen lock in the Android settings first</string>
 
+    <string name="settings_offline">Without a connection</string>
+    <string name="settings_offline_data">Data for offline use</string>
+    <string name="settings_offline_on">This phone keeps the last alerts, silences and starred dashboards, encrypted</string>
+    <string name="settings_offline_off">This phone keeps no data of your stack</string>
+    <!-- The size of the data, for example 3.4 MB. -->
+    <string name="settings_offline_delete">Delete saved data (%1$s)</string>
+
+    <string name="settings_refresh">Refresh in the background</string>
+    <string name="settings_refresh_dashboards">Refresh starred dashboards</string>
+    <string name="settings_refresh_minimum">The app also refreshes the alerts and the silences. Android can start a refresh later than this, for example to save battery.</string>
+    <string name="settings_refresh_off">Off</string>
+    <plurals name="settings_every_minutes">
+        <item quantity="one">Every minute</item>
+        <item quantity="other">Every %1$d minutes</item>
+    </plurals>
+    <plurals name="settings_every_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %1$d hours</item>
+    </plurals>
+    <string name="settings_refresh_unmetered">Only on an unmetered network</string>
+    <string name="settings_refresh_unmetered_hint">Most Wi-Fi networks are unmetered, mobile networks are not</string>
+    <string name="settings_refresh_charging">Only while charging</string>
+    <string name="settings_refresh_charging_hint">A refresh then never uses the battery</string>
+    <string name="settings_refresh_impossible">Turn on the data for offline use in the settings first.</string>
+    <string name="settings_refresh_no_star">No dashboard has a star yet, so there is nothing to refresh.</string>
+    <string name="settings_refresh_no_run">No refresh yet.</string>
+    <!-- The time, the saved dashboards and the reason of an early end, which can be empty. -->
+    <string name="settings_run">Last refresh: %1$s. %2$s %3$s</string>
+    <plurals name="settings_run_saved">
+        <item quantity="one">%1$d dashboard saved.</item>
+        <item quantity="other">%1$d dashboards saved.</item>
+    </plurals>
+    <string name="settings_run_too_long">It ended early, because it took longer than 2 minutes.</string>
+    <string name="settings_run_signed_out">It ended early, because Grafana asked for a new login.</string>
+    <string name="settings_run_unreachable">It ended early, because the server was not reachable.</string>
+    <string name="settings_run_failed">It ended early, because a server had an error.</string>
+
     <string name="settings_edit">Edit profile</string>
     <string name="settings_delete">Delete profile</string>
     <string name="settings_delete_title">Delete %1$s?</string>

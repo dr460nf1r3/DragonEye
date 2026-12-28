@@ -5,7 +5,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
@@ -14,11 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** What the fake and the file must have in common. */
-abstract class NotificationStoreContract {
+abstract class NotificationStoreContract : FullPhoneContract() {
     protected abstract val store: NotificationStore
-
-    /** Makes each write fail, or work again, as a full disk does. */
-    protected abstract fun setFull(isFull: Boolean)
 
     @Test
     fun `a new store has the defaults, and each profile has its own state`() =
@@ -62,6 +58,5 @@ abstract class NotificationStoreContract {
         val HOME = SAMPLE_PROFILE.id
         val OPEN = NotificationRules(areLockScreenActionsEnabled = true)
         val SAVED = Outcome.Success(Unit)
-        val FAILED = Outcome.Failure(StackError.StorageFailed)
     }
 }

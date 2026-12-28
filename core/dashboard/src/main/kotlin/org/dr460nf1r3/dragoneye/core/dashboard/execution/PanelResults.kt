@@ -19,7 +19,6 @@ import javax.inject.Singleton
 import kotlin.time.toJavaDuration
 
 private val LONGEST_REUSE = Duration.ofMinutes(1)
-private val FILL_PAUSE = Duration.ofMinutes(15)
 
 /**
  * The last results of the open dashboard. Each scroll and each resize gives a new view, and most panels of the new
@@ -119,13 +118,13 @@ internal class PanelResults
                 fills: Map<PanelKey, Instant> = this.fills,
             ) = Session(view = view, isRepeated = isRepeated, results = results, fills = fills)
 
-            /** True if the panel has neither a result nor an attempt of the fill from the last 15 minutes. */
+            /** True if the panel has neither a result nor an attempt of the fill after the [oldest] time. */
             fun needsFill(
                 panel: PanelKey,
-                now: Instant,
+                oldest: Instant,
             ): Boolean {
                 val last = listOfNotNull(fills[panel], results[panel]?.run { state.readAt }).maxOrNull()
-                return last == null || last <= now - FILL_PAUSE
+                return last == null || last <= oldest
             }
 
             fun canReuse(

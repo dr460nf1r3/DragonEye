@@ -145,7 +145,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                             |
 | `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                                                               |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the ports that `core:device` implements |
-| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
+| `core:device`             | Android | Keystore, encrypted files, profiles, kept data, notification settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                      |
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
@@ -154,7 +154,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:logview`            | Android | The row of a log line, for the log screen and the logs panel                                                                                                              |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
-| `core:kept`               | JVM     | The last value of a server with its time: the rule for its age, the contract of the storage, the feed of a screen and the writer                                          |
+| `core:kept`               | JVM     | The last value of a server with its time: the rule for its age, the contracts of the storage and of the choices of the user, the feed of a screen and the writer          |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
@@ -173,6 +173,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:health`          | Android | Stack health                                                                                                                                                              |
 | `feature:settings`        | Android | Profiles, login, app lock                                                                                                                                                 |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                           |
+| `offline`                 | Android | The work that refreshes the starred dashboards, the alerts and the silences while the app is closed                                                                       |
 | `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                |
 | `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                  |
 | `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                                                             |
@@ -191,12 +192,12 @@ The modules may only have these dependencies on each other. An architecture test
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:health, feature:notifications,
-                       surface, push:notifications, push:work, push:unifiedpush, push:fcm,
+                       offline, surface, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:kept, core:notify,
                        core:query, core:surface, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:kept, core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
+feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:kept, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:history    ──▶ core:alerts, core:kept, core:ui, core:model
@@ -204,6 +205,7 @@ feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard
 feature:logs
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
+offline            ──▶ core:alerts, core:auth, core:dashboard, core:kept, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:kept, core:ui, core:model
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
@@ -249,9 +251,10 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
+- `offline` only reads. `core:alerts` and `core:dashboard` give its answers to their observers, which save them, so a run and an open screen keep the same entries. It has no part in the push or the widgets, so `surface` does not start it.
 - `app` binds the `SetupGate` of `surface`, which puts the setup of a widget behind the app lock.
 - `app` binds `NotificationLinks` of `push:notifications` and `SurfaceLinks` of `surface` to one class. The package `link` writes and reads the intent of each link, so a notification, a widget, the tile and a shortcut open the app in the same way. The intents of the static shortcuts are in `surface_shortcuts.xml`, because Android reads them without the app.
-- The application configures WorkManager, and WorkManager starts at its first use. The push and `surface` both use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
+- The application configures WorkManager, and WorkManager starts at its first use. The push, `surface` and `offline` use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts` and `core:notify` also use `core:auth` and the `data` modules, because they wire the real classes of the app.
 
@@ -479,6 +482,7 @@ The call after the change is necessary, because an answer that is on its way can
 | Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
 | ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
 | `EncryptedKeptStore`, `KeptWriter`          | Deletes                                           | Stays, only the same user can read it         |
+| `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED` | Deletes the last run, keeps the choices       |
 | `FileQueryLogStore`                         | Deletes                                           | Stays, only the same user can read it         |
 | `SurfaceReadings`                           | Deletes                                           | Deletes                                       |
 | `KnownDashboards`, `PanelResults` in memory | Deletes                                           | Deletes                                       |
@@ -1017,7 +1021,7 @@ Rules for the end-to-end job:
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
-- The test does the login with a password, a new start of the app, a dashboard, a query, the alerts, a silence and the notification settings. It does not test a push message, because the emulator has no distributor and no Firebase project. The login with OIDC is tested by the integration tests, because the script does not control the browser.
+- The test does the login with a password, a new start of the app, a dashboard, a query, the alerts, a silence, the notification settings and a start in airplane mode, which shows the saved alerts. It does not test a push message, because the emulator has no distributor and no Firebase project. The login with OIDC is tested by the integration tests, because the script does not control the browser.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
 - As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
@@ -1121,6 +1125,7 @@ Limits:
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
 - Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
+- No worker and no entry point of Hilt uses `RemoteControl` or `SilenceControl`, so no write waits for a connection.
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.

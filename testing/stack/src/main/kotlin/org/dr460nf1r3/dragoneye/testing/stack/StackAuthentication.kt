@@ -23,10 +23,13 @@ fun stackTransport(client: OkHttpClient = TestStack.client()): Transport =
     )
 
 /** The login of the app as Hilt creates it, but with memory for the encrypted files. */
-fun stackAuthentication(): Authentication =
+fun stackAuthentication(
+    connection: CuttableConnection = CuttableConnection(),
+    storage: FakeSealedStorage = FakeSealedStorage(),
+): Authentication =
     Authentication(
-        transport = stackTransport(),
-        storage = FakeSealedStorage(),
+        transport = stackTransport(connection.client),
+        storage = storage,
         clock = Clock.systemUTC(),
         logger = FakeLogger(),
     )

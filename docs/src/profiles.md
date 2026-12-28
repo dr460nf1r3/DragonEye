@@ -150,7 +150,7 @@ does not revoke the token of a service account in Grafana.
 
 Sign-out also deletes what the app got from the server or wrote for this profile:
 
-- the saved data of the [starred dashboards](dashboards.md#without-a-connection)
+- the data for the use [without a connection](offline.md)
 - the values of the [widgets](home-screen.md)
 - the [query history and the saved queries](query-history.md)
 - the notifications of the profile that Android still shows

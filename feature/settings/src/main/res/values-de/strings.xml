@@ -26,6 +26,43 @@
     <string name="settings_app_lock_failed">Noch an. Das Entsperren hat nicht funktioniert: %1$s</string>
     <string name="settings_app_lock_unavailable">Richte zuerst eine Displaysperre in den Android-Einstellungen ein</string>
 
+    <string name="settings_offline">Ohne Verbindung</string>
+    <string name="settings_offline_data">Daten für die Offline-Nutzung</string>
+    <string name="settings_offline_on">Dieses Gerät speichert die letzten Alerts, Stummschaltungen und Dashboards mit Stern verschlüsselt</string>
+    <string name="settings_offline_off">Dieses Gerät speichert keine Daten deines Stacks</string>
+    <!-- The size of the data, for example 3.4 MB. -->
+    <string name="settings_offline_delete">Gespeicherte Daten löschen (%1$s)</string>
+
+    <string name="settings_refresh">Im Hintergrund aktualisieren</string>
+    <string name="settings_refresh_dashboards">Dashboards mit Stern aktualisieren</string>
+    <string name="settings_refresh_minimum">Die App aktualisiert dabei auch die Alerts und die Stummschaltungen. Android kann später damit anfangen, zum Beispiel um Akku zu sparen.</string>
+    <string name="settings_refresh_off">Aus</string>
+    <plurals name="settings_every_minutes">
+        <item quantity="one">Jede Minute</item>
+        <item quantity="other">Alle %1$d Minuten</item>
+    </plurals>
+    <plurals name="settings_every_hours">
+        <item quantity="one">Jede Stunde</item>
+        <item quantity="other">Alle %1$d Stunden</item>
+    </plurals>
+    <string name="settings_refresh_unmetered">Nur ohne Datenlimit</string>
+    <string name="settings_refresh_unmetered_hint">Die meisten WLANs haben kein Datenlimit, Mobilfunknetze schon</string>
+    <string name="settings_refresh_charging">Nur beim Laden</string>
+    <string name="settings_refresh_charging_hint">Das Aktualisieren verbraucht dann nie Akku</string>
+    <string name="settings_refresh_impossible">Schalte zuerst in den Einstellungen die Daten für die Offline-Nutzung ein.</string>
+    <string name="settings_refresh_no_star">Noch hat kein Dashboard einen Stern, deshalb gibt es nichts zu aktualisieren.</string>
+    <string name="settings_refresh_no_run">Noch nicht aktualisiert.</string>
+    <!-- The time, the saved dashboards and the reason of an early end, which can be empty. -->
+    <string name="settings_run">Zuletzt aktualisiert: %1$s. %2$s %3$s</string>
+    <plurals name="settings_run_saved">
+        <item quantity="one">%1$d Dashboard gespeichert.</item>
+        <item quantity="other">%1$d Dashboards gespeichert.</item>
+    </plurals>
+    <string name="settings_run_too_long">Nach 2 Minuten hat die App abgebrochen.</string>
+    <string name="settings_run_signed_out">Danach wollte Grafana eine neue Anmeldung.</string>
+    <string name="settings_run_unreachable">Danach war der Server nicht erreichbar.</string>
+    <string name="settings_run_failed">Danach hatte ein Server einen Fehler.</string>
+
     <string name="settings_edit">Profil bearbeiten</string>
     <string name="settings_delete">Profil löschen</string>
     <string name="settings_delete_title">%1$s löschen?</string>

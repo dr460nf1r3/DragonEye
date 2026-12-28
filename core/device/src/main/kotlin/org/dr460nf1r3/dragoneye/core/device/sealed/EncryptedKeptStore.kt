@@ -82,6 +82,12 @@ internal class EncryptedKeptStore(
         withFiles(fallback = Unit) { folders.deleteAll(profile) }
     }
 
+    override suspend fun deleteAll() {
+        withFiles(fallback = Unit) { folders.deleteAll() }
+    }
+
+    override suspend fun size(): Long = withFiles(fallback = 0) { folders.allFiles().sumOf { it.length() } }
+
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,

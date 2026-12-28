@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.LiveDashboardRefresh
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
@@ -51,8 +52,9 @@ internal class EngineBench(
     private val clock = SchedulerClock(test)
     private val periods = DashboardPeriods(clock, zone)
     private val answers = PanelAnswers(panels, results)
-    private val snapshots = SnapshotWriter(KeptWriter(kept, test.backgroundScope), results, periods)
-    val fill = PanelFill(answers = answers, results = results, snapshots = snapshots, periods = periods)
+    val writer = KeptWriter(kept, test.backgroundScope)
+    private val snapshots = SnapshotWriter(writer, results, periods)
+    val fill = PanelFill(answers = answers, results = results, periods = periods)
 
     private val execution =
         PanelExecution(answers = answers, fill = fill, snapshots = snapshots, results = results, periods = periods)
@@ -64,6 +66,16 @@ internal class EngineBench(
             execution = execution,
             periods = periods,
             threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
+        )
+
+    val refresh: DashboardRefresh =
+        LiveDashboardRefresh(
+            catalog = catalog,
+            viewer = viewer,
+            queries = panels,
+            kept = kept,
+            writer = writer,
+            periods = periods,
         )
 
     suspend fun snapshot(): DashboardSnapshot? = kept.read(SAMPLE_PROFILE, KEPT_DASHBOARD, "node")?.value

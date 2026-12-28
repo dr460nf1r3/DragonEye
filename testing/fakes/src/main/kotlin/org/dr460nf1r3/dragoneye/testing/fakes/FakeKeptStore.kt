@@ -59,6 +59,12 @@ class FakeKeptStore(
         entries.keys.removeAll { it.profile == profile }
     }
 
+    override suspend fun deleteAll() {
+        entries.clear()
+    }
+
+    override suspend fun size(): Long = entries.values.sumOf { (_, text) -> text.length.toLong() }
+
     private fun placeOf(
         profile: Profile,
         kind: KeptKind<*>,

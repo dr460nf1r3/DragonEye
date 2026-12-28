@@ -179,22 +179,9 @@ the Prometheus of the profile.
 
 ## Without a connection
 
-The app keeps the last data of a starred dashboard on the phone, encrypted. If the
-server is not reachable, or if the reverse proxy answers with status 502, 503 or
-504, the app shows this data and how old it is.
-
-- Only starred dashboards that you opened in the app are kept.
-- Only panels that were loaded have data. The others show _Not in the saved data_.
-- The time range and the variables stay as they were when the data was saved.
-- The list only shows the saved dashboards and the age of their data. This also
-  works if you start the app without a connection.
-- If you remove the star, the saved data of this dashboard is deleted. If you
-  remove it in Grafana, this happens the next time the app loads the list.
-- If you sign out or delete the profile, all saved data of the profile is deleted.
-- If the session ends by itself, the saved data stays on the phone, but the app only
-  shows it after you sign in again. If another user signs in, it is deleted.
-- If you change the Grafana URL of the profile, the saved data of the old server is
-  deleted.
+If the server is not reachable, a starred dashboard shows its last data and how old it is.
+A dashboard without a star has no saved data. See
+[Without a connection](offline.md).
 
 ## Supported panels
 

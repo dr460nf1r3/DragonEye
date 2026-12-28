@@ -16,6 +16,7 @@
 - [Stack health](stack-health.md)
 - [Notifications](notifications.md)
 - [Notification settings](notification-settings.md)
+- [Without a connection](offline.md)
 - [Background updates](background-updates.md)
 - [UnifiedPush](unifiedpush.md)
 - [Appearance and language](appearance.md)

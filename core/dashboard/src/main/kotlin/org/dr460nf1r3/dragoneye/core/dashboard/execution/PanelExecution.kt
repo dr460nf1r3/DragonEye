@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.isOutage
+import java.time.Duration
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,6 +32,8 @@ private const val QUERIES_AT_ONCE = 4
 
 // The first view of a screen has no width of a panel yet. A dashboard with only closed rows never has one.
 private val LAYOUT_TIME = 1.seconds
+
+private val FILL_PAUSE = Duration.ofMinutes(15)
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
@@ -82,7 +85,13 @@ internal class PanelExecution
         ) {
             if (view.resolved.dashboard.isStarred) {
                 if (view.widths.isEmpty()) delay(LAYOUT_TIME)
-                fill.run(view, isEnd = { it.isOutage }, awaitTurn = { querying.first { !it } })
+                fill.run(
+                    view = view,
+                    pause = FILL_PAUSE,
+                    isEnd = { it.isOutage },
+                    awaitTurn = { querying.first { !it } },
+                    onResult = snapshots::save,
+                )
             }
         }
 

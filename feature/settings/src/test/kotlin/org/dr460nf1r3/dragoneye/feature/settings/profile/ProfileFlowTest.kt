@@ -29,7 +29,9 @@ import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.feature.settings.login.Credentials
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
+import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefreshViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
@@ -60,6 +62,7 @@ class ProfileFlowTest {
     fun openProfile() {
         val viewModel =
             ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
+        val background = BackgroundRefreshViewModel(HOME.id.value, FakeOfflineStore())
         compose.setContent {
             Themed(haptics = haptics) {
                 ProfileRoute(
@@ -71,6 +74,7 @@ class ProfileFlowTest {
                     onEdit = {},
                     onBack = { backs += 1 },
                     viewModel = viewModel,
+                    background = background,
                 )
             }
         }

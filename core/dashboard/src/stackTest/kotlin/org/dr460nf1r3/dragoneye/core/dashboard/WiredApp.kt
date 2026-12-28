@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.last
-import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
@@ -27,8 +26,9 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
+import org.dr460nf1r3.dragoneye.testing.stack.CuttableConnection
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
-import org.dr460nf1r3.dragoneye.testing.stack.stackTransport
+import org.dr460nf1r3.dragoneye.testing.stack.stackAuthentication
 import org.junit.Assert.assertEquals
 import java.time.Clock
 import java.time.ZoneId
@@ -40,15 +40,12 @@ import java.time.ZoneId
 internal class WiredApp private constructor(
     private val storage: FakeSealedStorage,
     val kept: FakeKeptStore,
-    isConnected: Boolean,
+    val connection: CuttableConnection,
 ) {
     private val clock = Clock.systemUTC()
     private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
     private val logger = FakeLogger()
-    private val transport =
-        stackTransport(if (isConnected) TestStack.client() else TestStack.disconnectedClient())
-    private val authentication =
-        Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
+    private val authentication = stackAuthentication(connection, storage)
     private val threads = ParserThreads()
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
@@ -60,7 +57,7 @@ internal class WiredApp private constructor(
     private val execution =
         PanelExecution(
             answers = answers,
-            fill = PanelFill(answers = answers, results = results, snapshots = snapshots, periods = periods),
+            fill = PanelFill(answers = answers, results = results, periods = periods),
             snapshots = snapshots,
             results = results,
             periods = periods,
@@ -74,7 +71,7 @@ internal class WiredApp private constructor(
             threads = CalculationThreads(),
         )
 
-    constructor() : this(FakeSealedStorage(), FakeKeptStore(), isConnected = true)
+    constructor() : this(FakeSealedStorage(), FakeKeptStore(), CuttableConnection())
 
     /** Signs in and loads the dashboard as the app shows it at the first look. */
     suspend fun openWithToken(
@@ -105,6 +102,6 @@ internal class WiredApp private constructor(
         return checkNotNull(dashboard) { "The stack gave $reading" }.dashboard
     }
 
-    /** The next start of the app, on the same phone but without a connection. */
-    fun restartedWithoutConnection(): WiredApp = WiredApp(storage, kept, isConnected = false)
+    /** The next start of the app on the same phone. */
+    fun restarted(): WiredApp = WiredApp(storage, kept, connection)
 }

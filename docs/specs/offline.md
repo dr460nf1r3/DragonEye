@@ -69,12 +69,12 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
   15 minutes, 30 minutes, 1 hour, 2 hours, 6 hours, 12 hours and 24 hours. 15 minutes is the minimum of WorkManager.
 - The profile has two more switches for it: "Only on an unmetered network" and "Only while charging". Both are on by
   default.
-- A run loads the dashboard list, the alert list, the silences and each starred dashboard of the profile, with the
-  default time range and the stored variable values. It is the same code as the fill.
+- A run loads the alert list, the silences, the dashboard list and each starred dashboard of the profile, with the
+  default time range and the variable values that the user changed. It uses the code of the fill.
 - WorkManager runs it as one unique periodic work per profile, on the one `WorkManager` of the application. Android can
   delay a run, so the interval is a minimum and the settings page says so.
-- A run does not start while the profile needs a login. It ends after the first answer that is not a success, so a
-  server with a problem gets no more load. It gives no notification.
+- A run does not start while the profile needs a login. It ends after the first answer that shows a problem of the
+  server or of the login, so a server with a problem gets no more load. A refused or wrong query ends only its panel. It gives no notification.
 - A run has a limit of 2 minutes and of the storage limits of section 7. The settings show the time and the result of
   the last run.
 - A sign-out, the removal of the profile or the last star cancels the work.
@@ -83,16 +83,16 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
 
 A new JVM module `core:kept` has the last known value, its age and its storage contract.
 
-| Type         | Content                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| `Dated`      | A value and the time when the app read it. Moved from `core:surface`.                    |
-| `Reading`    | The last `Dated` value and the problem of the newest attempt. Moved from `core:surface`. |
-| `Freshness`  | The one rule for current, stale and missing. Moved from `SurfaceContent.kt`.             |
-| `KeptKind`   | A name, a format version and a serializer for one type of data.                          |
-| `KeptStore`  | The storage contract: observe, write, list the headers, delete one, a profile or all.    |
-| `KeptFeed`   | Gives the kept value at once, then the answer of the server, as a `Flow` of `Reading`.   |
-| `KeptWriter` | Takes each answer and writes at most one time per minute for each entry.                 |
-| `KeptOwner`  | The port that gives the user of a profile. `app` implements it with `Sessions`.          |
+| Type           | Content                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `Dated`        | A value and the time when the app read it. Moved from `core:surface`.                    |
+| `Reading`      | The last `Dated` value and the problem of the newest attempt. Moved from `core:surface`. |
+| `Freshness`    | The one rule for current, stale and missing. Moved from `SurfaceContent.kt`.             |
+| `KeptKind`     | A name, a format version and a serializer for one type of data.                          |
+| `KeptStore`    | The storage contract: read, write, list the headers, delete one, a profile or all.       |
+| `KeptFeed`     | Gives the kept value at once, then the answer of the server, as a `Flow` of `Reading`.   |
+| `KeptWriter`   | Takes each answer and writes at most one time per minute for each entry.                 |
+| `OfflineStore` | The choices of the user for the kept data and the refresh, and the last run              |
 
 ### Way of a value
 
@@ -330,14 +330,16 @@ keeps its colour.
 - `EncryptedKeptStore`: restart, damaged file, moved file, parts of two files, full storage, eviction, 30 days, lost
   key, Keystore error. No title, UID, label or profile name is readable in the files or in their names.
 - `DeviceNetwork` with `ShadowConnectivityManager`: each state, and one new attempt per change.
-- `app`: sign-out, deletion of a profile and another Grafana URL leave no file in `kept`. A locked app shows no kept
-  data.
+- `DeviceFilesTest` of `core:device`: sign-out, deletion of a profile and another Grafana URL leave no file in `kept`.
+  Robolectric has no Keystore, so the test gives the store its own key. The tests of the app lock in `app` prove that a
+  locked app shows no kept data, because it shows no screen.
 
 ### Test stack
 
-- `testing:stack` gets `CuttableConnection`, a TCP forwarder between the test and Caddy. A `stackTest` signs in, reads
-  dashboards, alerts and silences, cuts the connection, starts the app classes again and reads the kept values. It
-  then refuses a silence, connects again and sees no new silence in Alertmanager. The other suites are not disturbed.
+- `CuttableConnection` of `testing:stack` is the HTTP client of one phone, which a test can cut. The `stackTest` suites
+  of `core:dashboard` and `core:alerts` sign in, read, cut the connection, start the app classes again and read the
+  kept values with their age. They then try a star or a silence, connect again and see no change on the server. The
+  other suites are not disturbed.
 - `nix run .#stack-test` stops real processes as its last step, one after the other: Alertmanager, Prometheus and
   Grafana. It checks the status that the app gets for each one (section 5), starts the process again and waits until
   it is ready. This step needs `process-compose process stop`. It runs only when the script itself started the stack.
@@ -388,7 +390,6 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 - Whether Android sends the sign-in page state in time for the first failed request. If not, the words change when it
   comes.
 - The size of a kept dashboard of the owner. The limits come from synthetic data, not from a real stack.
-- Whether Caddy accepts the forwarded port of `CuttableConnection`. The test for it comes first.
 
 ## 14. Decisions that the owner can change
 
@@ -434,3 +435,14 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 23. All ages come from one clock, `DeviceClock.source`. A test sets it with `WithClock`.
 24. A list that is not kept, for example the targets, follows the same rule in the memory of the process. A refusal hides it, and another network of the phone loads it again after an outage. The stack health has no such retry, because each of its services has its own error.
 25. The top bar of the stack health has the age, so the line "Read at" of the summary is removed.
+26. The refresh in the background is the module `offline`. The choices of the user and the last run are in `OfflineStore` of `core:kept`, because the settings write them and `offline` reads them.
+27. A refresh uses `PanelFill` with results of its own. An open screen thus never shows a value that a refresh changed, and the refresh does not wait 15 minutes after a fill.
+28. A run starts with the dashboard whose data is the oldest. If 2 minutes are too short for all of them, each one still gets its turn. A dashboard that is not complete at the end keeps its old data, and a panel with an error keeps its old result with its own age and range.
+29. The refresh keeps only the variable values that the user changed. A value that the dashboard sets itself can be another one tomorrow.
+30. The profile stores if one of its dashboards has a star, from the last complete list. The work of a profile exists only while the switch and an interval are on, a dashboard has a star and the user is signed in. Another interval changes the existing work and does not start a second one.
+31. Each end of a session deletes the last run and the knowledge about the stars, because the next user can be another one. The interval and the two conditions stay until the profile is deleted.
+32. "Data for offline use" is one switch for the whole app, because the size and the storage limit are also for all profiles. Off first stops the writer and then deletes, so nothing can be saved in between. If the choice cannot be saved, the data stays.
+33. If the file with the choices is damaged, the switch and each refresh are off. A user who turned the data off must not get it back without a choice.
+34. The setting of the refresh is on the page of the profile and only while its user is signed in. If the data for offline use is off, it is disabled and says why.
+35. `CuttableConnection` fails at the look for the address and closes its connections, as a phone without a network does. A TCP forwarder would need another port, and the addresses of the login have the port of Caddy.
+36. `OfflineStore` and `NotificationStore` have the same contract `ProfileStates` of `core:model` for the value of a profile.

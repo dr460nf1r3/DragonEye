@@ -25,6 +25,8 @@ public class KeptWriter(
     private val store: KeptStore,
     /** Lives as long as the process. */
     private val scope: CoroutineScope,
+    /** False if the user does not want data for offline use. */
+    private val isOn: suspend () -> Boolean = { true },
 ) : ProfileData {
     private val lock = Any()
     private val turn = Mutex()
@@ -94,6 +96,14 @@ public class KeptWriter(
         synchronized(lock) { waiting.keys.toList() }.forEach { write(it) }
     }
 
+    /** Deletes the entries of all profiles, also the ones that wait. */
+    public suspend fun clear() {
+        turn.withLock {
+            synchronized(lock) { waiting.keys.forEach { waiting[it] = null } }
+            store.deleteAll()
+        }
+    }
+
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
@@ -118,7 +128,7 @@ public class KeptWriter(
     private suspend fun write(place: Place) {
         turn.withLock {
             val next = synchronized(lock) { waiting[place].also { if (place in waiting) waiting[place] = null } }
-            next?.run()
+            if (next != null && isOn()) next.run()
         }
     }
 

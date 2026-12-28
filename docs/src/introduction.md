@@ -26,7 +26,8 @@ As of December 2026 the app can do the following:
   from the notification. See [Notifications](notifications.md).
 - Show the number of firing alerts and the values of a panel on the home screen. See
   [Widgets, tile and shortcuts](home-screen.md).
-- Keep the last data of starred dashboards for a time without a connection.
+- Keep the last alerts, silences and starred dashboards for a time without a connection. See
+  [Without a connection](offline.md).
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 - Show its texts in English or German. See [Appearance and language](appearance.md).
 

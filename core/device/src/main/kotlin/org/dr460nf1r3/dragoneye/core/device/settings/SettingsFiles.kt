@@ -59,6 +59,15 @@ internal class SettingsFiles(
             unreadable = StoredNotifications(),
         )
 
+    /** A user who turned the offline data off has the file. If it is damaged, the phone must not keep data again. */
+    fun offline(): DataStore<StoredOffline> =
+        open(
+            name = "offline.json",
+            format = serializer<StoredOffline>(),
+            initial = StoredOffline(),
+            unreadable = StoredOffline(isOn = false),
+        )
+
     fun surfaces(): DataStore<SurfaceState> =
         open(
             name = "surfaces.json",

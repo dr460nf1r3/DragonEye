@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.kept.ProfileOffline
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.ALERTS
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.OLD_LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginStep
+import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefresh
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -23,9 +25,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // The page of a profile with three data sources is longer than a window, so it scrolls and an image would cut it.
-private const val TALL_DAY = "w400dp-h930dp-notnight-xhdpi"
-private const val TALL_NIGHT = "w400dp-h930dp-night-xhdpi"
-private const val TALL_WIDE = "w900dp-h930dp-notnight-xhdpi"
+private const val TALL_DAY = "w400dp-h1050dp-notnight-xhdpi"
+private const val TALL_NIGHT = "w400dp-h1050dp-night-xhdpi"
+private const val TALL_WIDE = "w900dp-h1050dp-notnight-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -98,6 +100,17 @@ class ProfileScreenScreenshotTest {
         state: ProfileState,
         login: LoginState = LoginState.Idle,
     ) = picture(name) {
-        ProfileScreen(state = state, login = login, onAction = {}, onBack = {})
+        ProfileScreen(
+            state = state,
+            login = login,
+            refresh = REFRESH,
+            onRefreshChange = {},
+            onAction = {},
+            onBack = {},
+        )
+    }
+
+    private companion object {
+        val REFRESH = BackgroundRefresh(isPossible = true, choices = ProfileOffline())
     }
 }

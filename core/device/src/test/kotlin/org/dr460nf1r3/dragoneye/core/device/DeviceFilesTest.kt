@@ -88,6 +88,21 @@ class DeviceFilesTest {
             assertEquals("current", files.kept.read(moved, KEPT_TEXT, "a")?.value)
         }
 
+    @Test
+    fun `the switch of the offline data stops the writer`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.offline.setEnabled(false)
+            files.keptWriter.save(SAMPLE_PROFILE, keptText("unwanted"))
+            files.keptWriter.flush()
+            assertEquals(null, files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
+
+            files.offline.setEnabled(true)
+            files.keptWriter.save(SAMPLE_PROFILE, keptText("wanted"))
+            files.keptWriter.flush()
+            assertEquals("wanted", files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a")?.value)
+        }
+
     private suspend fun sizes(profile: ProfileId): List<Int> =
         listOf(
             filesIn(File(application.noBackupFilesDir, "kept")),

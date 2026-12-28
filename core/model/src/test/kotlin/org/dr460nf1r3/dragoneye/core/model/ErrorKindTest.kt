@@ -34,4 +34,20 @@ class ErrorKindTest {
     fun `only an unknown user and a missing right or object hide the value before`() {
         assertEquals(hiding, (outages + hiding + others).filter { it.isRefusal })
     }
+
+    /** The refresh in the background goes on after these errors, so a server with a problem gets no more load. */
+    @Test
+    fun `only a problem of one request leaves the others a chance`() {
+        val bad = listOf(StackError.Server(400, null), StackError.Server(429, null))
+        val expected =
+            listOf(
+                StackError.Forbidden(null),
+                StackError.NotFound,
+                StackError.QueryFailed("parse error"),
+                StackError.Malformed("no fields"),
+                StackError.Server(400, null),
+            )
+
+        assertEquals(expected, (outages + hiding + others + bad).filter { it.isOfOneRequest })
+    }
 }

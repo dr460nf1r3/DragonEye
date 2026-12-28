@@ -27,12 +27,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
+import java.time.Duration
 
 private const val NODE = "dragoneye-node"
 private const val PANEL_WIDTH = 1_000
 
 /** What a user does with the app, from the login to the look at the saved data on the way home. */
 class LoginToSnapshotStackTest {
+    private val clock = Clock.systemUTC()
     private val app = WiredApp()
 
     @Test
@@ -78,7 +81,6 @@ class LoginToSnapshotStackTest {
         val dashboard = app.open(profile)
         val resolved = app.resolve(profile, dashboard)
         val answers = app.answersOfPanelsWithQuery(profile, resolved)
-        app.setStarred(profile, isStarred = false)
 
         val (instance, top) = listOf("instance", "top").map { resolved.variable(it) }
         assertEquals(VariableValue.All, instance.value)
@@ -87,15 +89,34 @@ class LoginToSnapshotStackTest {
         assertTrue("No panel has a query", answers.isNotEmpty())
         answers.forEach { (key, state) -> assertTrue("$key: $state", state.hasNumbers()) }
 
-        val offline = app.restartedWithoutConnection()
+        app.writer.flush()
+        assertStaysOffline(profile, dashboard, answers.keys)
+    }
+
+    private suspend fun assertStaysOffline(
+        profile: Profile,
+        dashboard: Dashboard,
+        panels: Set<PanelKey>,
+    ) {
+        app.connection.cut()
+        val cutAt = clock.instant()
+        val offline = app.restarted()
         assertEquals(Outcome.Failure(StackError.Unreachable), offline.catalog.search(profile, text = ""))
         val reading = offline.viewer.open(profile, NODE).last()
-        val snapshot = (checkNotNull(reading.last).value as OpenDashboard.Snapshot).snapshot
+
+        val last = checkNotNull(reading.last)
+        val snapshot = (last.value as OpenDashboard.Snapshot).snapshot
         assertEquals(StackError.Unreachable, reading.problem)
+        assertTrue("The age counts from ${last.readAt}", last.readAt in cutAt - Duration.ofMinutes(1)..cutAt)
         assertEquals(dashboard.title, snapshot.resolved.dashboard.title)
-        assertEquals(answers.keys, snapshot.panels.keys)
+        assertEquals(panels, snapshot.panels.keys)
         assertEquals(snapshot, KEPT_DASHBOARD.decode(KEPT_DASHBOARD.encode(snapshot)))
-        app.setStarred(profile, isStarred = false)
+
+        val refused = offline.catalog.setStarred(profile, NODE, isStarred = false)
+        assertEquals(Outcome.Failure(StackError.Unreachable), refused)
+        app.connection.repair()
+        offline.open(profile)
+        offline.setStarred(profile, isStarred = false)
     }
 
     private suspend fun WiredApp.setStarred(

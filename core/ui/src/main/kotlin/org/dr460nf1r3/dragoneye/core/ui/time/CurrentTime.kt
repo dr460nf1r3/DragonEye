@@ -23,7 +23,7 @@ public fun WithClock(
 
 /** Changes each minute, so an age does not stand still while the screen is open. */
 @Composable
-internal fun currentMinute(): Instant {
+public fun currentMinute(): Instant {
     val clock = LocalDeviceClock.current.source
     var now by remember(clock) { mutableStateOf(clock.instant()) }
     LaunchedEffect(clock) {

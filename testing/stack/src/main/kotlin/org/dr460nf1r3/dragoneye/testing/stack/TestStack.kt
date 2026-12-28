@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.testing.stack
 
-import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.tls.HandshakeCertificates
@@ -12,7 +11,6 @@ import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Proxy
-import java.net.UnknownHostException
 import javax.net.ssl.X509TrustManager
 
 /** The addresses and the certificate authority of the stack that `nix run .#stack` starts. */
@@ -75,14 +73,6 @@ object TestStack {
 
     /** Fails if the stack does not run. It connects each host to this machine, where Caddy listens. */
     fun client(): OkHttpClient = connected
-
-    /** The same client on a device that lost its connection. */
-    fun disconnectedClient(): OkHttpClient =
-        client()
-            .newBuilder()
-            .connectionPool(ConnectionPool())
-            .dns { host -> throw UnknownHostException(host) }
-            .build()
 
     private fun requireAnswer(client: OkHttpClient) {
         val request = Request.Builder().url("$issuer/api/health").build()

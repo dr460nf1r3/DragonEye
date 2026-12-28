@@ -4,8 +4,10 @@ import android.Manifest
 import android.service.quicksettings.TileService
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.startup.InitializationProvider
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.Worker
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -19,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
 
 /** The start of the process with the real manifest. Robolectric does not create the providers by itself. */
 @RunWith(RobolectricTestRunner::class)
@@ -54,6 +57,18 @@ class ProcessStartTest {
 
         waitForWork("surface-refresh")
         waitForWork("silences-${app.profile().value}")
+    }
+
+    @Test
+    fun `the offline data stops the work that nobody wants`() {
+        val leftOver = PeriodicWorkRequestBuilder<Worker>(1, TimeUnit.DAYS).addTag("offline").build()
+        work.enqueue(leftOver)
+
+        RealScreens(compose).addProfile()
+
+        compose.waitUntil("the work still exists", 10_000) {
+            runBlocking { work.getWorkInfoByIdFlow(leftOver.id).first() }?.state == WorkInfo.State.CANCELLED
+        }
     }
 
     @Test

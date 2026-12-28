@@ -75,7 +75,7 @@ public class ProfileFeed<T>(
         }
 }
 
-private fun <T> FeedReading<T>.toState(): FeedState<T> {
+internal fun <T> FeedReading<T>.toState(): FeedState<T> {
     val known = last
     return when {
         known != null -> {

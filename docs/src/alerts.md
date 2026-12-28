@@ -24,7 +24,7 @@ Alertmanager, and the settings.
 The list loads again every 30 seconds while it is on the screen. To load it at
 once, pull it down. The phone vibrates shortly when the pull starts the refresh, and
 when an alert on the screen starts, ends or is silenced. If a refresh fails, the old alerts stay and a message above
-them says how old they are.
+them says how old they are. See [Without a connection](offline.md).
 
 ### Grouping and filters
 
@@ -146,7 +146,7 @@ for example because the alert was silenced at that time.
 - _Not permitted_: your account has the role Viewer in Grafana. Creating a silence
   needs the role Editor or Admin. The buttons stay visible, because the app does
   not know the permissions before Grafana refuses.
-- _Server not reachable_: nothing is saved. The app does not keep the action for
+- _No network_ or _Server not reachable_: nothing is saved. The app does not keep the action for
   later, so tap _Try again_ when the connection works.
 - _No answer. The change may be saved or not_: the connection ended after the app sent
   the change. The app does not send it again and reads the alerts and silences again.

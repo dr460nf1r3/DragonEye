@@ -176,4 +176,6 @@ check "refresh: Grafana accepts the new token" \
 check "refresh: dragoneye-api gets a new access token" refresh api2 api dragoneye-api
 check "refresh: Prometheus accepts the new token" has_samples "$(token api2 access_token)" "$PROMETHEUS_URL"
 
+outage_checks "$(token dragon2 access_token)"
+
 summary

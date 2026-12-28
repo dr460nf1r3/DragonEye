@@ -51,6 +51,7 @@ include(
     ":feature:settings",
     ":feature:silences",
     ":lint-rules",
+    ":offline",
     ":push:fcm",
     ":push:notifications",
     ":push:unifiedpush",

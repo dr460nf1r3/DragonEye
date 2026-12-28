@@ -43,6 +43,8 @@ internal class KeptFolders(
 
     fun deleteAll(profile: ProfileId) = deleteCompletely(folderOf(profile))
 
+    fun deleteAll() = deleteCompletely(root)
+
     private fun deleteCompletely(folder: File) {
         if (!folder.deleteRecursively()) logger.warn("Some kept data of a profile was not deleted")
     }

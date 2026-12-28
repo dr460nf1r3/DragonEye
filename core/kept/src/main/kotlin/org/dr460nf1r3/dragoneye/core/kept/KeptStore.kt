@@ -35,4 +35,10 @@ public interface KeptStore {
     )
 
     public suspend fun deleteAll(profile: ProfileId)
+
+    /** The entries of all profiles. */
+    public suspend fun deleteAll()
+
+    /** The bytes that the entries of all profiles use on the phone. */
+    public suspend fun size(): Long
 }
