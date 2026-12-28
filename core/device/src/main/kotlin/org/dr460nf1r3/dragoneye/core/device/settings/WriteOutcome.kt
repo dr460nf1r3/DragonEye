@@ -10,7 +10,7 @@ import java.io.IOException
 internal suspend fun <T> DataStore<T>.save(
     logger: Logger,
     content: String,
-    change: (T) -> T,
+    change: suspend (T) -> T,
 ): Outcome<Unit> =
     try {
         updateData { change(it) }

@@ -41,6 +41,9 @@ public sealed interface RefreshScope {
     }
 }
 
+internal fun RefreshScope.withoutNames(): RefreshScope =
+    if (this is RefreshScope.Alerts && fingerprints.isEmpty()) this else RefreshScope.Everything()
+
 internal operator fun RefreshScope.contains(alert: Fingerprint): Boolean =
     when (this) {
         is RefreshScope.Everything -> true

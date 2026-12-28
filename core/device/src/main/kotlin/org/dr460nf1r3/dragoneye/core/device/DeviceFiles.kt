@@ -36,13 +36,15 @@ import java.io.File
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
  * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots
- * belong to the user that [userOf] gives for a profile, or null without a session.
+ * belong to the user that [userOf] gives for a profile, or null without a session. [forgetAlerts] removes the
+ * notifications of a profile together with their state.
  */
 internal class DeviceFiles(
     context: Context,
     masterKey: MasterKey,
     logger: Logger,
     userOf: suspend (ProfileId) -> String?,
+    forgetAlerts: suspend (ProfileId) -> Unit,
     disk: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + disk)
@@ -61,16 +63,18 @@ internal class DeviceFiles(
         )
     private val queries = FileQueryLogStore(settings.queries(), logger)
     val queryLogs: QueryLogStore = queries
-    private val states = FileNotificationStore(settings.notifications(), logger)
+    private val storedProfiles = FileProfileStore(settings.profiles())
+    private val states = FileNotificationStore(settings.notifications(), storedProfiles, logger)
     val notifications: NotificationStore = states
     private val shown = FileSurfaceStore(settings.surfaces())
     val surfaces: SurfaceStore = shown
     val profiles: ProfileStore =
         CascadingProfileStore(
-            FileProfileStore(settings.profiles()),
+            storedProfiles,
             forgetGrafana = { profile ->
                 snapshots.deleteAll(profile)
                 shown.delete(profile)
+                forgetAlerts(profile)
             },
             queries::delete,
             states::delete,
