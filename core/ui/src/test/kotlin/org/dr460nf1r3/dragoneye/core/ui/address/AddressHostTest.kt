@@ -5,13 +5,20 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +27,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.window.Dialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -155,6 +163,41 @@ class AddressHostTest {
 
         compose.onNodeWithText(PAGE).assertIsDisplayed()
         assertNull(started())
+    }
+
+    /** Compose decides if a window of its own keeps the locals around it, and this can change with an update. */
+    @Test
+    fun `a link in a sheet and in a dialog has the same question`() {
+        val windows =
+            listOf<@Composable (@Composable () -> Unit) -> Unit>(
+                { content -> ModalBottomSheet(onDismissRequest = {}) { content() } },
+                { content -> Dialog(onDismissRequest = {}, content = content) },
+            )
+        var shown by mutableStateOf(windows.first())
+        compose.setContent {
+            Themed {
+                AddressHost(onOpenInApp = { false }) {
+                    shown {
+                        val opener = addressOpener()
+                        TextButton(onClick = { opener.open(ServerAddress(PAGE)) }) { Text("link") }
+                    }
+                }
+            }
+        }
+
+        windows.forEach { window ->
+            shown = window
+            compose.waitForIdle()
+            compose.onNodeWithText("link").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText(PAGE).assertIsDisplayed()
+            assertNull(started())
+            compose
+                .onAllNodesWithContentDescription("Close sheet")
+                .onLast()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+        }
     }
 
     @Test
