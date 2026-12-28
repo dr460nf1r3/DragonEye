@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.model
 
 import kotlinx.coroutines.flow.Flow
 
+/** A failure of a change means that the profiles are as before. */
 public interface ProfileStore {
     public val profiles: Flow<List<Profile>>
 

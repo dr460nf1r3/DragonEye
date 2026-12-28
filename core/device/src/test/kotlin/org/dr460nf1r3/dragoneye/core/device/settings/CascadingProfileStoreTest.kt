@@ -67,6 +67,24 @@ class CascadingProfileStoreTest {
             assertEquals(emptyList<Profile>(), saved.profiles.first())
         }
 
+    /** The form would say that nothing is saved, and its next try would find no other Grafana. */
+    @Test
+    fun `data that stays after the write does not make the write a failure`() =
+        runTest {
+            val saved = FakeProfileStore(SAMPLE_PROFILE)
+            val moved = SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org")
+            var calls = 0
+            val failsAfterWrite: Deletion = {
+                if (++calls % 2 == 0) Outcome.Failure(StackError.StorageFailed) else Outcome.Success(Unit)
+            }
+            val profiles = CascadingProfileStore(saved, ofGrafana = listOf(failsAfterWrite))
+
+            assertEquals(Outcome.Success(moved), profiles.update(moved.id) { moved })
+            assertEquals(Outcome.Success(Unit), profiles.save(SAMPLE_PROFILE))
+            assertEquals(Outcome.Success(Unit), profiles.delete(SAMPLE_PROFILE.id))
+            assertEquals(emptyList<Profile>() to 6, saved.profiles.first() to calls)
+        }
+
     private suspend fun profilesWhenForgotten(write: suspend ProfileStore.() -> Unit): List<Profile> {
         val saved = FakeProfileStore(SAMPLE_PROFILE)
         val seen = mutableListOf<Profile>()
