@@ -1089,15 +1089,16 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 Rules for DragonEye:
 
-| Rule                 | Forbids                                                                                           | Correction in the message                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
-| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                           | Use a colour role                                                      |
-| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                              | Use `MaterialTheme.typography`                                         |
-| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding` | Use the named role of `MaterialTheme.spacing`                          |
-| `NotNullAssertion`   | `!!` outside tests                                                                                | Use a safe call or a typed error                                       |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                 | Use the Expressive replacement                                         |
-| `TokenInLog`         | A token or `Authorization` value passed to the logger                                             | Log the token state, not its value                                     |
+| Rule                 | Forbids                                                                                                     | Correction in the message                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `AllocationInDraw`   | `Path()`, `Stroke(`, a brush, a measured text or a new list in a drawing, also in the functions of its file | Make it with the layout or in `drawWithCache`                          |
+| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                          | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
+| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                                     | Use a colour role                                                      |
+| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                                        | Use `MaterialTheme.typography`                                         |
+| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`           | Use the named role of `MaterialTheme.spacing`                          |
+| `NotNullAssertion`   | `!!` outside tests                                                                                          | Use a safe call or a typed error                                       |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                           | Use the Expressive replacement                                         |
+| `TokenInLog`         | A token or `Authorization` value passed to the logger                                                       | Log the token state, not its value                                     |
 
 `HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
 

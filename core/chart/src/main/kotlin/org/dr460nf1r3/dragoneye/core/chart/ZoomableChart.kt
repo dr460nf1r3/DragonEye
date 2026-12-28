@@ -47,7 +47,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
 import org.dr460nf1r3.dragoneye.core.chart.panel.labelOn
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -150,7 +149,7 @@ private fun ColumnScope.LargeTimeSeries(
     view: ChartView,
 ) {
     val result =
-        rememberCalculated(input.fields.values, input) {
+        rememberCalculated(input) {
             val model = timeSeriesModel(input.fields, input.window)
             model to (model.cursorRows() to model.cursorStops())
         }
@@ -172,7 +171,7 @@ private fun ColumnScope.LargeTimeline(
     view: ChartView,
 ) {
     val result =
-        rememberCalculated(input.fields.values, input, content) {
+        rememberCalculated(input, content) {
             val model = timelineModel(input, content)
             model to (model.cursorRows() to model.cursorStops())
         }

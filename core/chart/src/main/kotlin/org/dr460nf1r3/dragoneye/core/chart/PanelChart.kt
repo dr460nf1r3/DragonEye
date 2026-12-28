@@ -27,8 +27,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.TextPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
-import org.dr460nf1r3.dragoneye.core.chart.panel.size
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -153,7 +151,7 @@ internal fun rememberFields(
     region: Region,
     refused: RefusedExpressions,
 ): StableList<PanelField>? =
-    rememberCalculated(data.size, panel, SameObject(data), region) {
+    rememberCalculated(panel, SameObject(data), region) {
         StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
     }
 
@@ -169,7 +167,7 @@ internal fun spokenText(
     } else if (content is PanelContent.Table) {
         null
     } else {
-        rememberCalculated(input.fields.values, panel, input) {
+        rememberCalculated(panel, input) {
             chartDescription(panel = panel, fields = input.fields, region = input.region, window = input.window)
         }?.let { descriptionText(it) }
     }

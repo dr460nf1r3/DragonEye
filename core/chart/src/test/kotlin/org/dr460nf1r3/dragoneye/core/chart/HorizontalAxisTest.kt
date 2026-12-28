@@ -14,7 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -98,7 +98,7 @@ class HorizontalAxisTest {
 
     private fun show(shown: HorizontalAxisChart) {
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) { Surface { HorizontalAxisPanel(shown, Modifier.padding(12.dp)) } }
+            Themed { Surface { HorizontalAxisPanel(shown, Modifier.padding(12.dp)) } }
         }
     }
 

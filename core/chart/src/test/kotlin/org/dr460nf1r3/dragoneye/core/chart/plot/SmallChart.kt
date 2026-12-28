@@ -13,21 +13,21 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertTrue
 
 private const val DASHBOARD = "dashboard"
 
 /** The chart as a dashboard shows it. */
 internal fun ComposeContentTestRule.showSmall(scene: PanelScene) {
-    setContent { DragonEyeTheme(isMotionRemoved = true) { PanelChart(scene.panel, scene.data) } }
+    setContent { Themed { PanelChart(scene.panel, scene.data) } }
 }
 
 /** A chart that keeps the touch would stop the dashboard around it. */
 internal fun ComposeContentTestRule.assertDashboardScrolls(scene: PanelScene) {
     val state = ScrollState(initial = 0)
     setContent {
-        DragonEyeTheme(isMotionRemoved = true) {
+        Themed {
             Column(Modifier.testTag(DASHBOARD).size(400.dp).verticalScroll(state)) {
                 repeat(4) { PanelChart(scene.panel, scene.data) }
             }

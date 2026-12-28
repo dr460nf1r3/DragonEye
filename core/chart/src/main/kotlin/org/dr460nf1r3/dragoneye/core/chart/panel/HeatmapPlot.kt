@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlaceLabels
@@ -33,8 +32,7 @@ private data class HeatmapImage(
 /**
  * The cells of a heatmap in the [window]. The [place] is the one of the cursor on the vertical axis.
  *
- * The [threads] always fill the image, because its size is that of the plot and not that of the data. Only a preview
- * does not wait for it, because it has a single picture.
+ * The [threads] always fill the image, because its size is that of the plot and not that of the data.
  */
 @Composable
 internal fun HeatmapPlot(
@@ -67,7 +65,6 @@ internal fun HeatmapPlot(
                 .roundToInt()
         val image =
             rememberCalculated(
-                if (LocalInspectionMode.current) 0 else Int.MAX_VALUE,
                 model,
                 palette,
                 height,

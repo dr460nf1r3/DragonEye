@@ -35,6 +35,8 @@ coroutines:
     excludes: ["**/relay/Isolated.kt"] # It checks its caller instead, because a cancellation of the work is a failure.
 
 dragoneye:
+  AllocationInDraw:
+    excludes: ["**/testing/screens/**"] # It looks at a picture of a test, which has a single frame.
   CommentInFunctionBody:
     excludes: ["**/*.kts"] # All code of a build script is in function bodies.
   ConsoleOutput:

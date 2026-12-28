@@ -35,7 +35,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -101,7 +101,7 @@ class BarDrawingTest {
     fun `the number of the others has its place in each height`() {
         var height by mutableStateOf(150.dp)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 PanelChart(many.panel, many.data, Modifier.testTag("panel").height(height))
             }
         }

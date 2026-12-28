@@ -24,7 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.wave
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +60,7 @@ class StatusHistoryPanelTest {
     fun `more samples than space are not a chart`() {
         val fields = fieldsOf(sampleSeries("up", wave(middle = 1.0, height = 0.0)))
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 StatusHistoryDrawing(history).Small(
                     PlotInput(StableList(fields), SAMPLE_RANGE.toWindow(), ENGLISH_UTC),
                     Modifier.size(width = 340.dp, height = 220.dp),
@@ -77,7 +77,7 @@ class StatusHistoryPanelTest {
         panel: Panel,
         data: PanelData,
     ) = compose.setContent {
-        DragonEyeTheme(isMotionRemoved = true) {
+        Themed {
             Box(Modifier.size(width = 340.dp, height = 220.dp)) {
                 PanelChart(panel = panel, data = data, range = SAMPLE_RANGE, zone = ZoneOffset.UTC)
             }

@@ -5,7 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,7 +79,8 @@ internal fun ChartColors.gradientOf(container: SeverityContainer): List<Color> =
 
 /** A gradient with an angle of 120 degrees, as in Grafana. */
 internal fun Modifier.gradientBackground(colors: List<Color>): Modifier =
-    drawBehind {
+    drawWithCache {
         val end = Offset(x = size.width, y = minOf(a = size.height, b = size.width * GRADIENT_WIDTH))
-        drawRect(Brush.linearGradient(colors, start = Offset.Zero, end = end))
+        val brush = Brush.linearGradient(colors, start = Offset.Zero, end = end)
+        onDrawBehind { drawRect(brush) }
     }

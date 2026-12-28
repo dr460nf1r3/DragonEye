@@ -44,7 +44,7 @@ which has its own repository. The text of the licence is at
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/PieItems.kt` | `public/app/plugins/panel/piechart/PieChartPanel.tsx`, `public/app/plugins/panel/piechart/utils.ts` | `PieItemsTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/StatusHistoryModel.kt` | `public/app/core/components/TimelineChart/timeline.ts` | `StatusHistoryModelTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/ThresholdRanges.kt` | `public/app/core/components/TimelineChart/utils.ts` | `TimelineRowsTest` |
-| `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/TimelinePages.kt` | `public/app/plugins/panel/state-timeline/hooks.tsx` | `StatusHistoryModelTest` |
+| `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/panel/TimelinePage.kt` | `public/app/plugins/panel/state-timeline/hooks.tsx` | `StatusHistoryModelTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/TimelineRows.kt` | `public/app/core/components/TimelineChart/utils.ts` | `TimelineRowsTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/ValueReferences.kt` | `public/app/features/templating/dataMacros.ts` | `ValueReferencesTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/draw/DrawPie.kt` | `public/app/plugins/panel/piechart/PieChart.tsx` | `PieFrameTest` |

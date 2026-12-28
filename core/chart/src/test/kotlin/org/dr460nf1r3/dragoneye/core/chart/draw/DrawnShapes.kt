@@ -22,6 +22,27 @@ internal class DrawnShapes private constructor(
     val circles = mutableListOf<Circle>()
     val blocks = mutableListOf<Block>()
 
+    // The glow of a gauge is drawn around the origin of a canvas that has moved.
+    private val origins = ArrayDeque(listOf(Offset.Zero))
+
+    override fun save() {
+        origins.addLast(origins.last())
+        canvas.save()
+    }
+
+    override fun restore() {
+        origins.removeLast()
+        canvas.restore()
+    }
+
+    override fun translate(
+        dx: Float,
+        dy: Float,
+    ) {
+        origins[origins.lastIndex] += Offset(x = dx, y = dy)
+        canvas.translate(dx, dy)
+    }
+
     override fun drawLine(
         p1: Offset,
         p2: Offset,
@@ -62,7 +83,7 @@ internal class DrawnShapes private constructor(
         radius: Float,
         paint: Paint,
     ) {
-        circles += Circle(center = center, radius = radius)
+        circles += Circle(center = center + origins.last(), radius = radius)
     }
 
     data class Line(

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -42,16 +43,17 @@ internal fun Sparkline(
     modifier: Modifier = Modifier,
 ) {
     val inset = with(LocalDensity.current) { LINE_WIDTH.toPx() }
+    val stroke = remember(inset) { Stroke(width = inset, cap = StrokeCap.Round, join = StrokeJoin.Round) }
     BoxWithConstraints(modifier) {
         val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
         val shape =
-            rememberCalculated(samples.size, samples, window, size, inset) {
+            rememberCalculated(samples, window, size, inset) {
                 lineAndArea(samples = samples, window = window, size = size, inset = inset)
             }
         Canvas(Modifier.fillMaxSize()) {
             shape?.let { (line, area) ->
                 drawPath(area, color, alpha = AREA_ALPHA)
-                drawPath(line, color, style = Stroke(width = inset, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(line, color, style = stroke)
             }
         }
     }

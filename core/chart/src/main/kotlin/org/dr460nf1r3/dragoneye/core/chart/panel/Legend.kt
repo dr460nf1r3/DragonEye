@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -143,12 +142,17 @@ internal fun LegendMark(
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
-    Canvas(modifier.size(width = LINE_LENGTH, height = 10.dp)) { item?.let { drawMark(it, colors) } }
+    SceneCanvas(
+        scene = { PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx())) },
+        draw = { dash -> item?.let { drawMark(it, colors, dash) } },
+        modifier = modifier.size(width = LINE_LENGTH, height = 10.dp),
+    )
 }
 
 private fun DrawScope.drawMark(
     item: LegendItem,
     colors: ChartColors,
+    dash: PathEffect,
 ) {
     val color = colors.colorOf(item.color)
     val meaning = item.color as? ChartColor.Meaning
@@ -169,10 +173,7 @@ private fun DrawScope.drawMark(
                 end = Offset(x = size.width - inset, y = center.y),
                 strokeWidth = LINE_WIDTH.toPx(),
                 cap = StrokeCap.Round,
-                pathEffect =
-                    PathEffect
-                        .dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx()))
-                        .takeIf { item.color.hasDashes() },
+                pathEffect = dash.takeIf { item.color.hasDashes() },
             )
         }
     }

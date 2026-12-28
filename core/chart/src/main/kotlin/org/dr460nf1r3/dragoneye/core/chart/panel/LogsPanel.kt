@@ -39,7 +39,6 @@ internal fun LogsPanel(
     modifier: Modifier = Modifier,
 ) {
     Calculated(
-        data.size,
         SameObject(data),
         calculate = { StableList(data.logLines().withKeys()) },
         modifier = modifier,

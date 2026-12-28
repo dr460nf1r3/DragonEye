@@ -1,42 +1,30 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
-import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
-import org.dr460nf1r3.dragoneye.core.chart.data.blockWindow
-import org.dr460nf1r3.dragoneye.core.chart.data.options
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
-import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursorOnBlocks
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimelineRow
-import org.dr460nf1r3.dragoneye.core.chart.draw.timeLabelsOf
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimelineScene
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeAxis
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeline
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
-import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 
 private const val LEGEND_ITEMS = 8
-private const val MAX_NAME_SHARE = 0.35f
 private const val MIN_ROW_LINES = 1.7f
-private val NAME_GAP = 8.dp
 private val AXIS_GAP = 4.dp
 
 /**
@@ -68,110 +56,51 @@ internal fun TimelinePlot(
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
-    val text = rememberPlotText()
-    BoxWithConstraints(modifier) {
-        val width = constraints.maxWidth.toFloat()
-        val names =
-            remember(model, text, width) {
-                StableList(model.rows.map { text.measure(it.name, width * MAX_NAME_SHARE) })
-            }
+    PlotBox(modifier) { box, text, colors ->
         val density = LocalDensity.current
         val lineHeight = with(density) { text.lineHeight.toDp() }
         val axisHeight = lineHeight + AXIS_GAP
-        val rowHeight =
-            ((maxHeight - axisHeight) / model.rows.size)
-                .coerceAtMost(maxRowHeight)
-                .coerceAtLeast(lineHeight * MIN_ROW_LINES)
-        val nameWidth = names.maxOf { it.size.width }
-        val left = if (nameWidth == 0) 0f else nameWidth + with(density) { NAME_GAP.toPx() }
-        val frame = PlotFrame(rowArea(index = 0, left = left, width = width, height = 1f), model.window)
-        Column(input(frame)) {
-            TimelineRows(
-                model = model,
-                names = names,
-                style = style,
-                left = left,
-                text = text,
-                cursor = cursor,
-                modifier =
+        val height =
+            with(density) {
+                val rowHeight =
+                    ((box.height.toDp() - axisHeight) / model.rows.size)
+                        .coerceAtMost(maxRowHeight)
+                        .coerceAtLeast(lineHeight * MIN_ROW_LINES)
+                (rowHeight * model.rows.size).roundToPx().toFloat()
+            }
+        Calculated(
+            model,
+            style,
+            region,
+            text,
+            colors,
+            box.width,
+            height,
+            calculate = {
+                TimelineScene(
+                    model = model,
+                    style = style,
+                    labels = TimePlaceLabels(region),
+                    size = Size(width = box.width, height = height),
+                    text = text,
+                    colors = colors,
+                )
+            },
+        ) { scene ->
+            Column(input(scene.frame)) {
+                Canvas(
                     Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .fillMaxWidth()
-                        .height(rowHeight * model.rows.size),
-            )
-            TimelineAxis(
-                frame = frame,
-                region = region,
-                text = text,
-                modifier = Modifier.fillMaxWidth().height(axisHeight),
-            )
+                        .height(with(density) { scene.size.height.toDp() }),
+                ) {
+                    drawTimeline(scene, cursor(), colors)
+                }
+                Canvas(Modifier.fillMaxWidth().height(axisHeight)) {
+                    drawTimeAxis(scene, top = AXIS_GAP.toPx(), color = colors.quietText)
+                }
+            }
         }
     }
 }
-
-@Composable
-private fun TimelineRows(
-    model: TimelineModel,
-    names: StableList<TextLayoutResult>,
-    style: TimelineStyle,
-    left: Float,
-    text: PlotText,
-    cursor: () -> Long?,
-    modifier: Modifier = Modifier,
-) {
-    val colors = rememberChartColors()
-    Canvas(modifier) {
-        val height = size.height / model.rows.size
-        model.rows.zip(names).forEachIndexed { index, (row, name) ->
-            val area = rowArea(index = index, left = left, width = size.width, height = height)
-            drawText(name, colors.quietText, Offset(x = 0f, y = area.center.y - name.size.height / 2))
-            drawTimelineRow(
-                row = row,
-                frame = PlotFrame(area, model.blockWindow),
-                style = style,
-                text = text,
-                colors = colors,
-            )
-        }
-        cursor()?.let { time ->
-            val plot = Rect(left = left, top = 0f, right = size.width, bottom = size.height)
-            drawCursorOnBlocks(x = PlotFrame(plot, model.window).xOf(time), area = plot, colors = colors)
-        }
-    }
-}
-
-@Composable
-private fun TimelineAxis(
-    frame: PlotFrame,
-    region: Region,
-    text: PlotText,
-    modifier: Modifier = Modifier,
-) {
-    val colors = rememberChartColors()
-    Canvas(modifier) {
-        val labels = timeLabelsOf(frame = frame, region = region, text = text, width = size.width)
-        for ((middle, label) in labels) {
-            drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = AXIS_GAP.toPx()))
-        }
-    }
-}
-
-// The dashboard can hide the axis with the names. They stay below the chart in full screen.
-private val TimelineRow.name: String
-    get() =
-        if (field.options.graph
-                ?.axis
-                ?.placement == Placement.HIDDEN
-        ) {
-            ""
-        } else {
-            field.name
-        }
-
-private fun rowArea(
-    index: Int,
-    left: Float,
-    width: Float,
-    height: Float,
-): Rect = Rect(left = left, top = index * height, right = maxOf(a = width, b = left + 1), bottom = (index + 1) * height)

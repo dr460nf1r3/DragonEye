@@ -18,7 +18,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.belowZero
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
@@ -71,5 +70,5 @@ internal class PieDrawing(
 
     @Composable
     private fun items(input: PlotInput): StableList<PieItem>? =
-        rememberCalculated(input.fields.values, input.fields, content) { StableList(pieItems(input.fields, content)) }
+        rememberCalculated(input.fields, content) { StableList(pieItems(input.fields, content)) }
 }

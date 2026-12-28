@@ -106,6 +106,7 @@ class DrawThresholdsTest {
                     ticks = emptyList(),
                     title = null,
                     isRight = false,
+                    thresholdDash = plotText().thresholdDash(),
                 )
             }
         val layout =

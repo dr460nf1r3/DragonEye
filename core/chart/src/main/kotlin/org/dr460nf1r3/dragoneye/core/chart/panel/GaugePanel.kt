@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.isNamed
 import org.dr460nf1r3.dragoneye.core.chart.data.share
 import org.dr460nf1r3.dragoneye.core.chart.data.shareOf
 import org.dr460nf1r3.dragoneye.core.chart.draw.GaugeArc
+import org.dr460nf1r3.dragoneye.core.chart.draw.GaugeScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGauge
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -86,7 +86,11 @@ private fun Gauge(
             neutral = value.field.shareOf(content.neutral),
         )
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        Canvas(Modifier.fillMaxSize()) { drawGauge(gauge = arc, share = share, text = plotText, colors = colors) }
+        SceneCanvas(
+            scene = { GaugeScene(gauge = arc, size = size, text = plotText, colors = colors) },
+            draw = { scene -> drawGauge(scene, share, colors) },
+            modifier = Modifier.fillMaxSize(),
+        )
         if (content.textMode.hasValue()) {
             ValueText(
                 text = text,

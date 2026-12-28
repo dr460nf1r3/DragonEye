@@ -10,9 +10,6 @@ import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 
 private val GAP = 6.dp
-private val POINT_BASE = 3.dp
-private val POINT_LINE_FACTOR = 2.dp
-private val MAX_BAR_WIDTH = 200.dp
 private val TICK_DISTANCE = 30.dp
 private val SMALL_TICK_DISTANCE = 15.dp
 private val SMALL_PLOT = 150.dp
@@ -40,10 +37,7 @@ internal fun plotLayout(
         shapes =
             axes.flatMap { layout ->
                 layout.axis.series.map { series ->
-                    val diameter = POINT_BASE + POINT_LINE_FACTOR * series.style.lineWidth
-                    val sizes =
-                        ShapeSizes(pointDiameter = text.pixels(diameter), maxBarWidth = text.pixels(MAX_BAR_WIDTH))
-                    seriesShape(series = series, frame = frame, scale = layout.values.scale, sizes = sizes)
+                    seriesShape(series = series, frame = frame, scale = layout.values.scale, text = text)
                 }
             },
     )
@@ -102,6 +96,7 @@ internal fun axisLayouts(
             ticks = if (isLabelled) values.ticks.zip(axis.labels(values).map { text.measure(it) }) else emptyList(),
             title = axis.title()?.takeIf { isLabelled }?.let { text.measure(it, maxWidth = height) },
             isRight = axis === right,
+            thresholdDash = text.thresholdDash(),
         )
     }
 }

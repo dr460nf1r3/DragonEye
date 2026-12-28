@@ -2,9 +2,11 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import android.os.Looper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,12 +36,19 @@ class CalculatedTest {
     private val calculated = mutableListOf<Int>()
     private val shown = mutableListOf<Int?>()
     private var input by mutableIntStateOf(1)
-    private var values by mutableIntStateOf(MANY)
 
     @Test
-    fun `a small result is there from the start`() {
-        values = 1
+    fun `no result comes from the main thread, also not a small one`() {
         showResult()
+        compose.waitForIdle()
+
+        assertEquals(emptyList<Int>(), calculated)
+        assertEquals(listOf<Int?>(null), shown)
+    }
+
+    @Test
+    fun `a picture has its result at once, because it is not drawn again`() {
+        show { CompositionLocalProvider(LocalInspectionMode provides true) { Result() } }
 
         assertEquals(listOf<Int?>(1), shown)
     }
@@ -60,12 +69,11 @@ class CalculatedTest {
     }
 
     @Test
-    fun `the last result stays when the next one is larger`() {
-        values = 1
+    fun `the last result stays until the next one`() {
         showResult()
+        otherThread.finish()
 
         input = 2
-        values = MANY
         compose.waitForIdle()
         assertEquals(1, shown.last())
 
@@ -74,9 +82,9 @@ class CalculatedTest {
     }
 
     @Test
-    fun `the lines of a large chart wait for the other thread`() {
+    fun `the lines of a chart wait for the other thread`() {
         val ready = CountDownLatch(1)
-        val data = dataOf(seriesOf("web", List(MANY) { it.toDouble() }))
+        val data = dataOf(seriesOf("web", List(3) { it.toDouble() }))
         val model = timeSeriesModel(panelFields(panelOf(), data, ENGLISH_UTC), window = null)
         val held = model.series.map { it.copy(extents = Held(it.extents, ready)) }
         show { TimeSeriesPlot(model.copy(series = held, axes = model.axes.map { ChartAxis(it.key, held) }), LABELS) }
@@ -103,14 +111,13 @@ class CalculatedTest {
         }
     }
 
-    private fun showResult() =
-        show {
-            val next = input
-            shown +=
-                rememberCalculated(values, next, threads = otherThread.threads) {
-                    next.also(calculated::add)
-                }
-        }
+    private fun showResult() = show { Result() }
+
+    @Composable
+    private fun Result() {
+        val next = input
+        shown += rememberCalculated(next, threads = otherThread.threads) { next.also(calculated::add) }
+    }
 
     private fun show(content: @Composable () -> Unit) =
         compose.setContent {
@@ -118,7 +125,6 @@ class CalculatedTest {
         }
 
     private companion object {
-        const val MANY = 30_000
         const val CALCULATING = "Calculating the chart"
         const val TIMEOUT = 60_000L
         val LABELS = TimePlaceLabels(ENGLISH_UTC)

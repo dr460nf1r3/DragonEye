@@ -56,6 +56,7 @@ internal class HorizontalBarLayout(
                     ticks = if (axis === shown) labels else emptyList(),
                     title = null,
                     isRight = false,
+                    thresholdDash = text.thresholdDash(),
                 )
             }
     }

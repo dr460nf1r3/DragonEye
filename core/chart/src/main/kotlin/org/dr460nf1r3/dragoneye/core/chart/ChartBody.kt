@@ -26,7 +26,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -94,7 +93,6 @@ private fun TimeSeriesBody(
     modifier: Modifier = Modifier,
 ) {
     Calculated(
-        values = input.fields.values,
         input,
         content,
         calculate = {
@@ -114,7 +112,6 @@ private fun TimelineBody(
     modifier: Modifier = Modifier,
 ) {
     Calculated(
-        values = input.fields.values,
         input,
         content,
         calculate = { timelineModel(input, content).firstPage(content.rowsPerPage, content.legend, input.region) },
@@ -143,7 +140,6 @@ private fun Values(
     content: @Composable (values: StableList<ReducedValue>, modifier: Modifier) -> Unit,
 ) {
     Calculated(
-        values = input.fields.values,
         input.fields,
         reduce,
         calculate = { StableList(reducedValues(input.fields, reduce)) },

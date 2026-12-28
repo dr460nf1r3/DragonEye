@@ -13,8 +13,8 @@ import org.dr460nf1r3.dragoneye.core.chart.data.tableColumns
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -68,7 +68,7 @@ class RowDetailsScreenshotTest(
         val frame = scene.data.frames.single()
         val columns = tableColumns(fieldsOf(listOf(frame)), frame, content.sort)
         captureRoboImage("src/test/screenshots/row_${name}_${row}_$look.png") {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Box(Modifier.fillMaxSize().padding(top = MaterialTheme.spacing.sheetMargin)) {
                         RowDetails(

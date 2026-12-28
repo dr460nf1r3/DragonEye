@@ -17,9 +17,8 @@ internal fun DrawScope.drawGrid(
     layout: PlotLayout,
     colors: ChartColors,
 ) {
-    val axis = layout.axes.firstOrNull { it.ticks.isNotEmpty() }
-    axis?.run { ticks.map { (value, _) -> layout.frame.yOf(value, values.scale) } }.orEmpty().forEach { y ->
-        drawGridLine(y, layout.frame, colors)
+    layout.axes.firstOrNull { it.ticks.isNotEmpty() }?.run {
+        ticks.forEach { (value, _) -> drawGridLine(layout.frame.yOf(value, values.scale), layout.frame, colors) }
     }
 }
 

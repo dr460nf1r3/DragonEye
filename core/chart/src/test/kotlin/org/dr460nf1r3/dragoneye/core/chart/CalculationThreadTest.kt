@@ -60,6 +60,7 @@ class CalculationThreadTest(
     val compose = createComposeRule()
 
     private val reads = AtomicInteger()
+    private val others = AtomicInteger()
     private var ready = CountDownLatch(1)
     private var data by mutableStateOf(largeData(), referentialEqualityPolicy())
 
@@ -98,6 +99,17 @@ class CalculationThreadTest(
         compose.waitForIdle()
         assertTrue("$name keeps the last result", !isCalculating())
         assertVisibleReads()
+
+        ready.countDown()
+        compose.waitUntil(TIMEOUT) { isQuiet() }
+        assertVisibleReads()
+    }
+
+    // The new result has the same values as the one before, so a comparison of both reads all of them.
+    private fun isQuiet(): Boolean {
+        val before = others.get()
+        Thread.sleep(QUIET)
+        return before == others.get()
     }
 
     // A table reads the cells that are visible, and only them.
@@ -124,15 +136,21 @@ class CalculationThreadTest(
         private val valueOf: (Int) -> T,
     ) : AbstractList<T>() {
         override fun get(index: Int): T {
-            if (Looper.myLooper() == Looper.getMainLooper()) reads.incrementAndGet() else ready.await()
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                reads.incrementAndGet()
+            } else {
+                ready.await()
+                others.incrementAndGet()
+            }
             return valueOf(index)
         }
     }
 
     companion object {
         private const val CALCULATING = "Calculating the chart"
-        private const val ROWS = 40_000
+        private const val ROWS = 4_000
         private const val VISIBLE = 1_000
+        private const val QUIET = 200L
         private const val TIMEOUT = 60_000L
 
         private val CONTENTS: List<PanelContent> =

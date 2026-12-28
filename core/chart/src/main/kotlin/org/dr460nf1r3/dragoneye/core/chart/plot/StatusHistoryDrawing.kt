@@ -38,7 +38,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 
@@ -140,7 +139,7 @@ internal class StatusHistoryDrawing(
         input: PlotInput,
         shown: (TimelineModel) -> T,
     ): StatusHistory<T>? =
-        rememberCalculated(input.fields.values, input, content) {
+        rememberCalculated(input, content) {
             val samples = samplesInRow(input.fields, input.window)
             val model =
                 if (samples > MAX_SAMPLES) null else statusHistoryModel(input.fields, input.window, input.region)

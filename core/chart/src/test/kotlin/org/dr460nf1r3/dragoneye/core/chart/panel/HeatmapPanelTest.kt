@@ -21,7 +21,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
@@ -127,7 +127,7 @@ class HeatmapPanelTest {
 
     private fun show(scene: PanelScene) =
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 Box(Modifier.size(width = 340.dp, height = 220.dp)) {
                     PanelChart(panel = scene.panel, data = scene.data, range = SAMPLE_RANGE, zone = ZoneOffset.UTC)
                 }

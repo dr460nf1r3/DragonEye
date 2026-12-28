@@ -11,10 +11,9 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 
-/** A plot of series, whose layout depends on the [inputs]. The number of its [values] says how long that takes. */
+/** A plot of series, whose layout depends on the [inputs]. */
 @Composable
 internal fun SeriesPlot(
-    values: Int,
     inputs: StableList<Any>,
     layoutOf: (Size, PlotText) -> PlotLayout,
     draw: DrawScope.(PlotLayout, ChartColors) -> Unit,
@@ -22,7 +21,7 @@ internal fun SeriesPlot(
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
     PlotBox(modifier) { size, text, colors ->
-        Calculated(values, size, text, inputs, calculate = { layoutOf(size, text) }) { layout ->
+        Calculated(size, text, inputs, calculate = { layoutOf(size, text) }) { layout ->
             Canvas(Modifier.fillMaxSize().then(input(layout.frame))) { draw(layout, colors) }
         }
     }

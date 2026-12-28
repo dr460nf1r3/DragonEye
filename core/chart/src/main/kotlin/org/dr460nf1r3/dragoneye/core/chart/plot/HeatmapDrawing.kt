@@ -30,7 +30,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.theme.heatmapPalette
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
@@ -121,7 +120,7 @@ internal class HeatmapDrawing(
         shown: (HeatmapModel) -> T?,
     ): Pair<BucketResult<HeatmapModel>, T?>? {
         val (fields, window, region) = input
-        return rememberCalculated(fields.values, input, content) {
+        return rememberCalculated(input, content) {
             val result = heatmapOf(fields = fields, content = content, window = window, region = region)
             result to result.model?.let(shown)
         }

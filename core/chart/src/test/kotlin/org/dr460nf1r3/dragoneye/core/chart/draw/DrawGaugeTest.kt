@@ -77,7 +77,7 @@ class DrawGaugeTest {
         val colors = ChartColors(lightColorScheme())
         val shapes =
             DrawnShapes.drawn(Size(width = 200f, height = 200f)) {
-                drawGauge(gauge = gauge, share = share, text = plotText(), colors = colors)
+                drawGauge(GaugeScene(gauge = gauge, size = size, text = plotText(), colors = colors), share, colors)
             }
         return shapes.circles
     }

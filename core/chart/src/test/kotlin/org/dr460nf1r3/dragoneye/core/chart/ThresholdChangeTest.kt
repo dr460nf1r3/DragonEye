@@ -23,8 +23,8 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -88,7 +88,7 @@ class ThresholdChangeTest {
     private fun show(content: PanelContent) {
         val panel = samplePanel(content, SAMPLE_LOAD)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         Spacer(Modifier.height(space))

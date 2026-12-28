@@ -28,7 +28,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
@@ -121,7 +120,7 @@ internal class HistogramDrawing(
         shown: (HistogramModel) -> T,
     ): Pair<BucketResult<HistogramModel>, T?>? {
         val (fields, _, region) = input
-        return rememberCalculated(fields.values, fields, content, region) {
+        return rememberCalculated(fields, content, region) {
             val result = histogramOf(fields, content, region)
             result to result.model?.let(shown)
         }

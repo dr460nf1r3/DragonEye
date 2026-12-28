@@ -31,12 +31,13 @@ internal fun CountLegend(
     LegendRow(modifier) {
         LegendText(model.textOf(range.start))
         Canvas(Modifier.weight(1f).height(HEIGHT)) {
-            val sides = List(palette.size + 1) { (it * size.width / palette.size).roundToInt().toFloat() }
-            palette.zip(sides.zipWithNext()).forEach { (color, side) ->
+            palette.forEachIndexed { index, color ->
+                val left = (index * size.width / palette.size).roundToInt()
+                val right = ((index + 1) * size.width / palette.size).roundToInt()
                 drawRect(
                     color = color,
-                    topLeft = Offset(x = side.first, y = (size.height - SCALE_HEIGHT.toPx()) / 2),
-                    size = Size(width = side.second - side.first, height = SCALE_HEIGHT.toPx()),
+                    topLeft = Offset(x = left.toFloat(), y = (size.height - SCALE_HEIGHT.toPx()) / 2),
+                    size = Size(width = (right - left).toFloat(), height = SCALE_HEIGHT.toPx()),
                 )
             }
             cell()?.takeIf(model::isShown)?.let { shown ->

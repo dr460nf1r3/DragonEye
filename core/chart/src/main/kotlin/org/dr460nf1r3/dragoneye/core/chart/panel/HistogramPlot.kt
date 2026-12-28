@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.HistogramBuckets
 import org.dr460nf1r3.dragoneye.core.chart.data.HistogramModel
-import org.dr460nf1r3.dragoneye.core.chart.data.values
+import org.dr460nf1r3.dragoneye.core.chart.draw.BarPaths
 import org.dr460nf1r3.dragoneye.core.chart.draw.BucketEdgeLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.NumberPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlaceLabels
@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawAllSeries
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBucketMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.lineStroke
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.visibleSidesOf
 
@@ -42,7 +43,6 @@ internal fun HistogramPlot(
     SeriesPlot(
         modifier = modifier,
         input = input,
-        values = model.bars.values,
         inputs = StableList(listOf(model, window)),
         layoutOf = { size, text ->
             plotLayout(model = model.bars, size = size, labels = NO_LABELS, text = text)
@@ -90,7 +90,13 @@ private fun PlotLayout.showing(
                             scale = axis.values.scale,
                             gap = text.pixels(BAR_GAP),
                         )
-                    SeriesShape(line = Path(), area = Path(), bars = bars, points = emptyList())
+                    SeriesShape(
+                        line = Path(),
+                        area = Path(),
+                        bars = BarPaths(bars, text),
+                        points = emptyList(),
+                        stroke = series.lineStroke(text),
+                    )
                 }
             },
     )

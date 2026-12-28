@@ -154,14 +154,18 @@ transformations. Before, it had only a notice.
   dashboard has no button, because a tap on it opens full screen.
 - `PanelContent` has an empty type for each panel type of the later stages, and it shows the tile. A
   stage replaces the empty type and its line in `UndrawnTypes.kt`, so two stages do not change the same lines.
-- No calculation over a large result runs on the main thread. `rememberCalculated` in `core:chart` does each of them on
-  `CalculationThreads`: the fields, the model, the legend, the description, and the lines of a plot. Until the first
-  result, the panel shows that it calculates. During the next calculation, the last result stays, so a zoom does not
-  flash. Only one calculation runs at a time, and the next one is for the newest inputs. A result with 20,000 values or
-  less has its drawing from the start and is calculated on the main thread. On the JVM of a computer, 1,000,000 values
-  need about 300 ms, which is about 6 ms for these.
-- `CalculationThreadTest` counts the values that the main thread reads, for each type with a drawing. A new type that is
-  not in its list fails the test.
+- No calculation over the values of a result runs on the main thread. `rememberCalculated` in `core:chart` does each of
+  them on `CalculationThreads`: the fields, the model, the legend, the description, and the lines and blocks of a plot.
+  Until the first result, the panel shows that it calculates. The indicator appears after 200 ms, so a small result does
+  not flash. During the next calculation, the last result stays. Only one calculation runs at a time, and the next one is
+  for the newest inputs. A preview and a reference image have one frame only, so they get the result at once.
+- `CalculationThreadTest` counts the values that the main thread reads, for each type with a drawing, also when a second
+  result has the same values. A new type that is not in its list fails the test.
+- `PanelState.Ready` and `PanelField` are equal only to themselves, because a comparison of two results would read all of
+  their values on the main thread.
+- A drawing makes no object for each frame. The strokes, brushes, paths and measured texts are made with the layout or in
+  `drawWithCache`. The detekt rule `AllocationInDraw` refuses the others. A gradient has one brush for each number of
+  thresholds that the value can pass, so the animation of a gauge only selects one.
 - The limit of "All values" is not for a calculation. A stat, a gauge, a bar gauge and a pie chart then have one value for
   each series, as in Grafana. The first three compose only the values in view, and the size of their text follows from
   the 50 longest values.

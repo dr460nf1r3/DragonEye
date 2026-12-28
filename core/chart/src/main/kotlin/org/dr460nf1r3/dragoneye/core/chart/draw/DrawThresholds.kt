@@ -21,10 +21,10 @@ private val MARK = 10.dp
 
 /** The height of the shape at the end of a line, or nothing without a line. */
 internal val AxisLayout.thresholdMark: Dp
-    get() = if (hasThresholdLines && linesOf(thresholds).any { values.scale.bounds.has(it.start) }) MARK else 0.dp
+    get() = if (thresholdLines.any { values.scale.bounds.has(it.start) }) MARK else 0.dp
 
-private val AxisLayout.hasThresholdLines: Boolean
-    get() = axis.thresholdStyle != ThresholdStyle.AREA
+internal fun PlotText.thresholdDash(): PathEffect =
+    PathEffect.dashPathEffect(floatArrayOf(pixels(DASH), pixels(DASH) / 2))
 
 /**
  * The first step has no line, because it has no lower end. Each line has the shape of its meaning at the end.
@@ -43,16 +43,14 @@ internal fun DrawScope.drawThresholds(
                 drawArea(step = step, next = steps.getOrNull(index + 1), axis = axis, layout = layout, colors = colors)
             }
         }
-        if (axis.hasThresholdLines) {
-            linesOf(steps).forEach { step ->
-                drawStart(step = step, axis = axis, layout = layout, colors = colors, turn = turn)
-            }
+        axis.thresholdLines.forEach { step ->
+            drawStart(step = step, axis = axis, layout = layout, colors = colors, turn = turn)
         }
     }
 }
 
-// Below a transparent step a threshold is an upper limit, so its line has the colour of the step before it.
-private fun linesOf(steps: List<Thresholds.Step>): List<Thresholds.Step> {
+/** Below a transparent step a threshold is an upper limit, so its line has the colour of the step before it. */
+internal fun linesOf(steps: List<Thresholds.Step>): List<Thresholds.Step> {
     val transparent = steps.indexOfLast { it.color == TRANSPARENT }
     val lines =
         steps.zipWithNext().mapIndexed { index, (previous, step) ->
@@ -94,14 +92,13 @@ private fun DrawScope.drawStart(
     val start = step.start?.takeIf(axis.values.scale.bounds::has) ?: return
     val y = layout.frame.yOf(start, axis.values.scale)
     val severity = severityOf(step.color)
-    val dash = PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx() / 2))
     val color = colors.colorOf(severity)
     drawLine(
         color = color,
         start = Offset(x = area.left, y = y),
         end = Offset(x = area.right, y = y),
         strokeWidth = LINE_WIDTH.toPx(),
-        pathEffect = dash,
+        pathEffect = axis.thresholdDash,
     )
     val center = Offset(x = area.right - MARK.toPx() / 2, y = y)
     rotate(turn, center) {

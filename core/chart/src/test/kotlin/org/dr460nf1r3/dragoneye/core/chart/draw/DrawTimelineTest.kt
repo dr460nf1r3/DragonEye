@@ -79,7 +79,7 @@ class DrawTimelineTest {
                 isMergingEqualValues = true,
                 region = ENGLISH_UTC,
             )
-        val blocks = blocksOf(model.rows.single(), model.window, timeline.style)
+        val blocks = drawnBlocks(model.rows.single(), model.window, timeline.style)
 
         assertEquals(listOf(null, 4f, null, 4f), blocks.map { it.lineWidth })
         assertEquals(colors.fillOf(blocks[1].color, opacity = 10, hasLine = true), blocks[0].color)
@@ -88,20 +88,17 @@ class DrawTimelineTest {
 
     private fun drawHistory(window: LongRange): List<DrawnShapes.Block> {
         val model = statusHistoryModel(fieldsOf(series, panel = panelOf(history)), window, ENGLISH_UTC)
-        return blocksOf(model.rows.single(), model.blockWindow, history.style)
+        return drawnBlocks(model.rows.single(), model.blockWindow, history.style)
     }
 
-    private fun blocksOf(
+    private fun drawnBlocks(
         row: TimelineRow,
         window: LongRange,
         style: TimelineStyle,
     ): List<DrawnShapes.Block> {
         val frame = PlotFrame(rectOf(x = 0f..SIZE.width, y = 0f..SIZE.height), window)
-        val drawn =
-            DrawnShapes.drawn(SIZE) {
-                drawTimelineRow(row = row, frame = frame, style = style, text = plotText(), colors = colors)
-            }
-        return drawn.blocks
+        val blocks = blocksOf(row = row, frame = frame, style = style, text = plotText(), colors = colors)
+        return DrawnShapes.drawn(SIZE) { blocks.forEach { drawTimelineBlock(it) } }.blocks
     }
 
     private fun rectOf(

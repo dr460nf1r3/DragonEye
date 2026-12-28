@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +35,7 @@ internal class PanelScrollTest(
         val (panel, data) = SCROLLED.getValue(type)
         val state = LazyListState()
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed {
                 LazyColumn(state = state) {
                     items(4) {
                         Box(Modifier.size(width = 400.dp, height = 300.dp)) {

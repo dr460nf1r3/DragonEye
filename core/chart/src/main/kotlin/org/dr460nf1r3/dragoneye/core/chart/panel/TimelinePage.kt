@@ -13,6 +13,10 @@ internal data class TimelinePage(
     val count: Int,
 )
 
+/**
+ * The rows that a dashboard shows. Each row keeps the colours that it has in full screen.
+ * Ported from public/app/plugins/panel/state-timeline/hooks.tsx of Grafana 13.4.0 (AGPL-3.0-only).
+ */
 internal fun TimelineModel.firstPage(
     rowsPerPage: Int?,
     legend: LegendOptions,

@@ -55,7 +55,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -100,7 +100,7 @@ class PanelChartTest {
             )
         var content by mutableStateOf<PanelContent>(types.first())
         val data = sampleData(*Array(40) { sampleSeries("s$it", listOf(1.0)) })
-        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { PanelChart(samplePanel(content), data) } }
+        compose.setContent { Themed { PanelChart(samplePanel(content), data) } }
 
         types.forEach { type ->
             content = type
@@ -148,7 +148,7 @@ class PanelChartTest {
     @Test
     fun `each type without a drawing has a tile, in a list and in full screen`() {
         var content by mutableStateOf<PanelContent>(GeomapContent)
-        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { PanelChart(samplePanel(content), sampleData()) } }
+        compose.setContent { Themed { PanelChart(samplePanel(content), sampleData()) } }
 
         UNDRAWN.forEach { type ->
             content = type
@@ -161,7 +161,7 @@ class PanelChartTest {
     fun `a tile says why there is no drawing`() {
         var reason by mutableStateOf(Reason.EXTERNAL_PLUGIN)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) { PanelTile(PanelContent.Unsupported("worldmap", reason)) }
+            Themed { PanelTile(PanelContent.Unsupported("worldmap", reason)) }
         }
         val texts =
             mapOf(

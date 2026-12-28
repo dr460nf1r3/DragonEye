@@ -23,7 +23,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
 import org.dr460nf1r3.dragoneye.core.chart.panel.text
-import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -44,7 +43,7 @@ internal class BarDrawing(
     @Composable
     override fun sentences(input: PlotInput): List<String> {
         val result =
-            rememberCalculated(input.fields.values, input, content) {
+            rememberCalculated(input, content) {
                 barChart(fields = input.fields, content = content, region = input.region, most = SPOKEN_CATEGORIES)
             }
         return when (result) {
@@ -81,7 +80,6 @@ internal class BarDrawing(
         chart: @Composable (BarChartModel, StableList<LegendItem>) -> Unit,
     ) {
         Calculated(
-            values = input.fields.values,
             input,
             content,
             calculate = {
