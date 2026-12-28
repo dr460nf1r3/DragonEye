@@ -53,7 +53,7 @@ internal fun QuestionCard(
     ) {
         ChipRow(Modifier.fillMaxWidth()) {
             NoticeButton(onClick = { onChoose(true) }) { Text(stringResource(R.string.settings_updates_turn_on)) }
-            NoticeButton(onClick = { onChoose(false) }) { Text(stringResource(R.string.settings_updates_not_now)) }
+            NoticeButton(onClick = { onChoose(false) }) { Text(stringResource(R.string.settings_not_now)) }
         }
     }
 }

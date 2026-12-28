@@ -50,7 +50,7 @@ internal fun UpdateQuestionScreen(
             Text(stringResource(R.string.settings_updates_turn_on))
         }
         PageButton(onClick = { onChoose(false) }, colors = colors) {
-            Text(stringResource(R.string.settings_updates_not_now))
+            Text(stringResource(R.string.settings_not_now))
         }
     }
 }

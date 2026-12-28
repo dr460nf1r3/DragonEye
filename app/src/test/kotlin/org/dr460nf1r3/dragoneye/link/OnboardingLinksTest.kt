@@ -18,7 +18,10 @@ import org.robolectric.RobolectricTestRunner
 
 private val WELCOME = hasText("Get started")
 
-/** Touches outside of the app while it has no profile, in the real activity. */
+/**
+ * Touches outside of the app while it has no profile, in the real activity. A notification and a widget can stay after
+ * the user has deleted the last profile.
+ */
 @RunWith(RobolectricTestRunner::class)
 class OnboardingLinksTest {
     @get:Rule
@@ -27,7 +30,6 @@ class OnboardingLinksTest {
     private val app by lazy { RealScreens(compose) }
     private val deleted = ProfileId("deleted")
 
-    /** A notification and a widget can stay after the user has deleted the last profile. */
     private val links =
         listOf(
             Link.Surface(SurfaceDestination.Alerts(null)),

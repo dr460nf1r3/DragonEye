@@ -206,6 +206,9 @@ The documentation gets the page "Install and update" for users:
   one page per step, a progress mark, and "Back". Each later question of this kind gets a page there. The app shows it at
   each start until a profile exists, and the user can leave it with "Back". After the first profile, "Back" leads to the
   settings and not into the onboarding.
+- A link from a notification, a widget, the tile or a shortcut opens nothing until a profile exists. The onboarding stays
+  open with the text that the user typed.
+- The texts of the app are English and German. The text of a changelog stays in the language of the release.
 - "Turn on" and "Not now" look the same, because the app works in the same way with each answer.
 - A user who has a profile from an earlier version gets the question as a card on the start screen, until the
   user answers it. A user who left the onboarding before the question gets the same card.

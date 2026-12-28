@@ -54,7 +54,6 @@
     <string name="settings_updates_question">Look for updates?</string>
     <string name="settings_updates_explanation">DragonEye can ask GitHub once a day for a new version. GitHub sees your IP address and the time, but nothing about your profiles. You can change this in the settings.</string>
     <string name="settings_updates_turn_on">Turn on</string>
-    <string name="settings_updates_not_now">Not now</string>
 
     <string name="settings_welcome">Welcome to DragonEye</string>
     <string name="settings_welcome_hint">See your dashboards, get your alerts and silence them from your phone. The app connects to your own Prometheus, Grafana and Alertmanager.</string>
@@ -154,7 +153,7 @@
     <string name="settings_local_network">Server in your local network</string>
     <string name="settings_local_network_text">%1$s is in your local network. Android only connects the app to it with your permission, and asks you in the next step.</string>
     <string name="settings_local_network_continue">Continue</string>
-    <string name="settings_local_network_later">Not now</string>
+    <string name="settings_not_now">Not now</string>
     <string name="settings_problem_missing">Enter a value</string>
     <string name="settings_problem_https">The address must start with https://</string>
     <string name="settings_problem_address">This is not the address of a server</string>
