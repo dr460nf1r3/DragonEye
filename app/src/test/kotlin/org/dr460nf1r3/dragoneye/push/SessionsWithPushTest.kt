@@ -9,15 +9,12 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
-import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-private val DRAGON = SessionState.SignedIn(UserIdentity("dragon", displayName = null, email = null))
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionsWithPushTest {

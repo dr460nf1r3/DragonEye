@@ -57,6 +57,12 @@ OpenID Connect standard, so it works with a provider that supports the following
 - Refresh tokens. Without them, you must sign in again each time the access token
   expires.
 
+The app sends the access token to Grafana. During the login it also sends it to the user
+info endpoint of the provider, which gives your name. This endpoint must be on the same
+server as the issuer or as the token endpoint. Otherwise the app does not call it and only
+uses the ID token. If the ID token has neither a user name nor an email address in this
+case, the profile shows the ID of the user at the provider.
+
 The app is tested with Authelia only.
 
 If the flavors `full` and `foss` are both on the phone and the browser does not support
@@ -167,6 +173,15 @@ phone, and also the token of the relay and the saved data of the
 [widgets](home-screen.md). With OIDC, the app also asks the provider
 to revoke the refresh token, if the provider supports this. Sign-out does not change the password and does not
 revoke the token of a service account in Grafana.
+
+The app also removes the [notifications](notifications.md) of the profile and forgets which
+alerts it showed. It does the same if the session ends by itself, if you change the Grafana
+URL or if you delete the profile. After the next login, alerts that still fire can thus
+appear again.
+
+Your settings for the notifications of the profile stay when you sign out, for example the
+receivers, the matchers and the sound of its channels. They are only deleted with the
+profile. The quiet hours apply to all profiles and always stay.
 
 You are also signed out if you change the login method or one of its settings in
 the profile. With a password or a token this also happens when you change the

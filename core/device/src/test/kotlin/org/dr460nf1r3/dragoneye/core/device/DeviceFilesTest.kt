@@ -33,12 +33,14 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
+    private val forgotten = mutableListOf<ProfileId>()
     private val files =
         DeviceFiles(
             context = application,
             masterKey = MemoryMasterKey(),
             logger = FakeLogger(),
             userOf = { flowOf("dragon") },
+            forgetAlerts = { forgotten += it },
         )
 
     @Test
@@ -92,6 +94,20 @@ class DeviceFilesTest {
                         .size
                 },
             )
+        }
+
+    /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */
+    @Test
+    fun `a late registration does not bring the state of a deleted profile back`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("phone")) }
+            assertEquals(true, "phone" in stored("notifications.json"))
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("late")) }
+
+            assertEquals("{}", stored("notifications.json"))
         }
 
     @Test
@@ -158,6 +174,20 @@ class DeviceFilesTest {
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
 
             assertEquals("{}", stored("surfaces.json"))
+        }
+
+    @Test
+    fun `another Grafana and a delete take the alerts of the profile away`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(emptyList<ProfileId>(), forgotten)
+
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+            assertEquals("before and after the change", List(2) { SAMPLE_PROFILE.id }, forgotten)
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            assertEquals("before and after the delete", List(4) { SAMPLE_PROFILE.id }, forgotten)
         }
 
     private suspend fun savedQueries(): Int {

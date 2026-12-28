@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import java.time.Clock
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -36,18 +37,20 @@ internal object DeviceModule {
         @ApplicationContext context: Context,
     ): LocalNetworkAccess = AndroidLocalNetworkAccess(context)
 
-    /** The [authentication] is a provider, because it stores the logins in these files. */
+    /** The [authentication] and the [notifications] are providers, because they store their state in these files. */
     @Provides
     @Singleton
     fun files(
         @ApplicationContext context: Context,
         logger: Logger,
         authentication: Provider<Authentication>,
+        notifications: Provider<ShownNotifications>,
     ): DeviceFiles =
         DeviceFiles(
             context = context,
             masterKey = KeystoreMasterKey,
             logger = logger,
             userOf = { authentication.get().sessions.loginNames(it) },
+            forgetAlerts = { notifications.get().forget(it) },
         )
 }

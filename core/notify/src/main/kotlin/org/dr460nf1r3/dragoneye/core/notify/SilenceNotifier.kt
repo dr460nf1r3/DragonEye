@@ -18,14 +18,15 @@ import java.time.ZonedDateTime
  */
 public class SilenceNotifier(
     private val silences: SilenceControl,
-    private val store: NotificationStore,
-    private val display: NotificationDisplay,
+    private val shown: ShownNotifications,
     private val queue: RefreshQueue,
     /** The name of the user in Grafana, which the app writes into each silence. */
     private val creator: suspend (ProfileId) -> Outcome<String>,
     /** In the zone where the phone is now. */
     private val now: () -> ZonedDateTime,
 ) {
+    private val store = shown.store
+    private val display = shown.display
     private val turn = Mutex()
 
     /** A failure changes nothing, so the wake-up of an earlier refresh stays. */
@@ -69,8 +70,10 @@ public class SilenceNotifier(
                 delivery = rules.silenceDeliveryAt(moment),
             )
         val content = plan.show.map { it.copy(isOwn = it.silence.creator == user) }
-        display.showSilences(profile, plan.copy(show = content))
-        store.updateState(profile.id) { it.copy(silences = plan.shown) }
+        shown.change(profile) {
+            display.showSilences(profile, plan.copy(show = content))
+            store.updateState(profile.id) { it.copy(silences = plan.shown) }
+        }
         queue.refreshSilencesAt(profile.id, plan.next)
         return Outcome.Success(Unit)
     }

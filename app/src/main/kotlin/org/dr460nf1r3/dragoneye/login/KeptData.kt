@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.login
 
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.KnownDashboards
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
@@ -15,20 +16,23 @@ internal class KeptData
         private val readings: SurfaceReadings,
         private val dashboards: KnownDashboards,
         private val queries: QueryLogStore,
+        private val notifications: ShownNotifications,
     ) {
         /** For a sign-out. */
         suspend fun forget(profile: ProfileId) {
             snapshots.deleteAll(profile)
             readings.onSignOut(profile)
             dashboards.onSignOut(profile)
-            onSessionEnd(profile)
+            queries.forgetHistory(profile)
+            notifications.forget(profile)
         }
 
         /**
          * What does not stay without a session, however it ended. The same user usually signs in again, so the
-         * encrypted snapshots stay, and [SurfaceReadings] forgets its values by itself.
+         * encrypted snapshots stay. The readings of the widgets follow the answer that ended the session.
          */
         suspend fun onSessionEnd(profile: ProfileId) {
             queries.forgetHistory(profile)
+            notifications.endSession(profile)
         }
     }
