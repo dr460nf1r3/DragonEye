@@ -5,7 +5,7 @@ public sealed interface OpenDashboard {
         val dashboard: Dashboard,
     ) : OpenDashboard
 
-    /** The stack is not reachable, so this is the last result that the app kept. */
+    /** The last results that the phone kept. */
     public data class Snapshot(
         val snapshot: DashboardSnapshot,
     ) : OpenDashboard

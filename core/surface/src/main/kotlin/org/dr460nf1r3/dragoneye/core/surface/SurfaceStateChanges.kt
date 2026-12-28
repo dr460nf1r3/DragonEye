@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
+import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
+import org.dr460nf1r3.dragoneye.core.kept.Reading
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 /** A widget with another choice forgets its value, because that belongs to the old one. */

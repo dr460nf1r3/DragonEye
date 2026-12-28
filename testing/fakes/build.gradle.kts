@@ -7,6 +7,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:health"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(project(":core:notify"))
     api(project(":core:query"))
@@ -15,4 +16,6 @@ dependencies {
     api(libs.junit)
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.coroutines.test)
+
+    implementation(libs.kotlinx.serialization.core)
 }

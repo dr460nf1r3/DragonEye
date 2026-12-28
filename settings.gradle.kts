@@ -26,6 +26,7 @@ include(
     ":core:dashboard",
     ":core:device",
     ":core:health",
+    ":core:kept",
     ":core:model",
     ":core:notify",
     ":core:query",

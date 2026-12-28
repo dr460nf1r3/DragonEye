@@ -5,6 +5,12 @@
     <string name="dashboards_search">Search dashboards</string>
     <string name="dashboards_clear_search">Clear search</string>
     <string name="dashboards_starred">Starred</string>
+    <string name="dashboards_not_saved">Not saved on this phone</string>
+    <string name="dashboards_not_saved_short">Not saved</string>
+    <string name="dashboards_not_saved_hint">The app saves the data of a dashboard with a star each time you open it with a connection.</string>
+    <string name="dashboards_open_anyway">Open anyway</string>
+    <string name="dashboards_close">Close</string>
+    <string name="dashboards_star_refused">Star not changed</string>
     <string name="dashboards_no_folder">Not in a folder</string>
     <string name="dashboards_star">Star %1$s</string>
     <string name="dashboards_no_profile">No profile</string>
@@ -13,12 +19,9 @@
     <string name="dashboards_empty_hint">Grafana has no dashboard that your account can see.</string>
     <string name="dashboards_no_match">No match</string>
     <string name="dashboards_no_match_hint">No title, folder or tag has all of these words.</string>
-    <string name="dashboards_offline">Saved on this phone</string>
     <string name="dashboards_choose">Choose a dashboard</string>
     <string name="dashboards_choose_hint">It opens here, next to the list.</string>
 
-    <string name="dashboards_snapshot">Saved data</string>
-    <string name="dashboards_snapshot_age">Server not reachable. Last update: %1$s</string>
     <string name="dashboards_no_panels">No panels</string>
     <string name="dashboards_no_panels_hint">This dashboard is empty. Add panels in Grafana.</string>
     <string name="dashboards_expand_row">Show the panels</string>
@@ -35,6 +38,9 @@
     <string name="dashboards_panel_loading">Panel is loading</string>
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
+    <string name="dashboards_panel_too_large">Too large to save</string>
+    <string name="dashboards_panel_logs">Log lines are not saved</string>
+    <string name="dashboards_saved_choices">You can change the time and the variables when the server answers again.</string>
 
     <string name="dashboards_apply">Apply</string>
     <string name="dashboards_refresh">Refresh</string>

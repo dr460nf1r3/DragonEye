@@ -1,27 +1,30 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
+import org.dr460nf1r3.dragoneye.core.dashboard.LAST_HOUR
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SnapshotWritingTest {
@@ -29,17 +32,19 @@ class SnapshotWritingTest {
     fun `keeps the result of a starred dashboard`() =
         runTest {
             val bench = benchWithResults()
-            val resolved = bench.resolvedWith("a")
+            val resolved = bench.resolvedWith("a", isStarred = true)
 
             bench.viewer.panels(viewOf(resolved, "a")).last()
+            runCurrent()
 
             val range = periodOf(start = START.minusSeconds(3_600), end = START)
             val expected =
                 DashboardSnapshot(
                     takenAt = START,
                     resolved = resolved,
+                    window = LAST_HOUR,
                     range = range,
-                    panels = mapOf(PanelKey("a") to result(1.0)),
+                    panels = mapOf(PanelKey("a") to SnapshotPanel(result(1.0), range, START)),
                 )
             assertEquals(expected, bench.snapshot())
         }
@@ -58,8 +63,9 @@ class SnapshotWritingTest {
     fun `a failed refresh does not replace the snapshot`() =
         runTest {
             val bench = benchWithResults()
-            val view = viewOf(bench.resolvedWith("a"), "a")
+            val view = viewOf(bench.resolvedWith("a", isStarred = true), "a")
             bench.viewer.panels(view).last()
+            runCurrent()
             val before = bench.snapshot()
 
             advanceTimeBy(1.minutes)
@@ -69,31 +75,43 @@ class SnapshotWritingTest {
             assertEquals(before, bench.snapshot())
         }
 
+    /** A panel that has no new answer keeps its own time. */
     @Test
-    fun `collects the panels that the user scrolls to`() =
+    fun `what one panel loses stays from the snapshot before`() =
         runTest {
-            val snapshot = benchWithResults().snapshotAfterScroll(pause = 1.minutes)
+            val bench = benchWithResults()
+            val resolved = bench.resolvedWith("a", "b", isStarred = true)
+            bench.catalog.dashboards += resolved.dashboard
+            bench.viewer.panels(viewOf(resolved, "a", "b")).last()
+            advanceTimeBy(60.minutes)
+            bench.results.forget(SAMPLE_PROFILE.id, ProfileEnd.SESSION_ENDED)
+            bench.viewer.open(SAMPLE_PROFILE, "node").last()
+            bench.panels.answer = { request ->
+                if (request.targets.first().expression == "a") {
+                    Outcome.Success(result(2.0))
+                } else {
+                    Outcome.Failure(StackError.Server(502, null))
+                }
+            }
+            bench.viewer.panels(viewOf(resolved, "a", "b")).last()
+            advanceTimeBy(61.seconds)
 
-            assertEquals(setOf(PanelKey("a"), PanelKey("b")), snapshot?.run { panels.keys })
-            assertEquals(START.plusSeconds(60), snapshot?.takenAt)
+            val now = START.plusSeconds(3_600)
+            val times = bench.snapshot()?.run { panels.mapValues { it.value.readAt } }
+            assertEquals(mapOf(PanelKey("a") to now, PanelKey("b") to START), times)
+            assertEquals(now, bench.snapshot()?.takenAt)
         }
 
     @Test
-    fun `does not give an old result the age of a new one`() =
+    fun `keeps the time that the user chose`() =
         runTest {
-            assertEquals(
-                setOf(PanelKey("b")),
-                benchWithResults().snapshotAfterScroll(pause = 6.minutes)?.run { panels.keys },
-            )
+            val bench = benchWithResults()
+            val window = TimeWindow(from = "now-6h", to = "now")
+            val view = viewOf(bench.resolvedWith("a", isStarred = true), "a").copy(window = window)
+            bench.viewer.panels(view).last()
+            runCurrent()
+
+            assertEquals(window, bench.snapshot()?.window)
+            assertEquals(START.minusSeconds(21_600), bench.snapshot()?.run { range.start })
         }
-
-    private suspend fun EngineBench.snapshotAfterScroll(pause: Duration): DashboardSnapshot? {
-        val resolved = resolvedWith("a", "b")
-        viewer.panels(viewOf(resolved, "a")).last()
-        delay(pause)
-        viewer.panels(viewOf(resolved, "b")).last()
-        return snapshot()
-    }
-
-    private suspend fun EngineBench.snapshot() = snapshots.read(SAMPLE_PROFILE.id, "node")
 }

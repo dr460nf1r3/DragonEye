@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.KeptVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.RepeatExpansion
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
+import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import javax.inject.Inject
@@ -30,27 +31,16 @@ import javax.inject.Inject
 internal class LiveDashboardViewer
     @Inject
     constructor(
-        private val catalog: DashboardCatalog,
-        private val snapshots: SnapshotStore,
+        private val opening: DashboardOpening,
         private val variables: VariableResolution,
         private val execution: PanelExecution,
         private val periods: DashboardPeriods,
         private val threads: CalculationThreads,
     ) : DashboardViewer {
-        override suspend fun open(
+        override fun open(
             profile: Profile,
             uid: String,
-        ): Outcome<OpenDashboard> =
-            when (val loaded = catalog.load(profile, uid)) {
-                is Outcome.Success -> {
-                    Outcome.Success(OpenDashboard.Live(loaded.value))
-                }
-
-                is Outcome.Failure -> {
-                    val snapshot = if (loaded.error.isOutage) snapshots.read(profile.id, uid) else null
-                    snapshot?.let { Outcome.Success(OpenDashboard.Snapshot(it)) } ?: loaded
-                }
-            }
+        ): Flow<FeedReading<OpenDashboard>> = opening.readings(profile, uid)
 
         override suspend fun resolve(
             profile: Profile,

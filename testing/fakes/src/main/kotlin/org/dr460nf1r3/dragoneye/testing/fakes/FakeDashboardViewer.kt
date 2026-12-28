@@ -2,8 +2,10 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
@@ -13,9 +15,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.kept.Dated
+import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
+import java.time.Instant
 
 /** The test sets what the engine gives. The variables have no options unless the test sets [resolution]. */
 class FakeDashboardViewer(
@@ -32,10 +38,21 @@ class FakeDashboardViewer(
     val windows = mutableListOf<TimeWindow>()
     val views = mutableListOf<DashboardView>()
 
-    override suspend fun open(
+    /** Comes before [opened], like the entry of the store. */
+    var kept: DashboardSnapshot? = null
+
+    override fun open(
         profile: Profile,
         uid: String,
-    ): Outcome<OpenDashboard> = opened
+    ): Flow<FeedReading<OpenDashboard>> {
+        val last = kept?.let { Dated(OpenDashboard.Snapshot(it), it.takenAt) }
+        val answer =
+            when (val outcome = opened) {
+                is Outcome.Success -> FeedReading(Dated(outcome.value, Instant.EPOCH))
+                is Outcome.Failure -> FeedReading(last.takeUnless { outcome.error.isRefusal }, problem = outcome.error)
+            }
+        return flowOf(FeedReading(last, isLoading = true), answer)
+    }
 
     override suspend fun resolve(
         profile: Profile,

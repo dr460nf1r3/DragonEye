@@ -30,6 +30,7 @@ fun snapshot(
     return DashboardSnapshot(
         takenAt = SNAPSHOT_TIME,
         resolved = ResolvedDashboard(dashboard, variables = emptyList(), rows = emptyList()),
+        window = dashboard.window,
         range = TimeRange(start = SNAPSHOT_TIME - Duration.ofHours(1), end = SNAPSHOT_TIME),
         panels = emptyMap(),
     )

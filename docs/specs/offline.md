@@ -414,3 +414,14 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 3. The query log has a digest of its owner. The app has no release yet, so a log without an owner counts as damaged and starts empty.
 4. After a session that ended by itself, the alerts that the user saw count as not seen, so they come back after the next login. The message that asks for the login stays, because it has no text of an alert.
 5. An undo of a silence reads the silences before it writes one. If a silence with the same content exists, for example from the first attempt, it uses this one.
+6. `KeptOwner` is not a new port. `ProfileOwners` of `core:device` gives the owner from the saved profile and the login, for the kept data and for the query log. The store takes the whole profile of the request. If the profile has another address now, the store refuses the value, so an answer of the Grafana before never gets into a file.
+7. An answer to a read that comes after the end of its session is `SignedOut`, because it belongs to nobody. The answer of a write is always given, because the server made the change.
+8. `KeptStore` has no function to observe an entry. A screen reads the store one time and then lives from its own requests, so nothing would use it.
+9. The network state is in a new error `StackError.NoNetwork`. An error with its reason goes the same way as each other error, so each screen and each notification gets the right words without code of its own.
+10. `NoNetwork` counts as an outage in the same way as `Unreachable`. Only the state "no network" refuses a write before it is sent. A network without internet access can still reach a server in the same house.
+11. `KeptKind` leaves out what the phone does not keep, at each write. A dashboard without its log lines is thus a property of the format, and no caller can forget it. Log lines are also found by the names of the columns of Loki, because a panel of another type can show them too.
+12. `KeptAttempt` is one attempt with the value before it, and `KeptFeed` repeats it after a change of the network. An open dashboard uses only `KeptAttempt`. Its connection repeats the attempt, because the panels also have to load again.
+13. The 15 minutes of the fill count for each panel. If the user leaves the dashboard early, the next fill continues with the panels that have no result. An outage ends a fill.
+14. A tap on a dashboard that is not saved explains how a star keeps it. "Open anyway" is there, because the connection can be back already.
+15. A top bar shows the short age ("3 hours ago" with the clock icon), and the message below it has the full text with the time. A screen reader gets the full text from both.
+16. A refused star has its own message next to the state of the list, so the user sees that the list itself is current.

@@ -1,12 +1,13 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import java.time.ZoneId
 
 @Immutable
@@ -28,8 +29,18 @@ internal sealed interface FullScreenPanelState {
         val zone: ZoneId,
         val problem: StackError?,
         /** Null while the dashboard is live. */
-        val snapshot: SnapshotAge?,
+        val snapshot: DashboardSnapshot?,
+        /** Null until the panel has an answer. */
+        val time: DataTime? = null,
         /** What the query console can run. */
         val queries: List<PanelExpression> = emptyList(),
     ) : FullScreenPanelState
 }
+
+internal val FullScreenPanelState.problemOfStack: StackError?
+    get() =
+        when (this) {
+            FullScreenPanelState.Loading -> null
+            is FullScreenPanelState.Failed -> error
+            is FullScreenPanelState.Content -> problem
+        }

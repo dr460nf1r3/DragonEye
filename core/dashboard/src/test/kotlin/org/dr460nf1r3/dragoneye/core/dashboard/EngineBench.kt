@@ -2,9 +2,14 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
@@ -16,14 +21,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
+import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
 import kotlin.time.Duration
@@ -38,21 +44,29 @@ internal class EngineBench(
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
     val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
-    val snapshots = FakeSnapshotStore()
+    val kept = FakeKeptStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
     val results = PanelResults()
-    private val periods = DashboardPeriods(SchedulerClock(test), zone)
+    private val clock = SchedulerClock(test)
+    private val periods = DashboardPeriods(clock, zone)
+    private val answers = PanelAnswers(panels, results)
+    private val snapshots = SnapshotWriter(KeptWriter(kept, test.backgroundScope), results, periods)
+    val fill = PanelFill(answers = answers, results = results, snapshots = snapshots, periods = periods)
+
+    private val execution =
+        PanelExecution(answers = answers, fill = fill, snapshots = snapshots, results = results, periods = periods)
+
     val viewer: DashboardViewer =
         LiveDashboardViewer(
-            catalog = catalog,
-            snapshots = snapshots,
+            opening = DashboardOpening(catalog = catalog, kept = kept, clock = clock, execution = execution),
             variables = VariableResolution(labels, catalog, logger),
-            execution =
-                PanelExecution(queries = panels, snapshots = snapshots, results = results, periods = periods),
+            execution = execution,
             periods = periods,
             threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
         )
+
+    suspend fun snapshot(): DashboardSnapshot? = kept.read(SAMPLE_PROFILE, KEPT_DASHBOARD, "node")?.value
 
     suspend fun resolve(
         dashboard: Dashboard,
@@ -119,5 +133,5 @@ internal fun TestScope.benchWithResults() = EngineBench(this).apply { panels.ans
 
 internal suspend fun EngineBench.resolvedWith(
     vararg keys: String,
-    isStarred: Boolean = true,
+    isStarred: Boolean = false,
 ): ResolvedDashboard = resolve(dashboard(rowOf(*keys.map { panel(it) }.toTypedArray()), isStarred = isStarred))

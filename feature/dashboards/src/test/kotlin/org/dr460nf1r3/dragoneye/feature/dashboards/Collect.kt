@@ -18,7 +18,7 @@ internal fun TestScope.show(
     settle()
 }
 
-/** Long enough for each delay that waits for the end of a gesture. A snapshot has a clock that never ends. */
+/** Long enough for each delay that waits for the end of a gesture. */
 internal fun TestScope.settle() {
     advanceTimeBy(1.seconds)
     runCurrent()

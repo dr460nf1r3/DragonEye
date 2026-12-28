@@ -299,7 +299,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_refresh.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_reset_zoom.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_settings.xml`
-- `feature/dashboards/src/main/res/drawable/dashboards_snapshot.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
 - `feature/history/src/main/res/drawable/history_add.xml`

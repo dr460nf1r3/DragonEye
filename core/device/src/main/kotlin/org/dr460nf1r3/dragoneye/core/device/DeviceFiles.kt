@@ -5,14 +5,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
-import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedSnapshotStore
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
+import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFiles
+import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFolders
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
-import org.dr460nf1r3.dragoneye.core.device.sealed.SnapshotFolders
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
@@ -23,26 +23,26 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
-import org.dr460nf1r3.dragoneye.core.model.AllProfileData
+import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import java.io.File
+import java.time.Clock
 
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
  * master key never leaves the phone. Create one for each app, because a file must not have two stores. What a
- * server gave belongs to the user that [userOf] gives for a profile, or null without a session.
+ * server gave belongs to the user that [life] gives for a profile, or null without a session.
  */
 internal class DeviceFiles(
     context: Context,
     masterKey: MasterKey,
     logger: Logger,
-    userOf: (ProfileId) -> Flow<String?>,
-    data: AllProfileData,
+    clock: Clock,
+    life: ProfileLife,
     disk: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + disk)
@@ -52,19 +52,31 @@ internal class DeviceFiles(
 
     val sealedStorage: SealedStorage =
         EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
-    val snapshots =
-        EncryptedSnapshotStore(
-            folders = SnapshotFolders(File(sealed, "snapshots"), logger) { userOf(it).first() },
-            key = key,
+
+    private val savedProfiles = FileProfileStore(settings.profiles())
+    val profiles: ProfileStore = CascadingProfileStore(savedProfiles, life.data)
+    private val owners = ProfileOwners(savedProfiles, life.userOf)
+    val queryLogs = FileQueryLogStore(settings.queries(), owners, logger)
+    private val keptFolders = KeptFolders(File(sealed, "kept"), logger, owners::ownerFor)
+    val kept =
+        EncryptedKeptStore(
+            folders = keptFolders,
+            files = KeptFiles(keptFolders, key, logger),
+            clock = clock,
             logger = logger,
             disk = disk,
         )
-    private val savedProfiles = FileProfileStore(settings.profiles())
-    val profiles: ProfileStore = CascadingProfileStore(savedProfiles, data)
-    val queryLogs = FileQueryLogStore(settings.queries(), ProfileOwners(savedProfiles, userOf), logger)
+
+    /** Writes for as long as the process lives, because the answer of a closed screen counts too. */
+    val keptWriter = KeptWriter(kept, scope)
     val notifications = FileNotificationStore(settings.notifications(), logger)
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces())
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
     val appearance: AppearanceSettings =
         FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
+
+    // Versions before the kept data had this directory.
+    init {
+        scope.launch { File(sealed, "snapshots").deleteRecursively() }
+    }
 }

@@ -27,12 +27,14 @@ public fun TimeButton(
     zone: ZoneId,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
     colors: ButtonColors = ButtonDefaults.textButtonColors(),
 ) {
     val time = window.text(zone)
     val description = stringResource(R.string.chart_time, time)
     TextButton(
         onClick = onClick,
+        enabled = isEnabled,
         colors = colors,
         modifier = modifier.semantics { contentDescription = description },
     ) {

@@ -1,0 +1,82 @@
+package org.dr460nf1r3.dragoneye.core.ui.state
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import java.time.Instant
+
+/** Above data that stays on the screen after a failed attempt. It has the reason, the age and what can help. */
+@Composable
+public fun KeptNotice(
+    error: StackError,
+    readAt: Instant?,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val message = error.message()
+    NoticeCard(
+        severity = Severity.WARNING,
+        title = message.title,
+        explanation = message.explanation,
+        modifier = modifier,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
+            readAt?.let { DataAge(DataTime(it, isOutdated = true), style = MaterialTheme.typography.bodyMedium) }
+            ErrorAction(error = error, onRetry = onRetry, onSignIn = onSignIn)
+        }
+    }
+}
+
+/**
+ * A change that the server did not get, or whose result nobody knows. The [title] names the change, for example "Star
+ * not changed".
+ */
+@Composable
+public fun RefusedWriteNotice(
+    title: String,
+    error: StackError,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isUnknown = error == StackError.AnswerLost
+    val message = error.message()
+    NoticeCard(
+        severity = error.severity,
+        title = if (isUnknown) message.title else title,
+        explanation = if (isUnknown) message.explanation else refusal(message),
+        modifier = modifier,
+    ) {
+        ErrorAction(error = error, onRetry = onRetry, onSignIn = onSignIn)
+    }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun refusal(message: StackErrorMessage): String =
+    stringResource(R.string.ui_nothing_changed, message.title, message.explanation)
+
+@PreviewLightDark
+@Composable
+private fun KeptNoticePreview() {
+    DragonEyeTheme(isMotionRemoved = false) {
+        KeptNotice(
+            error = StackError.NoNetwork(NetworkState.NONE),
+            readAt = Instant.EPOCH,
+            onRetry = {},
+            onSignIn = {},
+        )
+    }
+}

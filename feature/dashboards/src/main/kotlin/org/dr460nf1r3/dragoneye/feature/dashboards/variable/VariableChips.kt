@@ -29,13 +29,14 @@ internal fun VariableChips(
         items(state.variables, key = { it.variable.name }) { variable ->
             AssistChip(
                 onClick = { onOpen(variable.variable.name) },
-                enabled = variable.variable !is Variable.Unsupported,
+                enabled = variable.variable !is Variable.Unsupported && state.snapshot == null,
                 label = { ChipLabel(variable.text()) },
                 trailingIcon = { Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null) },
                 shape = CircleShape,
                 colors =
                     AssistChipDefaults.assistChipColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         trailingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),

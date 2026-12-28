@@ -22,6 +22,7 @@ dependencies {
     api(libs.androidx.navigation3.runtime)
     api(libs.kotlinx.coroutines.core)
 
+    implementation(project(":core:kept"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.annotation)

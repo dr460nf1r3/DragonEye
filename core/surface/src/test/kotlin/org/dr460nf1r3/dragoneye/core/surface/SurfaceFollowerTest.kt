@@ -61,13 +61,13 @@ class SurfaceFollowerTest {
         runTest(UnconfinedTestDispatcher()) {
             with(following()) {
                 dashboards
-                    .onDashboards(HOME.id, listOf(summary("Nodes"), summary("Mail", isStarred = false)))
+                    .onDashboards(HOME, listOf(summary("Nodes"), summary("Mail", isStarred = false)))
                 assertEquals(listOf("Nodes"), titles())
 
-                dashboards.onStar(HOME.id, "mail", isStarred = true)
+                dashboards.onStar(HOME, "mail", isStarred = true)
                 assertEquals(listOf("Mail", "Nodes"), titles())
 
-                dashboards.onStar(HOME.id, "nodes", isStarred = false)
+                dashboards.onStar(HOME, "nodes", isStarred = false)
                 assertEquals(listOf("Mail"), titles())
 
                 profiles.activate(OFFICE.id)
@@ -81,7 +81,7 @@ class SurfaceFollowerTest {
             with(following()) {
                 shelf.shortcuts = OF_LAST_PROCESS
 
-                dashboards.onStar(HOME.id, "mail", isStarred = true)
+                dashboards.onStar(HOME, "mail", isStarred = true)
 
                 assertEquals(listOf("Nodes"), titles())
             }

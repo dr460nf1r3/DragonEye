@@ -3,17 +3,15 @@ package org.dr460nf1r3.dragoneye.core.auth
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
-import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.ScriptedBrowser
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
+import org.dr460nf1r3.dragoneye.testing.stack.stackTransport
 import java.time.Clock
 import java.time.Duration
 
@@ -24,7 +22,7 @@ internal class StackDevice(
     val profile: Profile = TestStack.profile,
 ) {
     private val transport =
-        Transport(TestStack.client(), FakeTransportTrust(TestStack.trustManager), FakeLocalNetworkAccess())
+        stackTransport()
     private val authentication =
         Authentication(transport = transport, storage = storage, clock = clock, logger = FakeLogger())
     private val file = storage.open("sessions", JsonDataSerializer(serializer<JsonObject>(), JsonObject(emptyMap())))

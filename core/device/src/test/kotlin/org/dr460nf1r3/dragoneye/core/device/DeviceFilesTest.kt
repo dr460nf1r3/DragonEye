@@ -14,13 +14,17 @@ import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
-import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_AT
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.time.Clock
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
@@ -31,8 +35,8 @@ class DeviceFilesTest {
             context = application,
             masterKey = MemoryMasterKey(),
             logger = FakeLogger(),
-            userOf = { flowOf("dragon") },
-            data = AllProfileData { stores },
+            clock = Clock.fixed(KEPT_AT, ZoneOffset.UTC),
+            life = ProfileLife(userOf = { flowOf("dragon") }, data = AllProfileData { stores }),
         )
 
     @Test
@@ -54,11 +58,11 @@ class DeviceFilesTest {
 
             suspend fun fill() {
                 files.profiles.save(SAMPLE_PROFILE)
-                files.snapshots.write(home, snapshot(uid = "node", title = "Node"))
+                files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
                 files.queryLogs.update(home) { it.withSaved("Up", ConsoleQuery("up")) }
                 files.notifications.updateState(home) { it.copy(receivers = setOf("phone")) }
             }
-            stores = setOf(files.snapshots, files.queryLogs, files.notifications)
+            stores = setOf(files.kept, files.queryLogs, files.notifications)
             fill()
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
             assertEquals(listOf(0, 0, 1), sizes(home))
@@ -69,9 +73,24 @@ class DeviceFilesTest {
             assertEquals(listOf(0, 0, 0), sizes(home))
         }
 
+    /** With OIDC the login stays, so nothing else refuses the answer that is still on its way. */
+    @Test
+    fun `an answer of the Grafana before is not kept after a change of the address`() =
+        runTest {
+            val moved = SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org")
+            files.profiles.save(SAMPLE_PROFILE)
+            files.profiles.save(moved)
+
+            files.kept.write(SAMPLE_PROFILE, keptText("late"))
+            assertEquals(null, files.kept.read(moved, KEPT_TEXT, "a"))
+
+            files.kept.write(moved, keptText("current"))
+            assertEquals("current", files.kept.read(moved, KEPT_TEXT, "a")?.value)
+        }
+
     private suspend fun sizes(profile: ProfileId): List<Int> =
         listOf(
-            files.snapshots.list(profile),
+            filesIn(File(application.noBackupFilesDir, "kept")),
             files.queryLogs
                 .log(profile)
                 .first()

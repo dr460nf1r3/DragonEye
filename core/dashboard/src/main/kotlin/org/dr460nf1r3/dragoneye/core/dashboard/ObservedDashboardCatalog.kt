@@ -15,7 +15,7 @@ public class ObservedDashboardCatalog(
     ): Outcome<List<DashboardSummary>> =
         catalog.search(profile, text).also { answer ->
             if (answer is Outcome.Success && text.isEmpty()) {
-                observers.forEach { it.onDashboards(profile.id, answer.value) }
+                observers.forEach { it.onDashboards(profile, answer.value) }
             }
         }
 
@@ -25,6 +25,6 @@ public class ObservedDashboardCatalog(
         isStarred: Boolean,
     ): Outcome<Unit> =
         catalog.setStarred(profile, uid, isStarred).also { answer ->
-            if (answer is Outcome.Success) observers.forEach { it.onStar(profile.id, uid, isStarred) }
+            if (answer is Outcome.Success) observers.forEach { it.onStar(profile, uid, isStarred) }
         }
 }

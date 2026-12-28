@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -19,7 +18,6 @@ internal class StarredDashboards
     @Inject
     constructor(
         private val catalog: DashboardCatalog,
-        private val snapshots: SnapshotStore,
     ) {
         private val changed = MutableStateFlow(emptyMap<Pair<ProfileId, String>, Boolean>())
 
@@ -27,7 +25,7 @@ internal class StarredDashboards
         fun changes(profile: ProfileId): Flow<Map<String, Boolean>> =
             changed.map { all -> all.filterKeys { it.first == profile }.mapKeys { it.key.second } }
 
-        /** Shows the star at once, and takes it back if the server refuses it. Without a star there is no snapshot. */
+        /** Shows the star at once, and takes it back if the server refuses it. */
         suspend fun set(
             profile: Profile,
             uid: String,
@@ -37,11 +35,7 @@ internal class StarredDashboards
             val previous = changed.value.filterKeys { it == key }
             changed.update { it + (key to isStarred) }
             val failure = catalog.setStarred(profile, uid, isStarred) as? Outcome.Failure
-            if (failure != null) {
-                changed.update { it - key + previous }
-            } else if (!isStarred) {
-                snapshots.delete(profile.id, uid)
-            }
+            if (failure != null) changed.update { it - key + previous }
             return failure?.error
         }
 

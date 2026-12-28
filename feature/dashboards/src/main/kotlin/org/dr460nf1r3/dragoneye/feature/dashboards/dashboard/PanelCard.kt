@@ -19,17 +19,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelAbsence
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
 
-/** The [result] is null if the panel was not queried yet. A panel in a snapshot can stay without a result. */
+/** The [result] is null if the panel was not queried yet. The [absence] says why it stays without one. */
 @Composable
 internal fun PanelCard(
     panel: Panel,
     result: PanelResult?,
-    isSnapshot: Boolean,
+    absence: PanelAbsence?,
+    isOlder: Boolean,
     zone: ZoneId,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,9 +54,9 @@ internal fun PanelCard(
                     modifier = Modifier.semantics { heading() },
                 )
             }
-            StaleMark(result, zone)
+            StaleMark(result, zone, isOlder = isOlder)
             Box(Modifier.fillMaxWidth()) {
-                PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone)
+                PanelResultView(panel = panel, result = result, absence = absence, zone = zone)
             }
         }
     }

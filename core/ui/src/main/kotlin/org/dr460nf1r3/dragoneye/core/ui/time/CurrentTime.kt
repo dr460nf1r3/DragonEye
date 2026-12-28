@@ -1,0 +1,36 @@
+package org.dr460nf1r3.dragoneye.core.ui.time
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import java.time.Clock
+import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+
+/** Gives each age in the [content] the time of the [clock] in place of the time of the phone. */
+@Composable
+public fun WithClock(
+    clock: Clock,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalDeviceClock provides LocalDeviceClock.current.copy(source = clock), content = content)
+}
+
+/** Changes each minute, so an age does not stand still while the screen is open. */
+@Composable
+internal fun currentMinute(): Instant {
+    val clock = LocalDeviceClock.current.source
+    var now by remember(clock) { mutableStateOf(clock.instant()) }
+    LaunchedEffect(clock) {
+        while (true) {
+            now = clock.instant()
+            delay(1.minutes)
+        }
+    }
+    return now
+}

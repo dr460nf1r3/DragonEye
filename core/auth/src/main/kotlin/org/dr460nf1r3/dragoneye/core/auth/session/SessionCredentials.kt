@@ -43,6 +43,12 @@ internal class SessionCredentials(
         profile: Profile,
     ): Outcome<Credential> = credentialOf(profile) { it != refused }
 
+    /** The login name of the session that works with this [profile], or null. */
+    suspend fun userOf(profile: Profile): String? {
+        val logins = vault.read()
+        return logins.sessions[profile.id]?.takeIf { it.isFor(profile) }?.login
+    }
+
     private suspend fun credentialOf(
         profile: Profile,
         isUsable: (Credential) -> Boolean,

@@ -20,16 +20,17 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
-import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.keptDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
-import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -114,32 +115,55 @@ class DashboardListScreenTest {
     }
 
     @Test
-    fun `without a connection each dashboard shows the age of its data`() {
-        val takenAt = NOW - Duration.ofMinutes(20)
-        runBlocking {
-            screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(dashboard(title = "Node"), takenAt = takenAt))
-        }
+    fun `without a connection a dashboard shows its age, or how the phone keeps it`() {
+        val readAt = NOW - Duration.ofMinutes(20)
+        val entry = keptDashboard(UID, readAt)
+        runBlocking { screens.kept.write(SAMPLE_PROFILE, entry) }
         show()
         screens.catalog.error = StackError.Unreachable
         compose.onAllNodesWithText("Node").onFirst().performTouchInput { swipeDown(endY = bottom + 1500f) }
         compose.settle()
 
         compose.onNodeWithText("Server not reachable").assertIsDisplayed()
-        compose.onNodeWithText("20 minutes ago").assertIsDisplayed().performClick()
+        compose.onAllNodesWithText("Saved 20 minutes ago", substring = true).onFirst().performClick()
         assertEquals(UID, opened)
+
+        compose.onNodeWithText("Not saved").performClick()
+        compose.settle()
+        assertEquals("The tap explains first", UID, opened)
+        compose.onNodeWithText("Open anyway").performClick()
+        assertEquals("mysql", opened)
+    }
+
+    @Test
+    fun `a refused star says so and can be tried again`() {
+        show()
+        screens.catalog.error = StackError.NoNetwork(NetworkState.NONE)
+        compose.onNodeWithContentDescription("Star MySQL").performClick()
+        compose.settle()
+        compose.onNodeWithText("Star not changed").assertIsDisplayed()
+        compose.onNodeWithText("Nothing was changed", substring = true).assertIsDisplayed()
+
+        screens.catalog.error = null
+        compose.onNodeWithText("Try again").performClick()
+        compose.settle()
+        compose.onAllNodesWithText("Star not changed").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Star MySQL").onFirst().assertIsOn()
     }
 
     private fun show() {
         val viewModel = screens.list()
         restoration.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                    DashboardListRoute(
-                        onOpen = { uid, _ -> opened = uid },
-                        onOpenSettings = {},
-                        onSignIn = { signIns++ },
-                        viewModel = viewModel,
-                    )
+                AtTime(NOW) {
+                    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                        DashboardListRoute(
+                            onOpen = { uid, _ -> opened = uid },
+                            onOpenSettings = {},
+                            onSignIn = { signIns++ },
+                            viewModel = viewModel,
+                        )
+                    }
                 }
             }
         }

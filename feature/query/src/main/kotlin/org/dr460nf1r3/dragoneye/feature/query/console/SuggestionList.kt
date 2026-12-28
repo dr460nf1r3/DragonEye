@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.query.R
-import org.dr460nf1r3.dragoneye.feature.query.listing.StayAtTop
 import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
 
 private val MAX_WIDTH = 480.dp

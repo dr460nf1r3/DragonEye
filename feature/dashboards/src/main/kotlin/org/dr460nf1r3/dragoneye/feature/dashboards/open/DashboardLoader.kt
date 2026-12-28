@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import javax.inject.Inject
 
 /** Loads a dashboard of the active profile, and its variables again after each choice of the user. */
@@ -68,23 +69,23 @@ internal class DashboardLoader
                 }
 
             private suspend fun FlowCollector<LoadedDashboard>.open() {
-                emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                when (val opened = viewer.open(profile, uid)) {
-                    is Outcome.Failure -> {
-                        emit(failed(opened.error))
-                    }
+                viewer.open(profile, uid).collect { reading ->
+                    val problem = reading.problem
+                    val last = reading.last?.value
+                    when {
+                        problem != null -> {
+                            emit(failed(problem))
+                        }
 
-                    is Outcome.Success -> {
-                        dashboard.opening += 1
-                        when (val value = opened.value) {
-                            is Live -> {
-                                dashboard.isOutdated = false
-                                emitAll(resolved(value.dashboard))
-                            }
+                        last is Live -> {
+                            dashboard.opening += 1
+                            dashboard.isOutdated = false
+                            emitAll(resolved(last.dashboard))
+                        }
 
-                            is Snapshot -> {
-                                emit(keep(value.snapshot.ready()))
-                            }
+                        else -> {
+                            if (kept == null && last is Snapshot) keep(last.snapshot.ready())
+                            emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
                         }
                     }
                 }
@@ -136,8 +137,10 @@ internal class DashboardLoader
                     }
                 }
 
-            private fun failed(error: StackError): LoadedDashboard =
-                kept?.copy(problem = error, isLoading = false) ?: LoadedDashboard.Failed(error)
+            private fun failed(error: StackError): LoadedDashboard {
+                if (error.isRefusal) dashboard.loaded = null
+                return kept?.copy(problem = error, isLoading = false) ?: LoadedDashboard.Failed(error)
+            }
 
             private fun keep(ready: LoadedDashboard.Ready): LoadedDashboard = ready.also { dashboard.loaded = it }
 
@@ -148,7 +151,7 @@ internal class DashboardLoader
                 LoadedDashboard.Ready(
                     profile = profile,
                     resolved = resolved,
-                    window = resolved.dashboard.window,
+                    window = window,
                     selection = VariableSelection(),
                     opening = dashboard.opening,
                     snapshot = this,

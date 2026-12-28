@@ -40,14 +40,13 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.absenceOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -69,7 +68,7 @@ internal fun FullScreenPanel(
         PanelResultView(
             panel = state.panel,
             result = state.result,
-            isSnapshot = state.snapshot != null,
+            absence = state.snapshot?.absenceOf(state.panel.key),
             zone = state.zone,
             chart = { LargeChart(state, it, onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) }) },
             modifier =
@@ -94,11 +93,10 @@ private fun PanelStatus(
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val problem = state.problem
-    if (state.snapshot != null) {
-        SnapshotNotice(state.snapshot)
-    } else if (problem != null && problem.isStackWide) {
-        ErrorCard(
+    if (problem != null && (state.snapshot != null || problem.isStackWide)) {
+        KeptNotice(
             error = problem,
+            readAt = null,
             onRetry = { onAction(FullScreenPanelAction.Refresh) },
             onSignIn = { onAction(FullScreenPanelAction.SignIn) },
         )

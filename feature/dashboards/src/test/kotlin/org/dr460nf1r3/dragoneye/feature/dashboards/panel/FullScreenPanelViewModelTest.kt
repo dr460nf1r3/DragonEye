@@ -4,11 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
-import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
@@ -22,6 +20,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
+import org.dr460nf1r3.dragoneye.feature.dashboards.serveOnlyKept
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
@@ -170,8 +169,7 @@ class FullScreenPanelViewModelTest {
     @Test
     fun `a snapshot can be zoomed but has no query`() =
         runTest {
-            val snapshot = snapshot(source, panels = mapOf(CPU to data()))
-            viewer.opened = Outcome.Success(OpenDashboard.Snapshot(snapshot))
+            viewer.serveOnlyKept(snapshot(source, panels = mapOf(CPU to data())))
             val viewModel = open()
             viewModel.zoomTo(LAST_HOUR)
             settle()

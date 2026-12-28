@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
+import org.dr460nf1r3.dragoneye.core.kept.Reading
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals

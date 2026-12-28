@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
@@ -23,6 +24,7 @@ internal class TestApp(
     val clock = MovableClock().also { stack.clock = it }
     val logger = FakeLogger()
     val localNetwork = FakeLocalNetworkAccess()
+    val network = FakeDeviceNetwork()
     private val authentication = authenticate()
     val sessions = authentication.sessions
     val http = authentication.http
@@ -51,7 +53,7 @@ internal class TestApp(
     ): Outcome<ApiResponse> = http.send(profile, ApiRequest(ApiRequest.Method.GET, path))
 
     private fun authenticate(): Authentication {
-        val transport = Transport(client, trust, localNetwork)
+        val transport = Transport(client = client, trust = trust, localNetwork = localNetwork, network = network)
         return Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     }
 

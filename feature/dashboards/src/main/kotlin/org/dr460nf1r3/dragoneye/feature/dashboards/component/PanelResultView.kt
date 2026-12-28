@@ -22,6 +22,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataAge
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -37,11 +39,12 @@ private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 /** A text or an unsupported panel needs no answer of the server. */
 internal val Panel.isStatic: Boolean get() = content is PanelContent.Text || content is PanelContent.Unsupported
 
+/** The [absence] is null while the stack can still give a result. */
 @Composable
 internal fun PanelResultView(
     panel: Panel,
     result: PanelResult?,
-    isSnapshot: Boolean,
+    absence: PanelAbsence?,
     zone: ZoneId,
     modifier: Modifier = Modifier,
     chart: @Composable (PanelResult) -> Unit = { shown ->
@@ -50,25 +53,30 @@ internal fun PanelResultView(
 ) {
     Box(modifier) {
         when {
+            absence == PanelAbsence.LOG_LINES -> PanelMessage(Severity.NEUTRAL, stringResource(absence.text))
             panel.isStatic || result?.answer != null -> chart(result ?: PanelResult())
-            isSnapshot -> PanelMessage(Severity.NEUTRAL, stringResource(R.string.dashboards_panel_not_saved))
+            absence != null -> PanelMessage(Severity.NEUTRAL, stringResource(absence.text))
             result?.error != null -> PanelError(result.error)
             else -> PanelLoading()
         }
     }
 }
 
-/** Says that the last refresh failed, and from when the visible data is. */
+/**
+ * Says that the last refresh failed, and from when the visible data is. A result that is [isOlder] than the others has
+ * its age.
+ */
 @Composable
 internal fun StaleMark(
     result: PanelResult?,
     zone: ZoneId,
     modifier: Modifier = Modifier,
+    isOlder: Boolean = false,
 ) {
     val answer = result?.answer
     val error = result?.error
     if (answer != null && error != null) {
-        val time = timeText(zone).moment(answer.range.end)
+        val time = timeText(zone).moment(answer.readAt)
         Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
             verticalAlignment = Alignment.CenterVertically,
@@ -81,6 +89,8 @@ internal fun StaleMark(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    } else if (answer != null && isOlder) {
+        DataAge(DataTime(answer.readAt, isOutdated = true), modifier, MaterialTheme.typography.labelMedium)
     }
 }
 

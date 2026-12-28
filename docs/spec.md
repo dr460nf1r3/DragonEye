@@ -150,6 +150,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
+| `core:kept`               | JVM     | The last value of a server with its time: the rule for its age, the contract of the storage, the feed of a screen and the writer                                          |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
@@ -186,9 +187,9 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        feature:query, feature:health, feature:notifications,
                        surface, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
-                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
+                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:kept, core:notify,
+                       core:query, core:surface, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:kept, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
@@ -196,26 +197,27 @@ feature:history    ──▶ core:alerts, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
-surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
+surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:kept, core:ui, core:model
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
-core:ui            ──▶ core:alerts, core:model
-core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
+core:ui            ──▶ core:alerts, core:kept, core:model
+core:device        ──▶ core:auth, core:kept, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
-core:surface       ──▶ core:alerts, core:dashboard, core:model
+core:surface       ──▶ core:alerts, core:dashboard, core:kept, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
+core:kept          ──▶ core:model
 core:alerts        ──▶ core:model
 core:auth          ──▶ core:model
-core:dashboard     ──▶ core:model
+core:dashboard     ──▶ core:kept, core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
@@ -461,7 +463,7 @@ The call after the change is necessary, because an answer that is on its way can
 
 | Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
 | ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
-| `EncryptedSnapshotStore`                    | Deletes                                           | Stays, only the same user can read it         |
+| `EncryptedKeptStore`, `KeptWriter`          | Deletes                                           | Stays, only the same user can read it         |
 | `FileQueryLogStore`                         | Deletes                                           | Stays, only the same user can read it         |
 | `SurfaceReadings`                           | Deletes                                           | Deletes                                       |
 | `KnownDashboards`, `PanelResults` in memory | Deletes                                           | Deletes                                       |
@@ -616,7 +618,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits).
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
-- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. After the end of the session it shows none, because the user is not known.
+- Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console.
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 

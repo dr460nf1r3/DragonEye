@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.GAUGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
@@ -16,10 +17,13 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -40,6 +44,7 @@ private val CONTENT =
         zone = UTC,
         snapshot = null,
         problem = null,
+        time = DataTime(NOW),
         queries = listOf(PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)),
     )
 
@@ -110,13 +115,16 @@ class FullScreenPanelScreenScreenshotTest {
     @Test
     fun staleData() {
         val (answer, error) = STALE
-        screen("Panel_stale", CONTENT.copy(result = PanelResult(answer, error), problem = error))
+        val result = PanelResult(answer, error)
+        val time = DataTime(NOW, isOutdated = true)
+        screen("Panel_stale", CONTENT.copy(result = result, problem = error, time = time))
     }
 
     @Test
     fun snapshot() {
-        val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
-        screen("Panel_snapshot", CONTENT.copy(snapshot = age))
+        val saved = snapshot(dashboard(), panels = mapOf(CPU_CHART.key to data()))
+        val time = DataTime(NOW - Duration.ofDays(1), isOutdated = true)
+        screen("Panel_snapshot", CONTENT.copy(snapshot = saved, time = time, problem = StackError.Unreachable))
     }
 
     @Test
@@ -125,5 +133,5 @@ class FullScreenPanelScreenScreenshotTest {
     private fun screen(
         name: String,
         state: FullScreenPanelState,
-    ) = picture(name) { FullScreenPanelScreen(state, onAction = {}) }
+    ) = picture(name) { AtTime(NOW) { FullScreenPanelScreen(state, onAction = {}) } }
 }

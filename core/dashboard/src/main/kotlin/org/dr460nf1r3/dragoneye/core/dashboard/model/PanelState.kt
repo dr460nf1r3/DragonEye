@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.model
 
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import java.time.Instant
 
 public sealed interface PanelState {
     public data object Loading : PanelState
@@ -10,6 +11,8 @@ public sealed interface PanelState {
     public data class Ready(
         val data: PanelData,
         val range: TimeRange,
+        /** The time of the answer. */
+        val readAt: Instant,
     ) : PanelState
 
     public data class Failed(

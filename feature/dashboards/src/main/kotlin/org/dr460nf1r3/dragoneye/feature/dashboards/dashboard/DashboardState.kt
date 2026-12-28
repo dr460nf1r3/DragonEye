@@ -1,14 +1,16 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
 import java.time.ZoneId
 import kotlin.time.Duration
 
@@ -36,10 +38,21 @@ internal sealed interface DashboardState {
         /** A panel without a result was not visible yet, or is not in the snapshot. */
         val results: Map<PanelKey, PanelResult>,
         /** Null while the dashboard is live. */
-        val snapshot: SnapshotAge?,
+        val snapshot: DashboardSnapshot?,
+        /** Null until a panel has an answer. */
+        val time: DataTime?,
         val problem: StackError?,
+        val refusedStar: RefusedStar? = null,
         val isRefreshing: Boolean,
     ) : DashboardState
+}
+
+// One time in the bar is right for all panels that are about as old as the newest one.
+private val SAME_TIME = java.time.Duration.ofMinutes(5)
+
+internal fun DashboardState.Content.isOlder(panel: PanelKey): Boolean {
+    val readAt = results[panel]?.answer?.readAt
+    return readAt != null && time != null && readAt < time.readAt - SAME_TIME
 }
 
 internal fun DashboardState.Content.zoneOf(panel: PanelKey): ZoneId = panelZones[panel] ?: zone

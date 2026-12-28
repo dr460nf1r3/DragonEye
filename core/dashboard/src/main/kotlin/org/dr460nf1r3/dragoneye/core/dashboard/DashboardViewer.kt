@@ -11,16 +11,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 
 /** The only entry point of the dashboard engine for a screen. */
 public interface DashboardViewer {
-    /** Gives the snapshot of the dashboard if the stack is not reachable and there is one. */
-    public suspend fun open(
+    /** Gives the snapshot of the dashboard at once if there is one, and then the answer of the server. */
+    public fun open(
         profile: Profile,
         uid: String,
-    ): Outcome<OpenDashboard>
+    ): Flow<FeedReading<OpenDashboard>>
 
     /**
      * Runs the queries of the variables. Call it again when the selection or the window changes. With the [earlier]

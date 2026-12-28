@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -23,10 +24,10 @@ public class KnownDashboards
         internal val lists: StateFlow<Map<ProfileId, List<DashboardSummary>>> = mutableLists.asStateFlow()
 
         override suspend fun onDashboards(
-            profile: ProfileId,
+            profile: Profile,
             dashboards: List<DashboardSummary>,
         ) {
-            mutableLists.update { it + (profile to dashboards) }
+            mutableLists.update { it + (profile.id to dashboards) }
         }
 
         /** An empty list removes the shortcuts. Without a list, the ones of the last process would stay. */
@@ -38,13 +39,13 @@ public class KnownDashboards
         }
 
         override suspend fun onStar(
-            profile: ProfileId,
+            profile: Profile,
             uid: String,
             isStarred: Boolean,
         ) {
             mutableLists.update { all ->
-                val changed = all[profile]?.map { if (it.uid == uid) it.copy(isStarred = isStarred) else it }
-                if (changed == null) all else all + (profile to changed)
+                val changed = all[profile.id]?.map { if (it.uid == uid) it.copy(isStarred = isStarred) else it }
+                if (changed == null) all else all + (profile.id to changed)
             }
         }
     }

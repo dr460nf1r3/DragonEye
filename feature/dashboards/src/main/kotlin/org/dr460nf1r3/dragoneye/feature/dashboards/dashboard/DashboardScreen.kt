@@ -123,6 +123,7 @@ internal fun DashboardScreen(
             SmallTopBar(
                 onBack = onBack.takeUnless { isNextToList },
                 scrollBehavior = scroll,
+                time = (state as? DashboardState.Content)?.time,
                 actions = {
                     if (state is DashboardState.Content) {
                         StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
@@ -241,6 +242,7 @@ private fun DashboardScreenPreview() {
                     rows = listOf(PanelRow(key = "0", title = "CPU", isCollapsed = true, panels = emptyList())),
                     results = emptyMap(),
                     snapshot = null,
+                    time = null,
                     problem = null,
                     isRefreshing = false,
                 ),

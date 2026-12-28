@@ -56,7 +56,8 @@ class PanelExecutionTest {
 
             val states = bench.viewer.panels(viewOf(bench.resolvedWith("a", "b"), "a", "b")).last()
 
-            val ready = PanelState.Ready(result(1.0), periodOf(start = START.minusSeconds(3_600), end = START))
+            val ready =
+                PanelState.Ready(result(1.0), periodOf(start = START.minusSeconds(3_600), end = START), readAt = START)
             assertEquals(mapOf(key("a") to PanelState.Failed(error), key("b") to ready), states)
         }
 

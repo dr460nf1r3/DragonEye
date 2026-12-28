@@ -25,7 +25,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
@@ -36,6 +35,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import kotlin.time.Duration
@@ -57,7 +57,7 @@ internal class DashboardViewModel
         private val connection = connections.open(key, saved, viewModelScope)
         private val dashboard = connection.dashboard
         private val widths = MutableStateFlow(emptyMap<PanelKey, Int>())
-        private val starProblem = MutableStateFlow<StackError?>(null)
+        private val refusedStar = MutableStateFlow<RefusedStar?>(null)
 
         /** Null while no link to several dashboards is open. */
         val linked: StateFlow<LinkedDashboards?> = links.linked
@@ -67,15 +67,15 @@ internal class DashboardViewModel
                 flow = connection.loaded,
                 flow2 = panels().onStart { emit(dashboard.panels) },
                 flow3 = dashboard.choices,
-                flow4 = combine(connection.star.onStart { emit(null) }, starProblem, ::Pair),
-                flow5 = connection.snapshotClock,
-            ) { loaded, panels, choices, (star, starProblem), now ->
+                flow4 = combine(connection.star.onStart { emit(null) }, refusedStar, ::Pair),
+            ) { loaded, panels, choices, (star, refusedStar) ->
                 when (loaded) {
                     LoadedDashboard.Loading -> {
                         DashboardState.Loading
                     }
 
                     is LoadedDashboard.Failed -> {
+                        connection.problem = loaded.error
                         DashboardState.Failed(loaded.error)
                     }
 
@@ -84,13 +84,13 @@ internal class DashboardViewModel
                             loaded.toContent(
                                 choices = choices,
                                 panels = panels,
-                                now = now,
-                                device = connection.deviceZone(),
-                                recent = connection.recentPeriod(),
+                                device = connection.time.zone(),
+                                recent = connection.time.recentPeriod(),
                             )
+                        connection.problem = content.problem
                         content.copy(
                             isStarred = star ?: content.isStarred,
-                            problem = starProblem ?: content.problem,
+                            refusedStar = refusedStar,
                         )
                     }
                 }
@@ -101,7 +101,7 @@ internal class DashboardViewModel
             )
 
         fun refresh() {
-            starProblem.value = null
+            refusedStar.value = null
             connection.refresh()
         }
 
@@ -133,7 +133,10 @@ internal class DashboardViewModel
 
         fun setStarred(isStarred: Boolean) {
             val profile = dashboard.loaded?.profile ?: return
-            viewModelScope.launch { starProblem.value = stars.set(profile, key.uid, isStarred) }
+            viewModelScope.launch {
+                val error = stars.set(profile, key.uid, isStarred)
+                refusedStar.value = error?.let { RefusedStar(key.uid, isStarred, it) }
+            }
         }
 
         /**

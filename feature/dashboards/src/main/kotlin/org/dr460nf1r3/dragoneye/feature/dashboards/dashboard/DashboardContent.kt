@@ -6,13 +6,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.intervalFor
-import java.time.Instant
 import java.time.ZoneId
 
 /**
@@ -22,12 +21,13 @@ import java.time.ZoneId
 internal fun LoadedDashboard.Ready.toContent(
     choices: DashboardChoices,
     panels: PanelResults,
-    now: Instant?,
     device: ZoneId,
     recent: TimeRange,
 ): DashboardState.Content {
     val source = resolved.dashboard
     val results = if (panels.subject == subject) panels.shown else emptyMap()
+    val problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError)
+    val readAt = snapshot?.takenAt ?: results.values.mapNotNull { it.answer?.readAt }.maxOrNull()
     return DashboardState.Content(
         title = source.title,
         isStarred = source.isStarred,
@@ -44,8 +44,9 @@ internal fun LoadedDashboard.Ready.toContent(
         links = resolved.links,
         rows = resolved.rows.mapIndexed { index, row -> row.toPanelRow(index, choices) },
         results = results,
-        snapshot = snapshot?.let { SnapshotAge(takenAt = it.takenAt, now = now ?: it.takenAt) },
-        problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError),
+        snapshot = snapshot,
+        time = readAt?.let { DataTime(it, isOutdated = problem != null) },
+        problem = problem,
         isRefreshing = isLoading || panels.awaited.isNotEmpty(),
     )
 }

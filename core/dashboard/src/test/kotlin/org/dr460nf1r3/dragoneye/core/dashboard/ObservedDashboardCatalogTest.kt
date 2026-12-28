@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -15,14 +15,14 @@ class ObservedDashboardCatalogTest {
     private val observer =
         object : DashboardObserver {
             override suspend fun onDashboards(
-                profile: ProfileId,
+                profile: Profile,
                 dashboards: List<DashboardSummary>,
             ) {
                 seen += "all: ${dashboards.joinToString { it.uid }}"
             }
 
             override suspend fun onStar(
-                profile: ProfileId,
+                profile: Profile,
                 uid: String,
                 isStarred: Boolean,
             ) {

@@ -2,27 +2,31 @@ package org.dr460nf1r3.dragoneye.feature.dashboards
 
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
+import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListViewModel
-import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DeviceTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Clock
 import java.time.ZoneOffset
@@ -33,13 +37,14 @@ internal class ScreenEnvironment(
 ) {
     val viewer = FakeDashboardViewer()
     val catalog = FakeDashboardCatalog()
-    val snapshots = FakeSnapshotStore()
+    val kept = FakeKeptStore()
+    val network = FakeDeviceNetwork()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     val device = FakeDeviceZone(UTC)
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
-    private var stars = StarredDashboards(catalog, snapshots)
+    private var stars = StarredDashboards(catalog)
 
     fun serve(dashboard: Dashboard) {
         viewer.opened = Outcome.Success(OpenDashboard.Live(dashboard))
@@ -48,15 +53,14 @@ internal class ScreenEnvironment(
     /** Android ended the process, so only the saved state is left. */
     fun endProcess() {
         open = OpenDashboards()
-        stars = StarredDashboards(catalog, snapshots)
+        stars = StarredDashboards(catalog)
     }
 
     fun list() =
         DashboardListViewModel(
             profiles = profiles,
             sessions = sessions,
-            catalog = catalog,
-            kept = KeptDashboards(snapshots, clock),
+            feed = DashboardListFeed(catalog = catalog, store = kept, network = network, clock = clock),
             stars = stars,
         )
 
@@ -82,11 +86,17 @@ internal class ScreenEnvironment(
             open = open,
             loader = DashboardLoader(viewer, profiles, sessions),
             stars = stars,
-            clock = clock,
-            device = device,
+            time = DeviceTime(clock, device),
+            network = network,
         )
 }
 
 /** The dashboard of the last query. */
 internal val FakeDashboardViewer.lastDashboard: ResolvedDashboard
     get() = views.last().resolved
+
+/** The stack does not answer, and the phone has the [snapshot]. */
+internal fun FakeDashboardViewer.serveOnlyKept(snapshot: DashboardSnapshot) {
+    kept = snapshot
+    opened = Outcome.Failure(StackError.Unreachable)
+}

@@ -5,7 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
+import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -21,7 +21,7 @@ internal object StoreModule {
     fun sealedStorage(files: DeviceFiles): SealedStorage = files.sealedStorage
 
     @Provides
-    fun snapshots(files: DeviceFiles): SnapshotStore = files.snapshots
+    fun kept(files: DeviceFiles): KeptStore = files.kept
 
     @Provides
     fun profiles(files: DeviceFiles): ProfileStore = files.profiles

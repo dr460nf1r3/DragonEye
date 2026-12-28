@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
@@ -13,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
+import org.dr460nf1r3.dragoneye.core.ui.state.DataAge
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 // The space that Material puts next to the title.
@@ -25,12 +28,13 @@ public fun ScreenTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    time: DataTime? = null,
     onBack: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit = {},
 ) {
     MediumFlexibleTopAppBar(
         title = { Text(title) },
-        subtitle = subtitle?.let { { Text(it) } },
+        subtitle = subtitleOf(subtitle, time),
         navigationIcon = { onBack?.let { BackButton(it) } },
         actions = content,
         windowInsets = topBarInsets(),
@@ -45,17 +49,32 @@ public fun SmallTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    time: DataTime? = null,
     actions: @Composable RowScope.() -> Unit = {},
     title: @Composable () -> Unit = {},
 ) {
     TopAppBar(
         title = title,
+        subtitle = { subtitleOf(text = null, time)?.invoke() },
         navigationIcon = { onBack?.let { BackButton(it) } },
         actions = actions,
         windowInsets = topBarInsets(),
         scrollBehavior = scrollBehavior,
         modifier = modifier,
     )
+}
+
+private fun subtitleOf(
+    text: String?,
+    time: DataTime?,
+): (@Composable () -> Unit)? {
+    val lines: @Composable () -> Unit = {
+        Column {
+            text?.let { Text(it) }
+            time?.let { DataAge(it, isShort = true, maxLines = 1) }
+        }
+    }
+    return lines.takeIf { text != null || time != null }
 }
 
 @Composable

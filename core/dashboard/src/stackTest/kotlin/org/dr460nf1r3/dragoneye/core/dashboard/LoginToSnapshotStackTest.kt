@@ -3,9 +3,9 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -89,11 +89,13 @@ class LoginToSnapshotStackTest {
 
         val offline = app.restartedWithoutConnection()
         assertEquals(Outcome.Failure(StackError.Unreachable), offline.catalog.search(profile, text = ""))
-        val saved = offline.viewer.open(profile, NODE).value() as OpenDashboard.Snapshot
-        val snapshot: DashboardSnapshot = saved.snapshot
+        val reading = offline.viewer.open(profile, NODE).last()
+        val snapshot = (checkNotNull(reading.last).value as OpenDashboard.Snapshot).snapshot
+        assertEquals(StackError.Unreachable, reading.problem)
         assertEquals(dashboard.title, snapshot.resolved.dashboard.title)
         assertEquals(answers.keys, snapshot.panels.keys)
-        assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
+        assertEquals(snapshot, KEPT_DASHBOARD.decode(KEPT_DASHBOARD.encode(snapshot)))
+        app.setStarred(profile, isStarred = false)
     }
 
     private suspend fun WiredApp.setStarred(
@@ -106,10 +108,10 @@ class LoginToSnapshotStackTest {
     }
 
     private suspend fun WiredApp.open(profile: Profile): Dashboard {
-        val live = viewer.open(profile, NODE).value() as OpenDashboard.Live
-        assertTrue(live.dashboard.isStarred)
-        assertFalse(live.dashboard.rows.isEmpty())
-        return live.dashboard
+        val dashboard = openLive(profile, NODE)
+        assertTrue(dashboard.isStarred)
+        assertFalse(dashboard.rows.isEmpty())
+        return dashboard
     }
 
     private suspend fun WiredApp.resolve(

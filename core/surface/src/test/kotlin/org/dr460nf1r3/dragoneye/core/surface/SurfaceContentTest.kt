@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
+import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
+import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.kept.toProblem
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -50,6 +53,6 @@ class SurfaceContentTest {
         assertEquals(ReadProblem.SIGNED_OUT, StackError.RedirectedToLogin("auth.example.org").toProblem())
         assertEquals(ReadProblem.UNREACHABLE, StackError.LocalNetworkBlocked.toProblem())
         assertEquals(ReadProblem.GONE, StackError.NotFound.toProblem())
-        assertEquals(ReadProblem.FAILED, StackError.Server(status = 502, message = "db-1 is down").toProblem())
+        assertEquals(ReadProblem.FAILED, StackError.Server(status = 500, message = "db-1 is down").toProblem())
     }
 }

@@ -69,7 +69,8 @@ internal class ConsoleEnvironment {
     }
 }
 
-internal fun ready(vararg frames: Frame) = PanelState.Ready(PanelData(frames.toList(), emptyMap()), CONSOLE_RANGE)
+internal fun ready(vararg frames: Frame) =
+    PanelState.Ready(PanelData(frames.toList(), emptyMap()), CONSOLE_RANGE, readAt = CONSOLE_RANGE.end)
 
 /** The answer of an instant query: one row for each series. */
 internal val CONSOLE_TABLE =

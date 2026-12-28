@@ -3,6 +3,11 @@ package org.dr460nf1r3.dragoneye.core.model
 public sealed interface StackError {
     public data object Unreachable : StackError
 
+    /** The phone itself has no usable network, for the [reason]. No request reached a server. */
+    public data class NoNetwork(
+        val reason: NetworkState,
+    ) : StackError
+
     /**
      * A write left the phone and has no answer, so nobody knows if the server made the change. Only the next read of
      * the state tells it. A read never has this error, because a read without an answer is [Unreachable].

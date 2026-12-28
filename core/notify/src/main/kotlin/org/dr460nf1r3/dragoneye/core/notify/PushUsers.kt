@@ -32,5 +32,7 @@ internal class PushUsers(
 private val WITHOUT_ANSWER = setOf(StackError.Unreachable, StackError.AnswerLost, StackError.LocalNetworkBlocked)
 
 /** Each error with an answer needs the user or the operator, and only the others can go away by themselves. */
-internal fun StackError.toPushProblem(): PushProblem =
-    if (this in WITHOUT_ANSWER) PushProblem.RELAY_UNREACHABLE else PushProblem.RELAY_REFUSED
+internal fun StackError.toPushProblem(): PushProblem {
+    val isWithoutAnswer = this in WITHOUT_ANSWER || this is StackError.NoNetwork
+    return if (isWithoutAnswer) PushProblem.RELAY_UNREACHABLE else PushProblem.RELAY_REFUSED
+}

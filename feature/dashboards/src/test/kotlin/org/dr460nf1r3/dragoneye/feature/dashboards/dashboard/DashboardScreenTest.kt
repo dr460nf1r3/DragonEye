@@ -21,7 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
-import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -46,8 +46,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
+import org.dr460nf1r3.dragoneye.feature.dashboards.serveOnlyKept
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -194,21 +196,40 @@ class DashboardScreenTest {
         viewer.panelStates.value = mapOf(cpu to PanelState.Failed(StackError.SignedOut))
         compose.settle()
 
-        compose.onNodeWithText("Signed out. Data from", substring = true).assertExists()
+        compose.onAllNodesWithText("Saved just now", substring = true).onFirst().assertExists()
         compose.onNodeWithText("Sign in").performClick()
         assertEquals(1, signIns)
     }
 
     @Test
     fun `a snapshot shows its age and names the panels that it does not have`() {
-        val source = dashboard(row(panel("cpu"), panel("memory")))
-        val snapshot =
+        val source = dashboard(row(panel("cpu"), panel("memory"), panel("disk"), panel("journal")))
+        val panels = listOf("cpu", "memory", "disk", "journal").map(::PanelKey)
+        viewer.kept =
             snapshot(source, panels = mapOf(cpu to data()), takenAt = NOW - Duration.ofMinutes(20))
-        viewer.opened = Outcome.Success(OpenDashboard.Snapshot(snapshot))
+                .copy(omitted = mapOf(panels[2] to Omission.TOO_LARGE, panels[3] to Omission.LOG_LINES))
+        viewer.opened = Outcome.Failure(StackError.Unreachable)
         open()
 
-        compose.onNodeWithText("20 minutes ago", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Not in the saved data").assertExists()
+        compose.onNodeWithText("Server not reachable").assertIsDisplayed()
+        compose.onAllNodesWithText("Saved 20 minutes ago", substring = true).onFirst().assertIsDisplayed()
+        listOf("Not in the saved data", "Too large to save", "Log lines are not saved").forEach { text ->
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+        }
+    }
+
+    @Test
+    fun `without a connection the user cannot choose what the phone does not have`() {
+        val job = customVariable("job", listOf("node", "mysql"))
+        val saved = snapshot(dashboard(row(panel("cpu"))), panels = mapOf(cpu to data()))
+        viewer.serveOnlyKept(saved.copy(resolved = saved.resolved.copy(variables = listOf(job))))
+        open()
+
+        compose.onNodeWithText("job: node").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Time range: Last 3 hours").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Refresh interval").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Refresh").assertIsEnabled()
+        compose.onNodeWithText("You can change the time", substring = true).assertExists()
     }
 
     @Test
@@ -274,15 +295,17 @@ class DashboardScreenTest {
         val viewModel = screens.dashboard()
         restoration.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                    DashboardRoute(
-                        key = DashboardKey(UID),
-                        onBack = {},
-                        onOpenPanel = { opened += it },
-                        onOpenDashboard = {},
-                        onSignIn = { signIns++ },
-                        viewModel = viewModel,
-                    )
+                AtTime(NOW) {
+                    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                        DashboardRoute(
+                            key = DashboardKey(UID),
+                            onBack = {},
+                            onOpenPanel = { opened += it },
+                            onOpenDashboard = {},
+                            onSignIn = { signIns++ },
+                            viewModel = viewModel,
+                        )
+                    }
                 }
             }
         }

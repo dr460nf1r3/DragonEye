@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -25,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -32,6 +34,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.kept.Dated
+import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
@@ -161,7 +165,24 @@ internal fun snapshot(
     dashboard: Dashboard,
     panels: Map<PanelKey, PanelData> = emptyMap(),
     takenAt: Instant = NOW,
-) = DashboardSnapshot(takenAt = takenAt, resolved = resolved(dashboard), range = RANGE, panels = panels)
+) = DashboardSnapshot(
+    takenAt = takenAt,
+    resolved = resolved(dashboard),
+    window = dashboard.window,
+    range = RANGE,
+    panels = panels.mapValues { (_, data) -> SnapshotPanel(data, RANGE, takenAt) },
+)
+
+/** What the phone has of a dashboard, at the time [readAt]. */
+internal fun keptDashboard(
+    uid: String,
+    readAt: Instant,
+) = KeptEntry(
+    kind = KEPT_DASHBOARD,
+    id = uid,
+    value = Dated(snapshot(dashboard()), readAt),
+    title = uid,
+)
 
 /** One series with a sample each three minutes. */
 internal fun data(
@@ -182,7 +203,7 @@ internal fun ready(
     name: String = "node-1",
     middle: Double = 50.0,
     range: TimeRange = RANGE,
-) = PanelState.Ready(data(name, middle), range)
+) = PanelState.Ready(data(name, middle), range, readAt = range.end)
 
 internal fun customVariable(
     name: String,

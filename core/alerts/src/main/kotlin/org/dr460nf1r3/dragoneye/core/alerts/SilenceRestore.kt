@@ -5,9 +5,9 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.then
 
 /**
- * Makes the [silence] of before an action active again. Alertmanager does not start an ended one again, so that one gets
- * a copy. The user can repeat an undo that failed after this write, so a silence that already covers the same is used
- * again. The one of the action that the undo ends next is [replaced] and does not count.
+ * Makes the [silence] of before an action active again. Alertmanager does not start an ended one again, so that one
+ * gets a copy. The user can repeat an undo that failed after this write, so a silence that already covers the same is
+ * used again. The one of the action that the undo ends next is [replaced] and does not count.
  */
 public suspend fun SilenceControl.restore(
     profile: Profile,

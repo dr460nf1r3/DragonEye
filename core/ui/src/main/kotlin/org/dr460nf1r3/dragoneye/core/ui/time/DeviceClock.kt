@@ -13,13 +13,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import java.time.Clock
 import java.time.ZoneId
 
-/** The settings of the phone that change the text of a time but not the configuration of the app. */
+/** The time and the settings of the phone that change the text of a time but not the configuration of the app. */
 @Immutable
 internal data class DeviceClock(
     val zone: ZoneId,
     val is24Hour: Boolean,
+    val source: Clock = Clock.systemUTC(),
 )
 
 /** The theme provides the value that follows the settings. */

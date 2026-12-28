@@ -89,6 +89,7 @@ internal fun FullScreenPanelScreen(
             topBar = {
                 SmallTopBar(
                     onBack = { onAction(FullScreenPanelAction.Back) },
+                    time = (state as? FullScreenPanelState.Content)?.time,
                     actions = {
                         if (state is FullScreenPanelState.Content) {
                             PanelBarActions(

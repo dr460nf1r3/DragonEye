@@ -10,10 +10,12 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
 import org.dr460nf1r3.dragoneye.core.auth.login
+import org.dr460nf1r3.dragoneye.core.device.network.AndroidDeviceNetwork
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
+import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
 import javax.inject.Provider
@@ -37,12 +39,19 @@ internal object DeviceModule {
         @ApplicationContext context: Context,
     ): LocalNetworkAccess = AndroidLocalNetworkAccess(context)
 
+    @Provides
+    @Singleton
+    fun deviceNetwork(
+        @ApplicationContext context: Context,
+    ): DeviceNetwork = AndroidDeviceNetwork(context)
+
     /** The [authentication] is a provider, because it stores the logins in these files. */
     @Provides
     @Singleton
     fun files(
         @ApplicationContext context: Context,
         logger: Logger,
+        clock: Clock,
         authentication: Provider<Authentication>,
         data: AllProfileData,
     ): DeviceFiles =
@@ -50,7 +59,7 @@ internal object DeviceModule {
             context = context,
             masterKey = KeystoreMasterKey,
             logger = logger,
-            userOf = { authentication.get().sessions.login(it) },
-            data = data,
+            clock = clock,
+            life = ProfileLife(userOf = { authentication.get().sessions.login(it) }, data = data),
         )
 }

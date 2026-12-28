@@ -5,6 +5,12 @@
     <string name="dashboards_search">Dashboards suchen</string>
     <string name="dashboards_clear_search">Suche löschen</string>
     <string name="dashboards_starred">Favoriten</string>
+    <string name="dashboards_not_saved">Nicht auf diesem Gerät gespeichert</string>
+    <string name="dashboards_not_saved_short">Nicht gespeichert</string>
+    <string name="dashboards_not_saved_hint">Die App speichert die Daten eines Dashboards mit Stern, sobald du es mit einer Verbindung öffnest.</string>
+    <string name="dashboards_open_anyway">Trotzdem öffnen</string>
+    <string name="dashboards_close">Schließen</string>
+    <string name="dashboards_star_refused">Stern nicht geändert</string>
     <string name="dashboards_no_folder">Nicht in einem Ordner</string>
     <string name="dashboards_star">%1$s als Favorit markieren</string>
     <string name="dashboards_no_profile">Kein Profil</string>
@@ -13,12 +19,9 @@
     <string name="dashboards_empty_hint">Grafana hat kein Dashboard, das dein Konto sehen kann.</string>
     <string name="dashboards_no_match">Kein Treffer</string>
     <string name="dashboards_no_match_hint">Kein Titel, Ordner oder Tag enthält alle diese Wörter.</string>
-    <string name="dashboards_offline">Auf diesem Gerät gespeichert</string>
     <string name="dashboards_choose">Wähle ein Dashboard</string>
     <string name="dashboards_choose_hint">Es öffnet sich hier, neben der Liste.</string>
 
-    <string name="dashboards_snapshot">Gespeicherte Daten</string>
-    <string name="dashboards_snapshot_age">Server nicht erreichbar. Letzte Aktualisierung: %1$s</string>
     <string name="dashboards_no_panels">Keine Panels</string>
     <string name="dashboards_no_panels_hint">Dieses Dashboard ist leer. Füge in Grafana Panels hinzu.</string>
     <string name="dashboards_expand_row">Panels einblenden</string>
@@ -35,6 +38,9 @@
     <string name="dashboards_panel_loading">Panel wird geladen</string>
     <string name="dashboards_panel_stale">%1$s. Daten von %2$s</string>
     <string name="dashboards_panel_not_saved">Nicht in den gespeicherten Daten</string>
+    <string name="dashboards_panel_too_large">Zu groß zum Speichern</string>
+    <string name="dashboards_panel_logs">Logzeilen werden nicht gespeichert</string>
+    <string name="dashboards_saved_choices">Zeitraum und Variablen kannst du ändern, sobald der Server wieder antwortet.</string>
 
     <string name="dashboards_apply">Anwenden</string>
     <string name="dashboards_refresh">Aktualisieren</string>

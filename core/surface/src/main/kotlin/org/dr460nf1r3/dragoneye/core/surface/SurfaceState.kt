@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.kept.Reading
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 /**

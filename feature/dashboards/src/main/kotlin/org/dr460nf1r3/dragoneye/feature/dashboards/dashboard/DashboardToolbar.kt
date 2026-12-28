@@ -49,11 +49,13 @@ internal fun DashboardToolbar(
             window = state.window,
             zone = state.zone,
             onClick = onOpenTime,
+            isEnabled = state.snapshot == null,
             modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterVertically),
         )
         Spacer(Modifier.width(MaterialTheme.spacing.itemGap))
         RefreshButton(
             interval = state.refresh,
+            isIntervalEnabled = state.snapshot == null,
             onRefresh = { onAction(DashboardAction.Refresh) },
             onChoose = { onAction(DashboardAction.RefreshEvery(it)) },
             modifier = Modifier.align(Alignment.CenterVertically),
@@ -64,6 +66,7 @@ internal fun DashboardToolbar(
 @Composable
 private fun RefreshButton(
     interval: Duration?,
+    isIntervalEnabled: Boolean,
     onRefresh: () -> Unit,
     onChoose: (Duration?) -> Unit,
     modifier: Modifier = Modifier,
@@ -86,7 +89,14 @@ private fun RefreshButton(
                     )
                 }
             },
-            trailingButton = { IntervalButton(interval, isOpen, onOpenChange = { isOpen = it }) },
+            trailingButton = {
+                IntervalButton(
+                    interval = interval,
+                    isOpen = isOpen,
+                    isEnabled = isIntervalEnabled,
+                    onOpenChange = { isOpen = it },
+                )
+            },
         )
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             val intervals = (REFRESH_INTERVALS + listOfNotNull(interval)).distinct().sorted()
@@ -109,6 +119,7 @@ private fun RefreshButton(
 private fun IntervalButton(
     interval: Duration?,
     isOpen: Boolean,
+    isEnabled: Boolean,
     onOpenChange: (Boolean) -> Unit,
 ) {
     val name = stringResource(R.string.dashboards_refresh_interval)
@@ -116,6 +127,7 @@ private fun IntervalButton(
     SplitButtonDefaults.TrailingButton(
         checked = isOpen,
         onCheckedChange = onOpenChange,
+        enabled = isEnabled,
         modifier =
             Modifier.semantics {
                 contentDescription = name

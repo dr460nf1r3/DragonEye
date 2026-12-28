@@ -1,22 +1,23 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.CONTENT
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
+import org.dr460nf1r3.dragoneye.feature.dashboards.OFFLINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.SMALL_TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.option
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChoice
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -25,7 +26,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -68,10 +68,19 @@ class DashboardScreenScreenshotTest {
     fun signedOut() = screen("Dashboard_signed_out", CONTENT.copy(problem = StackError.SignedOut))
 
     @Test
-    fun snapshot() {
-        val age = SnapshotAge(takenAt = NOW - Duration.ofMinutes(20), now = NOW)
-        screen("Dashboard_snapshot", CONTENT.copy(snapshot = age, results = CONTENT.results - PanelKey("disk")))
-    }
+    fun snapshot() = screen("Dashboard_snapshot", OFFLINE)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun snapshotGermanDark() = screen("Dashboard_snapshot_german_dark", OFFLINE)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun snapshotLargeFont() = screen("Dashboard_snapshot_large_font", OFFLINE)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun snapshotGrid() = screen("Dashboard_snapshot_grid", OFFLINE)
 
     @Test
     fun severalValues() = picture("Variable_several") { VariableChoice(CONTENT.variables.first(), onChoose = {}) }
@@ -94,5 +103,5 @@ class DashboardScreenScreenshotTest {
     private fun screen(
         name: String,
         state: DashboardState,
-    ) = picture(name) { DashboardScreen(state, onBack = {}, onAction = {}) }
+    ) = picture(name) { AtTime(NOW) { DashboardScreen(state, onBack = {}, onAction = {}) } }
 }

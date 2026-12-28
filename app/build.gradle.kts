@@ -41,6 +41,7 @@ dependencies {
     implementation(project(":core:dashboard"))
     implementation(project(":core:device"))
     implementation(project(":core:health"))
+    implementation(project(":core:kept"))
     implementation(project(":core:model"))
     implementation(project(":core:notify"))
     implementation(project(":core:query"))

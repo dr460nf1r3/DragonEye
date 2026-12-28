@@ -20,7 +20,7 @@ internal sealed interface LoadedDashboard {
         val window: TimeWindow,
         val selection: VariableSelection,
         val opening: Int,
-        /** Null if the stack is reachable. */
+        /** Null as soon as the stack gave the dashboard. */
         val snapshot: DashboardSnapshot? = null,
         val isLoading: Boolean = false,
         /** Why the last change or refresh did not work. The rest of the state is then from before it. */

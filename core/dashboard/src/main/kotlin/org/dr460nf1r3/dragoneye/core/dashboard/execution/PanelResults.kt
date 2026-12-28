@@ -8,19 +8,18 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.toJavaDuration
 
-// A snapshot has one time for all panels, so the results in it must be from about the same time.
-private val SNAPSHOT_SPREAD = Duration.ofMinutes(5)
 private val LONGEST_REUSE = Duration.ofMinutes(1)
+private val FILL_PAUSE = Duration.ofMinutes(15)
 
 /**
  * The last results of the open dashboard. Each scroll and each resize gives a new view, and most panels of the new
@@ -31,12 +30,18 @@ internal class PanelResults
     @Inject
     constructor() : ProfileData {
         private val current = MutableStateFlow(NOTHING)
+        private val kept = MutableStateFlow<Pair<Profile, DashboardSnapshot>?>(null)
 
         /** Forgets the results if the [view] shows another dashboard, other values or another time window. */
         fun open(view: DashboardView): Session =
             current.updateAndGet { session ->
                 val isSame = session.view?.identity() == view.identity()
-                Session(view, isRepeated = session.view == view, results = if (isSame) session.results else emptyMap())
+                Session(
+                    view = view,
+                    isRepeated = session.view == view,
+                    results = if (isSame) session.results else keptResults(view),
+                    fills = if (isSame) session.fills else emptyMap(),
+                )
             }
 
         /** An answer for a view that is no longer open does not belong to the results. */
@@ -47,7 +52,7 @@ internal class PanelResults
         ) {
             current.update { session ->
                 val isSame = session.view?.identity() == view.identity()
-                if (isSame) Session(session.view, session.isRepeated, session.results + (panel to result)) else session
+                if (isSame) session.with(results = session.results + (panel to result)) else session
             }
         }
 
@@ -57,26 +62,49 @@ internal class PanelResults
             end: ProfileEnd,
         ) {
             current.update { if (it.view?.run { this.profile.id } == profile) NOTHING else it }
+            kept.update { last -> last.takeUnless { it?.run { first.id } == profile } }
         }
 
-        fun snapshot(
+        /** The [snapshot] fills the gaps of the same dashboard, so the next one does not lose what this one has. */
+        fun remember(
+            profile: Profile,
+            snapshot: DashboardSnapshot,
+        ) {
+            kept.value = profile to snapshot
+        }
+
+        /** Null if the [view] is no longer open. */
+        fun session(view: DashboardView): Session? = current.value.takeIf { it.view?.identity() == view.identity() }
+
+        /** Notes that the fill asked for the [panel], also without a result. */
+        fun noteFill(
             view: DashboardView,
-            takenAt: Instant,
-            range: TimeRange,
-        ): DashboardSnapshot {
-            val results = current.value.results.filterValues { it.takenAt >= takenAt - SNAPSHOT_SPREAD }
-            return DashboardSnapshot(
-                takenAt = takenAt,
-                resolved = view.resolved,
-                range = range,
-                panels = results.mapValues { (_, result) -> result.state.data },
-            )
+            panel: PanelKey,
+            time: Instant,
+        ) {
+            current.update { session ->
+                val isSame = session.view?.identity() == view.identity()
+                if (isSame) session.with(fills = session.fills + (panel to time)) else session
+            }
+        }
+
+        private fun keptResults(view: DashboardView): Map<PanelKey, Result> {
+            val (profile, snapshot) = kept.value ?: return emptyMap()
+            val isSame =
+                profile == view.profile &&
+                    snapshot.window == view.window &&
+                    snapshot.resolved.dashboard.uid == view.resolved.dashboard.uid &&
+                    snapshot.resolved.rows == view.resolved.rows
+            val panels = if (isSame) snapshot.panels else emptyMap()
+            return panels.mapValues { (_, panel) ->
+                Result(PanelState.Ready(panel.data, panel.range, panel.readAt), points = UNKNOWN)
+            }
         }
 
         data class Result(
             val state: PanelState.Ready,
+            /** The points that the query asked for. */
             val points: Int,
-            val takenAt: Instant,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */
@@ -84,7 +112,22 @@ internal class PanelResults
             val view: DashboardView?,
             val isRepeated: Boolean,
             val results: Map<PanelKey, Result>,
+            val fills: Map<PanelKey, Instant> = emptyMap(),
         ) {
+            fun with(
+                results: Map<PanelKey, Result> = this.results,
+                fills: Map<PanelKey, Instant> = this.fills,
+            ) = Session(view = view, isRepeated = isRepeated, results = results, fills = fills)
+
+            /** True if the panel has neither a result nor an attempt of the fill from the last 15 minutes. */
+            fun needsFill(
+                panel: PanelKey,
+                now: Instant,
+            ): Boolean {
+                val last = listOfNotNull(fills[panel], results[panel]?.run { state.readAt }).maxOrNull()
+                return last == null || last <= now - FILL_PAUSE
+            }
+
             fun canReuse(
                 panel: Panel,
                 now: Instant,
@@ -94,12 +137,18 @@ internal class PanelResults
                 return !isRepeated &&
                     result != null &&
                     result.points == view?.pointsOf(panel) &&
-                    result.takenAt > now - refresh.coerceAtMost(LONGEST_REUSE)
+                    result.state.readAt > now - refresh.coerceAtMost(LONGEST_REUSE)
             }
         }
     }
 
+// A kept result never counts as an answer for the width of the screen.
+private const val UNKNOWN = 0
+
 private val NOTHING = PanelResults.Session(view = null, isRepeated = false, results = emptyMap())
 
 // The part of a view that decides which results it can show.
-private fun DashboardView.identity() = Triple(profile, resolved, window)
+private fun DashboardView.identity(): Any {
+    val dashboard = resolved.dashboard.copy(isStarred = false)
+    return Triple(profile, resolved.copy(dashboard = dashboard), window)
+}

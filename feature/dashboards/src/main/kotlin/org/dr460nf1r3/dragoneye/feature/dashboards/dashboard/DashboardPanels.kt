@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,12 +38,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
+import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.RefusedStarNotice
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.absenceOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
@@ -79,7 +83,10 @@ internal fun DashboardPanels(
         val arrangement = arrangementFor(maxWidth)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
+        val scroll = rememberLazyListState()
+        StayAtTop(scroll, listOfNotNull(state.refusedStar?.let { "star" }, state.problem?.let { "problem" }))
         LazyColumn(
+            state = scroll,
             contentPadding = margins.ends(),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.cardGap),
             modifier = Modifier.fillMaxSize(),
@@ -138,17 +145,33 @@ private fun LazyListScope.notices(
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier,
 ) {
-    if (state.snapshot != null) {
-        item(key = "snapshot", contentType = "notice") {
-            SnapshotNotice(state.snapshot, modifier)
+    state.refusedStar?.let { refused ->
+        item(key = "star", contentType = "notice") {
+            RefusedStarNotice(
+                refused = refused,
+                onRetry = { onAction(DashboardAction.Star(refused.isStarred)) },
+                onSignIn = { onAction(DashboardAction.SignIn) },
+                modifier = Modifier.itemMotion(this).then(modifier),
+            )
         }
     }
-    if (state.problem != null && state.snapshot == null) {
+    state.problem?.let { problem ->
         item(key = "problem", contentType = "notice") {
-            ErrorCard(
-                error = state.problem,
+            KeptNotice(
+                error = problem,
+                readAt = state.time?.readAt,
                 onRetry = { onAction(DashboardAction.Refresh) },
                 onSignIn = { onAction(DashboardAction.SignIn) },
+                modifier = Modifier.itemMotion(this).then(modifier),
+            )
+        }
+    }
+    if (state.snapshot != null && state.problem != null) {
+        item(key = "fixed", contentType = "text") {
+            Text(
+                text = stringResource(R.string.dashboards_saved_choices),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = modifier,
             )
         }
@@ -176,7 +199,8 @@ private fun Band(
         PanelCard(
             panel = panel,
             result = state.results[panel.key],
-            isSnapshot = state.snapshot != null,
+            absence = state.snapshot?.absenceOf(panel.key),
+            isOlder = state.isOlder(panel.key),
             zone = state.zoneOf(panel.key),
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },
             modifier = sharedPanel(Modifier.reportWidth(panel, onAction), panel.key),

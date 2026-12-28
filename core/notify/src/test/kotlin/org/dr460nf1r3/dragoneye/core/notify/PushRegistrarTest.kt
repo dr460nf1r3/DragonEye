@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.notify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceRegistry
@@ -163,7 +164,8 @@ class PushRegistrarTest {
 
             registry.error = null
             registrar.sync()
-            listOf(StackError.Unreachable, StackError.AnswerLost).forEach { error ->
+            val outages = listOf(StackError.Unreachable, StackError.NoNetwork(NetworkState.NONE), StackError.AnswerLost)
+            outages.forEach { error ->
                 registry.error = error
                 inbox.onEndpoint(profile = null, PushEndpoint.Fcm("fid"))
                 assertEquals(PushProblem.RELAY_UNREACHABLE, state().problem)

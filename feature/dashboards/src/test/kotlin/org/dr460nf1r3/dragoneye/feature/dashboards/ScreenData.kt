@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
@@ -11,9 +12,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.PanelRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal val CPU_CHART =
@@ -96,6 +99,7 @@ internal val CONTENT =
             ),
         results = RESULTS,
         snapshot = null,
+        time = DataTime(NOW - Duration.ofMinutes(2)),
         problem = null,
         isRefreshing = false,
     )
@@ -130,4 +134,21 @@ internal val WORKING: DashboardState.Content =
                 PanelKey("cpu") to PanelResult(ready("web-1", middle = 30.0)),
                 PanelKey("network") to PanelResult(ready("web-1", middle = 48_000_000.0)),
             ),
+    )
+
+private val SAVED_AT = NOW - Duration.ofMinutes(20)
+
+/** The last panels in the saved data are missing, and one is an hour older than the others. */
+internal val OFFLINE: DashboardState.Content =
+    WORKING.copy(
+        results =
+            mapOf(
+                PanelKey("load") to PanelResult(ready("web-1", middle = 40.0)),
+                PanelKey("cpu") to PanelResult(ready("web-1", 30.0).copy(readAt = SAVED_AT - Duration.ofHours(1))),
+            ),
+        snapshot =
+            snapshot(dashboard(), panels = mapOf(PanelKey("load") to data(), PanelKey("cpu") to data()))
+                .copy(omitted = mapOf(PanelKey("network") to Omission.TOO_LARGE)),
+        time = DataTime(SAVED_AT, isOutdated = true),
+        problem = StackError.Unreachable,
     )

@@ -41,7 +41,7 @@ class PanelReaderTest {
                     .flatMap { it.targets }
                     .map { it.expression },
             )
-            assertNull(bench.snapshots.read(SAMPLE_PROFILE.id, "node"))
+            assertNull(bench.snapshot())
         }
 
     @Test

@@ -62,13 +62,12 @@ internal class FullScreenPanelViewModel
                 flow = connection.loaded,
                 flow2 = results().onStart { emit(last) },
                 flow3 = zoom.map { it?.toTimeRange() },
-                flow4 = connection.snapshotClock,
-            ) { loaded, result, zoom, now ->
+            ) { loaded, result, zoom ->
                 when (loaded) {
                     LoadedDashboard.Loading -> FullScreenPanelState.Loading
                     is LoadedDashboard.Failed -> FullScreenPanelState.Failed(loaded.error)
-                    is LoadedDashboard.Ready -> content(ready = loaded, result = result, zoom = zoom, now = now)
-                }
+                    is LoadedDashboard.Ready -> content(ready = loaded, result = result, zoom = zoom)
+                }.also { connection.problem = it.problemOfStack }
             }.stateIn(
                 scope = viewModelScope,
                 started = KEEP_FOR_ROTATION,
@@ -102,7 +101,7 @@ internal class FullScreenPanelViewModel
         // The panel must be there at the start of the transition from the dashboard.
         private fun firstState(): FullScreenPanelState =
             dashboard.loaded?.let { ready ->
-                content(ready = ready, result = last, zoom = zoom.value?.toTimeRange(), now = ready.snapshot?.takenAt)
+                content(ready = ready, result = last, zoom = zoom.value?.toTimeRange())
             }
                 ?: FullScreenPanelState.Loading
 
@@ -110,12 +109,11 @@ internal class FullScreenPanelViewModel
             ready: LoadedDashboard.Ready,
             result: PanelResult,
             zoom: TimeRange?,
-            now: Instant?,
         ): FullScreenPanelState =
             ready.find(key)?.let { panel ->
-                val device = connection.deviceZone()
+                val device = connection.time.zone()
                 ready
-                    .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
+                    .toContent(panel = panel, result = result, zoom = zoom, device = device)
                     .copy(queries = feed.expressions(ready.zoomedTo(zoom, key), key))
             } ?: FullScreenPanelState.Failed(StackError.NotFound)
 
