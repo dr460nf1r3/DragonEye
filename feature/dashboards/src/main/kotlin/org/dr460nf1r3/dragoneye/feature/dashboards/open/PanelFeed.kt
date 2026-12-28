@@ -35,13 +35,13 @@ internal class PanelFeed
                 follow(query.view, PanelResults(query.subject, shown, awaited))
             }
 
-        fun expressions(
+        suspend fun expressions(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
         ): List<PanelExpression> = viewer.expressions(ready.toView(widths = emptyMap(), refresh = null), panel)
 
         /** The links of the [panel], or the ones of the [point] in it. */
-        fun links(
+        suspend fun links(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
             point: DataPoint? = null,

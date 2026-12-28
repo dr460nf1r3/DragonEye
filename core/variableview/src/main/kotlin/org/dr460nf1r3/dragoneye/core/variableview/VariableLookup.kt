@@ -19,7 +19,7 @@ public interface VariableLookup {
         label: String,
     ): Outcome<List<String>>
 
-    public fun operators(variable: VariableKey): List<Operator>
+    public suspend fun operators(variable: VariableKey): Outcome<List<Operator>>
 
     /** For a screen that has no data source, as a preview. */
     public object None : VariableLookup {
@@ -35,6 +35,6 @@ public interface VariableLookup {
             label: String,
         ): Outcome<List<String>> = Outcome.Success(emptyList())
 
-        override fun operators(variable: VariableKey): List<Operator> = emptyList()
+        override suspend fun operators(variable: VariableKey): Outcome<List<Operator>> = Outcome.Success(emptyList())
     }
 }

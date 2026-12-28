@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import java.time.Instant
@@ -34,6 +35,17 @@ internal fun LoadedDashboard.Ready.toContent(
         snapshot = snapshot?.let { SnapshotAge(takenAt = it.takenAt, now = now ?: it.takenAt) },
         problem = problem ?: result.error,
     )
+
+/** With the queries and the links of the panel in the [zoomed] dashboard. */
+internal suspend fun FullScreenPanelState.withQueries(
+    feed: PanelFeed,
+    zoomed: LoadedDashboard.Ready,
+): FullScreenPanelState =
+    if (this is FullScreenPanelState.Content) {
+        copy(queries = feed.expressions(zoomed, panel.key), links = feed.links(zoomed, panel.key))
+    } else {
+        this
+    }
 
 /** With the period of the chart in place of the one of the dashboard. Null keeps the dashboard as it is. */
 internal fun LoadedDashboard.Ready.zoomedTo(

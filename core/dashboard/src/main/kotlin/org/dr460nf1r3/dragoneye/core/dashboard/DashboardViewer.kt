@@ -52,13 +52,13 @@ public interface DashboardViewer {
     public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
 
     /** The queries of the [panel] that go to the Prometheus of the profile. */
-    public fun expressions(
+    public suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression>
 
     /** The links of the [panel], or the ones of the [point] in it. Each one leads to a dashboard or a web page. */
-    public fun links(
+    public suspend fun links(
         view: DashboardView,
         panel: PanelKey,
         point: DataPoint? = null,

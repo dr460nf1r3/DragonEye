@@ -94,8 +94,7 @@ class VariableEditorTest {
     @Test
     fun `offers what the data source can do with a filter`() =
         editing { view ->
-            assertEquals(source.operators, editor.operators(view, VariableKey("filters")))
-            assertEquals(emptyList<Operator>(), editor.operators(view, VariableKey("job")))
+            assertEquals(Outcome.Success(source.operators), editor.operators(view, VariableKey("filters")))
         }
 
     @Test
@@ -123,6 +122,7 @@ class VariableEditorTest {
 
             assertEquals(missing, editor.search(view, VariableKey("gone"), ""))
             assertEquals(missing, editor.labels(view, VariableKey("job")))
+            assertEquals(missing, editor.operators(view, VariableKey("job")))
         }
 
     private suspend fun EngineBench.resolvedFilters() =

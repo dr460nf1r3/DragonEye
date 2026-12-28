@@ -25,8 +25,8 @@ public class EditorLookup(
         label: String,
     ): Outcome<List<String>> = asking { editor.values(it, variable, label) }
 
-    override fun operators(variable: VariableKey): List<Operator> =
-        view()?.let { editor.operators(it, variable) }.orEmpty()
+    override suspend fun operators(variable: VariableKey): Outcome<List<Operator>> =
+        asking { editor.operators(it, variable) }
 
     private suspend fun <T> asking(question: suspend (DashboardView) -> Outcome<T>): Outcome<T> =
         view()?.let { question(it) } ?: Outcome.Failure(StackError.NotFound)

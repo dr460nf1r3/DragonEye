@@ -82,13 +82,12 @@ internal class LiveVariableEditor
                 }
             }
 
-        override fun operators(
+        override suspend fun operators(
             view: DashboardView,
             variable: VariableKey,
-        ): List<LabelFilter.Operator> =
-            when (val place = filtersAt(view, variable)) {
-                is Outcome.Failure -> emptyList()
-                is Outcome.Success -> place.value.source.operators
+        ): Outcome<List<LabelFilter.Operator>> =
+            threads.calculate {
+                filtersAt(view, variable).then { place -> Outcome.Success(place.source.operators) }
             }
 
         private fun placeOf(

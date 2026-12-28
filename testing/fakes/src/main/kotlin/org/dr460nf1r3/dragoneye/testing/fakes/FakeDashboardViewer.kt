@@ -89,12 +89,12 @@ class FakeDashboardViewer(
         return panelStates
     }
 
-    override fun expressions(
+    override suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression> = queries.map { it.copy(window = view.window) }
 
-    override fun links(
+    override suspend fun links(
         view: DashboardView,
         panel: PanelKey,
         point: DataPoint?,

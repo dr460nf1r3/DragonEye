@@ -40,6 +40,7 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
 internal class EngineBench(
     test: TestScope,
+    threads: CalculationThreads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
@@ -49,8 +50,6 @@ internal class EngineBench(
     val accounts = FakeAccountSource(Outcome.Failure(StackError.NotFound))
     val zone = FakeDeviceZone()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
-    private val dispatcher = StandardTestDispatcher(test.testScheduler)
-    private val threads = CalculationThreads(dispatcher)
     private val sources = mapOf("prometheus" to source, "loki" to source)
     private val filters = FilterValues(sources)
     val requests = PanelRequests(filters)
@@ -93,7 +92,7 @@ internal class EngineBench(
             queries = panels,
             requests = requests,
             periods = periods,
-            device = zone,
+            threads = threads,
         )
 
     suspend fun resolve(

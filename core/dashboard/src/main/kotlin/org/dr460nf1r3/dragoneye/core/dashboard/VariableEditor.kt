@@ -29,8 +29,8 @@ public interface VariableEditor {
     ): Outcome<List<String>>
 
     /** What a filter of the variable can do, in the order in which the user sees it. */
-    public fun operators(
+    public suspend fun operators(
         view: DashboardView,
         variable: VariableKey,
-    ): List<LabelFilter.Operator>
+    ): Outcome<List<LabelFilter.Operator>>
 }

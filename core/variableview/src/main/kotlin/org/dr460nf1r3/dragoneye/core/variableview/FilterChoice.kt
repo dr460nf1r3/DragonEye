@@ -67,8 +67,9 @@ internal fun FilterChoice(
                     }
 
                     FilterDraft.Step.OPERATOR -> {
-                        val operators = remember(key) { StableList(lookup.operators(key)) }
-                        Operators(operators, onChoose = { go(draft.copy(operator = it)) })
+                        Answer(key, ask = { lookup.operators(key) }, onSignIn = onSignIn) { operators ->
+                            Operators(StableList(operators), onChoose = { go(draft.copy(operator = it)) })
+                        }
                     }
 
                     FilterDraft.Step.VALUES -> {

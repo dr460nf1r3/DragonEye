@@ -7,6 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
@@ -69,6 +71,7 @@ internal class FullScreenPanelViewModel
 
         /** Null while no link to several dashboards is open. */
         val linked: StateFlow<LinkedDashboards?> = search.linked
+        private var pointing: Job? = null
         private var last = dashboard.panels.shown[key] ?: PanelResult()
 
         val state: StateFlow<FullScreenPanelState> =
@@ -79,9 +82,18 @@ internal class FullScreenPanelViewModel
                 flow4 = connection.snapshotClock,
             ) { loaded, result, zoom, now ->
                 when (loaded) {
-                    LoadedDashboard.Loading -> FullScreenPanelState.Loading
-                    is LoadedDashboard.Failed -> FullScreenPanelState.Failed(loaded.error)
-                    is LoadedDashboard.Ready -> content(ready = loaded, result = result, zoom = zoom, now = now)
+                    LoadedDashboard.Loading -> {
+                        FullScreenPanelState.Loading
+                    }
+
+                    is LoadedDashboard.Failed -> {
+                        FullScreenPanelState.Failed(loaded.error)
+                    }
+
+                    is LoadedDashboard.Ready -> {
+                        content(ready = loaded, result = result, zoom = zoom, now = now)
+                            .withQueries(feed, loaded.zoomedTo(zoom, key))
+                    }
                 }
             }.stateIn(
                 scope = viewModelScope,
@@ -110,12 +122,18 @@ internal class FullScreenPanelViewModel
 
         fun show(point: DataPoint) {
             val ready = dashboard.shown ?: return
-            val links = feed.links(ready.zoomedTo(zoom.value?.toTimeRange(), key), key, point)
-            pointed.value = PointedValue(name = point.seriesName, text = point.text, links = links)
+            val zoomed = ready.zoomedTo(zoom.value?.toTimeRange(), key)
+            pointing?.cancel()
+            pointing =
+                viewModelScope.launch {
+                    val links = feed.links(zoomed, key, point)
+                    pointed.value = PointedValue(name = point.seriesName, text = point.text, links = links)
+                }
         }
 
         /** Null closes the links that are open. */
         fun follow(link: ResolvedLink?) {
+            pointing?.cancel()
             pointed.value = null
             with(search) { viewModelScope.follow(link, dashboard, uid) }
         }
@@ -125,7 +143,7 @@ internal class FullScreenPanelViewModel
             width.value = pixels
         }
 
-        // The panel must be there at the start of the transition from the dashboard.
+        // The panel must be there at the start of the transition from the dashboard. Its queries can come later.
         private fun firstState(): FullScreenPanelState =
             dashboard.loaded?.let { ready ->
                 content(ready = ready, result = last, zoom = zoom.value?.toTimeRange(), now = ready.snapshot?.takenAt)
@@ -140,10 +158,7 @@ internal class FullScreenPanelViewModel
         ): FullScreenPanelState =
             ready.find(key)?.let { panel ->
                 val device = connection.deviceZone()
-                val zoomed = ready.zoomedTo(zoom, key)
-                ready
-                    .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
-                    .copy(queries = feed.expressions(zoomed, key), links = feed.links(zoomed, key))
+                ready.toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
             } ?: if (ready.isLoading) FullScreenPanelState.Loading else FullScreenPanelState.Failed(StackError.NotFound)
 
         private fun results(): Flow<PanelResult> {

@@ -100,7 +100,7 @@ internal class WiredApp private constructor(
             queries = queries,
             requests = requests,
             periods = periods,
-            device = zone,
+            threads = calculations,
         )
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)

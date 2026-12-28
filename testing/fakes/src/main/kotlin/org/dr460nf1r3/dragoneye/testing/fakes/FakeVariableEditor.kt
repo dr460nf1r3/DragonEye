@@ -40,8 +40,8 @@ class FakeVariableEditor : VariableEditor {
         return values
     }
 
-    override fun operators(
+    override suspend fun operators(
         view: DashboardView,
         variable: VariableKey,
-    ): List<Operator> = operators
+    ): Outcome<List<Operator>> = Outcome.Success(operators)
 }

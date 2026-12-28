@@ -87,14 +87,15 @@ internal class LiveDashboardViewer
         override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             threads.calculate(execution.run(view))
 
-        override fun expressions(
+        override suspend fun expressions(
             view: DashboardView,
             panel: PanelKey,
-        ): List<PanelExpression> = execution.expressionsOf(view, panel)
+        ): List<PanelExpression> = threads.calculate { execution.expressionsOf(view, panel) }
 
-        override fun links(
+        override suspend fun links(
             view: DashboardView,
             panel: PanelKey,
             point: DataPoint?,
-        ): List<ResolvedLink> = view.linksOf(panel, point, periods.periodOf(view.resolved.dashboard))
+        ): List<ResolvedLink> =
+            threads.calculate { view.linksOf(panel, point, periods.periodOf(view.resolved.dashboard)) }
     }
