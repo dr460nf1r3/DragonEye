@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccountSource
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
@@ -25,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushInbox
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
@@ -46,18 +48,32 @@ internal interface PushModule {
         @AppScope
         fun scope(): CoroutineScope = scopeOfProcess()
 
+        /** Not from the [Sessions] of the app, because their sign-out changes the notifications. */
+        @Provides
+        @Singleton
+        fun shownNotifications(
+            store: NotificationStore,
+            display: NotificationDisplay,
+            profiles: ProfileStore,
+            authentication: Authentication,
+        ): ShownNotifications =
+            ShownNotifications(
+                store = store,
+                display = display,
+                profiles = profiles,
+                isSignedIn = { authentication.sessions.loginName(it) != null },
+            )
+
         @Provides
         @Singleton
         fun notifier(
             source: AlertSource,
-            store: NotificationStore,
-            display: NotificationDisplay,
+            shown: ShownNotifications,
             clock: Clock,
         ): AlertNotifier =
             AlertNotifier(
                 source = source,
-                store = store,
-                display = display,
+                shown = shown,
                 clock = clock,
                 zone = ZoneId::systemDefault,
             )
@@ -66,16 +82,14 @@ internal interface PushModule {
         @Singleton
         fun silenceNotifier(
             silences: SilenceControl,
-            store: NotificationStore,
-            display: NotificationDisplay,
+            shown: ShownNotifications,
             queue: RefreshQueue,
             clock: Clock,
             sessions: Sessions,
         ): SilenceNotifier =
             SilenceNotifier(
                 silences = silences,
-                store = store,
-                display = display,
+                shown = shown,
                 queue = queue,
                 creator = sessions::userName,
                 now = { clock.instant().atZone(ZoneId.systemDefault()) },
@@ -87,9 +101,22 @@ internal interface PushModule {
             profiles: ProfileStore,
             store: NotificationStore,
             registry: DeviceRegistry,
+            accounts: RelayAccountSource,
             transports: Set<@JvmSuppressWildcards PushTransport>,
         ): PushRegistrar =
-            PushRegistrar(profiles = profiles, store = store, registry = registry, transports = transports)
+            PushRegistrar(
+                profiles = profiles,
+                store = store,
+                registry = registry,
+                accounts = accounts,
+                transports = transports,
+            )
+
+        @Provides
+        fun exit(
+            registrar: PushRegistrar,
+            @AppScope scope: CoroutineScope,
+        ): RelayExit = RelayExit(registrar, scope)
 
         /** Each transport gets it, so it cannot have the transports. */
         @Provides
@@ -130,24 +157,18 @@ internal interface PushModule {
             authentication: Authentication,
             profiles: ProfileStore,
             keptData: KeptData,
-            registrar: PushRegistrar,
-            @AppScope scope: CoroutineScope,
+            exit: RelayExit,
         ): Sessions =
             SessionsWithKeptData(
-                sessions =
-                    SessionsWithPush(
-                        sessions = authentication.sessions,
-                        profiles = profiles,
-                        registrar = registrar,
-                        scope = scope,
-                    ),
+                sessions = SessionsWithPush(sessions = authentication.sessions, profiles = profiles, exit = exit),
                 keptData = keptData,
             )
 
         @Provides
         fun relayTokens(
             authentication: Authentication,
+            exit: RelayExit,
             sync: PushSync,
-        ): RelayTokens = RelayTokensWithPush(authentication.relayTokens, sync)
+        ): RelayTokens = RelayTokensWithPush(tokens = authentication.relayTokens, exit = exit, sync = sync)
     }
 }

@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
-import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -26,8 +26,10 @@ import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,8 +43,9 @@ class ProfileFormFlowTest {
     val compose = createComposeRule()
 
     private val added = mutableListOf<Profile>()
+    private val history = FakeAlertHistory { error("The relay has users") }
+    private var answer: Outcome<RelayAccount> = Outcome.Failure(StackError.Forbidden("Not the token"))
     private val localNetwork = FakeLocalNetworkAccess()
-    private var answer: Outcome<HistoryPage> = Outcome.Failure(StackError.Forbidden("Not the token"))
 
     @Test
     fun `the user adds a profile and corrects a mistake`() {
@@ -104,7 +107,7 @@ class ProfileFormFlowTest {
     @Test
     fun `the user corrects the token of the relay and never sees the old one again`() {
         val tokens = FakeRelayTokens()
-        openForm(RelaySetup(tokens, FakeAlertHistory { answer }))
+        openForm(RelaySetup(tokens, FakeRelayAccountSource { answer }, history))
         fillIn()
         compose.onNodeWithText("Relay token").assertDoesNotExist()
         type(label = "Relay URL", text = "relay.lab.example")
@@ -112,11 +115,13 @@ class ProfileFormFlowTest {
         compose.onNodeWithText("Relay token").assert(hasMaskedText("old"))
         save()
 
-        compose.onNodeWithText("The relay refused this token. Enter it again.").assertIsDisplayed()
+        compose
+            .onNodeWithText("The relay refused this token. The operator can have", substring = true)
+            .assertIsDisplayed()
         compose.onNodeWithText("Relay token").assert(hasMaskedText(""))
         assertEquals(emptyList<Profile>(), added)
 
-        answer = Outcome.Success(HistoryPage(emptyList(), next = null))
+        answer = Outcome.Success(SAMPLE_ACCOUNT)
         type(label = "Relay token", text = "new")
         save()
 
@@ -127,7 +132,7 @@ class ProfileFormFlowTest {
     @Test
     @Config(qualifiers = "w400dp-h500dp")
     fun `the form scrolls back to a relay that refuses the token`() {
-        openForm(RelaySetup(FakeRelayTokens(), FakeAlertHistory { answer }))
+        openForm(RelaySetup(FakeRelayTokens(), FakeRelayAccountSource { answer }, history))
         fillIn()
         type(label = "Relay URL", text = "relay.lab.example")
         type(label = "Relay token", text = "old")
@@ -166,7 +171,7 @@ class ProfileFormFlowTest {
     @Test
     fun `the user continues without a relay that does not answer`() {
         answer = Outcome.Failure(StackError.Unreachable)
-        openForm(RelaySetup(FakeRelayTokens(), FakeAlertHistory { answer }))
+        openForm(RelaySetup(FakeRelayTokens(), FakeRelayAccountSource { answer }, history))
         type(label = "Name", text = "Lab")
         type(label = "Grafana URL", text = "grafana.lab.example")
         compose.onNodeWithText("Token of a service account").performScrollTo().performClick()

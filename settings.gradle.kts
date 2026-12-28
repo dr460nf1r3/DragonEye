@@ -34,8 +34,10 @@ include(
     ":core:query",
     ":core:surface",
     ":core:ui",
+    ":core:update",
     ":core:variableview",
     ":data:alertmanager",
+    ":data:github",
     ":data:grafana",
     ":data:health",
     ":data:loki",
@@ -61,4 +63,5 @@ include(
     ":testing:fakes",
     ":testing:screens",
     ":testing:stack",
+    ":update",
 )

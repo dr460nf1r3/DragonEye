@@ -8,7 +8,7 @@ import org.xmlpull.v1.XmlPullParser
 
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
 
-/** The intents of the shortcuts in the manifest, as the launcher reads them. */
+/** The intents of the shortcuts in the manifest. Android reads them without the strings of the app, as this does. */
 internal fun Activity.staticShortcuts(): List<Intent> {
     val info = packageManager.getActivityInfo(componentName, GET_META_DATA)
     val xml = checkNotNull(info.loadXmlMetaData(packageManager, "android.app.shortcuts"))

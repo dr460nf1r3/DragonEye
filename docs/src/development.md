@@ -101,7 +101,10 @@ gradle :app:assembleFullDebug :app:assembleFossDebug
 ```
 
 The APKs are in `app/build/outputs/apk/full/debug/` and
-`app/build/outputs/apk/foss/debug/`.
+`app/build/outputs/apk/foss/debug/`. The flavor `foss` has the application ID
+`org.dr460nf1r3.dragoneye.foss`, so both can be installed on one phone. If you
+installed a build of `foss` from before December 2026, it has the ID of `full`. Uninstall
+it before you install a build of `full`. This deletes its profiles.
 
 Gradle does not download Android SDK packages. If the build needs a package that
 is not in `nix/android-sdk.nix`, it fails.
@@ -177,7 +180,9 @@ The script installs the CA of the test stack on the device and writes the profil
 afterwards if the profile is missing.
 
 As of December 2026 nobody has run the recording, because it needs an emulator with KVM.
-The module compiles, but the steps of its test may need a correction.
+The module compiles, and `ScriptedSetupTest` finds the elements of its steps until the
+login on the real screens. The recording itself may still need a correction. It sets the
+language of the app, and not of the device, to English.
 
 ### Relay package
 
@@ -223,16 +228,18 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 
 ### Jobs
 
-| Job               | Content                                                                                        | Runs for        |
-| ----------------- | ---------------------------------------------------------------------------------------------- | --------------- |
-| `Flake check`     | `nix flake check`                                                                              | everything      |
-| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                      | tags            |
-| `Gradle check`    | `gradle check` and the coverage report                                                         | everything      |
-| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                  | everything      |
-| `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything      |
-| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main` and tags |
-| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything      |
-| `Release`         | Signed APKs, the relay, checksums, attestation and GitHub release, after an approval           | tags            |
+| Job               | Content                                                                                        | Runs for                        |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------- |
+| `Flake check`     | `nix flake check`                                                                              | everything                      |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                      | tags                            |
+| `Gradle check`    | `gradle check` and the coverage report                                                         | everything                      |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                  | everything                      |
+| `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything                      |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main`, tags and a manual start |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything                      |
+| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                           | tags                            |
+| `Release`         | The attestation and the GitHub release with the files of `Sign`                                | tags                            |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags                            |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -247,8 +254,8 @@ both after 90 days by default.
 ### Triggers
 
 The workflow starts for each pull request, for each push to `main` and for each version tag. It can also be
-started manually. `.github/enable-triggers.patch` has these triggers, and a check compares the workflow with
-it. To go back to a manual start only, reverse the patch and commit the change:
+[started manually](#manual-start). `.github/enable-triggers.patch` has these triggers, and a check compares
+the workflow with it. To go back to a manual start only, reverse the patch and commit the change:
 
 ```sh
 git apply --reverse .github/enable-triggers.patch
@@ -260,6 +267,28 @@ either the manual trigger or exactly the triggers of the patch. If you change th
 first lines of `ci.yml` and the patch does not fit any more, the check fails.
 
 Then add a branch rule for `main` that requires the check `Pipeline result`.
+
+### Manual start
+
+A pull request does not run the job `End to end`, because it takes up to 90 minutes. To test a branch on the
+emulator before the merge, push the branch and start the workflow for it:
+
+```bash
+gh workflow run ci.yml --ref <branch>
+```
+
+As of December 2026 `main` does not have the workflow, and GitHub shows the button _Run workflow_ only for a
+workflow of the default branch. Until the workflow is on `main`, the command is the only way. It finds the workflow
+because GitHub has it from the runs of a pull request, but the documentation of GitHub does not promise a manual
+start in this case. If the command is refused, merge the workflow into `main` first.
+
+Once `main` has the workflow, you can also open _Actions_ on GitHub, select the workflow _Pipeline_, click
+_Run workflow_ and choose the branch.
+
+A manual start on a branch runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. If `End to end` fails or
+is skipped, `Pipeline result` fails as well. A later push to the branch does not stop the run, but a second manual
+start on the same branch waits until the first one has ended. A manual start on a version tag runs the
+release too, which waits for its approval.
 
 ### End-to-end test
 
@@ -274,6 +303,14 @@ KVM, make a [release build](#release-builds) and run:
 ```sh
 with-stack scripts/e2e.sh . e2e-evidence
 ```
+
+Both flavors are installed at the same time.
+
+The script finds the elements of the onboarding, the profile form and the login by their
+test tags, which are in `SetupTags.kt`. If you rename a tag or change the order of the
+pages, `ScriptedSetupTest` fails until `sign_in` in `scripts/e2e.sh` and
+`BaselineProfileGenerator.kt` have the same change. All other steps find English texts,
+so the script sets the language of the emulator to `en-US`.
 
 The script fails if `/dev/kvm` is missing. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of
@@ -426,8 +463,8 @@ in Grafana, for the login methods without OIDC:
 ### Alert history
 
 Alertmanager sends each alert to the relay, which keeps it in
-`.dev/stack/relay/history.db`. The relay has its own access token in
-`.dev/stack/relay/access-token` and does not accept a login of Grafana. The relay
+`.dev/stack/relay/history.db`. The relay has a shared token in
+`.dev/stack/relay/access-token`, the group `db` for the alerts with `team="db"`, and does not accept a login of Grafana. The relay
 also compares its history with Alertmanager every 15 seconds, so it has the alerts
 that a silence hides. To read the alerts of the last hour, run:
 

@@ -1,19 +1,21 @@
-name: Docs
+name: Website
 
-# Manual start only, because the check of the pipeline also builds the book. This workflow gives it as a download.
+# The book and the F-Droid repository of the latest release. The pipeline calls this workflow after each release. A
+# manual start publishes a correction of the book.
 on:
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  group: website
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build the book
+    name: Build the website
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -21,12 +23,31 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-nix
-      - name: Build
+      - name: Build the book
         run: |
           site=$(nix build --no-link --print-out-paths --print-build-logs .#checks.x86_64-linux.docs)
           cp -r "$site" book
-      - name: Upload the site
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Get the F-Droid repository of the latest release
+        run: nix develop --accept-flake-config .#ci -c scripts/fetch-fdroid-repo.sh fdroid-release
+      - name: Check the F-Droid repository and add it
+        run: nix develop --accept-flake-config .#ci -c scripts/build-site.sh book fdroid-release site
+      - name: Upload the website
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          name: docs
-          path: book/
+          path: site/
+
+  deploy:
+    name: Deploy the website
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write # Deploys the website.
+      id-token: write # Proves to GitHub Pages which workflow deploys.
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

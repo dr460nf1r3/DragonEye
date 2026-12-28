@@ -51,6 +51,8 @@ export DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE=$state/alertmanager/webhook-secret
 export DRAGONEYE_RELAY_ACCESS_TOKEN_FILE=$state/relay/access-token
 export DRAGONEYE_RELAY_ALERTMANAGER_URL=http://127.0.0.1:9093
 export DRAGONEYE_RELAY_DATABASE=$state/relay/history.db
+export DRAGONEYE_RELAY_GROUPS_FILE=$state/relay/groups.json
+echo '{"db": ["team=\"db\""]}' >"$DRAGONEYE_RELAY_GROUPS_FILE"
 
 # Gradle builds only what changed in the checkout, and the nix package starts from nothing after each change. With another
 # directory in DRAGONEYE_RELAY, for example the one of the package, the stack does not build the relay.

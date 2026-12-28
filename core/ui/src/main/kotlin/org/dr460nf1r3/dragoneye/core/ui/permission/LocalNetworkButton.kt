@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.ui.permission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.navigation.openAppSettings
 import org.dr460nf1r3.dragoneye.core.ui.state.ActionButton
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
@@ -49,7 +49,7 @@ public fun LocalNetworkButton(
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-            OutlinedButton(onClick = context::openAppSettings) { Text(stringResource(R.string.ui_app_settings)) }
+            NoticeButton(label = stringResource(R.string.ui_app_settings), onClick = context::openAppSettings)
         }
     }
 }

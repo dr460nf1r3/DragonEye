@@ -1,43 +1,43 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
-import androidx.compose.material3.Typography
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.glance.text.FontWeight
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 
-/** Glance has its own modifiers and text styles. This is the one place that takes them from the scales of the app. */
+/** Glance has its own modifiers. This is the one place that takes them from the scales of the app. */
 internal object WidgetScale {
-    private val type = Typography()
-
     /** The width of a window does not matter, because a widget is always small. */
     val spacing = Spacing.Compact
 
     val markSize = 24.dp
     val smallMarkSize = 12.dp
 
-    /** One row: the value and one word. */
-    val row = DpSize(width = 110.dp, height = 48.dp)
+    /** The smallest card with the full padding. */
+    val card = DpSize(width = 180.dp, height = 130.dp)
 
-    /** The title, the value, its parts and the time. */
-    val card = DpSize(width = 180.dp, height = 110.dp)
+    /** Two cells of a phone in landscape are as high. A lower widget is a row: the value and at most one text. */
+    val lowCard = DpSize(width = 180.dp, height = 110.dp)
 
-    /** The same with more space for the value. */
-    val largeCard = DpSize(width = 250.dp, height = 170.dp)
+    /** The smallest size of the metadata of all widgets. */
+    val smallest = DpSize(width = 110.dp, height = 48.dp)
 
-    fun hero(color: ColorProvider): TextStyle = styleOf(type.displayMedium, color, FontWeight.Bold)
-
-    fun value(color: ColorProvider): TextStyle = styleOf(type.headlineSmall, color, FontWeight.Bold)
-
-    fun title(color: ColorProvider): TextStyle = styleOf(type.titleSmall, color, FontWeight.Medium)
-
-    fun label(color: ColorProvider): TextStyle = styleOf(type.bodySmall, color, FontWeight.Normal)
-
-    private fun styleOf(
-        style: androidx.compose.ui.text.TextStyle,
-        color: ColorProvider,
-        weight: FontWeight,
-    ) = TextStyle(color = color, fontSize = style.fontSize, fontWeight = weight)
+    /**
+     * The sizes with an own layout. Android takes the nearest one that is not larger than the widget. A step in the
+     * height is there as soon as one more part has space.
+     */
+    val sizes =
+        setOf(
+            smallest,
+            DpSize(width = 110.dp, height = 64.dp),
+            DpSize(width = 110.dp, height = 96.dp),
+            DpSize(width = 180.dp, height = 48.dp),
+            DpSize(width = 180.dp, height = 64.dp),
+            lowCard,
+            card,
+            DpSize(width = 180.dp, height = 170.dp),
+            DpSize(width = 180.dp, height = 220.dp),
+            DpSize(width = 250.dp, height = 170.dp),
+            DpSize(width = 250.dp, height = 200.dp),
+            DpSize(width = 250.dp, height = 300.dp),
+        )
 }

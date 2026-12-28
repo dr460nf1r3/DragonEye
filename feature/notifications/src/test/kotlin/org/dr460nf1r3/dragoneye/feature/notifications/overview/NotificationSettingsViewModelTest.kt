@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
@@ -24,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.Distributors
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -158,6 +160,35 @@ class NotificationSettingsViewModelTest {
         }
 
     @Test
+    fun `other matchers register the phone again after they are saved`() =
+        runTest {
+            val matchers = listOf(LabelMatcher(name = "team", value = "db"))
+            val seen = mutableListOf<List<LabelMatcher>>()
+            environment.onChanged += { seen += runBlocking { environment.store.state(PUSHED.id).first() }.matchers }
+            open()
+
+            viewModel.changeMatchers(matchers)
+
+            assertEquals(listOf(matchers), seen)
+            assertEquals(matchers, profile.matchers)
+        }
+
+    /** A profile without a relay still has the account until the next registration. */
+    @Test
+    fun `the limits of the operator only belong to a profile with a relay`() =
+        runTest {
+            environment = SettingsEnvironment(POLLED, PUSHED.copy(id = WORK.id))
+            listOf(POLLED.id, WORK.id).forEach { id ->
+                environment.store.updateState(id) { it.copy(account = SAMPLE_ACCOUNT) }
+            }
+            open()
+            assertNull(profile.account)
+
+            environment.profiles.activate(WORK.id)
+            assertEquals(SAMPLE_ACCOUNT, profile.account)
+        }
+
+    @Test
     fun `another attempt only starts the registration`() =
         runTest {
             open()
@@ -177,6 +208,7 @@ class NotificationSettingsViewModelTest {
                     { viewModel.choose(PushChoice.OFF) },
                     { viewModel.choosePeriod(60) },
                     { viewModel.toggleReceiver("mail") },
+                    { viewModel.changeMatchers(emptyList()) },
                     { viewModel.changeRules { it.copy(areLockScreenActionsEnabled = true) } },
                 )
 

@@ -2,14 +2,10 @@ package org.dr460nf1r3.dragoneye.relay
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Request
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
-import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
+import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistration
 import org.dr460nf1r3.dragoneye.core.notify.PushMessage
 import org.dr460nf1r3.dragoneye.testing.stack.NtfyPhone
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
@@ -26,19 +22,19 @@ class PushStackTest {
     private val alert = StackAlert()
     private val device = DeviceId.random()
     private val phone = NtfyPhone()
+    private val client = RelayClient(TestStack.relayToken)
 
     @After
     fun leave() {
         alert.resolve()
-        call("DELETE", body = null)
+        client.remove(device)
     }
 
     @Test
     fun `an alert reaches the phone through ntfy without its name`() =
         runTest {
-            val body = Json.encodeToString<PushEndpoint>(phone.endpoint).toRequestBody("application/json".toMediaType())
-            assertEquals(204, call("PUT", body))
-            val status = Json.decodeFromString<RelayStatus>(answerOf(RelayStatus.PATH) { get() }.second)
+            assertEquals(204, client.register(device, DeviceRegistration(phone.endpoint)))
+            val status = Json.decodeFromString<RelayStatus>(client.get(RelayStatus.PATH).second)
             assertTrue("$status", status.devices?.let { it >= 1 } == true)
             assertEquals(emptyList<String>(), status.failingTasks)
 
@@ -51,27 +47,4 @@ class PushStackTest {
             assertEquals(listOf(device, device), listOf(start, end).map { PushMessage.parse(it)?.device })
             assertFalse(alert.name in start)
         }
-
-    private fun call(
-        method: String,
-        body: RequestBody?,
-    ): Int = answerOf("${DeviceId.PATH}/${device.value}") { method(method, body) }.first
-
-    private fun answerOf(
-        path: String,
-        method: Request.Builder.() -> Request.Builder,
-    ): Pair<Int, String> {
-        val request =
-            Request
-                .Builder()
-                .url(TestStack.relayUrl + path)
-                .header(name = "Authorization", value = "Bearer ${TestStack.relayToken}")
-                .method()
-                .build()
-        return TestStack
-            .client()
-            .newCall(request)
-            .execute()
-            .use { it.code to it.body.string() }
-    }
 }

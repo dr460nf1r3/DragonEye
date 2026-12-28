@@ -37,5 +37,6 @@ internal class FakePushSender(
 
 internal fun devices(
     folder: Path,
+    limits: DeviceLimits = DeviceLimits(),
     test: suspend (DeviceStore) -> Unit,
-) = runTest { DeviceStore(folder.resolve("relay.db")).use { test(it) } }
+) = runTest { DeviceStore(folder.resolve("relay.db"), limits = limits).use { test(it) } }

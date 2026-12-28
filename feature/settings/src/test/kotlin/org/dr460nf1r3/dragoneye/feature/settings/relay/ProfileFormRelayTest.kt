@@ -16,9 +16,11 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
 import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,9 +38,10 @@ class ProfileFormRelayTest {
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
 
     private val connected = HOME.copy(relayUrl = RELAY_URL)
-    private val works = Outcome.Success(HistoryPage(emptyList(), next = null))
+    private val works = Outcome.Success(SAMPLE_ACCOUNT)
     private val tokens = FakeRelayTokens()
-    private val history = FakeAlertHistory { works }
+    private val accounts = FakeRelayAccountSource { works }
+    private val history = FakeAlertHistory { error("The relay has users") }
     private val savedState = SavedStateHandle()
     private var profiles = FakeProfileStore(HOME)
     private val ProfileFormViewModel.editing: ProfileFormState.Editing
@@ -48,7 +51,7 @@ class ProfileFormRelayTest {
     fun `saves the token for the new address and asks the relay with it`() =
         runTest {
             var tokenAtCheck: String? = null
-            history.answer = {
+            accounts.answer = {
                 tokenAtCheck = tokens.tokenOf(HOME.id)
                 works
             }
@@ -70,7 +73,12 @@ class ProfileFormRelayTest {
             val viewModel = open()
 
             assertEquals(
-                ProfileFormState.Editing(connected.toForm(), isNew = false, isRelayTokenSaved = true),
+                ProfileFormState.Editing(
+                    form = connected.toForm(),
+                    isNew = false,
+                    isRelayTokenSaved = true,
+                    relayAccount = SAMPLE_ACCOUNT,
+                ),
                 viewModel.state.value,
             )
             assertFalse(PASTED in "${viewModel.state.value}")
@@ -87,7 +95,7 @@ class ProfileFormRelayTest {
 
             assertTrue(viewModel.state.value is ProfileFormState.Saved)
             assertEquals(PASTED, tokens.tokenOf(HOME.id))
-            assertEquals(0, history.queries.size)
+            assertEquals("Only the open form asks for the user", 1, accounts.requests)
         }
 
     @Test
@@ -106,7 +114,7 @@ class ProfileFormRelayTest {
 
             assertEquals(RelayProblem.MissingToken, viewModel.editing.relayProblem)
             assertEquals("The old token has no use", null, tokens.tokenOf(HOME.id))
-            assertEquals(0, history.queries.size)
+            assertEquals("Only the open form asks for the user", 1, accounts.requests)
         }
 
     /** `Sessions.signOut` deletes the token of the relay too. */
@@ -137,7 +145,7 @@ class ProfileFormRelayTest {
     @Test
     fun `a refused token is deleted and not in the state`() =
         runTest {
-            history.answer = { Outcome.Failure(StackError.Forbidden("Not the token of the relay")) }
+            accounts.answer = { Outcome.Failure(StackError.Forbidden("Not the token of the relay")) }
             val viewModel = open()
 
             viewModel.edit { it.copy(relayUrl = RELAY_URL) }
@@ -154,6 +162,23 @@ class ProfileFormRelayTest {
             assertEquals("The profile is stored", listOf(connected), profiles.profiles.first())
         }
 
+    /** Such a relay has no accounts, so only a query of the history needs the token. */
+    @Test
+    fun `a relay from before its users proves the token with the history`() =
+        runTest {
+            accounts.answer = { Outcome.Failure(StackError.NotFound) }
+            history.answer = { Outcome.Failure(StackError.Forbidden("Not the token of the relay")) }
+            profiles = FakeProfileStore(connected)
+            val viewModel = open()
+
+            viewModel.save("wrong")
+            assertEquals(RelayProblem.RefusedToken, viewModel.editing.relayProblem)
+
+            history.answer = { Outcome.Success(HistoryPage(emptyList(), next = null)) }
+            viewModel.save(PASTED)
+            assertTrue(viewModel.state.value is ProfileFormState.Saved)
+        }
+
     @Test
     fun `a text that is not a token is refused without a check`() =
         runTest {
@@ -164,7 +189,7 @@ class ProfileFormRelayTest {
             viewModel.save("two words")
 
             assertEquals(RelayProblem.NotAToken, viewModel.editing.relayProblem)
-            assertEquals(0, history.queries.size)
+            assertEquals(0, accounts.requests)
         }
 
     @Test
@@ -199,7 +224,7 @@ class ProfileFormRelayTest {
     @Test
     fun `asks a relay again that did not answer`() =
         runTest {
-            history.answer = { Outcome.Failure(StackError.Unreachable) }
+            accounts.answer = { Outcome.Failure(StackError.Unreachable) }
             val viewModel = open()
             viewModel.edit { it.copy(relayUrl = RELAY_URL) }
             viewModel.save(PASTED)
@@ -207,20 +232,20 @@ class ProfileFormRelayTest {
             assertTrue("The token can be correct", viewModel.editing.isRelayTokenSaved)
 
             viewModel.save("")
-            assertEquals(2, history.queries.size)
+            assertEquals(2, accounts.requests)
             viewModel.edit { it.copy(name = "House") }
             assertEquals("The answer belongs to the old form", null, viewModel.editing.relayProblem)
-            history.answer = { works }
+            accounts.answer = { works }
             viewModel.save("")
 
-            assertEquals(3, history.queries.size)
+            assertEquals(3, accounts.requests)
             assertEquals(ProfileFormState.Saved(connected.copy(name = "House"), isNew = false), viewModel.state.value)
         }
 
     @Test
     fun `the user can continue without the relay`() =
         runTest {
-            history.answer = { Outcome.Failure(StackError.Unreachable) }
+            accounts.answer = { Outcome.Failure(StackError.Unreachable) }
             val viewModel = open()
             viewModel.skipRelay()
             assertTrue("There is nothing to skip", viewModel.state.value is ProfileFormState.Editing)
@@ -260,7 +285,7 @@ class ProfileFormRelayTest {
             id = id,
             profiles = profiles,
             sessions = FakeSessions(),
-            relay = RelaySetup(tokens, history),
+            relay = RelaySetup(tokens, accounts, history),
             checks = saveChecks(),
             savedState = savedState,
         )

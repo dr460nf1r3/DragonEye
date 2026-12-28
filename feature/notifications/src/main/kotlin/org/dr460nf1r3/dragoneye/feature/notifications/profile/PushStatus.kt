@@ -30,6 +30,8 @@ internal sealed interface PushStatus {
         val problem: PushProblem,
         /** Null if the relay never accepted this phone. */
         val lastRegistration: Instant?,
+        /** The words of the relay. */
+        val refusal: String? = null,
     ) : PushStatus
 }
 
@@ -41,7 +43,7 @@ internal fun Profile.pushStatus(state: ProfileNotifications): PushStatus {
         state.choice == PushChoice.OFF -> PushStatus.Off
         alertmanagerUid == null -> PushStatus.NoAlertmanager
         period != null -> PushStatus.Polling(period.toMinutes().toInt())
-        problem != null -> PushStatus.Failed(problem, lastRegistration = registrationOf(state)?.at)
+        problem != null -> PushStatus.Failed(problem, registrationOf(state)?.at, state.refusal)
         else -> registrationOf(state) ?: PushStatus.Registering
     }
 }
