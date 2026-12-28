@@ -81,7 +81,8 @@ class WatchAppTest {
 
         answer(WatchAnswer.Silenced)
         shows("Acknowledged")
-        compose.onNode(hasContentDescription("Undo")).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasContentDescription("10 seconds left to undo"), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("Undo")).performSemanticsAction(SemanticsActions.OnClick)
         shows("Undoing")
         assertEquals(WatchRequest.Undo(act.id, WatchLock.UNLOCKED), phone.requests.last())
 

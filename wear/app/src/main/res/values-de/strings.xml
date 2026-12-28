@@ -31,7 +31,10 @@
     <string name="watch_acknowledged">Quittiert</string>
     <string name="watch_silenced_hour">Stumm für 1\u00a0Stunde</string>
     <string name="watch_undo">Rückgängig</string>
-    <string name="watch_undo_left">Rückgängig (%1$d)</string>
+    <plurals name="watch_undo_left">
+        <item quantity="one">Noch %d Sekunde zum Rückgängigmachen</item>
+        <item quantity="other">Noch %d Sekunden zum Rückgängigmachen</item>
+    </plurals>
     <string name="watch_close">Schließen</string>
     <string name="watch_taken_back">Rückgängig gemacht</string>
     <string name="watch_taken_back_hint">Die Stummschaltung ist beendet.</string>

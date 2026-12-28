@@ -32,7 +32,10 @@
     <string name="watch_acknowledged">Acknowledged</string>
     <string name="watch_silenced_hour">Silenced for 1 hour</string>
     <string name="watch_undo">Undo</string>
-    <string name="watch_undo_left">Undo (%1$d)</string>
+    <plurals name="watch_undo_left">
+        <item quantity="one">%d second left to undo</item>
+        <item quantity="other">%d seconds left to undo</item>
+    </plurals>
     <string name="watch_close">Close</string>
     <string name="watch_taken_back">Undone</string>
     <string name="watch_taken_back_hint">The silence is over.</string>

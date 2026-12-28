@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.wear.app.look
 import android.content.Context
 import android.content.res.Resources
 import android.text.format.DateUtils
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,6 +24,11 @@ internal class WatchTexts(
         @StringRes text: Int,
         vararg values: Any,
     ): String = resources.getString(text, *values)
+
+    fun countOf(
+        @PluralsRes text: Int,
+        count: Int,
+    ): String = resources.getQuantityString(text, count, count)
 
     /** Short, for example "2 hr. ago". */
     fun ageOf(

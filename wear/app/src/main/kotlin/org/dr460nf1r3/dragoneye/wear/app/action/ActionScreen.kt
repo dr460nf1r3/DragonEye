@@ -23,8 +23,10 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
+import org.dr460nf1r3.dragoneye.core.wear.UNDO_FOR
 import org.dr460nf1r3.dragoneye.wear.app.R
 import org.dr460nf1r3.dragoneye.wear.app.look.EdgeAction
+import org.dr460nf1r3.dragoneye.wear.app.look.TimeLeft
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchList
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTexts
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
@@ -53,7 +55,10 @@ internal fun ActionScreen(
         }
 
         is ActionState.Done -> {
-            WatchList(edge = undo(texts, state.secondsLeft, reactions.onUndo)) {
+            WatchList(
+                edge = EdgeAction(texts.textOf(R.string.watch_undo), onClick = reactions.onUndo),
+                timeLeft = texts.undoTime(state.secondsLeft),
+            ) {
                 title(texts.textOf(state.action.done), Severity.OK)
             }
         }
@@ -67,16 +72,11 @@ internal fun ActionScreen(
     }
 }
 
-// TalkBack would read each second.
-private fun undo(
-    texts: WatchTexts,
-    secondsLeft: Int,
-    onUndo: () -> Unit,
-) = EdgeAction(
-    label = texts.textOf(R.string.watch_undo_left, secondsLeft),
-    description = texts.textOf(R.string.watch_undo),
-    onClick = onUndo,
-)
+private fun WatchTexts.undoTime(secondsLeft: Int) =
+    TimeLeft(
+        share = secondsLeft / UNDO_FOR.inWholeSeconds.toFloat(),
+        description = countOf(text = R.plurals.watch_undo_left, count = secondsLeft),
+    )
 
 private val NotificationAction.done: Int
     get() =

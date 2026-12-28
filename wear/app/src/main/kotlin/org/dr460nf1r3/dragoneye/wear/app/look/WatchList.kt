@@ -1,13 +1,20 @@
 package org.dr460nf1r3.dragoneye.wear.app.look
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.ScrollInfoProvider
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
@@ -17,30 +24,49 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 
-/** Each screen is a list, because with a large font no text fits on a round display. The crown scrolls it. */
+private val CLOCK_STAYS_FOR = 18.dp
+private val NoClock: @Composable () -> Unit = {}
+
+/**
+ * Each screen is a list, because with a large font no text fits on a round display. The crown scrolls it. The ring for
+ * the [timeLeft] takes the place of the clock.
+ */
 @Composable
 internal fun WatchList(
     edge: EdgeAction?,
+    timeLeft: TimeLeft? = null,
     content: WatchListScope.() -> Unit,
 ) {
     val list = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
-    if (edge == null) {
-        ScreenScaffold(scrollState = list) { padding ->
-            TransformingLazyColumn(Modifier.fillMaxSize(), list, padding) { WatchListScope(this, spec).content() }
-        }
-    } else {
-        ScreenScaffold(scrollState = list, edgeButton = { Edge(edge) }) { padding ->
-            TransformingLazyColumn(Modifier.fillMaxSize(), list, padding) { WatchListScope(this, spec).content() }
-        }
+    val clock = if (timeLeft == null) clockAbove(list) else NoClock
+    val column: @Composable BoxScope.(PaddingValues) -> Unit = { padding ->
+        TransformingLazyColumn(Modifier.fillMaxSize(), list, padding) { WatchListScope(this, spec).content() }
+        timeLeft?.let { TimeRing(it) }
     }
+    if (edge == null) {
+        ScreenScaffold(scrollState = list, timeText = clock, content = column)
+    } else {
+        ScreenScaffold(scrollState = list, edgeButton = { Edge(edge) }, timeText = clock, content = column)
+    }
+}
+
+// Wear OS shows the clock again after some time without a scroll, also above the text of a scrolled list. Null is the
+// clock of the app. It moves away with the first part of a scroll.
+@Composable
+private fun clockAbove(list: TransformingLazyColumnState): (@Composable () -> Unit)? {
+    val limit = with(LocalDensity.current) { CLOCK_STAYS_FOR.toPx() }
+    val isScrolled by remember(list, limit) {
+        val scroll = ScrollInfoProvider(list)
+        derivedStateOf { scroll.isScrollAwayValid && !(scroll.anchorItemOffset <= limit) }
+    }
+    return if (isScrolled) NoClock else null
 }
 
 @Composable
 private fun Edge(action: EdgeAction) {
     EdgeButton(
         onClick = action.onClick,
-        modifier = Modifier.semantics { contentDescription = action.description },
         buttonSize = EdgeButtonSize.Medium,
         enabled = action.isEnabled,
     ) { ShrunkLine(action.label) }

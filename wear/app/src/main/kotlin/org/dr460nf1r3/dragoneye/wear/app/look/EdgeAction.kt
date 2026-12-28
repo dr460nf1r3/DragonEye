@@ -4,7 +4,5 @@ package org.dr460nf1r3.dragoneye.wear.app.look
 internal data class EdgeAction(
     val label: String,
     val isEnabled: Boolean = true,
-    /** What TalkBack reads instead of the [label]. */
-    val description: String = label,
     val onClick: () -> Unit,
 )
