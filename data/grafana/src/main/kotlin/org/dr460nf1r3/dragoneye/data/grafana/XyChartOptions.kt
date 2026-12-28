@@ -39,6 +39,7 @@ internal fun xyChartOf(options: JsonObject): XyChartContent {
 }
 
 // The app must not show another series than Grafana because of a matcher that it does not know.
+// Ported from prepSeries in public/app/plugins/panel/xychart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only).
 private fun JsonObject.isUsable(mapping: Mapping): Boolean {
     val required = if (mapping == Mapping.MANUAL) setOf(FRAME, "x", "y") else emptySet()
     val isComplete = required.all { MATCHER in group(it) }

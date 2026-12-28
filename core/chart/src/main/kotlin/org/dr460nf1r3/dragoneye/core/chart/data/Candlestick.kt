@@ -81,6 +81,10 @@ internal class Candlestick(
 
 private fun lengthFor(count: Double): Int = ceil(count / MOST_CANDLES).toInt().coerceAtLeast(1)
 
+/**
+ * Ported from CandlestickPanel in public/app/plugins/panel/candlestick/CandlestickPanel.tsx of Grafana 13.4.0
+ * (AGPL-3.0-only).
+ */
 internal fun ChartSeries.withVolumeAxis(highest: Double): ChartSeries =
     copy(axis = axis.copy(min = 0.0, max = highest * PARTS_OF_VOLUME, lastLabel = highest))
 

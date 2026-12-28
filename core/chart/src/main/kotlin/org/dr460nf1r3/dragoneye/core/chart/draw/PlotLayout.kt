@@ -119,6 +119,8 @@ private fun axisLayouts(
     }
 }
 
+// Ported from CandlestickPanel in public/app/plugins/panel/candlestick/CandlestickPanel.tsx of Grafana 13.4.0
+// (AGPL-3.0-only).
 private fun <T> List<Pair<Double, T>>.upTo(last: Double?): List<Pair<Double, T>> {
     val end = if (last == null) -1 else indexOfFirst { (value, _) -> value >= last }
     return if (end < 0) this else take(end + 1)

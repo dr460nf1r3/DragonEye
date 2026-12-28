@@ -7,7 +7,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent.Mapping
 
-/** Finds the fields of one entry of the options in the columns of one frame. */
+/**
+ * Finds the fields of one entry of the options in the columns of one frame.
+ * Ported from prepSeries in public/app/plugins/panel/xychart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only).
+ */
 internal class FieldFinder(
     private val frames: List<Frame>,
 ) {

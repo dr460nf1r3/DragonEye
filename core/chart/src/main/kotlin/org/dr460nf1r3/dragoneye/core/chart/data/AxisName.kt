@@ -6,7 +6,10 @@ internal data class AxisName(
     val isOwn: Boolean,
 )
 
-/** The [label] of the dashboard, or what the names of the [fields] have in common. An empty label is no title. */
+/**
+ * The [label] of the dashboard, or what the names of the [fields] have in common. An empty label is no title.
+ * Ported from prepConfig in public/app/plugins/panel/xychart/scatter.ts of Grafana 13.4.0 (AGPL-3.0-only).
+ */
 internal fun axisNameOf(
     label: String?,
     fields: List<String>,

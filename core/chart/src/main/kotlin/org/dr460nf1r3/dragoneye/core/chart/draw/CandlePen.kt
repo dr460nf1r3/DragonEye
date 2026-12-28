@@ -17,7 +17,10 @@ private val NARROW_BODY = 12.dp
 private val LINE = 2.dp
 private val THIN_LINE = 1.dp
 
-/** Draws one candle after the other. Each has the width of its [column] without the gap. */
+/**
+ * Draws one candle after the other. Each has the width of its [column] without the gap.
+ * Ported from drawMarkers in public/app/plugins/panel/candlestick/utils.ts of Grafana 13.4.0 (AGPL-3.0-only).
+ */
 internal class CandlePen(
     private val scope: DrawScope,
     private val frame: PlotFrame,

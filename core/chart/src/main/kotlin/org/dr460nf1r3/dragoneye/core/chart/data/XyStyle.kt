@@ -16,6 +16,7 @@ internal data class XyStyle(
     val line: PointStyle.Line,
 )
 
+/** Ported from prepSeries in public/app/plugins/panel/xychart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
 internal fun FieldOptions.toXyStyle(): XyStyle {
     val marks = points?.marks ?: PointStyle.Marks.POINTS
     return XyStyle(

@@ -90,6 +90,7 @@ private fun XySeries.rowsOn(
     return rows.copyOf(count)
 }
 
+// Ported from getGlobalRanges in public/app/plugins/panel/xychart/scatter.ts of Grafana 13.4.0 (AGPL-3.0-only).
 private fun commonRange(fields: List<PanelField>): Bounds? {
     val numbers =
         fields.withoutRepeats().flatMap { field ->
