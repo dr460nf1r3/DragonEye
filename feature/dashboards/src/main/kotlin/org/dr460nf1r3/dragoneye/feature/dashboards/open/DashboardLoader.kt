@@ -34,13 +34,13 @@ internal class DashboardLoader
         private val profiles: ProfileStore,
         private val sessions: Sessions,
     ) {
-        /** Asks the server again when [attempts] or the session changes. */
+        /** Asks the server again when [attempts], the session or the profile changes. A permitted feed is no change. */
         fun load(
             uid: String,
             dashboard: OpenDashboard,
             attempts: Flow<Int>,
         ): Flow<LoadedDashboard> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            profiles.active.map { it?.copy(feedHosts = emptySet()) }.distinctUntilChanged().flatMapLatest { profile ->
                 if (profile == null) {
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {

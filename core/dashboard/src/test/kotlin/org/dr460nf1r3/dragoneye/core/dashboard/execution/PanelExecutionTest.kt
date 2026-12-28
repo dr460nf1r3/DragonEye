@@ -14,9 +14,9 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
@@ -100,14 +100,14 @@ class PanelExecutionTest {
     fun `a panel without a query is ready at once`() =
         runTest {
             val bench = EngineBench(this)
-            val news = panel("news").copy(content = NewsContent)
+            val notes = panel("notes").copy(content = AnnotationListContent)
             val resolved =
                 bench
                     .resolve(
-                        dashboard(rowOf(panel("empty").copy(targets = emptyList()), news)),
+                        dashboard(rowOf(panel("empty").copy(targets = emptyList()), notes)),
                     )
 
-            val states = bench.viewer.panels(viewOf(resolved, "empty", "news")).toList()
+            val states = bench.viewer.panels(viewOf(resolved, "empty", "notes")).toList()
 
             val empty = PanelData(frames = emptyList(), errors = emptyMap())
             assertEquals(listOf(empty, empty), states.single().values.map { (it as PanelState.Ready).data })

@@ -47,6 +47,7 @@ internal fun ProfileRoute(
                 ProfileAction.Delete -> viewModel.delete()
                 ProfileAction.ReloadSources -> viewModel.reloadSources()
                 is ProfileAction.ChoosePrometheus -> viewModel.choosePrometheus(action.uid)
+                is ProfileAction.ForbidFeed -> viewModel.forbidFeed(action.host)
                 is ProfileAction.ChooseAlertmanager -> viewModel.chooseAlertmanager(action.uid)
             }
         },

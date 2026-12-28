@@ -190,6 +190,6 @@ class PanelContentParserTest {
     }
 
     private companion object {
-        val DRAWN = setOf("trend", "xychart", "candlestick", "alertlist", "dashlist")
+        val DRAWN = setOf("trend", "xychart", "candlestick", "alertlist", "dashlist", "news")
     }
 }

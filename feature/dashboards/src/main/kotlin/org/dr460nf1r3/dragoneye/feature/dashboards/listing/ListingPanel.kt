@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -33,6 +34,16 @@ internal fun ListingPanel(
 
         is DashboardItems -> {
             DashboardRows(content = content, items = items, isLarge = isLarge, onAction = onAction, modifier = modifier)
+        }
+
+        is NewsItems -> {
+            NewsRows(
+                items = items,
+                time = ShownTime(now = answer.range.end, zone = zone),
+                isLarge = isLarge,
+                onAction = onAction,
+                modifier = modifier,
+            )
         }
 
         is AlertItems -> {

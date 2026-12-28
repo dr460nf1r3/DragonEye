@@ -24,6 +24,11 @@ internal sealed interface ProfileAction {
         val uid: String,
     ) : ProfileAction
 
+    /** The news panels must not ask the [host] any more. */
+    data class ForbidFeed(
+        val host: String,
+    ) : ProfileAction
+
     /** Null hides the alerts of the profile. */
     data class ChooseAlertmanager(
         val uid: String?,

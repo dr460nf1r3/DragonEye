@@ -114,6 +114,17 @@ class ProfileFormViewModelTest {
         }
 
     @Test
+    fun `a new address keeps the permitted feeds`() =
+        runTest {
+            profiles.save(HOME.copy(feedHosts = setOf("feed.example.org")))
+
+            edit { it.copy(grafanaUrl = "https://other.example") }
+
+            val changed = profiles.profiles.first().single()
+            assertEquals(setOf("feed.example.org"), changed.feedHosts)
+        }
+
+    @Test
     fun `another issuer or client ends the session`() =
         runTest {
             edit { it.copy(oidc = it.oidc.copy(issuer = "https://auth.other.example")) }

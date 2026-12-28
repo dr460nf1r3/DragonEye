@@ -12,9 +12,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Feed
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
@@ -22,8 +26,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+private const val FEED = "https://feed.example.org/news.xml"
 
 class PanelListsTest {
     @Test
@@ -78,8 +85,40 @@ class PanelListsTest {
             assertEquals(DashboardStart(LAST_HOUR, selecting("host" to chosen("alpha"))), items.start)
         }
 
-    private suspend fun EngineBench.dashboards(content: DashboardListContent) =
-        checkNotNull((show(content) as PanelState.Ready).data.items) as DashboardItems
+    @Test
+    fun `a news panel is locked until the profile permits the host`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.feeds.entries = listOf(entry("https://example.org/first"))
+
+            assertEquals(NewsItems("feed.example.org", problem = NewsItems.Problem.LOCKED), bench.news())
+
+            bench.profiles.save(SAMPLE_PROFILE.copy(feedHosts = setOf("feed.example.org")))
+            assertEquals(1, bench.news().entries.size)
+        }
+
+    @Test
+    fun `an entry of a feed links to the browser, to a dashboard or to nothing`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.profiles.save(SAMPLE_PROFILE.copy(feedHosts = setOf("feed.example.org")))
+            val links = listOf("https://example.org/a", "https://grafana.example.org/d/disk/x", "intent://x", "")
+            bench.feeds.entries = links.map(::entry)
+
+            val items = bench.news()
+
+            val disk = Target.OneDashboard("disk", DashboardStart())
+            assertEquals(listOf(Target.Browser(links.first()), disk, null, null), items.entries.map { it.target })
+        }
+
+    private fun entry(link: String) = Feed.Entry(title = "Title", text = "", date = null, link = link)
+
+    private suspend fun EngineBench.dashboards(content: DashboardListContent) = items(content) as DashboardItems
+
+    private suspend fun EngineBench.news() = items(NewsContent(FEED)) as NewsItems
+
+    private suspend fun EngineBench.items(content: PanelContent) =
+        checkNotNull((show(content) as PanelState.Ready).data.items)
 
     private suspend fun EngineBench.show(content: PanelContent): PanelState {
         val variable = Variable.Textbox(name = "host", label = null, isHidden = false, saved = chosen("alpha"))

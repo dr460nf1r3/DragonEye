@@ -93,6 +93,7 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
         is DashboardAction.OpenLink -> follow(action.link)
         DashboardAction.CloseLink -> follow(null)
+        is DashboardAction.PermitFeed -> permitFeed(action.host)
         is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
     }
 }

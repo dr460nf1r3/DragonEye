@@ -8,6 +8,11 @@ internal sealed interface ListingAction {
         val link: ResolvedLink,
     ) : ListingAction
 
+    /** The app can ask the [host] for a feed from now on. */
+    data class PermitFeed(
+        val host: String,
+    ) : ListingAction
+
     /** Opens a screen of another module. */
     sealed interface Leave : ListingAction
 

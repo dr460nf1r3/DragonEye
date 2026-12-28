@@ -45,6 +45,10 @@ internal sealed interface DashboardAction {
         val key: PanelKey,
     ) : DashboardAction
 
+    data class PermitFeed(
+        val host: String,
+    ) : DashboardAction
+
     data class UseList(
         val action: ListingAction.Leave,
     ) : DashboardAction

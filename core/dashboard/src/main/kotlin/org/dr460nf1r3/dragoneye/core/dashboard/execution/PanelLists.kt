@@ -1,16 +1,22 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
+import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.dashboard.AlertListing
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
+import org.dr460nf1r3.dragoneye.core.dashboard.FeedReader
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.links.startWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
 
@@ -20,6 +26,8 @@ internal class PanelLists
     constructor(
         private val catalog: DashboardCatalog,
         private val alerts: AlertListing,
+        private val feeds: FeedReader,
+        private val profiles: ProfileStore,
     ) {
         /** Null for a type that has no rows. */
         suspend fun itemsOf(
@@ -39,6 +47,8 @@ internal class PanelLists
                 )
             } else if (content is DashboardListContent) {
                 dashboards(content, view, values)
+            } else if (content is NewsContent) {
+                Outcome.Success(news(content, view))
             } else {
                 null
             }
@@ -78,4 +88,27 @@ internal class PanelLists
             isNeeded: Boolean,
         ): Outcome<List<DashboardSummary>> =
             if (isNeeded) catalog.search(view.profile, text) else Outcome.Success(emptyList())
+
+        // The profile of the view can be older than the last permission of the user.
+        private suspend fun news(
+            content: NewsContent,
+            view: DashboardView,
+        ): NewsItems {
+            val profile = profiles.profiles.first().find { it.id == view.profile.id }
+            val feed = feeds.read(content.address, profile?.feedHosts.orEmpty())
+            val addresses = LinkAddresses(grafanaUrl = view.profile.grafanaUrl, uid = view.resolved.dashboard.uid)
+            return NewsItems(
+                host = feed.host,
+                entries =
+                    feed.entries.map { entry ->
+                        NewsItems.Entry(
+                            title = entry.title,
+                            text = entry.text,
+                            date = entry.date,
+                            target = entry.link.ifEmpty { null }?.let(addresses::targetOf),
+                        )
+                    },
+                problem = feed.problem,
+            )
+        }
     }

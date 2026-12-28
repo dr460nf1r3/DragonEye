@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.FeedPermissions
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
@@ -82,6 +83,7 @@ internal class ScreenEnvironment(
             open = open,
             loader = DashboardLoader(viewer, profiles, sessions),
             stars = stars,
+            feeds = FeedPermissions(profiles),
             clock = clock,
             device = device,
         )

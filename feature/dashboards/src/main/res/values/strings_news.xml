@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboards_news_locked">Load the feed from %1$s?</string>
+    <string name="dashboards_news_locked_hint">The server then sees the address of your phone, but not your login.</string>
+    <string name="dashboards_news_load">Load feed</string>
+    <string name="dashboards_news_open">Open the entry</string>
+    <string name="dashboards_news_empty">No entries in the feed</string>
+    <string name="dashboards_news_no_title">Without a title</string>
+    <string name="dashboards_news_no_address">The panel has no address of a feed</string>
+    <string name="dashboards_news_not_encrypted">The app only loads a feed from an address with https</string>
+    <string name="dashboards_news_unreachable">%1$s is not reachable</string>
+    <string name="dashboards_news_refused">%1$s refused the request for the feed</string>
+    <string name="dashboards_news_too_large">The feed is larger than 1 MB</string>
+    <string name="dashboards_news_no_feed">%1$s did not send an RSS or Atom feed</string>
+</resources>

@@ -17,4 +17,6 @@ public data class Profile(
     val relayUrl: String?,
     val areUserCertificatesTrusted: Boolean,
     val silenceRules: SilenceRules = SilenceRules(),
+    /** The servers of news feeds that the user permitted. They are not a part of the stack. */
+    val feedHosts: Set<String> = emptySet(),
 )

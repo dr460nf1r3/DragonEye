@@ -104,6 +104,11 @@ class ProfileViewModel
             viewModelScope.launch { change { it.copy(alertmanagerUid = uid) } }
         }
 
+        /** The news panels must not ask the [host] any more. */
+        fun forbidFeed(host: String) {
+            viewModelScope.launch { change { it.copy(feedHosts = it.feedHosts - host) } }
+        }
+
         private fun whileBusy(action: suspend () -> Unit) {
             viewModelScope.launch {
                 busy.value = true
@@ -122,7 +127,9 @@ class ProfileViewModel
                 combine(
                     profile
                         .filterNotNull()
-                        .distinctUntilChangedBy { it.copy(prometheusUid = "", alertmanagerUid = null) },
+                        .distinctUntilChangedBy {
+                            it.copy(prometheusUid = "", alertmanagerUid = null, feedHosts = emptySet())
+                        },
                     sessions.state(id).map { it is SessionState.SignedIn }.distinctUntilChanged(),
                     attempt,
                 ) { profile, isSignedIn, _ -> profile.takeIf { isSignedIn } }
@@ -144,31 +151,28 @@ class ProfileViewModel
         private suspend fun load(profile: Profile): SourcesState =
             when (val answer = catalog.dataSources(profile)) {
                 is Outcome.Failure -> SourcesState.Failed(answer.error)
-                is Outcome.Success -> answer.value.toChoice().also { propose(it) }
+                is Outcome.Success -> answer.value.toChoice().also { sources -> change { it.withProposal(sources) } }
             }
-
-        // A profile without a Prometheus data source is new, so the user did not choose anything yet.
-        private suspend fun propose(sources: SourcesState.Loaded) {
-            change { profile ->
-                if (profile.prometheusUid.isEmpty()) {
-                    profile.copy(
-                        prometheusUid =
-                            sources.prometheus
-                                .proposal()
-                                ?.uid
-                                .orEmpty(),
-                        alertmanagerUid = sources.alertmanager.proposal()?.uid,
-                    )
-                } else {
-                    profile
-                }
-            }
-        }
 
         @AssistedFactory
         fun interface Factory {
             fun create(id: String): ProfileViewModel
         }
+    }
+
+// A profile without a Prometheus data source is new, so the user did not choose anything yet.
+internal fun Profile.withProposal(sources: SourcesState.Loaded): Profile =
+    if (prometheusUid.isEmpty()) {
+        copy(
+            prometheusUid =
+                sources.prometheus
+                    .proposal()
+                    ?.uid
+                    .orEmpty(),
+            alertmanagerUid = sources.alertmanager.proposal()?.uid,
+        )
+    } else {
+        this
     }
 
 internal fun List<DataSource>.toChoice(): SourcesState.Loaded =

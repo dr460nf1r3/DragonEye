@@ -74,6 +74,7 @@ internal fun ProfileForm.toProfile(
         relayUrl = relayUrl.ifBlank { null }?.let(::address),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
         silenceRules = silences.toRules(),
+        feedHosts = earlier?.feedHosts.orEmpty(),
     )
 }
 

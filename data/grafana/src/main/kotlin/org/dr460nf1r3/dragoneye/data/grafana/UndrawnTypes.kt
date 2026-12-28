@@ -10,18 +10,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 
+private const val OPTIONS = "options"
+
 /** The types of the core of Grafana that have their options in files of their own, or none. Null for any other type. */
 internal fun undrawnTypeOf(
     type: String,
     panel: JsonObject,
-): PanelContent? = chartOf(type, panel.group("options")) ?: listingOf(type, panel) ?: diagramOf(type)
+): PanelContent? = chartOf(type, panel.group(OPTIONS)) ?: listingOf(type, panel) ?: diagramOf(type)
 
 private fun chartOf(
     type: String,
@@ -71,7 +72,7 @@ private fun listingOf(
 ): PanelContent? =
     when (type) {
         "alertlist" -> {
-            alertListOf(panel.group("options"))
+            alertListOf(panel.group(OPTIONS))
         }
 
         "dashlist" -> {
@@ -83,7 +84,7 @@ private fun listingOf(
         }
 
         "news" -> {
-            NewsContent
+            newsOf(panel.group(OPTIONS))
         }
 
         "logs" -> {

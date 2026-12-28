@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
@@ -16,6 +17,7 @@ internal class DashboardConnections
         private val open: OpenDashboards,
         private val loader: DashboardLoader,
         private val stars: StarredDashboards,
+        private val feeds: FeedPermissions,
         private val clock: Clock,
         private val device: DeviceZone,
     ) {
@@ -45,6 +47,19 @@ internal class DashboardConnections
                 stars = { profile -> stars.changes(profile).map { it[uid] } },
                 load = { attempts -> loader.load(uid, dashboard, attempts) },
             )
+        }
+
+        /** The news panels of the dashboard can ask the [host] from now on. */
+        fun permitFeed(
+            host: String,
+            connection: DashboardConnection,
+            scope: CoroutineScope,
+        ) {
+            val profile = connection.dashboard.loaded?.profile ?: return
+            scope.launch {
+                feeds.add(profile.id, host)
+                connection.refresh()
+            }
         }
 
         fun close(uid: String) = open.close(uid)

@@ -11,6 +11,7 @@
 - [Candlestick charts](candlestick.md)
 - [Alert lists](alert-list.md)
 - [Dashboard lists](dashboard-list.md)
+- [News](news.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

@@ -45,7 +45,7 @@ internal class FullScreenPanelViewModel
         @Assisted("uid") uid: String,
         @Assisted("panel") panel: String,
         saved: SavedStateHandle,
-        connections: DashboardConnections,
+        private val connections: DashboardConnections,
         private val feed: PanelFeed,
     ) : ViewModel() {
         private val key = PanelKey(panel)
@@ -98,6 +98,8 @@ internal class FullScreenPanelViewModel
         fun measure(pixels: Int) {
             width.value = pixels
         }
+
+        fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)
 
         // The panel must be there at the start of the transition from the dashboard.
         private fun firstState(): FullScreenPanelState =

@@ -159,6 +159,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
 | `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                             |
 | `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                          |
+| `data:news`               | JVM     | Client of the feeds of the news panel, without the login                                                                                                                  |
 | `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                                                  |
 | `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                                                         |
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                                                |
@@ -187,6 +188,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        feature:query, feature:health, feature:notifications,
                        surface, push:notifications, push:work, push:unifiedpush, push:fcm,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
+                       data:news,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:transform, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
@@ -210,6 +212,7 @@ data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query,
 data:alertmanager  ──▶ core:alerts, core:auth, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
+data:news          ──▶ core:dashboard, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:query         ──▶ core:alerts, core:dashboard, core:model
 core:health        ──▶ core:alerts, core:model

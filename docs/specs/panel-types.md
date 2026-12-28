@@ -326,6 +326,23 @@ full screen shows all. A snapshot keeps the rows.
 - RSS and Atom are supported. A row has the title, the date and the first lines as plain text. A tap opens the browser.
 - Images are not loaded, because each could be at another host. `showImage` is thus ignored.
 
+### Decisions for the news panel
+
+- `Profile.feedHosts` keeps the consent, so it ends with the profile. A host has its port if this is not 443. The consent
+  is not a part of the stack, so a new host does not load the dashboard again.
+- `HttpFeedReader` in `data:news` has its own `OkHttpClient` and no edge to `core:auth`. It removes the cookies, the
+  authenticator and the cache of the client that it gets, and a test gives it a client that has them.
+- The app follows at most 5 redirects itself, because it has to check the host of each one. One request takes at most
+  15 seconds.
+- The answer of a server stays in memory for 5 minutes, also an error. A feed that needs the consent and a server that
+  is not reachable are asked again at the next refresh.
+- The document type is refused two times: in the text before the parser starts, and by the parser itself. The parser has
+  no external entities. A feed has at most 100 entries, and a text at most 500 characters.
+- An address without a value stays empty and has a message. Without the option, the panel has the blog of Grafana.
+- Different from Grafana: An entry of Atom links to its `alternate` page and not to the first link of any kind. An entry
+  without content has its `summary`, and one without a date of publication the date of its update. The panel has no
+  image and asks for the consent.
+
 ## 9. Stage 6: Diagrams
 
 The three types share one plane with two-finger zoom, drag, "fit" and a touch on an element. In a dashboard, the plane

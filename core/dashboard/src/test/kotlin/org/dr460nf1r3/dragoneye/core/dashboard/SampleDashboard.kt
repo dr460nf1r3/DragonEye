@@ -194,7 +194,7 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
         PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
         HeatmapContent,
-        NewsContent,
+        NewsContent("https://feed.example.org/news.xml"),
         DashboardListContent(tags = listOf("os"), folder = DashboardListContent.Folder.One("linux")),
         AlertListContent(
             states = setOf(AlertListContent.State.FIRING),

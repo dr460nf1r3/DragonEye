@@ -76,7 +76,7 @@ internal fun FullScreenPanelRoute(
                 }
 
                 is FullScreenPanelAction.UseList -> {
-                    action.action.follow(onUseList) { target ->
+                    action.action.follow(onUseList, viewModel::permitFeed) { target ->
                         target.leave(uid = uid, onOpenDashboard = onOpenDashboard, onBack = onBack, browser = browser)
                     }
                 }
@@ -96,10 +96,12 @@ internal fun FullScreenPanelRoute(
 
 private fun ListingAction.follow(
     onUseList: (ListingAction.Leave) -> Unit,
+    onPermitFeed: (String) -> Unit,
     onOpenLink: (ResolvedLink.Target) -> Unit,
 ) {
     when (this) {
         is ListingAction.OpenLink -> onOpenLink(link.target)
+        is ListingAction.PermitFeed -> onPermitFeed(host)
         is ListingAction.Leave -> onUseList(this)
     }
 }

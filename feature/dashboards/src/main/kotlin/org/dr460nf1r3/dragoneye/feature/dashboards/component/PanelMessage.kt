@@ -17,7 +17,10 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val EXPLANATION_LINES = 3
 
-/** Why a panel shows no data. The full screen [isLarge], so it has space for the whole [explanation]. */
+/**
+ * Why a panel shows no data. The full screen [isLarge], so it has space for the whole [explanation]. The [content] is
+ * below it.
+ */
 @Composable
 internal fun PanelMessage(
     severity: Severity,
@@ -25,6 +28,7 @@ internal fun PanelMessage(
     modifier: Modifier = Modifier,
     explanation: String? = null,
     isLarge: Boolean = false,
+    content: @Composable () -> Unit = {},
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -41,7 +45,9 @@ internal fun PanelMessage(
                 textAlign = TextAlign.Center,
                 maxLines = if (isLarge) Int.MAX_VALUE else EXPLANATION_LINES,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
+        content()
     }
 }

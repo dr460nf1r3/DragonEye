@@ -96,6 +96,7 @@ private fun ProfileContent(
             onReload = { onAction(ProfileAction.ReloadSources) },
             onSignIn = { onAction(ProfileAction.SignIn) },
         )
+        FeedsSection(state.profile, onForbid = { onAction(ProfileAction.ForbidFeed(it)) })
         ChipRow {
             if (!state.isActive) {
                 OutlinedButton(onClick = { onAction(ProfileAction.Activate) }) {

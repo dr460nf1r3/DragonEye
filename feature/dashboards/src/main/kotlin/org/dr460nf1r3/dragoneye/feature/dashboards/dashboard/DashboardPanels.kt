@@ -189,6 +189,7 @@ private fun Band(
 private fun ListingAction.toDashboardAction(): DashboardAction =
     when (this) {
         is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
         is ListingAction.Leave -> DashboardAction.UseList(this)
     }
 

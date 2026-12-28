@@ -84,6 +84,11 @@ class ProfileScreenScreenshotTest {
     @Config(qualifiers = WIDE)
     fun wide() = capture("Profile_wide", signedIn)
 
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `has permitted feeds`() =
+        capture("Profile_feeds_light", signedIn.copy(profile = HOME.copy(feedHosts = setOf("blog.example.org"))))
+
     private fun failure(error: StackError) = LoginState.Ended(HOME.id, LoginResult.Failed(error))
 
     private fun capture(

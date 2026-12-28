@@ -35,6 +35,7 @@ include(
     ":data:alertmanager",
     ":data:grafana",
     ":data:health",
+    ":data:news",
     ":data:prometheus",
     ":data:relay",
     ":feature:alerts",
