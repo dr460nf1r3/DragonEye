@@ -70,6 +70,25 @@ class VariableResolutionTest {
         }
 
     @Test
+    fun `a variable that only waits for a cycle has no open reference`() =
+        runTest {
+            val pod = queryVariable("pod", query = "label_values(up{job=\"\$job\"}, pod)")
+            val job = queryVariable("job", query = "label_values(up{ns=\"\$ns\"}, job)")
+            val namespace = queryVariable("ns", query = "label_values(up{job=\"\$job\"}, ns)")
+            val bench = benchAnswering("label_values(up{ns=\"\$ns\"}, job)" to listOf("node"))
+
+            bench.resolve(dashboard(variables = listOf(pod, job, namespace)))
+
+            assertEquals("label_values(up{ns=\"\$ns\"}, job)", bench.source.queries.first())
+            assertEquals(
+                setOf("label_values(up{job=\"node\"}, pod)", "label_values(up{job=\"node\"}, ns)"),
+                bench.source.queries
+                    .drop(1)
+                    .toSet(),
+            )
+        }
+
+    @Test
     fun `ends when two variables have the same name`() =
         runTest {
             val resolved = EngineBench(this).resolve(dashboard(variables = listOf(job, job)))

@@ -112,7 +112,8 @@ A query variable also has these fields:
 ## 5. Order and refresh
 
 - The variables load in groups. A group has all variables whose dependencies have a value.
-- Two variables that use each other do not block the dashboard. The first one gets the open reference as text.
+- Variables that use each other do not block the dashboard. The first one of the cycle gets the open reference as text.
+  A variable that only uses one of them waits for its value.
 - A change of a value loads only the variables that depend on it, directly or through another one.
 - A change of the time range loads only the variables with `refresh` "On time range change", and then the ones that
   depend on a changed value.
