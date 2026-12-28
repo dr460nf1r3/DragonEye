@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
 
 /** Finds the options and the value of each variable, after the variables that its query uses. */
@@ -74,7 +75,9 @@ internal class VariableResolution
                 loads[step.variable.name] =
                     async {
                         val used = before.awaitAll().filterIsInstance<Outcome.Success<ResolvedVariable>>()
-                        keepOrResolve(step, used.map { it.value }, scope).also { loaded.send(it) }
+                        keepOrResolve(step, used.map { it.value }, scope)
+                            .then { Outcome.Success(it.withoutDoubles()) }
+                            .also { loaded.send(it) }
                     }
             }
         }
@@ -209,5 +212,15 @@ internal fun provisional(
         options = earlier?.options ?: value.chosenOptions(),
         value = value,
         isLoading = true,
+    ).withoutDoubles()
+}
+
+// A repeat makes one copy for each option, and the key of the copy has the value. A list of the author, a link and a
+// reference in an option can all give a value two times.
+private fun ResolvedVariable.withoutDoubles(): ResolvedVariable {
+    val chosen = (value as? VariableValue.Chosen)?.run { options.distinctBy { it.value } }
+    return copy(
+        options = options.distinctBy { it.value },
+        value = chosen?.let(VariableValue::Chosen) ?: value,
     )
 }

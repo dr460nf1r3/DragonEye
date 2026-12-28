@@ -14,6 +14,10 @@ internal fun Interpolation.copiesOf(
         ?.let { name -> within(parent.scope).variables.choicesOf(name)?.map { parent.with(name, it) } }
         ?: listOf(parent)
 
+// A value can contain the text that separates two repeats, and also the code for it.
+private val PERCENT_OF_CODE = Regex("%(?=2)")
+private val SEPARATOR = Regex("""/(?=\w+=)""")
+
 /** The values that one copy of a repeated panel or row has. */
 internal class RepeatCopy(
     val scope: VariableSelection = VariableSelection(),
@@ -26,6 +30,8 @@ internal class RepeatCopy(
     ): RepeatCopy =
         RepeatCopy(
             scope = VariableSelection(scope.values + (name to VariableValue.Chosen(listOf(option)))),
-            suffix = "$suffix/$name=${option.value}",
+            suffix = "$suffix/$name=${option.value.escaped()}",
         )
 }
+
+private fun String.escaped() = replace(PERCENT_OF_CODE, "%25").replace(SEPARATOR, "%2F")
