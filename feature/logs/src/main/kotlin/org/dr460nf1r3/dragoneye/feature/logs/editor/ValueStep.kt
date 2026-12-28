@@ -50,7 +50,7 @@ internal fun ValueStep(
         emptyHint = R.string.logs_no_values,
         onChoose = { value ->
             if (isRegex) {
-                taken = alternativesWith(text = matcher.value, search = search, value = value)
+                taken = alternativesWith(text = matcher.value, taken = taken, value = value)
                 text.setTextAndPlaceCursorAtEnd(taken)
             } else {
                 onDone(matcher.copy(value = value))
