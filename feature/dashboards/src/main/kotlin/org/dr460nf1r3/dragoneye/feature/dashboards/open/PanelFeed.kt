@@ -29,8 +29,12 @@ internal class PanelFeed
                 flowOf(query.snapshot.toResults(query.subject))
             } else {
                 val shown = if (start.subject == query.subject) start.shown else emptyMap()
-                val awaited = if (isManual) query.view.queriedPanels() else emptySet()
-                follow(query.view, PanelResults(query.subject, shown, awaited))
+                val asked = query.view.queriedPanels()
+                val awaited = if (isManual) asked else emptySet()
+                follow(
+                    view = query.view,
+                    start = PanelResults(subject = query.subject, shown = shown, asked = asked, awaited = awaited),
+                )
             }
 
         fun expressions(

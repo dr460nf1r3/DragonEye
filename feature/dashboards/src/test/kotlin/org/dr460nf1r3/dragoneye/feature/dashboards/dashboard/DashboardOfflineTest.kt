@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -102,6 +103,32 @@ class DashboardOfflineTest {
 
             assertEquals(DataTime(NOW), content.time)
             assertEquals(listOf(false, true), listOf(CPU, disk).map(content::isOlder))
+        }
+
+    /** Grafana answers and its Prometheus does not. A panel that is not on the screen has no part in the last refresh. */
+    @Test
+    fun `the time is outdated if no panel on the screen has a new answer`() =
+        runTest {
+            val disk = PanelKey("disk")
+            val memory = PanelKey("memory")
+            screens.serve(dashboard(row(panel("cpu"), panel("disk"), panel("memory"))))
+            viewer.panelStates.value = mapOf(CPU to ready(), disk to ready(), memory to ready())
+            val viewModel = open()
+            listOf(CPU, disk, memory).forEach { viewModel.showPanel(it, 300) }
+            settle()
+            viewModel.showPanel(memory, null)
+            settle()
+            assertEquals(DataTime(NOW), viewModel.content().time)
+
+            val error = PanelState.Failed(StackError.QueryFailed("bad gateway"))
+            viewer.panelStates.value = mapOf(CPU to ready(), disk to error)
+            settle()
+            assertEquals("One panel has a new answer", DataTime(NOW), viewModel.content().time)
+
+            viewer.panelStates.value = mapOf(CPU to error, disk to error)
+            settle()
+            assertEquals(DataTime(NOW, isOutdated = true), viewModel.content().time)
+            assertNull("The panels show the error", viewModel.content().problem)
         }
 
     private fun TestScope.open(): DashboardViewModel = screens.dashboard().also { show(it.state) }

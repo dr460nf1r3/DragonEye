@@ -25,7 +25,8 @@ internal fun LoadedDashboard.Ready.toContent(
     recent: TimeRange,
 ): DashboardState.Content {
     val source = resolved.dashboard
-    val results = if (panels.subject == subject) panels.shown else emptyMap()
+    val current = panels.takeIf { it.subject == subject } ?: PanelResults()
+    val results = current.shown
     val problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError)
     val readAt = snapshot?.takenAt ?: results.values.mapNotNull { it.answer?.readAt }.maxOrNull()
     return DashboardState.Content(
@@ -45,7 +46,7 @@ internal fun LoadedDashboard.Ready.toContent(
         rows = resolved.rows.mapIndexed { index, row -> row.toPanelRow(index, choices) },
         results = results,
         snapshot = snapshot,
-        time = readAt?.let { DataTime(it, isOutdated = problem != null) },
+        time = readAt?.let { DataTime(it, isOutdated = problem != null || current.hasNoNewAnswer) },
         problem = problem,
         isRefreshing = isLoading || panels.awaited.isNotEmpty(),
     )

@@ -8,9 +8,18 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 internal data class PanelResults(
     val subject: Any? = null,
     val shown: Map<PanelKey, PanelResult> = emptyMap(),
+    /** The panels on the screen that have a query. */
+    val asked: Set<PanelKey> = emptySet(),
     /** The panels that did not answer the refresh of the user yet. */
     val awaited: Set<PanelKey> = emptySet(),
-)
+) {
+    /** A panel that did not answer for the first time yet does not count. */
+    val hasNoNewAnswer: Boolean
+        get() {
+            val known = asked.mapNotNull(shown::get).filter { it.answer != null || it.error != null }
+            return known.isNotEmpty() && known.all { it.error != null }
+        }
+}
 
 /**
  * Takes the next [states] of the viewer. The viewer repeats the states that did not change, so an answer is a state
