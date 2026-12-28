@@ -2,6 +2,9 @@
 <resources>
     <string name="chart_no_data">Keine Daten</string>
     <string name="chart_unsupported">Die App kann Panels des Typs %1$s nicht anzeigen</string>
+    <string name="chart_unsupported_log_source">Die App kann nur die Logzeilen einer Loki-Datenquelle anzeigen</string>
+    <string name="chart_no_loki">Wähle im Profil eine Loki-Datenquelle, um diese Logzeilen zu sehen</string>
+    <string name="chart_no_lines">Keine Logzeilen</string>
     <string name="chart_transformations">Zeigt die Daten ohne die Transformationen von Grafana</string>
     <string name="chart_query_failed">Abfrage %1$s fehlgeschlagen: %2$s</string>
     <plurals name="chart_more">

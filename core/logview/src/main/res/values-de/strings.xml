@@ -3,6 +3,8 @@
     <string name="logview_error">Fehler</string>
     <string name="logview_debug">Debug</string>
     <string name="logview_trace">Trace</string>
-    <!-- The time and the level of a line, for example "14:30:05,123 · Fehler" -->
-    <string name="logview_time_and_level">%1$s · %2$s</string>
+    <string name="logview_stream">Labels des Streams</string>
+    <string name="logview_metadata">Strukturierte Metadaten</string>
+    <string name="logview_parsed">Labels aus der Abfrage</string>
+    <string name="logview_fields">Felder der Zeile</string>
 </resources>

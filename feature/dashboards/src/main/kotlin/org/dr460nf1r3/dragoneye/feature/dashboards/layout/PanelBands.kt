@@ -97,5 +97,6 @@ private val Panel.lowestHeight: Int
             is PanelContent.Table,
             is PanelContent.StateTimeline,
             is PanelContent.Text,
+            is PanelContent.Logs,
             -> LOWEST_CHART
         }
