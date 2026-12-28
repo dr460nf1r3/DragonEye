@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.matcherOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -55,7 +56,11 @@ internal object FieldRulesParser {
             cell = cellStyle(options.group(CUSTOM)),
             visibility = visibilityOf(options.group(CUSTOM)),
             hasOwnRange = options.flag("fieldMinMax"),
+            links = if ("links" in options) options.groups("links").mapNotNull(::linkOf) else null,
         )
+
+    private fun linkOf(link: JsonObject): DataLink? =
+        link.filledText("url")?.let { DataLink(title = link.text("title").orEmpty(), url = it) }
 
     private fun thresholdsOf(thresholds: JsonObject): Thresholds? {
         val steps =

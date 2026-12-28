@@ -27,7 +27,7 @@ internal fun fieldName(
     }
 }
 
-private fun Field.property(
+internal fun Field.property(
     path: String,
     source: String,
 ): String =

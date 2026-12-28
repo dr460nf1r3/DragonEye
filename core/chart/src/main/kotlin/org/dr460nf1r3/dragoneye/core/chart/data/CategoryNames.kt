@@ -1,0 +1,68 @@
+package org.dr460nf1r3.dragoneye.core.chart.data
+
+import org.dr460nf1r3.dragoneye.core.chart.format.Region
+import org.dr460nf1r3.dragoneye.core.chart.format.isDateUnit
+import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.chart.format.timeLabel
+import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import java.time.Duration
+
+private const val CUT = "\u2026"
+
+// A calendar has longer months, but these are the units of Grafana.
+private val MONTH = Duration.ofDays(28)
+private val YEAR = Duration.ofDays(365)
+
+/** The categories of a bar chart. A label is the short form of a text. */
+internal data class CategoryNames(
+    val texts: List<String>,
+    val labels: List<String>,
+    /** Times go on, so the last ones are more important than the first ones. */
+    val isTime: Boolean,
+    /** The number of categories that the chart leaves out. */
+    val more: Int,
+) {
+    val count: Int get() = texts.size
+}
+
+/** Ported from formatShortValue in public/app/plugins/panel/barchart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
+internal fun categoryNames(
+    field: PanelField,
+    rows: CategoryRows,
+    longest: Int?,
+    region: Region,
+): CategoryNames {
+    val cells = List(rows.count) { rows.cellAt(field, it) }
+    val texts = cells.map { field.display.show(it).text }
+    val times = cells.filterIsInstance<CellValue.Time>().map { it.epochMilliseconds }
+    val hasShortTimes = times.size > 1 && times.size == cells.size && !isDateUnit(field.options.unit.orEmpty())
+    val labels = if (hasShortTimes) shortTimes(times, region) else texts
+    return CategoryNames(
+        texts = texts,
+        labels = labels.map { if (longest == null || it.length <= longest) it else it.take(longest) + CUT },
+        isTime = times.isNotEmpty(),
+        more = rows.total - rows.count,
+    )
+}
+
+private fun shortTimes(
+    times: List<Long>,
+    region: Region,
+): List<String> {
+    val step = times.zipWithNext { time, next -> next - time }.filter { it > 0 }.minOrNull() ?: 0
+    val detail = categoryTimeDetail(Duration.ofMillis(step))
+    return times.map { timeLabel(it, detail, region) }
+}
+
+/** Ported from xValues in public/app/plugins/panel/barchart/bars.ts of Grafana 13.4.0 (AGPL-3.0-only). */
+internal fun categoryTimeDetail(step: Duration): TimeDetail =
+    when {
+        step < Duration.ofSeconds(1) -> TimeDetail.MILLISECOND
+        step < Duration.ofMinutes(1) -> TimeDetail.SECOND
+        step < Duration.ofHours(1) -> TimeDetail.MINUTE
+        step < Duration.ofDays(1) -> TimeDetail.HOUR
+        step < MONTH -> TimeDetail.DAY
+        step < YEAR -> TimeDetail.MONTH
+        else -> TimeDetail.YEAR
+    }

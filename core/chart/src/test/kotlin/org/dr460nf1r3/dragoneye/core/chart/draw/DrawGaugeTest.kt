@@ -3,12 +3,6 @@ package org.dr460nf1r3.dragoneye.core.chart.draw
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.createFontFamilyResolver
-import androidx.compose.ui.text.intl.LocaleList
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
@@ -17,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 private const val EXACT = 0.01f
@@ -81,23 +74,10 @@ class DrawGaugeTest {
                 bar = GaugeBar(widthFactor = 0.6, endpoint = endpoint, hasGradient = false),
                 neutral = neutral,
             )
-        val density = Density(1f)
-        val fonts = createFontFamilyResolver(RuntimeEnvironment.getApplication())
-        val text =
-            PlotText(
-                TextMeasurer(
-                    defaultFontFamilyResolver = fonts,
-                    defaultLocaleList = LocaleList("en"),
-                    defaultDensity = density,
-                    defaultLayoutDirection = LayoutDirection.Ltr,
-                ),
-                TextStyle.Default,
-                density,
-            )
         val colors = ChartColors(lightColorScheme())
         val shapes =
             DrawnShapes.drawn(Size(width = 200f, height = 200f)) {
-                drawGauge(gauge = gauge, share = share, text = text, colors = colors)
+                drawGauge(gauge = gauge, share = share, text = plotText(), colors = colors)
             }
         return shapes.circles
     }

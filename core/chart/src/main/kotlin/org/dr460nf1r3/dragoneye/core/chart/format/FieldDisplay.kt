@@ -46,6 +46,7 @@ internal class FieldDisplay(
             severity = if (color != null) severityOf(color) else ownSeverity(cell, number, share),
             share = share,
             ramp = ramp.takeIf { color == null && !number.isNaN() },
+            number = number,
         )
     }
 

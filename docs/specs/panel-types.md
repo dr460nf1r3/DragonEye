@@ -36,7 +36,7 @@ lines of Kotlin in the main source, medium up to about 900, and large is more th
 | Panel type (id)                     | In the app before            | Stage | Cost   | Result  |
 | ----------------------------------- | ---------------------------- | ----- | ------ | ------- |
 | Time series, stat, gauge, bar gauge | drawn                        | 1     | small  | data    |
-| Table (`table`)                     | drawn, 4 cell types          | 1, 3  | medium | data    |
+| Table (`table`)                     | drawn, 6 cell types          | 1, 3  | medium | data    |
 | Text (`text`)                       | drawn                        | none  | none   | same    |
 | Heatmap (`heatmap`)                 | tile                         | 2     | large  | full    |
 | Histogram (`histogram`)             | tile                         | 2     | medium | full    |
@@ -98,8 +98,8 @@ transformations. Before, it had only a notice.
   `seriesToRows`, `transpose`, `rowsToFields`, `partitionByValues`, `prepareTimeSeries`, `labelsToFields`.
 - Values: `reduce`, `groupBy`, `groupingToMatrix`, `calculateField`, `convertFieldType`, `formatTime`, `formatString`,
   `extractFields`, `configFromData`, `histogram`, `heatmap`, `regression`.
-- `timeSeriesTable` and `groupToNestedTable` come in stage 3, with the cells that show their result. `fieldLookup` comes
-  in stage 6, with the location code.
+- Cells: `timeSeriesTable`, `groupToNestedTable`.
+- `fieldLookup` comes in stage 6, with the location code.
 - `spatial` is not supported, because it needs the geometry code of OpenLayers. `smoothing` is not supported, because
   Grafana 13.4 has it behind a feature toggle.
 - If a panel has a transformation that the app does not support, the panel shows the data without any of its
@@ -220,6 +220,58 @@ transformations. Before, it had only a notice.
 ### Table cells
 
 - A sparkline cell shows the result of `timeSeriesTable`. A row with nested frames opens a sheet with its own table.
+
+### Decisions of stage 3
+
+Pie chart:
+
+- The legend is always a list. A row has the value or the percent if the legend or the labels ask for it, because a
+  label that does not fit would otherwise be lost. Full screen always has the list with both.
+- A selection stays until the user ends it. The title of the list says it, so a pie without a hole has it too.
+- A percent leaves out the values below zero. Grafana puts them into the sum, so its percents can be above 100.
+- A hidden field is not in the legend. Grafana keeps it there in grey, because its legend is a switch.
+- A dashboard can ask for any number of slices. The app stops at 1000, because more are thinner than a pixel.
+- The slices have the radius of Grafana without its margin of 16 pixels, but with space for the slice that grows. Their
+  corners are not round, and the gap has the same width everywhere.
+- The colour mode `gradient` and the links of a slice are ignored.
+- `DisplayText` has the number of its value, as `DisplayValue.numeric` in Grafana.
+
+Bar chart:
+
+- A stack has its own height above and below zero for each value. Grafana puts a whole series on one side by the sign of
+  its sum, so a series with both signs has bars that lie over each other.
+- The rows of a horizontal chart scroll as a list, and a tap on a row selects it. The bars that go up use `ViewAxis`, so
+  they move and zoom as a time series does.
+- Bars for times always go up. If not all of them fit, the last ones are shown, because they matter now.
+- A chart has at most 10,000 categories. Nobody scrolls over more of them.
+- The labels of bars that go up have no angle. The app uses rows instead, and cuts a long name in its middle.
+- The label of a time has the steps of Grafana for a bar chart, which are not the ones of a time series.
+- A value is not drawn if it does not fit. The cursor list in full screen has all of them.
+- A part below the rows belongs to the shapes of the threshold lines, because they would hide a value.
+- The legend has the steps of the thresholds, but not the items of value mappings.
+- The colour of the palette by value, the gradients and the links of a bar are ignored.
+
+Table cells:
+
+- The new cell types are the sparkline and the data links. The others show their value as text (section 12), and an
+  action does nothing (section 14). A link is also available on a value with another cell type.
+- A tap on a row in full screen opens a sheet with all values, a larger line, the links and the nested table. In Grafana
+  a tap on a value follows its link, but a row of a phone is too narrow to hit one value among several.
+- Every address from a cell or a text panel goes through `UriHandler.openWeb`. It opens web pages only, and a link to
+  anything else is not shown. A dashboard of the same Grafana opens in the browser too.
+- The variables of the dashboard are put into a link with the titles of the panels, so a snapshot has them. The
+  references to a value and its row are filled when the cell is drawn.
+- `Frame.value` is the number of a series in a cell, as `DataFrameWithValue` in Grafana. Sort and colour use it.
+- A sort treats a missing value as the lowest one.
+- The field of the nested tables is found by its name `__nestedFrames`, because `Frame` has no `custom` options. It is
+  the first column. The sheet always shows the header of its table, so `showSubframeHeaders` has no use.
+- The line has no options. The draw style, the width, the fill, the interpolation and the time range selection are
+  ignored. All lines of a table have the time range of the panel.
+- The texts of a cell are only calculated when the cell is drawn, and the sort and the footers of more than 10,000 cells
+  leave the main thread. With more than 25 columns, only the ones in view are composed. A column after the 200th has a
+  fixed width, because each measurement of a text takes time.
+- A row in full screen has a height of at least 48 dp, because it is a button. A dashboard keeps the height of Grafana.
+- A screen reader says a row at once, with the name of the column before each of the first 10 values.
 
 ## 7. Stage 4: One value against another
 

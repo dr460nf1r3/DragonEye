@@ -48,6 +48,14 @@
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>
     <string name="chart_series_value" translatable="false">%1$s: %2$s</string>
+    <string name="chart_slice" translatable="false">%1$s: %2$s, %3$s</string>
+    <string name="chart_below_zero">Not in the chart, because the value is below zero: %1$s</string>
+    <plurals name="chart_more_categories">
+        <item quantity="one">%1$d more category</item>
+        <item quantity="other">%1$d more categories</item>
+    </plurals>
+    <string name="chart_no_categories">The data has no text and no time for the categories</string>
+    <string name="chart_no_numbers">The data has no numbers</string>
     <string name="chart_with_state">%1$s, state %2$s</string>
     <string name="chart_state_info">info</string>
     <string name="chart_state_warning">warning</string>
@@ -72,4 +80,5 @@
     <string name="chart_move_left">Move left</string>
     <string name="chart_move_right">Move right</string>
     <string name="chart_no_place">No value selected</string>
+    <string name="chart_open_row">Show row</string>
 </resources>

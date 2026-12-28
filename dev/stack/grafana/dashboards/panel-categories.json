@@ -254,6 +254,72 @@
           "options": {}
         }
       ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Rows with tables",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "testdata"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "testdata"
+          },
+          "scenarioId": "csv_content",
+          "csvContent": "host,disk,used\nweb-1,sda,41\nweb-1,sdb,96\ndb-1,sda,74\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "host"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Disks of ${__value.text}",
+                    "url": "/d/dragoneye-categories?var-host=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "groupToNestedTable",
+          "options": {
+            "fields": {
+              "host": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "used": {
+                "operation": "aggregate",
+                "aggregations": ["max"]
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

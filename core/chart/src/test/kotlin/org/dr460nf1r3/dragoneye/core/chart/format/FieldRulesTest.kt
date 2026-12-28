@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -61,6 +62,7 @@ private val EACH_OPTION =
             ),
         visibility = FieldVisibility(isHidden = true, isHiddenInLegend = true, isHiddenInTooltip = true),
         hasOwnRange = true,
+        links = listOf(DataLink(title = "c", url = "https://a.example/")),
     )
 
 /** Some cases are ported from packages/grafana-data/src/field/fieldOverrides.test.ts of Grafana 13.4.0 (Apache-2.0). */
@@ -93,6 +95,21 @@ class FieldRulesTest {
 
         assertEquals(EACH_OPTION, optionsOf(empty, Matcher.ByName("receive") to EACH_OPTION))
         assertEquals(EACH_OPTION, optionsOf(EACH_OPTION, Matcher.ByName("receive") to empty))
+    }
+
+    @Test
+    fun `the links of all matching overrides are before the ones of the query and the defaults`() {
+        fun linked(name: String) = FieldOptions(links = listOf(DataLink(title = name, url = "https://a.example/$name")))
+
+        val links =
+            optionsOf(
+                linked("default"),
+                Matcher.ByName("receive") to linked("first"),
+                Matcher.ByName("receive") to linked("second"),
+                fromSource = linked("query"),
+            ).links
+
+        assertEquals(listOf("second", "first", "query", "default"), links?.map { it.title })
     }
 
     @Test

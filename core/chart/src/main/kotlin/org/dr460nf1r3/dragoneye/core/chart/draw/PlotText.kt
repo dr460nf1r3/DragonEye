@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.draw
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -19,15 +20,20 @@ internal class PlotText(
     fun measure(
         text: String,
         maxWidth: Float = Float.POSITIVE_INFINITY,
+        overflow: TextOverflow = TextOverflow.Ellipsis,
     ): TextLayoutResult =
         measurer.measure(
             text = text,
             style = style,
-            overflow = TextOverflow.Ellipsis,
+            overflow = overflow,
             maxLines = 1,
             constraints =
                 if (maxWidth.isFinite()) Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(0)) else Constraints(),
         )
+
+    /** The [lines] below each other, with one middle. */
+    fun measureLines(lines: List<String>): TextLayoutResult =
+        measurer.measure(text = lines.joinToString("\n"), style = style.copy(textAlign = TextAlign.Center))
 
     fun widthOf(text: String): Float = measure(text).size.width.toFloat()
 

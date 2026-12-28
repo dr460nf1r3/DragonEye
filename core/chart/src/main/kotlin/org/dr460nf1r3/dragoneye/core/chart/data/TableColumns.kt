@@ -1,8 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.NATURAL_ORDER
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
@@ -11,7 +12,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 
 /**
- * The columns that the table shows, with their rows in the order of the [sort].
+ * The columns that the table shows, with their rows in the order of the [sort]. The tables of the rows are in the first
+ * column. A cell is only calculated when it is read, because a table can have millions of them.
  * Ported from packages/grafana-ui/src/components/Table/TableNG/utils.ts of Grafana 13.4.0 (Apache-2.0).
  */
 internal fun tableColumns(
@@ -19,92 +21,87 @@ internal fun tableColumns(
     frame: Frame,
     sort: List<Sort>,
 ): List<TableColumn> {
-    val shown = fields.filter { it.frame === frame }
-    val order = rowOrder(shown, sort)
-    val visible = shown.filter { !it.isHidden }
-    val rowColors = visible.firstNotNullOfOrNull { it.rowColors() }
+    val all = fields.filter { it.frame === frame }
+    val order = rowOrder(all, sort)
+    val visible = all.filter { !it.isHidden }.sortedByDescending { it.hasTables }
+    val colored = visible.find { (it.options.cell?.look as? Look.ColoredBackground)?.isWholeRow == true }
     return visible.zip(footersOf(visible)) { field, footer ->
-        val style = field.options.cell ?: CellStyle()
-        val look = style.look ?: Look.Plain
-        val cells = field.field.column.cells()
+        val look = field.look()
         TableColumn(
-            name = if (style.isHeaderHidden == true) "" else field.name,
-            look = if (rowColors != null && look !is Look.ColoredBackground) look.onColoredRow() else look,
-            alignment = field.alignment(style, look),
-            width = style.width?.takeIf { it > 0 },
-            minWidth = style.minWidth,
-            isWrapped = style.isWrapped == true,
+            title = field.name,
+            style =
+                (field.options.cell ?: CellStyle()).copy(
+                    look = if (colored == null) look else look.onColoredRow(),
+                    alignment = field.alignment(look),
+                ),
             ranges = if (look is Look.Gauge) field.barRanges() else emptyList(),
+            hasTables = field.hasTables,
             cells =
-                order.map { row ->
-                    val cell = field.tableCell(cells[row], look)
-                    if (rowColors != null && look.hasRowColor()) cell.copy(color = rowColors[row]) else cell
+                LazyCells(order) { row ->
+                    val cell = field.tableCell(row, look, all)
+                    if (colored != null && look.hasRowColor()) cell.copy(color = colored.colorAt(row)) else cell
                 },
             footer = footer,
         )
     }
 }
 
-private fun PanelField.alignment(
-    style: CellStyle,
-    look: Look,
-): Alignment {
-    val chosen = style.alignment ?: Alignment.AUTO
-    val isRight = field.column is Column.Numbers && look != Look.Pill
+private class LazyCells(
+    private val order: List<Int>,
+    private val cellOf: (Int) -> TableCell,
+) : AbstractList<TableCell>() {
+    override val size: Int get() = order.size
+
+    override fun get(index: Int): TableCell = cellOf(order[index])
+}
+
+private val PanelField.hasTables: Boolean get() = field.name == ROW_TABLES && field.column is Column.Nested
+
+private fun PanelField.look(): Look {
+    val chosen = options.cell?.look ?: Look.Plain
+    return if (chosen == Look.Plain && field.column is Column.Nested && !hasTables) Look.Sparkline() else chosen
+}
+
+private fun PanelField.alignment(look: Look): Alignment {
+    val chosen = options.cell?.alignment ?: Alignment.AUTO
+    val isRight = field.column is Column.Numbers && look != Look.Pill && look != Look.Links
     return if (chosen == Alignment.AUTO) (if (isRight) Alignment.RIGHT else Alignment.LEFT) else chosen
 }
 
-private fun PanelField.rowColors(): List<ChartColor?>? {
-    val look = options.cell?.look as? Look.ColoredBackground
-    return if (look?.isWholeRow == true) field.column.cells().map { display.show(it).color } else null
-}
+private fun PanelField.colorAt(row: Int): ChartColor? = display.show(field.column.cellAt(row)).color
 
-private fun Look.hasRowColor() = this == Look.Plain || this == Look.ColoredText
+private fun Look.hasRowColor() = this == Look.Plain || this == Look.ColoredText || this == Look.Links
 
-private fun Look.onColoredRow() = if (hasRowColor()) Look.ColoredBackground() else this
+private fun Look.onColoredRow() = if (hasRowColor() && this != Look.Links) Look.ColoredBackground() else this
 
-private fun PanelField.tableCell(
-    cell: CellValue,
+internal fun PanelField.tableCell(
+    row: Int,
     look: Look,
+    neighbours: List<PanelField>,
 ): TableCell {
-    val text = display.show(cell)
+    val cell = field.column.cellAt(row)
+    val frames = (cell as? CellValue.Nested)?.frames.orEmpty()
+    val number = frames.singleOrNull()?.value?.let(CellValue::Number)
+    val text = display.show(if (cell is CellValue.Nested) number ?: CellValue.Missing else cell)
+    val isDrawn = look is Look.Gauge || look is Look.Sparkline
     return TableCell(
         display = text,
-        color = if (look is Look.Gauge) text.color ?: ownColor() else text.color.takeIf { look != Look.Plain },
+        color = if (isDrawn) text.color ?: ownColor() else text.color.takeIf { look != Look.Plain },
         pills = if (look == Look.Pill) pillsOf(cell) else emptyList(),
+        trend = if (look is Look.Sparkline) frames.firstOrNull()?.trend() else null,
+        tables = if (hasTables) frames else emptyList(),
+        links = linksAt(row, neighbours),
     )
 }
 
-private fun rowOrder(
-    fields: List<PanelField>,
-    sort: List<Sort>,
-): List<Int> {
-    val comparators =
-        sort.mapNotNull { (name, isDescending) ->
-            fields.find { it.name == name || it.field.name == name }?.rowComparator(isDescending)
-        }
-    val rows = fields.minOfOrNull { it.cellCount() } ?: 0
-    return comparators.reduceOrNull { first, second -> first.then(second) }?.let((0..<rows)::sortedWith)
-        ?: (0..<rows).toList()
+/**
+ * The first times and numbers of the frame, or null if it is not a series.
+ * Ported from packages/grafana-ui/src/components/Table/TableNG/utils.ts of Grafana 13.4.0 (Apache-2.0).
+ */
+internal fun Frame.trend(): List<TimedValue<Double>>? {
+    val times = times().orEmpty()
+    val numbers = fields.firstNotNullOfOrNull { it.column as? Column.Numbers }?.values.orEmpty()
+    val samples =
+        times.zip(numbers) { time, value -> time?.let { TimedValue(it, value?.takeIf(Double::isFinite)) } }
+    return samples.filterNotNull().ifEmpty { null }
 }
-
-private fun PanelField.cellCount(): Int = field.column.cells().size
-
-private fun PanelField.rowComparator(isDescending: Boolean): Comparator<Int> {
-    val cells = field.column.cells()
-    val comparator = compareBy(CELL_ORDER) { row: Int -> cells[row] }
-    return if (isDescending) comparator.reversed() else comparator
-}
-
-// All cells of a column have the same type. A missing one is the lowest.
-private val CELL_ORDER: Comparator<CellValue> =
-    compareBy<CellValue>({ it != CellValue.Missing }, { it.number() })
-        .thenBy(NATURAL_ORDER) { (it as? CellValue.Text)?.value.orEmpty() }
-
-private fun CellValue.number(): Double? =
-    when (this) {
-        is CellValue.Number -> value
-        is CellValue.Time -> epochMilliseconds.toDouble()
-        is CellValue.Flag -> if (isTrue) 1.0 else 0.0
-        is CellValue.Text, is CellValue.Several, is CellValue.Nested, CellValue.Missing -> null
-    }

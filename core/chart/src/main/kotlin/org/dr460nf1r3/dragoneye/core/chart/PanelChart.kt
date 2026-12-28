@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StatPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TablePanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.TableView
 import org.dr460nf1r3.dragoneye.core.chart.panel.TextPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
@@ -54,8 +55,8 @@ private val DEFAULT_HEIGHT = 200.dp
 
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
- * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
- * With [hasDetails], a touch on a log line opens all of it. In a card, a touch belongs to the card.
+ * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone]. If it
+ * [isLarge], a touch opens the rows of a table or all of a log line. In a card, a touch belongs to the card.
  */
 @Composable
 public fun PanelChart(
@@ -64,7 +65,7 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
-    hasDetails: Boolean = false,
+    isLarge: Boolean = false,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
@@ -77,7 +78,7 @@ public fun PanelChart(
             refused = refused,
             range = range,
             zone = zone,
-            hasDetails = hasDetails,
+            isLarge = isLarge,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
     }
@@ -120,7 +121,7 @@ private fun PanelBody(
     refused: RefusedExpressions,
     range: TimeRange?,
     zone: ZoneId,
-    hasDetails: Boolean,
+    isLarge: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
@@ -164,7 +165,13 @@ private fun PanelBody(
         }
 
         is PanelContent.Table -> {
-            TablePanel(fields, content, modifier)
+            val view =
+                remember(panel, data, region, window, isLarge) {
+                    TableView(window = window, isLarge = isLarge) { tables ->
+                        StableList(panelFields(panel, data.copy(frames = tables), region))
+                    }
+                }
+            TablePanel(fields = fields, content = content, view = view, modifier = modifier)
         }
 
         is PanelContent.Plot -> {
@@ -182,7 +189,7 @@ private fun PanelBody(
                 data = data,
                 range = range,
                 zone = zone,
-                hasDetails = hasDetails,
+                hasDetails = isLarge,
                 modifier = modifier,
             )
         }
