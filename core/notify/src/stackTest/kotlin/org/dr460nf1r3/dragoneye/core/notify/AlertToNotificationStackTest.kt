@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.data.alertmanager.ProxyAlertSource
+import org.dr460nf1r3.dragoneye.data.relay.HttpRelayAccountSource
 import org.dr460nf1r3.dragoneye.data.relay.RelayDeviceRegistry
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
@@ -40,7 +41,13 @@ class AlertToNotificationStackTest {
     private val registry = RelayDeviceRegistry(authentication.relayHttp)
     private val transport = FakePushTransport(PushWay.UNIFIED_PUSH)
     private val registrar =
-        PushRegistrar(profiles = profiles, store = store, registry = registry, transports = setOf(transport))
+        PushRegistrar(
+            profiles = profiles,
+            store = store,
+            registry = registry,
+            accounts = HttpRelayAccountSource(authentication.relayHttp),
+            transports = setOf(transport),
+        )
     private val queue = FakeRefreshQueue()
     private val inbox =
         PushInbox(

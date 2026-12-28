@@ -232,13 +232,22 @@ jobs:
           path: unsigned-apks
       - name: Get the tools before a step has a secret
         run: nix develop .#release -c true
+      - name: Get the F-Droid repository of the release before
+        run: nix develop .#release -c scripts/fetch-fdroid-repo.sh fdroid-before
       - name: Sign the APKs and check the certificate
+        id: sign
         env:
           APK_CHECKSUMS: ${{ needs.release-build.outputs.checksums }}
           DRAGONEYE_KEYSTORE: ${{ secrets.DRAGONEYE_KEYSTORE }}
           DRAGONEYE_KEYSTORE_PASSWORD: ${{ secrets.DRAGONEYE_KEYSTORE_PASSWORD }}
           TAG: ${{ github.ref_name }}
         run: nix develop .#release -c scripts/sign-release.sh "$TAG" unsigned-apks signed
+      - name: Build the F-Droid repository and check its index
+        env:
+          DRAGONEYE_FDROID_KEYSTORE: ${{ secrets.DRAGONEYE_FDROID_KEYSTORE }}
+          DRAGONEYE_FDROID_KEYSTORE_PASSWORD: ${{ secrets.DRAGONEYE_FDROID_KEYSTORE_PASSWORD }}
+          TAG: ${{ github.ref_name }}
+        run: nix develop .#release -c scripts/build-fdroid-repo.sh "$TAG" signed fdroid-before
       - name: Attest the provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -246,5 +255,17 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          SIGNED_CHECKSUMS: ${{ steps.sign.outputs.files }}
           TAG: ${{ github.ref_name }}
         run: nix develop .#release -c scripts/publish-release.sh "$TAG" signed
+
+  # The release of a workflow starts no other workflow, so this job calls it.
+  website:
+    name: Website
+    needs: release
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: read
+      pages: write # Deploys the website.
+      id-token: write # Proves to GitHub Pages which workflow deploys.
+    uses: ./.github/workflows/docs.yml

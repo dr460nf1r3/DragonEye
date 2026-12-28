@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,12 +24,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.logs.LogLevel
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.logs.line.level
@@ -38,10 +36,8 @@ import org.dr460nf1r3.dragoneye.core.ui.status.colorOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
-import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import java.time.Instant
 import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
 
 private val BAR_WIDTH = 4.dp
 private val TOUCH_HEIGHT = 48.dp
@@ -49,48 +45,51 @@ private val TOUCH_HEIGHT = 48.dp
 /**
  * One line of a log: its time, its level as a word and as the colour of the bar, and the start of its text. Without
  * [isWrapped], the text is on one line that scrolls to the side. The place around the row sets the margin at the sides.
+ * The row has no time if [time] is null, and it is not a button if [onClick] is null.
  */
 @Composable
 public fun LogLineRow(
     line: LogLine,
-    time: ShownTime,
+    time: ShownTime?,
     isWrapped: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    isLevelShown: Boolean = true,
 ) {
     val spacing = MaterialTheme.spacing
-    val level = remember(line) { line.level }
+    val level = remember(line, isLevelShown) { if (isLevelShown) line.level else null }
+    val heading = lineHeading(line, time, level)
     Row(
         horizontalArrangement = Arrangement.spacedBy(spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = TOUCH_HEIGHT)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .clickable(onClick = onClick)
+                .touchable(onClick)
                 .padding(vertical = spacing.lineGap)
                 .levelBar(level?.let { MaterialTheme.colorScheme.colorOf(it.look) } ?: Color.Transparent),
     ) {
-        Box(Modifier.width(BAR_WIDTH))
+        if (isLevelShown) Box(Modifier.width(BAR_WIDTH))
         Column(Modifier.padding(vertical = spacing.lineGap)) {
-            Text(
-                text = timeAndLevel(time.moment(line.time, ChronoUnit.MILLIS), level),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (heading.isNotEmpty()) {
+                Text(
+                    text = heading,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             LineText(line.text, isWrapped)
         }
     }
 }
 
 @Composable
-@ReadOnlyComposable
-private fun timeAndLevel(
-    time: String,
-    level: LogLevel?,
-): String =
-    if (level == null) time else stringResource(R.string.logview_time_and_level, time, stringResource(level.title))
+private fun Modifier.touchable(onClick: (() -> Unit)?): Modifier =
+    if (onClick == null) {
+        semantics(mergeDescendants = true) {}
+    } else {
+        heightIn(min = TOUCH_HEIGHT).clip(MaterialTheme.shapes.extraSmall).clickable(onClick = onClick)
+    }
 
 @Composable
 private fun LineText(

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.relay
 
+import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.relay.WebhookMessage.Status
@@ -28,3 +29,6 @@ internal fun firing(
 
 internal fun WebhookMessage.Alert.resolved(minutesAgo: Long) =
     copy(status = Status.RESOLVED, endsAt = NOW - Duration.ofMinutes(minutesAgo))
+
+/** All occurrences of the [query], as for a user without limits. */
+internal suspend fun OccurrenceStore.find(query: HistoryQuery) = find(query, AlertScope.EVERYTHING)

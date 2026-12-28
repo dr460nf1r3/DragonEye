@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,7 +31,10 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
 import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
+import org.dr460nf1r3.dragoneye.feature.settings.onboarding.OnboardingStep
+import org.dr460nf1r3.dragoneye.feature.settings.onboarding.StepMark
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayFields
 
 @Composable
@@ -41,6 +45,7 @@ internal fun ProfileFormRoute(
     modifier: Modifier = Modifier,
     viewModel: ProfileFormViewModel =
         hiltViewModel<ProfileFormViewModel, ProfileFormViewModel.Factory> { it.create(id) },
+    step: OnboardingStep? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnBack by rememberUpdatedState(onBack)
@@ -59,14 +64,17 @@ internal fun ProfileFormRoute(
                 onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },
             ),
         modifier = modifier,
+        step = step,
     )
 }
 
+/** The [step] is null outside of the onboarding. */
 @Composable
 internal fun ProfileFormScreen(
     state: ProfileFormState,
     actions: ProfileFormActions,
     modifier: Modifier = Modifier,
+    step: OnboardingStep? = null,
 ) {
     val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
     Scaffold(
@@ -75,7 +83,7 @@ internal fun ProfileFormScreen(
                 title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
                 scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
                 onBack = actions.onBack,
-            )
+            ) { step?.let { StepMark(it) } }
         },
         modifier = modifier.imePadding(),
     ) { insets ->
@@ -123,7 +131,11 @@ private fun FormContent(
         )
         Button(
             onClick = save,
-            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
+                    .testTag(SetupTags.PROFILE_SAVE),
         ) {
             Text(
                 text = stringResource(if (state.isNew) R.string.settings_save_new else R.string.settings_save),

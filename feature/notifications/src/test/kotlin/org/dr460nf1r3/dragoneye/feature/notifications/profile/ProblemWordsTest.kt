@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.NOW
 import org.dr460nf1r3.dragoneye.feature.notifications.NTFY
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSettingsActions
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -97,11 +98,22 @@ class ProblemWordsTest {
         compose.onNodeWithText("Last registration: Dec 27, 2026", substring = true).assertIsDisplayed()
     }
 
+    @Test
+    fun `too many devices has the words of the relay and the limit`() {
+        show()
+        val status = PushStatus.Failed(PushProblem.TOO_MANY_DEVICES, lastRegistration = null, refusal = "No place")
+        shown = settings(status).copy(account = SAMPLE_ACCOUNT.copy(maxDevices = 3))
+
+        compose.onNodeWithText("No place. You can have 3 devices.", substring = true).assertIsDisplayed()
+    }
+
     private fun PushProblem.words(): Pair<String, String> =
         when (this) {
             PushProblem.NOT_AVAILABLE -> "No push service" to "Install an app"
             PushProblem.RELAY_UNREACHABLE -> "Relay not reachable" to "Check the network connection"
-            PushProblem.RELAY_REFUSED -> "Relay refused the phone" to "Enter the access token"
+            PushProblem.RELAY_REFUSED -> "Relay refused the phone" to "Enter your token"
+            PushProblem.TOO_MANY_DEVICES -> "Too many devices" to "ask the operator"
+            PushProblem.RELAY_BUSY -> "Relay not ready" to "tries it again"
             PushProblem.SERVICE_FAILED -> "Registration failed" to "could not register the app"
             PushProblem.ACTION_REQUIRED -> "Distributor needs you" to "Open the distributor"
             PushProblem.UNREGISTERED -> "Registration ended" to "Try again to register it"

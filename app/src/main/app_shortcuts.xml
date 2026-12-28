@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android reads this file without the app, so the package and the activity are fixed here. -->
+<!-- Android reads this file without the app. The build writes the application ID of the flavor into it. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
@@ -10,7 +10,7 @@
         <intent
             android:action="org.dr460nf1r3.dragoneye.link.ALERTS"
             android:targetClass="org.dr460nf1r3.dragoneye.MainActivity"
-            android:targetPackage="org.dr460nf1r3.dragoneye" />
+            android:targetPackage="${applicationId}" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -21,6 +21,6 @@
         <intent
             android:action="org.dr460nf1r3.dragoneye.link.NEW_SILENCE"
             android:targetClass="org.dr460nf1r3.dragoneye.MainActivity"
-            android:targetPackage="org.dr460nf1r3.dragoneye" />
+            android:targetPackage="${applicationId}" />
     </shortcut>
 </shortcuts>

@@ -29,7 +29,9 @@ is off.
 1. Sign in to the [Firebase console](https://console.firebase.google.com/) and
    create a project. Google Analytics is not necessary.
 2. In the project overview, add an Android app with the package name
-   `org.dr460nf1r3.dragoneye`. The package name cannot be changed afterwards, so
+   `org.dr460nf1r3.dragoneye`. This is the
+   application ID of the flavor `full`. The flavor `foss` has another one and never
+   uses FCM. The package name cannot be changed afterwards, so
    delete the Android app and add it again if you make a mistake.
 3. Download `google-services.json`. Skip the steps of the console that change the
    code of an app, because DragonEye gets the values from the relay.
@@ -48,8 +50,8 @@ the project. Keep it on the relay only, and make sure that other users of the ma
 cannot read it. The app never gets this key. If it leaks, delete it in the Google
 Cloud console and generate a new one.
 
-The relay gives the values of `google-services.json` to each app that has its access
-token. The API key in it only identifies the project. If you restrict this key in the
+The relay gives the values of `google-services.json` to each app that has the
+token of a user. The API key in it only identifies the project. If you restrict this key in the
 Google Cloud console, keep the Firebase Installations API and the FCM Registration
 API on its list, or the phones cannot register.
 

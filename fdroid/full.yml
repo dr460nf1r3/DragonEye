@@ -1,0 +1,7 @@
+Name: DragonEye
+Summary: Prometheus, Grafana and Alertmanager
+AntiFeatures:
+  NonFreeDep:
+    en-US: Contains the library of Firebase Cloud Messaging.
+  NonFreeNet:
+    en-US: Can receive alerts through Firebase Cloud Messaging, if you set it up.

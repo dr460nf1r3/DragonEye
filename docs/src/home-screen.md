@@ -10,13 +10,20 @@ There are two widgets. _Firing alerts_ shows the number of firing alerts of one
 profile, by severity. _Stat panel_ shows the values of one panel of the type Stat.
 
 To add a widget, touch and hold the home screen, open the widgets and choose
-DragonEye. The app then asks for the profile. It leaves out this step if only one
+DragonEye, or DragonEye FOSS if you have this flavor. The app then asks for the profile. It leaves out this step if only one
 profile fits. _Firing alerts_ only lists profiles with an Alertmanager data source.
 
 For _Stat panel_, you also choose a dashboard and one of its stat panels. The starred
 dashboards are at the top.
 
 ![The list of dashboards in the setup of a widget. Two starred dashboards are at the top](images/home-screen/setup.png)
+
+The widget stores its values on the phone without encryption, so it cannot show a panel
+whose query can return log lines or parts of them. You cannot choose such a panel, and
+the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
+applies to.
+
+![The list of stat panels in the setup of a widget. The panel Last error is grey, with the reason below its title](images/home-screen/setup-log-lines.png)
 
 If you leave the setup without a choice, Android does not add the widget. To choose
 something else later, touch and hold the widget and tap the button for its settings.
@@ -65,13 +72,14 @@ older than 30 minutes, or whose last refresh failed, is grey and always has a cl
 
 Do not rely on such a value. The text says why the refresh failed:
 
-| Text                 | What to do                                                               |
-| -------------------- | ------------------------------------------------------------------------ |
-| Not refreshed        | Android did not start the refresh. Open the app                          |
-| Server not reachable | Check the network. The app tries again with the next refresh             |
-| Signed out           | Open the app and sign in again                                           |
-| Not found            | The dashboard or the panel was deleted. Choose another one in the widget |
-| Server error         | Open the alerts or the dashboard in the app to see the error             |
+| Text                  | What to do                                                               |
+| --------------------- | ------------------------------------------------------------------------ |
+| Not refreshed         | Android did not start the refresh. Open the app                          |
+| Server not reachable  | Check the network. The app tries again with the next refresh             |
+| Signed out            | Open the app and sign in again                                           |
+| Not found             | The dashboard or the panel was deleted. Choose another one in the widget |
+| Cannot show log lines | The query of the panel can return log lines. Choose another panel        |
+| Server error          | Open the alerts or the dashboard in the app to see the error             |
 
 If you sign out, or if the session ends, the app deletes the values of the profile. Its
 widgets then show _Signed out_ without an old value.

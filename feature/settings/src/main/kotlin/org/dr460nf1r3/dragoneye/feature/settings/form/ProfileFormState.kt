@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayProblem
 
@@ -18,6 +19,8 @@ sealed interface ProfileFormState {
         val isNew: Boolean,
         val problems: Map<FormField, FormProblem> = emptyMap(),
         val isRelayTokenSaved: Boolean = false,
+        /** To whom the saved token belongs. Null until the relay answers. */
+        val relayAccount: RelayAccount? = null,
         val relayProblem: RelayProblem? = null,
     ) : ProfileFormState
 

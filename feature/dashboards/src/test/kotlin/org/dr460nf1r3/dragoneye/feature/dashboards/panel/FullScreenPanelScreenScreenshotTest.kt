@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
@@ -20,6 +22,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -97,6 +100,13 @@ class FullScreenPanelScreenScreenshotTest {
             }
         val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
         screen("Panel_timeline", CONTENT.copy(panel = states, result = PanelResult(answer)))
+    }
+
+    @Test
+    fun logs() {
+        val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE))
+        val logs = panel(key = "logs", title = "Grafana log", content = PanelContent.Logs(hasTime = true))
+        screen("Panel_logs", CONTENT.copy(panel = logs, result = lines, queries = emptyList()))
     }
 
     @Test

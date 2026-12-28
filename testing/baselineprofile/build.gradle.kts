@@ -21,6 +21,11 @@ baselineProfile {
 androidComponents {
     // The plugin adds this build type for benchmarks, and the project has none.
     beforeVariants(selector().withBuildType("benchmarkRelease")) { it.enable = false }
+    onVariants { variant ->
+        val loader = variant.artifacts.getBuiltArtifactsLoader()
+        val applicationId = variant.testedApks.map { apks -> checkNotNull(loader.load(apks)).applicationId }
+        variant.instrumentationRunnerArguments.put("applicationId", applicationId)
+    }
 }
 
 dependencies {

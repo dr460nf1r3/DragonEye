@@ -37,7 +37,8 @@ internal class WiredApp private constructor(
     isConnected: Boolean,
 ) {
     private val clock = Clock.systemUTC()
-    private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
+    private val zone = DeviceZone(ZoneId::systemDefault)
+    private val periods = DashboardPeriods(clock, zone)
     private val logger = FakeLogger()
     private val transport =
         Transport(
@@ -50,6 +51,7 @@ internal class WiredApp private constructor(
     private val threads = ParserThreads()
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
+    private val queries = GrafanaPanelQueries(authentication.http, threads)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
@@ -57,7 +59,7 @@ internal class WiredApp private constructor(
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
                 PanelExecution(
-                    queries = GrafanaPanelQueries(authentication.http, threads),
+                    queries = queries,
                     snapshots = snapshots,
                     results = PanelResults(),
                     periods = periods,
@@ -65,6 +67,9 @@ internal class WiredApp private constructor(
             periods = periods,
             threads = CalculationThreads(),
         )
+
+    val reader: PanelReader =
+        LivePanelReader(catalog = catalog, viewer = viewer, queries = queries, periods = periods, device = zone)
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
 

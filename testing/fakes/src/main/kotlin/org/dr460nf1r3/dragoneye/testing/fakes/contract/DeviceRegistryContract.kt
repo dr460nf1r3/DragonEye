@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.testing.fakes.contract
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
+import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistration
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
 import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
@@ -24,7 +26,7 @@ abstract class DeviceRegistryContract {
         runTest {
             val offer = registry.offer(profile).expectSuccess()
             listOf("up1", "up2").forEach { name ->
-                registry.register(profile, device, endpointOf(name, offer.vapidKey)).expectSuccess()
+                registry.register(profile, device, registrationOf(name, offer.vapidKey)).expectSuccess()
             }
 
             repeat(times = 2) { registry.remove(profile, device).expectSuccess() }
@@ -38,15 +40,23 @@ abstract class DeviceRegistryContract {
             val answers =
                 listOf(
                     registry.offer(local),
-                    registry.register(local, device, endpointOf("up1", key = "key")),
+                    registry.register(local, device, registrationOf("up1", key = "key")),
                     registry.remove(local, device),
                 )
 
             assertEquals(List(answers.size) { Outcome.Failure(StackError.NotFound) }, answers)
         }
 
-    private fun endpointOf(
+    private fun registrationOf(
         name: String,
         key: String,
-    ) = PushEndpoint.UnifiedPush(url = "https://push.example.org/$name", publicKey = key, auth = "A".repeat(22))
+    ) = DeviceRegistration(
+        endpoint =
+            PushEndpoint.UnifiedPush(
+                url = "https://push.example.org/$name",
+                publicKey = key,
+                auth = "A".repeat(22),
+            ),
+        matchers = listOf(LabelMatcher(name = "team", value = name)),
+    )
 }
