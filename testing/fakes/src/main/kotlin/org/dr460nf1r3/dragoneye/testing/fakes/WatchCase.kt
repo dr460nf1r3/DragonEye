@@ -37,7 +37,6 @@ data class WatchCase(
     override fun toString(): String = name
 }
 
-private val SAMPLE_READ_AT = SAMPLE_WATCH_ALERTS.reading.last!!.readAt
 private val OTHER_ALERT = SAMPLE_WATCH_ALERT.copy(fingerprint = Fingerprint("00000000000000b1"), name = "Slow")
 private val OTHER = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work", isActive = false)
 private val FAILED_READ = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS), isReadable = false)
@@ -94,7 +93,7 @@ private val OLD_CONTENT =
             data = dataOf(NONE).copy(isReadable = false),
             says = OLD,
         ),
-        WatchCase("no alert, but old", dataOf(NONE), says = OLD, age = Duration.ofMinutes(31)),
+        WatchCase(name = "no alert, but old", data = dataOf(NONE), says = OLD, age = Duration.ofMinutes(31)),
         WatchCase("no alert, but unreachable since", dataOf(NONE, ReadProblem.UNREACHABLE), says = OLD),
         WatchCase(
             name = "another alert, but old",
@@ -108,7 +107,7 @@ private val OLD_CONTENT =
 private val CURRENT_CONTENT =
     listOf(
         WatchCase("the alert", PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS)), says = null),
-        WatchCase("no alert", dataOf(NONE), says = ALL_CLEAR, saysOfAlert = ALERT_OVER),
+        WatchCase(name = "no alert", data = dataOf(NONE), says = ALL_CLEAR, saysOfAlert = ALERT_OVER),
         WatchCase(
             name = "another alert",
             data = dataOf(contentOf(listOf(OTHER_ALERT))),

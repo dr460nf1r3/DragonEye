@@ -21,6 +21,8 @@ val SAMPLE_WATCH_ALERT =
         labels = mapOf("instance" to "db-1"),
     )
 
+internal val SAMPLE_READ_AT: Instant = Instant.parse("2026-12-27T14:00:00Z")
+
 val SAMPLE_WATCH_ALERTS =
     WatchAlerts(
         profile = SAMPLE_PROFILE.id,
@@ -34,7 +36,7 @@ val SAMPLE_WATCH_ALERTS =
                             counts = mapOf(AlertSeverity.CRITICAL to 1),
                             details = WatchContent.Details(alerts = listOf(SAMPLE_WATCH_ALERT), total = 1),
                         ),
-                    readAt = Instant.parse("2026-12-27T14:00:00Z"),
+                    readAt = SAMPLE_READ_AT,
                 ),
             ),
         isAppLocked = false,

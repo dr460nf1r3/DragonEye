@@ -28,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.time.Instant
 
 private const val MODULE = "org.dr460nf1r3.dragoneye.wear.phone"
 private val HOME = SAMPLE_PROFILE.copy(alertmanagerUid = "alerts")
@@ -58,6 +59,7 @@ class WatchGraphTest {
                 alert = Fingerprint("00000000000000a1"),
                 action = NotificationAction.ACKNOWLEDGE,
                 lock = WatchLock.UNLOCKED,
+                sentAt = Instant.now(),
             )
         val first = requests()
         val second = requests()
