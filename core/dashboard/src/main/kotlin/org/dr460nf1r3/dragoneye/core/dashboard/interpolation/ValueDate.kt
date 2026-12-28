@@ -10,7 +10,7 @@ import kotlin.math.roundToLong
 
 private const val DATE_FORMAT = "date"
 private const val MILLISECONDS_OF_A_SECOND = 1_000.0
-private val NUMBER = Regex("""^\s*[+-]?\d+""")
+private val NUMBER = Regex("""^\s*[+-]?[0-9]+""")
 private val ISO_WITH_MILLISECONDS = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
 
 /**

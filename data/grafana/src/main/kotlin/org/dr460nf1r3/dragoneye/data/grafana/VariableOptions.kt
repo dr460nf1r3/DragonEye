@@ -10,9 +10,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 
 // A comma ends an option, except after a backslash.
-private val OPTION = Regex("""(?:\\,|[^,])+""")
+private val OPTION = Regex("""(?:\\,|[^,\\]+|\\)+""")
 
-private val STEP = Regex("""(["'])(.*?)\1|\w+""")
+private val STEP = Regex("""(["'])(.*?)\1|[A-Za-z0-9_]+""")
 private val QUOTES = Regex("""["']+""")
 private val PLACES =
     mapOf("after" to Variable.FixedOptions.Place.AFTER, "sorted" to Variable.FixedOptions.Place.SORTED)

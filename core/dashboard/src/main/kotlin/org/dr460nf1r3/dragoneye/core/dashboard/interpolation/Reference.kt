@@ -10,13 +10,16 @@ internal data class Reference(
     val format: String?,
 )
 
-// The possessive repeat reads a very long path without a recursion.
+// Android reads other letters for \w than Grafana.
+private const val WORD = "[A-Za-z0-9_]+"
+
+// The possessive repeat reads a very long path without a recursion, and its limit keeps the stack of Android small.
 private val REFERENCE =
     Regex(
-        """\$(\w+)|\[\[(\w+?)(?::(\w+))?]]|""" +
-            """\$\{(\w+)((?:\.[^:^{}\[\]]+|\["[^"]*"]|\['[^']*']|\[[^\]"']*])*+)(?::([^}]+))?\}""",
+        """\$($WORD)|\[\[($WORD?)(?::($WORD))?\]\]|""" +
+            """\$\{($WORD)((?:\.[^:^\{\}\[\]]+|\["[^"]*"\]|\['[^']*'\]|\[[^\]"']*\]){0,9999}+)(?::([^\}]+))?\}""",
     )
-private val PATH_PART = Regex("""\["([^"]*)"]|\['([^']*)']|\[([^\]"']*)]|([^.\[\]]+)""")
+private val PATH_PART = Regex("""\["([^"]*)"\]|\['([^']*)'\]|\[([^\]"']*)\]|([^.\[\]]+)""")
 private const val BARE_NAME = 1
 private const val BRACKET_NAME = 2
 private const val BRACKET_FORMAT = 3

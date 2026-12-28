@@ -99,6 +99,16 @@ class VariableParserTest {
         )
     }
 
+    /** A repeat of a regular expression must not need a part of the stack for each sign. */
+    @Test
+    fun `reads a very long option`() {
+        val long = "x".repeat(100_000)
+
+        val options = custom("""{"type": "custom", "name": "a", "query": "$long\\,$long,b"}""").options
+
+        assertEquals(listOf("$long,$long", "b"), options.map { it.value })
+    }
+
     @Test
     fun `an option in JSON has all its fields`() {
         val query = """[{"value": "b", "mail": {"to": "b@x"}, "floor.no": 3, "tags": ["t", null], "gone": null}]"""

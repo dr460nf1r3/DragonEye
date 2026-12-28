@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 
 internal const val SHARED_VARIABLES_ANNOTATION: String = "grafana.app/useCrossDashboardVariables"
 
-private val REFERENCE = Regex("""^(?:\$\{?|\[\[)(\w+)""")
+private val REFERENCE = Regex("""^(?:\$\{?|\[\[)([A-Za-z0-9_]+)""")
 
 /** Which shared variables a dashboard uses. A name of one scope also counts for the variable of the other. */
 internal data class SharedChoice(

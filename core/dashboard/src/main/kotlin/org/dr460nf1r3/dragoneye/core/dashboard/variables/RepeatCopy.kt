@@ -35,7 +35,7 @@ private fun Interpolation.choicesOf(
 
 // A value can contain the text that separates two repeats, and also the code for it.
 private val PERCENT_OF_CODE = Regex("%(?=2)")
-private val SEPARATOR = Regex("""/(?=\w+=)""")
+private val SEPARATOR = Regex("""/(?=[A-Za-z0-9_]+=)""")
 
 /** The values that one copy of a repeated panel or row has. */
 internal class RepeatCopy(

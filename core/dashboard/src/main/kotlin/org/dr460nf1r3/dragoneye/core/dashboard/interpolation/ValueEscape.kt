@@ -4,8 +4,8 @@ import java.net.URLEncoder
 
 private const val BACKSLASH = """\"""
 private const val QUOTE = "\""
-private val PATTERN_SIGN = Regex("""[\\^$*+?.()|\[\]{}/]""")
-private val LUCENE_SIGN = Regex("""[!*+\-=<>\s&|()\[\]{}^~?:\\/"]""")
+private val PATTERN_SIGN = Regex("""[\\^$*+?.()|\[\]\{\}/]""")
+private val LUCENE_SIGN = Regex("""[!*+\-=<>\s&|()\[\]\{\}^~?:\\/"]""")
 
 // The other codes contain the sign `&`, so it must be the first one.
 private val HTML_CODES = mapOf("&" to "&amp;", "<" to "&lt;", ">" to "&gt;", "'" to "&#39;", QUOTE to "&quot;")

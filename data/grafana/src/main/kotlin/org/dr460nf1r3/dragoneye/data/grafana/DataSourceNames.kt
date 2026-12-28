@@ -57,6 +57,6 @@ internal class DataSourceNames(
     private fun uidOfType(type: String): String? = sources.filter { it.type == type }.maxByOrNull { it.isDefault }?.uid
 
     private companion object {
-        val VARIABLE = Regex("""^(?:\$\{?|\[\[)(\w+)""")
+        val VARIABLE = Regex("""^(?:\$\{?|\[\[)([A-Za-z0-9_]+)""")
     }
 }

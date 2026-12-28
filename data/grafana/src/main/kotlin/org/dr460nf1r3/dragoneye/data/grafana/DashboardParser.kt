@@ -123,6 +123,6 @@ internal class DashboardParser(
     private companion object {
         const val LAYOUT = "layout"
 
-        val ACCOUNT_NAME = Regex("""__(?:user|org|namespace)\b""")
+        val ACCOUNT_NAME = Regex("""__(?:user|org|namespace)(?![A-Za-z0-9_])""")
     }
 }

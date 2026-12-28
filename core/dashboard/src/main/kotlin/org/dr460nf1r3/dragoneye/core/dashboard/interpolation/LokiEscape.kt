@@ -5,7 +5,7 @@ private const val QUOTE = "\""
 private const val STRING_BACKSLASH = """\\"""
 private const val PATTERN_BACKSLASH = """\\\\"""
 private const val ESCAPED_QUOTE = """\$QUOTE"""
-private val PATTERN_SIGN = Regex("""[$^*{}\[\]+?.()|]""")
+private val PATTERN_SIGN = Regex("""[$^*\{\}\[\]+?.()|]""")
 
 /**
  * The value of a variable for a LogQL expression. Grafana does not escape the value of a variable with one choice, and

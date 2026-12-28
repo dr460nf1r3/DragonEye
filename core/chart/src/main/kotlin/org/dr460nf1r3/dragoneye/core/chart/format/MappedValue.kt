@@ -4,8 +4,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special.Match
 
 // A text such as `12 ms` counts as the number at its start.
-private val LEADING_NUMBER = Regex("""^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?""")
-private val GROUP = Regex("""\$(\d)""")
+private val LEADING_NUMBER = Regex("""^\s*[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?""")
+private val GROUP = Regex("""\$([0-9])""")
 
 /**
  * What the first mapping that fits shows instead of the value.

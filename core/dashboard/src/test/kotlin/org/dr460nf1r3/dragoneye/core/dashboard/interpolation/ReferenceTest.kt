@@ -31,6 +31,18 @@ class ReferenceTest {
         assertEquals(expected, expected.mapValues { (text, _) -> referencesIn(text).single() })
     }
 
+    /** Grafana reads ASCII letters only. The test cannot see a pattern that is wrong on Android alone. */
+    @Test
+    fun `another letter ends a name`() {
+        assertEquals(listOf(Reference("job", null, null)), referencesIn("\$jobä \${jobä} [[jobä]]"))
+    }
+
+    /** The regular expressions of Android stop the app if a repeat needs too much memory. */
+    @Test
+    fun `a path without an end is no reference`() {
+        assertEquals(emptyList<Reference>(), referencesIn("\${filters" + "[1]".repeat(LONG * LONG) + "}"))
+    }
+
     @Test
     fun `reads a very long path`() {
         val text = "\${filters" + "[\"x\"]".repeat(LONG) + ".y".repeat(LONG) + "}"

@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 private const val BACKSLASH = """\"""
 private const val QUOTE = "\""
-private val PATTERN_SIGN = Regex("""[$^*{}\[\]'+?.()|]""")
+private val PATTERN_SIGN = Regex("""[$^*\{\}\[\]'+?.()|]""")
 
 /**
  * The value of a variable for a PromQL expression. [StringForm] escapes more signs than Grafana.

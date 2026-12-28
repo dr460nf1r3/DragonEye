@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 import org.dr460nf1r3.dragoneye.core.query.promql.NodeName
 import org.dr460nf1r3.dragoneye.core.query.promql.PromqlGrammar
 
-private val MACRO = Regex("""[$]\{__\w+\}|[$]__\w+""")
+private val MACRO = Regex("""[$]\{__[A-Za-z0-9_]+\}|[$]__[A-Za-z0-9_]+""")
 
 /**
  * Adds the filters of a dashboard to a query, as matchers of each selector.

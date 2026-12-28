@@ -428,6 +428,10 @@ Tests:
   of time. At the limit, or if the app cannot read the expression, the
   variable fails and names it. `DashboardRegex.parse` is the only place that reads a regular expression of the
   dashboard.
+- No regular expression of the server reaches `java.util.regex`. The patterns of the app itself do, and Android runs them
+  with ICU, which refuses a brace that ends nothing and also reads letters outside ASCII for `\w`. A pattern for a name
+  is therefore written as `[A-Za-z0-9_]+`, as Grafana reads it. The path of a reference has at most 9,999 parts in
+  brackets, because a longer one needs more stack than ICU has and would stop the app.
 - `__user.email` goes only into a query or link that names it. The app shows the full address before it opens a link
   outside Grafana.
 
