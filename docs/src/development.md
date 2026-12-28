@@ -471,7 +471,8 @@ the earlier starts. Lines that you send to Loki yourself are lost too. A query w
 `start` only reads the last hour, so it does not find the known lines if the stack runs
 for longer than that.
 
-If you change a line, also change the checks in `scripts/stack-test-logs.sh`.
+If you change a line, also change the checks in `scripts/stack-test-logs.sh` and in
+`LogsPanelStackTest`.
 
 ### Push
 

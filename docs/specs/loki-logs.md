@@ -235,8 +235,9 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   When no label of the alert exists in Loki, it opens the builder with a notice.
 - A time series panel with a Prometheus query has the action "Show logs" with the label matchers of its
   first query and the time range of the dashboard.
-- A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the log screen with the
-  query after its variables are resolved, and with the data source of the panel.
+- A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the panel in full screen, as for each other
+  panel. An action there opens the log screen with the query after its variables are resolved, and with the data source of
+  the panel.
 
 ### 6.1 The logs panel
 
