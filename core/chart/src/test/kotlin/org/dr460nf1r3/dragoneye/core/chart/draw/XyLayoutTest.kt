@@ -22,6 +22,14 @@ class XyLayoutTest {
         assertEquals(null, marks.nearestTo(Offset(x = 365f, y = 0f), REACH))
     }
 
+    @Test
+    fun `a finger that touches two points selects the nearest one`() {
+        val near = mapOf(0L to mark(x = 100f, radius = 3f), 1L to mark(x = 120f, radius = 3f))
+
+        assertEquals(0L, near.nearestTo(Offset(x = 105f, y = 0f), REACH))
+        assertEquals(1L, near.nearestTo(Offset(x = 115f, y = 0f), REACH))
+    }
+
     private fun mark(
         x: Float,
         radius: Float,

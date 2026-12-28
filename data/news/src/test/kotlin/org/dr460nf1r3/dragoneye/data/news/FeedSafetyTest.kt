@@ -72,6 +72,7 @@ class FeedSafetyTest {
                 large,
                 "<!--> -->$large",
                 "<!-- ' -->$large",
+                "<!--><a '-->${large.replace(oldChar = '\'', newChar = '"')}'>",
                 "<![CDATA[ <a ' ]]>$large",
                 "<?a ' ?>$large",
                 "<?xml-a ' ?>$large",

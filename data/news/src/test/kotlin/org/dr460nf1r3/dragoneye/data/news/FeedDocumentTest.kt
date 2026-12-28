@@ -66,6 +66,14 @@ class FeedDocumentTest {
     }
 
     @Test
+    fun `a text goes on after an element in it, and so does its entry`() {
+        val item = "<item><title>A <b>new</b> release</title><link>https://example.org/a</link></item>"
+
+        val entry = FeedDocument.parse("<rss><channel>$item</channel></rss>").orEmpty().single()
+        assertEquals("A new release" to "https://example.org/a", entry.title to entry.link)
+    }
+
+    @Test
     fun `an element of an extension does not replace the one of the feed`() {
         val feed =
             """

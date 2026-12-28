@@ -12,7 +12,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
+import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
+import org.dr460nf1r3.dragoneye.core.chart.data.xyChartOf
+import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
+import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
+import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -78,6 +86,17 @@ class XyChartPanelTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithContentDescription(shown, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun `a series that the dashboard hides in the legend is only in the chart`() {
+        val hidden = FieldOptions(visibility = FieldVisibility(isHiddenInLegend = true))
+        val content = XyChartContent(SAMPLE_LEGEND)
+        val panel = samplePanel(content, title = "Rooms", overrides = listOf(optionsOf("room heat", hidden)))
+
+        val chart = checkNotNull(xyChartOf(fieldsOf(ROOM_ROWS, panel = panel), content, ENGLISH_UTC))
+        assertEquals(listOf("room heat", "room noise", "area"), chart.series.map { it.series.name })
+        assertEquals(listOf("room noise", "area"), chart.legendItems().map { it.name })
     }
 
     private fun show(scene: PanelScene) {
