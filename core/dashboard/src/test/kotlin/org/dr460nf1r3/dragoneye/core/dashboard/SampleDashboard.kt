@@ -281,4 +281,5 @@ internal val RESOLVED_LINKS: List<ResolvedLink> =
         ResolvedLink.Target.Browser("https://docs.example/"),
         ResolvedLink.Target.OneDashboard("disk", LINK_START),
         ResolvedLink.Target.Dashboards(listOf("os"), LINK_START),
+        ResolvedLink.Target.Refused("intent://scan"),
     ).map { ResolvedLink(title = "Disk", target = it) }

@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
@@ -29,6 +31,7 @@ private val POINT =
                 ResolvedLink("Runbook", ResolvedLink.Target.Browser(ADDRESS)),
             ),
     )
+private val REFUSED = ResolvedLink("Scan", ResolvedLink.Target.Refused("intent://scan/50%#Intent"))
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,7 +49,17 @@ class LinkScreenshotTest {
 
     @Test
     @Config(qualifiers = GERMAN + PHONE)
-    fun pointWithoutLinks() = links("Link_point_unsafe_german", POINT.copy(links = emptyList()))
+    fun pointRefused() = links("Link_point_unsafe_german", POINT.copy(links = POINT.links + REFUSED))
+
+    @Test
+    fun chips() {
+        compose.setContent {
+            DragonEyeTheme(isMotionRemoved = true) {
+                LinkChips(StableList(POINT.links.drop(1) + REFUSED), onOpen = {}, contentPadding = PaddingValues())
+            }
+        }
+        compose.windowPicture("Link_chips_unsafe")
+    }
 
     @Test
     fun address() {

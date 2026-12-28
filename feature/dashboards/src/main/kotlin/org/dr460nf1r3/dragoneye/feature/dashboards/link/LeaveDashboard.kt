@@ -14,7 +14,11 @@ internal fun ResolvedLink.Target.leave(
 ) {
     when (this) {
         is ResolvedLink.Target.Browser -> onOpenPage(url)
+
         is ResolvedLink.Target.OneDashboard -> if (this.uid == uid) onStay() else onOpenDashboard(this)
-        is ResolvedLink.Target.Dashboards -> Unit
+
+        is ResolvedLink.Target.Dashboards,
+        is ResolvedLink.Target.Refused,
+        -> Unit
     }
 }

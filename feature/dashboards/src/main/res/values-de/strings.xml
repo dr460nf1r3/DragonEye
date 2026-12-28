@@ -54,7 +54,8 @@
 
     <string name="dashboards_link_browser">Öffnet sich im Browser:</string>
     <string name="dashboards_link_nothing">Es gibt kein anderes Dashboard mit diesen Tags.</string>
-    <string name="dashboards_link_unsafe">Die App öffnet die Links dieses Werts nicht. Sie öffnet nur Dashboards und Webseiten.</string>
+    <string name="dashboards_link_refused">%1$s (keine Webseite)</string>
+    <string name="dashboards_link_unsafe">Die App öffnet nur Dashboards und Webseiten, nicht diese Adresse: %1$s</string>
 
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>

@@ -13,6 +13,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Refused
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
@@ -105,13 +107,39 @@ class PanelLinkTest {
         )
     }
 
+    @Test
+    fun `a value in an address has the codes of its signs`() {
+        val point = cell.copy(text = "50% \"a\"", links = emptyList())
+        val urls = listOf("https://wiki.example/x/\${__value}", "https://wiki.example/\${__value:raw}", "\${__value}")
+
+        val targets = linksOf(urls.map { DataLink(title = "x", url = it) }, point).map { it.target }
+
+        val expected =
+            listOf(
+                Browser("https://wiki.example/x/50%25%20%22a%22"),
+                Refused("https://wiki.example/50% \"a\""),
+                Refused("50%25%20%22a%22"),
+            )
+        assertEquals(expected, targets)
+    }
+
+    @Test
+    fun `an address in a value keeps its parts`() {
+        val point = cell.copy(text = "https://wiki.example/a?b=c&d=1,2#e")
+
+        assertEquals(
+            Browser(point.text),
+            linksOf(listOf(DataLink(title = "x", url = "\${__value}")), point).single().target,
+        )
+    }
+
     /** The address is checked with its values, so a value cannot start another app. */
     @Test
     fun `a value cannot change the kind of the address`() {
         val point = cell.copy(text = "javascript:alert(1)")
 
         listOf("\${__value}", "\${__value}//a.example", "intent://\${job}").forEach { url ->
-            assertEquals(url, emptyList<ResolvedLink>(), linksOf(listOf(DataLink("x", url)), point))
+            assertEquals(url, listOf(true), linksOf(listOf(DataLink("x", url)), point).map { it.target is Refused })
         }
     }
 

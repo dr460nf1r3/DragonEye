@@ -11,6 +11,12 @@ internal fun Interpolation.expression(
 /** For the other texts of a query, which have no default format of the data source. */
 internal fun Interpolation.plain(text: String): String = replace(text, ValueFormat.GLOB)
 
+/**
+ * For the address of a link of a panel or a field. The signs between the parts of an address stay, as in `uriencode`.
+ * Grafana uses [plain] for the links of a dashboard.
+ */
+internal fun Interpolation.address(text: String): String = replace(text, ValueFormat.URIENCODE)
+
 /** For a text that the user reads. */
 internal fun Interpolation.label(text: String): String = replace(text, ValueFormat.TEXT)
 

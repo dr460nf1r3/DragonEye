@@ -3,15 +3,15 @@ package org.dr460nf1r3.dragoneye.core.dashboard.links
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.valuesFor
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.PointNames
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.address
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 
-/** The links of a panel, or the ones of the [point] in it. A link that leads nowhere is left out. */
+/** The links of a panel, or the ones of the [point] in it. */
 internal fun DashboardView.linksOf(
     key: PanelKey,
     point: DataPoint?,
@@ -22,8 +22,8 @@ internal fun DashboardView.linksOf(
     val addresses = LinkAddresses(grafanaUrl = profile.grafanaUrl, uid = resolved.dashboard.uid)
     val names = point?.let(::PointNames)
     val all = if (names == null) values else values.withPoint(names)
-    return (point?.links ?: panel.links).mapNotNull { link ->
-        val url = all.plain(link.url)
-        addresses.targetOf(url)?.let { ResolvedLink(title = all.label(link.title).ifBlank { url }, target = it) }
+    return (point?.links ?: panel.links).map { link ->
+        val url = all.address(link.url)
+        ResolvedLink(title = all.label(link.title).ifBlank { url }, target = addresses.targetOf(url))
     }
 }

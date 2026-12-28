@@ -54,7 +54,10 @@
 
     <string name="dashboards_link_browser">Opens in the browser:</string>
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
-    <string name="dashboards_link_unsafe">The app does not open the links of this value. It only opens dashboards and web pages.</string>
+    <!-- The name of a link in a small button that has no function -->
+    <string name="dashboards_link_refused">%1$s (not a web page)</string>
+    <!-- The address of the link -->
+    <string name="dashboards_link_unsafe">The app only opens dashboards and web pages, and not this address: %1$s</string>
 
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_console">Open in the query console</string>

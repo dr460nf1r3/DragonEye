@@ -30,10 +30,11 @@ internal class LinkAddresses(
     private val base = grafanaUrl.trimEnd('/')
     private val grafana = parse(base)
 
-    /** Null if a browser cannot open the [url]. Other schemes can start any app on the device, so they are refused. */
-    fun targetOf(url: String): ResolvedLink.Target? {
+    /** Other schemes than the ones of the web can start any app on the device, so they are refused. */
+    fun targetOf(url: String): ResolvedLink.Target {
         val address = parse(absolute(url))?.takeIf { it.scheme.lowercase() in DEFAULT_PORTS && it.host != null }
         return address?.let { dashboardAt(it) ?: ResolvedLink.Target.Browser(it.toString()) }
+            ?: ResolvedLink.Target.Refused(url)
     }
 
     private fun absolute(url: String): String {

@@ -127,7 +127,7 @@ internal class DashboardResolution
                     scope.empty.copy(
                         variables = found,
                         rows = expansion.rows,
-                        links = request.dashboard.links.mapNotNull(links::resolve),
+                        links = request.dashboard.links.map(links::resolve),
                         sections = expansion.variables,
                         waiting = expansion.waiting,
                     ),

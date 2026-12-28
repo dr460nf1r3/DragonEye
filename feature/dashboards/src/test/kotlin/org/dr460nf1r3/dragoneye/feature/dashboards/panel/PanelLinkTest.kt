@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Refused
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.PERCENT
@@ -65,6 +67,7 @@ class PanelLinkTest {
                     ResolvedLink("Host", OneDashboard("host", YESTERDAY)),
                     ResolvedLink("This one", OneDashboard(UID, YESTERDAY)),
                     ResolvedLink("Several", Dashboards(listOf("os"), YESTERDAY)),
+                    ResolvedLink("Scan", Refused("intent://scan")),
                 )
         }
 
@@ -114,6 +117,15 @@ class PanelLinkTest {
         )
         assertEquals(listOf(OneDashboard("host", YESTERDAY)), opened)
         compose.onAllNodesWithText("This one").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a value shows a link that the app does not open, with the reason`() {
+        tapValue()
+
+        compose.onNodeWithText("Scan", substring = true).performClick().assertIsNotEnabled()
+        compose.onNodeWithText("and not this address: intent://scan", substring = true).assertIsDisplayed()
+        assertEquals(emptyList<Any>(), opened)
     }
 
     @Test

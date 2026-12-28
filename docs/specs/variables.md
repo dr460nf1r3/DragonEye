@@ -206,6 +206,8 @@ The built-in variables are:
 - A panel can repeat in the horizontal direction with `maxPerRow` or in the vertical direction. A row and a tab
   repeat in their own order.
 - A panel in a repeated row uses the value of the row. A panel that also repeats does so inside each row.
+- Two options with the same value are one option, also in the list of the author and in a link. Each copy thus has its
+  own key.
 - A copy has a stable key from the value, not from the position. A change of the values keeps the scroll position, the
   loaded data and the opened rows of the copies that remain.
 - The number of copies has no limit, as in Grafana. A copy that is not on the screen draws no chart.
@@ -228,11 +230,13 @@ The built-in variables are:
 - `var-<name>=<value>` in a link sets a variable, several times for several values. An ad hoc filter has the form
   `var-<name>=<label>|<operator>|<value>`, with the escapes `__gfp__`, `__gfc__` and `__gfh__`.
 - A variable with `skipUrlSync` and a constant are left out when the app writes a link.
-- An address that is not HTTP or HTTPS is not shown. This check runs after the variables are resolved.
+- An address that is not HTTP or HTTPS does not open. Its link stays visible and is disabled, and it says why. This
+  check runs after the variables are resolved.
+- A value in the address of a panel link or a data link has the format `uriencode`. In a dashboard link it has the
+  default format, which is what Grafana does in both places.
 - In a card, a touch opens the panel, so the links are in the full-screen panel. The links of the panel are chips above
   the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
   the values are below the chart, at the cursor or at the last time.
-- If no link of a value is an address that the app opens, the sheet says so.
 - A link to the same dashboard changes its values and goes back to it.
 - An address of the server opens only after the user saw all of it. `confirmedOpener` is the one function for this.
 

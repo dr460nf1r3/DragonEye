@@ -15,19 +15,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 private const val TIME_QUERY = "\${__url_time_range}"
 private const val VARIABLE_QUERY = "\${__all_variables}"
 
-/** Puts the values of the open dashboard into its links. A link that leads nowhere is left out. */
+/** Puts the values of the open dashboard into its links. */
 internal class LinkResolution(
     private val addresses: LinkAddresses,
     private val variables: List<ResolvedVariable>,
     private val values: Interpolation,
     private val window: TimeWindow,
 ) {
-    fun resolve(link: DashboardLink): ResolvedLink? {
+    fun resolve(link: DashboardLink): ResolvedLink {
         val title = values.plain(link.title)
         return when (val target = link.target) {
             is Address -> {
                 val url = values.plain(target.url)
-                addresses.targetOf(withQueries(url, link))?.let { ResolvedLink(title.ifBlank { url }, it) }
+                ResolvedLink(title.ifBlank { url }, addresses.targetOf(withQueries(url, link)))
             }
 
             is Tagged -> {

@@ -53,7 +53,6 @@ private fun ColumnScope.Links(
     links: StableList<ResolvedLink>,
     onOpen: (ResolvedLink) -> Unit,
 ) {
-    if (links.isEmpty()) Text(stringResource(R.string.dashboards_link_unsafe))
     LazyColumn(
         modifier = Modifier.weight(1f, fill = false),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -61,9 +60,14 @@ private fun ColumnScope.Links(
         itemsIndexed(links) { index, link ->
             SegmentedListItem(
                 onClick = { onOpen(link) },
+                enabled = link.target !is ResolvedLink.Target.Refused,
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = links.size),
                 colors = rowColors(),
                 leadingContent = { LinkIcon(link) },
+                supportingContent =
+                    (link.target as? ResolvedLink.Target.Refused)?.run {
+                        { Text(stringResource(R.string.dashboards_link_unsafe, address)) }
+                    },
             ) {
                 Text(link.name())
             }

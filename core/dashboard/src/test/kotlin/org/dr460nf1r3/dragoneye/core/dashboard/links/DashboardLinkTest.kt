@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Refused
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -70,7 +71,7 @@ class DashboardLinkTest {
     }
 
     @Test
-    fun `a link that leads nowhere is not shown`() {
+    fun `a link that leads nowhere is refused with its address`() {
         val broken =
             listOf(
                 "javascript:alert(1)",
@@ -82,7 +83,7 @@ class DashboardLinkTest {
                 "https://a b/",
             )
 
-        assertEquals(broken.map { null }, broken.map { target(it) })
+        assertEquals(broken.map(::Refused), broken.map(::target))
     }
 
     @Test
@@ -120,7 +121,7 @@ class DashboardLinkTest {
             )
         assertEquals(OneDashboard("disk", start), target(byHand))
 
-        val withMacros = checkNotNull(target("/d/disk?\${__url_time_range}&\${__all_variables}")) as OneDashboard
+        val withMacros = target("/d/disk?\${__url_time_range}&\${__all_variables}") as OneDashboard
         assertEquals(LAST_HOUR, withMacros.start.window)
         assertEquals(setOf("job", "site"), withMacros.start.selection.values.keys)
     }
@@ -167,7 +168,7 @@ class DashboardLinkTest {
         assertEquals(expected, resolve(*links.toTypedArray()).map { it.title })
     }
 
-    private fun target(url: String): ResolvedLink.Target? = resolve(link(Address(url))).singleOrNull()?.target
+    private fun target(url: String): ResolvedLink.Target = resolve(link(Address(url))).single().target
 
     private fun resolve(vararg links: DashboardLink): List<ResolvedLink> {
         val resolved = mutableListOf<ResolvedLink>()

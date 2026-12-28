@@ -9,7 +9,6 @@ public data class ResolvedDashboard(
     val dashboard: Dashboard,
     val variables: List<ResolvedVariable>,
     val rows: List<Row>,
-    /** Without the links that lead to neither a dashboard nor a web page. */
     val links: List<ResolvedLink> = emptyList(),
     /** The variables of each section that has some, with the ones of the sections around it. */
     val sections: Map<SectionKey, List<ResolvedVariable>> = emptyMap(),
