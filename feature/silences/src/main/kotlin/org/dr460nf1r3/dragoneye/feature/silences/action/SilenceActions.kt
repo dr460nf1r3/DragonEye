@@ -8,8 +8,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -52,9 +54,8 @@ internal class SilenceActions
                 change.before?.takeIf { silence ->
                     silence.state != SilenceState.EXPIRED && silence.end > clock.instant()
                 }
-            val isSameSilence = before != null && before.id == change.saved
-            return restore(change.profile, before, isSameSilence).then {
-                val added = change.saved.takeUnless { isSameSilence }
+            val added = change.saved.takeUnless { it == before?.id }
+            return restore(change.profile, before, added).then {
                 added?.let { id -> silences.expire(change.profile, id).counted() } ?: Outcome.Success(Unit)
             }
         }
@@ -63,20 +64,14 @@ internal class SilenceActions
         private suspend fun restore(
             profile: Profile,
             before: Silence?,
-            isSameSilence: Boolean,
-        ): Outcome<Unit> {
-            val draft = if (isSameSilence) before?.toDraft() else before?.toNewDraft()
-            return draft?.let { silences.save(profile, it).counted().then { Outcome.Success(Unit) } }
+            added: SilenceId?,
+        ): Outcome<Unit> =
+            before?.let { silences.restore(profile, it, added).counted().then { Outcome.Success(Unit) } }
                 ?: Outcome.Success(Unit)
-        }
 
         private fun <T> Outcome<T>.counted(): Outcome<T> {
             val isPossible = this is Outcome.Success || this == Outcome.Failure(StackError.AnswerLost)
             if (isPossible) count.update { it + 1 }
             return this
         }
-
-        // Alertmanager does not start an ended silence again, so it needs a copy.
-        private fun Silence.toNewDraft(): SilenceDraft =
-            toDraft().copy(id = null, start = start.takeIf { state == SilenceState.PENDING })
     }

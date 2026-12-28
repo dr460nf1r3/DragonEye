@@ -272,6 +272,22 @@ class AlertActionTest {
         }
 
     @Test
+    fun `a second undo after a lost answer makes no second silence`() =
+        runTest {
+            bench.silences.silences += silence()
+            val viewModel = open()
+            start(viewModel, AlertAction.EndSilence(silence()))
+            bench.silences.areAnswersLost = true
+            takeBack(viewModel)
+            assertEquals(StackError.AnswerLost, viewModel.noticeOf<ActionNotice.UndoFailed>().error)
+
+            bench.silences.areAnswersLost = false
+            takeBack(viewModel)
+
+            assertEquals(1, stored().count { it.second == SilenceState.ACTIVE })
+        }
+
+    @Test
     fun `a second tap on a slow connection does not make a second silence`() =
         runTest {
             val viewModel = open(SlowSilences(bench.silences))

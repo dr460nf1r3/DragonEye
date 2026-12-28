@@ -17,6 +17,9 @@ class FakeSilenceControl(
 ) : SilenceControl {
     /** The server does each write, but its answer does not arrive. */
     var areAnswersLost = false
+
+    /** Only [expire] fails with this error, for example because the connection ended after another write. */
+    var expireError: StackError? = null
     val silences = mutableListOf<Silence>()
 
     /** Each draft that a call saved. */
@@ -41,7 +44,7 @@ class FakeSilenceControl(
         id: SilenceId,
     ): Outcome<Unit> {
         val isUnknown = silences.none { it.id == id }
-        return write(error ?: StackError.NotFound.takeIf { isUnknown }) {
+        return write(error ?: expireError ?: StackError.NotFound.takeIf { isUnknown }) {
             silences.replaceAll { if (it.id == id) it.copy(state = SilenceState.EXPIRED) else it }
         }
     }

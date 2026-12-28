@@ -121,6 +121,37 @@ class SilenceActionsTest {
             assertEquals(listOf(SilenceState.ACTIVE), silences.silences.map { it.state })
         }
 
+    /** The first undo made the old silence again and then lost the connection, so the user taps Undo again. */
+    @Test
+    fun `a second undo after a failed end makes no second copy of the old silence`() =
+        runTest {
+            val before = silence("one")
+            silences.silences += before
+            val change = SilenceChange(PROFILE, submit(before.toDraft().copy(matchers = listOf(NODES))), before)
+            silences.expireError = StackError.Unreachable
+            assertEquals(Outcome.Failure(StackError.Unreachable), actions.undo(change))
+
+            silences.expireError = null
+            undo(change)
+
+            val active = silences.silences.filter { it.state == SilenceState.ACTIVE }
+            assertEquals(listOf(before.matchers), active.map { it.matchers })
+        }
+
+    /** The start is the only difference, and the silence of the action must not count as the old one. */
+    @Test
+    fun `the undo of a new start restores the old silence`() =
+        runTest {
+            val before = silence("one")
+            val new = before.copy(id = SilenceId("two"), start = NOW + HOUR, state = SilenceState.PENDING)
+            silences.silences += listOf(before.copy(state = SilenceState.EXPIRED), new)
+
+            undo(SilenceChange(PROFILE, saved = new.id, before = before))
+
+            val active = silences.silences.single { it.state != SilenceState.EXPIRED }
+            assertEquals(before.matchers to before.end, active.matchers to active.end)
+        }
+
     private suspend fun submit(draft: SilenceDraft): SilenceId {
         val answer = actions.submit(PROFILE, draft, isConfirmed = false) as Outcome.Success
         return (answer.value as Submission.Saved).id

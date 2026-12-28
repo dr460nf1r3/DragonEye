@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.alerts.matches
 import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
+import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -99,8 +100,8 @@ internal class AlertControl
         ): End =
             when (val action = attempt.action) {
                 is AlertAction.EndSilence -> {
-                    val undo = Undo.Restore(action.silence.toDraft().copy(id = null, start = null))
-                    val firing = attempt.firing.count(undo.draft::matches)
+                    val undo = Undo.Restore(action.silence)
+                    val firing = attempt.firing.count(action.silence.toDraft()::matches)
                     when (val answer = silences.expire(attempt.profile, action.silence.id)) {
                         is Outcome.Success -> done(attempt, firing, undo)
                         is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, answer.error))
@@ -168,7 +169,7 @@ internal class AlertControl
                 }
 
                 is Submission.Saved -> {
-                    val before = (attempt.action as? AlertAction.Extend)?.run { silence.toDraft() }
+                    val before = (attempt.action as? AlertAction.Extend)?.silence
                     val undo = before.takeIf { draft.id != null }?.let(Undo::Restore) ?: Undo.Expire(id)
                     done(
                         attempt = attempt,
@@ -201,7 +202,7 @@ internal class AlertControl
             val answer =
                 when (undo) {
                     is Undo.Expire -> silences.expire(profile, undo.id)
-                    is Undo.Restore -> silences.save(profile, undo.draft)
+                    is Undo.Restore -> silences.restore(profile, undo.silence)
                 }
             when (answer) {
                 is Outcome.Failure -> {

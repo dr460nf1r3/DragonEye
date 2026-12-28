@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -84,13 +85,11 @@ internal class SilenceChanges(
         }
     }
 
-    // Alertmanager does not start an ended silence again.
     private suspend fun copy(
         profile: Profile,
         silence: Silence,
         end: Instant,
-    ): Outcome<ActionResult> =
-        silences.save(profile, silence.toDraft().copy(id = null, start = null, end = end)).then { NOTHING }
+    ): Outcome<ActionResult> = silences.restore(profile, silence.copy(end = end)).then { NOTHING }
 
     private fun Silence.isOver() = state == SilenceState.EXPIRED || end <= clock.instant()
 
