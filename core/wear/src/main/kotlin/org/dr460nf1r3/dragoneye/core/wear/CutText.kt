@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
-private val CONTROL = Regex("""\p{Cntrl}+""")
-private val ADDRESS = Regex("""\w+://\S+""")
+private val CONTROL = Regex("""\p{Cc}+""")
+private val ADDRESS = Regex("[A-Za-z][A-Za-z0-9+.-]*://[^ ]+")
 private const val MARK = "…"
 
 /**

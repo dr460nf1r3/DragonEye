@@ -5,8 +5,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 // The scheme, the empty text between the two slashes, and the host.
 private const val START = 3
-private val PROFILE = Regex("""[\w-]{1,64}""")
-private val FINGERPRINT = Regex("""[0-9a-f]{16}""")
+private val PROFILE = Regex("[A-Za-z0-9_-]{1,64}")
+private val FINGERPRINT = Regex("[0-9a-f]{16}")
 
 /** Alertmanager writes a number of 64 bits, and the watch could send something else. */
 internal val Fingerprint.isValid: Boolean get() = FINGERPRINT.matches(value)

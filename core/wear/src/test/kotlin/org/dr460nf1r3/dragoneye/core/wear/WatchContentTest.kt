@@ -70,9 +70,15 @@ class WatchContentTest {
     }
 
     @Test
+    fun `an address goes with all of its scheme`() {
+        assertEquals("See … now", "See svn+ssh://server.lab/x now".cutTo(length = 100))
+    }
+
+    @Test
     fun `a text is cut to one line and never in the middle of an emoji`() {
         assertEquals("disk full", " disk${LINE_BREAK}full$LINE_BREAK".cutTo(length = 9))
         assertEquals("disk f…", "disk full".cutTo(length = 7))
+        assertEquals("C1 control", "disk full", "disk\u0085full".cutTo(length = 9))
         assertEquals("ab…", "ab\uD83D\uDC09cd".cutTo(length = 4))
         assertEquals("a\uD83D\uDC09…", "a\uD83D\uDC09bcd".cutTo(length = 4))
     }
