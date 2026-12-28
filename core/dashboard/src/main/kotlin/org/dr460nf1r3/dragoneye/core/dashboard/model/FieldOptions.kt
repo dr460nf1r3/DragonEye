@@ -17,4 +17,5 @@ public data class FieldOptions(
     val graph: GraphStyle? = null,
     val cell: CellStyle? = null,
     val visibility: FieldVisibility? = null,
+    val links: List<DataLink>? = null,
 )

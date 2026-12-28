@@ -4,15 +4,19 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Condition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Conditions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -22,12 +26,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableTraits
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 
 private val OPTIONS = listOf(VariableOption(text = "Five", value = "5"))
@@ -41,6 +47,8 @@ private val REDUCE =
         fields = null,
     )
 private val DISPLAY = ValueMapping.Display(text = "Down", color = "red")
+
+private val FILTER = LabelFilter("job", LabelFilter.Operator.ONE_OF, values = listOf("a", "b"))
 
 internal val EACH_VARIABLE: List<Variable> =
     listOf(
@@ -84,7 +92,35 @@ internal val EACH_VARIABLE: List<Variable> =
             choice = CHOICE,
         ),
         Variable.Unsupported(name = "filter", label = null, isHidden = false, saved = null, typeName = "adhoc"),
+        Variable.Switch(
+            name = "lights",
+            label = null,
+            isHidden = false,
+            saved = VariableValue.Chosen(OPTIONS),
+            onValue = "5",
+            offValue = "0",
+            traits =
+                VariableTraits(
+                    description = "Help",
+                    place = VariableTraits.Place.MENU,
+                    isInLinks = false,
+                    hasFreeInput = false,
+                ),
+        ),
+        Variable.Filters(
+            name = "filters",
+            label = null,
+            isHidden = false,
+            saved = VariableValue.Filtered(listOf(FILTER), groups = listOf("job")),
+            sourceUid = "prometheus",
+            base = listOf(FILTER),
+            labels = listOf("job"),
+            hasGroups = true,
+        ),
     )
+
+/** The types that the app had before the filters. */
+internal const val OLD_VARIABLES: Int = 7
 
 private val MAPPINGS =
     listOf(
@@ -157,6 +193,18 @@ private val RULES =
             },
     )
 
+private val CONDITIONS =
+    Conditions(
+        items =
+            listOf(
+                Condition.OnVariable("job", Condition.OnVariable.Comparison.MATCHES, value = "a.*"),
+                Condition.OnData(isExpected = false),
+                Condition.OnTimeRange(longest = "7d"),
+            ),
+        isEachNeeded = false,
+        isShownWhenMet = true,
+    )
+
 internal val EACH_PANEL: List<Panel> =
     listOf(
         PanelContent.TimeSeries(LEGEND),
@@ -193,6 +241,9 @@ internal val EACH_PANEL: List<Panel> =
             scope = VariableSelection(mapOf("job" to VariableValue.Chosen(OPTIONS))),
             hasTransformations = false,
             content = content,
+            section = SectionKey("0"),
+            conditions = CONDITIONS,
+            links = listOf(DataLink(title = "Disk", url = "/d/disk")),
         )
     }
 

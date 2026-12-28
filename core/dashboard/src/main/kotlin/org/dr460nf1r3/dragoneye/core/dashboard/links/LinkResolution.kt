@@ -1,9 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.links
 
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ValueFormat
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.reference
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.isInLinks
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
@@ -11,31 +10,23 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+
+private const val TIME_QUERY = "\${__url_time_range}"
+private const val VARIABLE_QUERY = "\${__all_variables}"
 
 /** Puts the values of the open dashboard into its links. A link that leads nowhere is left out. */
 internal class LinkResolution(
     private val addresses: LinkAddresses,
-    variables: List<ResolvedVariable>,
-    globals: Globals,
+    private val variables: List<ResolvedVariable>,
+    private val values: Interpolation,
     private val window: TimeWindow,
 ) {
-    // A constant belongs to its dashboard, so Grafana never puts it into an address.
-    private val given = variables.filterNot { it.variable is Variable.Constant }
-    private val timeQuery = "from=${window.from}&to=${window.to}"
-    private val variableQuery = given.joinToString("&") { ValueFormat.QUERYPARAM.format(it.reference(it.value)) }
-    private val interpolation =
-        Interpolation(
-            variables,
-            globals.with(mapOf("__url_time_range" to timeQuery, "__all_variables" to variableQuery)),
-        )
-
     fun resolve(link: DashboardLink): ResolvedLink? {
-        val title = interpolation.plain(link.title)
+        val title = values.plain(link.title)
         return when (val target = link.target) {
             is Address -> {
-                val url = interpolation.plain(target.url)
+                val url = values.plain(target.url)
                 addresses.targetOf(withQueries(url, link))?.let { ResolvedLink(title.ifBlank { url }, it) }
             }
 
@@ -52,8 +43,10 @@ internal class LinkResolution(
         url: String,
         link: DashboardLink,
     ): String {
-        val queries = listOf(timeQuery.takeIf { link.hasTime }, variableQuery.takeIf { link.hasVariables })
-        return queries.filterNot { it.isNullOrEmpty() }.fold(url) { address, query ->
+        val queries =
+            listOf(TIME_QUERY.takeIf { link.hasTime }, VARIABLE_QUERY.takeIf { link.hasVariables })
+                .mapNotNull { it?.let(values::plain) }
+        return queries.filter { it.isNotEmpty() }.fold(url) { address, query ->
             val sign = if ('?' in address) "&" else "?"
             address + sign + query
         }
@@ -64,7 +57,10 @@ internal class LinkResolution(
             window = window.takeIf { link.hasTime },
             selection =
                 VariableSelection(
-                    if (link.hasVariables) given.associate { it.variable.name to it.value } else emptyMap(),
+                    if (link.hasVariables) variables.inLinks() else emptyMap(),
                 ),
         )
 }
+
+// A constant belongs to its dashboard.
+private fun List<ResolvedVariable>.inLinks() = filter { it.isInLinks }.associate { it.variable.name to it.value }

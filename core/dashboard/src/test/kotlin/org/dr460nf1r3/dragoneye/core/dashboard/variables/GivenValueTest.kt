@@ -29,7 +29,7 @@ class GivenValueTest {
             assertEquals(chosen("gone"), visit.show(selecting("job" to chosen("gone"))))
             assertEquals(
                 "label_values(up{job=\"gone\"}, host)",
-                visit.bench.labels.queries
+                visit.bench.source.queries
                     .last(),
             )
         }
@@ -98,7 +98,7 @@ class GivenValueTest {
         test: TestScope,
         vararg variables: Variable,
     ) {
-        val bench = EngineBench(test).apply { labels.answer = { Outcome.Success(listOf("app", "node")) } }
+        val bench = EngineBench(test).apply { source.answer = { Outcome.Success(listOf("app", "node")) } }
         private val dashboard = dashboard(variables = variables.toList())
         private var earlier: EarlierResolution? = null
 

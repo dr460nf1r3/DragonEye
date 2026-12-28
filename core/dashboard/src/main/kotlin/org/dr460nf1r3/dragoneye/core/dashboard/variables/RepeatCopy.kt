@@ -1,8 +1,18 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+
+// Grafana also shows a panel one time if its variable does not exist.
+internal fun Interpolation.copiesOf(
+    repeat: String?,
+    parent: RepeatCopy,
+): List<RepeatCopy> =
+    repeat
+        ?.let { name -> within(parent.scope).variables.choicesOf(name)?.map { parent.with(name, it) } }
+        ?: listOf(parent)
 
 /** The values that one copy of a repeated panel or row has. */
 internal class RepeatCopy(

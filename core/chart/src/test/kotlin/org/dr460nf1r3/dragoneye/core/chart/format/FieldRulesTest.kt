@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -57,6 +58,7 @@ private val EACH_OPTION =
                 footer = emptyList(),
             ),
         visibility = FieldVisibility(isHidden = true, isHiddenInLegend = true, isHiddenInTooltip = true),
+        links = listOf(DataLink(title = "a", url = "/d/a")),
     )
 
 class FieldRulesTest {

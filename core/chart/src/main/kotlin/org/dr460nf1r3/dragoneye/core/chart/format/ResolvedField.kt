@@ -67,6 +67,7 @@ private fun FieldOptions.changedBy(override: FieldOptions) =
         graph = merged(base = graph, override = override.graph) { style, change -> style.changedBy(change) },
         cell = merged(base = cell, override = override.cell) { style, change -> style.changedBy(change) },
         visibility = merged(base = visibility, override = override.visibility) { all, change -> all.changedBy(change) },
+        links = override.links ?: links,
     )
 
 private fun CellStyle.changedBy(override: CellStyle) =

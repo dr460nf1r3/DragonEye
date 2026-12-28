@@ -1,30 +1,25 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 
-/** Makes one copy of a panel or a row for each value of its variable, and puts the values into the visible texts. */
+/** Makes one copy of each panel of a row for each value of its variable, and puts the values into the visible texts. */
 internal class RepeatExpansion(
     private val values: Interpolation,
+    private val section: SectionKey?,
 ) {
-    private val Panel.isRepeated: Boolean get() = repeat != null && values.choicesOf(repeat) != null
+    private val Panel.isRepeated: Boolean get() = repeat != null && values.variables.choicesOf(repeat) != null
 
-    fun expand(rows: List<Row>): List<Row> =
-        rows.flatMap { row -> copiesOf(row.repeat, RepeatCopy()).map { copyOf(row, it) } }
-
-    private fun copyOf(
-        row: Row,
+    fun expand(
+        panels: List<Panel>,
         copy: RepeatCopy,
-    ): Row =
-        row.copy(
-            title = row.title?.let(values.within(copy.scope)::label),
-            panels = placed(row.panels.associateWith { copiesOf(it.repeat, copy) }),
-        )
+    ): List<Panel> = placed(panels.associateWith { values.copiesOf(it.repeat, copy) })
 
     private fun placed(copies: Map<Panel, List<RepeatCopy>>): List<Panel> {
         val positions =
@@ -51,18 +46,10 @@ internal class RepeatExpansion(
             description = panel.description?.let(local::label),
             fields = labelled(panel.fields, local),
             scope = copy.scope,
+            section = section,
             content = labelled(panel.content, local),
         )
     }
-
-    // Grafana also shows a panel one time if its variable does not exist.
-    private fun copiesOf(
-        repeat: String?,
-        parent: RepeatCopy,
-    ): List<RepeatCopy> =
-        repeat
-            ?.let { name -> values.within(parent.scope).choicesOf(name)?.map { parent.with(name, it) } }
-            ?: listOf(parent)
 
     private fun labelled(
         fields: FieldRules,

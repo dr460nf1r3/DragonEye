@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.requestFor
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -26,6 +26,7 @@ internal class LivePanelReader
         private val catalog: DashboardCatalog,
         private val viewer: DashboardViewer,
         private val queries: PanelQueries,
+        private val requests: PanelRequests,
         private val periods: DashboardPeriods,
         private val device: DeviceZone,
     ) : PanelReader {
@@ -71,7 +72,7 @@ internal class LivePanelReader
                     refresh = null,
                     widths = mapOf(panel.key to WIDTH),
                 )
-            val request = view.requestFor(panel, periods.periodOf(dashboard))
+            val request = requests.prepare(view, panel, periods.periodOf(dashboard))?.request
             return if (request == null) {
                 Outcome.Failure(invalidPeriod(dashboard.window))
             } else {

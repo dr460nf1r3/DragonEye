@@ -66,7 +66,7 @@ class VariableOptionsTest {
     ): List<Pair<String, String>> =
         OptionFilter
             .parse(regex)
-            ?.optionsIn(value)
+            ?.optionsIn(listOf(optionOf(value)), isText = false)
             .orEmpty()
             .map { option: VariableOption -> option.text to option.value }
 }

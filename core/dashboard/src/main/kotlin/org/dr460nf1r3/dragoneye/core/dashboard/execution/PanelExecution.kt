@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
@@ -28,6 +29,7 @@ internal class PanelExecution
     @Inject
     constructor(
         private val queries: PanelQueries,
+        private val requests: PanelRequests,
         private val snapshots: SnapshotStore,
         private val results: PanelResults,
         private val periods: DashboardPeriods,
@@ -40,7 +42,7 @@ internal class PanelExecution
                     view.resolved.rows
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
-                val queried = panels.filter { it.sentTargets.isNotEmpty() }
+                val queried = panels.filter { it.sentTargets.isNotEmpty() && it.key !in view.resolved.waiting }
                 var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it, periods.now()) }
                 emit(states)
@@ -54,6 +56,11 @@ internal class PanelExecution
                     due = queried
                 } while (waitForRefresh(view))
             }
+
+        fun expressionsOf(
+            view: DashboardView,
+            panel: PanelKey,
+        ): List<PanelExpression> = requests.expressionsOf(view, panel, periodOf(view))
 
         private fun firstState(
             panel: Panel,
@@ -85,15 +92,16 @@ internal class PanelExecution
             panel: Panel,
             period: QueryPeriod,
         ): PanelState {
-            val request = view.requestFor(panel, period) ?: return PanelState.Failed(invalidPeriod(view.window))
+            val prepared = requests.prepare(view, panel, period) ?: return PanelState.Failed(invalidPeriod(view.window))
+            val request = prepared.request
             return when (val outcome = queries.run(view.profile, request)) {
                 is Outcome.Failure -> {
                     PanelState.Failed(outcome.error)
                 }
 
                 is Outcome.Success -> {
-                    PanelState.Ready(outcome.value, request.range).also { state ->
-                        results.keep(view, panel.key, PanelResults.Result(state, request.maxDataPoints, period.now))
+                    PanelState.Ready(outcome.value, request.range, prepared.unfiltered).also { state ->
+                        results.keep(view = view, panel = panel, state = state, takenAt = period.now)
                     }
                 }
             }

@@ -10,6 +10,8 @@ public sealed interface PanelState {
     public data class Ready(
         val data: PanelData,
         val range: TimeRange,
+        /** The queries that run without the filters, because the app cannot read them. */
+        val unfiltered: List<String> = emptyList(),
     ) : PanelState
 
     public data class Failed(

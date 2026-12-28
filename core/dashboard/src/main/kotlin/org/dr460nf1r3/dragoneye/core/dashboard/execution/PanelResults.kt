@@ -29,22 +29,33 @@ internal class PanelResults
     constructor() {
         private val current = MutableStateFlow(Session(view = null, isRepeated = false, results = emptyMap()))
 
-        /** Forgets the results if the [view] shows another dashboard, other values or another time window. */
+        /** Keeps the results of the panels that ask the same in the [view] as before. */
         fun open(view: DashboardView): Session =
             current.updateAndGet { session ->
-                val isSame = session.view?.identity() == view.identity()
-                Session(view, isRepeated = session.view == view, results = if (isSame) session.results else emptyMap())
+                Session(view, isRepeated = session.view == view, results = session.resultsFor(view))
             }
 
         /** An answer for a view that is no longer open does not belong to the results. */
         fun keep(
             view: DashboardView,
-            panel: PanelKey,
-            result: Result,
+            panel: Panel,
+            state: PanelState.Ready,
+            takenAt: Instant,
         ) {
+            val result =
+                Result(
+                    state = state,
+                    question = view.questionOf(panel),
+                    points = view.pointsOf(panel),
+                    takenAt = takenAt,
+                )
             current.update { session ->
-                val isSame = session.view?.identity() == view.identity()
-                if (isSame) Session(session.view, session.isRepeated, session.results + (panel to result)) else session
+                val isOpen = session.view?.questionOf(panel.key) == result.question
+                if (isOpen) {
+                    Session(session.view, session.isRepeated, session.results + (panel.key to result))
+                } else {
+                    session
+                }
             }
         }
 
@@ -53,7 +64,7 @@ internal class PanelResults
             takenAt: Instant,
             range: TimeRange,
         ): DashboardSnapshot {
-            val results = current.value.results.filterValues { it.takenAt >= takenAt - SNAPSHOT_SPREAD }
+            val results = current.value.resultsFor(view).filterValues { it.takenAt >= takenAt - SNAPSHOT_SPREAD }
             return DashboardSnapshot(
                 takenAt = takenAt,
                 resolved = view.resolved,
@@ -64,6 +75,7 @@ internal class PanelResults
 
         data class Result(
             val state: PanelState.Ready,
+            val question: PanelQuestion,
             val points: Int,
             val takenAt: Instant,
         )
@@ -74,6 +86,9 @@ internal class PanelResults
             val isRepeated: Boolean,
             val results: Map<PanelKey, Result>,
         ) {
+            fun resultsFor(view: DashboardView): Map<PanelKey, Result> =
+                results.filter { (key, result) -> view.questionOf(key) == result.question }
+
             fun canReuse(
                 panel: Panel,
                 now: Instant,
@@ -87,6 +102,3 @@ internal class PanelResults
             }
         }
     }
-
-// The part of a view that decides which results it can show.
-private fun DashboardView.identity() = Triple(profile, resolved, window)

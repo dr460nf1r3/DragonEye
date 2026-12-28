@@ -12,16 +12,26 @@ internal class OptionFilter private constructor(
 ) {
     fun accepts(text: String): Boolean = expression.regex.containsMatchIn(text)
 
-    fun optionsIn(text: String): List<VariableOption> {
+    /** Reads the text of each option if [isText] is true, and otherwise its value. */
+    fun optionsIn(
+        options: List<VariableOption>,
+        isText: Boolean,
+    ): List<VariableOption> = options.flatMap { optionsIn(it, if (isText) it.text else it.value) }
+
+    private fun optionsIn(
+        option: VariableOption,
+        text: String,
+    ): List<VariableOption> {
         val matches = matchesIn(text)
         val value = matches.firstNotNullOfOrNull { named("value", it) }
         val label = matches.firstNotNullOfOrNull { named("text", it) }
         val parts = matches.mapNotNull { match -> match.groups.drop(1).firstOrNull() }.map { optionOf(it.value) }
         return when {
             matches.isEmpty() -> emptyList()
-            label != null -> listOf(VariableOption(text = label, value = value ?: label))
-            value != null -> listOf(optionOf(value))
-            else -> parts.ifEmpty { listOf(optionOf(text)) }
+            label != null -> listOf(option.copy(text = label, value = value ?: label))
+            value != null -> listOf(option.copy(text = value, value = value))
+            parts.size == 1 -> parts.map { it.copy(fields = option.fields) }
+            else -> parts.ifEmpty { listOf(option) }
         }
     }
 

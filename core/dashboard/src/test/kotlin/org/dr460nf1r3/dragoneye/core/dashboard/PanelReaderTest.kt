@@ -19,6 +19,7 @@ class PanelReaderTest {
             catalog = catalog,
             viewer = viewer,
             queries = panels,
+            requests = requests,
             periods = DashboardPeriods(SchedulerClock(test), zone),
             device = zone,
         )

@@ -15,6 +15,8 @@ public val Variable.offeredChoice: Variable.Choice
             is Variable.Constant,
             is Variable.Interval,
             is Variable.Textbox,
+            is Variable.Switch,
+            is Variable.Filters,
             is Variable.Unsupported,
             -> NO_CHOICE
         }

@@ -71,6 +71,7 @@ internal class DashboardParser(
             links = linksOf(source),
             calendar = calendarOf(source),
             scrapeIntervals = names.scrapeIntervals,
+            sourceTypes = names.types,
         )
     }
 

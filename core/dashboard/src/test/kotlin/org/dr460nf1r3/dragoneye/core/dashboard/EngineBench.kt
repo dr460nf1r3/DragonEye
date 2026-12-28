@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -15,15 +17,20 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableOffers
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSourceVariables
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
 import kotlin.time.Duration
@@ -34,23 +41,51 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
 internal class EngineBench(
     test: TestScope,
+    limitedDispatcher: CoroutineDispatcher = StandardTestDispatcher(test.testScheduler),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
-    val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
+    val source = FakeSourceVariables()
     val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
+    val accounts = FakeAccountSource(Outcome.Failure(StackError.NotFound))
     val zone = FakeDeviceZone()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
+    private val dispatcher = StandardTestDispatcher(test.testScheduler)
+    private val threads = CalculationThreads(dispatcher, limitedDispatcher)
+    private val sources = mapOf("prometheus" to source)
+    private val filters = FilterValues(sources)
+    val requests = PanelRequests(filters)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
             snapshots = snapshots,
-            variables = VariableResolution(labels, catalog, logger),
+            resolution =
+                DashboardResolution(
+                    variables = VariableResolution(VariableOffers(catalog, sources, threads), filters, logger),
+                    accounts = accounts,
+                    periods = periods,
+                    threads = threads,
+                    logger = logger,
+                ),
             execution =
-                PanelExecution(queries = panels, snapshots = snapshots, results = PanelResults(), periods = periods),
+                PanelExecution(
+                    queries = panels,
+                    requests = requests,
+                    snapshots = snapshots,
+                    results = PanelResults(),
+                    periods = periods,
+                ),
             periods = periods,
-            threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
+            threads = threads,
+        )
+
+    val editor: VariableEditor =
+        LiveVariableEditor(
+            offers = VariableOffers(catalog, sources, threads),
+            filters = filters,
+            periods = periods,
+            threads = threads,
         )
 
     suspend fun resolve(
@@ -92,6 +127,7 @@ internal fun dashboard(
         variables = variables,
         rows = rows.toList(),
         isStarred = isStarred,
+        sourceTypes = listOf("prom", "other", "uid-1", "uid-2").associateWith { "prometheus" },
     )
 
 internal fun viewOf(

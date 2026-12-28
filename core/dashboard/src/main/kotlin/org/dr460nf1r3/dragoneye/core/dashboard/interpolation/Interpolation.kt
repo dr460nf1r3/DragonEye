@@ -1,88 +1,71 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
-import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
-import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
-
-private const val ALL = "All"
-private const val NONE = "None"
 
 /**
  * Puts the values of the variables into the texts of a dashboard. A name that is neither a variable nor one of the
  * [globals] stays in the text, because the data source replaces macros such as `$__rate_interval` itself.
  */
 internal class Interpolation(
-    variables: List<ResolvedVariable>,
+    val variables: CurrentValues,
     private val globals: Globals,
-    private val scope: VariableSelection = VariableSelection(),
+    private val point: PointNames? = null,
 ) {
-    private val variables = variables.associateBy { it.variable.name }
+    constructor(
+        variables: List<ResolvedVariable>,
+        globals: Globals,
+        scope: VariableSelection = VariableSelection(),
+    ) : this(CurrentValues(variables, scope), globals)
 
-    /** For a Prometheus expression. */
-    fun expression(text: String): String = replace(text, ValueFormat.PROMETHEUS)
+    fun within(scope: VariableSelection): Interpolation = Interpolation(variables.within(scope), globals, point)
 
-    /** For the other texts of a query, which have no default format of the data source. */
-    fun plain(text: String): String = replace(text, ValueFormat.GLOB)
+    /** Also with the names that only a [point] of a panel has. */
+    fun withPoint(point: PointNames): Interpolation = Interpolation(variables, globals, point)
 
-    /** For a text that the user reads. */
-    fun label(text: String): String = replace(text, ValueFormat.TEXT)
+    fun with(more: Map<String, String>): Interpolation = Interpolation(variables, globals.with(more), point)
 
-    /** For a regular expression of the dashboard itself. */
-    fun regex(text: String): String = replace(text, ValueFormat.REGEX)
-
-    /** For the UID of a data source. A query has one data source, so the first one of a list counts. */
-    fun source(text: String): String =
-        replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() } }
-
-    fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
-
-    fun with(more: Map<String, String>): Interpolation =
-        Interpolation(variables.values.toList(), globals.with(more), scope)
-
-    /**
-     * The options that the value of [name] stands for, or null if there is no such variable. A variable without a value
-     * has one option without a value, so a repeated panel does not disappear.
-     */
-    fun choicesOf(name: String): List<VariableOption>? =
-        variables[name]?.let { variable ->
-            variable.optionsOf(currentValue(variable)).ifEmpty {
-                val text = if (variable.variable.offeredChoice.hasAll) ALL else NONE
-                listOf(VariableOption(text = text, value = ""))
-            }
-        }
-
-    private fun replace(
+    fun replace(
         text: String,
         default: ValueFormat,
     ): String =
         replaceReferences(text) { reference ->
-            val value = valueOf(reference)
-            when {
-                value == null -> globals.textOf(reference)
-                reference.format == null -> default.format(value)
-                else -> ValueFormat.format(name = reference.format, value = value)
-            }
+            val value = variables.valueOf(reference, globals)
+            if (value == null) globalText(reference, default) else variableText(value, reference, default)
         }
 
-    private fun valueOf(reference: Reference): ReferencedValue? =
-        variables[reference.name]
-            ?.takeIf { reference.path == null }
-            ?.let { it.withInterval(it.reference(currentValue(it)), globals) }
+    /** The values that the variable of the [reference] has now. Null if there is no such variable. */
+    fun valuesOf(reference: Reference): List<String>? = variables.valueOf(reference, globals)?.values
 
-    private fun currentValue(variable: ResolvedVariable) = scope.values[variable.variable.name] ?: variable.value
-}
+    private fun globalText(
+        reference: Reference,
+        default: ValueFormat,
+    ): String? =
+        if (reference.name in PageAddress.NAMES) {
+            globals.address?.textOf(reference, variables.addressQuery())
+        } else {
+            val point = point?.textOf(reference)?.let { ReferencedValue.single(reference.name, value = it) }
+            (point ?: globals.valueOf(reference))?.let { formatted(it, reference, default) }
+        }
 
-private fun ResolvedVariable.withInterval(
-    value: ReferencedValue,
-    globals: Globals,
-): ReferencedValue =
-    if (variable is Variable.Interval && value.values == listOf(AUTOMATIC_OPTION.value)) {
-        val interval = globals.valueOf(automaticIntervalOf(variable))
-        value.copy(options = value.options.map { it.copy(value = interval ?: it.value) })
-    } else {
-        value
+    // Only the author of the dashboard writes the text for "All", so it can have references to other variables.
+    private fun variableText(
+        value: ReferencedValue,
+        reference: Reference,
+        default: ValueFormat,
+    ): String {
+        val text = formatted(value, reference, default)
+        val variable = variables.find(reference.name)
+        return if (variable != null && value.isAll && value.fixedText != null) {
+            Interpolation(variables.without(variable), globals, point).replace(text, default)
+        } else {
+            text
+        }
     }
+
+    private fun formatted(
+        value: ReferencedValue,
+        reference: Reference,
+        default: ValueFormat,
+    ): String = reference.format?.let { formatted(value, it, globals.zone) } ?: default.format(value)
+}

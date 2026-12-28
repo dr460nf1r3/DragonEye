@@ -33,7 +33,7 @@ public class ProxyPromqlCatalog(
         range: TimeRange,
         selector: String?,
     ): Outcome<List<String>> =
-        names(PrometheusApi(http, threads, profile), "labels", PrometheusApi.filterOf(selector, range))
+        names(PrometheusApi(http, threads, profile), "labels", PrometheusApi.filterOf(listOfNotNull(selector), range))
 
     override suspend fun labelValues(
         profile: Profile,
@@ -44,7 +44,7 @@ public class ProxyPromqlCatalog(
         names(
             PrometheusApi(http, threads, profile),
             "label/${PrometheusApi.segment(label)}/values",
-            PrometheusApi.filterOf(selector, range),
+            PrometheusApi.filterOf(listOfNotNull(selector), range),
         )
 
     override suspend fun metadata(profile: Profile): Outcome<Map<String, MetricMetadata>> =

@@ -25,6 +25,8 @@ public data class Target(
     val model: JsonObject,
     /** The distance between two points after the server expression "resample", for example `10s`. */
     val resampleWindow: String? = null,
+    /** The labels that the server adds to each aggregation of the query. */
+    val groups: List<String> = emptyList(),
 ) {
     /** The other options of an expression are only in the [model], because Grafana also sends them as they are. */
     val isServerExpression: Boolean

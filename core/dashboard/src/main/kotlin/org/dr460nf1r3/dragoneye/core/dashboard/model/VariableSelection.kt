@@ -6,4 +6,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class VariableSelection(
     val values: Map<String, VariableValue> = emptyMap(),
+    /** The values of the variables that belong to a section. */
+    val sections: Map<SectionKey, Map<String, VariableValue>> = emptyMap(),
 )

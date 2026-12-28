@@ -140,15 +140,19 @@ The built-in variables are:
 
 - A filter has a label, an operator and one or more values. The operators are `=`, `!=`, `=~`, `!~`, `<`, `<=`, `>`,
   `>=`, "one of" and "not one of".
+- PromQL has no `<`, `<=`, `>` and `>=` for a label. The app does not offer them for Prometheus, and a query stays
+  without a filter that a link sets with one of them.
 - The filters apply to each query whose data source is the data source of the variable, after its own variables
   are resolved. A filter without a label or a value does not count.
 - The app parses the query and adds each filter to each selector as a matcher. A matcher with the same label and the
   same value is replaced. "One of" becomes `=~` with the values joined by `|`.
 - The names of metrics with special characters, for example `{"metric.name"}`, keep their form.
 - A query that cannot be parsed runs without a change, and the panel shows a notice that the filter is missing in it.
+  Grafana adds the filter to the part that it can read. The app does not, because the user cannot see which part of the
+  query has no filter then. A selector with `or` in its braces also counts as not readable.
 - `$filters` in a query gives the filters as text, and the app then does not add them again.
 - The labels in the editor come from the queries of the dashboard, so the list has only labels that exist there. If the
-  dashboard has `defaultKeys`, these are the list.
+  dashboard has `defaultKeys`, these are the list. A dashboard with many metrics needs one request for each 20 of them.
 - Grafana 13.4 has no own type for group-by. It moves the variable into the ad hoc variable with the same data source.
   The app does the same, and a group-by variable without such an ad hoc variable is dropped.
 - The app sends the labels as `groupByKeys` in `/api/ds/query`. The Prometheus plugin adds them to each aggregation, so
@@ -240,10 +244,22 @@ No new module exists. These modules change:
 - `core:surface`, `surface`: the values of a stat widget and their setup step.
 - `feature:dashboards`: the chips, the sheets, the tabs and the menu of links.
 
-`SourceVariables` replaces `LabelQueries`. It gives the options of a query, the labels and values of a filter, and a
-query with its filters. Each data source type has one implementation, which Hilt collects in a map. A new data source
+`SourceVariables` replaces `LabelQueries`. It gives the options of a query, the labels, values and operators of a filter,
+and a query with its filters. Each data source type has one implementation, which Hilt collects in a map. A new data source
 thus needs no change in `core:dashboard`. The filter code is there and not in `core:dashboard`, because `core:query`
 already depends on `core:dashboard`.
+
+These rules keep the model small:
+
+- The rows and tabs of a dashboard are one flat list. A `Row` has a `key`, and a row in another one has the key of that
+  one as its `parent`. Code that only needs the panels thus works for each layout.
+- A repeated row has one key for each copy. A `Panel` names its row with `section`, and `ResolvedDashboard.sections` has
+  the variables that count there.
+- Text, value and fields of an option are in `VariableOption`. The fields are one map from the path to the text.
+- `VariableValue.Filtered` is the value of the ad hoc filters and of group-by. Links, kept choices and snapshots thus
+  treat it as the value of any other variable.
+- The new parts of the model have default values, so the app reads a snapshot of an older version.
+- `core:query` adds the filters to a PromQL query, because the parser is there. `data:prometheus` calls it.
 
 The graph of section 4.3 gets one new edge: `data:loki ──▶ core:dashboard`.
 

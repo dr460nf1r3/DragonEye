@@ -27,7 +27,7 @@ class InterpolationTest {
 
     @Test
     fun `leaves an unknown name and the macros of the data source`() {
-        val text = "rate(up[\$__rate_interval])[\${__range}:\$__interval] \$jobs \${job.path} \$1 [[nothing]] \$"
+        val text = "rate(up[\$__rate_interval])[\${__range}:\$__interval] \$jobs \${jobs.path} \$1 [[nothing]] \$"
 
         assertEquals(text, using(single("node")).expression(text))
     }

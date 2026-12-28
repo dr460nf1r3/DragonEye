@@ -63,19 +63,19 @@ class EarlierResolutionTest {
         runTest {
             val all = pod.copy(saved = VariableValue.All, choice = MULTI_WITH_ALL)
             val dashboard = dashboard(variables = listOf(all, user))
-            val bench = EngineBench(this).apply { labels.answer = { Outcome.Success(answers[it].orEmpty()) } }
+            val bench = EngineBench(this).apply { source.answer = { Outcome.Success(answers[it].orEmpty()) } }
             val before = bench.resolve(dashboard)
             answers["label_values(pod)"] = listOf("p1", "p2", "p3")
 
             bench.resolve(dashboard, window = LAST_DAY, earlier = before.asEarlier())
 
-            assertEquals("label_values(up{pod=\"(p1|p2|p3)\"}, user)", bench.labels.queries.last())
+            assertEquals("label_values(up{pod=\"(p1|p2|p3)\"}, user)", bench.source.queries.last())
         }
 
     @Test
     fun `a variable that changed in the dashboard loads again`() =
         runTest {
-            val bench = EngineBench(this).apply { labels.answer = { Outcome.Success(answers[it].orEmpty()) } }
+            val bench = EngineBench(this).apply { source.answer = { Outcome.Success(answers[it].orEmpty()) } }
             val before = bench.resolve(dashboard(variables = listOf(cluster)))
             val edited = cluster.copy(query = "label_values(pod)")
 
@@ -103,9 +103,9 @@ class EarlierResolutionTest {
         prepare: () -> Unit = {},
         check: (queries: List<String>, resolved: ResolvedDashboard) -> Unit,
     ) = runTest {
-        val bench = EngineBench(this).apply { labels.answer = { Outcome.Success(answers[it].orEmpty()) } }
+        val bench = EngineBench(this).apply { source.answer = { Outcome.Success(answers[it].orEmpty()) } }
         val before = bench.resolve(dashboard)
-        bench.labels.queries.clear()
+        bench.source.requests.clear()
         prepare()
 
         val after =
@@ -116,7 +116,7 @@ class EarlierResolutionTest {
                 earlier = before.asEarlier(),
             )
 
-        check(bench.labels.queries.toList(), after)
+        check(bench.source.queries, after)
     }
 
     private fun ResolvedDashboard.asEarlier() =

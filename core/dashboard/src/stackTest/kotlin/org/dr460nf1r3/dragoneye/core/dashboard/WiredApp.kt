@@ -5,17 +5,22 @@ import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableOffers
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAccountSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
-import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
+import org.dr460nf1r3.dragoneye.data.prometheus.PrometheusVariables
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
@@ -48,22 +53,33 @@ internal class WiredApp private constructor(
     private val authentication =
         Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     private val threads = ParserThreads()
+    private val calculations = CalculationThreads()
+    private val sources = mapOf("prometheus" to PrometheusVariables(authentication.http, threads))
+    private val filters = FilterValues(sources)
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
             snapshots = snapshots,
-            variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
+            resolution =
+                DashboardResolution(
+                    variables = VariableResolution(VariableOffers(catalog, sources, calculations), filters, logger),
+                    accounts = GrafanaAccountSource(authentication.http, threads),
+                    periods = periods,
+                    threads = calculations,
+                    logger = logger,
+                ),
             execution =
                 PanelExecution(
                     queries = GrafanaPanelQueries(authentication.http, threads),
+                    requests = PanelRequests(filters),
                     snapshots = snapshots,
                     results = PanelResults(),
                     periods = periods,
                 ),
             periods = periods,
-            threads = CalculationThreads(),
+            threads = calculations,
         )
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)

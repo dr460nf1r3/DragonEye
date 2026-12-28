@@ -30,16 +30,16 @@ class ProxyLabelQueriesStackTest {
         runTest {
             assertEquals(
                 listOf("__name__", "instance", "job"),
-                names(match = """up{job="node"}""").value(),
+                names(matches = listOf("""up{job="node"}""")).value(),
             )
-            assertTrue("mode" in names(match = null).value())
+            assertTrue("mode" in names(matches = emptyList()).value())
         }
 
     @Test
     fun `gives the values of a label with and without a selector`() =
         runTest {
-            val all = jobs(match = null).value()
-            val node = jobs(match = "node_uname_info").value()
+            val all = jobs(matches = emptyList()).value()
+            val node = jobs(matches = listOf("node_uname_info")).value()
 
             assertTrue("The jobs are $all", all.containsAll(listOf("node", "prometheus")))
             assertEquals(listOf("node"), node)
@@ -48,7 +48,7 @@ class ProxyLabelQueriesStackTest {
     @Test
     fun `a label has no values in a period without samples`() =
         runTest {
-            assertEquals(emptyList<String>(), jobs(match = null, range = past).value())
+            assertEquals(emptyList<String>(), jobs(matches = emptyList(), range = past).value())
         }
 
     @Test
@@ -89,8 +89,8 @@ class ProxyLabelQueriesStackTest {
             assertEquals(StackError.NotFound, metrics(".*", source = "unknown").error())
         }
 
-    private suspend fun names(match: String?) =
-        queries.names(profile = profile, source = source, match = match, range = range)
+    private suspend fun names(matches: List<String>) =
+        queries.names(profile = profile, source = source, matches = matches, range = range)
 
     private suspend fun metrics(
         pattern: String,
@@ -99,9 +99,9 @@ class ProxyLabelQueriesStackTest {
     ) = queries.metrics(profile = profile, source = source, pattern = pattern, range = range)
 
     private suspend fun jobs(
-        match: String?,
+        matches: List<String>,
         range: TimeRange = this.range,
-    ) = queries.values(profile = profile, source = source, label = "job", match = match, range = range)
+    ) = queries.values(profile = profile, source = source, label = "job", matches = matches, range = range)
 
     private suspend fun result(expression: String) =
         queries.result(profile = profile, source = source, expression = expression, at = now)

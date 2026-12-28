@@ -76,7 +76,7 @@ class FormatVariableValueTest {
                     isAll = false,
                     isList = isList,
                     isPattern = isList,
-                    allText = null,
+                    fixedText = null,
                 ),
         )
 }

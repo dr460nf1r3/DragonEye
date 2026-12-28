@@ -3,12 +3,14 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -34,6 +36,18 @@ public interface DashboardViewer {
         earlier: EarlierResolution? = null,
     ): Outcome<ResolvedDashboard>
 
+    /**
+     * Gives the same as [resolve] in steps, so a panel only waits for the variables that it uses. The last value is
+     * complete. A step before it can be the earlier resolution of another call.
+     */
+    public fun resolutions(
+        profile: Profile,
+        dashboard: Dashboard,
+        selection: VariableSelection,
+        window: TimeWindow,
+        earlier: EarlierResolution? = null,
+    ): Flow<Outcome<ResolvedDashboard>>
+
     /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
     public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
 
@@ -42,4 +56,11 @@ public interface DashboardViewer {
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression>
+
+    /** The links of the [panel], or the ones of the [point] in it. Each one leads to a dashboard or a web page. */
+    public fun links(
+        view: DashboardView,
+        panel: PanelKey,
+        point: DataPoint? = null,
+    ): List<ResolvedLink>
 }

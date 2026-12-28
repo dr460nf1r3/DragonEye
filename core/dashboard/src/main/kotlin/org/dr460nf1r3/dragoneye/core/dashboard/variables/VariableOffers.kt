@@ -1,109 +1,243 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
+import org.dr460nf1r3.dragoneye.core.dashboard.SourceVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.expression
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.list
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.regex
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.sources
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.dashboard.time.withAutomaticInterval
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution.Scope
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import javax.inject.Inject
+
+/** The name that a query has for the text in the search field. */
+internal const val SEARCH_FILTER = "__searchFilter"
+
+private const val DEFAULT_SOURCE = "default"
 
 /** Finds the options of a variable. */
-internal class VariableOffers(
-    private val catalog: DashboardCatalog,
-    private val profile: Profile,
-    private val query: VariableQuery,
-    private val scrapeIntervals: Map<String, String>,
-) {
-    suspend fun find(
-        variable: Variable,
-        values: Interpolation,
-    ): Outcome<Offer> =
-        when (variable) {
-            is Variable.Query -> {
-                queried(variable, values)
+internal class VariableOffers
+    @Inject
+    constructor(
+        private val catalog: DashboardCatalog,
+        private val sources: Map<String, @JvmSuppressWildcards SourceVariables>,
+        private val threads: CalculationThreads,
+    ) {
+        suspend fun find(
+            variable: Variable,
+            values: Interpolation,
+            scope: Scope,
+        ): Outcome<Offer> =
+            when (variable) {
+                is Variable.Query -> {
+                    queried(variable, values, scope)
+                }
+
+                is Variable.DataSource -> {
+                    sources(variable, values, scope)
+                }
+
+                is Variable.Custom -> {
+                    Outcome.Success(Offer(variable.options.flatMap { it.withValues(values) }))
+                }
+
+                is Variable.Interval -> {
+                    Outcome.Success(Offer(variable.offeredIntervals(scope)))
+                }
+
+                is Variable.Switch -> {
+                    val off = optionOf(variable.offValue)
+                    Outcome.Success(Offer(listOf(optionOf(variable.onValue), off), fallback = off))
+                }
+
+                is Variable.Constant -> {
+                    Outcome.Success(Offer(variable.savedOptions().map { optionOf(values.plain(it.value)) }))
+                }
+
+                is Variable.Textbox,
+                is Variable.Filters,
+                is Variable.Unsupported,
+                -> {
+                    Outcome.Success(Offer(variable.savedOptions()))
+                }
             }
 
-            is Variable.DataSource -> {
-                sources(variable, values)
-            }
+        private suspend fun queried(
+            variable: Variable.Query,
+            values: Interpolation,
+            scope: Scope,
+        ): Outcome<Offer> {
+            val uids = values.sources(variable.sourceUid).distinct()
+            val other = uids.firstNotNullOfOrNull { uid -> scope.dashboard.sourceTypes[uid]?.takeIf { it !in sources } }
+            return when {
+                other != null -> {
+                    Outcome.Success(Offer(emptyList(), problem = VariableProblem.OtherSource(other)))
+                }
 
-            is Variable.Custom -> {
-                Outcome.Success(Offer(variable.options))
-            }
+                variable.query.isEmpty() && variable.queryFields.isEmpty() -> {
+                    Outcome
+                        .Success(offerOf(variable, emptyList()))
+                }
 
-            is Variable.Interval -> {
-                Outcome.Success(Offer(variable.offeredIntervals()))
-            }
-
-            is Variable.Constant, is Variable.Textbox, is Variable.Unsupported -> {
-                Outcome
-                    .Success(Offer(variable.savedOptions()))
+                else -> {
+                    answered(
+                        variable = variable,
+                        uids = uids,
+                        values = values,
+                        scope = scope,
+                    )
+                }
             }
         }
 
-    private suspend fun queried(
-        variable: Variable.Query,
-        values: Interpolation,
-    ): Outcome<Offer> =
-        filtering(variable.regex, values) { filter ->
-            val source = values.source(variable.sourceUid)
-            val interval = scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
+        // Grafana also shows the options of the other sources when one of them fails.
+        private suspend fun answered(
+            variable: Variable.Query,
+            uids: List<String>,
+            values: Interpolation,
+            scope: Scope,
+        ): Outcome<Offer> {
+            val answers =
+                coroutineScope {
+                    val requests =
+                        uids.map { uid ->
+                            async { ask(source = uid, variable = variable, values = values, scope = scope) }
+                        }
+                    requests.awaitAll()
+                }
+            val found = answers.filterIsInstance<Outcome.Success<List<VariableOption>>>().flatMap { it.value }
+            val failure = answers.firstNotNullOfOrNull { it as? Outcome.Failure }
+            return if (found.isEmpty() && failure != null) {
+                failure
+            } else {
+                filtered(variable.regex, values) { filter ->
+                    offerOf(variable, filter?.optionsIn(found, variable.isTextFiltered) ?: found)
+                }
+            }
+        }
+
+        private suspend fun ask(
+            source: String,
+            variable: Variable.Query,
+            values: Interpolation,
+            scope: Scope,
+        ): Outcome<List<VariableOption>> {
+            val interval = scope.dashboard.scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
             val macros =
-                mapOf("__interval" to interval, "__interval_ms" to "${QueryInterval.millisecondsOf(interval)}")
-            val found = query.run(source, query = values.with(macros).expression(variable.query))
-            found.map { texts ->
-                val options = texts.flatMap { filter?.optionsIn(it) ?: listOf(optionOf(it)) }
-                Offer(options.distinctBy { it.value }.inOrder(variable.sort))
+                mapOf(
+                    "__interval" to interval,
+                    "__interval_ms" to "${QueryInterval.millisecondsOf(interval)}",
+                    SEARCH_FILTER to scope.search,
+                )
+            val all = values.with(macros)
+            val query =
+                SourceVariables.Query(
+                    source = source,
+                    text = all.expression(variable.query),
+                    fields = variable.queryFields.mapValues { (_, text) -> all.expression(text) },
+                    range = scope.range,
+                )
+            return sources[scope.dashboard.sourceTypes[source]]?.options(scope.profile, query)
+                ?: Outcome.Failure(StackError.NotFound)
+        }
+
+        private suspend fun sources(
+            variable: Variable.DataSource,
+            values: Interpolation,
+            scope: Scope,
+        ): Outcome<Offer> =
+            when (val all = catalog.dataSources(scope.profile)) {
+                is Outcome.Failure -> {
+                    all
+                }
+
+                is Outcome.Success -> {
+                    filtered(variable.regex, values) { filter ->
+                        val found =
+                            all.value.filter { it.type == variable.sourceType && filter?.accepts(it.name) != false }
+                        val default = (found.find { it.isDefault } ?: found.firstOrNull())?.toOption()
+                        Offer(found.map { it.toOption() }, fallback = default, fallbackName = DEFAULT_SOURCE)
+                    }
+                }
+            }
+
+        // The expression comes from the server and can need years, so it only gets a limited time.
+        private suspend fun filtered(
+            regex: String?,
+            values: Interpolation,
+            offer: (OptionFilter?) -> Offer,
+        ): Outcome<Offer> {
+            val text = regex?.let(values::regex).orEmpty()
+            val filter = OptionFilter.parse(text)
+            return when {
+                text.isEmpty() -> Outcome.Success(offer(null))
+                filter == null -> Outcome.Failure(StackError.Malformed("$text is not a regular expression"))
+                else -> threads.limited { offer(filter) }?.let { Outcome.Success(it) } ?: Outcome.Failure(tooSlow(text))
             }
         }
 
-    private suspend fun sources(
-        variable: Variable.DataSource,
-        values: Interpolation,
-    ): Outcome<Offer> =
-        filtering(variable.regex, values) { filter ->
-            catalog.dataSources(profile).map { sources ->
-                val found = sources.filter { it.type == variable.sourceType && filter?.accepts(it.name) != false }
-                val default = found.find { it.isDefault } ?: found.firstOrNull()
-                Offer(found.map { it.toOption() }, fallback = default?.toOption())
-            }
-        }
-
-    private suspend fun filtering(
-        regex: String?,
-        values: Interpolation,
-        offer: suspend (OptionFilter?) -> Outcome<Offer>,
-    ): Outcome<Offer> {
-        val text = regex?.let(values::regex).orEmpty()
-        val filter = OptionFilter.parse(text)
-        return when {
-            text.isEmpty() -> offer(null)
-            filter == null -> Outcome.Failure(StackError.Malformed("$text is not a regular expression"))
-            else -> offer(filter)
-        }
+        private fun tooSlow(text: String) = StackError.Malformed("$text takes too much time")
     }
-}
 
 internal fun optionOf(text: String) = VariableOption(text = text, value = text)
 
 private fun DataSource.toOption() = VariableOption(text = name, value = uid)
 
-private fun Variable.Interval.offeredIntervals(): List<VariableOption> {
-    val saved = savedOptions().map { it.withAutomaticInterval() }
-    return (listOfNotNull(AUTOMATIC_OPTION.takeIf { automatic != null }) + options + saved).distinct()
+private fun offerOf(
+    variable: Variable.Query,
+    found: List<VariableOption>,
+): Offer {
+    val options = found.distinctBy { it.value }.inOrder(variable.sort)
+    return Offer(variable.fixed?.let { options.withFixed(it, variable.sort) } ?: options)
 }
 
-private fun Variable.savedOptions(): List<VariableOption> = (saved as? VariableValue.Chosen)?.options.orEmpty()
-
-private inline fun <T, R> Outcome<T>.map(change: (T) -> R): Outcome<R> =
-    when (this) {
-        is Outcome.Failure -> this
-        is Outcome.Success -> Outcome.Success(change(value))
+private fun List<VariableOption>.withFixed(
+    fixed: Variable.FixedOptions,
+    sort: Variable.Sort,
+): List<VariableOption> {
+    val values = fixed.options.mapTo(mutableSetOf()) { it.value }
+    val others = filterNot { it.value in values }
+    return when (fixed.place) {
+        Variable.FixedOptions.Place.BEFORE -> fixed.options + others
+        Variable.FixedOptions.Place.AFTER -> others + fixed.options
+        Variable.FixedOptions.Place.SORTED -> (others + fixed.options).inOrder(sort)
     }
+}
+
+// An option with a reference to a list gives one option for each value of the list.
+private fun VariableOption.withValues(values: Interpolation): List<VariableOption> =
+    if (fields.isEmpty() && text == value) {
+        values.list(value).map(::optionOf)
+    } else {
+        listOf(
+            VariableOption(
+                text = values.label(text),
+                value = values.plain(value),
+                fields = fields.mapValues { values.plain(it.value) },
+            ),
+        )
+    }
+
+private fun Variable.Interval.offeredIntervals(scope: Scope): List<VariableOption> {
+    val given = scope.kept.choiceOf(name)?.chosenOptions() ?: savedOptions()
+    val automatic = listOfNotNull(AUTOMATIC_OPTION.takeIf { automatic != null })
+    return (automatic + options + given.map { it.withAutomaticInterval() }).distinctBy { it.value }
+}
+
+private fun Variable.savedOptions(): List<VariableOption> = saved?.chosenOptions().orEmpty()

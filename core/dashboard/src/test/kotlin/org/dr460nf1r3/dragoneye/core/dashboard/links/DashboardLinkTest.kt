@@ -140,7 +140,7 @@ class DashboardLinkTest {
                 link(Address(url), hasTime = true, hasVariables = true)
             }
 
-        val query = "from=now-1h&to=now&var-job=node&var-job=a%20b%26c&var-site=%24__all"
+        val query = "from=now-1h&to=now&timezone=browser&var-job=node&var-job=a%20b%26c&var-site=%24__all"
         val expected = listOf("https://docs.example/?$query", "https://docs.example/?q=1&$query").map(::Browser)
         assertEquals(expected, resolve(*links.toTypedArray()).map { it.target })
     }

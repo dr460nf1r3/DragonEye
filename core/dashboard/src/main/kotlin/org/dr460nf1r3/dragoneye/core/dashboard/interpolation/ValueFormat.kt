@@ -6,13 +6,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
 private const val QUOTE = "\""
 private const val ALL_TEXT = "All"
 private const val ALL_VALUE = "\$__all"
+private const val EMPTY_IN_LUCENE = "__empty__"
 
 /** How a value becomes a part of a text. The names are the ones that Grafana has after the colon of a reference. */
 internal enum class ValueFormat {
     /** The default in an expression. The data source of Grafana calculates it in the browser, so the app must do it. */
     PROMETHEUS {
         override fun format(value: ReferencedValue): String =
-            value.allText
+            value.fixedText
                 ?: if (value.isPattern) {
                     alternatives(value.values.map(::escapePrometheusPattern))
                 } else {
@@ -21,49 +22,49 @@ internal enum class ValueFormat {
     },
     REGEX {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: alternatives(value.values.map(::escapePattern))
+            value.fixedText ?: alternatives(value.values.map(::escapePattern))
     },
     PIPE {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.values.joinToString("|")
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.values.joinToString("|")
     },
     CSV {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.joined { it }
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined { it }
     },
     RAW {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.joined { it }
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined { it }
     },
     SINGLEQUOTE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.joined { "'" + it.replace("'", newValue = """\'""") + "'" }
+            value.fixedText ?: value.joined { "'" + it.replace("'", newValue = """\'""") + "'" }
     },
     DOUBLEQUOTE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.joined { QUOTE + it.replace(QUOTE, newValue = """\$QUOTE""") + QUOTE }
+            value.fixedText ?: value.joined { QUOTE + it.replace(QUOTE, newValue = """\$QUOTE""") + QUOTE }
     },
     JSON {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: if (value.isList) Json.encodeToString(value.values) else value.joined { it }
+            value.fixedText ?: if (value.isList) Json.encodeToString(value.values) else value.joined { it }
     },
     GLOB {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.glob()
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.glob()
     },
     TEXT {
         override fun format(value: ReferencedValue): String =
-            if (value.isAll) ALL_TEXT else value.options.selectionText()
+            if (value.isAll) ALL_TEXT else value.fixedText ?: value.options.selectionText()
     },
     QUERYPARAM {
         override fun format(value: ReferencedValue): String {
-            val values = if (value.isAll) listOf(ALL_VALUE) else value.values
+            val values = if (value.isAll) listOf(ALL_VALUE) else value.inAddress ?: value.values
             return values.joinToString("&") { "var-${value.name}=${encode(it)}" }
         }
     },
     PERCENTENCODE {
         override fun format(value: ReferencedValue): String =
-            encode(value.allText ?: value.glob(isBraced = value.isList))
+            encode(value.fixedText ?: value.glob(isBraced = value.isList))
     },
     URIENCODE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: encodeLink(value.glob(isBraced = value.isList))
+            value.fixedText ?: encodeLink(value.glob(isBraced = value.isList))
     },
     CUSTOMQUERYPARAM {
         override fun format(value: ReferencedValue): String = format(value, arguments = emptyList())
@@ -74,7 +75,7 @@ internal enum class ValueFormat {
         ): String {
             val name = encode(arguments.firstOrNull()?.ifEmpty { null } ?: value.name)
             val prefix = encode(arguments.getOrNull(1).orEmpty())
-            return value.allText ?: value.values.joinToString("&") { "$name=$prefix${encode(it)}" }
+            return value.fixedText ?: value.values.joinToString("&") { "$name=$prefix${encode(it)}" }
         }
     },
     JOIN {
@@ -83,27 +84,37 @@ internal enum class ValueFormat {
         override fun format(
             value: ReferencedValue,
             arguments: List<String>,
-        ): String = value.allText ?: value.values.joinToString(arguments.firstOrNull() ?: ",")
+        ): String = value.fixedText ?: value.values.joinToString(arguments.firstOrNull() ?: ",")
     },
     DISTRIBUTED {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.values.joinToString(",${value.name}=")
+            value.fixedText ?: value.values.joinToString(",${value.name}=")
     },
     HTML {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: escapeHtml(value.values.joinToString(", "))
+            value.fixedText ?: escapeHtml(value.values.joinToString(", "))
     },
     LUCENE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: if (value.isList) {
-                value.values.joinToString(" OR ", prefix = "(", postfix = ")") { QUOTE + escapeLucene(it) + QUOTE }
-            } else {
-                value.joined(::escapeLucene)
+            value.fixedText ?: when {
+                !value.isList -> {
+                    value.joined(::escapeLucene)
+                }
+
+                value.values.isEmpty() -> {
+                    EMPTY_IN_LUCENE
+                }
+
+                else -> {
+                    value.values.joinToString(" OR ", prefix = "(", postfix = ")") {
+                        QUOTE + escapeLucene(it) + QUOTE
+                    }
+                }
             }
     },
     SQLSTRING {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.joined { "'" + escapeSql(it) + "'" }
+            value.fixedText ?: value.joined { "'" + escapeSql(it) + "'" }
     },
     ;
 

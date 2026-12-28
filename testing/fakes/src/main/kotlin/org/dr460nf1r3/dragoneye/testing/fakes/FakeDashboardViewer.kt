@@ -2,15 +2,18 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -28,6 +31,13 @@ class FakeDashboardViewer(
 
     /** The queries of each panel. They get the window of the view. */
     var queries = emptyList<PanelExpression>()
+
+    /** The links of each panel and of each point. */
+    var panelLinks = emptyList<ResolvedLink>()
+
+    /** The steps before the result of [resolution]. */
+    var steps = emptyList<ResolvedDashboard>()
+
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
     val views = mutableListOf<DashboardView>()
@@ -49,6 +59,26 @@ class FakeDashboardViewer(
         return resolution(dashboard, selection)
     }
 
+    override fun resolutions(
+        profile: Profile,
+        dashboard: Dashboard,
+        selection: VariableSelection,
+        window: TimeWindow,
+        earlier: EarlierResolution?,
+    ): Flow<Outcome<ResolvedDashboard>> =
+        flow {
+            steps.forEach { emit(Outcome.Success(it)) }
+            emit(
+                resolve(
+                    profile = profile,
+                    dashboard = dashboard,
+                    selection = selection,
+                    window = window,
+                    earlier = earlier,
+                ),
+            )
+        }
+
     override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> {
         views += view
         return panelStates
@@ -58,4 +88,10 @@ class FakeDashboardViewer(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression> = queries.map { it.copy(window = view.window) }
+
+    override fun links(
+        view: DashboardView,
+        panel: PanelKey,
+        point: DataPoint?,
+    ): List<ResolvedLink> = panelLinks
 }
