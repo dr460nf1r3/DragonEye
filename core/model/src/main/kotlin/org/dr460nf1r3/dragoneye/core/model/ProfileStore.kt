@@ -11,6 +11,15 @@ public interface ProfileStore {
     /** Adds the profile, or replaces the one with the same ID. The first profile becomes the active one. */
     public suspend fun save(profile: Profile)
 
+    /**
+     * Gives the [change] the stored profile and returns the new one, or null if there is no profile with this [id].
+     * No other write comes in between. The [change] can run more than one time.
+     */
+    public suspend fun update(
+        id: ProfileId,
+        change: (Profile) -> Profile,
+    ): Profile?
+
     public suspend fun activate(id: ProfileId)
 
     /** Also makes another profile active if [id] is the active one. The caller signs out first. */
