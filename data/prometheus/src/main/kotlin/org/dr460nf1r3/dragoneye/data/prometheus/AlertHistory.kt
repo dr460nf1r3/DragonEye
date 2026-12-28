@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.mostNeeded
 import org.dr460nf1r3.dragoneye.core.query.rule.ChartRule
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import java.time.Duration
@@ -13,8 +14,6 @@ private const val NAME_LABEL = "alertname"
 private const val SEVERITY_LABEL = "severity"
 private const val FIRING = "firing"
 private const val TEMPLATE = "{{"
-private val NEEDED =
-    compareByDescending<ChartEvent.AlertState> { it.isActive }.thenByDescending { it.start }
 
 /** All that Prometheus knows about the alerts of the charts. The [seriesOf] gives the series for a rule. */
 internal class AlertHistory(
@@ -25,15 +24,13 @@ internal class AlertHistory(
     fun statesFor(charts: Map<PanelKey, List<ChartRule>>): AlertStates {
         val all = charts.mapValues { (_, rules) -> rules.flatMap { statesOf(it, rules) } }
         return AlertStates(
-            byPanel = all.filterValues { it.isNotEmpty() }.mapValues { (_, states) -> mostNeeded(states) },
+            byPanel =
+                all.filterValues { it.isNotEmpty() }.mapValues { (_, states) ->
+                    states.mostNeeded(MOST_EVENTS).sortedBy { it.start }
+                },
             isIncomplete =
                 active.isFull || seriesOf.values.any { it.isFull } || all.values.any { it.size > MOST_EVENTS },
         )
-    }
-
-    private fun mostNeeded(states: List<ChartEvent.AlertState>): List<ChartEvent.AlertState> {
-        val shown = if (states.size > MOST_EVENTS) states.sortedWith(NEEDED).take(MOST_EVENTS) else states
-        return shown.sortedBy { it.start }
     }
 
     private fun statesOf(

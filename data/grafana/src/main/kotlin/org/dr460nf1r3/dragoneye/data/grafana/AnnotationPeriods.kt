@@ -10,6 +10,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import java.time.Instant
 import kotlin.time.Duration
 
+private val NEWEST = compareByDescending<Pair<Map<String, String>, LongRange>> { (_, period) -> period.first }
+
 /**
  * Makes one annotation of the active samples of a series that are not farther apart than the [step]. Of too many
  * annotations it only gives the newest ones, which Grafana does not do.
@@ -28,15 +30,7 @@ internal fun annotationsOf(
             val series = frame.fields.last()
             periodsOf(activeTimes(frame.fields.first(), series, source.isValueTime), step).map { series.labels to it }
         }
-    val newest = compareByDescending<Pair<Map<String, String>, LongRange>> { (_, period) -> period.first }
-    val shown =
-        if (periods.size >
-            MOST_EVENTS
-        ) {
-            periods.sortedWith(newest).subList(fromIndex = 0, toIndex = MOST_EVENTS)
-        } else {
-            periods
-        }
+    val shown = if (periods.size > MOST_EVENTS) periods.sortedWith(NEWEST).take(MOST_EVENTS) else periods
     return shown.map { (labels, period) ->
         ChartEvent.Annotation(
             start = Instant.ofEpochMilli(period.first),

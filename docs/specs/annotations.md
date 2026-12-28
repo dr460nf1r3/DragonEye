@@ -83,8 +83,8 @@ own code, because Grafana only links its own alerts to a panel.
 - A card has no gesture for a marker, because a tap on a card opens the panel.
 - In full screen, a tap on a marker opens a sheet with all annotations and alerts at this place. The touch target is
   48 dp high. If markers are closer together than 48 dp, the sheet lists all of them.
-- The sheet is a lazy list of at most 100 events. If there are more, it has the alerts that are still active and then the
-  newest events, and its last line says how many are missing.
+- The sheet is a lazy list of at most 100 events. If there are more, it has the alerts that fire now, the other active ones
+  and then the newest events, and its last line says how many are missing.
 - The sheet shows the text, the tags, the time and the author. For an alert it shows the name, the severity, the
   state, the times and the labels that differ between its instances.
 - The text of an annotation can contain HTML. The app shows it as plain text, with the address of an HTML link behind its
@@ -169,7 +169,8 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
 - A series belongs to a rule when it has the name and the fixed labels of this rule. A label with a template has no
   fixed value and is not compared. If several rules fit, the series belongs to the one with the most fixed labels, and
   then to the one with the longest step. It is thus never shown two times.
-- One request returns at most 500 series, and a chart has at most 1,000 states: the active ones first and then the newest.
+- One request returns at most 500 series, and a chart has at most 1,000 states: the ones that fire now, then the other
+  active ones and then the newest.
   Above one of these limits the app shows a notice that alerts can be missing. This is the only case in which an alert
   that fires now can be missing, and the notice says so.
 - An alert that starts and ends between two evaluations has no sample and does not appear.
