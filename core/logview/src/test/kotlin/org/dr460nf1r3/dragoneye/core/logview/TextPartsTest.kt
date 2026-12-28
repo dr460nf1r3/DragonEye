@@ -30,6 +30,12 @@ class TextPartsTest {
         assertEquals(PART_LENGTH, partsOf("a " + "x".repeat(PART_LENGTH)).first().length)
     }
 
+    /** Each part searches for its end, so a search of the whole text would need more than 100 times longer. */
+    @Test(timeout = 5_000)
+    fun `a text without a space needs no longer time for each part`() {
+        assertEquals(5_000, partsOf("x".repeat(PART_LENGTH * 5_000)).size)
+    }
+
     @Test
     fun `a character of two code units stays whole`() {
         val text = "x".repeat(PART_LENGTH - 1) + "🐉" + "y"

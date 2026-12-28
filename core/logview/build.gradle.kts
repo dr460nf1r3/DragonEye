@@ -24,6 +24,7 @@ dependencies {
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 
     testRuntimeOnly(libs.roborazzi.compose)

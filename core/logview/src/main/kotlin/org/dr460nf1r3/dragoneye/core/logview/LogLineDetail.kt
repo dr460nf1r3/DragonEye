@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.line.LineField
-import org.dr460nf1r3.dragoneye.core.logs.line.fieldsOf
 import org.dr460nf1r3.dragoneye.core.logs.line.level
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
@@ -57,8 +56,8 @@ public fun LogLineDetail(
 ) {
     val spacing = MaterialTheme.spacing
     val margin = spacing.sheetMargin
-    val parts = remember(line) { partsOf(line.text) }
-    val fields = remember(line) { fieldsOf(line.text) }
+    val content = rememberContent(line.text)
+    val parts = content?.parts.orEmpty()
     val copy = rememberCopy()
     LazyColumn(
         contentPadding = PaddingValues(start = margin, end = margin, bottom = margin),
@@ -89,7 +88,7 @@ public fun LogLineDetail(
             onCopy = copy,
             onFilter = onFilter,
         )
-        fields(fields, copy)
+        fields(content?.fields.orEmpty(), copy)
     }
 }
 

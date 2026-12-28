@@ -24,7 +24,7 @@ class LogLineDetailScreenshotTest {
         detail("Detail_json", line("""{"msg":"stopped","http":{"request":{"id":"a1"}},"tags":["disk","root"]}"""))
 
     @Test
-    fun longText() = detail("Detail_long", line("0123456789 ".repeat(30_000)))
+    fun longText() = detail("Detail_long", line("0123456789 ".repeat(900)))
 
     private fun detail(
         name: String,

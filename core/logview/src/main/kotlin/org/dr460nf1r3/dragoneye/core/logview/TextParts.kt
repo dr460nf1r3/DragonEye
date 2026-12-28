@@ -19,9 +19,9 @@ internal fun partsOf(text: String): List<String> =
     }
 
 private fun String.cutBefore(limit: Int): Int {
-    val near = lastIndexOfAny(BREAKS, startIndex = limit - 1)
+    val near = substring(startIndex = limit - SEARCHED, endIndex = limit).lastIndexOfAny(BREAKS)
     return when {
-        near >= limit - SEARCHED -> near + 1
+        near >= 0 -> limit - SEARCHED + near + 1
         this[limit - 1].isHighSurrogate() -> limit - 1
         else -> limit
     }
