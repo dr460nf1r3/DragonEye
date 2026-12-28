@@ -47,6 +47,8 @@
     <string name="dashboards_unnamed_tab">Tab ohne Titel</string>
     <string name="dashboards_simplified">Vereinfachtes Layout</string>
     <string name="dashboards_simplified_hint">Die App kennt ein Layout dieses Dashboards nicht und zeigt diese Panels deshalb in Zeilen.</string>
+    <string name="dashboards_many_copies">Nicht alle Kopien sind sichtbar</string>
+    <string name="dashboards_many_copies_hint">Ein Panel oder eine Zeile wiederholt sich für mehr als 1000 Werte. Wähle weniger Werte der Variable, um die anderen zu sehen.</string>
     <string name="dashboards_shared_missing">Gemeinsame Variablen fehlen</string>
     <string name="dashboards_shared_missing_hint">Grafana hat die Variablen nicht geliefert, die mehrere Dashboards gemeinsam nutzen. Panels, die sie verwenden, können leer sein.</string>
     <string name="dashboards_open_page">Diese Seite öffnen?</string>

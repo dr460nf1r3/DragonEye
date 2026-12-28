@@ -130,6 +130,7 @@ internal class DashboardResolution
                         links = request.dashboard.links.map(links::resolve),
                         sections = expansion.variables,
                         waiting = expansion.waiting,
+                        hasTooManyCopies = expansion.hasTooManyCopies,
                     ),
                 )
             }

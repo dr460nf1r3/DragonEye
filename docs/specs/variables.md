@@ -217,7 +217,9 @@ The built-in variables are:
   own key.
 - A copy has a stable key from the value, not from the position. A change of the values keeps the scroll position, the
   loaded data and the opened rows of the copies that remain.
-- The number of copies has no limit, as in Grafana. A copy that is not on the screen draws no chart.
+- **Difference from Grafana**: A panel or a row has at most 1000 copies, and the copies of the rows around it count too.
+  For example, a panel in a row with 100 copies has at most 10 copies in each of them. The first values stay, and a
+  notice above the panels says that some are missing. Grafana has no limit, but a phone would run out of memory.
 
 ## 9. Variables that Grafana adds
 

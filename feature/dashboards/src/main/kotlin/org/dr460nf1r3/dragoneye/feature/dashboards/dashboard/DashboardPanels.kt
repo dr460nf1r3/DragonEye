@@ -217,6 +217,10 @@ private fun UnreadPart(
             DashboardNotice.MISSING_SHARED_VARIABLES -> {
                 R.string.dashboards_shared_missing to R.string.dashboards_shared_missing_hint
             }
+
+            DashboardNotice.TOO_MANY_COPIES -> {
+                R.string.dashboards_many_copies to R.string.dashboards_many_copies_hint
+            }
         }
     NoticeCard(
         severity = Severity.INFO,

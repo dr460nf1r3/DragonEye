@@ -13,6 +13,8 @@ public data class ResolvedDashboard(
     /** The variables of each section that has some, with the ones of the sections around it. */
     val sections: Map<SectionKey, List<ResolvedVariable>> = emptyMap(),
     val account: Account? = null,
+    /** True if a repeat has more values than the app shows. */
+    val hasTooManyCopies: Boolean = false,
     /** The panels that need a variable which still loads. They run no query until it has its value. */
     @Transient
     val waiting: Set<PanelKey> = emptySet(),

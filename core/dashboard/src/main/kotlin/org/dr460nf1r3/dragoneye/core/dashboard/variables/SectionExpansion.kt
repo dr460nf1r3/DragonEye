@@ -43,6 +43,7 @@ internal class SectionExpansion(
                     rows = parts.mapNotNull { it.row },
                     variables = parts.mapNotNull { it.variables }.toMap(),
                     waiting = parts.flatMapTo(mutableSetOf()) { it.waiting },
+                    hasTooManyCopies = parts.any { it.hasTooManyCopies },
                 ),
             )
         } else {
@@ -56,15 +57,15 @@ internal class SectionExpansion(
         isReady: Boolean,
     ): List<Part> =
         coroutineScope {
-            val copies =
-                childrenOf[parent.source].orEmpty().flatMap { row ->
-                    parent.values(scope).copiesOf(row.repeat, parent.copy).map { row to it }
-                }
+            val values = parent.values(scope)
+            val children = childrenOf[parent.source].orEmpty()
+            val copies = children.flatMap { row -> values.copiesOf(row.repeat, parent.copy).map { row to it } }
+            val isCut = children.any { values.hasTooManyCopies(it.repeat, parent.copy) }
             val parts =
                 copies.map { (row, copy) ->
                     async { expandCopy(row = row, copy = copy, parent = parent, isReady = isReady) }
                 }
-            parts.awaitAll().flatten()
+            parts.awaitAll().flatten() + Part(hasTooManyCopies = isCut)
         }
 
     private suspend fun expandCopy(
@@ -149,6 +150,7 @@ internal class SectionExpansion(
                 ),
             variables = if (row.variables.isEmpty()) null else key to place.variables,
             waiting = panels.filter { place.isWaiting || place.isWaitedBy(it) }.map { it.key },
+            hasTooManyCopies = row.panels.any { values.hasTooManyCopies(it.repeat, place.copy) },
         )
     }
 
@@ -156,12 +158,14 @@ internal class SectionExpansion(
         val rows: List<Row>,
         val variables: Map<SectionKey, List<ResolvedVariable>>,
         val waiting: Set<PanelKey>,
+        val hasTooManyCopies: Boolean,
     )
 
     private data class Part(
         val row: Row? = null,
         val variables: Pair<SectionKey, List<ResolvedVariable>>? = null,
         val waiting: List<PanelKey> = emptyList(),
+        val hasTooManyCopies: Boolean = false,
         val error: StackError? = null,
     )
 }

@@ -114,6 +114,16 @@ class SectionScreenTest {
         compose.onNodeWithText("Shared variables are missing").assertIsDisplayed()
     }
 
+    @Test
+    fun `the screen says that a repeat has too many values`() {
+        viewer.resolution = { dashboard, _ -> Outcome.Success(resolved(dashboard).copy(hasTooManyCopies = true)) }
+        screens.serve(dashboard(row(panel("cpu"))))
+        compose.openServed(screens)
+
+        compose.onNodeWithText("Not all copies are shown").assertIsDisplayed()
+        compose.onNodeWithText("Shared variables are missing").assertDoesNotExist()
+    }
+
     private fun open(
         vararg rows: Row,
         sections: Map<SectionKey, List<ResolvedVariable>> = emptyMap(),

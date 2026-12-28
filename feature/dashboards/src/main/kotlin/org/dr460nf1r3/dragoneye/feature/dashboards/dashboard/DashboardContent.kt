@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -53,7 +54,7 @@ internal fun LoadedDashboard.Ready.toContent(
         links = resolved.links,
         rows = RowTree(resolved, choices, hidden).visibleRows(),
         hiddenPanels = hidden,
-        notices = source.notices,
+        notices = source.notices + listOfNotNull(DashboardNotice.TOO_MANY_COPIES.takeIf { resolved.hasTooManyCopies }),
         results = results,
         snapshot = snapshot?.let { SnapshotAge(takenAt = it.takenAt, now = now ?: it.takenAt) },
         problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError),
