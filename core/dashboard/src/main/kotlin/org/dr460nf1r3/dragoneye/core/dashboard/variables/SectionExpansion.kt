@@ -27,6 +27,7 @@ internal class SectionExpansion(
     private val texts = TextBudget()
     private val copies = CopyBudget()
     private val childrenOf = scope.dashboard.rows.groupBy { it.parent }
+    private val sizes = mutableMapOf<SectionKey, Int>()
 
     /** The variables of the sections stay provisional while the [variables] of the dashboard load. */
     suspend fun expand(variables: List<ResolvedVariable>): Outcome<Sections> {
@@ -72,9 +73,11 @@ internal class SectionExpansion(
                 parents.map { parent ->
                     val values = valuesAt(parent)
                     childrenOf[parent.row?.key].orEmpty().flatMap { row ->
-                        values.copiesOf(row.repeat, parent.copy, copies).map { copy ->
-                            async { placeOf(row = row, copy = copy, parent = parent, isReady = isReady) }
-                        }
+                        values
+                            .copiesOf(repeat = row.repeat, parent = parent.copy, budget = copies, size = sizeOf(row))
+                            .map { copy ->
+                                async { placeOf(row = row, copy = copy, parent = parent, isReady = isReady) }
+                            }
                     }
                 }
             val places = found.map { it.awaitAll() }.mapOrFail { inParent -> inParent.mapOrFail { it } }
@@ -148,6 +151,10 @@ internal class SectionExpansion(
             waiting = panels.filter { place.isWaiting || place.isWaitedBy(it) }.map { it.key },
         )
     }
+
+    // Each copy of a row has all of its panels and rows, also the ones that have no repeat of their own.
+    private fun sizeOf(row: Row): Int =
+        sizes.getOrPut(row.key) { 1 + row.panels.size + childrenOf[row.key].orEmpty().sumOf(::sizeOf) }
 
     private fun valuesAt(place: Place) = Interpolation(place.variables, scope.globals, budget = texts)
 

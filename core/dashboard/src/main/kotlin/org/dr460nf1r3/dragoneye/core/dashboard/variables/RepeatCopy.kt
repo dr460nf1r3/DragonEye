@@ -9,17 +9,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 
+// The [size] is the one of a copy with all that is in it, which the budget counts here and nowhere else.
 // Grafana also shows a panel one time if its variable does not exist.
 internal fun Interpolation.copiesOf(
     repeat: String?,
     parent: RepeatCopy,
     budget: CopyBudget,
+    size: Int = 1,
 ): List<RepeatCopy> {
     val options = choicesOf(repeat, parent)
     return if (repeat == null || options == null) {
         listOf(parent)
     } else {
-        budget.take(options).map { parent.with(name = repeat, option = it) }
+        budget.take(options, size).map { parent.with(name = repeat, option = it) }
     }
 }
 

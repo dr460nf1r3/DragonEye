@@ -48,7 +48,7 @@
     <string name="dashboards_simplified">Vereinfachtes Layout</string>
     <string name="dashboards_simplified_hint">Die App kennt ein Layout dieses Dashboards nicht und zeigt diese Panels deshalb in Zeilen.</string>
     <string name="dashboards_many_copies">Nicht alle Kopien sind sichtbar</string>
-    <string name="dashboards_many_copies_hint">Die wiederholten Panels und Zeilen dieses Dashboards haben mehr als 1000 Kopien. Wähle weniger Werte ihrer Variablen, um die anderen zu sehen.</string>
+    <string name="dashboards_many_copies_hint">Die Wiederholungen dieses Dashboards fügen mehr als 1000 Panels und Zeilen hinzu. Wähle weniger Werte ihrer Variablen, um die anderen zu sehen.</string>
     <string name="dashboards_shared_missing">Gemeinsame Variablen fehlen</string>
     <string name="dashboards_shared_missing_hint">Grafana hat die Variablen nicht geliefert, die mehrere Dashboards gemeinsam nutzen. Panels, die sie verwenden, können leer sein.</string>
 

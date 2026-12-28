@@ -28,13 +28,13 @@ class ResolutionLoadTest {
                     saved = VariableValue.All,
                 )
             val others = List(29) { customVariable("v${it + 1}", optionsOf("\$v$it", "x"), MULTI_WITH_ALL) }
-            val panels = List(10) { panel("$it", title = "\$v0 \$v29", expression = $$"""up{h="$v0",x="$v29"}""") }
+            val panels = List(9) { panel("$it", title = "\$v0 \$v29", expression = $$"""up{h="$v0",x="$v29"}""") }
             val row = rowOf(*panels.toTypedArray(), repeat = "v0")
 
             val resolved = EngineBench(this).resolve(dashboard(row, variables = listOf(host) + others))
 
             assertEquals(100, resolved.rows.size)
-            assertEquals(1_000, resolved.rows.sumOf { it.panels.size })
+            assertEquals(900, resolved.rows.sumOf { it.panels.size })
         }
 
     @Test

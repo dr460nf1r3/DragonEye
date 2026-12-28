@@ -48,7 +48,7 @@
     <string name="dashboards_simplified">Simplified layout</string>
     <string name="dashboards_simplified_hint">The app does not know a layout of this dashboard, so it shows these panels in rows.</string>
     <string name="dashboards_many_copies">Not all copies are shown</string>
-    <string name="dashboards_many_copies_hint">The repeated panels and rows of this dashboard have more than 1000 copies. Choose fewer values of their variables to see the others.</string>
+    <string name="dashboards_many_copies_hint">The repeats of this dashboard add more than 1000 panels and rows. Choose fewer values of their variables to see the others.</string>
     <string name="dashboards_shared_missing">Shared variables are missing</string>
     <string name="dashboards_shared_missing_hint">Grafana did not give the variables that several dashboards share. Panels that use them can be empty.</string>
 
