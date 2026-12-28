@@ -58,7 +58,7 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is HistogramContent -> {
-            TileDrawing(this)
+            HistogramDrawing(this)
         }
 
         is StatusHistoryContent -> {

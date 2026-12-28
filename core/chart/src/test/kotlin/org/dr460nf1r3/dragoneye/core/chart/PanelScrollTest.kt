@@ -54,7 +54,7 @@ internal class PanelScrollTest(
     }
 
     companion object {
-        private val SCROLLED = mapOf("status history" to OUTAGE_HISTORY)
+        private val SCROLLED = mapOf("status history" to OUTAGE_HISTORY, "histogram" to FEW_VALUES)
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

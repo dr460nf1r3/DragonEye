@@ -8,9 +8,6 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
-private const val LEGEND_ITEMS = 6
-private const val LEGEND_ROWS = 3
-
 @Composable
 internal fun TimeSeriesPanel(
     model: TimeSeriesModel,
@@ -20,9 +17,6 @@ internal fun TimeSeriesPanel(
 ) {
     ChartWithLegend(isEmpty = model.series.isEmpty(), modifier = modifier) {
         TimeSeriesPlot(model, TimePlaceLabels(region), Modifier.fillMaxWidth().weight(1f))
-        if (content.legend.isVisible) {
-            val items = legendItems(model.series, content.legend.calculations)
-            if (content.legend.isTable) LegendTable(items, LEGEND_ROWS) else CompactLegend(items, LEGEND_ITEMS)
-        }
+        PanelLegend(legendItems(model.series, content.legend.calculations), content.legend)
     }
 }

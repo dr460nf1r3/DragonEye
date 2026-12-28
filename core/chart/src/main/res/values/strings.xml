@@ -72,4 +72,6 @@
         <item quantity="other">Too many samples to show. The query returned %1$d samples for a series and should return fewer.</item>
     </plurals>
     <string name="chart_first_page">Page 1 of %1$d</string>
+    <string name="chart_too_many_buckets">Too many buckets to show. A larger bucket gives fewer of them.</string>
+    <string name="chart_histogram_total">%1$s: %2$s values from %3$s to %4$s. The fullest bucket goes from %5$s to %6$s and has %7$s</string>
 </resources>

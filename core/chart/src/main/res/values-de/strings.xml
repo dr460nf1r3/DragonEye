@@ -70,4 +70,6 @@
         <item quantity="other">Zu viele Messwerte für die Anzeige. Die Abfrage hat %1$d Messwerte pro Zeitreihe geliefert und sollte weniger liefern.</item>
     </plurals>
     <string name="chart_first_page">Seite 1 von %1$d</string>
+    <string name="chart_too_many_buckets">Zu viele Intervalle für die Anzeige. Mit einer größeren Intervallbreite werden es weniger.</string>
+    <string name="chart_histogram_total">%1$s: %2$s Werte von %3$s bis %4$s. Das vollste Intervall geht von %5$s bis %6$s und hat %7$s</string>
 </resources>

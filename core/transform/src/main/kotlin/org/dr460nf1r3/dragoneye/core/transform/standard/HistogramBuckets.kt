@@ -40,7 +40,7 @@ internal fun histogramOf(
     val fields = frames.flatMap { it.fields }.filter { it.column is Column.Numbers }
     if (fields.isEmpty()) return null
     val values = fields.map(::countedValues)
-    val size = options.bucketSize?.takeIf { it > 0 } ?: bucketSizeFor(values.flatten().sorted(), options.bucketCount)
+    val size = options.bucketSize?.takeIf { it > 0 } ?: bucketSizeFor(values, options.bucketCount)
     val counts = values.map { bucketCounts(it, size, options.bucketOffset) }
     val buckets = counts.flatMapTo(HashSet()) { it.keys }.sorted()
     checkSize(rows = buckets.size.toLong(), columns = fields.size + 2)

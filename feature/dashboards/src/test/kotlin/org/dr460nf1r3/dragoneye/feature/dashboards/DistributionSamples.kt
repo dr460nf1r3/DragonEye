@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -53,14 +54,40 @@ private val JOBS =
         options = FieldOptions(mappings = UP_OR_DOWN),
     )
 
+/** How long the requests of two services took. */
+internal val LATENCY =
+    panel(
+        key = "latency",
+        title = "Duration of the requests",
+        grid = GridPosition(x = 0, y = 8, width = 12, height = 8),
+        content = HistogramContent(LEGEND),
+        options = FieldOptions(unit = "ms"),
+    )
+
+internal val LATENCY_RESULT: PanelResult =
+    PanelResult(
+        PanelState.Ready(
+            PanelData(
+                listOf(durations("shop", middle = 120, spread = 60), durations("search", middle = 180, spread = 45)),
+                errors = emptyMap(),
+            ),
+            RANGE,
+        ),
+    )
+
 /** A dashboard with the panels that show how values spread. */
 internal val DISTRIBUTIONS: DashboardState.Content =
     WORKING.copy(
         title = "Service quality",
         variables = emptyList(),
         links = emptyList(),
-        rows = listOf(PanelRow(key = "0", title = null, isCollapsed = false, panels = listOf(CHECKS, JOBS))),
-        results = mapOf(PanelKey("checks") to CHECK_RESULT, PanelKey("jobs") to CHECK_RESULT),
+        rows = listOf(PanelRow(key = "0", title = null, isCollapsed = false, panels = listOf(CHECKS, JOBS, LATENCY))),
+        results =
+            mapOf(
+                PanelKey("checks") to CHECK_RESULT,
+                PanelKey("jobs") to CHECK_RESULT,
+                PanelKey("latency") to LATENCY_RESULT,
+            ),
     )
 
 private fun check(
@@ -77,11 +104,31 @@ private fun check(
                 else -> 1.0
             }
         }
-    return Frame(
-        refId = "A",
-        name = null,
-        fields = listOf(columnOf("Time", Column.Times(times)), columnOf(name, Column.Numbers(values))),
-    )
+    return frameOf(name, times, values)
+}
+
+private fun frameOf(
+    name: String,
+    times: List<Long>,
+    values: List<Double>,
+) = Frame(
+    refId = "A",
+    name = null,
+    fields = listOf(columnOf("Time", Column.Times(times)), columnOf(name, Column.Numbers(values))),
+)
+
+// More of the values are near the middle than far from it, and each run has the same ones.
+private fun durations(
+    name: String,
+    middle: Int,
+    spread: Int,
+): Frame {
+    val times = List(400) { (RANGE.start + Duration.ofSeconds(it * 27L)).toEpochMilli() }
+    val values =
+        times.indices.map { index ->
+            middle + spread * listOf(37, 61, 83, 97).sumOf { step -> index * step % 101 / 100.0 - 0.5 }
+        }
+    return frameOf(name, times, values)
 }
 
 private fun columnOf(

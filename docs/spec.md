@@ -202,7 +202,7 @@ push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
-core:chart         ──▶ core:dashboard, core:ui, core:model
+core:chart         ──▶ core:dashboard, core:transform, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model

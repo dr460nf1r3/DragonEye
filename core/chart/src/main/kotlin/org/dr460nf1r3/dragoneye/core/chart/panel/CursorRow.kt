@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
+import org.dr460nf1r3.dragoneye.core.chart.data.HistogramModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
@@ -8,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineState
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.isHiddenInTooltip
 import org.dr460nf1r3.dragoneye.core.chart.data.stateAt
+import org.dr460nf1r3.dragoneye.core.chart.data.textOf
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
@@ -61,3 +63,15 @@ private fun TimelineRow.valueAt(cursor: Long?): CursorValue {
         mark = state?.let { LegendItem(name = it.text, color = it.color, isFilled = true) },
     )
 }
+
+/** The count of each series in the bucket at the cursor. Between two buckets there is none. */
+internal fun HistogramModel.cursorRows(): StableList<CursorRow> =
+    StableList(
+        bars.cursorSeries().map { series ->
+            val mark = LegendItem(series.field.name, series.color)
+            CursorRow(series.field.name) { cursor ->
+                val count = cursor?.let(buckets::indexAt)?.let { series.samples[it].value }
+                CursorValue(text = count?.let(series::textOf) ?: NO_VALUE, mark = mark)
+            }
+        },
+    )

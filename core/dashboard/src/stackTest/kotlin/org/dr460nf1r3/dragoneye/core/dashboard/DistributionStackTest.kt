@@ -2,9 +2,12 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.transform.standard.HistogramOptions
+import org.dr460nf1r3.dragoneye.core.transform.standard.buildHistogram
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,6 +28,21 @@ class DistributionStackTest {
             assertTrue("${values.map { it.size }}", values.all { it.size in 10..COLUMNS + 1 })
             assertEquals(setOf(0.0, 1.0), values.flatten().toSet())
         }
+
+    @Test
+    fun `a histogram counts each value of a series one time`() =
+        runTest {
+            val app = WiredApp()
+            val frames = dataOf(app.statesByTitle(profile, uid = UID), "Values of a sensor").frames
+            val histogram = checkNotNull(buildHistogram(frames, HistogramOptions(bucketCount = 20)))
+
+            val values = frames.flatMap { numbersOf(it.fields.last()) }
+            assertTrue("${values.size}", values.size > 12)
+            assertEquals(listOf(38, 40, 44, 48, 50, 52, 56, 58, 60, 64).map(Int::toDouble), numbersOf(histogram.xMin))
+            assertEquals(values.size.toDouble(), numbersOf(histogram.counts.single()).sum(), 0.0)
+        }
+
+    private fun numbersOf(field: Field): List<Double> = (field.column as Column.Numbers).values.filterNotNull()
 
     private fun dataOf(
         states: Map<String, PanelState>,

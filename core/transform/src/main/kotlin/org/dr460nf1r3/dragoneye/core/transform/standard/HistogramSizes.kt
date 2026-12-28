@@ -31,19 +31,37 @@ public fun roundedUpTo(
     increment: Double,
 ): Double = ceil(value / increment) * increment
 
-/** Ported from packages/grafana-data/src/transformations/transformers/histogram.ts of Grafana 13.4.0 (Apache-2.0). */
+/**
+ * The size for about [count] buckets, which is never smaller than the smallest distance between two of the [values].
+ * Ported from packages/grafana-data/src/transformations/transformers/histogram.ts of Grafana 13.4.0 (Apache-2.0).
+ */
 internal fun bucketSizeFor(
-    values: List<Double>,
+    values: List<List<Double>>,
     count: Int,
 ): Double {
-    val differences = values.zipWithNext { value, next -> next - value }
-    val smallest = differences.filter { it != 0.0 }.minOrNull() ?: 1.0
-    val target = if (values.isEmpty()) 0.0 else (values.last() - values.first()) / count
+    val sorted = sortedNumbers(values)
+    val smallest = sorted.smallestDistance() ?: 1.0
+    val target = if (sorted.isEmpty()) 0.0 else (sorted.last() - sorted.first()) / count
     val larger =
         generateSequence(HISTOGRAM_BUCKET_SIZES.takeLast(STEPS.size)) { sizes -> sizes.map { it * NEXT_POWER } }
     val sizes = (HISTOGRAM_BUCKET_SIZES.asSequence() + larger.flatten()).takeWhile(Double::isFinite)
     return sizes.firstOrNull { target < it && it >= smallest } ?: Double.MAX_VALUE
 }
+
+// The largest result has millions of values, and as objects they would need too much memory on a phone.
+private fun sortedNumbers(values: List<List<Double>>): DoubleArray {
+    val sorted = DoubleArray(values.sumOf { it.size })
+    values.asSequence().flatten().forEachIndexed { index, value -> sorted[index] = value }
+    sorted.sort()
+    return sorted
+}
+
+private fun DoubleArray.smallestDistance(): Double? =
+    (1..lastIndex)
+        .asSequence()
+        .map { this[it] - this[it - 1] }
+        .filter { it != 0.0 }
+        .minOrNull()
 
 internal fun roundedTo(
     value: Double,

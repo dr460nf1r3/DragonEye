@@ -39,7 +39,7 @@ lines of Kotlin in the main source, medium up to about 900, and large is more th
 | Table (`table`)                     | drawn, 4 cell types          | 1, 3  | medium | data    |
 | Text (`text`)                       | drawn                        | none  | none   | same    |
 | Heatmap (`heatmap`)                 | tile                         | 2     | large  | full    |
-| Histogram (`histogram`)             | tile                         | 2     | medium | full    |
+| Histogram (`histogram`)             | own drawing                  | 2     | medium | full    |
 | State timeline (`state-timeline`)   | drawn, without pages         | 2     | small  | full    |
 | Status history (`status-history`)   | own drawing                  | 2     | small  | full    |
 | Pie chart (`piechart`)              | tile, reductions exist       | 3     | medium | full    |
@@ -180,7 +180,7 @@ transformations. Before, it had only a notice.
 
 - Sources: raw values, a frame with `xMin`, `xMax` and counts, `heatmap-rows` and `heatmap-cells`.
 - Options: number, size and offset of the buckets, combined series, stacking (normal, percent), fill, line width,
-  thresholds of the x field, legend with calculations. The calculations of the legend use the raw values.
+  legend with calculations. The calculations of the legend use the raw values.
 - A touch selects a bucket and shows its limits and counts. Description: the total, the range, and the fullest bucket of
   each series.
 
@@ -203,13 +203,25 @@ transformations. Before, it had only a notice.
   so the user can zoom in until the blocks fit. Above 1,000 samples in a row, the app does not calculate the blocks.
 - The dashboard draws the first page, but the colours, the legend and the TalkBack text come from all rows.
 - Panels with more than 5,000 values are calculated in the background, and the last chart stays until the next is ready.
+- A histogram uses the model of the time series with one place for each bucket, so stacking, colours and legend are the
+  same. A bar goes to the real end of its bucket, and a frame of the height of the plot marks the bucket at the cursor.
+- The count axis of a histogram has the same range in each zoom, so the bars stay comparable. A bucket without values
+  shows 0 at the cursor, and the space between two buckets shows a dash.
+- A histogram has at most 2,000 buckets. With more of them, a message replaces the chart.
+- `core:chart` uses `core:transform`, because the panels count the same buckets as the transformations.
 
 ### Differences from Grafana in stage 2
 
 - A block without a line is never paler than a contrast of 3:1, also if the fill opacity is lower.
 - The legend shows the ranges of the thresholds only for numbers without value mappings. Otherwise it shows the states
   that occur.
-- Grafana 13.4 has no label for an axis of these two types, although this document asks for one above. The app hides the
+- Grafana cannot zoom the axis of a histogram, but the app can.
+- Grafana 13.4 draws no thresholds in a histogram, so the app draws none.
+- The counts of a histogram never have the unit of the values. Grafana shows it if the query returns buckets.
+- An offset does not cut the first bucket of a histogram, and a single bucket fills the axis.
+- Growing buckets of a histogram with a limit of zero, below zero or without an end have the same width.
+- A histogram ignores the label, the placement, the scale and the soft limits of the count axis.
+- Grafana 13.4 has no label for an axis of a state timeline or a status history, although this document asks for one above. The app hides the
   names if the axis has the placement _Hidden_, and ignores the width of the axis.
 
 ## 6. Stage 3: Categories
