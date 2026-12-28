@@ -93,6 +93,17 @@ class ShownNotificationsTest {
             assertNull(display.unreadable)
         }
 
+    /** The message has no text of an alert, and it tells the user to sign in again. */
+    @Test
+    fun `the end of a session keeps the message that the app cannot read an alert`() =
+        runTest {
+            display.showUnreadable(SAMPLE_PROFILE, StackError.SignedOut, Delivery.SOUND)
+
+            shown.forget(SAMPLE_PROFILE.id, ProfileEnd.SESSION_ENDED)
+
+            assertEquals(StackError.SignedOut to Delivery.SOUND, display.unreadable)
+        }
+
     /** The user no longer sees the alert, and only a poll or Alertmanager itself would repeat it. */
     @Test
     fun `an alert that the user saw comes back after the session ended and the same user signed in`() =

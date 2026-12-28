@@ -85,6 +85,7 @@ class DeviceFilesTest {
             assertEquals(null, files.kept.read(moved, KEPT_TEXT, "a"))
 
             files.kept.write(moved, keptText("current"))
+            files.kept.write(SAMPLE_PROFILE, keptText("later"))
             assertEquals("current", files.kept.read(moved, KEPT_TEXT, "a")?.value)
         }
 

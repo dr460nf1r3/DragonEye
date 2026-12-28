@@ -5,24 +5,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+/** JUnit makes the fields before it applies a rule, and a view model takes the main thread as it is then. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherTest {
     @get:Rule
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
-
-    /** JUnit makes the fields before it applies a rule, and a view model takes the main thread as it is then. */
-    private val scopeOfField = runCatching { CoroutineScope(Dispatchers.Main.immediate) }
+    private val scopeOfField = CoroutineScope(Dispatchers.Main.immediate)
 
     @Test
-    fun `a field of the test already has the main thread of the test`() {
-        var hasRun = false
+    fun `a field of the test already has the main thread of the test`() =
+        runTest {
+            var hasRun = false
 
-        scopeOfField.getOrThrow().launch { hasRun = true }
+            scopeOfField.launch { hasRun = true }
 
-        assertEquals(true, hasRun)
-    }
+            assertEquals(true, hasRun)
+        }
 }
