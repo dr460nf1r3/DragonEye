@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneArea
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneItem
 
 private const val ARROW = 3f
+private const val MOST_EDGES = 20_000
 
 /**
  * A marker for each node, and the edges between them.
@@ -42,7 +43,7 @@ internal class NetworkLayer(
             places = placed.places,
             legend = if (figure.hasLegend) values.legend(name) else emptyList(),
             description = texts.describe(name, placed, values.measured),
-            notice = texts.gaps(name, placed.gaps),
+            notice = texts.missing(name, placed),
         )
     }
 
@@ -50,11 +51,13 @@ internal class NetworkLayer(
         val style = StyleValues(figure.edges, edges)
         val ends = listOf("source", "target").map(edges::find)
         val count = ends.first()?.run { field.column.size } ?: 0
-        return (0 until count).mapNotNull { row ->
-            val names = ends.map { it.plainAt(row) }
-            val line = names.mapNotNull(places::get)
-            if (line.size == ends.size) trackOf(row, line, style) to itemOf(row, names, line) else null
-        }
+        val edges =
+            (0 until count).asSequence().mapNotNull { row ->
+                val names = ends.map { it.plainAt(row) }
+                val line = names.mapNotNull(places::get)
+                if (line.size == ends.size) trackOf(row, line, style) to itemOf(row, names, line) else null
+            }
+        return edges.take(MOST_EDGES).toList()
     }
 
     private fun trackOf(

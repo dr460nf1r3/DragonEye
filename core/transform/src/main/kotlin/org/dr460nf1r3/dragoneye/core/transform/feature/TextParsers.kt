@@ -1,15 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.transform.feature
 
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 
-// Text that is nested deeper than this is an attack and not a record.
-private const val MAX_DEPTH = 200
 private const val HEX_SIGN = 'x'
 private const val JSON_STARTS = "{[\"-tfn"
 private val WORDS = setOf("true", "false")
@@ -58,19 +56,15 @@ private fun delimiterParser(delimiter: String): TextParser {
 
 // The library accepts a word without quotes as a value, which JavaScript does not.
 private fun parsedJson(text: String): JsonElement {
-    val root = Json.parseToJsonElement(text)
-    check(root, depth = 0)
+    val root = jsonIn(text) ?: throw SerializationException("The text is not JSON.")
+    check(root)
     return root
 }
 
-private fun check(
-    element: JsonElement,
-    depth: Int,
-) {
-    if (depth > MAX_DEPTH) throw SerializationException("The text is nested too deep.")
+private fun check(element: JsonElement) {
     when (element) {
-        is JsonObject -> element.values.forEach { check(it, depth + 1) }
-        is JsonArray -> element.forEach { check(it, depth + 1) }
+        is JsonObject -> element.values.forEach(::check)
+        is JsonArray -> element.forEach(::check)
         is JsonPrimitive -> if (isWord(element)) throw SerializationException("A text has no quotes.")
     }
 }

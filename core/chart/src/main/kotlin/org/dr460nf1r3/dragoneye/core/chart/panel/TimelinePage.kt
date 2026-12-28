@@ -22,10 +22,11 @@ internal fun TimelineModel.firstPage(
     legend: LegendOptions,
     region: Region,
 ): TimelinePage {
-    val shown = if (rowsPerPage == null) rows else rows.take(rowsPerPage)
+    val size = rowsPerPage?.takeIf { it > 0 }
+    val shown = if (size == null) rows else rows.take(size)
     return TimelinePage(
         model = copy(rows = shown),
         legend = if (legend.isVisible) legendItems(shown, region) else StableList(emptyList()),
-        count = if (rowsPerPage == null) 1 else Math.ceilDiv(rows.size, rowsPerPage),
+        count = if (size == null) 1 else Math.ceilDiv(rows.size, size),
     )
 }

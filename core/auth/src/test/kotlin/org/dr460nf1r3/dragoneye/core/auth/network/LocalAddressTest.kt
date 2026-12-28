@@ -17,6 +17,10 @@ class LocalAddressTest {
                 "[::1]:8443",
                 "[fd00::1]",
                 "[fe80::1]",
+                "[::ffff:10.0.0.1]",
+                "192.168.1",
+                "127.1",
+                "2130706433:8443",
             )
         val other =
             listOf(
@@ -26,8 +30,16 @@ class LocalAddressTest {
                 "localhost:8443",
                 "192.168.1.5.example.org",
                 "192.168.1.500",
-                "192.168.1",
                 "",
+                "01.2.3.4",
+                "010.0.0.1",
+                "10.0.0.0.1",
+                "10..0.1",
+                "-1.0.0.1",
+                "4294967296",
+                "99999999999999999999",
+                "[not:an:address]",
+                "[",
             )
 
         assertEquals(local, (local + other).filter(::isLocalAddress))

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems.Unread
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
@@ -27,7 +28,6 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelMessage
 
 /** The rules or the alerts of Prometheus, or the reason why the app has none for this panel. */
 @Composable

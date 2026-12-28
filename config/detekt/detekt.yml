@@ -17,7 +17,9 @@ comments:
 Compose:
   CompositionLocalAllowlist:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
-    allowedCompositionLocals: ["LocalDeviceClock"]
+    # A calculation of a panel is deep below the border that shows its failure, and only the app has a log.
+    allowedCompositionLocals:
+      ["LocalDeviceClock", "LocalPanelFailure", "LocalPanelLogger"]
 
 complexity:
   CyclomaticComplexMethod:
@@ -64,14 +66,13 @@ dragoneye:
   RegexForAndroid:
     # The app never loads the build, the rules of detekt or a test, so only the JVM reads their patterns. The relay is not
     # exempt, because it must accept the same texts as the app.
-    excludes: [
+    excludes:
+      [
         "**/*.kts",
         "**/build-logic/**",
         "**/lint-rules/**",
         "**/architecture-tests/**",
         "**/test/**",
-        # Each text of a format is behind Regex.escape, and the other parts are constants.
-        "**/MomentParser.kt",
       ]
 
 naming:

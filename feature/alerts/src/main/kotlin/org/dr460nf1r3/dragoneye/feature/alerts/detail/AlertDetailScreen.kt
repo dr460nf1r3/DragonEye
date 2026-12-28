@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -146,7 +147,7 @@ private fun rememberLinkOpener(snackbars: SnackbarHostState): (String) -> Unit {
     val message = stringResource(R.string.alerts_no_browser)
     return { url ->
         try {
-            browser.openUri(url)
+            browser.openWeb(url)
         } catch (_: IllegalArgumentException) {
             scope.launch { snackbars.showSnackbar(message) }
         }

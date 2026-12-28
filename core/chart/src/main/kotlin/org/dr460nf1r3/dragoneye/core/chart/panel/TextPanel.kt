@@ -20,6 +20,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import org.dr460nf1r3.dragoneye.core.chart.format.markdownToHtml
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
+import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 
 // The parser removes the tags but keeps what is in them.
 private val INVISIBLE =

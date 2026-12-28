@@ -25,7 +25,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
-import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
@@ -35,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
@@ -83,18 +83,40 @@ public fun ZoomableChart(
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
 ) {
-    val region = rememberRegion(zone)
     val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
-    val fields = rememberFields(panel = panel, data = data, region = region, refused = refused)
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
     ) {
         PanelNotices(data, refused)
-        if (fields == null) {
-            CalculatingPanel()
-        } else {
-            val input = PlotInput(fields = fields, window = viewport.toWindow(), region = region)
+        PanelBoundary(panel, SameObject(data), viewport, modifier = Modifier.weight(1f)) {
+            LargeBody(
+                panel = panel,
+                data = data,
+                refused = refused,
+                viewport = viewport,
+                onViewportChange = onViewportChange,
+                zone = zone,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LargeBody(
+    panel: Panel,
+    data: PanelData,
+    refused: RefusedExpressions,
+    viewport: TimeRange,
+    onViewportChange: (TimeRange) -> Unit,
+    zone: ZoneId,
+    modifier: Modifier = Modifier,
+) {
+    val input = rememberInput(panel = panel, data = data, refused = refused, range = viewport, zone = zone)
+    if (input == null) {
+        CalculatingPanel(modifier)
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
             ZoomablePlot(
                 content = panel.content,
                 input = input,
@@ -103,7 +125,7 @@ public fun ZoomableChart(
                         viewport = viewport,
                         onViewportChange = onViewportChange,
                         description = spokenText(panel, input) ?: panel.title,
-                        region = region,
+                        region = input.region,
                     ),
             )
         }

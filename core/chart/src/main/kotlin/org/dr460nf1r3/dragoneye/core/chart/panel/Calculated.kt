@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -31,7 +32,8 @@ internal val CALCULATION_THREADS = CalculationThreads()
  * The result of [calculate] for the [inputs]. It never comes from the main thread, because a phone would miss frames
  * also for a small result. Until then the result is the one for the inputs before, or null at the start. Only one
  * calculation runs at a time, and the next one is for the newest inputs, so a zoom does not start one for each of its
- * steps. A preview has a single frame, so it does not wait.
+ * steps. A preview has a single frame, so it does not wait. After an error, the [PanelBoundary] has a message. A result
+ * is never compared with the last one, because that would read all of their values on the main thread.
  */
 @Composable
 internal fun <T : Any> rememberCalculated(
@@ -41,10 +43,13 @@ internal fun <T : Any> rememberCalculated(
 ): T? {
     val calculation = remember(*inputs) { calculate }
     if (LocalInspectionMode.current) return remember(calculation) { calculation() }
-    val last = remember { mutableStateOf<T?>(null) }
+    val last = remember { mutableStateOf<T?>(null, referentialEqualityPolicy()) }
     val newest = rememberUpdatedState(calculation)
-    LaunchedEffect(threads) {
-        snapshotFlow { newest.value }.collect { next -> last.value = threads.stoppable(next) }
+    val failure = LocalPanelFailure.current
+    LaunchedEffect(threads, failure) {
+        snapshotFlow { newest.value }.collect { next ->
+            last.value = failure.guarded(last.value, isNeeded = { newest.value === next }) { threads.stoppable(next) }
+        }
     }
     return last.value
 }

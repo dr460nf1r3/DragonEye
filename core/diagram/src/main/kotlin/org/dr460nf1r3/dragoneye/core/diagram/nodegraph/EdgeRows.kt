@@ -8,8 +8,11 @@ private const val SHORTEST_DASH = 0.1f
 private val DASH_SEPARATOR = Regex("""[ \t\r\n,]+""")
 
 /** Ported from public/app/plugins/panel/nodeGraph/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
-internal fun GraphFields.edges(units: NodeGraphContent.Units): List<Graph.Edge> =
-    List(size) { row ->
+internal fun GraphFields.edges(
+    rows: List<Int>,
+    units: NodeGraphContent.Units,
+): List<Graph.Edge> =
+    rows.map { row ->
         val values = main.statAt(row, units.main) to secondary.statAt(row, units.secondary)
         Graph.Edge(
             id = named(ID).plainAt(row),

@@ -52,6 +52,7 @@ which has its own repository. The text of the licence is at
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/StatusHistoryModel.kt` | `public/app/core/components/TimelineChart/timeline.ts` | `StatusHistoryModelTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/ThresholdRanges.kt` | `public/app/core/components/TimelineChart/utils.ts` | `TimelineRowsTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/TimelineRows.kt` | `public/app/core/components/TimelineChart/utils.ts` | `TimelineRowsTest` |
+| `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/TimelineSamples.kt` | `public/app/core/components/TimelineChart/utils.ts` | `TimelineRowsTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/TrendData.kt` | `public/app/plugins/panel/trend/utils.ts` | `TrendDataTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/ValueReferences.kt` | `public/app/features/templating/dataMacros.ts` | `ValueReferencesTest` |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/XyAxis.kt` | `public/app/plugins/panel/xychart/scatter.ts` | `XyChartTest` |

@@ -16,6 +16,9 @@ private const val DEFAULT_X_BUCKETS = 20.0
 private const val DEFAULT_Y_BUCKETS = 10.0
 private const val COLUMNS = 3
 
+// The start of a bucket is at most one size away from a value, and must be finite too.
+private const val LARGEST_SIZE = Double.MAX_VALUE / 16
+
 /**
  * One frame with a row for each cell of the heatmap: its start, its lower limit and the number of values. The [window]
  * is the time range of the panel. Without it, the cells begin and end with the values. A value that is missing or not
@@ -103,7 +106,7 @@ private fun valueAxis(
     val given = scriptNumber(options.value.orEmpty()).usable()
     val size =
         when {
-            base != null -> 1 / (given ?: 1.0)
+            base != null -> (1 / (given ?: 1.0)).coerceAtMost(LARGEST_SIZE)
             given == null -> niceNumberSize(bucketShare(lowest, highest, DEFAULT_Y_BUCKETS))
             options.mode == HeatmapAxis.Mode.COUNT -> niceNumberSize(bucketShare(lowest, highest, given))
             else -> given
@@ -119,7 +122,7 @@ private fun bucketShare(
     lowest: Double,
     highest: Double,
     count: Double,
-): Double = (highest - lowest) / (count - 1).coerceAtLeast(1.0)
+): Double = (count - 1).coerceAtLeast(1.0).let { gaps -> highest / gaps - lowest / gaps }.coerceAtMost(LARGEST_SIZE)
 
 private fun countsOf(
     points: List<Pair<Double, Double>>,

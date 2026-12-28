@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.transform.standard
 
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -11,18 +9,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlinx.serialization.json.doubleOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainNumber
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 
 private val LITERALS = setOf("true", "false", "null")
 
 /** The value that a text with JSON has, or null if the text is not JSON. An object and a list stay JSON. */
 internal fun valueOfJson(text: String): String? = parsedJson(text)?.plainText()
 
-internal fun parsedJson(text: String): JsonElement? =
-    try {
-        Json.parseToJsonElement(text).takeIf(JsonElement::isStrict)
-    } catch (_: SerializationException) {
-        null
-    }
+internal fun parsedJson(text: String): JsonElement? = jsonIn(text)?.takeIf(JsonElement::isStrict)
 
 /** Null for the value `null`. A number is as short as JavaScript writes it. */
 internal fun JsonElement.plainText(): String? =

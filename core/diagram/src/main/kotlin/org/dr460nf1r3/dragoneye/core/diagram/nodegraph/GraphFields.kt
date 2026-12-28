@@ -13,6 +13,7 @@ import java.math.RoundingMode
 
 private const val DETAIL = "detail__"
 private const val DEFAULT_DECIMALS = 2
+private const val MAX_DECIMALS = 100
 
 /** The fields of the frame with the nodes or with the edges. The case of a name has no meaning. */
 internal class GraphFields(
@@ -86,7 +87,7 @@ internal fun statText(
     decimals: Int?,
 ): String {
     if (!value.isFinite()) return ""
-    val scale = decimals?.takeIf { it > 0 } ?: DEFAULT_DECIMALS
+    val scale = decimals?.takeIf { it > 0 }?.coerceAtMost(MAX_DECIMALS) ?: DEFAULT_DECIMALS
     val number = BigDecimal(value).setScale(scale, RoundingMode.HALF_UP).toPlainString()
     return listOfNotNull(number, unit?.takeIf { it.isNotEmpty() }).joinToString(" ")
 }

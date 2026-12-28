@@ -58,10 +58,11 @@ internal fun categoryNames(
     val texts = cells.map { field.display.show(it).text }
     val times = cells.filterIsInstance<CellValue.Time>().map { it.epochMilliseconds }
     val hasShortTimes = times.size > 1 && times.size == cells.size && !isDateUnit(field.options.unit.orEmpty())
+    val length = longest?.coerceAtLeast(0) ?: Int.MAX_VALUE
     val labels = if (hasShortTimes) shortTimes(times, region) else texts
     return CategoryNames(
         texts = texts,
-        labels = labels.map { if (longest == null || it.length <= longest) it else it.take(longest) + CUT },
+        labels = labels.map { if (it.length <= length) it else it.take(length) + CUT },
         isTime = times.isNotEmpty(),
         more = rows.total - rows.count,
         axis = field.options.graph?.axis,

@@ -20,10 +20,18 @@ internal class LayerTexts(
 
     fun edge(names: List<String>): String = words.getString(R.string.diagram_edge, names.first(), names.last())
 
-    fun gaps(
+    /** What the map leaves out of a layer. */
+    fun missing(
         name: String,
-        count: Int,
-    ): String? = words.getQuantityString(R.plurals.diagram_unknown_places, count, name, count).takeIf { count > 0 }
+        placed: PlacedRows,
+        gaps: Int = placed.gaps,
+    ): String? =
+        listOfNotNull(
+            words.getQuantityString(R.plurals.diagram_unknown_places, gaps, name, gaps).takeIf { gaps > 0 },
+            words
+                .getString(R.string.diagram_some_places, name, placed.rows.size, placed.all)
+                .takeIf { placed.rows.size < placed.all },
+        ).joinToString("\n").ifEmpty { null }
 
     /** The number of places, and the lowest and the highest value of the [fields]. */
     fun describe(

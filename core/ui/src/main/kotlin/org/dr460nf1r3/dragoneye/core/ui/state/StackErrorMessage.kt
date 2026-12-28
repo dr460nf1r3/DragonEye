@@ -66,6 +66,7 @@ private val StackError.NoResult.noResultTitle: Int
             is StackError.SeveralValues -> R.string.ui_several_values
             is StackError.RegexRefused -> R.string.ui_regex
             is StackError.SharedResultMissing -> R.string.ui_shared_result
+            StackError.CalculationFailed -> R.string.ui_calculation_failed
         }
 
 @Composable
@@ -131,6 +132,10 @@ private fun StackError.NoResult.explanation(): String =
         is StackError.SharedResultMissing -> {
             stringResource(reason.hint)
         }
+
+        StackError.CalculationFailed -> {
+            stringResource(R.string.ui_calculation_failed_hint)
+        }
     }
 
 @get:StringRes
@@ -139,4 +144,5 @@ private val StackError.SharedResultMissing.Reason.hint: Int
         when (this) {
             StackError.SharedResultMissing.Reason.NO_PANEL -> R.string.ui_shared_result_no_panel
             StackError.SharedResultMissing.Reason.CIRCLE -> R.string.ui_shared_result_circle
+            StackError.SharedResultMissing.Reason.TOO_MANY -> R.string.ui_shared_result_too_many
         }

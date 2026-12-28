@@ -20,6 +20,8 @@ import org.dr460nf1r3.dragoneye.core.chart.PanelNotices
 import org.dr460nf1r3.dragoneye.core.chart.hasNotices
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.LocalPanelFailure
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
@@ -96,32 +98,34 @@ private fun LoadedDiagram(
     modifier: Modifier = Modifier,
     drawing: @Composable (diagram: Diagram.Picture, modifier: Modifier) -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        when (
-            val diagram =
-                rememberDiagram(input, DpSize(width = maxWidth, height = maxHeight))
-        ) {
-            null -> {
-                CalculatingPanel()
-            }
-
-            is Diagram.Message -> {
-                Column {
-                    PanelNotices(input.data)
-                    PanelMessage(diagram.text)
+    PanelBoundary(input, modifier = modifier.fillMaxSize()) {
+        BoxWithConstraints {
+            when (
+                val diagram =
+                    rememberDiagram(input, DpSize(width = maxWidth, height = maxHeight))
+            ) {
+                null -> {
+                    CalculatingPanel()
                 }
-            }
 
-            is Diagram.Picture -> {
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
-                    if (diagram.notices.isNotEmpty() || input.data.hasNotices) {
-                        Column {
-                            PanelNotices(input.data)
-                            diagram.notices.forEach { PanelNotice(it, Severity.INFO) }
-                        }
+                is Diagram.Message -> {
+                    Column {
+                        PanelNotices(input.data)
+                        PanelMessage(diagram.text)
                     }
-                    drawing(diagram, Modifier.fillMaxWidth().weight(1f))
-                    if (diagram.legend.isNotEmpty()) MarkLegend(StableList(diagram.legend), legendLimit)
+                }
+
+                is Diagram.Picture -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
+                        if (diagram.notices.isNotEmpty() || input.data.hasNotices) {
+                            Column {
+                                PanelNotices(input.data)
+                                diagram.notices.forEach { PanelNotice(it, Severity.INFO) }
+                            }
+                        }
+                        drawing(diagram, Modifier.fillMaxWidth().weight(1f))
+                        if (diagram.legend.isNotEmpty()) MarkLegend(StableList(diagram.legend), legendLimit)
+                    }
                 }
             }
         }
@@ -142,8 +146,9 @@ private fun rememberDiagram(
             space = space,
             words = LocalResources.current,
         )
+    val failure = LocalPanelFailure.current
     val diagram by produceState<Diagram?>(initialValue = null, request) {
-        value = threads.calculate { diagramOf(request) }
+        value = failure.guarded(value) { threads.calculate { diagramOf(request) } }
     }
     return diagram
 }

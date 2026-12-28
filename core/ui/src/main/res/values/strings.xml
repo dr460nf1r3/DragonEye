@@ -43,8 +43,11 @@
     <string name="ui_shared_result">No result from the other panel</string>
     <string name="ui_shared_result_no_panel">This panel shows the result of another panel, which is not in the dashboard.</string>
     <string name="ui_shared_result_circle">This panel shows the result of another panel, which again shows the result of this one.</string>
+    <string name="ui_shared_result_too_many">This panel needs the results of too many other panels.</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
+    <string name="ui_calculation_failed">This panel cannot be drawn</string>
+    <string name="ui_calculation_failed_hint">Its data stopped a calculation of the app. The log of the app has the kind of the error.</string>
     <string name="ui_malformed">Unexpected answer</string>
     <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
     <string name="ui_critical">Critical</string>

@@ -1,9 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.geo
 
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 
 private const val DEFAULT_GAZETTEER = "gazetteer/countries.json"
 private val OWN_GAZETTEER =
@@ -41,17 +40,10 @@ public object GeoFiles {
 
         fun resultOf(text: String): T? =
             synchronized(results) {
-                val known = results.remove(text) ?: read(parsed(text))
+                val known = results.remove(text) ?: read(jsonIn(text) ?: JsonNull)
                 if (known != null) results[text] = known
                 if (results.size > MOST) results.remove(results.keys.first())
                 known
-            }
-
-        private fun parsed(text: String): JsonElement =
-            try {
-                Json.parseToJsonElement(text)
-            } catch (_: SerializationException) {
-                JsonNull
             }
     }
 }

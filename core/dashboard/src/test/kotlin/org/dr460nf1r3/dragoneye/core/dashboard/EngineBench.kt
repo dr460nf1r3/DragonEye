@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
@@ -60,8 +61,8 @@ internal class EngineBench(
             transformer = transformer,
             lists = PanelLists(catalog = catalog, alerts = alerts, feeds = feeds, profiles = profiles),
             files = files,
-            threads = threads,
             device = zone,
+            work = PanelWork(threads, logger),
         )
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
     val viewer: DashboardViewer =

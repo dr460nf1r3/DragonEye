@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -88,6 +89,13 @@ class HistogramBucketsTest {
     fun `without buckets there is no axis`() {
         assertNull(histogramBuckets(emptyList<Pair<Double, Double>>().numbers()))
         assertNull(histogramBuckets(listOf(3.0 to 3.0).numbers()))
+    }
+
+    @Test
+    fun `a bucket that is smaller than the distance of two numbers still has a place`() {
+        val buckets = linear(listOf(1e15 to 1e15 + 0.125, 1e15 + 2 to 1e15 + 2.125), min = 0.1, max = 1e17)
+
+        assertTrue(checkNotNull(buckets.edges).count >= 1)
     }
 
     private fun linear(

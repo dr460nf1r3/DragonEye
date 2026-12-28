@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
@@ -15,7 +14,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
@@ -44,15 +42,22 @@ internal class PanelAnswers
         private val transformer: PanelTransformer,
         private val lists: PanelLists,
         private val files: GrafanaFiles,
-        private val threads: CalculationThreads,
         private val device: DeviceZone,
+        private val work: PanelWork,
     ) {
-        /** Panels with the same [round] get one answer for the same query. */
+        /** Panels with the same [round] get one answer for the same query. No error of a panel stops the other ones. */
         suspend fun answer(
             panel: Panel,
             view: DashboardView,
             period: QueryPeriod,
             round: QueryRound = QueryRound(),
+        ): Outcome<Answer> = work.guarded { read(panel = panel, view = view, period = period, round = round) }
+
+        private suspend fun read(
+            panel: Panel,
+            view: DashboardView,
+            period: QueryPeriod,
+            round: QueryRound,
         ): Outcome<Answer> {
             val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
             val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
@@ -83,17 +88,17 @@ internal class PanelAnswers
                 else -> null
             }
 
-        private suspend fun Context.drawn(panel: Panel): Outcome<RawResult> =
-            queried(panel, path = listOf(panel.key)).then { raw ->
+        private suspend fun Context.drawn(panel: Panel): Outcome<RawResult> {
+            val problem = view.resolved.sharingProblemOf(panel)
+            if (problem != null) return Outcome.Failure(StackError.SharedResultMissing(problem))
+            return queried(panel).then { raw ->
                 transformed(panel, raw.data).then { data ->
-                    Outcome.Success(raw.copy(data = threads.stoppable { panel.checked(data) }))
+                    Outcome.Success(raw.copy(data = work.stoppable { panel.checked(data) }))
                 }
             }
+        }
 
-        private suspend fun Context.queried(
-            panel: Panel,
-            path: List<PanelKey>,
-        ): Outcome<RawResult> {
+        private suspend fun Context.queried(panel: Panel): Outcome<RawResult> {
             val request = view.requestFor(panel, period)
             val ambiguous = view.valuesFor(panel, period)?.let(panel::ambiguousVariable)
             val own =
@@ -117,34 +122,22 @@ internal class PanelAnswers
                     }
                 }
             return panel.targets.mapNotNull { it.shared }.fold(own) { result, shared ->
-                result.then { raw -> resultOf(shared, path).then { Outcome.Success(raw + it) } }
+                result.then { raw -> resultOf(shared).then { Outcome.Success(raw + it) } }
             }
         }
 
-        private suspend fun Context.resultOf(
-            shared: SharedPanel,
-            path: List<PanelKey>,
-        ): Outcome<RawResult> {
-            val source = view.resolved.panelWith(shared.id)
-            return when {
-                source == null -> {
-                    Outcome.Failure(StackError.SharedResultMissing(Reason.NO_PANEL))
-                }
-
-                source.key in path -> {
-                    Outcome.Failure(StackError.SharedResultMissing(Reason.CIRCLE))
-                }
-
-                else -> {
-                    with(showing(source)) {
-                        queried(source, path + source.key)
-                            .then { raw ->
-                                if (shared.hasTransformations) {
-                                    transformed(source, raw.data).then { Outcome.Success(raw.copy(data = it)) }
-                                } else {
-                                    Outcome.Success(raw)
-                                }
-                            }
+        private suspend fun Context.resultOf(shared: SharedPanel): Outcome<RawResult> {
+            val source =
+                view.resolved.panelWith(shared.id)
+                    ?: return Outcome.Failure(StackError.SharedResultMissing(Reason.NO_PANEL))
+            return round.resultOf(source.key, shared.hasTransformations, period) {
+                with(showing(source)) {
+                    queried(source).then { raw ->
+                        if (shared.hasTransformations) {
+                            transformed(source, raw.data).then { Outcome.Success(raw.copy(data = it)) }
+                        } else {
+                            Outcome.Success(raw)
+                        }
                     }
                 }
             }
@@ -163,7 +156,7 @@ internal class PanelAnswers
             } else {
                 val transformations = panel.transformations.map { it.with(values) }
                 val zones = zonesOf(panel).copy(tables = tablesFor(transformations))
-                threads.stoppable { transformer.transform(data, transformations, zones) }
+                work.stoppable { transformer.transform(data, transformations, zones) }
             }
         }
 

@@ -7,12 +7,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainNumber
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.ui.navigation.isWebAddress
 
-private val WEB_ADDRESS = Regex("^https?://.+", RegexOption.IGNORE_CASE)
 private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?\])(?:\.([A-Za-z0-9_]+))?""")
-
-/** Whether the [address] is a web page. Another scheme can start any app of the phone. */
-internal fun isWebAddress(address: String): Boolean = WEB_ADDRESS.matches(address)
 
 /** The links of one value, with the values of its [row]. The [neighbours] are all fields of the frame. */
 internal fun PanelField.linksAt(

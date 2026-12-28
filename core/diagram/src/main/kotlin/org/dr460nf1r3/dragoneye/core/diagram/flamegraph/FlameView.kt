@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.panel.LocalPanelFailure
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.diagram.DIAGRAM_THREADS
 
@@ -58,11 +59,14 @@ internal fun rememberFlameView(
 ): FlameView? {
     val density = LocalDensity.current
     val size = with(density) { width.toPx() to NARROWEST_BAR.toPx() }
+    val failure = LocalPanelFailure.current
     val view by produceState<FlameView?>(initialValue = null, key1 = scene, key2 = choice, key3 = size) {
         val last = value
         value =
-            threads.stoppable {
-                scene.viewOf(choice = choice, width = size.first, least = size.second, last = last)
+            failure.guarded(last) {
+                threads.stoppable {
+                    scene.viewOf(choice = choice, width = size.first, least = size.second, last = last)
+                }
             }
     }
     return view

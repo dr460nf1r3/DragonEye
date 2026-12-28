@@ -9,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.chart.math.sampleSpans
 import org.dr460nf1r3.dragoneye.core.chart.math.stateSpans
-import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
@@ -29,10 +28,9 @@ internal fun timelineRows(
     return fields.filter { !it.isHidden && it.field.column !is Column.Times && it.frame.times() != null }.map { field ->
         val states = field.states(isMergingEqualValues, region)
         val samples =
-            field
-                .timedCells()
-                .withMissingSamples(window.last)
-                .map { (time, cell) -> TimedValue(time, states(cell ?: CellValue.Missing)) }
+            field.timelineSamples(window.last).map { (time, cell) ->
+                TimedValue(time, states(cell ?: CellValue.Missing))
+            }
         val isMerged = step == null
         val spans = if (isMerged) stateSpans(samples, window.last, isMergingEqualValues) else sampleSpans(samples, step)
         TimelineRow(

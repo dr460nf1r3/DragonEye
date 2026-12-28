@@ -9,7 +9,10 @@ import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneArea
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneItem
 
-/** The rows of a [frame] that have a place. The [index] is the one of the layer. */
+// Each row costs about a kilobyte, and nobody can tell so many markers from each other.
+private const val MOST_PLACES = 20_000
+
+/** The first rows of a [frame] that have a place. The [index] is the one of the layer. */
 internal class PlacedRows(
     private val index: Int,
     private val frame: ShownFrame,
@@ -17,10 +20,18 @@ internal class PlacedRows(
     private val coordinates: Coordinates,
 ) {
     private val names = frame.firstWithTexts
-    val rows: List<Pair<Int, GeoPoint>> = points.mapIndexedNotNull { row, point -> point?.let { row to it } }
+    val rows: List<Pair<Int, GeoPoint>> =
+        points
+            .asSequence()
+            .mapIndexedNotNull { row, point -> point?.let { row to it } }
+            .take(MOST_PLACES)
+            .toList()
+
+    /** The number of rows with a place, which can be more than the map draws. */
+    val all: Int = points.count { it != null }
 
     /** The rows that have no place. */
-    val gaps: Int = points.size - rows.size
+    val gaps: Int = points.size - all
 
     val places: List<Offset> get() = rows.map { it.second.onPlane() }
 

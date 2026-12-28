@@ -73,8 +73,12 @@ internal class LayerDrawing(
         }
         val shown = if (layer.figure == MapFigure.LastPoint) points.lastOnly() else points
         val placed = PlacedRows(index = index, frame = frame, points = shown, coordinates = coordinates)
-        val gaps = texts.gaps(name, points.count { it == null })
-        val drawn = DrawnLayer(name = name, places = placed.places, notice = gaps)
+        val drawn =
+            DrawnLayer(
+                name = name,
+                places = placed.places,
+                notice = texts.missing(name, placed, gaps = points.count { it == null }),
+            )
         return draw(RowLayer(drawn = drawn, frame = frame, placed = placed, texts = texts))
     }
 

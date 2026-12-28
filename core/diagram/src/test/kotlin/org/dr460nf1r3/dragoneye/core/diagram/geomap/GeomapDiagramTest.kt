@@ -225,6 +225,14 @@ class GeomapDiagramTest {
         assertTrue("$short for few and $long for many", long < short * 10)
     }
 
+    @Test
+    fun `a map draws a limited number of places and says it`() {
+        val drawing = drawing(markers(), resultOf(20_001))
+
+        assertEquals(20_000, drawing.scene.items.size)
+        assertEquals(listOf("Cities: only the first 20000 of 20001 places"), drawing.notices)
+    }
+
     private fun resultOf(rows: Int) =
         Frame(
             refId = "A",

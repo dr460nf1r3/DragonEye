@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer.Zones
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
@@ -29,10 +30,8 @@ class PanelAnswersTest {
     fun `the panel shows the result of its transformations`() =
         runTest {
             val bench = EngineBench(this)
-            bench.transformer.answer = { Outcome.Success(result(9.0)) }
-            val resolved = bench.resolve(dashboard(rowOf(changed("a"), panel("b"))))
 
-            val states = bench.viewer.panels(viewOf(resolved, "a", "b")).last()
+            val states = bench.statesWith { Outcome.Success(result(9.0)) }
 
             assertEquals(result(9.0), (states.getValue(PanelKey("a")) as PanelState.Ready).data)
             assertEquals(1, bench.transformer.calls.size)
@@ -89,6 +88,27 @@ class PanelAnswersTest {
             assertEquals(bench.files.files.keys + "gone.json", bench.files.requests.mapTo(mutableSetOf()) { it.second })
             assertEquals(3, bench.files.requests.size)
         }
+
+    @Test
+    fun `an error in the calculation of a panel is only the error of this panel, and the log does not quote it`() =
+        runTest {
+            val bench = EngineBench(this)
+
+            val states = bench.statesWith { throw StackOverflowError("a value of the user") }
+
+            assertEquals(PanelState.Failed(StackError.CalculationFailed), states[PanelKey("a")])
+            assertEquals(true, states[PanelKey("b")] is PanelState.Ready)
+            val line = bench.logger.lines.single()
+            assertEquals(line, true, line.startsWith("An error stopped the result of a panel: StackOverflowError in "))
+            assertEquals(line, false, "a value" in line)
+        }
+
+    // Only the first panel has a transformation.
+    private suspend fun EngineBench.statesWith(answer: (PanelData) -> Outcome<PanelData>): Map<PanelKey, PanelState> {
+        transformer.answer = answer
+        val resolved = resolve(dashboard(rowOf(changed("a"), panel("b"))))
+        return viewer.panels(viewOf(resolved, "a", "b")).last()
+    }
 
     private fun changed(key: String) =
         panel(key).copy(

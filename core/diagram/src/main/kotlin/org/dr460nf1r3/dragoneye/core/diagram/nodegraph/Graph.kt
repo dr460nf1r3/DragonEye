@@ -16,6 +16,10 @@ internal data class Graph(
     val legend: List<MarkName> = emptyList(),
     /** Whether the data has the place of each node. */
     val isFixed: Boolean = false,
+    /** The number of nodes in the data, which can be more than the panel draws. */
+    val allNodes: Int = nodes.size,
+    /** The number of edges between the nodes that the panel draws. */
+    val allEdges: Int = edges.size,
 ) : GraphResult {
     /** The place of a node in the list says nothing about the picture. An edge refers to it by its [id]. */
     @Immutable

@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -72,8 +73,8 @@ internal class WiredApp private constructor(
                     profiles = FakeProfileStore(),
                 ),
             files = PublicFiles(authentication.http),
-            threads = CalculationThreads(),
             device = zone,
+            work = PanelWork(CalculationThreads(), logger),
         )
     val viewer: DashboardViewer =
         LiveDashboardViewer(

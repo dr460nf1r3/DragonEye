@@ -5,6 +5,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 
+// The layout cannot place an element that is much wider.
+private const val WIDEST_COLUMN = 2_000
+
 internal const val MEASURED_ROWS = 50
 
 /**
@@ -28,8 +31,8 @@ internal class TableColumn(
 
     /** The text of the header, which the dashboard can hide. */
     val name: String = if (style.isHeaderHidden == true || hasTables) "" else title
-    val width: Int? = style.width?.takeIf { it > 0 }
-    val minWidth: Int? = style.minWidth
+    val width: Int? = style.width?.takeIf { it > 0 }?.coerceAtMost(WIDEST_COLUMN)
+    val minWidth: Int? = style.minWidth?.coerceAtMost(WIDEST_COLUMN)
     val isWrapped: Boolean = style.isWrapped == true
 
     /** A list only knows the rows that are visible, but all rows need the same width. */

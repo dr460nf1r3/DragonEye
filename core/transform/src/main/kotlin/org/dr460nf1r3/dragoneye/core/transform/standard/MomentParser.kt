@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.transform.standard
 
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.regex.PatternSyntaxException
 
 /**
  * Reads the times that have the form of a pattern of Moment.js. The names of the months are the English ones.
@@ -11,14 +12,19 @@ internal class MomentParser(
     format: String,
 ) {
     private val readers = mutableListOf<PartReader>()
-    private val regex = Regex(patternOf(format), RegexOption.IGNORE_CASE)
+    private val regex =
+        try {
+            Regex(patternOf(format), RegexOption.IGNORE_CASE)
+        } catch (_: PatternSyntaxException) {
+            null
+        }
 
     /** Null if the [text] has another form or no year, or if the date does not exist. */
     fun parse(
         text: String,
         zone: ZoneId,
     ): ZonedDateTime? =
-        regex.matchEntire(text)?.run {
+        regex?.matchEntire(text)?.run {
             val values = groupValues.drop(1).zip(readers)
             values.fold(DateParts()) { parts, (value, reader) -> parts.reader(value) }.timeIn(zone)
         }

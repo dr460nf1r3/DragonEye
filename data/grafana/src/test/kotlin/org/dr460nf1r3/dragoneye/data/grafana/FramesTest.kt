@@ -1,10 +1,13 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -117,6 +120,27 @@ class FramesTest {
             ),
             field.options,
         )
+    }
+
+    /** One long column and many empty ones would become billions of missing values. */
+    @Test
+    fun `refuses a frame that would grow to too many cells`() {
+        val fields = List(5_000) { FrameJson.FieldJson(name = "$it", type = "number") }
+        val long = List(1_001) { JsonPrimitive(it) }
+        val values = listOf(long) + List(4_999) { emptyList() }
+        val frame = FrameJson(FrameJson.Schema(fields = fields), FrameJson.Content(values = values))
+
+        assertEquals(Outcome.Failure(StackError.TooManyRows(1_000)), frameOf("A", frame))
+    }
+
+    @Test
+    fun `an answer that is nested too deep is not the expected one`() {
+        val deep = "[".repeat(200_000) + "]".repeat(200_000)
+        val frame = """{"schema": {"fields": [{"name": "a", "type": "other"}]}, "data": {"values": [[$deep]]}}"""
+
+        val error = (decode<FrameJson>(frame, subject = "The frame") as Outcome.Failure).error
+
+        assertEquals(StackError.Malformed("The frame is not the expected JSON: It is nested too deep."), error)
     }
 
     private fun read(frame: String): Frame =

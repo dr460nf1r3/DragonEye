@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasElement.Border
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dimension
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
@@ -49,6 +50,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.trace.LargeTrace
 import org.dr460nf1r3.dragoneye.core.diagram.trace.purchase
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +59,24 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 private val DATA =
-    listOf(-1.0, 0.0, 1e-300, 60_000.0, 1e8, 1e300, -1e300, Double.MAX_VALUE, Double.NaN, Double.POSITIVE_INFINITY)
+    listOf(
+        -1.0,
+        0.0,
+        -0.0,
+        5e-324,
+        1e-300,
+        60_000.0,
+        1e8,
+        1e13,
+        1.5e308,
+        -1.5e308,
+        Double.MAX_VALUE,
+        Double.NaN,
+        Double.POSITIVE_INFINITY,
+        Double.NEGATIVE_INFINITY,
+    )
+private val TIMES = listOf(Long.MIN_VALUE, -1L, 0L, 9_200_000_000_000_000_000, Long.MAX_VALUE)
+private val DECIMALS = listOf(Int.MIN_VALUE, -1, 0, 100, 2_000_000_000, Int.MAX_VALUE)
 
 // The parsers let these through.
 private val OPTIONS = listOf(-1e6f, -1f, 0f, 1e-30f, 1e6f)
@@ -71,6 +90,7 @@ class HostileNumbersTest {
 
     private var picture by mutableStateOf<Diagram.Picture?>(null)
     private var state: PlaneState? = null
+    private var pictures = 0
 
     @Test
     fun `a node graph is drawn with each number of the data`() {
@@ -169,6 +189,29 @@ class HostileNumbersTest {
         }
     }
 
+    @Test
+    fun `each panel is drawn with each number of decimals`() {
+        val panels =
+            listOf(
+                NodeGraphContent() to listOf(nodesFrame(2), edgesFrame("0" to "1", stat = 1.0)),
+                GeomapContent(listOf(markers())) to listOf(cities()),
+                CanvasContent(listOf(metric("Tank", field = "level"))) to listOf(tankFrame()),
+                FlameGraphContent(isGraphOnly = true) to listOf(shopProfile()),
+                TracesContent to listOf(purchase()),
+            )
+        panels.forEach { (content, frames) ->
+            DECIMALS.forEach { count ->
+                draw(
+                    case = "$count decimals",
+                    content = content,
+                    frames = frames.toTypedArray(),
+                    options = FieldOptions(decimals = count),
+                )
+            }
+        }
+        assertEquals("Each case has a picture", panels.size * DECIMALS.size, pictures)
+    }
+
     private fun lineTo(target: String) =
         CanvasConnection(
             from = Point(x = 1f, y = 0f),
@@ -195,44 +238,56 @@ class HostileNumbersTest {
         content: PanelContent,
         vararg frames: Frame,
     ) {
+        val before = pictures
         frames.forEachIndexed { index, frame ->
-            frame.fields.filter { it.column is Column.Numbers }.forEach { field ->
-                DATA.forEach { number ->
-                    val changed = frames.toMutableList().also { it[index] = frame.with(field.name, number) }
-                    draw("${field.name} = $number", content, *changed.toTypedArray())
+            frame.fields.forEach { field ->
+                field.column.hostile().forEach { column ->
+                    val changed = frames.toMutableList().also { it[index] = frame.with(field.name, column) }
+                    draw("${field.name} = $column", content, *changed.toTypedArray())
                 }
             }
         }
+        assertTrue("No number of the frames gave a picture", pictures > before)
     }
+
+    private fun Column.hostile(): List<Column> =
+        when (this) {
+            is Column.Numbers -> DATA.map { Column.Numbers(values.dropLast(1) + it) }
+            is Column.Times -> TIMES.map { Column.Times(epochMilliseconds.dropLast(1) + it) }
+            is Column.Booleans, is Column.Nested, is Column.Texts -> emptyList()
+        }
 
     private fun Frame.with(
         field: String,
-        number: Double,
-    ) = copy(
-        fields =
-            fields.map { old ->
-                val values = (old.column as? Column.Numbers)?.values
-                if (old.name == field && values != null) {
-                    old.copy(column = Column.Numbers(values.dropLast(1) + number))
-                } else {
-                    old
-                }
-            },
-    )
+        column: Column,
+    ) = copy(fields = fields.map { if (it.name == field) it.copy(column = column) else it })
 
     private fun draw(
         case: String,
         content: PanelContent,
         vararg frames: Frame,
+        options: FieldOptions = FieldOptions(),
     ) {
         val result =
             runCatching {
-                val shown = diagram(panelOf(content), dataOf(*frames)) as? Diagram.Picture ?: return
-                show(shown)
-                compose.onRoot().captureToImage()
-                if (shown is Diagram.Drawing) {
-                    zoom(shown)
-                    compose.onRoot().captureToImage()
+                when (val shown = diagram(panelOf(content, options = options), dataOf(*frames))) {
+                    null -> {
+                        throw AssertionError("The panel waits for nothing")
+                    }
+
+                    is Diagram.Message -> {
+                        assertTrue(shown.text, shown.text.isNotBlank())
+                    }
+
+                    is Diagram.Picture -> {
+                        show(shown)
+                        compose.onRoot().captureToImage()
+                        if (shown is Diagram.Drawing) {
+                            zoom(shown)
+                            compose.onRoot().captureToImage()
+                        }
+                        pictures++
+                    }
                 }
             }
         assertTrue("$case: ${result.exceptionOrNull()?.stackTraceToString().orEmpty()}", result.isSuccess)

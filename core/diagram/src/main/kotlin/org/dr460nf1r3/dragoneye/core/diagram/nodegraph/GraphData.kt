@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.mark.ShownField
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownFrame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent.Layout
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.nodegraph.GraphProblem.MissingField
@@ -26,7 +27,7 @@ internal fun graphOf(
     val (nodes, edges) = shown.graphFrames().toList().map { frame -> frame?.let(::GraphFields) }
     return when {
         nodes != null -> graphOfNodes(nodes, edges, content)
-        edges != null -> missingFieldOf(edges) ?: graphOfEdges(edges, content.edges)
+        edges != null -> missingFieldOf(edges) ?: graphOfEdges(edges, content)
         else -> Graph()
     }
 }
@@ -62,42 +63,47 @@ private val GraphFields.kind: String?
 private fun missingFieldOf(edges: GraphFields) =
     EDGE_FIELDS.firstOrNull { edges.named(it) == null }?.let { MissingField(frame = EDGES, field = it) }
 
+// As in Grafana, the last one of several nodes with the same name counts.
 private fun graphOfNodes(
     frame: GraphFields,
     edges: GraphFields?,
     content: NodeGraphContent,
 ): GraphResult {
-    if (frame.named(ID) == null) return MissingField(frame = NODES, field = ID)
     val places = listOf("fixedx", "fixedy").map { frame.named(it) }
     val filled = places.sumOf { place -> (0 until frame.size).count { place.numberAt(it) != null } }
     val isFixed = filled > 0 && filled == places.size * frame.size
     val arcs = frame.withPrefix(ARC).map { ArcField(it, content.arcColors) }
-    val nodes = List(frame.size) { row -> frame.nodeAt(row, arcs, content.nodes) }.associateBy { it.id }
-    return when {
-        filled > 0 && !isFixed -> {
-            GraphProblem.MixedPlaces
+    val rowOf = (0 until frame.size).associateBy { frame.named(ID).plainAt(it) }
+    val problem =
+        when {
+            frame.named(ID) == null -> MissingField(frame = NODES, field = ID)
+            filled > 0 && !isFixed -> GraphProblem.MixedPlaces
+            edges == null -> null
+            else -> missingFieldOf(edges) ?: missingNodesOf(edges, rowOf.keys)
         }
+    if (problem != null) return problem
 
-        edges == null -> {
-            Graph(nodes.values.toList(), legend = arcs.map(ArcField::name), isFixed = isFixed)
-        }
-
-        else -> {
-            missingFieldOf(edges)
-                ?: missingNodesOf(edges, nodes.keys)
-                ?: Graph(
-                    nodes = nodes.values.withIncoming(edges),
-                    edges = edges.edges(content.edges),
-                    legend = arcs.map(ArcField::name),
-                    isFixed = isFixed,
-                )
-        }
-    }
+    val ends = edges?.ends().orEmpty()
+    val shape = GraphShape(rowOf.keys, ends, isGrid = content.layout == Layout.GRID)
+    val shown = shape.nodes()
+    val rows = shape.edgesBetween(shown)
+    val incoming = ends.groupingBy { it.second }.eachCount()
+    return Graph(
+        nodes =
+            shown.map { id ->
+                frame.nodeAt(rowOf.getValue(id), arcs, content.nodes).copy(incoming = incoming[id] ?: 0)
+            },
+        edges = edges?.edges(rows.drawnEdges(), content.edges).orEmpty(),
+        legend = arcs.map(ArcField::name),
+        isFixed = isFixed,
+        allNodes = rowOf.size,
+        allEdges = rows.size,
+    )
 }
 
-private fun Collection<Graph.Node>.withIncoming(edges: GraphFields): List<Graph.Node> {
-    val counts = (0 until edges.size).groupingBy { edges.named(TARGET).plainAt(it) }.eachCount()
-    return map { it.copy(incoming = counts[it.id] ?: 0) }
+private fun GraphFields.ends(): List<Pair<String, String>> {
+    val (sources, targets) = listOf(SOURCE, TARGET).map(::named)
+    return List(size) { sources.plainAt(it) to targets.plainAt(it) }
 }
 
 private fun missingNodesOf(
@@ -115,26 +121,34 @@ private fun missingNodesOf(
 // The value of a node is the sum of the values of the edges that end there.
 private fun graphOfEdges(
     frame: GraphFields,
-    units: NodeGraphContent.Units,
+    content: NodeGraphContent,
 ): Graph {
-    val edges = frame.edges(units)
-    val incoming = edges.indices.groupBy { edges[it].target }
-
-    val ids = edges.flatMapTo(linkedSetOf()) { listOf(it.source, it.target) }
+    val units = content.edges
+    val ends = frame.ends()
+    val incoming = ends.indices.groupBy { ends[it].second }
+    val ids = ends.flatMapTo(linkedSetOf()) { (source, target) -> listOf(source, target) }
+    val shape = GraphShape(ids, ends, isGrid = content.layout == Layout.GRID)
+    val shown = shape.nodes()
+    val rows = shape.edgesBetween(shown)
     val nodes =
-        ids.map { id ->
-            val rows = incoming[id].orEmpty()
-            val values = frame.main.sumOf(rows, units.main) to frame.secondary.sumOf(rows, units.secondary)
+        shown.map { id ->
+            val own = incoming[id].orEmpty()
+            val values = frame.main.sumOf(own, units.main) to frame.secondary.sumOf(own, units.secondary)
             Graph.Node(
                 id = id,
                 title = id,
                 main = values.first,
                 secondary = values.second,
                 facts = frame.factsAt(row = -1, texts = values),
-                incoming = rows.size,
+                incoming = own.size,
             )
         }
-    return Graph(nodes, edges)
+    return Graph(
+        nodes = nodes,
+        edges = frame.edges(rows.drawnEdges(), units),
+        allNodes = ids.size,
+        allEdges = rows.size,
+    )
 }
 
 private fun ShownField?.sumOf(

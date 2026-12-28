@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -9,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TableCell.Pill
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.SERIES_COLORS
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 /**
@@ -42,9 +41,6 @@ private fun elementsOf(text: String): List<String> =
         ?: text.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
 private fun jsonElements(text: String): List<String>? =
-    try {
-        val elements = (Json.parseToJsonElement(text) as? JsonArray)?.filter { it != JsonNull }
-        elements?.map { (it as? JsonPrimitive)?.content ?: it.toString() }
-    } catch (_: SerializationException) {
-        null
+    (jsonIn(text) as? JsonArray)?.run {
+        filter { it != JsonNull }.map { (it as? JsonPrimitive)?.content ?: it.toString() }
     }

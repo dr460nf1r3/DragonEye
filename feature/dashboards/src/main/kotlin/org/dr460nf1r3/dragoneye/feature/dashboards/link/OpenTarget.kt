@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
 import androidx.compose.ui.platform.UriHandler
-import org.dr460nf1r3.dragoneye.core.chart.panel.openWeb
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 
 /** Leaves the dashboard [uid] for a link of it. The view model follows the other links, which stay on the screen. */
 internal fun ResolvedLink.Target.open(

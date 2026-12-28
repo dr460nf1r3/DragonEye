@@ -5,12 +5,14 @@ import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.fieldName
 import org.dr460nf1r3.dragoneye.core.chart.format.hueOf
 import org.dr460nf1r3.dragoneye.core.chart.format.optionsFor
+import org.dr460nf1r3.dragoneye.core.chart.math.AXIS_NUMBERS
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.without
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -34,17 +36,18 @@ internal fun panelFields(
     region: Region,
     refused: RefusedExpressions = RefusedExpressions(data.refusedRegexes),
 ): List<PanelField> {
-    val numbers = data.frames.flatMap { frame -> frame.fields.flatMap { it.column.finiteNumbers() } }
+    val frames = data.frames.map(Frame::withPossibleTimes)
+    val numbers = frames.flatMap { frame -> frame.fields.flatMap { it.column.finiteNumbers() } }
     val rules = panel.fields.without(data.refusedRegexes)
     var index = 0
-    return data.frames.flatMap { frame ->
+    return frames.flatMap { frame ->
         frame.fields.map { field ->
             val options =
-                rules.optionsFor(field, frame, data.frames).without(data.refusedRegexes).completedFor(panel.content)
+                rules.optionsFor(field, frame, frames).without(data.refusedRegexes).completedFor(panel.content)
             PanelField(
                 field = field,
                 frame = frame,
-                name = fieldName(field = field, frame = frame, allFrames = data.frames, options = options),
+                name = fieldName(field = field, frame = frame, allFrames = frames, options = options),
                 index = if (field.column is Column.Times) 0 else index++,
                 display =
                     FieldDisplay(
@@ -88,9 +91,9 @@ private fun rangeOf(
     options: FieldOptions,
     numbers: List<Double>,
 ): Bounds {
-    val min = options.min ?: numbers.minOrNull() ?: 0.0
-    val max = options.max ?: numbers.maxOrNull() ?: DEFAULT_MAX
-    val margin = abs(min) * SINGLE_VALUE_MARGIN
+    val min = (options.min ?: numbers.minOrNull() ?: 0.0).coerceIn(AXIS_NUMBERS)
+    val max = (options.max ?: numbers.maxOrNull() ?: DEFAULT_MAX).coerceIn(AXIS_NUMBERS)
+    val margin = (abs(min) * SINGLE_VALUE_MARGIN).takeIf { min - it < min } ?: 1.0
     return when {
         min < max -> Bounds(min = min, max = max)
         min > max -> Bounds(min = max, max = min)

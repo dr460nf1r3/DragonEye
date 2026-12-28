@@ -1,10 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.logs
 
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 
 private const val METADATA = "S"
 private const val PARSED = "P"
@@ -39,11 +38,6 @@ internal class LineLabelsReader(
 }
 
 private fun textsIn(json: String): Map<String, String> =
-    objectIn(json).mapValues { (_, value) -> if (value is JsonPrimitive) value.content else value.toString() }
-
-private fun objectIn(json: String): JsonObject =
-    try {
-        Json.parseToJsonElement(json) as? JsonObject ?: JsonObject(emptyMap())
-    } catch (_: SerializationException) {
-        JsonObject(emptyMap())
-    }
+    (jsonIn(json) as? JsonObject)
+        .orEmpty()
+        .mapValues { (_, value) -> if (value is JsonPrimitive) value.content else value.toString() }

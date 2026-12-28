@@ -9,6 +9,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import kotlin.math.pow
 
 private const val STEPS_TO_VISIBLE = 50
+
+// The limits of the editor of Grafana.
+private const val FEWEST_COLORS = 2
+private const val MOST_COLORS = 128
 private const val DEFAULT_SCHEME = "Spectral"
 
 /**
@@ -17,7 +21,8 @@ private const val DEFAULT_SCHEME = "Spectral"
  * Ported from public/app/plugins/panel/heatmap/palettes.ts of Grafana 13.4.0 (AGPL-3.0-only).
  */
 internal fun ChartColors.heatmapPalette(colors: HeatmapContent.Colors): List<Color> {
-    val shares = List(colors.steps) { it.toDouble() / (colors.steps - 1) }
+    val steps = colors.steps.coerceIn(minimumValue = FEWEST_COLORS, maximumValue = MOST_COLORS)
+    val shares = List(steps) { it.toDouble() / (steps - 1) }
     val fill = colors.fill
     return if (fill == null) {
         val style = rampStyleOf(colors.scheme) ?: rampStyleOf(DEFAULT_SCHEME) ?: RampStyle.OneHue(null)

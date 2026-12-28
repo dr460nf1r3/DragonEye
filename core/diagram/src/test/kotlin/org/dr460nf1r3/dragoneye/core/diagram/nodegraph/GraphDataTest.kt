@@ -240,5 +240,23 @@ class GraphDataTest {
         assertEquals(setOf("3"), graph.connected()["3"])
     }
 
+    @Test
+    fun `the decimals of a value have a limit`() {
+        assertEquals("2.5" + "0".repeat(99), statText(2.5, null, 2_000_000_000))
+    }
+
+    /** The texts of all nodes would need more memory than the app has. */
+    @Test
+    fun `makes only the nodes and the edges that the panel draws`() {
+        val ends = Array(5_000) { "0" to "${it + 1}" }
+        val graph = graphOf(nodesFrame(5_001), edgesFrame(*ends))
+        val fromEdges = graphOf(edgesFrame(*ends))
+
+        listOf(graph, fromEdges).forEach { shown ->
+            assertEquals(listOf(200, 199), listOf(shown.nodes.size, shown.edges.size))
+            assertEquals(listOf(5_001, 199), listOf(shown.allNodes, shown.allEdges))
+        }
+    }
+
     private fun graphOf(vararg frames: Frame) = resultOf(*frames) as Graph
 }

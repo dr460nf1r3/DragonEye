@@ -8,13 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
@@ -53,15 +53,14 @@ public fun PanelChart(
     val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
     Column(modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT))) {
         PanelNotices(data, refused)
-        PanelBody(
-            panel = panel,
-            data = data,
-            refused = refused,
-            range = range,
-            zone = zone,
-            isLarge = isLarge,
+        PanelBoundary(
+            panel,
+            SameObject(data),
+            range,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
-        )
+        ) {
+            PanelBody(panel = panel, data = data, refused = refused, range = range, zone = zone, isLarge = isLarge)
+        }
     }
 }
 
@@ -75,15 +74,12 @@ private fun PanelBody(
     isLarge: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val window = range?.toWindow()
     when (val content = panel.content) {
         is PanelContent.Chart -> {
-            val region = rememberRegion(zone)
-            val fields = rememberFields(panel = panel, data = data, region = region, refused = refused)
-            if (fields == null) {
+            val input = rememberInput(panel = panel, data = data, refused = refused, range = range, zone = zone)
+            if (input == null) {
                 CalculatingPanel(modifier)
             } else {
-                val input = PlotInput(fields = fields, window = window, region = region)
                 ChartBody(
                     panel = panel,
                     content = content,
@@ -109,15 +105,20 @@ private fun PanelBody(
 }
 
 @Composable
-internal fun rememberFields(
+internal fun rememberInput(
     panel: Panel,
     data: PanelData,
-    region: Region,
     refused: RefusedExpressions,
-): StableList<PanelField>? =
-    rememberCalculated(panel, SameObject(data), region) {
-        StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
-    }
+    range: TimeRange?,
+    zone: ZoneId,
+): PlotInput? {
+    val region = rememberRegion(zone)
+    val fields =
+        rememberCalculated(panel, SameObject(data), region) {
+            StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
+        }
+    return fields?.let { PlotInput(fields = it, window = range?.toWindow(), region = region) }
+}
 
 /** What a screen reader says about a chart, or null if its content is text or if there is no result until now. */
 @Composable

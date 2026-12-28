@@ -133,6 +133,32 @@ class HistogramFieldsTest {
         )
     }
 
+    @Test
+    fun `joins the buckets of Prometheus, whose limits are texts`() {
+        val both = joinHistograms(listOf(rows("10" to 3, "+Inf" to 5), rows("10" to 1, "+Inf" to 7)))
+
+        assertEquals(texts("xMin", "0", "10"), both?.xMin)
+        assertEquals(texts("xMax", "10", "+Inf"), both?.xMax)
+        assertEquals(listOf(listOf(3.0, 5.0), listOf(1.0, 7.0)), both?.run { counts.map { it.numberValues() } })
+    }
+
+    @Test
+    fun `joins buckets of Prometheus with other limits`() {
+        val both = joinHistograms(listOf(rows("10" to 3, "+Inf" to 5), rows("5" to 1, "10" to 2, "+Inf" to 7)))
+
+        assertEquals(texts("xMin", "0", "0", "10"), both?.xMin)
+        assertEquals(texts("xMax", "5", "10", "+Inf"), both?.xMax)
+        assertEquals(
+            listOf(listOf(0.0, 3.0, 5.0), listOf(1.0, 2.0, 7.0)),
+            both?.run { counts.map { it.numberValues() } },
+        )
+    }
+
+    private fun rows(vararg buckets: Pair<String, Int>): HistogramFields {
+        val fields = listOf(times("Time", 1)) + buckets.map { (limit, count) -> numbers(limit, count) }
+        return checkNotNull(histogramFieldsOf(frameOf(*fields.toTypedArray()).copy(type = Frame.Type.HEATMAP_ROWS)))
+    }
+
     private fun cells(
         minima: List<Number>,
         maxima: List<Number>,

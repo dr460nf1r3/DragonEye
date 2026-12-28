@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -77,5 +78,5 @@ internal fun UpdatedCard(
             NoticeButton(stringResource(R.string.settings_updated_close), onClose)
         }
     }
-    if (isOpen) ChangesSheet(changes = changes, onDismiss = onClose, onOpenPage = LocalUriHandler.current::openUri)
+    if (isOpen) ChangesSheet(changes = changes, onDismiss = onClose, onOpenPage = LocalUriHandler.current::openWeb)
 }

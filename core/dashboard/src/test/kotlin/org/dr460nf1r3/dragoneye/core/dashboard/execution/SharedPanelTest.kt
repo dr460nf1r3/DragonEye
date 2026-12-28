@@ -101,6 +101,46 @@ class SharedPanelTest {
             assertEquals(1, bench.panels.requests.size)
         }
 
+    @Test
+    fun `a source that several panels need is only calculated one time for each round`() =
+        runTest {
+            val bench = EngineBench(this)
+            val copies = (2..6).map { copyOf("1", isTransformed = true).copy(key = PanelKey("$it")) }
+            val resolved = bench.resolve(dashboard(rowOf(source, *copies.toTypedArray())))
+
+            bench.viewer.panels(viewOf(resolved, "2", "3", "4", "5", "6")).last()
+
+            assertEquals(1, bench.transformer.calls.size)
+        }
+
+    /** Each panel shows the next one twice, so the last one would be there 2 to the power of 30 times. */
+    @Test
+    fun `a chain that multiplies a result is an error and needs no query`() =
+        runTest {
+            val bench = EngineBench(this)
+            val chain =
+                (2..32).map { id ->
+                    val next = shared("${id + 1}", isTransformed = true)
+                    panel("$id").copy(targets = listOf(next, next.copy(refId = "B")), transformations = listOf(double))
+                }
+
+            val state = bench.stateOf(*chain.toTypedArray(), panel("33"))
+
+            assertEquals(failed(Reason.TOO_MANY), state)
+            assertEquals(0, bench.panels.requests.size)
+        }
+
+    @Test
+    fun `a panel with many sources is not a chain that multiplies`() =
+        runTest {
+            val sources = (3..52).map { panel("$it", expression = "up") }
+            val all = panel("2").copy(targets = sources.map { shared(it.key.value) })
+
+            val state = EngineBench(this).stateOf(all, *sources.toTypedArray())
+
+            assertEquals(50, (state as PanelState.Ready).data.frames.size)
+        }
+
     private suspend fun EngineBench.stateOf(vararg panels: Panel): PanelState {
         this.panels.answer = { Outcome.Success(result(1.0)) }
         transformer.answer = { data -> Outcome.Success(doubled(data)) }

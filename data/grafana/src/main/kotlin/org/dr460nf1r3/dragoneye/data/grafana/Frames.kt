@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 
 private val FRAME_TYPES =
@@ -26,17 +27,10 @@ private val FRAME_TYPES =
         "log-lines" to Frame.Type.LOG_LINES,
     )
 
+// A single long column would fill all the others with missing values.
+private const val MAX_CELLS = 5_000_000L
+
 private val SHOWN_TYPES = mapOf("logs" to Frame.Type.LOG_LINES, "trace" to Frame.Type.SPANS)
-
-/** A query without data gives a frame without fields. */
-internal fun FrameJson.hasFields(): Boolean = schema.fields.isNotEmpty()
-
-/** Prometheus says for each frame if it is a vector, a matrix or a scalar. A query for a text has no number. */
-internal fun FrameJson.isPrometheusSeries(): Boolean =
-    schema.meta?.run { group("custom").text("resultType") } != null && schema.fields.any { it.type == "number" }
-
-/** The buckets of a native histogram already have their own counts. */
-internal fun FrameJson.isNativeHistogram(): Boolean = schema.meta?.text("type") == "heatmap-cells"
 
 /**
  * A column that is shorter than the longest one gets missing values.
@@ -48,10 +42,23 @@ internal fun frameOf(
 ): Outcome<Frame> {
     val fields = frame.schema.fields
     val columns = frame.data.values.ifEmpty { fields.map { emptyList() } }
-    if (columns.size < fields.size) {
-        return malformed("$refId has ${fields.size} fields and ${columns.size} columns")
-    }
     val length = columns.maxOfOrNull { it.size } ?: 0
+    return if (columns.size < fields.size) {
+        malformed("$refId has ${fields.size} fields and ${columns.size} columns")
+    } else if (length.toLong() * fields.size > MAX_CELLS) {
+        Outcome.Failure(StackError.TooManyRows((MAX_CELLS / fields.size).toInt()))
+    } else {
+        filledFrame(refId = refId, frame = frame, columns = columns, length = length)
+    }
+}
+
+private fun filledFrame(
+    refId: String,
+    frame: FrameJson,
+    columns: List<List<JsonElement>>,
+    length: Int,
+): Outcome<Frame> {
+    val fields = frame.schema.fields
     val read =
         fields.indices.toList().thenAll { index ->
             val values = List(length) { row -> columns[index].getOrNull(row) ?: JsonNull }

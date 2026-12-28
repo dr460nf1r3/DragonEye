@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.math.AXIS_NUMBERS
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLimits
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
@@ -50,8 +51,8 @@ internal fun FieldOptions.limits(): AxisLimits =
 
 private fun AxisLimits.tightBounds(numbers: List<Double>): Bounds {
     val range = rangeOf(numbers) ?: 0.0..1.0
-    val low = min ?: listOfNotNull(range.start, softMin).min()
-    val high = max ?: listOfNotNull(range.endInclusive, softMax).max()
-    val margin = if (low == 0.0) 1.0 else abs(low) * SINGLE_VALUE_MARGIN
+    val low = (min ?: listOfNotNull(range.start, softMin).min()).coerceIn(AXIS_NUMBERS)
+    val high = (max ?: listOfNotNull(range.endInclusive, softMax).max()).coerceIn(AXIS_NUMBERS)
+    val margin = (abs(low) * SINGLE_VALUE_MARGIN).takeIf { low - it < low } ?: 1.0
     return if (low < high) Bounds(min = low, max = high) else Bounds(min = low - margin, max = low + margin)
 }

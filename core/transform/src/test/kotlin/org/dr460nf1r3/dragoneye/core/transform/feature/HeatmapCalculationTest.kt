@@ -156,6 +156,15 @@ class HeatmapCalculationTest {
         assertEquals(Frame.Type.HEATMAP_CELLS, result.first().type)
     }
 
+    @Test
+    fun `a step of the exponent without a limit is one bucket`() {
+        val scale = """{"type": "log", "log": 2}"""
+        val options = """{"yBuckets": {"scale": $scale, "value": "5e-324"}}"""
+        val cells = listOf(frameOf(times("time", 0, 0), numbers("a", 1, 4))).after(HEATMAP, options = options)
+
+        assertEquals(numbers("", 2).column, cells.single().fields[2].column)
+    }
+
     private fun Frame.verticalScale(): Scale? {
         val graph = fields[1].options.graph
         return graph?.axis?.scale

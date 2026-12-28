@@ -68,11 +68,14 @@ public sealed interface StackError {
         val isSlow: Boolean,
     ) : NoResult
 
+    /** An error of the app stopped the calculation of the result. The log has its type. */
+    public data object CalculationFailed : NoResult
+
     /** A panel shows the result of another panel, which has none. */
     public data class SharedResultMissing(
         val reason: Reason,
     ) : NoResult {
-        public enum class Reason { NO_PANEL, CIRCLE }
+        public enum class Reason { NO_PANEL, CIRCLE, TOO_MANY }
     }
 
     /** This device cannot write a file, for example because it has no free storage. */

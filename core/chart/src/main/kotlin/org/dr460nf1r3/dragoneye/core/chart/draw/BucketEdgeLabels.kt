@@ -24,7 +24,10 @@ internal class BucketEdgeLabels(
         text: PlotText,
     ): List<Pair<Int, TextLayoutResult>> {
         val bucket = (frame.xOf(edges.placeOf(1)) - frame.xOf(edges.placeOf(0))).coerceAtLeast(Float.MIN_VALUE)
-        val stride = ceil(distance / bucket).coerceIn(minimumValue = 1f, maximumValue = edges.count.toFloat()).toInt()
+        val stride =
+            ceil(distance / bucket)
+                .coerceIn(minimumValue = 1f, maximumValue = edges.count.coerceAtLeast(1).toFloat())
+                .toInt()
         val visible = edges.indicesIn(frame.window)
         val first = (visible.first + stride - 1) / stride * stride
         return (first..visible.last step stride).map { it to text.measure(edges.textAt(it)) }

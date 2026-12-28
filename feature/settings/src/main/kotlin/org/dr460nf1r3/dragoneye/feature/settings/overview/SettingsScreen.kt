@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
+import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -71,7 +72,7 @@ internal fun SettingsRoute(
                 onChoose = updateModel::choose,
                 onCheck = updateModel::check,
                 onOpenChanges = { shown = it },
-                onOpenPage = browser::openUri,
+                onOpenPage = browser::openWeb,
             ),
         onBack = onBack,
         onOpenProfile = onOpenProfile,
@@ -83,7 +84,7 @@ internal fun SettingsRoute(
     )
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
     if (shown != null && changes != null) {
-        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = browser::openUri)
+        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = browser::openWeb)
     }
 }
 

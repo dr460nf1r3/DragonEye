@@ -93,12 +93,13 @@ private fun linearBuckets(
     val size = buckets.first().size
     val bounds = linearBounds(first = buckets.first().low, last = buckets.last(), size = size, min = min, max = max)
     val places = NumberPlaces(bounds)
-    val count = ((bounds.max - bounds.min) / size).coerceAtMost(MOST_EDGES).roundToInt()
+    val count = ((bounds.max - bounds.min) / size).coerceIn(minimumValue = 1.0, maximumValue = MOST_EDGES).roundToInt()
     val edges = BucketEdges(places.window, count) { text(clean(bounds.min + it * size)) }
     return bucketsOn(places = places, edges = edges, buckets = buckets, text = text)
 }
 
-// The size of the buckets starts at the first one, so an offset does not cut it.
+// The size of the buckets starts at the first one, so an offset does not cut it. Next to a very large number, the size
+// can be smaller than the digits that a clean number has, and the end is then the one of the last bucket.
 private fun linearBounds(
     first: Double,
     last: HistogramBucket,
@@ -106,7 +107,7 @@ private fun linearBounds(
     min: Double?,
     max: Double?,
 ): Bounds {
-    val full = Bounds(min = first, max = clean(last.low + size))
+    val full = Bounds(min = first, max = clean(last.low + size).takeIf { it > first } ?: last.high)
     val low = if (min == null) full.min else clean(first + roundUp(value = min - first, step = size))
     val high =
         if (max == null ||
