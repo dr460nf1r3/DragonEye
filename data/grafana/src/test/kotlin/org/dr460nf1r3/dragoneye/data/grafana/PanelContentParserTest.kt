@@ -169,7 +169,9 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        contents.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
+        (contents - DRAWN).forEach { (type, content) ->
+            assertEquals(type, content.cast<PanelContent.Tile>().typeName)
+        }
     }
 
     @Test
@@ -185,5 +187,9 @@ class PanelContentParserTest {
             )
 
         assertEquals(panels, panels.mapValues { (panel, _) -> parse(panel) })
+    }
+
+    private companion object {
+        val DRAWN = setOf("trend")
     }
 }

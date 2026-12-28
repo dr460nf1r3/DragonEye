@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
@@ -18,13 +19,18 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 
-/** The types of the core of Grafana that the app has no options for. Null for any other type. */
-internal fun undrawnTypeOf(type: String): PanelContent? = chartOf(type) ?: listingOf(type) ?: diagramOf(type)
+/** The types of the core of Grafana that have their options in files of their own, or none. Null for any other type. */
+internal fun undrawnTypeOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? = chartOf(type, panel) ?: listingOf(type) ?: diagramOf(type)
 
-private fun chartOf(type: String): PanelContent? =
+private fun chartOf(
+    type: String,
+    panel: JsonObject,
+): PanelContent? =
     when (type) {
         "heatmap" -> {
             HeatmapContent
@@ -47,7 +53,7 @@ private fun chartOf(type: String): PanelContent? =
         }
 
         "trend" -> {
-            TrendContent
+            trendOf(panel.group("options"))
         }
 
         "xychart" -> {

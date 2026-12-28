@@ -74,7 +74,7 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is TrendContent -> {
-            TileDrawing(this)
+            TrendDrawing(this)
         }
 
         is XyChartContent -> {

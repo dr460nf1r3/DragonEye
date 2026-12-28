@@ -41,7 +41,7 @@ internal object PanelContentParser {
             }
 
             else -> {
-                drawnTypeOf(type, panel) ?: undrawnTypeOf(type)
+                drawnTypeOf(type, panel) ?: undrawnTypeOf(type, panel)
                     ?: PanelContent.Unsupported(
                         typeName = type,
                         reason = if (type in BROWSER_TYPES) Reason.BROWSER_ONLY else Reason.EXTERNAL_PLUGIN,
@@ -134,7 +134,7 @@ internal object PanelContentParser {
             valueAlignment = valueAlignments[options.text("alignValue")] ?: StateTimeline.ValueAlignment.LEFT,
         )
 
-    private fun legendOf(options: JsonObject): LegendOptions {
+    fun legendOf(options: JsonObject): LegendOptions {
         val legend = options.group("legend")
         val mode = legend.text("displayMode")
         return LegendOptions(

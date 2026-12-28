@@ -228,6 +228,15 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 ### Trend
 
 - The time series panel with a number field as x axis. For other than one frame with rising x values, it shows an error.
+- The numbers of the x field become places of the axis, so the drawing of the time series does the rest. The thresholds
+  of _Connect null values_ and _Disconnect values_ are distances in the unit of x. On a logarithmic axis, a distance has
+  no fixed size, so they have no effect.
+- Regular distances of x never make a gap. The step of a query is a time and not a number.
+- The app sees rising values as Grafana does: it looks at 50 samples and not at each value.
+- Different from Grafana: The axis ends at the first and the last number, and a logarithmic one at a power. An axis with
+  the scale _Symlog_ is linear. Without a frame, the panel says "No data". An x field without numbers has its own text.
+- A chart of more than 20,000 values is calculated on another thread and shows a text until it is ready. It draws the
+  first, last, lowest and highest value of each part of the axis, so no peak is lost.
 
 ### XY chart
 

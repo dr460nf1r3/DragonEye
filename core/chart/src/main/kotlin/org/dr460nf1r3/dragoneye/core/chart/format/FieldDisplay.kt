@@ -47,9 +47,11 @@ internal class FieldDisplay(
     }
 
     /** The same options with another unit, for a number that a calculation gives. */
-    fun withUnit(unit: String): FieldDisplay =
+    fun withUnit(unit: String): FieldDisplay = withOptions(options.copy(unit = unit))
+
+    fun withOptions(options: FieldOptions): FieldDisplay =
         FieldDisplay(
-            options = options.copy(unit = unit),
+            options = options,
             range = range,
             region = region,
             hasMilliseconds = hasMilliseconds,

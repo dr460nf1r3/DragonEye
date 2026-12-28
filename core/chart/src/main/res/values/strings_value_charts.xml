@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_calculating">Calculating the chart</string>
+    <string name="chart_extent">%1$s from %2$s to %3$s</string>
+    <string name="chart_trend_frames">The queries give several results, but a trend shows only one. Join them with a transformation.</string>
+    <string name="chart_trend_field">The result has no field %1$s</string>
+    <string name="chart_trend_numbers">No field has numbers for the horizontal axis</string>
+    <string name="chart_trend_order">The values of the horizontal axis must rise</string>
+</resources>

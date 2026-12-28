@@ -58,3 +58,5 @@ internal fun reduceWith(
     limit: Int? = null,
     fields: String? = null,
 ) = ReduceOptions(calculation = calculation, isShowingAllValues = isShowingAllValues, limit = limit, fields = fields)
+
+internal fun frameOf(vararg columns: Field) = Frame(refId = "A", name = null, fields = columns.toList())

@@ -35,6 +35,8 @@ panel_checks() {
 		'any(.results.A.frames[]; .schema.meta.type == "heatmap-cells" and ([.data.values[3][] | select(. > 0)] | length > 0))'
 	panel_answers "Prometheus gives the buckets of the same metric" distributions "Classic buckets" \
 		'.results.A.frames | length > 2 and all(.[]; .schema.fields[1].labels.le | length > 0)'
+	panel_answers "TestData gives the rising speed of an engine" xy "Engine" \
+		'.results.A.frames[0].data.values[0] | length == 21 and . == (sort | unique)'
 
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2
