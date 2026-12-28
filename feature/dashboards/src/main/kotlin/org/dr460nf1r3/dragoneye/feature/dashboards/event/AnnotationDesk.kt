@@ -152,7 +152,7 @@ internal class AnnotationDesk(
 }
 
 // A failure is in the sheet that waits for the change, so the user does not lose what the sheet has.
-private fun DeskState.after(
+internal fun DeskState.after(
     change: Int,
     outcome: Outcome<AnnotationNotice>,
 ): DeskState {
