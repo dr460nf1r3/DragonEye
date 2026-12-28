@@ -7,13 +7,20 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
+import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
+import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +35,9 @@ class ProfileFormViewModelTest {
     private val profiles = FakeProfileStore(HOME)
     private val sessions = FakeSessions()
     private val savedState = SavedStateHandle()
+    private val localNetwork = FakeLocalNetworkAccess()
+    private val appLock = FakeAppLockSettings()
+    private val unlock = FakeDeviceUnlock()
 
     @Before
     fun signIn() {
@@ -160,25 +170,122 @@ class ProfileFormViewModelTest {
         assertEquals(ProfileFormState.Editing(typed, isNew = true), viewModel(id = null).state.value)
     }
 
-    private fun edit(change: (ProfileForm) -> ProfileForm) {
-        val viewModel =
-            ProfileFormViewModel(
-                id = HOME.id.value,
-                profiles = profiles,
-                sessions = sessions,
-                relay = NO_RELAY,
-                savedState = SavedStateHandle(),
+    @Test
+    fun `the app asks for the local network before it stores a new address there`() =
+        runTest {
+            localNetwork.blockedHosts += "nas.lab.example"
+
+            val viewModel = edit { it.copy(grafanaUrl = "https://nas.lab.example:3000") }
+            assertEquals(ProfileFormState.AskLocalNetwork("nas.lab.example"), viewModel.state.value)
+            assertEquals(listOf(HOME), profiles.profiles.first())
+
+            viewModel.continueSave()
+            assertEquals(
+                "https://nas.lab.example:3000",
+                profiles.profiles
+                    .first()
+                    .single()
+                    .grafanaUrl,
             )
-        viewModel.change(change((viewModel.state.value as ProfileFormState.Editing).form))
-        viewModel.save(relayToken = "")
+            assertTrue(edit { it.copy(name = "House") }.state.value is ProfileFormState.Saved)
+        }
+
+    @Test
+    fun `the servers of the login and of the relay can be in the local network too`() =
+        runTest {
+            localNetwork.blockedHosts += listOf("auth.lab.example", "relay.lab.example")
+            val changes =
+                listOf<(ProfileForm) -> ProfileForm>(
+                    { it.copy(oidc = it.oidc.copy(issuer = "auth.lab.example/realm")) },
+                    { it.copy(relayUrl = "relay.lab.example") },
+                )
+
+            val questions = changes.map { edit(it).state.value }
+
+            assertEquals(localNetwork.blockedHosts.map(ProfileFormState::AskLocalNetwork), questions)
+        }
+
+    @Test
+    fun `the numbers of the silences are stored`() =
+        runTest {
+            edit { it.copy(silences = SilenceRulesForm(minutes = " 90", limit = "0")) }
+
+            assertEquals(SilenceRules(acknowledgementMinutes = 90, confirmationLimit = 0), storedRules())
+        }
+
+    @Test
+    fun `a number that makes no sense is refused`() {
+        val accepted = SilenceRulesForm().toRules()
+        val texts = listOf("", "0", "1441", "1.5", "ten", "-1")
+
+        val minutes = texts.map { SilenceRulesForm(minutes = it) }
+        assertEquals(
+            List(texts.size) { mapOf(FormField.ACKNOWLEDGEMENT to FormProblem.NOT_MINUTES) },
+            minutes.map { it.problems() },
+        )
+        assertEquals(
+            "the form still works while the user types",
+            setOf(accepted),
+            minutes.mapTo(mutableSetOf()) { it.toRules() },
+        )
+        assertEquals(
+            listOf("", "1001", "-1"),
+            listOf("", "0", "1000", "1001", "-1").filter { limit ->
+                SilenceRulesForm(limit = limit).problems()[FormField.CONFIRMATION_LIMIT] == FormProblem.NOT_A_LIMIT
+            },
+        )
+        assertEquals(
+            setOf(FormField.ACKNOWLEDGEMENT),
+            HOME
+                .toForm()
+                .copy(silences = minutes.first())
+                .problems()
+                .keys,
+        )
     }
 
-    private fun viewModel(id: ProfileId?) =
-        ProfileFormViewModel(
-            id = id?.value,
-            profiles = profiles,
-            sessions = sessions,
-            relay = NO_RELAY,
-            savedState = savedState,
-        )
+    @Test
+    fun `with the app lock on, a higher limit needs an unlock`() =
+        runTest {
+            appLock.enabled.value = true
+            unlock.result = UnlockResult.Dismissed
+            val more: (ProfileForm) -> ProfileForm = { it.copy(silences = it.silences.copy(limit = "11")) }
+
+            val refused = edit(more).state.value as ProfileFormState.Editing
+            assertEquals(mapOf(FormField.CONFIRMATION_LIMIT to FormProblem.LOCKED), refused.problems)
+            assertEquals(SilenceRules(), storedRules())
+
+            edit { it.copy(silences = it.silences.copy(limit = "9")) }
+            assertEquals("a lower limit protects more", 9, storedRules().confirmationLimit)
+            assertEquals(1, unlock.requests)
+
+            unlock.result = UnlockResult.Unlocked
+            edit(more)
+            assertEquals(11, storedRules().confirmationLimit)
+        }
+
+    private suspend fun storedRules() =
+        profiles.profiles
+            .first()
+            .single()
+            .silenceRules
+
+    private fun edit(change: (ProfileForm) -> ProfileForm): ProfileFormViewModel {
+        val viewModel = viewModel(HOME.id, SavedStateHandle())
+        viewModel.change(change((viewModel.state.value as ProfileFormState.Editing).form))
+        viewModel.save(relayToken = "")
+        return viewModel
+    }
+
+    private fun viewModel(
+        id: ProfileId?,
+        savedState: SavedStateHandle = this.savedState,
+    ) = ProfileFormViewModel(
+        id = id?.value,
+        profiles = profiles,
+        sessions = sessions,
+        relay = NO_RELAY,
+        checks = saveChecks(localNetwork, appLock, unlock),
+        savedState = savedState,
+    )
 }

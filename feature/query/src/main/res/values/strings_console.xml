@@ -3,11 +3,10 @@
     <string name="console_title">Query</string>
     <string name="console_settings">Settings</string>
     <string name="console_stack_health">Stack health</string>
-    <string name="console_open_settings">Open settings</string>
     <string name="console_open_log">History and saved queries</string>
     <string name="console_no_profile_hint">Add a profile in the settings to query its Prometheus.</string>
     <string name="console_editor">PromQL query</string>
-    <string name="console_editor_sample">rate(http_requests_total[5m])</string>
+    <string name="console_editor_sample" translatable="false">rate(http_requests_total[5m])</string>
     <string name="console_run">Run</string>
     <string name="console_stop">Stop</string>
     <string name="console_empty">No result yet</string>

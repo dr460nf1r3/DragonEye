@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceListener
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
@@ -37,7 +38,8 @@ internal interface AlertmanagerModule {
         fun silences(
             http: AuthenticatedHttp,
             threads: ParserThreads,
-        ): SilenceControl = ProxySilenceControl(http, threads)
+            listener: SilenceListener,
+        ): SilenceControl = AnnouncedSilenceControl(ProxySilenceControl(http, threads), listener)
 
         @Provides
         fun remoteControl(

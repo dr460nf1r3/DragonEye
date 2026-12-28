@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
@@ -30,7 +29,6 @@ internal class AlertListViewModel
     constructor(
         @Assisted matchers: List<LabelMatcher>,
         saved: SavedStateHandle,
-        profiles: ProfileStore,
         private val feed: AlertFeed,
         private val control: AlertControl,
     ) : ViewModel() {
@@ -50,16 +48,6 @@ internal class AlertListViewModel
                 )
 
         val actions: StateFlow<ActionState> = control.state
-
-        /** Without a relay nobody records the history. */
-        val hasHistory: StateFlow<Boolean> =
-            profiles.active
-                .map { it?.relayUrl != null }
-                .stateIn(
-                    scope = viewModelScope,
-                    started = KEEP_FOR_ROTATION,
-                    initialValue = false,
-                )
 
         fun choose(choice: ListChoice) {
             this.choice.value = Json.encodeToString(choice)

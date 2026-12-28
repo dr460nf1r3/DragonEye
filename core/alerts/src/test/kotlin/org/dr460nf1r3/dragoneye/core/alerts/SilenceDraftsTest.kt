@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.alerts
 
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,7 +15,7 @@ class SilenceDraftsTest {
 
     @Test
     fun `acknowledges one alert for 30 minutes in the name of the user`() {
-        val draft = drafts.acknowledge(listOf(first), creator = "Dragon")
+        val draft = drafts.acknowledge(listOf(first), creator = "Dragon", rules = SilenceRules())
 
         val expected =
             SilenceDraft(
@@ -33,8 +34,23 @@ class SilenceDraftsTest {
     }
 
     @Test
+    fun `the profile decides how long an acknowledgement is`() {
+        val rules = SilenceRules(acknowledgementMinutes = 90)
+
+        val draft = drafts.acknowledge(listOf(first), creator = "Dragon", rules = rules)
+
+        assertEquals(NOW + Duration.ofMinutes(90), draft?.end)
+    }
+
+    @Test
     fun `an acknowledgement keeps the note of the user`() {
-        val draft = drafts.acknowledge(listOf(first), creator = "Dragon", note = " Disk is on the way ")
+        val draft =
+            drafts.acknowledge(
+                alerts = listOf(first),
+                creator = "Dragon",
+                rules = SilenceRules(),
+                note = " Disk is on the way ",
+            )
 
         assertEquals("ACK! Disk is on the way", draft?.comment)
     }
@@ -67,8 +83,10 @@ class SilenceDraftsTest {
 
     @Test
     fun `gives no draft for alerts that share no label`() {
-        assertNull(drafts.acknowledge(listOf(first, alert("alertname" to "Up")), creator = "Dragon"))
-        assertNull(drafts.acknowledge(emptyList(), creator = "Dragon"))
+        assertNull(
+            drafts.acknowledge(listOf(first, alert("alertname" to "Up")), creator = "Dragon", rules = SilenceRules()),
+        )
+        assertNull(drafts.acknowledge(emptyList(), creator = "Dragon", rules = SilenceRules()))
     }
 
     @Test

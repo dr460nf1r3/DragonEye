@@ -8,9 +8,10 @@ import org.dr460nf1r3.dragoneye.feature.silences.DISK
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.alert
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -58,6 +59,10 @@ class SilenceFormScreenScreenshotTest {
     fun countAtNight() = screen("Form_count_dark", COUNTED)
 
     @Test
+    @Config(qualifiers = GERMAN + "w400dp-h1480dp-notnight-xhdpi")
+    fun german() = screen("Form_german", COUNTED)
+
+    @Test
     fun problems() = screen("Form_problems_light", WRONG)
 
     @Test
@@ -82,7 +87,7 @@ class SilenceFormScreenScreenshotTest {
     @Test
     @Config(qualifiers = PHONE)
     fun saved() {
-        val change = SilenceChange(SAMPLE_PROFILE, saved = null, before = null)
+        val change = SilenceChange(PROFILE, saved = null, before = null)
         screen("Form_saved", SilenceFormState.Saved(NOW + HOUR, change))
     }
 

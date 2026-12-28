@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
 import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
+import org.dr460nf1r3.dragoneye.core.notify.SilenceRule
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -48,6 +50,7 @@ class FileNotificationStoreTest : NotificationStoreContract() {
             registeredAt = Instant.EPOCH,
             shown = mapOf(NotificationKey("group") to mapOf(Fingerprint("a") to Instant.EPOCH)),
             waiting = RefreshScope.Alerts(setOf(Fingerprint("b"))),
+            silences = mapOf(SilenceId("one") to Instant.EPOCH),
         )
 
     @Before
@@ -73,6 +76,7 @@ class FileNotificationStoreTest : NotificationStoreContract() {
                 NotificationRules(
                     severities = mapOf(AlertSeverity.INFO to SeverityRule(Delivery.NONE, Delivery.NONE)),
                     quietHours = QuietHours(start = LocalTime.of(22, 0), end = LocalTime.of(7, 30)),
+                    silences = SilenceRule(isOn = false, leadMinutes = 60, isForAll = true),
                 )
             store.updateRules { rules }
             store.updateState(home) { registered }

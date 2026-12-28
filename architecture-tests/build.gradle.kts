@@ -15,6 +15,7 @@ tasks.test {
                 include(
                     "**/src/**/*.kt",
                     "**/src/main/res/drawable/*",
+                    "**/src/main/res/values*/*.xml",
                     "**/build.gradle.kts",
                     "NOTICE.md",
                     "docs/spec.md",

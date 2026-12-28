@@ -2,15 +2,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
-import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,8 +20,6 @@ class ServerExpressionStackTest {
     @Test
     fun `Grafana calculates the expressions of a panel`() =
         runTest {
-            assertEquals(LoginResult.SignedIn, app.sessions.signInWithToken(profile, TestStack.serviceToken))
-
             val expected =
                 mapOf(
                     "Math" to mapOf("B" to setOf(42.0)),
@@ -40,22 +34,13 @@ class ServerExpressionStackTest {
         }
 
     private suspend fun statesByTitle(): Map<String, PanelState> {
-        val live = app.viewer.open(profile, "dragoneye-expressions").expectSuccess() as OpenDashboard.Live
-        val window = live.dashboard.window
-        val outcome =
-            app.viewer.resolve(
-                profile = profile,
-                dashboard = live.dashboard,
-                selection = VariableSelection(),
-                window = window,
-            )
-        val resolved = outcome.expectSuccess()
+        val resolved = app.openWithToken(profile, "dragoneye-expressions")
         val panels = resolved.rows.flatMap { it.panels }
         val view =
             DashboardView(
                 profile = profile,
                 resolved = resolved,
-                window = window,
+                window = resolved.dashboard.window,
                 refresh = null,
                 widths = panels.associate { it.key to 1_000 },
             )

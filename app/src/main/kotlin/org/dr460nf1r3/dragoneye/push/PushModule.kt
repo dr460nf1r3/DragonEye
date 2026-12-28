@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushInbox
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
 import java.time.Clock
 import java.time.ZoneId
@@ -56,6 +57,25 @@ internal interface PushModule {
                 display = display,
                 clock = clock,
                 zone = ZoneId::systemDefault,
+            )
+
+        @Provides
+        @Singleton
+        fun silenceNotifier(
+            silences: SilenceControl,
+            store: NotificationStore,
+            display: NotificationDisplay,
+            queue: RefreshQueue,
+            clock: Clock,
+            sessions: Sessions,
+        ): SilenceNotifier =
+            SilenceNotifier(
+                silences = silences,
+                store = store,
+                display = display,
+                queue = queue,
+                creator = sessions::userName,
+                now = { clock.instant().atZone(ZoneId.systemDefault()) },
             )
 
         @Provides

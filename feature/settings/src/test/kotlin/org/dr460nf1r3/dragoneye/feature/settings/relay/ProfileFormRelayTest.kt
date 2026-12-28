@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileForm
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
+import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
@@ -285,6 +286,7 @@ class ProfileFormRelayTest {
             profiles = profiles,
             sessions = FakeSessions(),
             relay = RelaySetup(tokens, accounts, history),
+            checks = saveChecks(),
             savedState = savedState,
         )
 

@@ -9,14 +9,15 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.captureForm
 import org.dr460nf1r3.dragoneye.feature.settings.form.problems
 import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val LONG = "w400dp-h1350dp-notnight-xhdpi"
-private const val LONG_AT_NIGHT = "w400dp-h1350dp-night-xhdpi"
+private const val LONG = "w400dp-h1590dp-notnight-xhdpi"
+private const val LONG_AT_NIGHT = "w400dp-h1590dp-night-xhdpi"
 
 /** The height shows the whole form without scrolling. */
 @RunWith(RobolectricTestRunner::class)
@@ -64,8 +65,12 @@ class RelayFieldsScreenshotTest {
     fun `refused token at night`() = captureForm("Relay_refused_dark", refused)
 
     @Test
-    @Config(qualifiers = "w400dp-h2300dp-notnight-xhdpi", fontScale = 2f)
+    @Config(qualifiers = "w400dp-h2810dp-notnight-xhdpi", fontScale = 2f)
     fun `refused token with large text`() = captureForm("Relay_refused_large_text", refused)
+
+    @Test
+    @Config(qualifiers = GERMAN + "w400dp-h1660dp-night-xhdpi")
+    fun `refused token in German`() = captureForm("Relay_refused_german", refused)
 
     @Test
     @Config(qualifiers = LONG)

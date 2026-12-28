@@ -11,10 +11,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
+import org.dr460nf1r3.dragoneye.core.notify.SilenceAction
+import java.time.Instant
 import javax.inject.Inject
 
 private const val TAG = "tag"
 private const val ALERTS = "alerts"
+private const val SILENCE = "silence"
 private const val UNDO = "undo"
 
 /**
@@ -49,32 +52,56 @@ internal class ActionIntents
                 .setShowsUserInterface(false)
                 .build()
 
-        private fun intentOf(touch: ActionTouch): Intent =
-            Intent(context, NotificationActionReceiver::class.java)
-                .setAction(touch.action.name)
-                .setData(Uri.fromParts("notification", "${touch.tag.value}/${touch.text}", null))
-                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-                .putExtra(TAG, touch.tag.value)
-                .putExtra(ALERTS, touch.alerts.map(Fingerprint::value).toTypedArray())
-                .putExtra(UNDO, touch.undo?.value)
+        private fun intentOf(touch: ActionTouch): Intent {
+            val intent =
+                Intent(context, NotificationActionReceiver::class.java)
+                    .setData(Uri.fromParts("notification", "${touch.tag.value}/${touch.text}", null))
+                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                    .putExtra(TAG, touch.tag.value)
+            return when (touch) {
+                is AlertTouch -> {
+                    intent
+                        .setAction(touch.action.name)
+                        .putExtra(ALERTS, touch.alerts.map(Fingerprint::value).toTypedArray())
+                        .putExtra(UNDO, touch.undo?.value)
+                }
+
+                is SilenceTouch -> {
+                    intent
+                        .setAction(touch.action.name)
+                        .putExtra(SILENCE, touch.silence.value)
+                        .putExtra(UNDO, touch.undo?.toString())
+                }
+            }
+        }
 
         companion object {
             private const val FLAGS = PendingIntent.FLAG_IMMUTABLE
 
             /** Null if the intent does not come from [pending]. */
             fun touchOf(intent: Intent): ActionTouch? {
-                val tag = intent.getStringExtra(TAG)
-                val action = NotificationAction.entries.find { it.name == intent.action }
-                return if (tag == null || action == null) {
-                    null
-                } else {
-                    ActionTouch(
-                        tag = NotificationTag(tag),
-                        action = action,
-                        alerts = intent.getStringArrayExtra(ALERTS).orEmpty().mapTo(mutableSetOf(), ::Fingerprint),
-                        undo = intent.getStringExtra(UNDO)?.let(::SilenceId),
-                    )
-                }
+                val tag = intent.getStringExtra(TAG)?.let(::NotificationTag) ?: return null
+                val silence = intent.getStringExtra(SILENCE)?.let(::SilenceId)
+                return if (silence == null) intent.alertTouch(tag) else intent.silenceTouch(tag, silence)
+            }
+
+            private fun Intent.alertTouch(tag: NotificationTag): AlertTouch? {
+                val action = NotificationAction.entries.find { it.name == this.action } ?: return null
+                return AlertTouch(
+                    tag = tag,
+                    action = action,
+                    alerts = getStringArrayExtra(ALERTS).orEmpty().mapTo(mutableSetOf(), ::Fingerprint),
+                    undo = getStringExtra(UNDO)?.let(::SilenceId),
+                )
+            }
+
+            private fun Intent.silenceTouch(
+                tag: NotificationTag,
+                silence: SilenceId,
+            ): SilenceTouch? {
+                val action = SilenceAction.entries.find { it.name == this.action } ?: return null
+                val end = getStringExtra(UNDO)?.let(Instant::parse)
+                return SilenceTouch(tag = tag, silence = silence, action = action, undo = end)
             }
         }
     }

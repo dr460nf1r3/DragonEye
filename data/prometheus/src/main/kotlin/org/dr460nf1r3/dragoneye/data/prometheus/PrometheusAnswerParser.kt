@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.dashboard.model.seriesText
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.math.BigDecimal
@@ -17,7 +18,6 @@ import java.time.format.DateTimeParseException
 /** Reads the answers of the HTTP API of Prometheus. */
 internal object PrometheusAnswerParser {
     private const val BAD_REQUEST = 400
-    private const val METRIC_NAME = "__name__"
 
     // Prometheus writes an empty list as `null` in some answers, and then the property has its default value.
     private val tolerant =
@@ -50,6 +50,13 @@ internal object PrometheusAnswerParser {
                 ?: malformed("The answer is not a list of names")
         }
 
+    /** The answer for series, which has the labels of each one. */
+    fun series(response: ApiResponse): Outcome<List<String>> =
+        read(response) { data ->
+            (data as? JsonArray)?.let { series -> Outcome.Success(series.map { seriesText(labelsOf(it)) }) }
+                ?: malformed("The answer is not a list of series")
+        }
+
     /** The samples as text, in the form that the function `query_result()` of Grafana gives. */
     fun samples(response: ApiResponse): Outcome<List<String>> =
         read(response) { data ->
@@ -78,10 +85,8 @@ internal object PrometheusAnswerParser {
         val time = textOf(point?.getOrNull(0))?.toBigDecimalOrNull()
         val value = textOf(point?.getOrNull(1))
         if (time == null || value == null) return null
-        val metric = (sample?.get("metric") as? JsonObject).orEmpty().mapValues { textOf(it.value).orEmpty() }
-        val labels = (metric - METRIC_NAME).entries.joinToString(",") { (name, text) -> "$name=\"$text\"" }
         val timestamp = time.multiply(milliseconds).toBigInteger()
-        return "${metric[METRIC_NAME].orEmpty()}{$labels} $value $timestamp"
+        return "${seriesText(labelsOf(sample?.get("metric")))} $value $timestamp"
     }
 
     private inline fun <T> read(
@@ -108,7 +113,10 @@ internal object PrometheusAnswerParser {
             null
         }
 
-    private fun textOf(element: JsonElement?): String? = (element as? JsonPrimitive)?.contentOrNull
-
     private fun malformed(detail: String) = Outcome.Failure(StackError.Malformed(detail))
 }
+
+private fun labelsOf(metric: JsonElement?): Map<String, String> =
+    (metric as? JsonObject).orEmpty().mapValues { textOf(it.value).orEmpty() }
+
+private fun textOf(element: JsonElement?): String? = (element as? JsonPrimitive)?.contentOrNull

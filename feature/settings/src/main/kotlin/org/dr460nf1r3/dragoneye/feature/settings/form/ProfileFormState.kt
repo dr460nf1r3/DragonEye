@@ -24,6 +24,11 @@ sealed interface ProfileFormState {
         val relayProblem: RelayProblem? = null,
     ) : ProfileFormState
 
+    /** Android blocks the [host] until the user grants the permission for the local network. */
+    data class AskLocalNetwork(
+        val host: String,
+    ) : ProfileFormState
+
     data class Saved(
         val profile: Profile,
         val isNew: Boolean,

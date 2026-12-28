@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
@@ -143,7 +144,33 @@ class GrafanaPanelQueriesStackTest {
             assertEquals(listOf(setOf(0L), setOf(15L)), starts)
         }
 
-    private suspend fun panel(title: String) = panelsOf("dragoneye-panels").single { it.title == title }
+    /** The web interface subtracts the buckets in the browser, so its server gives the numbers of Prometheus. */
+    @Test
+    fun `the buckets of a heatmap query add up to the numbers of Prometheus`() =
+        runTest {
+            val titles = listOf("Buckets as bars", "Buckets as a table", "Buckets as values", "Buckets as lines")
+            titles.forEach { title ->
+                val buckets = panel(title, dashboard = "dragoneye-browser").targets.single()
+                val plain = buckets.copy(refId = "Plain", format = "time_series")
+
+                val (series, tables) = run(listOf(buckets, plain)).value().frames.partition { it.refId == "Plain" }
+
+                val columns = tables.single().fields.filter { it.column is Column.Numbers }
+                assertEquals(columns.map { it.name }, columns.map { it.name }.sortedBy(::limitOf))
+                val sums = columns.map { lastNumber(it) }.runningReduce(Double::plus)
+                val expected = series.map { it.fields.last() }.associate { it.labels["le"] to lastNumber(it) }
+                assertEquals(title, expected, columns.map { it.name }.zip(sums).toMap())
+            }
+        }
+
+    private fun limitOf(name: String) = if (name == "+Inf") Double.POSITIVE_INFINITY else name.toDouble()
+
+    private fun lastNumber(field: Field): Double = (field.column as Column.Numbers).values.last() ?: Double.NaN
+
+    private suspend fun panel(
+        title: String,
+        dashboard: String = "dragoneye-panels",
+    ) = panelsOf(dashboard).single { it.title == title }
 
     private suspend fun panelsOf(uid: String): List<Panel> =
         catalog

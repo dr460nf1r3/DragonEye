@@ -35,6 +35,15 @@ class FormatVariableValueTest {
     }
 
     @Test
+    fun `escapes each sign that has a meaning in HTML`() {
+        assertEquals(
+            "&lt;a title=&quot;R&amp;D&#39;s&quot;&gt;",
+            formatSingle(name = "html", value = """<a title="R&D's">"""),
+        )
+        assertEquals("a&amp;b, &quot;c&quot;", format("html", "a&b", "\"c\""))
+    }
+
+    @Test
     fun `formats with arguments and for a link`() {
         assertEquals("a;b", format("join:;", "a", "b"))
         assertEquals("a,b", format("join", "a", "b"))

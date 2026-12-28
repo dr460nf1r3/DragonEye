@@ -6,16 +6,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The area below a top bar with the [insets], which a pull loads again. The [content] scrolls. */
+/**
+ * The area below a top bar with the [insets], which a pull loads again. The [content] scrolls. The user feels the pull.
+ */
 @Composable
 public fun RefreshBox(
     isRefreshing: Boolean,
@@ -25,9 +31,13 @@ public fun RefreshBox(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val pull = rememberPullToRefreshState()
+    val haptics = LocalHapticFeedback.current
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
+        onRefresh = {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            onRefresh()
+        },
         state = pull,
         indicator = {
             PullToRefreshDefaults.LoadingIndicator(
@@ -49,10 +59,11 @@ public fun RefreshList(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     buttonHeight: Dp = 0.dp,
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     RefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, insets = insets, modifier = modifier) {
-        ItemColumn(insets = insets, buttonHeight = buttonHeight, content = content)
+        ItemColumn(state = state, insets = insets, buttonHeight = buttonHeight, content = content)
     }
 }
 
@@ -71,9 +82,11 @@ private fun ItemColumn(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     buttonHeight: Dp = 0.dp,
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
+        state = state,
         contentPadding = screenPadding(insets, buttonHeight),
         modifier = modifier.readableWidth().fillMaxSize(),
         content = content,

@@ -8,6 +8,9 @@ private val PATTERN_SIGN = Regex("""[\\^$*+?.()|\[\]{}/]""")
 private val PROMETHEUS_PATTERN_SIGN = Regex("""[$^*{}\[\]'+?.()|]""")
 private val LUCENE_SIGN = Regex("""[!*+\-=<>\s&|()\[\]{}^~?:\\/"]""")
 
+// The other codes contain the sign `&`, so it must be the first one.
+private val HTML_CODES = mapOf("&" to "&amp;", "<" to "&lt;", ">" to "&gt;", "'" to "&#39;", QUOTE to "&quot;")
+
 // The signs that `encodeURI` keeps and `encodeURIComponent` does not keep.
 private val KEPT_IN_LINK = listOf(";", "/", "?", ":", "@", "&", "=", "+", "$", ",", "#").associateBy(::encode)
 
@@ -18,7 +21,9 @@ internal fun escapePattern(value: String): String = PATTERN_SIGN.replace(value) 
 internal fun escapeLucene(value: String): String =
     if (value.toDoubleOrNull() == null) LUCENE_SIGN.replace(value) { sign -> "\\${sign.value}" } else value
 
-internal fun escapeHtml(value: String): String = value.replace("<", newValue = "&lt;").replace(">", newValue = "&gt;")
+/** Ported from packages/grafana-data/src/text/sanitize.ts of Grafana 13.4.0 (Apache-2.0). */
+internal fun escapeHtml(value: String): String =
+    HTML_CODES.entries.fold(value) { text, (sign, code) -> text.replace(sign, newValue = code) }
 
 internal fun escapeSql(value: String): String =
     value.replace("'", newValue = "''").replace(QUOTE, newValue = BACKSLASH + QUOTE)

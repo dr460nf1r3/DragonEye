@@ -3,7 +3,7 @@
     <string name="query_log_title">Queries</string>
     <string name="query_log_past">History</string>
     <string name="query_log_saved">Saved</string>
-    <string name="query_log_ran_at">%1$s · %2$s</string>
+    <string name="query_log_ran_at" translatable="false">%1$s · %2$s</string>
     <string name="query_log_no_past">No queries yet</string>
     <string name="query_log_no_past_hint">Each query that you run in the console is in this list.</string>
     <string name="query_log_no_saved">No saved queries</string>

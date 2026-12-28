@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
@@ -21,7 +22,9 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
+import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
@@ -32,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ProfileFormFlowTest {
@@ -41,6 +45,7 @@ class ProfileFormFlowTest {
     private val added = mutableListOf<Profile>()
     private val history = FakeAlertHistory { error("The relay has users") }
     private var answer: Outcome<RelayAccount> = Outcome.Failure(StackError.Forbidden("Not the token"))
+    private val localNetwork = FakeLocalNetworkAccess()
 
     @Test
     fun `the user adds a profile and corrects a mistake`() {
@@ -125,6 +130,20 @@ class ProfileFormFlowTest {
     }
 
     @Test
+    @Config(qualifiers = "w400dp-h500dp")
+    fun `the form scrolls back to a relay that refuses the token`() {
+        openForm(RelaySetup(FakeRelayTokens(), FakeRelayAccountSource { answer }, history))
+        fillIn()
+        type(label = "Relay URL", text = "relay.lab.example")
+        type(label = "Relay token", text = "old")
+        compose.onNodeWithText("Acknowledgement").performScrollTo().performTextReplacement("20")
+
+        save()
+
+        compose.onNodeWithText("Relay not ready").assertIsDisplayed()
+    }
+
+    @Test
     fun `a typed token stays until the rest of the form is correct`() {
         openForm()
         type(label = "Relay URL", text = "relay.lab.example")
@@ -140,7 +159,7 @@ class ProfileFormFlowTest {
         val restoration = StateRestorationTester(compose)
         val state = ProfileFormState.Editing(ProfileForm(relayUrl = "relay.lab.example"), isNew = true)
         restoration.setContent {
-            ProfileFormScreen(state = state, onChange = {}, onSave = {}, onSkipRelay = {}, onBack = {})
+            ProfileFormScreen(state = state, actions = ProfileFormActions())
         }
         type(label = "Relay token", text = "new")
 
@@ -166,6 +185,20 @@ class ProfileFormFlowTest {
         assertEquals(listOf("Lab"), compose.runOnIdle { added.map { it.name } })
     }
 
+    @Test
+    fun `the user reads why the app needs the local network and can go on without it`() {
+        localNetwork.blockedHosts += "grafana.lab.example"
+        openForm()
+        fillIn()
+        save()
+
+        compose.onNodeWithText("grafana.lab.example is in your local network", substring = true).assertIsDisplayed()
+        assertEquals(emptyList<Profile>(), added)
+        compose.onNodeWithText("Not now").performClick()
+
+        assertEquals(listOf("Lab"), compose.runOnIdle { added.map { it.name } })
+    }
+
     private fun openForm(relay: RelaySetup = NO_RELAY) {
         val viewModel =
             ProfileFormViewModel(
@@ -173,6 +206,7 @@ class ProfileFormFlowTest {
                 profiles = FakeProfileStore(),
                 sessions = FakeSessions(),
                 relay = relay,
+                checks = saveChecks(localNetwork),
                 savedState = SavedStateHandle(),
             )
         compose.setContent {

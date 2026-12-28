@@ -36,6 +36,7 @@ class ProfileFormViewModel
         private val profiles: ProfileStore,
         private val sessions: Sessions,
         private val relay: RelaySetup,
+        private val checks: SaveChecks,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow<ProfileFormState>(ProfileFormState.Loading)
@@ -108,6 +109,11 @@ class ProfileFormViewModel
             mutableState.value = ProfileFormState.Saved(stored, editing.isNew)
         }
 
+        /** The app stores the profile with and without the permission, because a VPN can also reach the server. */
+        fun continueSave() {
+            mutableState.update { if (it is ProfileFormState.AskLocalNetwork) ProfileFormState.Loading else it }
+        }
+
         // Android can end the app while the user copies an address from another one.
         private fun draft(): ProfileForm? = savedState.get<SavedState>(DRAFT)?.let { decodeFromSavedState(it) }
 
@@ -118,6 +124,10 @@ class ProfileFormViewModel
         ): ProfileFormState {
             val old = earlier
             val profile = editing.form.toProfile(old?.id ?: ProfileId(UUID.randomUUID().toString()), old)
+            if (!checks.permitsLimit(profile, old)) {
+                return editing.copy(problems = mapOf(FormField.CONFIRMATION_LIMIT to FormProblem.LOCKED))
+            }
+            checks.blockedHost(profile, old)?.let { host -> waitForAnswer(ProfileFormState.AskLocalNetwork(host)) }
             if (old != null && !old.keepsSession(profile)) sessions.signOut(old.id)
             profiles.save(profile)
             savedState[STORED_PROFILE] = profile.id.value
@@ -135,6 +145,11 @@ class ProfileFormViewModel
                         relayProblem = problem,
                     )
             }
+        }
+
+        private suspend fun waitForAnswer(question: ProfileFormState.AskLocalNetwork) {
+            mutableState.value = question
+            mutableState.first { it != question }
         }
 
         private suspend fun remember(profile: Profile) {

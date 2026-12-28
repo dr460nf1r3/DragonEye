@@ -42,7 +42,7 @@ internal class AlertCards
                     .setPublicVersion(publicCardOf(profile, content))
             NotificationAction.entries.forEach { action ->
                 val alerts = content.alerts.mapTo(mutableSetOf(), Alert::fingerprint)
-                val touch = ActionTouch(NotificationTag.forGroup(profile.id, content.key), action, alerts)
+                val touch = AlertTouch(NotificationTag.forGroup(profile.id, content.key), action, alerts)
                 card.addAction(intents.button(touch, permission.needsUnlock()))
             }
             return card.addAction(0, context.getString(R.string.notifications_open), link).build()

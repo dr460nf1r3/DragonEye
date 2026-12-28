@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -32,10 +33,10 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 // High enough for the whole screen, because a picture does not scroll.
-private const val TALL = "w400dp-h1900dp-notnight-xhdpi"
-private const val TALL_DARK = "w400dp-h1900dp-night-xhdpi"
-private const val TALL_LARGE_FONT = "w400dp-h4200dp-notnight-xhdpi"
-private const val WIDE_TALL = "w900dp-h1300dp-notnight-xhdpi"
+private const val TALL = "w400dp-h2400dp-notnight-xhdpi"
+private const val TALL_DARK = "w400dp-h2400dp-night-xhdpi"
+private const val TALL_LARGE_FONT = "w400dp-h4300dp-notnight-xhdpi"
+private const val WIDE_TALL = "w900dp-h1550dp-notnight-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,6 +73,10 @@ class NotificationsScreenScreenshotTest {
     @Test
     @Config(qualifiers = TALL_DARK)
     fun limitsDark() = screen("Limits_dark", limited)
+
+    @Test
+    @Config(qualifiers = GERMAN + TALL)
+    fun limitsGerman() = screen("Limits_german", limited)
 
     @Test
     @Config(qualifiers = TALL)

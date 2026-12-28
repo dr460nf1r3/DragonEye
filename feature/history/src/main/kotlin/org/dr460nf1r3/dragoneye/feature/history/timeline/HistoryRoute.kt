@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 
@@ -13,7 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 internal fun HistoryRoute(
     key: HistoryKey,
     onBack: () -> Unit,
-    onSignIn: () -> Unit,
+    common: CommonLinks,
     onOpenAlert: (Fingerprint) -> Unit,
     onOpenHistory: (Fingerprint) -> Unit,
     modifier: Modifier = Modifier,
@@ -27,7 +28,7 @@ internal fun HistoryRoute(
         actions =
             HistoryActions(
                 onBack = onBack,
-                onSignIn = onSignIn,
+                common = common,
                 onRefresh = viewModel::refresh,
                 onLoadMore = viewModel::loadMore,
                 onShow = viewModel::show,

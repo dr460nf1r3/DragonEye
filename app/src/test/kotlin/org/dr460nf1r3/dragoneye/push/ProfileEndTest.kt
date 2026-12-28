@@ -10,10 +10,14 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.form.SaveChecks
 import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -81,6 +85,7 @@ class ProfileEndTest {
                     accounts = FakeRelayAccountSource { error("The new relay has no token") },
                     history = FakeAlertHistory { error("The new relay has no token") },
                 ),
+            checks = SaveChecks(FakeLocalNetworkAccess(), FakeAppLockSettings(), FakeDeviceUnlock()),
             savedState = SavedStateHandle(),
         )
 }

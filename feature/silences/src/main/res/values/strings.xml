@@ -7,6 +7,8 @@
     <string name="silences_choose_hint">It opens here, next to the list.</string>
     <string name="silences_no_profile">No profile</string>
     <string name="silences_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
+    <string name="silences_no_alertmanager">No Alertmanager</string>
+    <string name="silences_no_alertmanager_hint">Alertmanager keeps the silences. Choose its data source in the profile.</string>
     <string name="silences_empty">No silences</string>
     <string name="silences_empty_hint">Alertmanager sends the notifications of all alerts.</string>
 
@@ -28,7 +30,7 @@
     <string name="silences_extended">Silenced until %1$s</string>
     <string name="silences_was_ended">Silence ended</string>
     <string name="silences_undo">Undo</string>
-    <string name="silences_failed">%1$s. %2$s</string>
+    <string name="silences_failed" translatable="false">%1$s. %2$s</string>
 
     <string name="silences_silence">Silence</string>
 

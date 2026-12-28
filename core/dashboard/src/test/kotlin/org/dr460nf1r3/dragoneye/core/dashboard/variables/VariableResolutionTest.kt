@@ -9,10 +9,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -81,13 +83,13 @@ class VariableResolutionTest {
             val expected =
                 mapOf(
                     "label_names()" to "label_names()",
-                    "label_names(up)" to "label_names(up)",
+                    "label_names(node_load)" to """label_names({__name__=~".*node_load.*"})""",
                     "label_values(job)" to "label_values(job)",
                     """label_values(up{a="b, c"}, job)""" to """label_values(up{a="b, c"}, job)""",
                     "metrics(node_.*)" to "metrics(node_.*)",
                     "query_result(topk(3, up))" to "query_result(topk(3, up))",
                     "query_result(rate(up[\$__range]))" to "query_result(rate(up[3600s]))",
-                    """up{job="node"}""" to """query_result(up{job="node"})""",
+                    """up{job="node"}""" to """series(up{job="node"})""",
                 )
 
             expected.forEach { (query, request) ->
@@ -98,9 +100,22 @@ class VariableResolutionTest {
         }
 
     @Test
-    fun `a query without a function gives the series without their samples`() =
+    fun `the labels of the metrics that contain a text have no name of the metric`() =
         runTest {
-            val bench = benchAnswering("query_result(up)" to listOf("up{job=\"my app\"} 1 1766750400000"))
+            val labels = listOf("__name__", "instance", "job")
+            val bench = benchAnswering("label_names()" to labels, METRICS_WITH_UP to labels)
+            val variables = listOf("up", "").map { queryVariable("x$it", query = "label_names($it)") }
+
+            val resolved = bench.resolve(dashboard(variables = variables))
+
+            assertEquals(listOf("instance", "job"), resolved.optionValues("xup"))
+            assertEquals(labels, resolved.optionValues("x"))
+        }
+
+    @Test
+    fun `a query without a function gives the series of the time range`() =
+        runTest {
+            val bench = benchAnswering("series(up)" to listOf("up{job=\"my app\"}"))
 
             val resolved = bench.resolve(dashboard(variables = listOf(queryVariable("x", query = "up"))))
 
@@ -110,11 +125,14 @@ class VariableResolutionTest {
     @Test
     fun `keeps the part of the selection that is still an option`() =
         runTest {
-            val dashboard = dashboard(variables = listOf(job))
+            val dashboard = dashboard(variables = listOf(job.copy(hasTimeRefresh = true)))
             val bench = benchAnswering("label_values(up, job)" to listOf("app", "db", "node"))
+            val before = TimeWindow(from = "now-1d", to = "now")
+            val earlier = EarlierResolution(bench.resolve(dashboard, window = before), VariableSelection(), before)
 
-            val some = bench.resolve(dashboard, selecting("job" to chosen("node", "gone", "app")))
-            val none = bench.resolve(dashboard, selecting("job" to chosen("gone")))
+            val some =
+                bench.resolve(dashboard, selecting("job" to chosen("node", "gone", "app")), earlier = earlier)
+            val none = bench.resolve(dashboard, selecting("job" to chosen("gone")), earlier = earlier)
 
             assertEquals(chosen("node", "app"), some.valueOf("job"))
             assertEquals(VariableValue.All, none.valueOf("job"))
@@ -310,6 +328,7 @@ class VariableResolutionTest {
         }
 
     private companion object {
+        const val METRICS_WITH_UP = """label_names({__name__=~".*up.*"})"""
         val BAD_QUERY = StackError.Server(status = 400, message = "parse error")
     }
 }

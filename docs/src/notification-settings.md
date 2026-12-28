@@ -3,8 +3,8 @@
 To open this screen, tap _Alerts on this phone_ in the settings of the app.
 
 The settings have two parts. The push service, the polling, the receivers and the alert
-filter belong to the active profile. The rules for the severities, the quiet hours and the lock
-screen apply to all profiles. On a wide screen the two parts are next to each other.
+filter belong to the active profile. The rules for the severities, the quiet hours, the silences
+and the lock screen apply to all profiles. On a wide screen the two parts are next to each other.
 
 Each change is saved at once. If the phone cannot save it, for example because its
 storage is full, a message at the bottom of the screen starts with _Not saved_, and the
@@ -131,10 +131,29 @@ The times are in the time zone where the phone is.
 
 If you turn the quiet hours off, the app forgets their times and days.
 
+## Silences
+
+With _Tell me before the end_, the app shows a notification before a silence ends, in
+which you can extend the silence or end it. See
+[Silence that ends soon](notifications.md#silence-that-ends-soon). It is on by default.
+
+_Time before the end_ is 5, 15 or 30 minutes, or 1 hour. A silence that is not longer than
+this time gives no notification. With 1 hour, this also applies to an acknowledgement,
+which is 30 minutes long by default.
+
+By default you only get the notification for the silences whose creator is your name in
+Grafana. With _Silences of other people_ you get it for each silence in Alertmanager, also
+for those that a tool created.
+
+The notification makes a sound, but not in the quiet hours. To change the sound, use the
+channel _Silences that end soon_ in the notification settings of Android.
+
+![The settings for the silences, with 15 minutes before the end and the silences of other people](images/notification-settings/silences.png)
+
 ## Lock screen
 
-By default you must unlock the phone to acknowledge or silence an alert from its
-notification. With _Actions without unlock_, each person who holds the phone can do
+By default you must unlock the phone to acknowledge or silence an alert, or to extend or
+end a silence, from its notification. With _Actions without unlock_, each person who holds the phone can do
 it on the lock screen.
 
 This is not possible while the app lock is on. The app keeps your choice, and it

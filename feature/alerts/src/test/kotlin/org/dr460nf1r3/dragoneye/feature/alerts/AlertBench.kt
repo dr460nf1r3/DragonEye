@@ -55,7 +55,6 @@ internal class AlertBench(
     ) = AlertListViewModel(
         matchers = matchers,
         saved = saved,
-        profiles = profiles,
         feed = feed(),
         control = control(silences),
     )

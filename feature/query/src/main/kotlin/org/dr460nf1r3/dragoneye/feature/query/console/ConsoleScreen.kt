@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -27,8 +26,8 @@ import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.Instant
@@ -64,7 +63,12 @@ internal fun ConsoleScreen(
             }
 
             ConsoleState.NoProfile -> {
-                NoProfile(actions.links.common.onOpenSettings, inset)
+                MissingSetup(
+                    title = R.string.query_no_profile,
+                    explanation = R.string.console_no_profile_hint,
+                    onOpenSettings = actions.links.common.onOpenSettings,
+                    modifier = inset,
+                )
             }
 
             is ConsoleState.Open -> {
@@ -135,20 +139,6 @@ private fun BarButton(
 ) {
     IconButton(onClick = onClick, enabled = isEnabled) {
         Icon(painterResource(icon), stringResource(description))
-    }
-}
-
-@Composable
-private fun NoProfile(
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EmptyState(
-        title = stringResource(R.string.query_no_profile),
-        explanation = stringResource(R.string.console_no_profile_hint),
-        modifier = modifier,
-    ) {
-        Button(onOpenSettings) { Text(stringResource(R.string.console_open_settings)) }
     }
 }
 

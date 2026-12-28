@@ -82,7 +82,7 @@ The test stack in `dev/stack/` is the reference configuration. `nix run .#stack-
 
 #### Roles
 
-Grafana roles apply to all calls. A user with the Viewer role reads alerts and runs queries, but cannot create or expire a silence (HTTP 403). The app hides the write actions for a Viewer and shows the reason when the server refuses a write.
+Grafana roles apply to all calls. A user with the Viewer role reads alerts and runs queries, but cannot create or expire a silence (HTTP 403). The app shows the write actions to each user and gives the reason when the server refuses one (section 6.2).
 
 The smoke test of the test stack proves these facts for the roles Admin, Editor and Viewer on Grafana 13.4:
 
@@ -133,50 +133,51 @@ A profile holds one stack:
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)
 - Relay URL (optional). The token of the relay is in the encrypted storage and not in the profile.
+- the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2)
 
-The app supports more than one profile. A feature is hidden when its data source or URL is empty.
+The app supports more than one profile. The way to a feature is always there, also when its data source or URL is empty. The screen of the feature then says what the profile does not have and where to set it. A button that is not there explains nothing, and a user cannot find out from it that the feature exists. A part of a screen, such as the earlier occurrences of an alert, follows the same rule: it has the button that leads to the explanation.
 
 ### 4.3 Android modules
 
-| Module                    | Type    | Content                                                                                                                                   |
-| ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                             |
-| `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                               |
-| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, parser threads, the name of the user, the ports that `core:device` implements |
-| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, local network, unlock, Android log              |
-| `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                |
-| `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                      |
-| `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                     |
-| `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                    |
-| `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                       |
-| `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                           |
-| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                               |
-| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                             |
-| `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                  |
-| `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                |
-| `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                |
-| `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                             |
-| `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                          |
-| `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                  |
-| `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                         |
-| `feature:silences`        | Android | Silence list, silence form                                                                                                                |
-| `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                     |
-| `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                  |
-| `feature:health`          | Android | Stack health                                                                                                                              |
-| `feature:settings`        | Android | Profiles, login, app lock                                                                                                                 |
-| `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                           |
-| `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                |
-| `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                  |
-| `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                             |
-| `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                      |
-| `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                    |
-| `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                         |
-| `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                  |
-| `testing:screens`         | Android | Window sizes and the comparison with a reference image for the tests of the screens                                                       |
-| `testing:stack`           | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                                          |
-| `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                                    |
-| `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                          |
-| `relay`                   | JVM     | Relay service (section 4.6)                                                                                                               |
+| Module                    | Type    | Content                                                                                                                                                                   |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                             |
+| `core:model`              | JVM     | Profile, time range, errors, the ports for settings, the unlock and the log                                                                                               |
+| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the ports that `core:device` implements |
+| `core:device`             | Android | Keystore, encrypted files, profiles, snapshots, notification settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
+| `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                |
+| `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                      |
+| `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
+| `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
+| `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
+| `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
+| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
+| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
+| `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
+| `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
+| `data:alertmanager`       | JVM     | Alertmanager v2 API client                                                                                                                                                |
+| `data:relay`              | JVM     | Client of the relay: history, devices, status                                                                                                                             |
+| `data:health`             | JVM     | Status of Grafana, and the state of all services                                                                                                                          |
+| `feature:dashboards`      | Android | Dashboard list, dashboard screen, panels                                                                                                                                  |
+| `feature:alerts`          | Android | Alert list, alert detail, the actions on an alert                                                                                                                         |
+| `feature:silences`        | Android | Silence list, silence form                                                                                                                                                |
+| `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                                                     |
+| `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                  |
+| `feature:health`          | Android | Stack health                                                                                                                                                              |
+| `feature:settings`        | Android | Profiles, login, app lock                                                                                                                                                 |
+| `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                           |
+| `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                |
+| `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                  |
+| `push:unifiedpush`        | Android | UnifiedPush, for both flavors                                                                                                                                             |
+| `push:fcm`                | Android | Firebase Cloud Messaging, only for the flavor `full`                                                                                                                      |
+| `surface`                 | Android | App widgets with their setup, Quick Settings tile, app shortcuts, the work that refreshes their values                                                                    |
+| `testing:baselineprofile` | Android | The recording of the baseline profile on a device                                                                                                                         |
+| `testing:fakes`           | JVM     | A fake for each contract of a JVM module                                                                                                                                  |
+| `testing:screens`         | Android | Window sizes and languages, the comparison with a reference image, the check of the touch targets, the haptics that a screen caused                                       |
+| `testing:stack`           | JVM     | Scripted login, HTTP client and test alerts for the tests against the test stack                                                                                          |
+| `lint-rules`              | JVM     | The custom detekt rules of section 8.3                                                                                                                                    |
+| `architecture-tests`      | JVM     | The Konsist tests of section 8.4                                                                                                                                          |
+| `relay`                   | JVM     | Relay service (section 4.6)                                                                                                                                               |
 
 The modules may only have these dependencies on each other. An architecture test reads this graph, so a new dependency needs a change here first. An edge that nobody uses fails too:
 
@@ -197,7 +198,7 @@ feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
-push:work          ──▶ core:notify, core:model
+push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
@@ -478,7 +479,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Severity colour**: severity and threshold colours must mean the same in each theme. They use fixed roles, harmonized with the dynamic palette. Severity is never shown by colour only. It also has a shape or an icon.
 - **Typography**: emphasized styles for headlines, stat values and primary actions. Baseline styles for all other text.
 - **Components**: `ButtonGroup` (not `SegmentedButton`) for time range and state filters. Floating toolbar (not `BottomAppBar`) for dashboard actions. `FloatingActionButtonMenu` for create actions. `SplitButton` for "Silence" with a duration menu. `LoadingIndicator` and wavy progress indicators for loading and refresh.
-- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts, and the history only if the profile has a relay URL. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
+- **Navigation**: three top-level destinations: Dashboards, Alerts, Query. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
 - **System**: see section 5.3.
 
@@ -521,29 +522,29 @@ The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshLi
 
 Policy: DragonEye uses the latest Android features available. `compileSdk` and `targetSdk` follow the latest stable API level (37, Android 17, at the time of writing). A new platform or Jetpack feature that fits the app is adopted in the next milestone. Compatibility code exists only down to the minimum SDK.
 
-| Feature                    | Use in DragonEye                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                                   |
-| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                                   |
-| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                                  |
-| Dynamic colour             | Default theme. Themed (monochrome) launcher icon.                                                                                                    |
-| Splash screen API          | Animated start, no custom splash activity                                                                                                            |
-| Haptics                    | Feedback on refresh, silence, threshold and state changes                                                                                            |
-| Notifications              | Channels by severity, one group for each alert group, direct actions, semantic colours and `MetricStyle` (API 37)                                    |
-| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                                  |
-| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                             |
-| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                              |
-| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                     |
-| Per-app language           | Language selection in the system settings                                                                                                            |
-| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the one of the app is not recorded yet (section 7.6). |
+| Feature                    | Use in DragonEye                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                                            |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                                            |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                                           |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.                             |
+| Splash screen API          | Animated start, no custom splash activity                                                                                                                     |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them.                 |
+| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, semantic colours and `MetricStyle` (API 37) |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                                           |
+| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                                      |
+| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                                       |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                              |
+| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                                             |
+| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the one of the app is not recorded yet (section 7.6).          |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
 
 #### Platform rules that affect the app
 
-- **Local network permission.** With `targetSdk` 37, access to a private address (RFC 1918, link-local, `.local` names) is blocked until the user grants `ACCESS_LOCAL_NETWORK`. The app requests it when the user adds a profile with a private address. A blocked connection ends in a timeout, so the app checks the permission before it reports that the server is not reachable.
+- **Local network permission.** With `targetSdk` 37, access to a private address (RFC 1918, link-local, `.local` names) is blocked until the user grants `ACCESS_LOCAL_NETWORK`. The app requests it when the user saves a profile with a new private address, and says why before the dialog of Android appears. `LocalHosts` of `core:auth` decides which host is private, also for IPv6 (unique local and link-local). A refusal does not stop the profile, because a VPN can also lead to a private address. A blocked connection ends in a timeout, so the app checks the permission before it reports that the server is not reachable.
 - **Certificate transparency.** It is on by default with `targetSdk` 37, but not for a domain whose trust anchors include the user store. A profile for a server with a private certificate authority needs the user store, and this turns certificate transparency off for that connection.
-- **Live Updates.** The platform guidance names alerts as an inappropriate use, so an alert notification is not a Live Update. A running acknowledgement or silence with a countdown is started by the user and could be one. The app does not use it (section 13).
+- **Live Updates.** The platform guidance names alerts as an inappropriate use, so an alert notification is not a Live Update. A running acknowledgement or silence with a countdown is started by the user and could be one. The app uses one for the notification of a silence of the user that ends soon (section 6.4). It needs the permission `POST_PROMOTED_NOTIFICATIONS`, which Android grants at the installation, and the user can turn the Live Updates of an app off in the system settings.
 - **Notification cooldown.** The system lowers the sound of repeated notifications for up to two minutes. The app updates the notification of an alert group and does not post a new one for each alert.
 - **Background work.** WorkManager quotas apply also to an app in the active bucket. A permanent foreground service for polling is not possible. Push is the path for alerts that are urgent.
 - **Background audio.** Playback from the background fails without a foreground service. The alert sound comes from the notification channel, not from a player in the app.
@@ -555,12 +556,25 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 
 Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26.
 
+#### Languages
+
+- The strings of a module are in `values` (English) and `values-de`. Gradle generates the list of languages for Android from these folders (`generateLocaleConfig`), so there is no second list. `localeFilters` removes the other languages of the libraries, because a screen would otherwise mix two languages.
+- An architecture test compares each string and each quantity of a plural in all modules, with their arguments. `MissingTranslation` of Android Lint is an error too, but it says nothing about a module that has no translation at all.
+- A name that no language translates, such as `UnifiedPush`, has `translatable="false"`.
+- Dates, times, durations and counts follow the language of the app. The value of a panel with a unit follows Grafana (section 9.5), which writes it in English.
+
+#### Appearance
+
+- The choices of colours and theme are in the settings of the app, not in a profile. The theme goes to Android with `UiModeManager.setApplicationNightMode`, so the splash screen and the system bars follow it.
+- The app applies a choice at once. The first frame waits for the stored colours, because the app would otherwise start with the wrong ones for a moment.
+- The setup of a widget has the same colours as the app. The widgets follow the theme and the wallpaper of the phone, because the launcher draws them.
+
 ### 5.4 Accessibility
 
 - Contrast is 4.5:1 for normal text and 3:1 for large text and chart lines.
 - When the system has animations removed, the app uses the standard motion scheme with no spatial movement.
-- The app follows the system contrast setting.
-- Touch targets are 48 x 48 dp minimum.
+- The app follows the system contrast setting with three steps: standard, medium and high. The colours of the wallpaper come from Android with the contrast. The colours of DragonEye and of the severities have an own set for each step. A test calculates the contrast of each text and icon colour on its container for each set.
+- Touch targets are 48 x 48 dp minimum. The comparison with a reference image also checks each clickable element, so each screen in each test image has this check.
 - Each chart has a text alternative: the series names with the last, minimum and maximum values.
 
 ## 6. Features
@@ -598,7 +612,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 
 The operator must be able to act on an alert from the phone with minimum effort. This is the most important function of milestone 2.
 
-- **Acknowledge**: a short silence (default 30 minutes) for one alert or one alert group. The silence has the name of the user in Grafana as creator and a comment that starts with `ACK!`. Other operators see who acknowledged.
+- **Acknowledge**: a short silence (default 30 minutes, set in the profile) for one alert or one alert group. The silence has the name of the user in Grafana as creator and a comment that starts with `ACK!`. Other operators see who acknowledged.
 - **Silence**: fixed durations (1 hour, 4 hours, 1 day, until a time) and a comment. One step from the alert, no matcher editing necessary.
 - **Extend and expire**: from the alert, the silence list and the notification of a silence that ends soon.
 - Acknowledge and silence are available from each of these places:
@@ -606,20 +620,20 @@ The operator must be able to act on an alert from the phone with minimum effort.
   - a swipe on the alert row
   - the alert detail screen
   - the group header, for all alerts of the group
-- Each action shows its result and has an undo that expires the new silence.
-- A silence that matches more than a set number of alerts needs a second confirmation (see section 10).
+- Each action shows its result and has an undo. It expires a new silence, and it gives a silence that was extended or ended its old end again.
+- A silence that matches more than a set number of alerts (default 10, set in the profile) needs a second confirmation (see section 10).
 - An action without a network connection fails with a clear message. The app does not queue write actions.
 
 Alertmanager has no acknowledge function of its own, so the acknowledgement is a silence by convention. A silence is an acknowledgement if its comment starts with `ACK!`. This is the default of two other tools, checked in their documentation on 2026-12-27:
 
 - karma has the same function and writes the comment `ACK! This alert was acknowledged using karma on ...`. DragonEye and karma recognise the acknowledgements of each other.
-- kthxbye extends each silence with this prefix while its alerts fire. If the user runs it, an acknowledgement from DragonEye also stays until the alert ends, and not for 30 minutes.
+- kthxbye extends each silence with this prefix while its alerts fire. If the user runs it, an acknowledgement from DragonEye also stays until the alert ends, and not only for the time of the profile.
 - The documentation of alertmanager-bot describes silences and has no such convention.
 
-The rules of the actions are in `core:alerts`, so the list, the detail and later the notification behave in the same way:
+The rules of the actions are in `core:alerts`, so the list, the detail and the notification behave in the same way:
 
 - `SilenceDrafts` makes the draft of an acknowledgement, a silence or an extension. A draft for one alert has an equality matcher for each label. A draft for a group has the labels that all its alerts have in common. If there is no such label, there is no draft, because the silence would match everything.
-- `RemoteControl` saves a draft. First it counts the alerts that the draft matches. If there are more than 10, it saves nothing and gives the number, and the screen asks the user. It counts again after the confirmation, and `ConfirmationGuard` decides if a tap is enough or if the user must unlock (section 10). If the alerts cannot be read, it saves nothing either.
+- `RemoteControl` saves a draft. First it counts the alerts that the draft matches. If there are more than the profile permits, it saves nothing and gives the number, and the screen asks the user. It counts again after the confirmation, and `ConfirmationGuard` decides if a tap is enough or if the user must unlock (section 10). If the alerts cannot be read, it saves nothing either.
 - The matchers follow Alertmanager: `=`, `!=`, `=~` and `!~`, a regular expression must match the complete value, and a missing label is the same as an empty one.
 - An extension keeps the ID of the silence, because only the end changes. If the matchers change, Alertmanager ends the old silence and gives a new ID. The undo of an action expires the ID that the action returned.
 - The creator is the display name of the user in Grafana, or the login name if there is none. `Sessions.userName` gives it for all three login methods. For a service account it is the name of the account.
@@ -632,7 +646,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 - The app shows a timeline of fired and resolved alerts, with filters by label and time.
 - The alert detail shows the earlier occurrences of the same alert.
 - The relay keeps the history for a set number of days (default 30).
-- Without a relay, the history screen is hidden.
+- Without a relay, the history screen says that it needs one (section 4.2).
 - The app reads the history through the port `AlertHistory` of `core:alerts`, which `data:relay` implements. `data:relay` sends its requests with `RelayHttp` of `core:auth`, which only knows the token of the relay.
 
 ### 6.3 Query console (milestone 3)
@@ -748,8 +762,8 @@ It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. W
 - `RefreshScope` says which alerts a refresh can show as new: everything, or the named ones. Polling, lost messages and an incomplete message use everything. An action uses no alert, and its undo the alerts of the notification.
 - An alert of the scope that the refresh could not show waits in the state of the profile, and the next refresh adds it to its own scope. This happens after a failure, without the permission of Android, for a severity with the rule none, and while the alert is silenced or inhibited. It waits until the user saw it or it ended. More than 100 alerts after failures are everything.
 - If the app cannot read the alerts after a push, for example because the login ended, it says that there is a new alert, with the rule of a critical one.
-- The state on the phone has only hashes, fingerprints and times.
-- A silence that ends does not get its own notification, because Alertmanager sends the alert again. A running silence is not a Live Update.
+- The state on the phone has only hashes, fingerprints, the IDs of silences and times.
+- A silence that ends soon gets its own notification, see below. A silence that ended gets none, because Alertmanager sends the alert again.
 
 There is one notification channel for each severity, so the user can change the sound in the system settings. The app decides for each alert:
 
@@ -763,13 +777,35 @@ There is one notification channel for each severity, so the user can change the 
 - The quiet hours have a start, an end and the days on which they start. They use the clock of the place where the phone is. A period over midnight belongs to the day of its start.
 - The rules apply on the phone and to all profiles. The relay does not know the rules and only applies the matchers of the profile.
 
+#### Silence that ends soon
+
+`SilenceNotifier` reads the silences of a profile and tells the user that one of them ends soon. It is not a part of `AlertNotifier`, because another attempt after a failed read of the silences must not repeat the sound of an alert.
+
+- The user can turn it off and choose the lead time (5, 15, 30 or 60 minutes, 15 by default). By default only the silences count whose creator is the name of the user in Grafana. A setting adds the ones of all other people. A changed setting refreshes the silences of all profiles.
+- A silence that is not longer than the lead time gives no notification, because the user just created it. The length is the time from the start to the end, so an extension can make a short silence count.
+- Each silence has one notification. The state on the phone has its ID and its end, so another refresh does not show it again, also after the user removed it. Another end within the lead time only corrects a notification that is still there. A silence that is extended beyond the lead time, expired or over loses its notification.
+- It makes a sound, and none in the quiet hours. A silence has no severity, so there is no rule for each severity. It has its own notification channel.
+
+The silences are read at these moments:
+
+- after each refresh of the alerts, from a push message or from polling
+- after the app itself created, changed or expired a silence (`SilenceListener`)
+- when the lead time of the next silence starts
+
+The last one is a delayed work of WorkManager, one for each profile. It survives a restart of the phone, needs no permission and no receiver, and runs together with the work of other apps. Its delay only starts the work that reads the silences, which waits for a network and has 5 attempts. An alarm has no advantage. The notification needs a network anyway, because the phone does not store the content of a silence. An exact alarm needs its own permission, and an inexact one can be late too. In deep Doze the work can come minutes or hours late. A phone that comes back before the end shows the notification then, and after the end it shows nothing. A silence that another tool created is known only after the next refresh of the alerts, and without one there is no notification for it.
+
+The notification has the matchers, the comment, and the creator if this is another person. Android counts down to the end and removes the notification then, so the app does no work for it. On the lock screen it has only its title and the countdown.
+
+A silence of the user is a Live Update, because the platform guidance asks for something that the user started. A silence of another person is a usual notification. If the user turned the Live Updates of the app off, the notification is a usual one that a swipe removes. The style is `BigTextStyle` with the countdown of Android. `ProgressStyle` would need an update from the app for each step of its bar. The documentation of `MetricStyle` promises only its metrics in the open notification, and there the user must read which silence it is.
+
 #### Actions
 
 - Acknowledge and silence for one hour use `RemoteControl` and `SilenceDrafts` of `core:alerts`, so the rules are the same as on the alert screen. The action first reads the alerts again and changes only those of the notification that still fire. If the silence needs a confirmation, the app opens.
-- After a write the notification has an action that takes the silence back. The app does not repeat a write that failed.
-- The app waits 8 seconds for the end of an action, because Android stops a receiver after 10. The silence can exist then, so the notification says that the result is not known and only offers to open the app. The refresh removes the notification if the alerts are silenced.
+- The notification of a silence has the actions to extend it by 1 hour or by 4 hours, and to end it. Only the length of an acknowledgement has a setting, so these are the two shortest ones of the silence list. An extension starts from the end that the silence has in Alertmanager at this moment, and it needs a confirmation in the app for more alerts than the profile permits. If the silence is over, the app does not bring it back, because another person can have ended it on purpose.
+- After a write the notification has an action that takes it back. The app does not repeat a write that failed.
+- The app waits 8 seconds for the end of an action, because Android stops a receiver after 10. The change can exist then, so the notification says that the result is not known and only offers to open the app. The refresh then corrects the notification.
 - On the lock screen, a write needs the unlock of the phone by default. The user can turn this off, but not while the app lock is on. The receiver checks the rule again when the action runs.
-- The lock screen shows how many alerts fire for each severity, and no label or annotation. Android shows the whole notification there if the user permits sensitive content in the system settings.
+- The lock screen shows how many alerts fire for each severity, or that a silence ends, and no label, annotation or matcher. Android shows the whole notification there if the user permits sensitive content in the system settings.
 
 #### Polling
 
@@ -833,6 +869,7 @@ It starts these processes with process-compose, with all state in `.dev/`:
 | Grafana       | Provisioned data sources and sample dashboards            |
 | Prometheus    | Scrapes itself and node_exporter, has sample alert rules  |
 | Alertmanager  | Sends its webhook to the relay                            |
+| Loki          | Known log lines, sent again at each start                 |
 | node_exporter | Sample metrics                                            |
 | Relay         | Alert history and push                                    |
 | ntfy          | Push server for UnifiedPush                               |
@@ -1142,9 +1179,9 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - The operator of the relay limits which alerts a user gets. A user can only remove alerts from this and never add one. This does not limit what the user can read in Grafana.
 - The log of the relay has only the ID of a user. It never has a name, a token, a hash or a matcher.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock. Turning the lock off needs an unlock through `DeviceUnlock`, because it would otherwise also remove the write confirmation below.
-- Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation needs a biometric or the device credential. `ConfirmationGuard` of `core:alerts` decides this for all features and asks through the port `DeviceUnlock` of `core:model`. `PromptedUnlock` of `core:device` implements the port with the prompt that `app` attaches while the unlocked app is on the screen. Without an attached prompt it refuses, and `RemoteControl` without a guard accepts no confirmation. The undo of an action needs no unlock, because it only restores what was there before.
+- Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation needs a biometric or the device credential. A higher number in a profile then needs it as well, because it would otherwise be a way around the confirmation. `ConfirmationGuard` of `core:alerts` decides this for all features and asks through the port `DeviceUnlock` of `core:model`. `PromptedUnlock` of `core:device` implements the port with the prompt that `app` attaches while the unlocked app is on the screen. Without an attached prompt it refuses, and `RemoteControl` without a guard accepts no confirmation. The undo of an action needs no unlock, because it only restores what was there before.
 - Any app and any web page can open the redirect address of the login. A login that runs ignores a redirect with another state or issuer, and without a running login the app refuses it.
-- Notification actions that write (acknowledge, silence) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
+- Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
 - The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted.
@@ -1186,6 +1223,14 @@ The owner was not available for these items, so each has the option with the bet
 
 20. A logout waits for the relay for at most 5 seconds (section 6.4). A longer time would hold up a user whose relay is down.
 21. The service of UnifiedPush stays the one of the connector, with the small risk of section 6.4. Alternative: an own receiver, which is exported and has to check the sender itself.
+22. The notification of a silence that ends soon is on by default, 15 minutes before the end, and only for the silences of the user (section 6.4).
+23. WorkManager starts it, not an alarm (section 6.4). Alternative: an inexact alarm, which is not more exact in all cases and needs a receiver for the start of the phone.
+24. It extends by 1 hour or by 4 hours (section 6.4). Alternative: a setting for the duration.
+25. Only a silence of the user is a Live Update (section 6.4).
+26. The way to a feature stays when the profile has no data source or URL for it, and its screen explains this (section 4.2). Alternative: hide it.
+27. The length of an acknowledgement and the number for the confirmation belong to a profile, because a production stack needs other values than a stack at home (section 4.2).
+28. The app has its own setting for the theme, although Android has one for all apps (section 5.3).
+29. A panel writes its values with a unit in English also in another language, as Grafana does (section 5.3).
 
 These items are open:
 
@@ -1193,6 +1238,7 @@ These items are open:
 - The final triggers of the pipeline (section 7.6). They need a public repository, because a private one has no budget for the runners.
 - The end-to-end job on a machine with KVM (section 7.6). The development machines of the project so far have none.
 - A push message on a phone, through FCM and through a real distributor, and the actions on its lock screen. FCM needs a Firebase project of the owner, and the rest needs a phone.
+- The look of the Live Update of a silence on the lock screen and in the status bar, and how late WorkManager starts it in Doze (section 6.4). This needs a phone.
 - Whether each push service accepts a signature without a contact address (section 4.6). Only ntfy is tested.
 
 ## 13. Later
@@ -1200,8 +1246,7 @@ These items are open:
 These items are not planned. The design must not prevent them.
 
 - Loki logs, Grafana Explore links, Wear OS tile.
-- `MetricStyle` and the selection of a language per app (section 5.3). No milestone contains them.
-- A Live Update for a running silence (section 5.3).
+- `MetricStyle` (section 5.3). No milestone contains it.
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
 - A nix package and a NixOS module of the relay (section 4.6), which need the archive of a release.
 - Grafana annotations and alert state changes on time series panels.

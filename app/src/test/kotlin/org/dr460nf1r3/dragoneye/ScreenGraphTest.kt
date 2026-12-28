@@ -66,7 +66,7 @@ class ScreenGraphTest {
         app.show(AlertKey("1"))
         app.waitFor(hasText("Not found"), "an alert does not open")
         app.show(SilenceListKey)
-        app.waitFor(hasText("Not found"), "the silences do not open")
+        app.waitFor(hasText("No Alertmanager"), "the silences do not open")
         app.show(SilenceFormKey(fingerprint = "1"))
         app.waitFor(SIGNED_OUT, "the form of a silence does not open")
         app.show(HistoryKey())

@@ -131,15 +131,23 @@ internal class SilenceListViewModel
 
         private fun loads(): Flow<SilenceListState> =
             profiles.active.distinctUntilChanged().flatMapLatest { profile ->
-                if (profile == null) {
-                    flowOf(SilenceListState.NoProfile)
-                } else {
-                    combine(
-                        flow = sessions.state(profile.id),
-                        flow2 = attempts,
-                        flow3 = actions.changes,
-                        transform = ::Triple,
-                    ).flatMapLatest { load(profile) }
+                when {
+                    profile == null -> {
+                        flowOf(SilenceListState.NoProfile)
+                    }
+
+                    profile.alertmanagerUid == null -> {
+                        flowOf(SilenceListState.NoAlertmanager)
+                    }
+
+                    else -> {
+                        combine(
+                            flow = sessions.state(profile.id),
+                            flow2 = attempts,
+                            flow3 = actions.changes,
+                            transform = ::Triple,
+                        ).flatMapLatest { load(profile) }
+                    }
                 }
             }
 
