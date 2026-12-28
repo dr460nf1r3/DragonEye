@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ofWrite
 import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
 
@@ -32,6 +33,7 @@ public class GrafanaAnnotationEditor
             return http.read(profile, ApiRequest(Method.POST, ANNOTATIONS_PATH, body = body.toContent())).then { text ->
                 parserThreads
                     .parse { decode<Created>(text, subject = "The new annotation") }
+                    .ofWrite()
                     .then { Outcome.Success(it.id) }
             }
         }

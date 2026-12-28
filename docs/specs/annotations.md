@@ -165,6 +165,7 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
 - The annotation belongs to the dashboard and the panel. The app does not create annotations of the organisation.
 - The app sends `POST /api/annotations`, shows the annotation and offers "Undo", which deletes it again.
 - When the user closes the sheet before the answer, an error appears as a snackbar.
+- If Grafana accepts a write and the app cannot read the answer, this counts as a lost answer.
 - A creation, a change and a deletion are writes, so the app never sends them again itself. If the answer got lost, the
   charts read the annotations again. The form of a new annotation then says that it may be saved or not, and "Save" has
   no function, because a second request could make a second annotation. A change and a deletion can be repeated, because

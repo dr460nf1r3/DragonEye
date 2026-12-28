@@ -79,6 +79,30 @@ class GrafanaAnnotationEditorTest {
             )
         }
 
+    /** Grafana did what the user wanted, so a second attempt would make a second annotation. */
+    @Test
+    fun `an unreadable answer to a new annotation counts as a lost one`() =
+        runTest {
+            val lost = Outcome.Failure(StackError.AnswerLost)
+
+            val outcomes =
+                listOf("<html>", "", """{"message": "Annotation added"}""").map { text ->
+                    http.answer = { answer(text) }
+                    editor.create(profile = SAMPLE_PROFILE, dashboardUid = "node", panelId = 2, draft = draft)
+                }
+
+            assertEquals(listOf(lost, lost, lost), outcomes)
+        }
+
+    @Test
+    fun `a change and a deletion do not need a readable answer`() =
+        runTest {
+            http.answer = { answer("<html>") }
+
+            assertEquals(Outcome.Success(Unit), editor.update(SAMPLE_PROFILE, 12, draft))
+            assertEquals(Outcome.Success(Unit), editor.delete(SAMPLE_PROFILE, 12))
+        }
+
     // A repeat of a request that is not a read could make a second annotation.
     private fun sent() =
         http.requests
