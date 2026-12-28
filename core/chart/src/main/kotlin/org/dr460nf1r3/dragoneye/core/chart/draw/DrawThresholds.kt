@@ -4,8 +4,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.format.severityOf
+import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.ThresholdStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
@@ -16,13 +19,22 @@ private val LINE_WIDTH = 1.5.dp
 private val DASH = 8.dp
 private val MARK = 10.dp
 
+/** The height of the shape at the end of a line, or nothing without a line. */
+internal val AxisLayout.thresholdMark: Dp
+    get() = if (hasThresholdLines && linesOf(thresholds).any { values.scale.bounds.has(it.start) }) MARK else 0.dp
+
+private val AxisLayout.hasThresholdLines: Boolean
+    get() = axis.thresholdStyle != ThresholdStyle.AREA
+
 /**
  * The first step has no line, because it has no lower end. Each line has the shape of its meaning at the end.
+ * A drawing that has a [turn] of its own gives the turn of the shapes back.
  * Ported from packages/grafana-ui/src/components/uPlot/config/UPlotThresholds.ts of Grafana 13.4.0 (Apache-2.0).
  */
 internal fun DrawScope.drawThresholds(
     layout: PlotLayout,
     colors: ChartColors,
+    turn: Float = 0f,
 ) {
     layout.axes.forEach { axis ->
         val steps = axis.thresholds
@@ -31,8 +43,10 @@ internal fun DrawScope.drawThresholds(
                 drawArea(step = step, next = steps.getOrNull(index + 1), axis = axis, layout = layout, colors = colors)
             }
         }
-        if (axis.axis.thresholdStyle != ThresholdStyle.AREA) {
-            linesOf(steps).forEach { step -> drawStart(step = step, axis = axis, layout = layout, colors = colors) }
+        if (axis.hasThresholdLines) {
+            linesOf(steps).forEach { step ->
+                drawStart(step = step, axis = axis, layout = layout, colors = colors, turn = turn)
+            }
         }
     }
 }
@@ -74,12 +88,10 @@ private fun DrawScope.drawStart(
     axis: AxisLayout,
     layout: PlotLayout,
     colors: ChartColors,
+    turn: Float,
 ) {
     val area = layout.frame.area
-    val range =
-        axis.values.scale.bounds
-            .run { min..max }
-    val start = step.start?.takeIf { it in range } ?: return
+    val start = step.start?.takeIf(axis.values.scale.bounds::has) ?: return
     val y = layout.frame.yOf(start, axis.values.scale)
     val severity = severityOf(step.color)
     val dash = PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx() / 2))
@@ -91,10 +103,10 @@ private fun DrawScope.drawStart(
         strokeWidth = LINE_WIDTH.toPx(),
         pathEffect = dash,
     )
-    drawSeverityMark(
-        severity = severity,
-        color = color,
-        center = Offset(x = area.right - MARK.toPx() / 2, y = y),
-        diameter = MARK.toPx(),
-    )
+    val center = Offset(x = area.right - MARK.toPx() / 2, y = y)
+    rotate(turn, center) {
+        drawSeverityMark(severity = severity, color = color, center = center, diameter = MARK.toPx())
+    }
 }
+
+private fun Bounds.has(value: Double?) = value != null && value in min..max

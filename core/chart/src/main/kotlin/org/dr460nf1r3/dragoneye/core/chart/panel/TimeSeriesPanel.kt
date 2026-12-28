@@ -14,6 +14,7 @@ private const val LEGEND_ROWS = 3
 @Composable
 internal fun TimeSeriesPanel(
     model: TimeSeriesModel,
+    legend: StableList<LegendItem>,
     content: PanelContent.TimeSeries,
     region: Region,
     modifier: Modifier = Modifier,
@@ -21,8 +22,7 @@ internal fun TimeSeriesPanel(
     ChartWithLegend(isEmpty = model.series.isEmpty(), modifier = modifier) {
         TimeSeriesPlot(model, TimePlaceLabels(region), Modifier.fillMaxWidth().weight(1f))
         if (content.legend.isVisible) {
-            val items = legendItems(model.series, content.legend.calculations)
-            if (content.legend.isTable) LegendTable(items, LEGEND_ROWS) else CompactLegend(items, LEGEND_ITEMS)
+            if (content.legend.isTable) LegendTable(legend, LEGEND_ROWS) else CompactLegend(legend, LEGEND_ITEMS)
         }
     }
 }

@@ -61,6 +61,8 @@ internal object PanelContentParser {
             "stat" -> reduced(type, options) { statOf(it, options) }
             "gauge" -> reduced(type, options) { gaugeOf(it, panel) }
             "bargauge" -> reduced(type, options) { barGaugeOf(it, options) }
+            "piechart" -> reduced(type, options) { pieChartOf(it, options) }
+            "barchart" -> barChartOf(legendOf(options), options)
             "table" -> tableOf(options)
             LOGS -> logsOf(options)
             "text" -> textOf(options)

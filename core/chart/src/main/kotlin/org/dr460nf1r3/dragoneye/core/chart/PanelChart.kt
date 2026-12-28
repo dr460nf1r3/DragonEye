@@ -10,31 +10,21 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
-import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
-import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
-import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
-import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
-import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
-import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.GaugePanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
+import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
-import org.dr460nf1r3.dragoneye.core.chart.panel.StatPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.TablePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TextPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
-import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
-import org.dr460nf1r3.dragoneye.core.chart.plot.PlotDrawing
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
+import org.dr460nf1r3.dragoneye.core.chart.panel.size
+import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -49,8 +39,8 @@ private val DEFAULT_HEIGHT = 200.dp
 
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
- * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
- * With [hasDetails], a touch on a log line opens all of it. In a card, a touch belongs to the card.
+ * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone]. If it
+ * [isLarge], a touch opens the rows of a table or all of a log line. In a card, a touch belongs to the card.
  */
 @Composable
 public fun PanelChart(
@@ -59,11 +49,11 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
-    hasDetails: Boolean = false,
+    isLarge: Boolean = false,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
-    val refused = remember(data) { RefusedExpressions(data.refusedRegexes) }
+    val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
     Column(modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT))) {
         PanelNotices(data, refused)
         PanelBody(
@@ -72,7 +62,7 @@ public fun PanelChart(
             refused = refused,
             range = range,
             zone = zone,
-            hasDetails = hasDetails,
+            isLarge = isLarge,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
     }
@@ -85,60 +75,27 @@ private fun PanelBody(
     refused: RefusedExpressions,
     range: TimeRange?,
     zone: ZoneId,
-    hasDetails: Boolean,
+    isLarge: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val region = rememberRegion(zone)
-    val fields =
-        remember(panel, data, region) {
-            StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
-        }
     val window = range?.toWindow()
-    val described =
-        modifier.describedAs(spokenText(panel = panel, data = data, region = region, window = window))
     when (val content = panel.content) {
-        is PanelContent.TimeSeries -> {
-            TimeSeriesPanel(
-                model = remember(fields, window) { timeSeriesModel(fields, window) },
-                content = content,
-                region = region,
-                modifier = described,
-            )
-        }
-
-        is PanelContent.StateTimeline -> {
-            TimelineBody(fields = fields, content = content, window = window, region = region, modifier = described)
-        }
-
-        is PanelContent.Stat -> {
-            Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
-                StatPanel(values = values, content = content, window = window, modifier = inner)
+        is PanelContent.Chart -> {
+            val region = rememberRegion(zone)
+            val fields = rememberFields(panel = panel, data = data, region = region, refused = refused)
+            if (fields == null) {
+                CalculatingChart(modifier)
+            } else {
+                val input = PlotInput(fields = fields, window = window, region = region)
+                ChartBody(
+                    panel = panel,
+                    content = content,
+                    data = data,
+                    input = input,
+                    isLarge = isLarge,
+                    modifier = modifier,
+                )
             }
-        }
-
-        is PanelContent.Gauge -> {
-            Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
-                GaugePanel(values = values, content = content, window = window, modifier = inner)
-            }
-        }
-
-        is PanelContent.BarGauge -> {
-            Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
-                BarGaugePanel(values, content, inner)
-            }
-        }
-
-        is PanelContent.Table -> {
-            TablePanel(fields, content, modifier)
-        }
-
-        is PanelContent.Plot -> {
-            PlotBody(
-                drawing = content.drawing(),
-                title = panel.title,
-                input = PlotInput(fields, window, region),
-                modifier = modifier,
-            )
         }
 
         is PanelContent.Text, is PanelContent.Listing, is PanelContent.Diagram, is PanelContent.Unsupported -> {
@@ -147,7 +104,7 @@ private fun PanelBody(
                 data = data,
                 range = range,
                 zone = zone,
-                hasDetails = hasDetails,
+                hasDetails = isLarge,
                 modifier = modifier,
             )
         }
@@ -155,27 +112,32 @@ private fun PanelBody(
 }
 
 @Composable
-private fun spokenText(
+internal fun rememberFields(
     panel: Panel,
     data: PanelData,
     region: Region,
-    window: LongRange?,
-): String =
-    descriptionText(
-        remember(panel, data, region, window) {
-            chartDescription(panel = panel, data = data, region = region, window = window)
-        },
-    )
+    refused: RefusedExpressions,
+): StableList<PanelField>? =
+    rememberCalculated(data.size, panel, SameObject(data), region) {
+        StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
+    }
 
+/** What a screen reader says about a chart, or null if its content is text or if there is no result until now. */
 @Composable
-private fun PlotBody(
-    drawing: PlotDrawing,
-    title: String,
+internal fun spokenText(
+    panel: Panel,
     input: PlotInput,
-    modifier: Modifier = Modifier,
-) {
-    val spoken = drawing.description(title, input)
-    drawing.Small(input, if (spoken == null) modifier else modifier.describedAs(spoken))
+): String? {
+    val content = panel.content
+    return if (content is PanelContent.Plot) {
+        content.drawing().description(panel.title, input)
+    } else if (content is PanelContent.Table) {
+        null
+    } else {
+        rememberCalculated(input.fields.values, panel, input) {
+            chartDescription(panel = panel, fields = input.fields, region = input.region, window = input.window)
+        }?.let { descriptionText(it) }
+    }
 }
 
 @Composable
@@ -201,41 +163,6 @@ private fun OtherBody(
     } else if (content is PanelContent.Tile) {
         PanelTile(content, modifier)
     }
-}
-
-@Composable
-private fun TimelineBody(
-    fields: StableList<PanelField>,
-    content: PanelContent.StateTimeline,
-    window: LongRange?,
-    region: Region,
-    modifier: Modifier = Modifier,
-) {
-    val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
-    StateTimelinePanel(model = model, content = content, region = region, modifier = modifier)
-}
-
-@Composable
-internal fun rememberTimeline(
-    fields: StableList<PanelField>,
-    content: PanelContent.StateTimeline,
-    window: LongRange?,
-    region: Region,
-): TimelineModel {
-    val isMerging = content.isMergingEqualValues
-    return remember(fields, window, isMerging, region) {
-        timelineModel(fields = fields, window = window, isMergingEqualValues = isMerging, region = region)
-    }
-}
-
-@Composable
-private fun Values(
-    values: StableList<ReducedValue>,
-    modifier: Modifier = Modifier,
-    content: @Composable (values: StableList<ReducedValue>, modifier: Modifier) -> Unit,
-) {
-    val felt = modifier.feltChanges(values)
-    if (values.isEmpty()) PanelMessage(stringResource(R.string.chart_no_data), felt) else content(values, felt)
 }
 
 @Composable

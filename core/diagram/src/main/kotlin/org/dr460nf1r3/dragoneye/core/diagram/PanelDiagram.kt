@@ -21,15 +21,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.chart.PanelNotices
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
+import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.LargeFlameGraph
 import org.dr460nf1r3.dragoneye.core.diagram.flamegraph.SmallFlameGraph
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramPlane
@@ -138,7 +136,7 @@ private fun LoadedDiagram(
 private fun rememberDiagram(
     input: DiagramInput,
     space: DpSize,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    threads: CalculationThreads = DIAGRAM_THREADS,
 ): Diagram? {
     val request =
         DiagramRequest(
@@ -148,7 +146,7 @@ private fun rememberDiagram(
             words = LocalResources.current,
         )
     val diagram by produceState<Diagram?>(initialValue = null, request) {
-        value = withContext(dispatcher) { diagramOf(request) }
+        value = threads.calculate { diagramOf(request) }
     }
     return diagram
 }

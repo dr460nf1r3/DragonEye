@@ -174,6 +174,6 @@ private fun Panel(
         modifier = Modifier.size(width = 360.dp, height = 220.dp),
         range = TimeRange(start = NOON, end = NOON.plusSeconds(300)),
         zone = ZoneOffset.UTC,
-        hasDetails = hasDetails,
+        isLarge = hasDetails,
     )
 }

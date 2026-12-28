@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ValueFormat
+import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -11,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 /** Makes one copy of a panel or a row for each value of its variable, and puts the values into the visible texts. */
 internal class RepeatExpansion(
     private val values: Interpolation,
+    private val addresses: LinkAddresses,
 ) {
     private val Panel.isRepeated: Boolean get() = repeat != null && values.choicesOf(repeat) != null
 
@@ -76,7 +80,17 @@ internal class RepeatExpansion(
     private fun labelled(
         options: FieldOptions,
         local: Interpolation,
-    ): FieldOptions = options.copy(displayName = options.displayName?.let(local::label))
+    ): FieldOptions =
+        options.copy(
+            displayName = options.displayName?.let(local::label),
+            links =
+                options.links?.map { link ->
+                    DataLink(
+                        title = local.plain(link.title),
+                        url = addresses.absolute(local.plain(link.url, ValueFormat.URIENCODE)),
+                    )
+                },
+        )
 
     private fun labelled(
         content: PanelContent,

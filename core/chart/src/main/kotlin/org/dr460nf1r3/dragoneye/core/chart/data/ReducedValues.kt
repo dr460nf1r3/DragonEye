@@ -19,15 +19,18 @@ internal fun reducedValues(
     fields: List<PanelField>,
     options: ReduceOptions,
 ): List<ReducedValue> {
-    val limit = options.limit?.takeIf { it > 0 } ?: DEFAULT_LIMIT
     val chosen = fields.filter { !it.isHidden }.chosenBy(options.fields)
-    val values =
-        if (options.isShowingAllValues) {
-            chosen.asSequence().flatMap { it.rows(fields) }.withRowColors()
-        } else {
-            chosen.asSequence().map { it.reduced(options.calculation) }
-        }
-    return values.take(limit).toList()
+    return if (options.isShowingAllValues) {
+        val limit = options.limit?.takeIf { it > 0 } ?: DEFAULT_LIMIT
+        chosen
+            .asSequence()
+            .flatMap { it.rows(fields) }
+            .withRowColors()
+            .take(limit)
+            .toList()
+    } else {
+        chosen.map { it.reduced(options.calculation) }
+    }
 }
 
 // The panel has a notice about an expression that takes too long or that the app cannot read.

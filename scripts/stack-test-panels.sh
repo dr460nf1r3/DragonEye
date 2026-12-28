@@ -35,6 +35,8 @@ panel_checks() {
 		'any(.results.A.frames[]; .schema.meta.type == "heatmap-cells" and ([.data.values[3][] | select(. > 0)] | length > 0))'
 	panel_answers "Prometheus gives the buckets of the same metric" distributions "Classic buckets" \
 		'.results.A.frames | length > 2 and all(.[]; .schema.fields[1].labels.le | length > 0)'
+	panel_answers "TestData gives the categories of a chart" categories "Units and price" \
+		'.results.A.frames | length == 1 and .[0].data.values == [["apple","pear","plum"],[14,19,3],[2,1,0]]'
 
 	panel_answers "TestData gives the nodes and the edges of a graph" diagrams "Services" \
 		'[.results.nodes, .results.edges | .frames[0].data.values[0] | length] == [4, 4]'

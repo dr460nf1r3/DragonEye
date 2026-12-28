@@ -8,9 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
+import org.dr460nf1r3.dragoneye.core.diagram.DIAGRAM_THREADS
 
 private val NARROWEST_BAR = 1.dp
 
@@ -55,14 +54,14 @@ internal fun rememberFlameView(
     scene: FlameScene,
     choice: FlameChoice,
     width: Dp,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    threads: CalculationThreads = DIAGRAM_THREADS,
 ): FlameView? {
     val density = LocalDensity.current
     val size = with(density) { width.toPx() to NARROWEST_BAR.toPx() }
     val view by produceState<FlameView?>(initialValue = null, key1 = scene, key2 = choice, key3 = size) {
         val last = value
         value =
-            withContext(dispatcher) {
+            threads.stoppable {
                 scene.viewOf(choice = choice, width = size.first, least = size.second, last = last)
             }
     }

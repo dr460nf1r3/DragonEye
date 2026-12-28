@@ -1,0 +1,122 @@
+package org.dr460nf1r3.dragoneye.core.chart.panel
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.chart.PanelScene
+import org.dr460nf1r3.dragoneye.core.chart.plot.assertDashboardScrolls
+import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
+import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
+import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+private const val COLUMNS = 1000
+private const val FIRST_ROW = "Host: web-1, Used: 41"
+
+@RunWith(RobolectricTestRunner::class)
+class TablePanelTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val pages = OpenedPages()
+    private val host = sampleField("Host", Column.Texts(listOf("web-1", "db-1")))
+    private val used = sampleField("Used", Column.Numbers(listOf(41.0, 96.0)))
+
+    @Test
+    fun `a row says its values with their names`() {
+        show(sceneOf(host, used), isLarge = false)
+
+        compose.onNodeWithContentDescription(FIRST_ROW).assertIsDisplayed().assertHasNoClickAction()
+    }
+
+    @Test
+    fun `a long row says how much is left`() {
+        show(sceneOf(*columns(count = 12)), isLarge = false)
+
+        val said = (1..10).joinToString { "c$it: v$it" }
+        compose.onNodeWithContentDescription("$said, +2 more").assertExists()
+    }
+
+    @Test
+    fun `a tap on a row in full screen shows its values and opens its link`() {
+        val link = DataLink(title = "Disks of \${__value.text}", url = "https://x.example/\${__value.raw}")
+        show(sceneOf(host, used, links = listOf(link)), isLarge = true)
+
+        compose.onNodeWithContentDescription(FIRST_ROW).performClick()
+        compose.onNodeWithText("Disks of web-1").performClick()
+
+        assertEquals(listOf("https://x.example/web-1"), pages.addresses)
+    }
+
+    @Test
+    fun `a row with tables shows them in full screen`() {
+        val disks = Frame(refId = "A", name = null, fields = listOf(sampleField("Disk", Column.Texts(listOf("sda")))))
+        val tables = sampleField(ROW_TABLES, Column.Nested(listOf(listOf(disks), listOf(disks))))
+        show(sceneOf(host, used, tables), isLarge = true)
+
+        compose.onNodeWithContentDescription(FIRST_ROW).performClick()
+
+        compose.onNodeWithContentDescription("Disk: sda").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a table with many columns only draws the ones in view`() {
+        show(sceneOf(*columns(count = COLUMNS)), isLarge = false)
+
+        compose.onNodeWithText("c1").assertIsDisplayed()
+        compose.onNodeWithText("c$COLUMNS").assertDoesNotExist()
+        compose.onNodeWithText("c30").assertDoesNotExist()
+
+        compose.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+            assertTrue(scroll(2000f, 0f))
+        }
+
+        compose.onNodeWithText("c30").assertExists()
+        compose.onNodeWithText("c1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a dashboard scrolls from a table`() {
+        compose.assertDashboardScrolls(sceneOf(host, used))
+    }
+
+    private fun columns(count: Int): Array<Field> =
+        Array(count) { sampleField("c${it + 1}", Column.Texts(listOf("v${it + 1}"))) }
+
+    private fun sceneOf(
+        vararg fields: Field,
+        links: List<DataLink> = emptyList(),
+    ): PanelScene {
+        val rule = FieldRules.Override(FieldRules.Matcher.ByName("Host"), FieldOptions(links = links))
+        val panel = samplePanel(PanelContent.Table(hasHeader = true, sort = emptyList()), overrides = listOf(rule))
+        return PanelScene(panel, sampleData(Frame(refId = "A", name = null, fields = fields.toList())))
+    }
+
+    private fun show(
+        scene: PanelScene,
+        isLarge: Boolean,
+    ) {
+        compose.setContent { pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) } }
+    }
+}

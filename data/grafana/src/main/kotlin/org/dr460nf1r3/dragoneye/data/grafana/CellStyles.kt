@@ -67,6 +67,14 @@ private fun lookOf(cell: JsonObject): Look? =
                 Look.Pill
             }
 
+            "sparkline" -> {
+                Look.Sparkline(isValueHidden = cell.flag("hideValue") == true)
+            }
+
+            "data-links" -> {
+                Look.Links
+            }
+
             else -> {
                 Look.Plain
             }

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
@@ -109,6 +110,8 @@ private val SAMPLE_CELLS =
         CellStyle.Look.ColoredBackground(isGradient = true, isWholeRow = true),
         CellStyle.Look.Gauge(PanelContent.BarGauge.DisplayMode.LCD, PanelContent.BarGauge.ValueMode.TEXT),
         CellStyle.Look.Pill,
+        CellStyle.Look.Links,
+        CellStyle.Look.Sparkline(isValueHidden = true),
     ).map { look ->
         CellStyle(
             look = look,
@@ -149,6 +152,7 @@ private val OPTIONS_OF_FIELDS =
         color = FieldColor(mode = "thresholds", fixed = null),
         cell = SAMPLE_CELLS.last(),
         visibility = FieldVisibility(isHidden = true, isHiddenInLegend = false),
+        links = listOf(DataLink(title = "Disk", url = "https://a.example/\${__value.raw}")),
     )
 
 private val RULES =
@@ -162,7 +166,7 @@ private val RULES =
                 FieldRules.Matcher.ByFrameRefId("A"),
             ).zip(STYLES + GraphStyle()).zip(SAMPLE_CELLS) { (matcher, style), cell ->
                 FieldRules.Override(matcher, FieldOptions(graph = style, cell = cell))
-            },
+            } + SAMPLE_CELLS.map { FieldRules.Override(FieldRules.Matcher.ByName("cell"), FieldOptions(cell = it)) },
     )
 
 private val TRANSFORMATIONS =

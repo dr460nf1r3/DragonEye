@@ -36,7 +36,8 @@ internal class LinkAddresses(
         return address?.let { dashboardAt(it) ?: ResolvedLink.Target.Browser(it.toString()) }
     }
 
-    private fun absolute(url: String): String {
+    /** The [url] with the address of Grafana before it, if it has only a path. */
+    fun absolute(url: String): String {
         val path = grafana?.rawPath.orEmpty()
         return when {
             url.startsWith("?") -> "$base$DASHBOARD_PATH$uid$url"

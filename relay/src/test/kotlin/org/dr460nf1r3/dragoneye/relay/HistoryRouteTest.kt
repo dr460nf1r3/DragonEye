@@ -94,6 +94,29 @@ class HistoryRouteTest {
             assertEquals(listOf(listOf("db"), listOf("db"), emptyList()), names)
         }
 
+    /** An empty history would say that there was no alert. */
+    @Test
+    fun `refuses a matcher that cannot match anything`() =
+        server(limit = 1.minutes) { port ->
+            val team = LabelMatcher(name = "team", value = "db")
+            val refused =
+                listOf(
+                    team.copy(value = "(", operation = LabelMatcher.Operation.MATCHES),
+                    team.copy(value = "(", operation = LabelMatcher.Operation.NOT_MATCHES),
+                    team.copy(name = ""),
+                    team.copy(value = "a".repeat(1_001)),
+                    team.copy(name = "a".repeat(1_001)),
+                )
+            val answers =
+                (refused.map { listOf(team, it) } + listOf(listOf(team.copy(value = "a".repeat(1_000))))).map { query ->
+                    client.ask(port, LAST_DAY.copy(matchers = query)).execute().use { it.code to it.body.string() }
+                }
+
+            val reason = """{"message":"A matcher of the query is not valid or too long"}"""
+            assertEquals(List(refused.size) { 400 to reason }, answers.dropLast(1))
+            assertEquals(200, answers.last().first)
+        }
+
     /** One slow query of a user holds the only connection for the queries, so more of them would stop the others. */
     @Test
     fun `a user has two queries at the same time and the shared token has more`() =

@@ -33,13 +33,14 @@ class SnapshotFormatTest {
 
     @Test
     fun `reads back a result with missing, infinite and undefined values`() {
+        val inner = Frame(refId = "A", name = "inner", fields = emptyList(), value = 1.5)
         val fields =
             listOf(
                 Column.Times(listOf(1_766_750_400_000, null)),
                 Column.Numbers(listOf(Double.NaN, null, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0.5)),
                 Column.Texts(listOf("up", null)),
                 Column.Booleans(listOf(true, null)),
-                Column.Nested(listOf(listOf(Frame(refId = "A", name = "inner", fields = emptyList())), null)),
+                Column.Nested(listOf(listOf(inner), null)),
             ).map { column ->
                 Field(
                     name = "Value",

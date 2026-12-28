@@ -14,4 +14,5 @@ internal val FEATURE_STEPS: Map<String, StepReader> =
         "prepareTimeSeries" to PREPARE_TIME_SERIES,
         "regression" to REGRESSION,
         "rowsToFields" to ROWS_TO_FIELDS,
+        "timeSeriesTable" to TIME_SERIES_TABLE,
     )

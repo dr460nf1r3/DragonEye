@@ -28,31 +28,34 @@ class UserScopes(
     fun hasAll(names: List<String>): Boolean = groups.keys.containsAll(names)
 
     companion object {
+        private const val FILE = "DRAGONEYE_RELAY_GROUPS_FILE"
+
         /** Fails with a message for the operator if the [file] is wrong. Without a file there are no groups. */
         fun read(file: Path?): UserScopes = UserScopes(file?.let { parse(it.readText()) }.orEmpty())
 
-        private fun parse(text: String): Map<String, List<LabelMatcher>> =
-            try {
-                Json.decodeFromString<Map<String, List<String>>>(text)
-            } catch (_: SerializationException) {
-                throw IllegalArgumentException("DRAGONEYE_RELAY_GROUPS_FILE must have an object with lists of matchers")
-            }.mapValues { (group, list) -> list.map { matcherOf(group, it) }.also { requirePermitted(group, it) } }
+        // The error goes into the log, which must not have the name of a group or a matcher.
+        private fun parse(text: String): Map<String, List<LabelMatcher>> {
+            val file =
+                try {
+                    Json.decodeFromString<Map<String, List<String>>>(text)
+                } catch (_: SerializationException) {
+                    throw IllegalArgumentException("$FILE must have an object with lists of matchers")
+                }
+            return file.entries
+                .withIndex()
+                .associate { (index, entry) -> entry.key to matchersOf(group = index + 1, texts = entry.value) }
+        }
 
-        private fun matcherOf(
-            group: String,
-            text: String,
-        ): LabelMatcher =
-            requireNotNull(text.toLabelMatcher()) {
-                "DRAGONEYE_RELAY_GROUPS_FILE has a matcher that is not valid in the group $group: $text"
-            }
-
-        private fun requirePermitted(
-            group: String,
-            matchers: List<LabelMatcher>,
-        ) {
-            require(matchers.isPermitted()) {
-                "DRAGONEYE_RELAY_GROUPS_FILE has too many or too long matchers in the group $group"
-            }
+        private fun matchersOf(
+            group: Int,
+            texts: List<String>,
+        ): List<LabelMatcher> {
+            val matchers =
+                texts.mapIndexed { index, text ->
+                    requireNotNull(text.toLabelMatcher()) { "$FILE: matcher ${index + 1} of group $group is not valid" }
+                }
+            require(matchers.isPermitted()) { "$FILE: the matchers of group $group are too many or too long" }
+            return matchers
         }
     }
 }

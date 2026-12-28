@@ -169,8 +169,9 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        val undrawn = contents - diagrams
-        undrawn.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
+        contents.values.filterIsInstance<PanelContent.Tile>().forEach { tile ->
+            assertEquals(tile, contents.getValue(tile.typeName))
+        }
     }
 
     @Test

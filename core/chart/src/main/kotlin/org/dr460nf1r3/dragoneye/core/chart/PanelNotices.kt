@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
+import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
@@ -20,7 +21,7 @@ public fun PanelNotices(
     data: PanelData,
     modifier: Modifier = Modifier,
 ) {
-    PanelNotices(data, remember(data) { RefusedExpressions(data.refusedRegexes) }, modifier)
+    PanelNotices(data, remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }, modifier)
 }
 
 @Composable

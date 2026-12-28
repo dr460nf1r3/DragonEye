@@ -5,7 +5,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.courseIn
-import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.percentChange
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.shownText
@@ -21,7 +20,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import java.time.Duration
 import java.time.Instant
@@ -36,11 +34,10 @@ private val SHORT_WINDOW: Duration = Duration.ofMinutes(10)
  */
 internal fun chartDescription(
     panel: Panel,
-    data: PanelData,
+    fields: List<PanelField>,
     region: Region,
     window: LongRange? = null,
 ): ChartDescription {
-    val fields = panelFields(panel, data, region)
     val series =
         when (val content = panel.content) {
             is PanelContent.TimeSeries -> {

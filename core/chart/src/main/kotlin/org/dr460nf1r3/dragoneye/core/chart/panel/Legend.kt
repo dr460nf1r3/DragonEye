@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -117,10 +118,11 @@ internal fun LegendText(
     text: String,
     modifier: Modifier = Modifier,
     align: TextAlign = TextAlign.Start,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Text(
         text = text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         style = MaterialTheme.typography.labelMedium,
         textAlign = align,
         maxLines = 1,
@@ -130,7 +132,7 @@ internal fun LegendText(
 }
 
 @Composable
-private fun MoreItems(count: Int) {
+internal fun MoreItems(count: Int) {
     if (count > 0) LegendText(pluralStringResource(R.plurals.chart_more, count = count, count))
 }
 

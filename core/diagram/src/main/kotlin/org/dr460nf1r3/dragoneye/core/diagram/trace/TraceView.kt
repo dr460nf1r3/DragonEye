@@ -5,10 +5,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
+import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
+import org.dr460nf1r3.dragoneye.core.diagram.DIAGRAM_THREADS
 
 /** The visible [rows] of the trace of one [scene]. They are only valid together with it. */
 @Immutable
@@ -23,7 +22,7 @@ internal fun rememberTraceView(
     scene: TraceScene,
     closed: StableList<String>,
     search: String,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    threads: CalculationThreads = DIAGRAM_THREADS,
 ): TraceView {
     val view by produceState(
         initialValue = TraceView(scene, scene.trace.rows),
@@ -31,7 +30,7 @@ internal fun rememberTraceView(
         key2 = closed,
         key3 = search,
     ) {
-        value = withContext(dispatcher) { TraceView(scene, scene.trace.shown(closed.toSet(), search)) }
+        value = threads.stoppable { TraceView(scene, scene.trace.shown(closed.toSet(), search)) }
     }
     return view
 }

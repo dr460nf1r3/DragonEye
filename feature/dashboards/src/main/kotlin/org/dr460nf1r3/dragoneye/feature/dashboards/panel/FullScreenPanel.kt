@@ -181,7 +181,7 @@ private fun LargeChart(
             modifier = Modifier.fillMaxWidth().heightIn(max = state.panel.content.usefulHeight(data)),
             range = result.answer?.range,
             zone = state.zone,
-            hasDetails = true,
+            isLarge = true,
         )
     }
 }

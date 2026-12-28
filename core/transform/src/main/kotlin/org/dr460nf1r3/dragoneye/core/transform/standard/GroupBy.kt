@@ -62,27 +62,42 @@ private fun GroupBy.grouped(
 ): Frame? {
     val keys = frame.fields.filter { matcher.matches(it, frame, frames) }
     val groups = groupsOf(keys, frame.rows)
-    val firstRows = IntArray(groups.size) { groups[it].first() }
-    val labels = keys.map { it.copy(labels = emptyMap(), column = it.column.rowsAt(firstRows)) }
     val results =
         frame.fields.flatMap { field ->
             val name = if (frames.size == 1) sourceName(field, frame, frames) else field.nameWithoutFrame
             val rule = fields[name] ?: fields[field.name]
-            rule?.calculations.orEmpty().map { id ->
-                fieldNamed("$name ($id)", reducedColumn(groups.map(field.column::rowsAt), id, field.column))
-            }
+            field.calculated(name = name, calculations = rule?.calculations.orEmpty(), groups = groups)
         }
-    return if (keys.isEmpty()) null else Frame(refId = frame.refId, name = null, fields = labels + results)
+    val all = keysOf(keys, groups) + results
+    return if (keys.isEmpty()) null else Frame(refId = frame.refId, name = null, fields = all)
 }
 
-private val Field.nameWithoutFrame: String
+/** One field for each of the [calculations], with the result for each group. */
+internal fun Field.calculated(
+    name: String,
+    calculations: List<String>,
+    groups: List<IntArray>,
+): List<Field> =
+    calculations.map { id -> fieldNamed("$name ($id)", reducedColumn(groups.map(column::rowsAt), id, column)) }
+
+internal val Field.nameWithoutFrame: String
     get() =
         options.displayName
             .orEmpty()
             .ifEmpty { name }
             .ifEmpty { VALUE_NAME }
 
-private fun groupsOf(
+/** The fields that make the groups, with one row for each group. */
+internal fun keysOf(
+    keys: List<Field>,
+    groups: List<IntArray>,
+): List<Field> {
+    val firstRows = IntArray(groups.size) { groups[it].first() }
+    return keys.map { it.copy(labels = emptyMap(), column = it.column.rowsAt(firstRows)) }
+}
+
+/** The rows of each group. */
+internal fun groupsOf(
     fields: List<Field>,
     rows: Int,
 ): List<IntArray> {

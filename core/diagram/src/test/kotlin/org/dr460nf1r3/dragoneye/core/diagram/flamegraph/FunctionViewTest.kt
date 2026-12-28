@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import kotlinx.coroutines.test.StandardTestDispatcher
+import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.diagram.Diagram
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
@@ -33,7 +34,7 @@ class FunctionViewTest {
                     scene = scene,
                     order = FunctionOrder.NAME,
                     search = search,
-                    dispatcher = background,
+                    threads = CalculationThreads(background),
                 )?.run {
                     functions.map { it.name }
                 }
