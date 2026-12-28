@@ -3,16 +3,18 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.panelsFor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isDenial
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
@@ -41,18 +43,26 @@ internal class PanelResults
                     isRepeated = session.view == view,
                     results = if (isSame) session.results else keptResults(view),
                     fills = if (isSame) session.fills else emptyMap(),
+                    problems = if (isSame) session.problems else emptyMap(),
                 )
             }
 
-        /** An answer for a view that is no longer open does not belong to the results. */
         fun keep(
             view: DashboardView,
             panel: PanelKey,
             result: Result,
+        ) = change(view) { it.with(results = it.results + (panel to result), problems = it.problems - panel) }
+
+        /** After a refusal, the results do not have the earlier answer any more. */
+        fun noteProblem(
+            view: DashboardView,
+            panel: PanelKey,
+            error: StackError,
         ) {
-            current.update { session ->
-                val isSame = session.view?.identity() == view.identity()
-                if (isSame) session.with(results = session.results + (panel to result)) else session
+            if (error.isDenial) kept.update { it?.copy(second = it.second.run { copy(panels = panels - panel) }) }
+            change(view) { session ->
+                val results = if (error.isDenial) session.results - panel else session.results
+                session.with(results = results, problems = session.problems + (panel to error))
             }
         }
 
@@ -81,23 +91,19 @@ internal class PanelResults
             view: DashboardView,
             panel: PanelKey,
             time: Instant,
+        ) = change(view) { it.with(fills = it.fills + (panel to time)) }
+
+        // An answer for a view that is no longer open does not belong to the results.
+        private fun change(
+            view: DashboardView,
+            next: (Session) -> Session,
         ) {
-            current.update { session ->
-                val isSame = session.view?.identity() == view.identity()
-                if (isSame) session.with(fills = session.fills + (panel to time)) else session
-            }
+            current.update { if (it.view?.identity() == view.identity()) next(it) else it }
         }
 
         private fun keptResults(view: DashboardView): Map<PanelKey, Result> {
-            val (profile, snapshot) = kept.value ?: return emptyMap()
-            val isSame =
-                profile == view.profile &&
-                    snapshot.window == view.window &&
-                    snapshot.resolved.dashboard.uid == view.resolved.dashboard.uid &&
-                    snapshot.resolved.rows == view.resolved.rows &&
-                    snapshot.resolved.values() == view.resolved.values()
-            val panels = if (isSame) snapshot.panels else emptyMap()
-            return panels.mapValues { (_, panel) ->
+            val snapshot = kept.value?.takeIf { it.first == view.profile }?.second
+            return snapshot?.panelsFor(view.resolved, view.window).orEmpty().mapValues { (_, panel) ->
                 Result(PanelState.Ready(panel.data, panel.range, panel.readAt), points = UNKNOWN)
             }
         }
@@ -114,11 +120,20 @@ internal class PanelResults
             val isRepeated: Boolean,
             val results: Map<PanelKey, Result>,
             val fills: Map<PanelKey, Instant> = emptyMap(),
+            /** The error of the last attempt, for each panel whose last attempt failed. */
+            val problems: Map<PanelKey, StackError> = emptyMap(),
         ) {
             fun with(
                 results: Map<PanelKey, Result> = this.results,
                 fills: Map<PanelKey, Instant> = this.fills,
-            ) = Session(view = view, isRepeated = isRepeated, results = results, fills = fills)
+                problems: Map<PanelKey, StackError> = this.problems,
+            ) = Session(
+                view = view,
+                isRepeated = isRepeated,
+                results = results,
+                fills = fills,
+                problems = problems,
+            )
 
             /** True if the panel has neither a result nor an attempt of the fill after the [oldest] time. */
             fun needsFill(
@@ -147,8 +162,6 @@ internal class PanelResults
 private const val UNKNOWN = 0
 
 private val NOTHING = PanelResults.Session(view = null, isRepeated = false, results = emptyMap())
-
-private fun ResolvedDashboard.values() = variables.associate { it.variable.name to it.value }
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity(): Any {

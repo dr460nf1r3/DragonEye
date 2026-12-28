@@ -40,6 +40,24 @@ public class KeptWriter(
         put(profile, entry.kind, entry.id) { Write { store.write(profile, entry) } }
     }
 
+    /**
+     * Writes what [next] makes of the value in the store. If this is null, the store gets the value that waited before,
+     * or stays as it is.
+     */
+    public fun <T> save(
+        profile: Profile,
+        kind: KeptKind<T>,
+        id: String,
+        next: (last: Dated<T>?) -> KeptEntry<T>?,
+    ) {
+        put(profile, kind, id) { before ->
+            Write {
+                val entry = next(store.read(profile, kind, id))
+                if (entry == null) before?.run() else store.write(profile, entry)
+            }
+        }
+    }
+
     /** Changes the value that is in the store or on its way to it. The entry must have no title. */
     public fun <T> change(
         profile: Profile,
@@ -94,7 +112,14 @@ public class KeptWriter(
         next: (before: Write?) -> Write,
     ) {
         val place = Place(profile, kind, id)
-        if (waiting.put(place, next)) scope.launch { writeAndPause(place) }
+        if (waiting.put(place, next)) {
+            scope.launch {
+                while (waiting.hasWork(place)) {
+                    write(place)
+                    delay(PAUSE)
+                }
+            }
+        }
     }
 
     /** Writes what waits. Call it before Android can end the process. */
@@ -115,13 +140,6 @@ public class KeptWriter(
         end: ProfileEnd,
     ) {
         turn.withLock { waiting.dropAll { it.profile == profile } }
-    }
-
-    private suspend fun writeAndPause(place: Place) {
-        while (waiting.hasWork(place)) {
-            write(place)
-            delay(PAUSE)
-        }
     }
 
     // The lock is over both steps, so an older value cannot replace a newer one.

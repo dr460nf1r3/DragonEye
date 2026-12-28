@@ -93,6 +93,16 @@ class DashboardViewModelTest {
         }
 
     @Test
+    fun `a refused refresh hides the last result`() =
+        runTest {
+            val viewModel = openWithData()
+            viewer.panelStates.value = mapOf(CPU to PanelState.Failed(StackError.Forbidden(null)))
+            settle()
+
+            assertEquals(PanelResult(error = StackError.Forbidden(null)), viewModel.content().results.getValue(CPU))
+        }
+
+    @Test
     fun `an error of the whole stack is a problem of the screen`() =
         runTest {
             val viewModel = open()

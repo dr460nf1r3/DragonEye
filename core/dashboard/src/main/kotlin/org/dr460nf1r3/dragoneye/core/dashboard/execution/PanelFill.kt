@@ -8,7 +8,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isDenial
 import java.time.Duration
 import javax.inject.Inject
 
@@ -63,13 +65,9 @@ internal class PanelFill
         ): List<Panel> {
             val session = results.session(view) ?: return emptyList()
             val period = periods.periodOf(view.resolved.dashboard)
-            return view.resolved.rows
-                .asSequence()
-                .flatMap { it.panels }
-                .filter { it.sentTargets.isNotEmpty() && !it.canHaveLogLines(view.targetsOf(it, period)) }
-                .take(LARGEST_FILL)
-                .filter { it.key !in view.widths && session.needsFill(it.key, period.now - pause) }
-                .toList()
+            return view.askedPanels(period).filter {
+                it.key !in view.widths && session.needsFill(it.key, period.now - pause)
+            }
         }
 
         private suspend fun fill(
@@ -80,7 +78,25 @@ internal class PanelFill
             val period = periods.periodOf(view.resolved.dashboard)
             val state = answers.answer(view, panel, period)
             results.noteFill(view, panel.key, period.now)
-            if (state is PanelState.Ready) onResult(view)
+            if (state.isNewToStore) onResult(view)
             return (state as? PanelState.Failed)?.error
         }
     }
+
+/** The visible panels and the first hidden ones, without the ones whose answer the phone must not keep. */
+internal fun DashboardView.askedPanels(period: QueryPeriod): List<Panel> =
+    resolved.rows
+        .asSequence()
+        .flatMap { it.panels }
+        .filter { it.sentTargets.isNotEmpty() && !it.canHaveLogLines(targetsOf(it, period)) }
+        .filterIndexed { index, panel -> index < LARGEST_FILL || panel.key in widths }
+        .toList()
+
+/** True for a new answer, and for a refusal, because the phone must then not keep the answer before. */
+internal val PanelState.isNewToStore: Boolean
+    get() =
+        when (this) {
+            PanelState.Loading -> false
+            is PanelState.Ready -> true
+            is PanelState.Failed -> error.isDenial
+        }

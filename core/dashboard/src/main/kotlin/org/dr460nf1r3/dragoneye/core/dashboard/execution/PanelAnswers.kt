@@ -24,6 +24,7 @@ internal class PanelAnswers
             val request = view.requestFor(panel, period) ?: return PanelState.Failed(invalidPeriod(view.window))
             return when (val outcome = queries.run(view.profile, request)) {
                 is Outcome.Failure -> {
+                    results.noteProblem(view, panel.key, outcome.error)
                     PanelState.Failed(outcome.error)
                 }
 

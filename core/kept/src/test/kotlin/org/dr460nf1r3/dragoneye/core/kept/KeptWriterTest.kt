@@ -98,6 +98,19 @@ class KeptWriterTest {
         }
 
     @Test
+    fun `a value can depend on the one in the store, and nothing keeps that one`() =
+        runTest {
+            val writer = writerWithWaiting("second")
+            writer.save(SAMPLE_PROFILE, KEPT_TEXT, "a") { null }
+            advanceTimeBy(61.seconds)
+            assertEquals("second", kept())
+
+            writer.save(SAMPLE_PROFILE, KEPT_TEXT, "a") { last -> last?.run { keptText("$value and third") } }
+            advanceTimeBy(61.seconds)
+            assertEquals("second and third", kept())
+        }
+
+    @Test
     fun `a change of nothing makes no entry`() =
         runTest {
             writer().change(SAMPLE_PROFILE, KEPT_TEXT, "a") { "$it, changed" }

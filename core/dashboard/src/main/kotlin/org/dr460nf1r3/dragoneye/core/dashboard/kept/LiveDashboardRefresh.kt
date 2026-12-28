@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isDenial
 import org.dr460nf1r3.dragoneye.core.model.isOfOneRequest
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Duration
@@ -58,16 +59,17 @@ internal class LiveDashboardRefresh
             last?.let { results.remember(view.profile, it) }
             results.open(view)
             val errors = mutableListOf<StackError>()
-            var isAnswered = false
+            var news = 0
             val end =
                 PanelFill(PanelAnswers(queries, results), results, periods).run(
                     view = view,
                     pause = Duration.ZERO,
                     isEnd = { error -> errors.add(error) && !error.isOfOneRequest },
-                    onResult = { isAnswered = true },
+                    onResult = { news++ },
                 )
-            val failure = end ?: errors.firstOrNull().takeUnless { isAnswered }
-            if (failure == null) SnapshotWriter(writer, results, periods).save(view)
+            val answers = news - errors.count { it.isDenial }
+            val failure = end ?: errors.firstOrNull().takeIf { answers == 0 }
+            if (end == null && (news > 0 || errors.isEmpty())) SnapshotWriter(writer, results, periods).save(view)
             return failure?.let { Outcome.Failure(it) } ?: Outcome.Success(Unit)
         }
     }

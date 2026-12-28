@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.askedPanels
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.targetsOf
@@ -30,27 +31,30 @@ internal class SnapshotWriter
             val dashboard = view.resolved.dashboard
             val period = periods.periodOf(dashboard)
             val range = period.rangeOf(view.window)
-            val panels = results.session(view)?.results
-            if (!dashboard.isStarred || range == null || panels == null) return
-            val takenAt = panels.values.maxOfOrNull { it.state.readAt } ?: periods.now()
+            val session = results.session(view)
+            if (!dashboard.isStarred || range == null || session == null) return
+            val panels = session.results
             val withLines = view.panelsWithLogLines(panels, period)
             val snapshot =
                 DashboardSnapshot(
-                    takenAt = takenAt,
+                    takenAt = period.now,
                     resolved = view.resolved,
                     window = view.window,
                     range = range,
                     panels = (panels - withLines).mapValues { (_, result) -> result.state.toSnapshot() },
                     omitted = withLines.associateWith { Omission.LOG_LINES },
                 )
-            val entry =
-                KeptEntry(
-                    kind = KEPT_DASHBOARD,
-                    id = dashboard.uid,
-                    value = Dated(snapshot, takenAt),
-                    title = dashboard.title,
-                )
-            writer.save(view.profile, entry)
+            val asked = view.askedPanels(period).mapTo(mutableSetOf()) { it.key }
+            writer.save(view.profile, KEPT_DASHBOARD, dashboard.uid) { last ->
+                snapshot.over(last?.value, asked, session.problems)?.let { merged ->
+                    KeptEntry(
+                        kind = KEPT_DASHBOARD,
+                        id = dashboard.uid,
+                        value = Dated(merged, merged.takenAt),
+                        title = dashboard.title,
+                    )
+                }
+            }
         }
 
         private fun DashboardView.panelsWithLogLines(

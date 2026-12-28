@@ -512,6 +512,8 @@ To add a store:
 
 `ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
 
+A value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one.
+
 ## 5. User interface
 
 ### 5.1 Design direction

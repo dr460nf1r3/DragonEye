@@ -42,6 +42,7 @@ the dashboard list, each with its age.
 - A panel that can show a part of a log line keeps its title and position. Its place shows "Log lines are not saved". The
   rule is `Panel.hasLogLines`, see [the logs panel](loki-logs.md#61-the-logs-panel). `SnapshotWriter` removes the result,
   so a log line never reaches the file.
+- A trace is content of the user like a log line. A panel with traces is never kept and follows the same rule.
 - The annotations of follow-up 3 are kept as a part of the dashboard.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
 
@@ -56,6 +57,12 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
 - It includes the panels in closed rows and leaves out the panels that can show log lines. It stops when the user leaves the
   dashboard.
 - It queries at most 100 panels, in the order of the dashboard.
+- A part of a dashboard without a new answer keeps its earlier content and its earlier age. This is the one rule of
+  `DashboardSnapshot.over`, and it applies to each part that a dashboard has, also to the annotations. A failure thus
+  never gives a dashboard with fewer panels than before.
+- The earlier result of a panel has another time range or other variables after a change of the user. The app then
+  keeps the complete earlier dashboard until each panel has an answer. A panel whose own query is wrong does not
+  count, because it would never have one.
 - Each panel has its own time and its own range. A panel that is more than 5 minutes older than the newest panel shows
   its own age.
 - A dashboard is kept with the time range and the variables that the user chose last. The saved data gets a field for
@@ -91,7 +98,7 @@ A new JVM module `core:kept` has the last known value, its age and its storage c
 | `Freshness`    | The one rule for current, stale and missing. Moved from `SurfaceContent.kt`.             |
 | `KeptKind`     | A name, a format version and a serializer for one type of data.                          |
 | `KeptStore`    | The storage contract: read, write, list the headers, delete one, a profile or all.       |
-| `KeptFeed`     | Gives the kept value at once, then the answer of the server, as a `Flow` of `Reading`.   |
+| `KeptFeed`     | Gives the kept value at once, then the answer of the server, for the current owner.      |
 | `KeptWriter`   | Takes each answer and writes at most one time per minute for each entry.                 |
 | `OfflineStore` | The choices of the user for the kept data and the refresh, and the last run              |
 
@@ -155,11 +162,14 @@ The result of a request decides, for these reasons:
 | Local network permission missing             | Permission          | Shown, with the button for the permission |
 | Status 500 and others, answer not readable   | Server error        | Shown, with the error                     |
 | Signed out                                   | Login needed        | Not shown, because the user is not known  |
-| Status 403 or 404 for the data itself        | Not permitted, gone | Not shown, the error is on the screen     |
+| Status 403 or 404 for the data itself        | Not permitted, gone | Deleted, the error is on the screen       |
 
 - The banner always names the real problem. Kept data thus does not hide an error that the user can correct.
-- A status 404 does not delete kept data, because a reverse proxy can answer with it when Grafana is down. The next
-  complete dashboard list deletes what is not there or has no star.
+- A status 403 or 404 deletes the entry at once, because the user has no right to it any more. For a panel, it deletes
+  only the result of the panel. The app remembers the refusal without a value until a success, so the next attempt
+  does not show the old value again.
+- A reverse proxy that answers with 404 while Grafana is down thus costs the kept entry. The next answer writes it
+  again.
 - When Grafana answers and only Prometheus does not, a panel query has the status 502 in its result. The panel then
   shows its kept result with a stale mark, if the variables and the time range are the same.
 - When only Alertmanager does not answer, the proxy of Grafana gives 502 or 504. The alerts and the silences are then
@@ -368,6 +378,8 @@ Kept data has host names, label values, comments and names of users. It gets the
   owner. Another Grafana or another user of the same profile thus never sees the data of the one before. The alerts
   and the silences also have the UID of their data source.
 - **Sign-out**: deletes the kept data of the profile first, then the login. It also removes the values of its widgets.
+- **Memory**: the value of an answer in memory belongs to the profile, the URL and the user (`ProfileOwners`). Another
+  owner gets nothing of it. This is also true without a sign-out in between.
 - **Session ends by itself**: the data stays, but no screen shows it before a new login. A login of another user
   deletes it.
 - **Removed profile, other Grafana URL, other login method**: the kept data is deleted before the profile changes.
@@ -417,7 +429,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 3. The query log has a digest of its owner. The app has no release yet, so a log without an owner counts as damaged and starts empty.
 4. After a session that ended by itself, the alerts that the user saw count as not seen, so they come back after the next login. The message that asks for the login stays, because it has no text of an alert.
 5. An undo of a silence reads the silences before it writes one. If a silence with the same content exists, for example from the first attempt, it uses this one.
-6. `KeptOwner` is not a new port. `ProfileOwners` of `core:device` gives the owner from the saved profile and the login, for the kept data and for the query log. The store takes the whole profile of the request. If the profile has another address now, the store refuses the value, so an answer of the Grafana before never gets into a file.
+6. `ProfileOwners` is a port of `core:model`. `core:device` gives the owner from the saved profile and the login, for the kept data and for the query log. The store takes the whole profile of the request. If the profile has another address now, the store refuses the value, so an answer of the Grafana before never gets into a file.
 7. An answer to a read that comes after the end of its session is `SignedOut`, because it belongs to nobody. The answer of a write is always given, because the server made the change.
 8. `KeptStore` has no function to observe an entry. A screen reads the store one time and then lives from its own requests, so nothing would use it.
 9. The network state is in a new error `StackError.NoNetwork`. An error with its reason goes the same way as each other error, so each screen and each notification gets the right words without code of its own.
@@ -452,3 +464,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 38. The refresh and the fill do not query a panel that can show log lines, because the phone could not keep the answer.
 39. `ActionRunner` shows the result of a notification action through `ShownNotifications`, as the refresh does. An answer that comes after the sign-out therefore does not bring the notification back.
 40. A `ProfileStates` store refuses a change for a profile that does not exist. The rule of the notification state is thus also the rule of the choices for the refresh.
+41. `KeptFeed` starts again for another owner of the profile, and `KeptAttempt` has its memory per owner. A feature thus needs no rule of its own for a login. `FeedConditions` has the network, the owners and the clock, because each feed needs all three.
+42. `ProfileMemoryTest` finds each class that holds a value of a profile in a changeable property, also through other types. The class needs a line in the test that says why the next user gets nothing. View models are not in the test, because they end with their screen.
+43. For another time range or other variables, a panel without an answer blocks the change if it had no turn yet or if its error is a problem of the server. A user who leaves early thus keeps the complete dashboard of before.
+44. The first 100 panels of a dashboard and the visible ones count for this rule. A panel that the app never asks for cannot block it.

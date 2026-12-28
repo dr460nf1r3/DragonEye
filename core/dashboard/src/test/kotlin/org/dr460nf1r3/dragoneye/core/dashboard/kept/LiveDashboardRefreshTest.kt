@@ -10,11 +10,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.failOn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
-import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
@@ -104,10 +104,23 @@ class LiveDashboardRefreshTest {
             bench.refresh()
             val old = bench.snapshot()
             advanceTimeBy(1.minutes)
-            bench.panels.answer = { Outcome.Failure(StackError.NotFound) }
+            bench.panels.answer = { Outcome.Failure(StackError.QueryFailed("parse error")) }
 
-            assertEquals(Outcome.Failure(StackError.NotFound), bench.refresh())
+            assertEquals(Outcome.Failure(StackError.QueryFailed("parse error")), bench.refresh())
             assertEquals(old, bench.snapshot())
+        }
+
+    @Test
+    fun `deletes the results that the user must not see`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.catalog.dashboards += node
+            bench.refresh()
+            advanceTimeBy(1.minutes)
+            bench.panels.answer = { Outcome.Failure(StackError.Forbidden(null)) }
+
+            assertEquals(Outcome.Failure(StackError.Forbidden(null)), bench.refresh())
+            assertEquals(emptySet<String>(), bench.savedPanels())
         }
 
     @Test
@@ -137,16 +150,6 @@ class LiveDashboardRefreshTest {
     private suspend fun EngineBench.refresh() = refresh.refresh(SAMPLE_PROFILE, "node").also { writer.flush() }
 
     private suspend fun EngineBench.savedPanels() = snapshot()?.run { panels.keys.mapTo(mutableSetOf()) { it.value } }
-
-    private fun EngineBench.failOn(
-        expression: String,
-        error: StackError,
-    ) {
-        panels.answer = { request ->
-            val isWrong = request.targets.first().expression == expression
-            if (isWrong) Outcome.Failure(error) else Outcome.Success(result(2.0))
-        }
-    }
 
     private fun EngineBench.asked() = panels.requests.map { it.targets.first().expression }
 

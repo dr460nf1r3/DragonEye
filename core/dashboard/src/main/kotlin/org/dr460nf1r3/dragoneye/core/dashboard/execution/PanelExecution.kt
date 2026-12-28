@@ -50,7 +50,10 @@ internal class PanelExecution
         private val results: PanelResults,
         private val periods: DashboardPeriods,
     ) {
-        /** A round starts after the one before it has all answers, so an old answer cannot replace a new one. */
+        /**
+         * A round starts after the one before it has all answers, so an old answer cannot replace a new one. A round
+         * that asks for nothing is also saved, because the user can set a star after the first one.
+         */
         fun run(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             flow {
                 val session = results.open(view)
@@ -67,13 +70,15 @@ internal class PanelExecution
                     var filling: Job? = null
                     do {
                         querying.value = true
+                        var hasNews = due.isEmpty()
                         answers(view, due, periodOf(view)).collect { answer ->
                             states = states + answer
+                            hasNews = hasNews || answer.second.isNewToStore
                             emit(states)
                         }
                         querying.value = false
-                        if (states.values.any { it is PanelState.Ready }) snapshots.save(view)
-                        if (filling?.isActive != true) filling = launch { fillWhileIdle(view, querying) }
+                        if (hasNews) snapshots.save(view)
+                        filling = filling?.takeIf { it.isActive } ?: launch { fillWhileIdle(view, querying) }
                         due = queried
                     } while (waitForRefresh(view))
                 }
