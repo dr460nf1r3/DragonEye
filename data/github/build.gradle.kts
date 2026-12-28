@@ -14,7 +14,11 @@ dependencies {
     implementation(libs.okhttp.coroutines)
     implementation(libs.okio)
 
+    testImplementation(project(":core:auth"))
+    testImplementation(project(":core:model"))
+    testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
 }

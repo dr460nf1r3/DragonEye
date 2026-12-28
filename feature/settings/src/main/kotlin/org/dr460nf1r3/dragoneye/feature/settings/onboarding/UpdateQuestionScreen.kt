@@ -4,12 +4,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
 import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateViewModel
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -49,7 +51,11 @@ internal fun UpdateQuestionScreen(
         PageButton(onClick = { onChoose(true) }, colors = colors) {
             Text(stringResource(R.string.settings_updates_turn_on))
         }
-        PageButton(onClick = { onChoose(false) }, colors = colors) {
+        PageButton(
+            onClick = { onChoose(false) },
+            modifier = Modifier.testTag(SetupTags.UPDATES_DECLINE),
+            colors = colors,
+        ) {
             Text(stringResource(R.string.settings_not_now))
         }
     }

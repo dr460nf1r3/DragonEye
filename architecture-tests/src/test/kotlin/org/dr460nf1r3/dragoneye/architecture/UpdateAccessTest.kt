@@ -10,4 +10,11 @@ class UpdateAccessTest {
             it.gradlePath != ":data:github" && "api.github.com" in it.text
         }
     }
+
+    /** A shared client could bring the login, the cookies or the certificates of a profile to GitHub. */
+    @Test
+    fun `the update check makes its own HTTP client`() {
+        val shared = Regex(""":\s*(OkHttpClient|Call\.Factory)\b""")
+        filesIn(":data:github").assertNone("Create the client in GithubReleases") { shared.containsMatchIn(it.text) }
+    }
 }

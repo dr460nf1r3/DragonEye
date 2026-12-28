@@ -1003,6 +1003,8 @@ Rules for the end-to-end job:
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
 - The test does the login with a password, a new start of the app, a dashboard, a query, the alerts, a silence and the notification settings. It does not test a push message, because the emulator has no distributor and no Firebase project. The login with OIDC is tested by the integration tests, because the script does not control the browser.
+- The steps from the welcome page to the login find the elements by their test tags, which are in `SetupTags.kt`. A tag has the form `<screen>_<element>`. `MainActivity` shows the tags as resource IDs, so UI Automator finds them in each language, and the script scrolls to an element that is outside of the window. `ScriptedSetupTest` reads the steps of the script and of the baseline profile and does them in the real activity, in English and in German and in a low window. A changed screen thus fails in `check` and not first on `main`.
+- The other steps find English texts, also in a dialog of Android. The script thus sets the language of the emulator to `en-US` and fails if the phone keeps another one.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
 - As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
@@ -1110,6 +1112,7 @@ Limits:
 - Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
+- Only `data:github` knows the API of GitHub, and it makes its own HTTP client. No client of a profile can thus reach the update check.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
 - Only `push:fcm` uses a library of Firebase or Google Play services, and only `fullImplementation` in `app` names this module. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.

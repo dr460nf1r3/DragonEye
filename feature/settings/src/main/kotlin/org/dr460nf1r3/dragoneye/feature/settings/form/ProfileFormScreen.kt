@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
 import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
 import org.dr460nf1r3.dragoneye.feature.settings.onboarding.OnboardingStep
 import org.dr460nf1r3.dragoneye.feature.settings.onboarding.StepMark
@@ -129,7 +131,11 @@ private fun FormContent(
         )
         Button(
             onClick = save,
-            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
+                    .testTag(SetupTags.PROFILE_SAVE),
         ) {
             Text(
                 text = stringResource(if (state.isNew) R.string.settings_save_new else R.string.settings_save),

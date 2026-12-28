@@ -4,7 +4,6 @@ import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiAutomatorTestScope
-import androidx.test.uiautomator.onElement
 import androidx.test.uiautomator.scrollToElement
 import androidx.test.uiautomator.textAsString
 import androidx.test.uiautomator.uiAutomator
@@ -13,6 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 
 private const val FIRST_START_MILLIS = 5_000L
+private const val SCREEN_CHANGE_MILLIS = 2_000L
 
 /** Records which code the app uses until its first dashboard. scripts/baseline-profile.sh runs it. */
 class BaselineProfileGenerator {
@@ -20,26 +20,17 @@ class BaselineProfileGenerator {
     val rule: BaselineProfileRule = BaselineProfileRule()
 
     /**
-     * The app keeps the profile and the login between two tests, so only the first one signs in. It taps the last
-     * element with a text, because the title of a screen can have the same text as the button below it.
+     * The app keeps the profile and the login between two tests, so only the first one signs in. The tags are in
+     * SetupTags.kt, and ScriptedSetupTest does these steps without a device. The last text is English, so the
+     * language of the app is too.
      */
     @Before
     fun signIn() {
         uiAutomator {
+            device.executeShellCommand("cmd locale set-app-locales ${app()} --user 0 --locales en-US")
             startApp(app())
-            onElementOrNull(FIRST_START_MILLIS) { textAsString() == "Get started" }?.run {
-                click()
-                tapLast("Not now")
-                write("Stack", field = "Name")
-                swipeTo("User and password")
-                write(grafanaUrl(), field = "Grafana URL")
-                swipeTo("Trust user certificates")
-                swipeTo("Save and sign in")
-                write("local", field = "User name")
-                write("dragon:eye", field = "Password")
-                tapLast("Sign in")
-                onElement { textAsString() == "Signed in as Local Editor" }
-            }
+            val welcome = onElementOrNull(FIRST_START_MILLIS) { viewIdResourceName == "welcome_start" }
+            if (welcome != null) addProfile()
         }
     }
 
@@ -53,7 +44,9 @@ class BaselineProfileGenerator {
         rule.collect(app()) {
             startActivityAndWait()
             uiAutomator {
-                swipeTo("Node overview")
+                onElement { isScrollable }
+                    .scrollToElement(Direction.DOWN) { textAsString() == "Node overview" }
+                    .click()
                 onElement { textAsString() == "Uptime" }
                 onElement { isScrollable }.fling(Direction.DOWN)
             }
@@ -70,18 +63,32 @@ class BaselineProfileGenerator {
         correction: String,
     ): String = requireNotNull(InstrumentationRegistry.getArguments().getString(name)) { correction }
 
-    private fun UiAutomatorTestScope.tapLast(text: String) {
-        onElements { textAsString() == text }.last().click()
+    private fun UiAutomatorTestScope.addProfile() {
+        tapTag("welcome_start")
+        tapTag("updates_decline")
+        writeTag("profile_name", text = "Stack")
+        tapTag("profile_password_login")
+        writeTag("profile_grafana_url", text = grafanaUrl())
+        tapTag("profile_user_certificates")
+        tapTag("profile_save")
+        writeTag("login_user_name", text = "local")
+        writeTag("login_password", text = "dragon:eye")
+        tapTag("login_submit")
+        onElement { textAsString() == "Signed in as Local Editor" }
     }
 
-    private fun UiAutomatorTestScope.swipeTo(text: String) =
-        onElement { isScrollable }.scrollToElement(Direction.DOWN) { textAsString() == text }.click()
+    private fun UiAutomatorTestScope.tapTag(tag: String) {
+        val visible = onElementOrNull(SCREEN_CHANGE_MILLIS) { viewIdResourceName == tag }
+        val element =
+            visible ?: onElement { isScrollable }.scrollToElement(Direction.DOWN) { viewIdResourceName == tag }
+        element.click()
+    }
 
-    private fun UiAutomatorTestScope.write(
+    private fun UiAutomatorTestScope.writeTag(
+        tag: String,
         text: String,
-        field: String,
     ) {
-        tapLast(field)
+        tapTag(tag)
         onElement { isFocused && isEditable }.text = text
     }
 }
