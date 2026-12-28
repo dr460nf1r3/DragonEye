@@ -989,6 +989,7 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 Rules for all jobs:
 
 - `Pipeline result` is the only required check. GitHub counts a skipped job as passed, so this job names the jobs that may be skipped for each event and fails for all others. Renovate waits for all checks.
+- No job and no step has `continue-on-error`, because GitHub then reports success to `Pipeline result` although a check failed. A step that only runs after a failure (`failure()` or `cancelled()`) can only upload files. A check with such a condition would never run in a job that passes. `scripts/check-pipeline.sh` refuses both. A step with `always()` is permitted, because its job still fails.
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
 - Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job and the job that deploys the website can write.
