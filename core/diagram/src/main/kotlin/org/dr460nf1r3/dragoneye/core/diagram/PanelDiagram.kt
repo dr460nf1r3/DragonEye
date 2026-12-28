@@ -56,9 +56,21 @@ public fun PanelDiagram(
         modifier = modifier.heightInList(DEFAULT_HEIGHT),
     ) { diagram, inner ->
         when (diagram) {
-            is Diagram.Drawing -> DiagramPlane(diagram.scene, rememberPlaneState(), inner.describedAs(diagram))
-            is Diagram.Spans -> SmallTrace(diagram.scene, inner.describedAs(diagram))
-            is Diagram.Flames -> SmallFlameGraph(diagram.scene, inner, rowsModifier = Modifier.describedAs(diagram))
+            is Diagram.Drawing -> {
+                DiagramPlane(
+                    diagram.scene,
+                    rememberPlaneState(diagram.scene),
+                    inner.describedAs(diagram),
+                )
+            }
+
+            is Diagram.Spans -> {
+                SmallTrace(diagram.scene, inner.describedAs(diagram))
+            }
+
+            is Diagram.Flames -> {
+                SmallFlameGraph(diagram.scene, inner, rowsModifier = Modifier.describedAs(diagram))
+            }
         }
     }
 }

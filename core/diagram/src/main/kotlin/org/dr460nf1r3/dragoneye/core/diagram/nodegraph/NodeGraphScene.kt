@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.dr460nf1r3.dragoneye.core.diagram.R
+import org.dr460nf1r3.dragoneye.core.diagram.card.uniqueIds
 import org.dr460nf1r3.dragoneye.core.diagram.icon.SvgIcon
 import org.dr460nf1r3.dragoneye.core.diagram.icon.iconPath
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramScene
@@ -58,6 +59,7 @@ internal class NodeGraphScene(
         }
 
     override val items = edgeItems + nodeItems
+    override val byId = items.associateBy(PlaneItem::id)
     override val listed = nodeItems + edgeItems
     override val scales = PlaneScales(largestFit = 1f, largest = 4f)
     override val bounds =
@@ -100,6 +102,7 @@ internal fun drawnEdges(
     layout: GraphLayout,
 ): List<DrawnEdge> {
     val byId = nodes.associateBy { it.node.id }
+    val ids = uniqueIds(edges.map { it.id.ifEmpty { "${it.source} ${it.target}" } })
     return edges.mapIndexed { index, edge ->
         val source = byId.getValue(edge.source)
         val target = byId.getValue(edge.target)
@@ -109,7 +112,7 @@ internal fun drawnEdges(
             } else {
                 curveOf(listOf(source.center) + layout.bends[index].orEmpty() + target.center)
             }
-        DrawnEdge(id = "edge:$index", edge = edge, source = source, target = target, way = way)
+        DrawnEdge(id = "edge:${ids[index]}", edge = edge, source = source, target = target, way = way)
     }
 }
 

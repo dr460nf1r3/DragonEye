@@ -28,6 +28,7 @@ internal class CanvasScene(
     val grounds = layers.map { drawn -> if (drawn.isOpaque) drawn else behind(drawn) }
 
     override val items = elements.map { it.item }
+    override val byId = items.associateBy(PlaneItem::id)
     override val listed: List<PlaneItem> =
         elements.mapNotNull { drawn -> drawn.item.takeIf { drawn.isTold } }.ifEmpty { items }
     override val scales = PlaneScales(largestFit = 1f, largest = 6f)

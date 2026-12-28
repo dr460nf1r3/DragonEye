@@ -64,6 +64,9 @@ internal class PlaneState(
         get() = content.start?.run { window.limited(window.viewOf(space, largest * content.density)) } ?: window.fit
 
     val view: PlaneView get() = moved?.let(window::limited) ?: first
+
+    /** Whether the plane shows another part than all elements. */
+    val isMoved: Boolean by derivedStateOf { view != window.fit }
     val place: PlanePlace get() = PlanePlace(view, window, content.density)
 
     /** The place that the user chose stays, also if the elements are others. */

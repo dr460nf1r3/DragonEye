@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure
 import org.dr460nf1r3.dragoneye.core.diagram.Diagram
 import org.dr460nf1r3.dragoneye.core.diagram.DiagramRequest
 import org.dr460nf1r3.dragoneye.core.diagram.R
+import org.dr460nf1r3.dragoneye.core.diagram.card.uniqueIds
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.FieldValues
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.lastRow
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
@@ -50,15 +51,16 @@ internal suspend fun canvasDiagram(
             icons = files.icons(paths),
             images = files.images(sources),
         )
+    val ids = uniqueIds(content.elements.map { it.name })
     val drawn =
-        content.elements.mapIndexed { index, element -> elements.drawn(index = index, element = element, panel = size) }
+        content.elements.mapIndexed { index, element -> elements.drawn(ids[index], element, size) }
     val lines =
         content.elements.flatMapIndexed { index, element ->
             element.connections.mapNotNull {
                 lineOf(connection = it, source = drawn[index].space, elements = drawn, panel = size, values = values)
             }
         }
-    val frame = content.frame?.run { elements.drawn(index = -1, element = this, panel = size) }
+    val frame = content.frame?.run { elements.drawn(id = "", element = this, panel = size) }
     val scene = CanvasScene(elements = drawn, lines = lines, frame = frame?.takeIf { it.isVisible })
     return Diagram.Drawing(scene, descriptionOf(drawn.filter { it.isTold }.map { it.item }, request.words))
 }

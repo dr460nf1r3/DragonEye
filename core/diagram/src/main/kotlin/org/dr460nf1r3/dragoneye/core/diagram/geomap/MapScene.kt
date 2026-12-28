@@ -21,6 +21,7 @@ internal class MapScene(
     override val start: PlaneStart?,
     private val coordinates: Coordinates,
 ) : DiagramScene {
+    override val byId = items.associateBy(PlaneItem::id)
     override val bounds = WHOLE
     override val scales = PlaneScales(largestFit = LARGEST_FIT, largest = scaleOf(LARGEST_ZOOM.toDouble()))
 

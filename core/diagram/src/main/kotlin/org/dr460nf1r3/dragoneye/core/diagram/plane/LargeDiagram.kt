@@ -19,7 +19,11 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.AppearingCard
+import org.dr460nf1r3.dragoneye.core.diagram.card.LoseMissing
+import org.dr460nf1r3.dragoneye.core.diagram.card.LostNotice
+import org.dr460nf1r3.dragoneye.core.diagram.card.Selection
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberIsScreenRead
+import org.dr460nf1r3.dragoneye.core.diagram.card.rememberSelection
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -30,11 +34,13 @@ internal fun LargeDiagram(
     scene: DiagramScene,
     description: String,
     modifier: Modifier = Modifier,
-    state: PlaneState = rememberPlaneState(),
+    state: PlaneState = rememberPlaneState(scene),
 ) {
     val isRead = rememberIsScreenRead()
     var isList by rememberSaveable { mutableStateOf(isRead) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val selection = rememberSelection()
+    val item = selection.identity.firstOrNull()?.let(scene.byId::get)
+    LoseMissing(selection, isFound = item != null)
     val control = rememberPlaneControl(state)
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
@@ -47,17 +53,17 @@ internal fun LargeDiagram(
             if (!isList) {
                 TextButton(
                     onClick = { control.perform(PlaneCommand.SHOW_ALL) },
-                    enabled = state.view != state.window.fit,
+                    enabled = state.isMoved,
                 ) { Text(stringResource(R.string.diagram_show_all)) }
             }
         }
         if (isList) {
             PlaneItemList(
                 items = StableList(scene.listed),
-                onOpen = { item ->
-                    selected = item.id
+                onOpen = { opened ->
+                    selection.choose(opened)
                     isList = false
-                    control.visit(item.area)
+                    control.visit(opened.area)
                 },
                 modifier = Modifier.weight(1f),
             )
@@ -65,12 +71,13 @@ internal fun LargeDiagram(
             SelectablePlane(
                 scene = scene,
                 state = state,
-                selected = selected,
-                onSelect = { selected = it },
+                selected = item,
+                onSelect = selection::choose,
                 modifier = Modifier.weight(1f).planeCommands(control, description),
                 control = control,
             )
-            AppearingCard(scene.items.find { it.id == selected }) { PlaneItemCard(it) }
+            selection.lost?.let { LostNotice(it) }
+            AppearingCard(item) { PlaneItemCard(it) }
         }
     }
 }
@@ -80,22 +87,26 @@ private fun SelectablePlane(
     scene: DiagramScene,
     state: PlaneState,
     control: PlaneControl,
-    selected: String?,
-    onSelect: (String?) -> Unit,
+    selected: PlaneItem?,
+    onSelect: (PlaneItem?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     DiagramPlane(
         scene = scene,
         state = state,
-        selected = selected,
+        selected = selected?.id,
         modifier =
             modifier.fillMaxWidth().planeGestures(control) { touch ->
                 val item = scene.items.itemAt(touch, state.place)
-                if (item != null && item.id != selected) {
+                if (item != null && item.id != selected?.id) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
-                onSelect(item?.id)
+                onSelect(item)
             },
     )
+}
+
+private fun Selection.choose(item: PlaneItem?) {
+    if (item == null) clear() else choose(listOf(item.id), item.title)
 }

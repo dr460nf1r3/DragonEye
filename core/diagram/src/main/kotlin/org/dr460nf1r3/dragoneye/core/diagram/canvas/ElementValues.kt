@@ -26,7 +26,7 @@ internal class ElementValues(
     private val images: Map<String, CanvasImage>,
 ) {
     fun drawn(
-        index: Int,
+        id: String,
         element: CanvasElement,
         panel: Size,
     ): DrawnElement {
@@ -40,7 +40,7 @@ internal class ElementValues(
             element = element,
             item =
                 PlaneItem(
-                    id = "element:$index",
+                    id = id,
                     title = label?.run { this.text.written } ?: element.name,
                     facts = factsOf(element, text),
                     area = PlaneArea.Box(rect.turned(element.place.rotation)),

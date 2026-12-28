@@ -16,6 +16,9 @@ internal interface DiagramScene {
     /** The elements in the order in which they are drawn, so the last one is at the top. */
     val items: List<PlaneItem>
 
+    /** The [items] by their ID, which is the same in new data. */
+    val byId: Map<String, PlaneItem>
+
     /** The elements in the order in which a user reads them. */
     val listed: List<PlaneItem> get() = items
 

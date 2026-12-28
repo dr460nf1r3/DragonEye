@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.geomap
 import androidx.compose.ui.geometry.Offset
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownFrame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MapFigure
+import org.dr460nf1r3.dragoneye.core.diagram.card.uniqueIds
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.find
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneArea
@@ -29,14 +30,15 @@ internal class NetworkLayer(
         look: MapMark.Look,
     ): DrawnLayer {
         val ids = nodes.find("id")
-        val lines =
-            edgesBetween(
-                placed.rows.associate { (row, point) -> ids.plainAt(row) to End(point.onPlane(), values.sizeAt(row)) },
-            )
+        val ends =
+            placed.rows.associate { (row, point) -> ids.plainAt(row) to End(point.onPlane(), values.sizeAt(row)) }
+        val lines = edgesBetween(ends)
+        val edgeIds = uniqueIds(lines.map { it.second.title })
+        val edgeItems = lines.mapIndexed { place, (_, item) -> item.copy(id = "$index:edge:${edgeIds[place]}") }
         return DrawnLayer(
             name = name,
             parts = listOf(MapPart.Tracks(lines.map { it.first }), MapPart.Marks(placed.marks(values, look))),
-            items = lines.map { it.second } + placed.items(values::sizeAt),
+            items = edgeItems + placed.items(values::sizeAt),
             places = placed.places,
             legend = if (figure.hasLegend) values.legend(name) else emptyList(),
             description = texts.describe(name, placed, values.measured),
@@ -75,7 +77,7 @@ internal class NetworkLayer(
         names: List<String>,
         line: List<End>,
     ) = PlaneItem(
-        id = "$index:edge:$row",
+        id = "",
         title = texts.edge(names),
         facts = LateFacts(edges.fields, row),
         area = PlaneArea.Line(line.map { it.at }),

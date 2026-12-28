@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.geomap
 import androidx.compose.ui.geometry.Offset
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownFrame
 import org.dr460nf1r3.dragoneye.core.dashboard.geo.GeoPoint
+import org.dr460nf1r3.dragoneye.core.diagram.card.uniqueIds
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.firstWithTexts
 import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneArea
@@ -43,13 +44,16 @@ internal class PlacedRows(
     }
 
     /** What a touch on the rows shows. The [radius] is in dp. */
-    fun items(radius: (row: Int) -> Float): List<PlaneItem> =
-        rows.map { (row, point) ->
+    fun items(radius: (row: Int) -> Float): List<PlaneItem> {
+        val titles = rows.map { (row, point) -> names.plainAt(row).ifEmpty { coordinates.textOf(point) } }
+        val ids = uniqueIds(titles)
+        return rows.mapIndexed { place, (row, point) ->
             PlaneItem(
-                id = "$index:$row",
-                title = names.plainAt(row).ifEmpty { coordinates.textOf(point) },
+                id = "$index:${ids[place]}",
+                title = titles[place],
                 facts = LateFacts(frame.fields, row),
                 area = PlaneArea.Mark(center = point.onPlane(), radius = radius(row)),
             )
         }
+    }
 }

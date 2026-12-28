@@ -21,6 +21,7 @@ internal class SampleScene(
                 area = PlaneArea.Box(Rect(offset = corner, size = Size(width = 40f, height = 40f))),
             )
         }
+    override val byId = items.associateBy(PlaneItem::id)
 
     override fun DrawScope.draw(
         place: PlanePlace,

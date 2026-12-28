@@ -20,6 +20,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
+import org.dr460nf1r3.dragoneye.core.diagram.RefreshedPanel
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -39,7 +40,7 @@ internal class LargeDiagramTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val state = PlaneState()
+    private lateinit var state: PlaneState
     private val scene = SampleScene()
     private val plane get() = compose.onNodeWithContentDescription("Two squares")
     private val view get() = compose.runOnIdle { state.view }
@@ -153,6 +154,35 @@ internal class LargeDiagramTest {
     }
 
     @Test
+    fun `an entry leads to its place if the list was first`() {
+        RefreshedPanel.startScreenReader()
+        show(SampleScene(scales = PlaneScales(largestFit = 0.1f, largest = 8f)))
+
+        compose.onNodeWithText("South east").performClick()
+        compose.waitForIdle()
+
+        assertEquals(READING_SCALE, view.scale, TOLERANCE)
+        assertTrue("$view", compose.runOnIdle { state.place.visible.contains(Offset(x = 380f, y = 380f)) })
+    }
+
+    @Test
+    @Config(qualifiers = "xhdpi")
+    fun `a state knows the elements before its plane is on the screen`() {
+        lateinit var control: PlaneControl
+        compose.setContent {
+            Themed {
+                state = rememberPlaneState(scene)
+                control = rememberPlaneControl(state)
+            }
+        }
+
+        compose.runOnIdle { control.visit(scene.items.last().area) }
+
+        assertEquals(Offset(x = 380f, y = 380f), view.center)
+        assertEquals(READING_SCALE * 2, view.scale, TOLERANCE)
+    }
+
+    @Test
     @Config(fontScale = 2f)
     fun `a large font makes that place larger`() {
         openFromList("South east")
@@ -243,7 +273,12 @@ internal class LargeDiagramTest {
     }
 
     private fun show(scene: DiagramScene = this.scene) {
-        compose.setContent { Themed { LargeDiagram(scene, description = "Two squares", state = state) } }
+        compose.setContent {
+            Themed {
+                state = rememberPlaneState(scene)
+                LargeDiagram(scene, description = "Two squares", state = state)
+            }
+        }
         compose.waitForIdle()
     }
 

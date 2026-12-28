@@ -17,13 +17,15 @@ internal fun DiagramPlane(
     modifier: Modifier = Modifier,
     selected: String? = null,
 ) {
-    val density = LocalDensity.current
-    state.show(scene, density)
     val pen = rememberPlanePen()
     Canvas(modifier.clipToBounds().onSizeChanged { state.size = it.toSize() }) {
         if (!state.size.isEmpty()) with(scene) { draw(state.place, selected, pen) }
     }
 }
 
+/** The state knows its [scene] before a plane is on the screen, because a list can move it too. */
 @Composable
-internal fun rememberPlaneState(): PlaneState = rememberSaveable(saver = PlaneState.Saver) { PlaneState() }
+internal fun rememberPlaneState(scene: DiagramScene): PlaneState {
+    val density = LocalDensity.current
+    return rememberSaveable(saver = PlaneState.Saver) { PlaneState() }.apply { show(scene, density) }
+}
