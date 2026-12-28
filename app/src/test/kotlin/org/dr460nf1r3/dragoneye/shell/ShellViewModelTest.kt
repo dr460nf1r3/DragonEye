@@ -1,6 +1,10 @@
 package org.dr460nf1r3.dragoneye.shell
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -8,6 +12,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,6 +21,8 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ShellViewModelTest {
+    private val sessions = FakeSessions()
+
     @Test
     fun `the first run opens the onboarding`() =
         runTest {
@@ -54,5 +61,39 @@ class ShellViewModelTest {
         assertEquals(SettingsKey, model(FakeProfileStore()).loginScreen)
     }
 
-    private fun model(profiles: FakeProfileStore) = ShellViewModel(profiles, FakeAppearanceSettings())
+    @Test
+    fun `the queries belong to the user of the active profile`() =
+        runTest {
+            val other = SAMPLE_PROFILE.copy(id = ProfileId("other"))
+            val profiles = FakeProfileStore(SAMPLE_PROFILE, other)
+            sessions
+                .setState(
+                    SAMPLE_PROFILE.id,
+                    SessionState.SignedIn(UserIdentity("dragon", displayName = null, email = null)),
+                )
+            val model = model(profiles)
+            assertEquals(ownerOf(SAMPLE_PROFILE, user = "dragon"), model.owner.value)
+
+            sessions.signOut(SAMPLE_PROFILE.id)
+            assertEquals(ownerOf(SAMPLE_PROFILE), model.owner.value)
+
+            profiles.activate(other.id)
+            assertEquals(ownerOf(other), model.owner.value)
+
+            val moved = other.copy(grafanaUrl = "https://other.example.org")
+            profiles.save(moved)
+            assertEquals(ownerOf(moved), model.owner.value)
+        }
+
+    @Test
+    fun `without a profile the queries belong to nobody`() {
+        assertEquals(ScreenOwner(), model(FakeProfileStore()).owner.value)
+    }
+
+    private fun ownerOf(
+        profile: Profile,
+        user: String? = null,
+    ) = ScreenOwner(profile.id, profile.grafanaUrl, user)
+
+    private fun model(profiles: FakeProfileStore) = ShellViewModel(profiles, FakeAppearanceSettings(), sessions)
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.chart.data.visibleColumns
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The places of the columns next to each other. */
 @Stable

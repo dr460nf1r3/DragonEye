@@ -13,22 +13,31 @@ public data class QueryLog(
     /** In the order of the names. */
     val saved: List<Saved> = emptyList(),
 ) {
+    /** What both lists have about a query. */
+    public interface Entry {
+        public val expression: String
+
+        /** Null for a query that gives log lines, which have only one view. */
+        public val mode: ConsoleQuery.Mode?
+
+        /** An entry from before the logs has no such field, and is PromQL. */
+        public val language: QueryLanguage
+    }
+
     @Serializable
     public data class Past(
-        val expression: String,
-        /** Null for a query that gives log lines, which have only one view. */
-        val mode: ConsoleQuery.Mode?,
+        override val expression: String,
+        override val mode: ConsoleQuery.Mode?,
         @Serializable(InstantSerializer::class)
         val ranAt: Instant,
-        /** An entry from before the logs has no such field, and is PromQL. */
-        val language: QueryLanguage = QueryLanguage.PROMQL,
-    )
+        override val language: QueryLanguage = QueryLanguage.PROMQL,
+    ) : Entry
 
     @Serializable
     public data class Saved(
         val name: String,
-        val expression: String,
-        val mode: ConsoleQuery.Mode?,
-        val language: QueryLanguage = QueryLanguage.PROMQL,
-    )
+        override val expression: String,
+        override val mode: ConsoleQuery.Mode?,
+        override val language: QueryLanguage = QueryLanguage.PROMQL,
+    ) : Entry
 }

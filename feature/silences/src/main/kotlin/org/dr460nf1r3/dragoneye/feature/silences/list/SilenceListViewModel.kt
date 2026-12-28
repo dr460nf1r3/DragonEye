@@ -8,8 +8,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -23,9 +21,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
@@ -35,7 +34,7 @@ import javax.inject.Inject
 internal class SilenceListViewModel
     @Inject
     constructor(
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val sessions: Sessions,
         private val silences: SilenceControl,
         private val actions: SilenceActions,
@@ -126,11 +125,11 @@ internal class SilenceListViewModel
         private fun act(block: suspend (Profile) -> Unit) {
             if (action?.isActive == true) return
             notice.value = null
-            action = viewModelScope.launch { profiles.active.first()?.let { profile -> block(profile) } }
+            action = viewModelScope.launch { own.current()?.let { profile -> block(profile) } }
         }
 
         private fun loads(): Flow<SilenceListState> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 when {
                     profile == null -> {
                         flowOf(SilenceListState.NoProfile)

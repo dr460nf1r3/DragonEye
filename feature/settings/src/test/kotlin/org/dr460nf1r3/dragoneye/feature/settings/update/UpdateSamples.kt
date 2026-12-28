@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.settings.update
 
+import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
+import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.core.update.changelogLines
 
 internal val NO_ACTIONS = UpdateActions(onChoose = {}, onCheck = {}, onOpenChanges = {}, onOpenPage = {})
@@ -20,7 +22,7 @@ internal val CHANGES =
     Changes(
         version = "1.4.1",
         lines = changelogLines(TEXT),
-        page = "https://releases.example/1.4.1",
+        page = ReleasePage(ReleaseVersion(major = 1, minor = 4, patch = 1)),
         hasVersionsBetween = true,
     )
 internal val OWN_CHANGES = CHANGES.copy(version = "1.2.0", page = null, hasVersionsBetween = false)

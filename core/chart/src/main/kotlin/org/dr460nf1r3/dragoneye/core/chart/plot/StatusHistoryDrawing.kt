@@ -31,7 +31,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargeTimelinePlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePage
 import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
@@ -41,6 +40,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 // No screen has space for more, so there is no reason to calculate their blocks.
 private const val MAX_SAMPLES = 1_000

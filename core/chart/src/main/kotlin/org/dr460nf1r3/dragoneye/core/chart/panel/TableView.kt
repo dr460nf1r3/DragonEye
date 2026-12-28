@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** What a table needs besides its own fields. In full screen, which [isLarge] stands for, a tap opens a row. */
 @Immutable

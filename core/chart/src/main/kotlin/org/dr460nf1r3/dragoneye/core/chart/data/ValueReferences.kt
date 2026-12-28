@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainNumber
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.links.filledWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
-import org.dr460nf1r3.dragoneye.core.ui.navigation.isWebAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.isWebAddress
 
 private val FIELD_PATH = Regex("""fields(?:\.([^.\[]+)|\[["']?(.+?)["']?\])(?:\.([A-Za-z0-9_]+))?""")
 

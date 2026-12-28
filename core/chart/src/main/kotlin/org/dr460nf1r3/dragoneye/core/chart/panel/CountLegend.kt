@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -12,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapCell
 import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapModel
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.roundToInt
 
 private val HEIGHT = 16.dp

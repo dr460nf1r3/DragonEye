@@ -1,17 +1,17 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
-import androidx.compose.ui.platform.UriHandler
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
-import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 
 /** Leaves the dashboard [uid] for a link of it. The view model follows the other links, which stay on the screen. */
 internal fun ResolvedLink.Target.open(
     uid: String,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
-    browser: UriHandler,
+    opener: AddressOpener,
 ) {
     when (this) {
-        is ResolvedLink.Target.Browser -> browser.openWeb(url)
+        is ResolvedLink.Target.Browser -> opener.open(ServerAddress(url))
         is ResolvedLink.Target.OneDashboard -> if (this.uid != uid) onOpenDashboard(this)
         is ResolvedLink.Target.Dashboards -> Unit
     }
@@ -22,11 +22,11 @@ internal fun ResolvedLink.Target.leave(
     uid: String,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onBack: () -> Unit,
-    browser: UriHandler,
+    opener: AddressOpener,
 ) {
     if (this is ResolvedLink.Target.OneDashboard && this.uid == uid) {
         onBack()
     } else {
-        open(uid, onOpenDashboard, browser)
+        open(uid, onOpenDashboard, opener)
     }
 }

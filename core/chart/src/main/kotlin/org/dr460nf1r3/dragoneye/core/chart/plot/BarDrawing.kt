@@ -18,7 +18,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.LargeBarChart
 import org.dr460nf1r3.dragoneye.core.chart.panel.LegendItem
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.panel.sentence
@@ -26,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val PALETTE = "palette-classic"
 

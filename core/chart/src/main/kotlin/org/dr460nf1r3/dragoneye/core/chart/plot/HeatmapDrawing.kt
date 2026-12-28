@@ -28,12 +28,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.HeatmapPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.theme.heatmapPalette
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 /** How many values are in each bucket over time, as a colour. */

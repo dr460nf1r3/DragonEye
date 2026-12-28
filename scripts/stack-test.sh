@@ -122,6 +122,7 @@ check "proxy: alertmanager: dragon creates and expires a silence, viewer only re
 
 logs_checks "$proxy"
 panel_checks
+annotation_checks "$proxy"
 
 # Alertmanager sends each alert to the relay. The relay knows only its two secrets and no login of Grafana.
 relay_webhook=$RELAY_URL/api/v1/webhook/alertmanager

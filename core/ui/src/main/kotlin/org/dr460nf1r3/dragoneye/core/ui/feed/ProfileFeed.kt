@@ -5,19 +5,18 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import java.time.Clock
 
 /** Reads content for the active profile when a screen opens, and again after each [refresh]. */
 public class ProfileFeed<T>(
-    profiles: ProfileStore,
+    own: OwnProfile,
     private val clock: Clock,
     private val read: suspend (Profile) -> Outcome<T>,
 ) {
@@ -26,7 +25,7 @@ public class ProfileFeed<T>(
     private var last: Pair<Profile, FeedState.Loaded<T>>? = null
 
     private val states: Flow<FeedState<T>> =
-        profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+        own.profile.flatMapLatest { profile ->
             if (profile == null) flowOf(FeedState.NoProfile) else contents(profile)
         }
 

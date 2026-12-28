@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.AppearingCard
 import org.dr460nf1r3.dragoneye.core.diagram.card.FactCard
@@ -33,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.card.LostNotice
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberIsScreenRead
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 

@@ -6,9 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import org.dr460nf1r3.dragoneye.core.chart.panel.LocalPanelFailure
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.diagram.DIAGRAM_THREADS
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The visible [rows] of the trace of one [scene]. They are only valid together with it. */
 @Immutable

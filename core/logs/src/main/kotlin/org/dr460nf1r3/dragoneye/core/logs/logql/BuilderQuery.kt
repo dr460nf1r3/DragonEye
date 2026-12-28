@@ -31,3 +31,9 @@ public data class BuilderQuery(
 
 /** Null if the text has something that the builder cannot show, for example a parser, or if it is not valid. */
 public fun String.toBuilderQuery(): BuilderQuery? = BuilderQueryReader(this).read()
+
+/** False for a name that a selector cannot have, or that the builder cannot read again, for example `json`. */
+public fun isLabelName(name: String): Boolean {
+    val query = BuilderQuery(listOf(LabelMatcher(name = name, value = "x")))
+    return query.isRunnable && query.toString().toBuilderQuery() == query
+}

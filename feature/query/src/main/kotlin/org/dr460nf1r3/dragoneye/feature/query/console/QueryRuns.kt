@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
 import javax.inject.Inject
 
 /** Runs one query at a time. */
@@ -23,7 +24,7 @@ internal class QueryRuns
     @Inject
     constructor(
         private val console: Console,
-        private val periods: ConsolePeriods,
+        private val periods: QueryPeriods,
     ) {
         private val current = MutableStateFlow(ConsoleResult())
         private val width = MutableStateFlow(0)

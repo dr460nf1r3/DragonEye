@@ -2,11 +2,14 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
@@ -22,6 +25,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListing
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertStateSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
@@ -42,15 +47,17 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
 internal class EngineBench(
     test: TestScope,
+    val snapshots: FakeSnapshotStore = FakeSnapshotStore(),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
     val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
-    val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
+    val annotations = FakeAnnotationSource()
+    val alerts = FakeAlertStateSource()
     val transformer = FakePanelTransformer()
-    val alerts = FakeAlertListing()
+    val alertLists = FakeAlertListing()
     val feeds = FakeFeedReader()
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
     val files = FakeGrafanaFiles()
@@ -59,22 +66,33 @@ internal class EngineBench(
         PanelAnswers(
             queries = panels,
             transformer = transformer,
-            lists = PanelLists(catalog = catalog, alerts = alerts, feeds = feeds, profiles = profiles),
+            lists = PanelLists(catalog = catalog, alerts = alertLists, feeds = feeds, profiles = profiles),
             files = files,
             device = zone,
             work = PanelWork(threads, logger),
         )
+    private val permits = QueryPermits()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
+    private val results = PanelResults()
+    private val writer = SnapshotWriter(snapshots, results)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
-            catalog = catalog,
-            snapshots = snapshots,
+            opening = DashboardOpening(catalog, snapshots),
             variables = VariableResolution(labels, catalog, logger),
             execution =
                 PanelExecution(
                     answers = panelAnswers,
-                    snapshots = snapshots,
-                    results = PanelResults(),
+                    permits = permits,
+                    snapshots = writer,
+                    results = results,
+                    periods = periods,
+                ),
+            events =
+                EventExecution(
+                    annotations = annotations,
+                    alerts = alerts,
+                    permits = permits,
+                    snapshots = writer,
                     periods = periods,
                 ),
             periods = periods,

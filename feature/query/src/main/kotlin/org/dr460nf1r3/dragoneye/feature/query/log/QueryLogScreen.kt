@@ -13,10 +13,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
@@ -69,6 +71,15 @@ internal fun QueryLogScreen(
                     EmptyState(
                         title = stringResource(R.string.query_no_profile),
                         explanation = stringResource(R.string.query_log_no_profile_hint),
+                        modifier = Modifier.padding(insets),
+                    )
+                }
+
+                QueryLogState.SignedOut -> {
+                    ErrorState(
+                        error = StackError.SignedOut,
+                        onRetry = {},
+                        onSignIn = actions.onSignIn,
                         modifier = Modifier.padding(insets),
                     )
                 }

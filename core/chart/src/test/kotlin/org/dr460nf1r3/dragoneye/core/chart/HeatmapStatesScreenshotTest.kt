@@ -40,5 +40,5 @@ class HeatmapStatesScreenshotTest {
     private fun capture(
         name: String,
         data: PanelData,
-    ) = capturePanel("heatmap_$name", full.panel, data)
+    ) = capturePanel("heatmap_$name", full.copy(data = data))
 }

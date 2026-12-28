@@ -27,15 +27,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
-import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
 import org.dr460nf1r3.dragoneye.feature.settings.onboarding.OnboardingStep
 import org.dr460nf1r3.dragoneye.feature.settings.onboarding.StepMark
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayFields
+import org.dr460nf1r3.dragoneye.feature.settings.relay.TokenField
+import org.dr460nf1r3.dragoneye.feature.settings.relay.tokenField
 
 @Composable
 internal fun ProfileFormRoute(
@@ -65,6 +67,7 @@ internal fun ProfileFormRoute(
             ),
         modifier = modifier,
         step = step,
+        relayToken = viewModel.relayToken,
     )
 }
 
@@ -75,6 +78,7 @@ internal fun ProfileFormScreen(
     actions: ProfileFormActions,
     modifier: Modifier = Modifier,
     step: OnboardingStep? = null,
+    relayToken: TextFieldState = remember { TextFieldState() },
 ) {
     val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
     Scaffold(
@@ -98,30 +102,28 @@ internal fun ProfileFormScreen(
             }
 
             is ProfileFormState.Editing -> {
-                FormContent(state = state, insets = insets, actions = actions)
+                FormContent(state = state, relayToken = relayToken, insets = insets, actions = actions)
             }
         }
     }
 }
 
-// The token of the relay is not saveable, so Android never writes it to the saved state. The field forgets it when the
-// app saves the profile.
 @Composable
 private fun FormContent(
     state: ProfileFormState.Editing,
+    relayToken: TextFieldState,
     insets: PaddingValues,
     actions: ProfileFormActions,
     modifier: Modifier = Modifier,
 ) {
-    val relayToken = remember { TextFieldState() }
-    val save = { actions.onSave(if (state.form.problems().isEmpty()) relayToken.takeSecret() else "") }
     ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
+        state.storageProblem?.let { ErrorCard(error = it, onRetry = actions.onSave, onSignIn = {}) }
         AddressFields(state, actions.onChange)
         RelayFields(
             state = state,
             token = relayToken,
             onChangeUrl = { actions.onChange(state.form.copy(relayUrl = it)) },
-            onSave = save,
+            onSave = actions.onSave,
             onSkip = actions.onSkipRelay,
         )
         SilenceRulesFields(state, onChange = { actions.onChange(state.form.copy(silences = it)) })
@@ -130,7 +132,8 @@ private fun FormContent(
             onChange = { actions.onChange(state.form.copy(areUserCertificatesTrusted = it)) },
         )
         Button(
-            onClick = save,
+            onClick = actions.onSave,
+            enabled = state.relay.tokenField(relayToken) != TokenField.ENTER_AGAIN,
             modifier =
                 Modifier
                     .fillMaxWidth()

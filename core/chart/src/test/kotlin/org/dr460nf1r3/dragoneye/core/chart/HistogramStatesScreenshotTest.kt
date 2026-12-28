@@ -21,7 +21,7 @@ class HistogramStatesScreenshotTest {
 
     @Test
     @Config(fontScale = 2f)
-    fun largeText() = capturePanel("histogram_large_text", full.panel, full.data)
+    fun largeText() = capturePanel("histogram_large_text", full)
 
     @Test
     fun empty() = capture("empty", sampleData())
@@ -38,5 +38,5 @@ class HistogramStatesScreenshotTest {
     private fun capture(
         name: String,
         data: PanelData,
-    ) = capturePanel("histogram_$name", FEW_VALUES.panel, data)
+    ) = capturePanel("histogram_$name", FEW_VALUES.copy(data = data))
 }

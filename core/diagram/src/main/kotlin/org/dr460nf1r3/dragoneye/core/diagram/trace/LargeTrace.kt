@@ -25,12 +25,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.LoseMissing
 import org.dr460nf1r3.dragoneye.core.diagram.card.LostNotice
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberSelection
 import org.dr460nf1r3.dragoneye.core.ui.layout.SearchField
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 

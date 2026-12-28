@@ -21,8 +21,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import javax.inject.Inject
 
@@ -31,7 +31,7 @@ internal class DashboardLoader
     @Inject
     constructor(
         private val viewer: DashboardViewer,
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val sessions: Sessions,
     ) {
         /** Asks the server again when [attempts], the session or the profile changes. A permitted feed is no change. */
@@ -40,8 +40,9 @@ internal class DashboardLoader
             dashboard: OpenDashboard,
             attempts: Flow<Int>,
         ): Flow<LoadedDashboard> =
-            profiles.active.map { it?.copy(feedHosts = emptySet()) }.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.map { it?.copy(feedHosts = emptySet()) }.distinctUntilChanged().flatMapLatest { profile ->
                 if (profile == null) {
+                    dashboard.forget()
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {
                     combine(isSignedIn(profile), attempts, ::Pair).flatMapLatest { (isSignedIn, _) ->

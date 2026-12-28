@@ -38,20 +38,20 @@ class PanelListsTest {
         runTest {
             val bench = EngineBench(this)
             val items = AlertItems(sections = emptyList(), count = 3)
-            bench.alerts.answer = Outcome.Success(items)
+            bench.alertLists.answer = Outcome.Success(items)
 
             val state = bench.show(AlertListContent(name = "Disk \$host", matchers = "host=\$host"))
 
             assertEquals(items, (state as PanelState.Ready).data.items)
             val request = AlertListContent(name = "Disk alpha", matchers = "host=alpha") to "node"
-            assertEquals(listOf(request), bench.alerts.requests)
+            assertEquals(listOf(request), bench.alertLists.requests)
         }
 
     @Test
     fun `an alert list that Prometheus does not answer has an error and no rows`() =
         runTest {
             val bench = EngineBench(this)
-            bench.alerts.answer = Outcome.Failure(StackError.NotFound)
+            bench.alertLists.answer = Outcome.Failure(StackError.NotFound)
 
             assertEquals(PanelState.Failed(StackError.NotFound), bench.show(AlertListContent()))
         }

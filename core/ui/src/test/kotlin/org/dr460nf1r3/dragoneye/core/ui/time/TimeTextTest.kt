@@ -79,6 +79,14 @@ class TimeTextTest {
     }
 
     @Test
+    fun `an exact moment has each digit of the time`() {
+        val time = Instant.parse("2026-12-27T14:30:05.000000001Z")
+
+        assertEquals("Dec 27, 2026, 2:30:05.000000001\u202fPM", text().moment(time, ChronoUnit.NANOS))
+        assertEquals("Dec 27, 2026, 14:30:05.000000001", text(is24Hour = true).moment(time, ChronoUnit.NANOS))
+    }
+
+    @Test
     fun `the day of a near moment depends on the zone`() {
         val evening = Instant.parse("2026-12-26T23:30:00Z")
 

@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.runtime.Composable
@@ -16,7 +15,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 
 /**
  * Two fingers zoom the time axis, and one finger moves it. A tap, a finger that stays before it moves, and a mouse move
- * the cursor. The last handler gets a touch first.
+ * the cursor. A tap on a mark of an event shows this event. The last handler gets a touch first.
  */
 @Composable
 internal fun Modifier.chartGestures(
@@ -37,16 +36,13 @@ internal fun Modifier.chartGestures(
             )
         }
     }.pointerInput(control) {
-        detectTapGestures { control.cursor.touch(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) }
-    }.pointerInput(control) {
-        detectDragGesturesAfterLongPress(
-            onDragStart = { control.cursor.touch(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) },
-            onDrag = { change, _ ->
-                change.consume()
-                val place = change.position
+        detectTapGestures { place ->
+            if (!control.events.showAt(place, currentFrame, density = this)) {
                 control.cursor.touch(time = currentPlaceAt(place), height = currentFrame.heightAt(place.y))
-            },
-        )
+            }
+        }
+    }.pointerInput(control) {
+        detectHold(frame = { currentFrame }, placeAt = { currentPlaceAt(it) }, control = control)
     }.pointerInput(control) {
         detectHover(
             onMove = { control.cursor.hover(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) },

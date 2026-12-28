@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 internal data class ChartDescription(
     val title: String,
     val series: List<Series>,
+    val annotations: Int = 0,
+    val firing: List<String> = emptyList(),
 ) {
     /**
      * The [lowest] and the [highest] value are null if the series only has one value or no numbers. The [severity] is

@@ -53,13 +53,20 @@ public class Transport(
             val sent = SentRequest().also(call::addEventListener)
             try {
                 call.executeAsync().use { response ->
-                    if (isWrite && response.code in LOST_BY_A_PROXY) {
-                        Outcome.Failure(StackError.AnswerLost)
-                    } else {
-                        val limit = request.tag(ByteLimit::class)?.takeIf { response.isSuccessful }
-                        val body =
-                            limit?.let(response.body::textWithin) ?: Outcome.Success(response.body.string())
-                        body.then { Outcome.Success(Answer(request.url, response.code, it)) }
+                    val limit = request.tag(ByteLimit::class)?.takeIf { response.isSuccessful } ?: ByteLimit.ANSWER
+                    val body = response.body.textWithin(limit)
+                    when {
+                        isWrite && (body == null || response.code in LOST_BY_A_PROXY) -> {
+                            Outcome.Failure(StackError.AnswerLost)
+                        }
+
+                        body == null -> {
+                            Outcome.Failure(StackError.AnswerTooLarge)
+                        }
+
+                        else -> {
+                            Outcome.Success(Answer(request.url, response.code, body))
+                        }
                     }
                 }
             } catch (exception: IOException) {

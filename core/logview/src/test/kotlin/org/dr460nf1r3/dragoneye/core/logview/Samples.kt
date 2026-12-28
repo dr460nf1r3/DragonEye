@@ -6,6 +6,9 @@ import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import java.time.Instant
 import java.time.ZoneOffset
 
+/** A row shows no more of a line. */
+internal const val SHOWN_CHARACTERS = 1_000
+
 internal val NOON: Instant = Instant.parse("2026-12-27T12:00:05.007Z")
 internal val SHOWN_TIME = ShownTime(now = NOON, zone = ZoneOffset.UTC)
 

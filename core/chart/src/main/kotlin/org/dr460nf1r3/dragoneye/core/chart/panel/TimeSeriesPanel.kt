@@ -5,9 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
+import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val LEGEND_ITEMS = 6
 private const val LEGEND_ROWS = 3
@@ -18,10 +20,16 @@ internal fun TimeSeriesPanel(
     legend: StableList<LegendItem>,
     content: PanelContent.TimeSeries,
     region: Region,
+    marks: EventMarks,
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = model.series.isEmpty(), modifier = modifier) {
-        TimeSeriesPlot(model, TimePlaceLabels(region), Modifier.fillMaxWidth().weight(1f))
+        TimeSeriesPlot(
+            model = model,
+            labels = TimePlaceLabels(region),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            events = marks,
+        )
         ItemLegend(legend, content.legend)
     }
 }

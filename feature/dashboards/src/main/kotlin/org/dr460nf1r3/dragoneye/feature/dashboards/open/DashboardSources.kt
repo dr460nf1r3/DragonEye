@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.open
 
+import org.dr460nf1r3.dragoneye.core.dashboard.FeedPermissions
 import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.Outcome

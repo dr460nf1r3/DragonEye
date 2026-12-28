@@ -24,6 +24,8 @@ internal enum class ChartCommand(
     ZOOM_IN(R.string.chart_zoom_in, CommandKeys.ZoomIn),
     ZOOM_OUT(R.string.chart_zoom_out, CommandKeys.ZoomOut),
     HIDE_CURSOR(R.string.chart_hide_cursor, listOf(Key.Escape)),
+    SHOW_EVENTS(R.string.chart_show_events, listOf(Key.E)),
+    ADD_ANNOTATION(R.string.chart_add_annotation, listOf(Key.A)),
 }
 
 internal fun KeyEvent.chartCommand(): ChartCommand? =

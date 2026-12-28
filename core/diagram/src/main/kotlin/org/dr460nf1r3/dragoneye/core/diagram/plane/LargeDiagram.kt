@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.AppearingCard
 import org.dr460nf1r3.dragoneye.core.diagram.card.LoseMissing
@@ -26,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.card.rememberIsScreenRead
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberSelection
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** A plane for a whole screen, with its gestures, the facts of a selected element, and all elements as a list. */

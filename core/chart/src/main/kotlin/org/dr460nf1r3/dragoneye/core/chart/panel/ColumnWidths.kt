@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.MEASURED_ROWS
 import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 // A measurement is slow, and nobody sees the columns behind the first ones at once.
 private const val MEASURED_COLUMNS = 200

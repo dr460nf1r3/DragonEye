@@ -16,5 +16,6 @@ sealed interface ProfileState {
         val isActive: Boolean,
         val session: SessionState,
         val sources: SourcesState,
+        val problem: ProfileProblem? = null,
     ) : ProfileState
 }

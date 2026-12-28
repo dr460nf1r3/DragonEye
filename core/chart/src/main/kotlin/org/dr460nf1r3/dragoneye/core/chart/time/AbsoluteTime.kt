@@ -1,41 +1,24 @@
 package org.dr460nf1r3.dragoneye.core.chart.time
 
-import android.text.format.DateFormat
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
 @Composable
@@ -49,8 +32,16 @@ internal fun AbsoluteTime(
     var end by rememberSaveable { mutableLongStateOf(period.end.toEpochMilli()) }
     val window = CustomPeriod(start = start.atZone(zone), end = end.atZone(zone)).toWindow()
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
-        Moment(R.string.chart_from, start.atZone(zone), onChange = { start = it.toInstant().toEpochMilli() })
-        Moment(R.string.chart_to, end.atZone(zone), onChange = { end = it.toInstant().toEpochMilli() })
+        MomentField(
+            stringResource(R.string.chart_from),
+            start.atZone(zone),
+            onChange = { start = it.toInstant().toEpochMilli() },
+        )
+        MomentField(
+            stringResource(R.string.chart_to),
+            end.atZone(zone),
+            onChange = { end = it.toInstant().toEpochMilli() },
+        )
         Text(
             text = stringResource(R.string.chart_zone, zone.id),
             style = MaterialTheme.typography.bodySmall,
@@ -74,92 +65,3 @@ internal fun AbsoluteTime(
 }
 
 private fun Long.atZone(zone: ZoneId): ZonedDateTime = Instant.ofEpochMilli(this).atZone(zone)
-
-private enum class Picker { DATE, TIME }
-
-@Composable
-private fun Moment(
-    @StringRes label: Int,
-    moment: ZonedDateTime,
-    onChange: (ZonedDateTime) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
-    val time = timeText(moment.zone)
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.headingGap), modifier = modifier) {
-        Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
-        ChipRow {
-            FilledTonalButton(onClick = { picker = Picker.DATE }) {
-                Text(time.date(moment.toInstant()))
-            }
-            FilledTonalButton(onClick = { picker = Picker.TIME }) {
-                Text(time.clock(moment.toInstant()))
-            }
-        }
-    }
-    val close = { picker = null }
-    when (picker) {
-        Picker.DATE -> DateDialog(moment.toLocalDate(), onDismiss = close) { onChange(moment.with(it)) }
-        Picker.TIME -> TimeDialog(moment.toLocalTime(), label, onDismiss = close) { onChange(moment.with(it)) }
-        null -> Unit
-    }
-}
-
-@Composable
-private fun DateDialog(
-    date: LocalDate,
-    onDismiss: () -> Unit,
-    onChoose: (LocalDate) -> Unit,
-) {
-    val state = rememberDatePickerState(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            ConfirmButton {
-                state.selectedDateMillis?.let { onChoose(it.atZone(ZoneOffset.UTC).toLocalDate()) }
-                onDismiss()
-            }
-        },
-        dismissButton = { CancelButton(onDismiss) },
-    ) {
-        DatePicker(state)
-    }
-}
-
-@Composable
-private fun TimeDialog(
-    time: LocalTime,
-    @StringRes title: Int,
-    onDismiss: () -> Unit,
-    onChoose: (LocalTime) -> Unit,
-) {
-    val state =
-        rememberTimePickerState(
-            initialHour = time.hour,
-            initialMinute = time.minute,
-            is24Hour = DateFormat.is24HourFormat(LocalContext.current),
-        )
-    TimePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            ConfirmButton {
-                onChoose(LocalTime.of(state.hour, state.minute))
-                onDismiss()
-            }
-        },
-        title = { Text(stringResource(title)) },
-        dismissButton = { CancelButton(onDismiss) },
-    ) {
-        TimePicker(state)
-    }
-}
-
-@Composable
-private fun ConfirmButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(R.string.chart_ok)) }
-}
-
-@Composable
-private fun CancelButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(R.string.chart_cancel)) }
-}

@@ -28,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,7 +74,7 @@ class TablePanelTest {
         compose.onNodeWithContentDescription(FIRST_ROW).performClick()
         compose.onNodeWithText("Disks of web-1").performClick()
 
-        assertEquals(listOf("https://x.example/web-1"), pages.addresses)
+        assertEquals(listOf<Address>(ServerAddress("https://x.example/web-1")), pages.addresses)
     }
 
     @Test

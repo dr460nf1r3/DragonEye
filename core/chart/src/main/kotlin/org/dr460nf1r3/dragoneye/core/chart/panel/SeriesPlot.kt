@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** A plot of series, whose layout depends on the [inputs]. */
 @Composable

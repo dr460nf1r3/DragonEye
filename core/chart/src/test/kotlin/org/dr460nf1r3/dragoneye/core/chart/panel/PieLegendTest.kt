@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Part
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test

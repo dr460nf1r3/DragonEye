@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,9 +29,10 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ValueLink
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
-import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -126,9 +126,12 @@ private fun LinkButton(
     link: ValueLink,
     modifier: Modifier = Modifier,
 ) {
-    val browser = LocalUriHandler.current
+    val opener = addressOpener()
     Column(modifier) {
-        FilledTonalButton(onClick = { link.address?.let(browser::openWeb) }, enabled = link.address != null) {
+        FilledTonalButton(
+            onClick = { link.address?.let { opener.open(ServerAddress(it)) } },
+            enabled = link.address != null,
+        ) {
             Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
             Text(
                 text = link.title,

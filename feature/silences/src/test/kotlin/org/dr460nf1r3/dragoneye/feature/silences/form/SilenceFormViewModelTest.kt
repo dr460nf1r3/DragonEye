@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.startSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -243,6 +244,20 @@ class SilenceFormViewModelTest {
         screens.sessions.setState(PROFILE.id, SIGNED_IN)
 
         assertEquals("Dragon", viewModel.editing().form.creator)
+    }
+
+    @Test
+    fun `another user gets neither the silence nor its undo`() {
+        screens.sessions.startSession(PROFILE.id, "dragon")
+        val open = filled()
+        val saved = filled().apply { save() }
+        val before = silences.silences.toList()
+
+        screens.sessions.startSession(PROFILE.id, "kim")
+        open.save()
+        saved.undo()
+
+        assertEquals(before, silences.silences)
     }
 
     @Test

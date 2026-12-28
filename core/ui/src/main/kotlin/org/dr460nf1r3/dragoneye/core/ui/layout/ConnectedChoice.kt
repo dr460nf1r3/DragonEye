@@ -33,6 +33,7 @@ public fun <T> ConnectedChoice(
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
     isFilled: Boolean = false,
+    isEnabled: (T) -> Boolean = { true },
     label: @Composable (T) -> String,
 ) {
     val spacing = MaterialTheme.spacing
@@ -42,6 +43,7 @@ public fun <T> ConnectedChoice(
             ToggleButton(
                 checked = option == chosen,
                 onCheckedChange = { onChoose(option) },
+                enabled = isEnabled(option),
                 shapes = connectedShapes(index, options.count()),
                 contentPadding = PaddingValues(horizontal = spacing.chipPadding, vertical = spacing.itemGap),
                 modifier =

@@ -50,6 +50,7 @@ internal fun StackError.toPushProblem(): PushProblem =
         StackError.NotFound,
         is StackError.NoResult,
         StackError.StorageFailed,
+        StackError.AnswerTooLarge,
         is StackError.Malformed,
         -> PushProblem.RELAY_REFUSED
     }

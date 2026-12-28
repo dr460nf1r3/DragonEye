@@ -23,7 +23,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.HistogramPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
@@ -32,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val LINE_WIDTH = 1
 private const val FILL_OPACITY = 80

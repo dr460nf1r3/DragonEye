@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
+import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -38,6 +39,9 @@ internal object StoreModule {
 
     @Provides
     fun notifications(files: DeviceFiles): NotificationStore = files.notifications
+
+    @Provides
+    fun logSettings(files: DeviceFiles): LogSettingsStore = files.logSettings
 
     @Provides
     fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces

@@ -1,21 +1,27 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -27,6 +33,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
@@ -36,8 +45,13 @@ import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationNoticeEffect
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationsSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.open
@@ -64,16 +78,25 @@ internal fun DashboardRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
-    val browser = LocalUriHandler.current
+    val notice by viewModel.annotationResults.notice.collectAsStateWithLifecycle()
+    val opener = addressOpener()
+    val snackbars = remember { SnackbarHostState() }
+    AnnotationNoticeEffect(
+        notice = notice,
+        snackbars = snackbars,
+        onUndo = viewModel.annotationResults::undo,
+        onConsume = viewModel.annotationResults::consume,
+    )
     DashboardScreen(
         state = state,
         files = viewModel.files,
         linked = linked,
+        snackbars = snackbars,
         onBack = onBack,
         onAction = { action ->
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
-            if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, browser)
+            if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, opener)
             if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },
@@ -89,14 +112,21 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         DashboardAction.Refresh -> refresh()
         is DashboardAction.Star -> setStarred(action.isStarred)
         is DashboardAction.ToggleRow -> toggleRow(action.key)
-        is DashboardAction.ShowWindow -> show(action.window)
-        is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
-        is DashboardAction.ChooseValue -> choose(action.variable, action.value)
+        is DashboardAction.View -> change(action)
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
         is DashboardAction.OpenLink -> follow(action.link)
         DashboardAction.CloseLink -> follow(null)
+        is DashboardAction.ChangeEvents -> events.handle(action.action)
         is DashboardAction.PermitFeed -> permitFeed(action.host)
         is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
+    }
+}
+
+private fun DashboardViewModel.change(action: DashboardAction.View) {
+    when (action) {
+        is DashboardAction.ShowWindow -> show(action.window)
+        is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
+        is DashboardAction.ChooseValue -> choose(action.variable, action.value)
     }
 }
 
@@ -108,11 +138,14 @@ internal fun DashboardScreen(
     modifier: Modifier = Modifier,
     files: PanelFiles = PanelFiles.None,
     linked: LinkedDashboards? = null,
+    snackbars: SnackbarHostState = remember { SnackbarHostState() },
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val isNextToList = LocalListDetailSceneScope.current != null
+    var areAnnotationsOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
+        snackbarHost = { SnackbarAboveToolbar(snackbars) },
         topBar = {
             SmallTopBar(
                 onBack = onBack.takeUnless { isNextToList },
@@ -120,6 +153,9 @@ internal fun DashboardScreen(
                 actions = {
                     if (state is DashboardState.Content) {
                         StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
+                        state.eventSettings?.let {
+                            DashboardMenu(it, onOpenAnnotations = { areAnnotationsOpen = true })
+                        }
                     }
                 },
                 title = { if (state is DashboardState.Content) Title(state.title) },
@@ -143,6 +179,13 @@ internal fun DashboardScreen(
 
             is DashboardState.Content -> {
                 Dashboard(state = state, files = files, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
+                if (areAnnotationsOpen && state.eventSettings != null) {
+                    AnnotationsSheet(
+                        settings = state.eventSettings,
+                        onAction = { onAction(DashboardAction.ChangeEvents(it)) },
+                        onDismiss = { areAnnotationsOpen = false },
+                    )
+                }
                 if (linked != null) {
                     LinkedSheet(
                         linked = linked,
@@ -153,6 +196,24 @@ internal fun DashboardScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SnackbarAboveToolbar(snackbars: SnackbarHostState) {
+    Column(Modifier.padding(bottom = MaterialTheme.spacing.screenMargin)) {
+        SnackbarHost(snackbars)
+        Box(Modifier.height(TOOLBAR_HEIGHT))
+    }
+}
+
+@Composable
+private fun DashboardMenu(
+    settings: EventSettings,
+    onOpenAnnotations: () -> Unit,
+) {
+    val description = stringResource(R.string.dashboards_annotations_notice)
+    val mark = settings.notices.worst?.let { Menu.Mark(it, description) }
+    OverflowMenu(Menu(listOf(Menu.Entry(stringResource(R.string.dashboards_annotations), onOpenAnnotations, mark))))
 }
 
 @Composable

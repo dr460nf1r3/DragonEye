@@ -36,7 +36,7 @@ class NotificationSettingsViewModelTest {
     val main = MainDispatcher(UnconfinedTestDispatcher())
 
     private var environment = SettingsEnvironment()
-    private val viewModel by lazy { environment.open() }
+    private var viewModel = environment.open()
     private val content get() = viewModel.state.value as NotificationSettingsState.Content
     private val profile get() = checkNotNull(content.profile)
 
@@ -50,6 +50,10 @@ class NotificationSettingsViewModelTest {
             assertEquals(PushStatus.Polling(15), profile.status)
 
             environment.profiles.activate(WORK.id)
+            viewModel.choose(PushChoice.OFF)
+            viewModel.choosePeriod(60)
+            assertNull("the screen belongs to the other profile", content.profile)
+            open()
 
             assertEquals("Work", profile.name)
             assertEquals(PushChoice.FCM, profile.choice)
@@ -185,6 +189,7 @@ class NotificationSettingsViewModelTest {
             assertNull(profile.account)
 
             environment.profiles.activate(WORK.id)
+            open()
             assertEquals(SAMPLE_ACCOUNT, profile.account)
         }
 
@@ -223,6 +228,7 @@ class NotificationSettingsViewModelTest {
         }
 
     private fun TestScope.open() {
+        viewModel = environment.open()
         val scope: CoroutineScope = backgroundScope
         scope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         viewModel.refresh()

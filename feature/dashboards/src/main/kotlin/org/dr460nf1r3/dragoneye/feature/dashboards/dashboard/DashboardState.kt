@@ -1,12 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import java.time.ZoneId
@@ -35,6 +37,10 @@ internal sealed interface DashboardState {
         val rows: List<PanelRow>,
         /** A panel without a result was not visible yet, or is not in the snapshot. */
         val results: Map<PanelKey, PanelResult>,
+        /** The annotations and the alert states. */
+        val events: Map<PanelKey, List<ChartEvent>> = emptyMap(),
+        /** Null if the dashboard has nothing to switch, because it is a snapshot. */
+        val eventSettings: EventSettings? = null,
         /** Null while the dashboard is live. */
         val snapshot: SnapshotAge?,
         val problem: StackError?,

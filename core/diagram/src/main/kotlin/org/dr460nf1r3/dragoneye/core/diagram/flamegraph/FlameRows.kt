@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.FittingRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.MoreItems
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val SPOKEN_CALLS = 5
 

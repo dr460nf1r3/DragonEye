@@ -50,6 +50,7 @@ internal fun StackError.toProblem(): ReadProblem =
         is StackError.Malformed,
         is StackError.NoResult,
         is StackError.Server,
+        StackError.AnswerTooLarge,
         StackError.StorageFailed,
         -> ReadProblem.FAILED
     }

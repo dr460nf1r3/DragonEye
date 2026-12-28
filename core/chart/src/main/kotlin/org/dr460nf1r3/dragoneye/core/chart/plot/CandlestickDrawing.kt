@@ -25,12 +25,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** Prices and their volume in place of lines, on the axes of a time series. */
 internal class CandlestickDrawing(

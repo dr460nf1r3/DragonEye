@@ -35,6 +35,15 @@ internal class ChartCursor(
         }
     }
 
+    /** A finger that waits for something else than a value feels a long press. */
+    fun hold(
+        time: Long?,
+        height: Float? = null,
+    ) {
+        hover(time, height)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
     /** Null is a place without a value, where the cursor disappears. */
     fun hover(
         time: Long?,

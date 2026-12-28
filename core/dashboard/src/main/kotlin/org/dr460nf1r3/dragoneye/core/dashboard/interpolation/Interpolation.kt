@@ -4,13 +4,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
 import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
 
 private const val ALL = "All"
 private const val NONE = "None"
+private const val SEPARATOR = "\u0000"
 
 /**
  * Puts the values of the variables into the texts of a dashboard. A name that is neither a variable nor one of the
@@ -55,10 +55,16 @@ internal class Interpolation(
             .firstOrNull { reference -> valueOf(reference)?.run { allText == null && values.size > 1 } == true }
             ?.name
 
-    fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
+    /** One text for each value, if a variable in the [text] has several of them. */
+    fun each(text: String): List<String> =
+        replaceReferences(text) { reference ->
+            valueOf(reference)?.run { allText ?: values.joinToString(SEPARATOR) }
+        }.split(SEPARATOR)
 
-    fun with(more: Map<String, String>): Interpolation =
-        Interpolation(variables.values.toList(), globals.with(more), scope)
+    fun with(
+        more: Map<String, String> = emptyMap(),
+        scope: VariableSelection = this.scope,
+    ): Interpolation = Interpolation(variables.values.toList(), globals.with(more), scope)
 
     /**
      * The options that the value of [name] stands for, or null if there is no such variable. A variable without a value
@@ -66,7 +72,7 @@ internal class Interpolation(
      */
     fun choicesOf(name: String): List<VariableOption>? =
         variables[name]?.let { variable ->
-            variable.optionsOf(variable.valueIn(scope)).ifEmpty {
+            variable.optionsOf(scope.valueOf(variable)).ifEmpty {
                 val text = if (variable.variable.offeredChoice.hasAll) ALL else NONE
                 listOf(VariableOption(text = text, value = ""))
             }
@@ -88,10 +94,10 @@ internal class Interpolation(
     private fun valueOf(reference: Reference): ReferencedValue? =
         variables[reference.name]
             ?.takeIf { reference.path == null }
-            ?.let { it.withInterval(it.reference(it.valueIn(scope)), globals) }
+            ?.let { it.withInterval(it.reference(scope.valueOf(it)), globals) }
 }
 
-private fun ResolvedVariable.valueIn(scope: VariableSelection): VariableValue = scope.values[variable.name] ?: value
+private fun VariableSelection.valueOf(variable: ResolvedVariable) = values[variable.variable.name] ?: variable.value
 
 private fun ResolvedVariable.withInterval(
     value: ReferencedValue,

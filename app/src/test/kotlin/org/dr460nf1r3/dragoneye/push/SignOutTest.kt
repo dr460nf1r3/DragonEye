@@ -11,15 +11,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
-import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
-import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
@@ -29,29 +25,16 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
-import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
-import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
-import org.dr460nf1r3.dragoneye.core.surface.Dated
-import org.dr460nf1r3.dragoneye.core.surface.KnownDashboards
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.withRun
+import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.Reading
-import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
-import org.dr460nf1r3.dragoneye.core.surface.SurfaceSources
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
-import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
-import org.dr460nf1r3.dragoneye.login.KeptData
-import org.dr460nf1r3.dragoneye.login.SessionEnds
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,16 +43,15 @@ import java.time.Clock
 import java.time.Instant
 import javax.net.ssl.X509TrustManager
 
-private val COUNTS =
-    Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
-
-private val DISK = mapOf(NotificationKey("disk") to mapOf(Fingerprint("a") to Instant.EPOCH))
 private val CRITICAL = LabelMatcher(name = "severity", value = "critical")
 
 /** The sessions as the app wires them. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignOutTest {
-    private val snapshots = FakeSnapshotStore()
+    private val kept = KeptBench()
+    private val snapshots get() = kept.snapshots
+    private val surfaces get() = kept.surfaces
+    private val queries get() = kept.queries
     private val storeThatObeysCancellation =
         object : SnapshotStore by snapshots {
             override suspend fun deleteAll(profile: ProfileId) {
@@ -77,8 +59,6 @@ class SignOutTest {
                 snapshots.deleteAll(profile)
             }
         }
-    private val widgets = mapOf(1 to WidgetChoice.Alerts(HOME.id))
-    private val surfaces = FakeSurfaceStore(SurfaceState(widgets, alerts = mapOf(HOME.id to COUNTS)))
 
     @Test
     fun `a sign-out deletes the snapshots of its profile only`() =
@@ -126,7 +106,19 @@ class SignOutTest {
             signOut(backgroundScope)
 
             val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
-            assertEquals(SurfaceState(widgets, alerts = mapOf(HOME.id to end)), surfaces.state.first())
+            assertEquals(SurfaceState(WIDGETS, alerts = mapOf(HOME.id to end)), surfaces.state.first())
+        }
+
+    /** The saved queries are the work of the user, who can sign in again. The store hides them from another user. */
+    @Test
+    fun `a sign-out deletes the history of the queries and keeps the saved ones`() =
+        runTest {
+            queries.update(HOME.id) { it.withSaved("Up", ConsoleQuery("up")) }
+
+            signOut(backgroundScope) { queries.update(HOME.id) { it.withRun(ConsoleQuery("up"), Instant.EPOCH) } }
+
+            val log = queries.log(HOME.id).first()
+            assertEquals(0 to 1, log.past.size to log.saved.size)
         }
 
     @Test
@@ -149,56 +141,6 @@ class SignOutTest {
             assertEquals(choices, bench.store.state(HOME.id).first())
         }
 
-    /** The server can end it, and then nobody touches _Sign out_. The user must still see why an alert is missing. */
-    @Test
-    fun `the end of a session deletes what names an alert and keeps the note that the app cannot read it`() =
-        runTest {
-            val bench = PushBench(backgroundScope)
-            bench.login.setState(HOME.id, DRAGON)
-            snapshots.write(HOME.id, snapshot(uid = "node", title = "Node"))
-            bench.store.updateState(HOME.id) { it.copy(shown = DISK) }
-            backgroundScope.launch { SessionEnds(bench.profiles, bench.login, keptData(bench)).follow() }
-            runCurrent()
-            assertEquals(
-                DISK,
-                bench.store
-                    .state(HOME.id)
-                    .first()
-                    .shown,
-            )
-            bench.display.showUnreadable(HOME, StackError.SignedOut, Delivery.SOUND)
-
-            bench.login.setState(HOME.id, SessionState.SignedOut)
-            runCurrent()
-
-            assertEquals(ProfileNotifications(), bench.store.state(HOME.id).first())
-            assertEquals(StackError.SignedOut to Delivery.SOUND, bench.display.unreadable)
-            assertEquals("the same user usually signs in again", 1, snapshots.list(HOME.id).size)
-        }
-
-    private fun keptData(bench: PushBench): KeptData {
-        val sources =
-            SurfaceSources(
-                store = surfaces,
-                profiles = FakeProfileStore(HOME),
-                lock = FakeAppLockSettings(),
-                logins = FakeSurfaceLogins(),
-            )
-        val readings =
-            SurfaceReadings(
-                sources = sources,
-                display = FakeSurfaceDisplay(),
-                work = FakeSurfaceWork(),
-                clock = Clock.systemUTC(),
-            )
-        return KeptData(
-            snapshots = storeThatObeysCancellation,
-            readings = readings,
-            dashboards = KnownDashboards(),
-            notifications = bench.shown,
-        )
-    }
-
     private suspend fun signOut(
         scope: CoroutineScope,
         bench: PushBench = PushBench(scope),
@@ -220,7 +162,7 @@ class SignOutTest {
             PushModule.sessions(
                 authentication = authentication,
                 profiles = profiles,
-                keptData = keptData(bench),
+                keptData = kept.keptData(bench, storeThatObeysCancellation),
                 exit = RelayExit(bench.registrar, scope),
             )
         sessions.signOut(HOME.id)

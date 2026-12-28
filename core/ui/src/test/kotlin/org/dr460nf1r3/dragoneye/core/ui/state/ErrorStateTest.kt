@@ -60,12 +60,27 @@ class ErrorStateTest {
         compose.onNodeWithText("parse error: unclosed left parenthesis").assertIsDisplayed()
     }
 
+    /** The server repeats the query, which can have the name of a label that somebody else wrote. */
+    @Test
+    fun `a text of the server shows a sign that turns it, and it is not too long for the layout`() {
+        show(StackError.QueryFailed("safe\u202Egpj.exe " + "x".repeat(200_000)))
+
+        compose.onNodeWithText("""safe\u202Egpj.exe """ + "x".repeat(982) + "…").assertExists()
+    }
+
     @Test
     fun `a full phone is not an error of the server`() {
         show(StackError.StorageFailed)
 
         compose.onNodeWithText("Not saved").assertIsDisplayed()
         compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an answer that is too large says what the user can change`() {
+        show(StackError.AnswerTooLarge)
+
+        compose.onNodeWithText("Choose a shorter period", substring = true).assertIsDisplayed()
     }
 
     @Test

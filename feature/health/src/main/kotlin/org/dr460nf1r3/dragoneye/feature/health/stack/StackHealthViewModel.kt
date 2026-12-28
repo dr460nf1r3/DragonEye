@@ -6,7 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import org.dr460nf1r3.dragoneye.core.health.StackHealthSource
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.feed.ProfileFeed
 import java.time.Clock
@@ -17,12 +17,12 @@ import javax.inject.Inject
 internal class StackHealthViewModel
     @Inject
     constructor(
-        profiles: ProfileStore,
+        own: OwnProfile,
         source: StackHealthSource,
         clock: Clock,
     ) : ViewModel() {
         private val feed =
-            ProfileFeed(profiles, clock) { Outcome.Success(ProfileHealth(it.name, source.read(it))) }
+            ProfileFeed(own, clock) { Outcome.Success(ProfileHealth(it.name, source.read(it))) }
 
         val state: StateFlow<FeedState<ProfileHealth>> = feed.shown(viewModelScope)
 

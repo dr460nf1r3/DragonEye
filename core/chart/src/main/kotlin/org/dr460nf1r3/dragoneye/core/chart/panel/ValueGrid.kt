@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.GridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.gridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.itemsInView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.floor
 
 private val SPACE = 8.dp

@@ -27,7 +27,7 @@ internal class RepeatExpansion(
         copy: RepeatCopy,
     ): Row =
         row.copy(
-            title = row.title?.let(values.within(copy.scope)::label),
+            title = row.title?.let(values.with(scope = copy.scope)::label),
             panels = placed(row.panels.associateWith { copiesOf(it.repeat, copy) }),
         )
 
@@ -49,7 +49,7 @@ internal class RepeatExpansion(
         panel: Panel,
         copy: RepeatCopy,
     ): Panel {
-        val local = values.within(copy.scope)
+        val local = values.with(scope = copy.scope)
         return panel.copy(
             key = PanelKey(panel.key.value + copy.suffix),
             title = local.label(panel.title),
@@ -66,7 +66,7 @@ internal class RepeatExpansion(
         parent: RepeatCopy,
     ): List<RepeatCopy> =
         repeat
-            ?.let { name -> values.within(parent.scope).choicesOf(name)?.map { parent.with(name, it) } }
+            ?.let { name -> values.with(scope = parent.scope).choicesOf(name)?.map { parent.with(name, it) } }
             ?: listOf(parent)
 
     private fun labelled(

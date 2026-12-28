@@ -23,7 +23,7 @@ abstract class QueryLogStoreContract {
     protected val work = ProfileId("work")
     protected abstract val store: QueryLogStore
 
-    /** Each write fails until [repairWrites]. */
+    /** The next write fails. */
     protected abstract fun breakWrites()
 
     protected abstract fun repairWrites()
@@ -73,11 +73,36 @@ abstract class QueryLogStoreContract {
             breakWrites()
 
             assertEquals(Outcome.Failure(StackError.StorageFailed), run(home, "down"))
+            breakWrites()
+            assertEquals(Outcome.Failure(StackError.StorageFailed), store.delete(home))
             assertEquals(listOf("up"), expressions(home))
 
             repairWrites()
             assertEquals(Outcome.Success(Unit), run(home, "down"))
             assertEquals(listOf("down", "up"), expressions(home))
+        }
+
+    @Test
+    fun `the end of a session takes the history of its profile and leaves the saved queries`() =
+        runTest {
+            store.fill(listOf(home, work))
+
+            store.forgetHistory(home)
+
+            assertEquals(emptyList<String>(), expressions(home))
+            assertEquals(listOf("Up"), log(home).saved.map { it.name })
+            assertEquals(listOf("up"), expressions(work))
+        }
+
+    @Test
+    fun `deletes all queries of one profile only`() =
+        runTest {
+            store.fill(listOf(home, work))
+
+            store.delete(home)
+
+            assertEquals(QueryLog(), log(home))
+            assertEquals(listOf("Up"), log(work).saved.map { it.name })
         }
 
     protected suspend fun run(
@@ -89,3 +114,8 @@ abstract class QueryLogStoreContract {
 
     protected suspend fun log(profile: ProfileId): QueryLog = store.log(profile).first()
 }
+
+private suspend fun QueryLogStore.fill(profiles: List<ProfileId>) =
+    profiles.forEach { profile ->
+        update(profile) { it.withRun(ConsoleQuery("up"), Instant.EPOCH).withSaved("Up", ConsoleQuery("up")) }
+    }

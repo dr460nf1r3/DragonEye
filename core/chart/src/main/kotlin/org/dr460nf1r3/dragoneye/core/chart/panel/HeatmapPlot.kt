@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.heatmapLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.heatmapRaster
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.roundToInt
 
 /** The columns of the [raster] are those of its [model], which can be the one before the model on the screen. */

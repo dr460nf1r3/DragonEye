@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.queryview.KeptNotice
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -155,6 +156,19 @@ class ConsoleViewModelTest {
         }
 
     @Test
+    fun `another period does not bring a deleted query back`() =
+        runTest {
+            val viewModel = shown(ConsoleQuery("up"))
+            environment.logs.forgetHistory(SAMPLE_PROFILE.id)
+
+            viewModel.show(window = DAY)
+            runCurrent()
+
+            assertEquals(2, environment.viewer.views.size)
+            assertEquals(emptyList<QueryLog.Past>(), past())
+        }
+
+    @Test
     fun `another mode does not run a text that never ran`() =
         runTest {
             val viewModel = shown(ConsoleQuery("up"))
@@ -191,12 +205,12 @@ class ConsoleViewModelTest {
         runTest {
             environment.save(QueryLog.Saved(name = "Targets", expression = "up", mode = ConsoleQuery.Mode.TABLE))
             val viewModel = shown(ConsoleQuery("up == 0"))
-            assertEquals(setOf("Targets"), viewModel.open().savedNames)
+            assertEquals(setOf("Targets"), viewModel.open().kept.savedNames)
 
             viewModel.save(" Down ")
             runCurrent()
 
-            assertEquals(setOf("Down", "Targets"), viewModel.open().savedNames)
+            assertEquals(setOf("Down", "Targets"), viewModel.open().kept.savedNames)
             val down = QueryLog.Saved(name = "Down", expression = "up == 0", mode = ConsoleQuery.Mode.TABLE)
             assertTrue(
                 down in
@@ -215,22 +229,22 @@ class ConsoleViewModelTest {
             environment.answer(ready(CONSOLE_TABLE))
             runCurrent()
             assertEquals("up", viewModel.answer()?.run { query.expression })
-            assertEquals(ConsoleNotice.NotKept(StackError.StorageFailed), viewModel.open().notice)
+            assertEquals(KeptNotice.NotKept(StackError.StorageFailed), viewModel.open().kept.notice)
 
             viewModel.forgetNotice()
             viewModel.save("Up")
             runCurrent()
-            assertEquals(ConsoleNotice.NotKept(StackError.StorageFailed), viewModel.open().notice)
-            assertEquals(emptySet<String>(), viewModel.open().savedNames)
+            assertEquals(KeptNotice.NotKept(StackError.StorageFailed), viewModel.open().kept.notice)
+            assertEquals(emptySet<String>(), viewModel.open().kept.savedNames)
 
             environment.logs.error = null
             viewModel.save(" Up ")
             runCurrent()
-            assertEquals(ConsoleNotice.Saved("Up"), viewModel.open().notice)
+            assertEquals(KeptNotice.Saved("Up"), viewModel.open().kept.notice)
         }
 
     @Test
-    fun `another profile keeps the text, but not the result`() =
+    fun `another profile removes the result and gets no query`() =
         runTest {
             val viewModel = shown(GRAPH)
             environment.answer(ready(CONSOLE_TABLE))
@@ -241,8 +255,10 @@ class ConsoleViewModelTest {
             environment.profiles.activate(other.id)
             runCurrent()
 
-            assertEquals(ConsoleResult(), viewModel.open().result)
-            assertEquals("up", viewModel.open().query.expression)
+            viewModel.run()
+            runCurrent()
+
+            assertEquals(ConsoleState.NoProfile, viewModel.state.value)
             assertEquals(1, environment.viewer.views.size)
         }
 

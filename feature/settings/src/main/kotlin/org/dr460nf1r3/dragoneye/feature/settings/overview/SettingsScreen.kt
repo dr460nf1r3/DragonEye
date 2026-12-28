@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -26,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -34,7 +34,6 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
-import org.dr460nf1r3.dragoneye.core.ui.navigation.openWeb
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -59,7 +58,7 @@ internal fun SettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updates by updateModel.state.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableStateOf<ShownChanges?>(null) }
-    val browser = LocalUriHandler.current
+    val opener = addressOpener()
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
         onPauseOrDispose {}
@@ -72,7 +71,7 @@ internal fun SettingsRoute(
                 onChoose = updateModel::choose,
                 onCheck = updateModel::check,
                 onOpenChanges = { shown = it },
-                onOpenPage = browser::openWeb,
+                onOpenPage = opener::open,
             ),
         onBack = onBack,
         onOpenProfile = onOpenProfile,
@@ -84,7 +83,7 @@ internal fun SettingsRoute(
     )
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
     if (shown != null && changes != null) {
-        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = browser::openWeb)
+        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = opener::open)
     }
 }
 

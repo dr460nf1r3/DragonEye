@@ -15,9 +15,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartWithLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.ItemLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.LegendItem
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** Points and lines with a place on two axes of values. */
 internal class XyChartDrawing(

@@ -8,7 +8,6 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 import org.dr460nf1r3.dragoneye.navigation.DetailNextToList
@@ -38,7 +38,7 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  *
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
  * the back stack, the view models and the text that the user typed. The [links] open screens from outside of the app,
- * also below the lock.
+ * also below the lock. All screens belong to the [owner], and another one starts with the first screen.
  */
 @Composable
 internal fun AppShell(
@@ -48,40 +48,45 @@ internal fun AppShell(
     modifier: Modifier = Modifier,
     destinations: Destinations = Destinations.DEFAULT,
     links: Flow<LinkedScreens> = emptyFlow(),
+    owner: ScreenOwner? = null,
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
     val navigator = remember(backStack) { BackStackNavigator(backStack) }
-    LaunchedEffect(navigator, links) { links.collect(navigator::follow) }
+    val owned = rememberOwnedScreens(owner, navigator, links)
     val window = currentWindowAdaptiveInfoV2()
     SharedTransitionLayout(modifier) {
         val entries =
             rememberDecoratedNavEntries(
-                backStack = backStack,
+                backStack = owned.keysOf(backStack),
                 entryDecorators =
                     listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
                     ),
-                entryProvider = entryProvider { screens(navigator, this@SharedTransitionLayout) },
+                entryProvider = owned.entriesOf(entryProvider { screens(navigator, this@SharedTransitionLayout) }),
             )
         gate {
-            NavigationFrame(
-                destinations = destinations,
-                place = destinations.placeIn(backStack),
-                isWide = window.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
-                onSelect = navigator::switchTo,
-            ) {
-                val transitions = screenTransitions(isMotionRemoved)
-                NavDisplay(
-                    entries = entries,
-                    sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
-                    sharedTransitionScope = this,
-                    transitionSpec = { transitions.forward() },
-                    popTransitionSpec = { transitions.back() },
-                    predictivePopTransitionSpec = { transitions.predictiveBack() },
-                    onBack = navigator::back,
-                )
+            if (owned.isReady) {
+                NavigationFrame(
+                    destinations = destinations,
+                    place = destinations.placeIn(backStack),
+                    isWide =
+                        window.windowSizeClass
+                            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
+                    onSelect = navigator::switchTo,
+                ) {
+                    val transitions = screenTransitions(isMotionRemoved)
+                    NavDisplay(
+                        entries = entries,
+                        sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
+                        sharedTransitionScope = this,
+                        transitionSpec = { transitions.forward() },
+                        popTransitionSpec = { transitions.back() },
+                        predictivePopTransitionSpec = { transitions.predictiveBack() },
+                        onBack = navigator::back,
+                    )
+                }
             }
         }
     }
@@ -94,5 +99,5 @@ private fun rememberBackStack(state: ShellState.Ready): NavBackStack<NavKey> =
     }
 
 @Composable
-private fun rememberListDetail(window: WindowAdaptiveInfo): ListDetailSceneStrategy<NavKey> =
+private fun rememberListDetail(window: WindowAdaptiveInfo): ListDetailSceneStrategy<OwnedKey> =
     rememberListDetailSceneStrategy(directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(window))

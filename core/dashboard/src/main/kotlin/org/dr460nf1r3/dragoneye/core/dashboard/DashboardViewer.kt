@@ -2,11 +2,14 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -37,9 +40,18 @@ public interface DashboardViewer {
     /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
     public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
 
+    /** What the charts show next to their data. It repeats at each refresh, as [panels] does. */
+    public fun events(request: EventRequest): Flow<DashboardEvents>
+
     /** The queries of the [panel] that go to the Prometheus of the profile. */
     public fun expressions(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression>
+
+    /** Empty if the [panel] has no log lines and no query for the Prometheus of a profile that also has Loki. */
+    public fun logs(
+        view: DashboardView,
+        panel: PanelKey,
+    ): List<PanelLogs>
 }

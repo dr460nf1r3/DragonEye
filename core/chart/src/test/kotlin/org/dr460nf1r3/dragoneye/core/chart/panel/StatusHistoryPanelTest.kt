@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.wave
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertTrue
 import org.junit.Rule

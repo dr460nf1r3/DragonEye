@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
 import javax.inject.Inject
@@ -64,6 +66,13 @@ internal class DashboardConnections
         }
 
         fun filesOf(dashboard: OpenDashboard): PanelFiles = sources.filesOf(dashboard)
+
+        /** Null if the server took the star. */
+        suspend fun setStarred(
+            uid: String,
+            profile: Profile,
+            isStarred: Boolean,
+        ): StackError? = stars.set(profile, uid, isStarred)
 
         fun close(uid: String) = open.close(uid)
     }

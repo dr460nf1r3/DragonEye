@@ -22,8 +22,12 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimelineScene
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEventStrip
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeAxis
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeline
+import org.dr460nf1r3.dragoneye.core.chart.draw.eventScene
+import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
+import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -41,11 +45,13 @@ internal fun StateTimelinePanel(
     style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
+    marks: EventMarks = EventMarks(),
 ) {
     ChartWithLegend(isEmpty = page.model.rows.isEmpty(), modifier = modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val line = with(LocalDensity.current) { rememberPlotText().lineHeight.toDp() }
-            val shown = page.rowsIn(maxHeight - line - AXIS_GAP, line)
+            val strip = with(LocalDensity.current) { eventStripHeight(marks.rows).toDp() }
+            val shown = page.rowsIn(maxHeight - line - AXIS_GAP - strip, line)
             val model = remember(page, shown) { page.model.run { copy(rows = rows.take(shown)) } }
             Column {
                 TimelinePlot(
@@ -53,6 +59,7 @@ internal fun StateTimelinePanel(
                     style = style,
                     region = region,
                     modifier = Modifier.fillMaxWidth().weight(1f),
+                    marks = marks,
                     isScrolling = false,
                 )
                 MoreItems(count = page.rowsAfter(shown), worst = page.worstAfter(shown))
@@ -70,6 +77,7 @@ internal fun LargeTimelinePlot(
     region: Region,
     cursor: () -> Long?,
     modifier: Modifier = Modifier,
+    marks: EventMarks = EventMarks(),
     input: @Composable (PlotFrame) -> Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
@@ -78,6 +86,7 @@ internal fun LargeTimelinePlot(
             style = style,
             region = region,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            marks = marks,
             maxRowHeight = MAX_ROW_HEIGHT,
             cursor = cursor,
             input = input,
@@ -107,6 +116,7 @@ internal fun TimelinePlot(
     style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
+    marks: EventMarks = EventMarks(),
     maxRowHeight: Dp = Dp.Infinity,
     isScrolling: Boolean = true,
     cursor: () -> Long? = { null },
@@ -116,10 +126,12 @@ internal fun TimelinePlot(
         val density = LocalDensity.current
         val lineHeight = with(density) { text.lineHeight.toDp() }
         val axisHeight = lineHeight + AXIS_GAP
+        val stripHeight = with(density) { eventStripHeight(marks.rows).toDp() }
+        val rowsHeight = with(density) { box.height.toDp() } - axisHeight - stripHeight
         val height =
             with(density) {
                 val rowHeight =
-                    ((box.height.toDp() - axisHeight) / model.rows.size)
+                    (rowsHeight / model.rows.size)
                         .coerceAtMost(maxRowHeight)
                         .coerceAtLeast(if (isScrolling) lineHeight * MIN_ROW_LINES else 1.dp)
                 (rowHeight * model.rows.size).roundToPx().toFloat()
@@ -132,18 +144,22 @@ internal fun TimelinePlot(
             colors,
             box.width,
             height,
+            marks,
             calculate = {
-                TimelineScene(
-                    model = model,
-                    style = style,
-                    labels = TimePlaceLabels(region),
-                    size = Size(width = box.width, height = height),
-                    text = text,
-                    colors = colors,
-                )
+                val scene =
+                    TimelineScene(
+                        model = model,
+                        style = style,
+                        labels = TimePlaceLabels(region),
+                        size = Size(width = box.width, height = height),
+                        text = text,
+                        colors = colors,
+                    )
+                scene to density.eventScene(marks, scene.frame, colors)
             },
-        ) { scene ->
-            Column(input(scene.frame)) {
+        ) { (scene, events) ->
+            val visible = minOf(a = scene.size.height, b = with(density) { rowsHeight.toPx() })
+            Column(input(PlotFrame(scene.frame.area.copy(bottom = visible), scene.frame.window))) {
                 Canvas(
                     Modifier
                         .weight(1f, fill = false)
@@ -151,7 +167,10 @@ internal fun TimelinePlot(
                         .fillMaxWidth()
                         .height(with(density) { scene.size.height.toDp() }),
                 ) {
-                    drawTimeline(scene, cursor(), colors)
+                    drawTimeline(scene = scene, events = events, cursor = cursor(), colors = colors)
+                }
+                Canvas(Modifier.fillMaxWidth().height(stripHeight)) {
+                    drawEventStrip(events, top = 0f, surface = colors.surface)
                 }
                 Canvas(Modifier.fillMaxWidth().height(axisHeight)) {
                     drawTimeAxis(scene, top = AXIS_GAP.toPx(), color = colors.quietText)

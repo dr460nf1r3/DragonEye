@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
+import org.dr460nf1r3.dragoneye.core.auth.owner.owned
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
@@ -24,6 +27,7 @@ class ShellViewModel
     constructor(
         profiles: ProfileStore,
         appearance: AppearanceSettings,
+        sessions: Sessions,
     ) : ViewModel() {
         /** Only the first value counts, because the user then moves on alone. */
         val state: StateFlow<ShellState> =
@@ -31,6 +35,13 @@ class ShellViewModel
                 .take(1)
                 .map { ShellState.Ready(start = if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey)) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
+
+        /** Null until the files are read. */
+        val owner: StateFlow<ScreenOwner?> =
+            profiles
+                .owned(sessions)
+                .map { it.owner }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Null until the file is read, because the first screen must not change its colours. */
         val colors: StateFlow<ThemeColors?> =

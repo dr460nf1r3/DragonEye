@@ -16,4 +16,6 @@ data class AlertLinks(
     val onOpenHistory: (Fingerprint?) -> Unit = {},
     /** Opens the rule that made the alert. */
     val onOpenRule: (Alert) -> Unit = {},
+    /** Opens the log lines of what the alert is about. */
+    val onShowLogs: (Alert) -> Unit = {},
 )

@@ -11,6 +11,7 @@ android {
 dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
+    api(project(":core:logs"))
     api(project(":core:model"))
     api(project(":core:notify"))
     api(project(":core:query"))
@@ -27,6 +28,7 @@ dependencies {
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)
 }

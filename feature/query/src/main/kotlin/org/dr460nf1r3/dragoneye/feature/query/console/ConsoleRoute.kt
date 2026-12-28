@@ -21,6 +21,7 @@ internal fun ConsoleRoute(
     key: ConsoleKey,
     onBack: () -> Unit,
     links: ConsoleLinks,
+    isSignedOut: Boolean,
     modifier: Modifier = Modifier,
     viewModel: ConsoleViewModel = hiltViewModel<ConsoleViewModel, ConsoleViewModel.Factory> { it.create(key) },
 ) {
@@ -32,7 +33,7 @@ internal fun ConsoleRoute(
         }
     }
     ConsoleScreen(
-        state = state,
+        state = if (isSignedOut) state.signedOut() else state,
         text = text,
         zone = deviceZone(),
         actions =

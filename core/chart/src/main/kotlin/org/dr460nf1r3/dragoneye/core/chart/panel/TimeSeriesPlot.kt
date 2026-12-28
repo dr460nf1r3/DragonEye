@@ -15,10 +15,17 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotMarks
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawAllSeries
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursor
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEventStrip
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawEvents
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
+import org.dr460nf1r3.dragoneye.core.chart.draw.eventScene
+import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
+import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
+import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val CACHED_LABELS = 64
 
@@ -30,22 +37,31 @@ internal fun TimeSeriesPlot(
     modifier: Modifier = Modifier,
     cursor: () -> Long? = { null },
     marks: PlotMarks = PlotMarks.NONE,
+    events: EventMarks = EventMarks(),
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
+    val density = LocalDensity.current
+    val eventColors = rememberChartColors()
     SeriesPlot(
-        inputs = StableList(listOf(model, labels, marks)),
+        inputs = StableList(listOf(model, labels, marks, events, eventColors)),
         layoutOf = { size, text ->
-            val layout = plotLayout(model = model, size = size, labels = labels, text = text)
-            layout.copy(marks = marks.drawingIn(layout, text))
+            val strip = density.eventStripHeight(events.rows)
+            val layout = plotLayout(model = model, size = size, labels = labels, text = text, strip = strip)
+            layout.copy(
+                marks = marks.drawingIn(layout, text),
+                events = density.eventScene(events, layout.frame, eventColors),
+            )
         },
         modifier = modifier,
         input = input,
         draw = { layout, colors ->
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
+            layout.events?.let { drawEvents(it, layout.frame.area) }
             layout.marks(this)
             drawAllSeries(layout, colors)
             drawLabels(layout, colors)
+            layout.events?.let { drawEventStrip(it, top = layout.frame.area.bottom, surface = colors.surface) }
             cursor()?.let { drawCursor(time = it, layout = layout, colors = colors) }
         },
     )

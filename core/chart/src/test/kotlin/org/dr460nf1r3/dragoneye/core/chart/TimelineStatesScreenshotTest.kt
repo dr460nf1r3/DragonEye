@@ -41,12 +41,11 @@ class TimelineStatesScreenshotTest {
     fun pagesInGerman() =
         capturePanel(
             name = "status_history_pages_german",
-            panel = samplePanel(HISTORY.copy(rowsPerPage = 2), SAMPLE_LOAD),
-            data = CHECKS.data,
+            scene = CHECKS.copy(panel = samplePanel(HISTORY.copy(rowsPerPage = 2), SAMPLE_LOAD)),
         )
 
     private fun capture(
         name: String,
         data: PanelData,
-    ) = capturePanel("status_history_$name", CHECKS.panel, data)
+    ) = capturePanel("status_history_$name", CHECKS.copy(data = data))
 }

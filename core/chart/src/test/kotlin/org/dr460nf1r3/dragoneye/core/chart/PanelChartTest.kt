@@ -44,6 +44,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -230,19 +232,11 @@ class PanelChartTest {
     }
 
     @Test
-    fun `a text opens web pages but nothing else`() {
+    fun `a link in a text gives its address to the confirmation`() {
         showText("[page](https://example.org/a)")
         compose.onNodeWithText("page").performFirstLinkClick()
 
-        assertEquals(listOf("https://example.org/a"), pages.addresses)
-    }
-
-    @Test
-    fun `a text does not open other apps`() {
-        showText("[page](intent://scan#Intent;scheme=zxing;end)")
-        compose.onNodeWithText("page").performFirstLinkClick()
-
-        assertEquals(emptyList<String>(), pages.addresses)
+        assertEquals(listOf<Address>(ServerAddress("https://example.org/a")), pages.addresses)
     }
 
     @Test

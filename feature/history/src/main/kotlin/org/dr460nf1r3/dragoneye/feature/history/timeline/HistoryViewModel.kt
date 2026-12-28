@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -26,8 +25,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryFilter
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryPeriod
@@ -47,7 +46,7 @@ internal class HistoryViewModel
     constructor(
         @Assisted key: HistoryKey,
         private val saved: SavedStateHandle,
-        profiles: ProfileStore,
+        own: OwnProfile,
         private val reader: HistoryReader,
         private val clock: Clock,
     ) : ViewModel() {
@@ -61,7 +60,7 @@ internal class HistoryViewModel
         private var last: Loaded? = null
 
         private val histories: Flow<HistoryState> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.flatMapLatest { profile ->
                 when {
                     profile == null -> flowOf(HistoryState.NoProfile)
                     profile.relayUrl == null -> flowOf(HistoryState.NoRelay)

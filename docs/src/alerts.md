@@ -118,12 +118,17 @@ the unlock fails, nothing is saved, and the app asks again and says why.
 
 Tap an alert to see its labels, its annotations, its receivers and the time since
 when it fires. On a wide screen it opens next to the list. An annotation with a web
-address, for example `runbook_url`, is a link.
+address, for example `runbook_url`, is a link. The app
+[shows the complete address](dashboards.md#addresses-from-the-server) before it opens in the browser.
 
 _Show the rule_ opens the expression of the rule in the
 [query console](query-console.md). Prometheus sends the expression with the alert. If
 another program made the alert, the expression is missing, and the app opens the rules
 and searches for the name of the alert instead.
+
+_Show logs_ opens the [log screen](logs.md#from-an-alert-or-a-panel) with the labels
+of the alert, from one hour before the alert started to 15 minutes after that. The
+[profile](profiles.md) needs a Loki data source for this.
 
 _Open in Prometheus_ opens the page
 of the rule in the browser. The address comes from Prometheus, so it only works if

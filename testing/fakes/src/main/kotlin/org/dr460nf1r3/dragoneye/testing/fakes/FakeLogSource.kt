@@ -22,11 +22,16 @@ class FakeLogSource(
     val queries = mutableListOf<LogQuery>()
     var failure: StackError? = null
 
+    /** The number of all requests. */
+    var asked = 0
+        private set
+
     override fun lines(
         profile: Profile,
         query: LogQuery,
     ): Flow<Outcome<LogPage>> =
         flow {
+            asked++
             queries += query
             emit(failure.orElse { pageOf(query) })
         }
@@ -37,7 +42,7 @@ class FakeLogSource(
         range: TimeRange,
         selector: String?,
     ): Outcome<List<String>> =
-        failure.orElse {
+        failure.also { asked++ }.orElse {
             labelsIn(range)
                 .map { it.key }
                 .distinct()
@@ -52,7 +57,7 @@ class FakeLogSource(
         range: TimeRange,
         selector: String?,
     ): Outcome<List<String>> =
-        failure.orElse {
+        failure.also { asked++ }.orElse {
             labelsIn(range)
                 .filter { it.key == label }
                 .map { it.value }

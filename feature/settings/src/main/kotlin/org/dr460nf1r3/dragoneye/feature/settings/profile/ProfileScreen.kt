@@ -81,6 +81,7 @@ private fun ProfileContent(
     modifier: Modifier = Modifier,
 ) {
     ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
+        state.problem?.let { ProblemCard(it, onDelete = { onAction(ProfileAction.Delete) }) }
         SessionHeader(
             state = state,
             login = login,

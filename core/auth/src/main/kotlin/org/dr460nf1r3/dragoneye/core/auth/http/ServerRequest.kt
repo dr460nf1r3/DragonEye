@@ -39,7 +39,7 @@ internal fun ApiRequest.signedFor(
 ): Request {
     val unsigned = Request.Builder().url(address).method(method.name, content())
     headers.forEach { (name, value) -> unsigned.header(name, value) }
-    return sign(unsigned).tag(ByteLimit::class, byteLimit?.let(::ByteLimit)).build()
+    return sign(unsigned).tag(ByteLimit::class, byteLimit?.let { ByteLimit(it, Charsets.ISO_8859_1) }).build()
 }
 
 internal fun List<Pair<String, String>>.toForm(): FormBody =

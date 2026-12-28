@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.device.sealed
 
+import org.dr460nf1r3.dragoneye.core.device.digestOf
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * The places of the snapshots in the [root]. A server gives the UID and the login name, so the names are only digests.
@@ -20,7 +20,7 @@ internal class SnapshotFolders(
     suspend fun ofUser(profile: ProfileId): File? {
         val user = userOf(profile) ?: return null
         val all = folderOf(profile)
-        val own = File(all, digest(user))
+        val own = File(all, digestOf(user))
         val others = all.listFiles().orEmpty().filter { it != own }
         others.forEach(::deleteCompletely)
         return own
@@ -29,7 +29,7 @@ internal class SnapshotFolders(
     fun fileOf(
         folder: File,
         uid: String,
-    ): File = File(folder, digest(uid))
+    ): File = File(folder, digestOf(uid))
 
     /** A part of the encryption, so a file is not valid in the place of another one. */
     fun contextOf(file: File): ByteArray = file.relativeTo(root).invariantSeparatorsPath.toByteArray()
@@ -40,8 +40,5 @@ internal class SnapshotFolders(
         if (!folder.deleteRecursively()) logger.warn("Some snapshots of a profile were not deleted")
     }
 
-    private fun folderOf(profile: ProfileId) = File(root, digest(profile.value))
-
-    private fun digest(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHexString()
+    private fun folderOf(profile: ProfileId) = File(root, digestOf(profile.value))
 }

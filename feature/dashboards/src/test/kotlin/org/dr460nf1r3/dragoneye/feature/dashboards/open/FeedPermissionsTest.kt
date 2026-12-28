@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.FeedPermissions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -57,7 +59,7 @@ class FeedPermissionsTest {
         runTest {
             val viewModel = screens.panel("news")
             show(viewModel.state)
-            viewModel.measure(pixels = 1000)
+            viewModel.measure(samples = 1000, width = 300)
             settle()
 
             val before = viewer.views.size
@@ -73,9 +75,9 @@ class FeedPermissionsTest {
         runTest {
             val slow =
                 object : ProfileStore by profiles {
-                    override suspend fun save(profile: Profile) {
+                    override suspend fun save(profile: Profile): Outcome<Unit> {
                         delay(1.seconds)
-                        this@FeedPermissionsTest.profiles.save(profile)
+                        return this@FeedPermissionsTest.profiles.save(profile)
                     }
                 }
             val permissions = FeedPermissions(slow)
