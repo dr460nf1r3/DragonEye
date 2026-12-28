@@ -1218,6 +1218,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 ## 10. Security
 
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
+- The query history and the saved queries are encrypted with the same key, in the file `sealed/queries`, because a query can have host names, label values and tenant names. The first start after an update moves the plain file `settings/queries.json` of an older version into it and deletes the plain one. If the Keystore does not answer, the plain file stays, and the next start tries again.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
 - A sign-out and the removal of a profile delete the snapshots of the profile. Another Grafana URL also deletes them, with each login method. A session that ends by itself does not delete them, because the same user usually signs in again. Until then the app does not read them and writes no new ones, and if another user signs in, it deletes them.

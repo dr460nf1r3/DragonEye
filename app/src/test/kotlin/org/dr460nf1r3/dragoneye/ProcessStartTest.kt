@@ -26,7 +26,10 @@ import java.io.File
 /** The start of the process with the real manifest. Robolectric does not create the providers by itself. */
 @RunWith(RobolectricTestRunner::class)
 class ProcessStartTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val keystore = FakeKeystore()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val application get() = compose.activity.application as DragonEyeApplication
@@ -78,17 +81,21 @@ class ProcessStartTest {
         assertEquals("a profile without a login", ReadProblem.SIGNED_OUT, answer?.problem)
     }
 
-    /** The file has a query from an older version, which did not store its user. */
+    /**
+     * The file has a query from an older version, which did not store its user. The encryption adds some bytes, so only
+     * an encrypted file without the query is shorter than the query.
+     */
     @Test
     fun `the process deletes the history of a profile without a session`() {
-        val file = File(application.filesDir, "settings/queries.json")
-        val entry = """{"expression":"up","mode":"TABLE","ranAt":"2026-12-27T14:30:00Z"}"""
-        file.parentFile?.mkdirs()
-        file.writeText("""{"logs":{"${SAMPLE_PROFILE.id.value}":{"past":[$entry]}}}""")
+        val plain = File(application.filesDir, "settings/queries.json")
+        val encrypted = File(application.noBackupFilesDir, "sealed/queries")
+        val entry = """{"expression":"${"up + ".repeat(100)}up","mode":"TABLE","ranAt":"2026-12-27T14:30:00Z"}"""
+        plain.parentFile?.mkdirs()
+        plain.writeText("""{"logs":{"${SAMPLE_PROFILE.id.value}":{"past":[$entry]}}}""")
 
         runBlocking { graph.profiles().save(SAMPLE_PROFILE) }
 
-        compose.waitUntil("the history stays", 10_000) { "up" !in file.readText() }
+        compose.waitUntil("the history stays", 10_000) { !plain.exists() && encrypted.length() in 1..<entry.length }
     }
 
     private fun waitForWork(name: String) =

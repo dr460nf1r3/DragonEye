@@ -45,14 +45,6 @@ internal class SettingsFiles(
             unreadable = Appearance(),
         )
 
-    fun queries(): DataStore<StoredQueries> =
-        open(
-            name = "queries.json",
-            format = serializer<StoredQueries>(),
-            initial = StoredQueries(),
-            unreadable = StoredQueries(),
-        )
-
     fun notifications(): DataStore<StoredNotifications> =
         open(
             name = "notifications.json",

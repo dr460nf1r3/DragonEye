@@ -62,5 +62,5 @@ are deleted.
 
 ## Limits
 
-The queries are only on this phone. They are not in the Android backup, and Grafana
+The queries are only on this phone, encrypted. They are not in the Android backup, and Grafana
 does not know them. If you reinstall the app, they are gone.

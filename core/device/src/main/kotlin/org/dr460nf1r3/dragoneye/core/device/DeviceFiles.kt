@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedSnapshotStore
@@ -54,10 +55,18 @@ internal class DeviceFiles(
     private val scope = CoroutineScope(SupervisorJob() + disk)
     private val sealed = context.noBackupFilesDir
     private val key = KeySetFile(File(sealed, "keys"), masterKey, logger)
-    private val settings = SettingsFiles(File(context.filesDir, "settings"), scope, logger)
+    private val plain = File(context.filesDir, "settings")
+    private val settings = SettingsFiles(plain, scope, logger)
+    private val encrypted =
+        EncryptedStorage(
+            directory = File(sealed, "sealed"),
+            key = key,
+            scope = scope,
+            logger = logger,
+            plainFiles = mapOf("queries" to File(plain, "queries.json")),
+        )
 
-    val sealedStorage: SealedStorage =
-        EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
+    val sealedStorage: SealedStorage = encrypted
     val snapshots: SnapshotStore =
         EncryptedSnapshotStore(
             folders = SnapshotFolders(File(sealed, "snapshots"), logger, userOf = { userOf(it).first() }),
@@ -65,7 +74,7 @@ internal class DeviceFiles(
             logger = logger,
             disk = disk,
         )
-    val queryLogs: QueryLogStore = FileQueryLogStore(settings.queries(), logger, userOf)
+    val queryLogs: QueryLogStore = FileQueryLogStore(encrypted, logger, userOf)
     private val storedProfiles = FileProfileStore(settings.profiles())
     private val states = FileNotificationStore(settings.notifications(), storedProfiles, logger)
     val notifications: NotificationStore = states
@@ -87,4 +96,8 @@ internal class DeviceFiles(
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance: AppearanceSettings =
         FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
+
+    init {
+        scope.launch { encrypted.movePlainFiles() }
+    }
 }

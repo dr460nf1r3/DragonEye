@@ -55,7 +55,7 @@ level, which comes from the label `detected_level` or `level`. The app does not 
 a level from the text.
 
 At the end of the list, the app loads older lines until the start of the period. It
-keeps at most 10,000 lines. To see older ones, choose a shorter period or add a
+keeps at most 10,000 lines, or fewer if the lines are very long. To see older ones, choose a shorter period or add a
 filter. If more lines have exactly the same time than Loki gives in one answer, a
 notice in the list says that lines can be missing at this place.
 

@@ -34,7 +34,9 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val forgotten = mutableListOf<ProfileId>()
-    private val files =
+    private val files by lazy { open() }
+
+    private fun open() =
         DeviceFiles(
             context = application,
             masterKey = MemoryMasterKey(),
@@ -94,6 +96,27 @@ class DeviceFilesTest {
                         .size
                 },
             )
+        }
+
+    @Test
+    fun `the queries are only in an encrypted file, also those of an older version`() =
+        runTest {
+            val old = """{"logs":{"home":{"saved":[{"name":"Up","expression":"web-1","mode":"TABLE"}]}}}"""
+            File(application.filesDir, "settings").mkdirs()
+            File(application.filesDir, "settings/queries.json").writeText(old)
+
+            val expressions =
+                open()
+                    .queryLogs
+                    .log(SAMPLE_PROFILE.id)
+                    .first()
+                    .saved
+                    .map { it.expression }
+
+            assertEquals(listOf("web-1"), expressions)
+            assertEquals(emptySet<String>(), filesIn(application.filesDir))
+            assertEquals(setOf("keys", "sealed/queries"), filesIn(application.noBackupFilesDir))
+            assertEquals(false, "web-1" in File(application.noBackupFilesDir, "sealed/queries").readText())
         }
 
     /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */

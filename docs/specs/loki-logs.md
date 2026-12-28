@@ -278,6 +278,8 @@ Lines:
 - Wrap and limit are in the sheet _Display and limit_. They count for all profiles, and `core:device` stores them in
   `logs.json`. The limit is one of 100, 200, 500, 1000 and 2000. A new limit counts from the next run, because the pages of
   one list need the same limit.
+- An error `AnswerTooLarge` means that the lines of one request have more than 16 MB. A lower limit, a shorter period or a
+  filter helps.
 - The screen has no filter for the level of its own. "Filter for" on the label of the level is this filter.
 
 Detail:

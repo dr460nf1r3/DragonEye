@@ -22,6 +22,7 @@ internal class MemoryMasterKey : MasterKey {
     }
 
     override fun create(): Aead {
+        fault?.let { throw it }
         val algorithms = AeadConfig2026.get()
         val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, algorithms)
         return keySet.getPrimitive(algorithms, Aead::class.java).also { key = it }

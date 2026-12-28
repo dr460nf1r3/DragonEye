@@ -9,6 +9,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.serializer
+import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
+import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
+import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -18,32 +25,44 @@ import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.QueryLogStoreContract
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.security.ProviderException
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class FileQueryLogStoreTest : QueryLogStoreContract() {
     @get:Rule
     val folder = TemporaryFolder()
+    private val masterKey = MemoryMasterKey()
     private var process = Job()
-    private val blocked get() = File(folder.root, "queries.json.tmp")
+    private val blocked get() = File(folder.root, "sealed/queries.tmp")
     private val user = MutableStateFlow<String?>("dragon")
+    private lateinit var storage: SealedStorage
     override lateinit var store: QueryLogStore
 
     @Before
     fun openStore() {
         val logger = FakeLogger()
-        val file = SettingsFiles(folder.root, CoroutineScope(process), logger).queries()
-        store = FileQueryLogStore(file, logger, userOf = { user })
+        storage =
+            EncryptedStorage(
+                directory = File(folder.root, "sealed"),
+                key = KeySetFile(File(folder.root, "keys"), masterKey, logger),
+                scope = CoroutineScope(process),
+                logger = logger,
+                plainFiles = mapOf("queries" to File(folder.root, "queries.json")),
+            )
+        store = FileQueryLogStore(storage, logger, userOf = { user })
     }
 
     /** A directory in the place of the file that is written first has the same effect as a full disk. */
     override fun breakWrites() {
-        blocked.mkdir()
+        blocked.mkdirs()
     }
 
     override fun repairWrites() {
@@ -138,7 +157,21 @@ class FileQueryLogStoreTest : QueryLogStoreContract() {
         runTest {
             run(home, "up")
 
-            assertFalse("dragon" in File(folder.root, "queries.json").readText())
+            val json = JsonDataSerializer(serializer<JsonObject>(), JsonObject(emptyMap()))
+            val content = "${storage.open("queries", json).data.first()}"
+            assertEquals(listOf(true, false), listOf("up" in content, "dragon" in content))
+        }
+
+    @Test
+    fun `a log that cannot be read is empty`() =
+        runTest {
+            run(home, "up")
+            process.cancelAndJoin()
+            process = Job()
+            masterKey.fault = ProviderException("busy")
+            openStore()
+
+            assertEquals(QueryLog(), log(home))
         }
 
     private fun writeOldFile() {

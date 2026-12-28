@@ -69,13 +69,13 @@ internal class KeySetFile(
 
     private fun create(): KeysetHandle {
         val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, ALGORITHMS)
-        val encrypted =
-            TinkProtoKeysetFormat.serializeEncryptedKeyset(
-                keySet,
-                masterKey.create(),
-                PURPOSE,
-                ALGORITHMS,
-            )
+        val master =
+            try {
+                masterKey.create()
+            } catch (exception: GeneralSecurityException) {
+                throw IOException("The Android Keystore makes no key", exception)
+            }
+        val encrypted = TinkProtoKeysetFormat.serializeEncryptedKeyset(keySet, master, PURPOSE, ALGORITHMS)
         AtomicFile(file).replaceContent(encrypted)
         return keySet
     }
