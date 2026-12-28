@@ -12,7 +12,15 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
 
 internal const val EVENT_TEXT_LIMIT: Int = 4_000
-private val TAG = Regex("</?[a-zA-Z][^>]*>")
+private const val TAG_NAMES =
+    "a|abbr|address|article|b|big|blockquote|br|center|cite|code|dd|del|details|dfn|div|dl|dt|em|font|footer|h[1-6]|" +
+        "header|hr|i|iframe|img|ins|kbd|li|main|mark|nav|ol|p|pre|q|s|samp|script|section|small|span|strike|strong|" +
+        "style|sub|summary|sup|table|tbody|td|tfoot|th|thead|tr|tt|u|ul|var"
+
+// A comparison such as "<b and c>" also starts with the name of a tag, but its words have no value.
+private const val TAG_REST = "/?(?:$TAG_NAMES)(?:[ \\t\\n][^<>]*=[^<>]*)?[ \\t\\n]*/?>"
+private val TAG = Regex("<$TAG_REST", RegexOption.IGNORE_CASE)
+private val OTHER_BRACKET = Regex("<(?!$TAG_REST|!--)", RegexOption.IGNORE_CASE)
 
 /** The colour tells the annotations of two queries apart, as it does for two series, and has no meaning. */
 internal val ChartEvent.Annotation.chartColor: ChartColor
@@ -37,7 +45,11 @@ internal val ChartEvent.Annotation.textWithoutHtml: String?
     get() = serverText(text, EVENT_TEXT_LIMIT).trim().takeUnless(TAG::containsMatchIn)
 
 private fun withoutTags(html: String): String {
-    val source = html.withoutInvisibleParts().replace(oldValue = "\n", newValue = "<br>")
+    val source =
+        html
+            .withoutInvisibleParts()
+            .replace(OTHER_BRACKET, "&lt;")
+            .replace(oldValue = "\n", newValue = "<br>")
     val spanned = Html.fromHtml(source, Html.FROM_HTML_MODE_COMPACT)
     val text = StringBuilder(spanned)
     spanned.getSpans(0, spanned.length, URLSpan::class.java).sortedByDescending(spanned::getSpanEnd).forEach { link ->

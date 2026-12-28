@@ -21,6 +21,13 @@ class EventTextTest {
     }
 
     @Test
+    fun `what only looks like a tag stays, also between real ones`() {
+        assertEquals("load <b and c> 5", plain("load <b and c> 5"))
+        assertEquals("use <host>:<port>", plain("use <host>:<port>"))
+        assertEquals("load <b and c> of <host> is 5 < 6", plain("<i>load</i> <b and c> of <host> is 5 < 6"))
+    }
+
+    @Test
     fun `a link shows the address that it opens`() {
         assertEquals(
             "See https://good.test (https://evil.test/a) and https://same.test",
