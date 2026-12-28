@@ -17,6 +17,7 @@ public val StackError.isStackWide: Boolean
             is StackError.RedirectedToLogin,
             -> true
 
+            StackError.AnswerLost,
             StackError.NotFound,
             is StackError.Forbidden,
             is StackError.Server,

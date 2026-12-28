@@ -247,7 +247,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
 - `core:notify` has the decisions of the push and the notifications without Android and without Hilt, because the relay uses its wire format. The four `push` modules implement its ports, and `app` creates the classes that need more than one of them.
-- `app` also adds the push to two contracts of `core:auth`. Its `Sessions` leaves the relay before a sign-out, and its `RelayTokens` registers the phone after a new token. No screen thus has to know about the push.
+- `app` also adds the push to two contracts of `core:auth`. Its `Sessions` leaves the relay before a sign-out and deletes what the phone keeps of the profile, and its `RelayTokens` registers the phone after a new token. No screen thus has to know about the push.
 - The push services are modules and not source sets of a flavor. A module for FCM can be absent from the flavor `foss` as a whole, and `app` depends on it with `fullImplementation`. An architecture test and a Gradle check prove it (section 8.4).
 - The widgets, the tile and the shortcuts are one module, because they share the links, the texts, the icons and the refresh. `surface` only draws and publishes. The decisions are in `core:surface`, which has no Android.
 - `surface` never reads from Grafana to draw. `core:alerts` and `core:dashboard` tell their observers each answer, so the alert list, the polling and the push also refresh the widgets. The work of `surface` runs each 15 minutes while a widget or the tile exists, and leaves out a count that is less than 10 minutes old.
@@ -563,7 +563,7 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 - **Background audio.** Playback from the background fails without a foreground service. The alert sound comes from the notification channel, not from a player in the app.
 - **Predictive back.** With `targetSdk` 36 or later, `onBackPressed` is not called. The app uses only Navigation 3, `BackHandler` and `PredictiveBackHandler`, and it does not intercept back at the root.
 - **Large screens.** With `targetSdk` 37, the system ignores orientation and resize restrictions and gives no opt-out.
-- **Old values.** A value on the home screen that is older than 30 minutes, or whose last refresh failed, is grey, with a clock and its time. A value that the app never read is a text with the reason, and never `0`.
+- **Old values.** A value on the home screen that is older than 30 minutes, or whose last refresh failed, is grey, with a clock and its time. A value that the app never read is a text with the reason, and never `0`. The end of the session deletes the values of the profile, so its widgets only say _Signed out_.
 - **Quick Settings tile.** The tile starts the app with `startActivityAndCollapse` and a `PendingIntent`. Android refuses an `Intent` there since `targetSdk` 34.
 - **Widgets.** A `RemoteViews` bitmap that is too large throws an exception with `targetSdk` 37. The stat widget thus shows values and no graph.
 
@@ -605,7 +605,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
-- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines.
+- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines. After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console, and its log lines in the log screen ([Loki logs](specs/loki-logs.md), section 6).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
@@ -815,8 +815,9 @@ A silence of the user is a Live Update, because the platform guidance asks for s
 #### Actions
 
 - Acknowledge and silence for one hour use `RemoteControl` and `SilenceDrafts` of `core:alerts`, so the rules are the same as on the alert screen. The action first reads the alerts again and changes only those of the notification that still fire. If the silence needs a confirmation, the app opens.
+- Android puts up to three actions into one row and cuts a label without space. The labels are short for this reason, and a test lays them out with the template of Android at the width of a small phone.
 - The notification of a silence has the actions to extend it by 1 hour or by 4 hours, and to end it. Only the length of an acknowledgement has a setting, so these are the two shortest ones of the silence list. An extension starts from the end that the silence has in Alertmanager at this moment, and it needs a confirmation in the app for more alerts than the profile permits. If the silence is over, the app does not bring it back, because another person can have ended it on purpose.
-- After a write the notification has an action that takes it back. The app does not repeat a write that failed.
+- After a write the notification has an action that takes it back. The app does not repeat a write that failed. A write that left the phone and has no answer is not a failure: its result is unknown, and the app says so. This includes the status 502 and 504. Grafana sends 502 when it cannot connect to Alertmanager and also when the connection broke after the write, so the app cannot tell these two apart.
 - The app waits 8 seconds for the end of an action, because Android stops a receiver after 10. The change can exist then, so the notification says that the result is not known and only offers to open the app. The refresh then corrects the notification.
 - On the lock screen, a write needs the unlock of the phone by default. The user can turn this off, but not while the app lock is on. The receiver checks the rule again when the action runs.
 - The lock screen shows how many alerts fire for each severity, or that a silence ends, and no label, annotation or matcher. Android shows the whole notification there if the user permits sensitive content in the system settings.
@@ -1184,6 +1185,8 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
+- A sign-out and the removal of a profile delete the snapshots of the profile. Another Grafana URL also deletes them, with each login method. A session that ends by itself does not delete them, because the same user usually signs in again. Until then the app does not read them and writes no new ones, and if another user signs in, it deletes them.
+- The values of the widgets are not encrypted, so they do not stay without a session. The end of the session, a sign-out, the removal of a profile and another Grafana URL delete them. A sign-out also removes the dashboards of the profile from the app shortcuts. A shortcut that the user pinned stays, because Android does not let an app remove it.
 - HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.

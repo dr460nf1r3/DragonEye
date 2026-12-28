@@ -59,6 +59,7 @@ class RelayAlertHistoryTest {
 
             val request = http.requests.single()
             assertEquals(ApiRequest.Method.POST to "/api/v1/history/query", request.method to request.path)
+            assertTrue("The query changes something", request.isRead)
             assertEquals(emptyList<Pair<String, String>>(), request.query)
             val body = checkNotNull(request.body) as RequestContent.Json
             assertEquals(query, Json.decodeFromString<HistoryQuery>(body.text))

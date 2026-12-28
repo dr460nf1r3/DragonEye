@@ -43,6 +43,7 @@ class GrafanaPanelQueriesTest {
                 """.trimIndent()
             val sent = http.requests.single()
             assertEquals(ApiRequest.Method.POST to "/api/ds/query", sent.method to sent.path)
+            assertTrue("The query changes something", sent.isRead)
             assertEquals(json(expected), json(sent.body.cast<RequestContent.Json>().text))
         }
 

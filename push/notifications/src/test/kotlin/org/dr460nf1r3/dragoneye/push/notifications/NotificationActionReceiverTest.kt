@@ -59,7 +59,7 @@ class NotificationActionReceiverTest {
 
     @Test
     fun `silences for one hour`() {
-        phone.touch("Silence for 1 hour")
+        phone.touch("Silence 1h")
 
         assertEquals(
             STARTED + Duration.ofHours(1),
@@ -83,7 +83,7 @@ class NotificationActionReceiverTest {
                 .state,
         )
         assertEquals("Disk is full", phone.single.text)
-        assertEquals(listOf("Acknowledge", "Silence for 1 hour", "Open"), phone.single.actionTitles)
+        assertEquals(listOf("Acknowledge", "Silence 1h", "Open"), phone.single.actionTitles)
         assertEquals(0, phone.single.timeoutAfter)
         assertTrue(phone.single.isSilent)
     }
@@ -133,6 +133,20 @@ class NotificationActionReceiverTest {
         phone.silences.error = null
         phone.touch("Acknowledge")
         assertEquals("Acknowledged", phone.single.text)
+    }
+
+    @Test
+    fun `a lost answer does not say that nothing happened`() {
+        phone.silences.areAnswersLost = true
+
+        phone.touch("Acknowledge")
+
+        assertEquals(
+            "No answer, so the result is not known. Open the app to check the silences.",
+            phone.single.text,
+        )
+        assertEquals(listOf("Open"), phone.single.actionTitles)
+        assertEquals("It removes the notification of a silenced alert", 1, phone.queue.refreshes.size)
     }
 
     @Test
@@ -239,7 +253,7 @@ class NotificationActionReceiverTest {
         phone.pass(Duration.ofSeconds(9))
 
         assertEquals(
-            "No answer yet, so the result is not known. Open the app to check the silences.",
+            "No answer, so the result is not known. Open the app to check the silences.",
             phone.single.text,
         )
         assertEquals(listOf("Open"), phone.single.actionTitles)

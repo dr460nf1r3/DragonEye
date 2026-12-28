@@ -112,6 +112,7 @@ dependencies {
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp)
     testImplementation(libs.robolectric)
 
     testRuntimeOnly(libs.roborazzi.compose)

@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import java.time.Clock
@@ -58,7 +59,8 @@ internal class SurfaceApplication :
         private val work = FakeSurfaceWork()
         private val gate = FakeGate()
         private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
-        private val sources = SurfaceSources(store, profiles, lock)
+        private val sources =
+            SurfaceSources(store = store, profiles = profiles, lock = lock, logins = FakeSurfaceLogins())
         private val readings = SurfaceReadings(sources = sources, display = display, work = work, clock = clock)
         private val alerts = ObservedAlertSource(server, setOf(readings))
         private val refresh =

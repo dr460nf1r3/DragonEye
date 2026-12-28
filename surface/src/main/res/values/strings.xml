@@ -30,6 +30,7 @@
         <item quantity="one">%1$d more</item>
         <item quantity="other">%1$d more</item>
     </plurals>
+    <string name="surface_hidden" translatable="false">+%1$d</string>
     <string name="surface_no_data">No data</string>
     <string name="surface_read_at">At %1$s</string>
     <!-- Android cuts the end of a long text, so the warning is at the start. The first value is a time or a date. The

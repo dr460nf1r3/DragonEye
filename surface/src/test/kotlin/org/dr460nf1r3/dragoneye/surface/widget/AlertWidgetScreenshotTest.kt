@@ -78,6 +78,13 @@ class AlertWidgetScreenshotTest {
     fun germanRow() = picture("Alerts_german_row", readBefore(FIRING), ROW)
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun germanCard() {
+        val reading = readBefore(FIRING, LONG_AGO).copy(problem = ReadProblem.UNREACHABLE)
+        picture("Alerts_german_card", reading)
+    }
+
+    @Test
     fun nothing() = picture("Alerts_nothing", Reading(last = null, problem = ReadProblem.SIGNED_OUT))
 
     private fun picture(

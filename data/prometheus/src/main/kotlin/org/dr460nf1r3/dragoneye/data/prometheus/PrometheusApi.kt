@@ -36,7 +36,8 @@ internal class PrometheusApi(
         read: (ApiResponse) -> Outcome<T>,
     ): Outcome<T> {
         val body = RequestContent.Form(parameters.toList())
-        return send(ApiRequest(Method.POST, proxyPath(source, path = "api/v1/query"), body = body), read)
+        val path = proxyPath(source, path = "api/v1/query")
+        return send(ApiRequest(method = Method.POST, path = path, body = body, isRead = true), read)
     }
 
     private suspend fun <T> send(

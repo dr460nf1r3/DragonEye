@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
@@ -28,7 +29,10 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
+import org.dr460nf1r3.dragoneye.link.Link
+import org.dr460nf1r3.dragoneye.link.toScreens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -114,6 +118,21 @@ class FeatureLinksTest {
 
         val expected = LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), window))
         assertEquals(expected, opened { alertLinks(CommonLinks()).onShowLogs(alert) })
+    }
+
+    @Test
+    fun `an alert that a notification opens has its logs one step away, and back leads to the alert`() {
+        val group = Link.Group(ProfileId("home"), mapOf("job" to "node")).toScreens().screens
+        val backStack = group.toMutableList()
+        val navigator = BackStackNavigator(backStack)
+
+        navigator.openAlert(alert)
+        navigator.alertLinks(CommonLinks()).onShowLogs(alertOf(generatorUrl = null))
+
+        assertEquals(group + AlertKey("a1"), backStack.dropLast(1))
+        assertTrue(backStack.last() is LogsKey)
+        navigator.back()
+        assertEquals(group + AlertKey("a1"), backStack)
     }
 
     @Test

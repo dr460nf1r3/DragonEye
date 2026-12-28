@@ -9,6 +9,8 @@ public data class ApiRequest(
     val path: String,
     val query: List<Pair<String, String>> = emptyList(),
     val body: RequestContent? = null,
+    /** Set it for a POST that changes nothing. The client can send a read again, and never a write. */
+    val isRead: Boolean = method == Method.GET,
     val headers: Map<String, String> = emptyMap(),
 ) {
     init {

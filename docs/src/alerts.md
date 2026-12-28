@@ -152,4 +152,7 @@ for example because the alert was silenced at that time.
   not know the permissions before Grafana refuses.
 - _Server not reachable_: nothing is saved. The app does not keep the action for
   later, so tap _Try again_ when the connection works.
+- _No answer. The change may be saved or not_: the connection ended after the app sent
+  the change. The app does not send it again and reads the alerts and silences again.
+  If they do not have the change, repeat the action.
 - _Signed out_: the session has ended. Tap _Sign in_ and then repeat the action.
