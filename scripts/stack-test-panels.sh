@@ -39,6 +39,8 @@ panel_checks() {
 		'.results.A.frames[0].data.values[0] | length == 21 and . == (sort | unique)'
 	panel_answers "TestData gives three numbers for each point" xy "Load against temperature" \
 		'.results.A.frames[0].data.values | length == 3 and all(.[]; length == 50)'
+	panel_answers "TestData gives the prices and the volume of each minute" xy "Price" \
+		'.results.A.frames[0].data.values | length == 6 and .[1][1:] == .[4][:-1]'
 
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2

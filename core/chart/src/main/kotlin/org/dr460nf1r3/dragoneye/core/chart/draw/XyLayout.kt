@@ -21,14 +21,18 @@ internal class XyLayout(
 ) {
     val area: Rect get() = axes.frame.area
 
-    /** The point nearest to a finger, or null if it touches none. A large point is touched on its whole area. */
-    fun pointAt(position: Offset): Long? =
-        marks
-            .mapValues { (_, mark) -> (mark.center - position).getDistance() to mark.radius }
-            .filterValues { (distance, radius) -> distance <= maxOf(a = reach, b = radius) }
-            .minByOrNull { (_, measured) -> measured.first }
-            ?.key
+    fun pointAt(position: Offset): Long? = marks.nearestTo(position, reach)
 }
+
+/** The point nearest to a finger, or null if it touches none. A large point is touched on its whole area. */
+internal fun Map<Long, XyMark>.nearestTo(
+    position: Offset,
+    reach: Float,
+): Long? =
+    mapValues { (_, mark) -> (mark.center - position).getDistance() to mark.radius }
+        .filterValues { (distance, radius) -> distance <= maxOf(a = reach, b = radius) }
+        .minByOrNull { (_, measured) -> measured.first }
+        ?.key
 
 internal fun xyLayout(
     chart: XyChart,

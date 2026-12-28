@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -41,6 +42,7 @@ internal fun TimeSeriesPlot(
     labels: PlaceLabels,
     modifier: Modifier = Modifier,
     cursor: () -> Long? = { null },
+    marks: DrawScope.(PlotLayout) -> Unit = {},
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
     val text = rememberPlotText()
@@ -52,6 +54,7 @@ internal fun TimeSeriesPlot(
         Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
+            marks(layout)
             drawAllSeries(layout, colors)
             drawLabels(layout, colors)
             cursor()?.let { time ->
@@ -82,7 +85,7 @@ private fun pointsAt(
     colors: ChartColors,
 ): List<Pair<Offset, Color>> =
     layout.axes.flatMap { axis ->
-        axis.axis.series.mapNotNull { series ->
+        axis.axis.drawnSeries.mapNotNull { series ->
             series.extents.valueNear(time, distance)?.takeIf { it.top.isFinite() }?.let { extent ->
                 val point = Offset(x = layout.frame.xOf(time), y = layout.frame.yOf(extent.top, axis.values.scale))
                 (point to colors.colorOf(series.color)).takeIf {

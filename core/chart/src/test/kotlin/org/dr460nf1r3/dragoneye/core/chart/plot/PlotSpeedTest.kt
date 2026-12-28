@@ -1,15 +1,19 @@
 package org.dr460nf1r3.dragoneye.core.chart.plot
 
+import org.dr460nf1r3.dragoneye.core.chart.data.DERIVED_NAMES
 import org.dr460nf1r3.dragoneye.core.chart.data.NO_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.data.TrendData
+import org.dr460nf1r3.dragoneye.core.chart.data.candlestickOf
 import org.dr460nf1r3.dragoneye.core.chart.data.columnOf
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.fieldsOf
 import org.dr460nf1r3.dragoneye.core.chart.data.frameOf
 import org.dr460nf1r3.dragoneye.core.chart.data.seenIn
+import org.dr460nf1r3.dragoneye.core.chart.data.timesOf
 import org.dr460nf1r3.dragoneye.core.chart.data.trendOf
 import org.dr460nf1r3.dragoneye.core.chart.data.xyChartOf
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
@@ -48,6 +52,21 @@ class PlotSpeedTest {
 
         assertEquals(400_000, chart.total)
         assertEquals(20_000, chart.ordered.size)
+    }
+
+    @Test
+    fun `a candlestick panel with the most rows is ready soon, and draws groups of candles`() {
+        val names = listOf("open", "high", "low", "close", "volume")
+        val columns = names.map { name -> columnOf(name, Numbers(List(ROWS) { it % 1_000.0 })) }
+        val fields = fieldsOf(frameOf(timesOf(ROWS, step = 1_000), *columns.toTypedArray()))
+
+        val chart =
+            within(seconds = 6) {
+                checkNotNull(candlestickOf(fields, CandlestickContent(NO_LEGEND), DERIVED_NAMES))
+            }
+        val seen = within(seconds = 3) { chart.seenIn(0L..ROWS * 1_000L).apply { model.cursorStops() } }
+
+        assertEquals(1_000, seen.candles.size)
     }
 
     private fun <T> within(

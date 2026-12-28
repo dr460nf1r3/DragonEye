@@ -36,7 +36,7 @@ internal fun DrawScope.drawAllSeries(
 ) {
     val area = layout.frame.area
     val margin = OVERFLOW.toPx()
-    val series = layout.axes.flatMap { it.axis.series }
+    val series = layout.axes.flatMap { it.axis.drawnSeries }
     clipRect(
         left = area.left - margin,
         top = area.top - margin,

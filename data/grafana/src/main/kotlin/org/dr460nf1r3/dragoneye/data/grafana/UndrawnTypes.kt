@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
@@ -24,11 +23,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 internal fun undrawnTypeOf(
     type: String,
     panel: JsonObject,
-): PanelContent? = chartOf(type, panel) ?: listingOf(type) ?: diagramOf(type)
+): PanelContent? = chartOf(type, panel.group("options")) ?: listingOf(type) ?: diagramOf(type)
 
 private fun chartOf(
     type: String,
-    panel: JsonObject,
+    options: JsonObject,
 ): PanelContent? =
     when (type) {
         "heatmap" -> {
@@ -52,15 +51,15 @@ private fun chartOf(
         }
 
         "trend" -> {
-            trendOf(panel.group("options"))
+            trendOf(options)
         }
 
         in XY_CHART_TYPES -> {
-            xyChartOf(panel.group("options"))
+            xyChartOf(options)
         }
 
         "candlestick" -> {
-            CandlestickContent
+            candlestickOf(options)
         }
 
         else -> {

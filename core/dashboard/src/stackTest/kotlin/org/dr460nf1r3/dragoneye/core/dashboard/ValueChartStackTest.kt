@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent.Direction
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -46,6 +48,20 @@ class ValueChartStackTest {
             assertEquals(listOf(0.0, 30.0, 5.0), numbers.values.map { it.values.first() })
         }
 
+    @Test
+    fun `a candlestick has its style, its times and its five values`() =
+        runTest {
+            val app = WiredApp()
+            val content = app.panel("Price").content as CandlestickContent
+            val fields = app.frame("Price").fields
+
+            assertEquals(Direction.OPEN_TO_CLOSE to false, content.direction to content.isBars)
+            assertEquals(listOf("green", "red"), listOf(content.up, content.down))
+            assertEquals(listOf("time", "open", "high", "low", "close", "volume"), fields.map { it.name })
+            val times = (fields.first().column as Column.Times).epochMilliseconds.filterNotNull()
+            assertEquals(List(40) { FIRST_TIME + it * 60_000L }, times)
+        }
+
     private suspend fun WiredApp.panel(title: String) =
         openWithToken(profile, DASHBOARD).rows.flatMap { it.panels }.single { it.title == title }
 
@@ -58,5 +74,6 @@ class ValueChartStackTest {
 
     private companion object {
         const val DASHBOARD = "dragoneye-xy"
+        const val FIRST_TIME = 1_767_225_600_000L
     }
 }

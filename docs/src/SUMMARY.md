@@ -8,6 +8,7 @@
 - [Dashboards](dashboards.md)
 - [Data of a panel](panel-data.md)
 - [Trend and XY charts](value-charts.md)
+- [Candlestick charts](candlestick.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

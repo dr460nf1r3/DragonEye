@@ -28,6 +28,9 @@ internal class ChartAxis(
     private val field = series.first().field
     private val decimals = field.options.decimals
 
+    /** The series that have a shape of their own. */
+    val drawnSeries: List<ChartSeries> = series.filterNot { it.isMark }
+
     val isHidden: Boolean = key.style.placement == Placement.HIDDEN
 
     /** Null if the panel does not draw the thresholds. */

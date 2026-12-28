@@ -29,7 +29,7 @@ internal fun TimeSeriesModel.cursorRows(hasLast: Boolean = true): StableList<Cur
     val distance = ((window.last - window.first) * SMALLEST_SHARE).toLong()
     return StableList(
         cursorSeries().map { series ->
-            val mark = LegendItem(series.field.name, series.color)
+            val mark = if (series.isMark) null else LegendItem(series.field.name, series.color)
             CursorRow(series.field.name) { cursor ->
                 val hasValue = cursor != null || hasLast
                 CursorValue(if (hasValue) series.textAt(cursor, distance) else NO_VALUE, mark)

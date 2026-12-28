@@ -264,6 +264,17 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
   and flat use the hues of the panel.
 - Below 4 dp for each candle, the app draws OHLC bars without a body. The cursor shows all five values.
 - Description: the last period with its values and direction, and the lowest and highest value of the chart.
+- The five values stay series of the time series model, which gives them their axes, the cursor and the list of values.
+  The panel draws the candles in the place of these series. The additional fields are lines above them.
+- More than 1,000 visible candles are narrower than a pixel. Neighbours then become one candle with the first open
+  value, the last close value, the highest and lowest price and the highest volume. The groups stay the same while the
+  user moves the chart.
+- With prices, the volume has the lower seventh of the chart and an axis from zero that ends at the highest visible
+  volume. The bars are pale and have an edge in the full colour.
+- Different from Grafana: The body is filled or not by its own open and close value for both colour strategies. Only the
+  first candle of the data can have the colour for _flat_, and in Grafana this is the first visible one. A row without a
+  time is left out, and so is a price without an open or a close value. The price fields and the volume are not in the
+  legend, because a candle has no single colour.
 
 ## 8. Stage 5: Lists
 

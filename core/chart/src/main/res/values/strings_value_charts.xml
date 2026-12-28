@@ -12,4 +12,16 @@
     </plurals>
     <string name="chart_no_point">No point selected</string>
     <string name="chart_point_limit">Shows %1$s of %2$s points</string>
+    <string name="chart_next_open">Next open</string>
+    <string name="chart_previous_close">Previous close</string>
+    <plurals name="chart_candles">
+        <item quantity="one">%1$d candle</item>
+        <item quantity="other">%1$d candles</item>
+    </plurals>
+    <string name="chart_last_candle">Last candle at %1$s: %2$s</string>
+    <string name="chart_rising">rising</string>
+    <string name="chart_falling">falling</string>
+    <string name="chart_unchanged">unchanged</string>
+    <string name="chart_lowest_highest">Lowest price %1$s, highest %2$s</string>
+    <string name="chart_no_times">The result has no field with times</string>
 </resources>

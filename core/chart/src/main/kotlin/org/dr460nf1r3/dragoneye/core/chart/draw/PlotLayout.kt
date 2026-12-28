@@ -37,7 +37,7 @@ internal fun plotLayout(
 
 private fun PlotLayout.seriesShapes(text: PlotText): List<SeriesShape> =
     axes.flatMap { layout ->
-        layout.axis.series.map { series ->
+        layout.axis.drawnSeries.map { series ->
             val diameter = POINT_BASE + POINT_LINE_FACTOR * series.style.lineWidth
             val sizes = ShapeSizes(pointDiameter = text.pixels(diameter), maxBarWidth = text.pixels(MAX_BAR_WIDTH))
             seriesShape(series = series, frame = frame, scale = layout.values.scale, sizes = sizes)
@@ -102,11 +102,23 @@ private fun axisLayouts(
         AxisLayout(
             axis = axis,
             values = values,
-            ticks = if (isLabelled) values.ticks.zip(axis.labels(values).map { text.measure(it) }) else emptyList(),
+            ticks =
+                if (isLabelled) {
+                    values.ticks
+                        .zip(axis.labels(values).map { text.measure(it) })
+                        .upTo(axis.key.lastLabel)
+                } else {
+                    emptyList()
+                },
             title = axis.title()?.takeIf { isLabelled }?.let { text.measure(it, maxWidth = height) },
             isRight = axis === right,
         )
     }
+}
+
+private fun <T> List<Pair<Double, T>>.upTo(last: Double?): List<Pair<Double, T>> {
+    val end = if (last == null) -1 else indexOfFirst { (value, _) -> value >= last }
+    return if (end < 0) this else take(end + 1)
 }
 
 private fun ChartAxis.title(): String? = key.style.label?.ifEmpty { null }

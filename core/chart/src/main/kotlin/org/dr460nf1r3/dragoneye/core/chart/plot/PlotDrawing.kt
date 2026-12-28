@@ -82,6 +82,6 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is CandlestickContent -> {
-            TileDrawing(this)
+            CandlestickDrawing(this)
         }
     }

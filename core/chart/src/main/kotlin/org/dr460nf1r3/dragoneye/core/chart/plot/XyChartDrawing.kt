@@ -87,9 +87,9 @@ internal class XyChartDrawing(
     }
 
     @Composable
-    private fun rememberChart(input: PlotInput): XyResult? =
+    private fun rememberChart(input: PlotInput): PlotResult<XyChart>? =
         rememberCalculated(input.fields.sumOf { it.field.column.size }, input.fields, content, input.region) {
-            XyResult(xyChartOf(input.fields, content, input.region))
+            PlotResult(xyChartOf(input.fields, content, input.region))
         }
 }
 
