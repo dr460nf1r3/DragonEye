@@ -974,17 +974,17 @@ One workflow runs for all events. A later job does not start if an earlier job f
 
 The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
-| Job             | Content                                                                                                                                      | Runs on         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Flake check     | `nix flake check`                                                                                                                            | All events      |
-| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only       |
-| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events      |
-| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events      |
-| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events      |
-| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main` and tags |
-| Pipeline result | One result for all jobs above                                                                                                                | All events      |
-| Release         | Signed APKs of both flavors, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release       | Tags only       |
-| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only       |
+| Job             | Content                                                                                                                                      | Runs on                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Flake check     | `nix flake check`                                                                                                                            | All events                      |
+| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only                       |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events                      |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events                      |
+| Release build   | Release builds of both flavors, not signed, and the relay archive, each built two times and compared                                         | All events                      |
+| End to end      | Both flavors on an emulator against the test stack                                                                                           | `main`, tags and a manual start |
+| Pipeline result | One result for all jobs above                                                                                                                | All events                      |
+| Release         | Signed APKs of both flavors, the relay archive, the F-Droid repository, checksums, a build provenance attestation and a GitHub release       | Tags only                       |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only                       |
 
 Rules for all jobs:
 
@@ -995,12 +995,13 @@ Rules for all jobs:
 - Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the release job and the job that deploys the website can write.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
-- A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag.
+- A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag, or a manual run. The event is a part of the concurrency group, so a manual run of a branch does not share the group of its pull request.
 - All tools come from the flake. The shell `ci` has no emulator and no system image, because these need about 9 GiB and only the end-to-end job uses them.
 - The coverage is a part of the Gradle job, because another job would have to run all tests again. The numbers of `main` are in the cache of GitHub Actions, so the comparison needs no more permissions.
 
 Rules for the end-to-end job:
 
+- The job does not run for a pull request, because each push would take up to 90 minutes. A manual start on a branch (_Actions_, _Pipeline_, _Run workflow_) runs it before the merge, and `Pipeline result` then fails if the job was skipped. A manual start on a branch never reaches the jobs `Release` and `Website`, which run for a tag only.
 - The job checks the checksums of the APKs, the same as the release job, so the tested APKs are the released ones.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.

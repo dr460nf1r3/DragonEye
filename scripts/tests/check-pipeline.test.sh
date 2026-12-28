@@ -36,6 +36,7 @@ added() {
 }
 # in_release <sed command> changes the job release.
 in_release() { broken "$ci" "/^  release:/,/^  website:/ $1"; }
+in_end_to_end() { broken "$ci" "/^  end-to-end:/,/^  pipeline-result:/ $1"; }
 in_website() { broken "$ci" "/^  website:/,\$ $1"; }
 
 passes "check-pipeline: accepts the workflows" "$scripts/check-pipeline.sh" "$scripts/.."
@@ -133,10 +134,22 @@ done
 refuses "check-pipeline: refuses a result that is only read after a failure" "may only upload" \
 	broken "$ci" 's/^      - name: Check the result of each job/&\n        if: failure()/'
 
+refuses "check-pipeline: refuses a manual run that a pull request can stop" "a manual start must have its own group" \
+	broken "$ci" "s/^  group: .*/  group: pipeline-\${{ github.ref }}/"
 refuses "check-pipeline: refuses to stop a release" "stop a release" \
 	broken "$ci" 's/^  cancel-in-progress: .*/  cancel-in-progress: true/'
 refuses "check-pipeline: refuses a release without a tag" "for a tag only" \
 	in_release "s/^    if: .*/    if: github.ref_type == 'branch'/"
+refuses "check-pipeline: refuses a release for a manual start on a branch" "for a tag only" \
+	in_release "s/^    if: .*/& || github.event_name == 'workflow_dispatch'/"
+refuses "check-pipeline: refuses a website for a manual start on a branch" "after the job release" \
+	in_website "s/^    if: .*/& || github.event_name == 'workflow_dispatch'/"
+for condition in "github.ref_type == 'tag' || github.ref == 'refs\/heads\/main'" "github.event_name != 'push'" "always()"; do
+	refuses "check-pipeline: refuses the emulator with the condition $condition" "must run for a tag, for main and for a manual start" \
+		in_end_to_end "s/^    if: .*/    if: $condition/"
+done
+refuses "check-pipeline: refuses a result that does not know the event" "must give the ref and the event" \
+	broken "$ci" 's/ "[$]GITHUB_EVENT_NAME"//'
 refuses "check-pipeline: refuses a release without the result" "must need the jobs" \
 	in_release 's/^    needs: .*/    needs: [release-build]/'
 refuses "check-pipeline: refuses the shared setup in the release" "may only have the steps" \
