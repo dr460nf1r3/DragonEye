@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
@@ -37,7 +37,8 @@ internal fun DrawScope.drawPie(
     val grown = frame.grown(look.emphasis)
     val grownStyle = grown.style()
     if (slices.isEmpty()) drawSlice(frame = frame, start = 0.0, share = 1.0, color = colors.track, style = style)
-    slices.forEach { (item, label) ->
+    slices.forEach { slice ->
+        val item = slice.item
         val isSelected = item.key == look.selected
         val strength = if (isSelected || look.selected == null) 1f else 1f - (1f - QUIET_SHARE) * look.emphasis
         val place = if (isSelected) grown else frame
@@ -49,7 +50,12 @@ internal fun DrawScope.drawPie(
             color = color,
             style = if (isSelected) grownStyle else style,
         )
-        label?.let { drawLabel(it, place.labelCenter(item), colors.textOn(color)) }
+        val middle = place.labelCenter(item)
+        translate(left = middle.x, top = middle.y) {
+            val textColor = colors.textOn(color)
+            slice.state?.let { drawPath(it.shape, textColor) }
+            slice.label?.let { drawText(it.text, textColor, it.place) }
+        }
     }
     val end = frame.grown(1f).outer + 1
     if (slices.size > 1) slices.forEach { drawGap(it.item, frame, end) }
@@ -92,13 +98,4 @@ private fun DrawScope.drawGap(
         strokeWidth = GAP.toPx(),
         blendMode = BlendMode.Clear,
     )
-}
-
-private fun DrawScope.drawLabel(
-    label: TextLayoutResult,
-    center: Offset,
-    color: Color,
-) {
-    val corner = center - Offset(x = label.size.width / 2f, y = label.size.height / 2f)
-    drawText(label, color, corner)
 }

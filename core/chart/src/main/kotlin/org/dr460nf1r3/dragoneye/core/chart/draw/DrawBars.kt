@@ -19,6 +19,7 @@ internal fun DrawScope.drawBars(bars: List<PaintedBar>) {
     bars.forEach { bar ->
         drawPath(bar.area, bar.color, alpha = bar.opacity)
         drawPath(bar.line, bar.color, style = bar.stroke)
+        bar.state?.let { drawPath(it.shape, it.color) }
         bar.label?.let { drawText(it.text, it.color, it.place) }
     }
 }
@@ -51,6 +52,13 @@ internal fun BarMark.painted(
                     text = this.text,
                     place = place,
                     color = if (isInside) colors.textOn(background) else colors.text,
+                )
+            },
+        state =
+            state?.run {
+                PaintedBar.State(
+                    shape = severity.shapeAt(center, diameter),
+                    color = if (isInside) colors.textOn(background) else color,
                 )
             },
     )

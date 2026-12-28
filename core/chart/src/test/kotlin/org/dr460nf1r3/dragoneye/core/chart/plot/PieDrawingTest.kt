@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.LIMITS
 import org.dr460nf1r3.dragoneye.core.chart.PIE
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
@@ -47,6 +48,15 @@ class PieDrawingTest {
 
         compose
             .onNodeWithContentDescription("Share. north: 60, 60%. south: 25, 25%. west: 15, 15%")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `says the state of a slice that has a colour of a threshold`() {
+        compose.showSmall(pieScene(PIE, "db" to 90.0, "web" to 10.0, options = LIMITS))
+
+        compose
+            .onNodeWithContentDescription("Share. db: 90%, 90%, state critical. web: 10%, 10%, state OK")
             .assertIsDisplayed()
     }
 

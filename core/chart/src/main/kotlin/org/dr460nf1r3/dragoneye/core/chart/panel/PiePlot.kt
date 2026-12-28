@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.draw.PieFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.PieLook
+import org.dr460nf1r3.dragoneye.core.chart.draw.STATE_SHARE
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawPie
 import org.dr460nf1r3.dragoneye.core.chart.draw.itemAt
 import org.dr460nf1r3.dragoneye.core.chart.draw.pieFrame
@@ -65,7 +66,13 @@ internal fun PiePlot(
         val touch = if (onSelect == null) Modifier else Modifier.slicesTouched(frame, items, onSelect)
         val slices =
             rememberCalculated(items.size, items, frame, content.labels, text) {
-                pieSlices(items = items, frame = frame, labels = content.labels, measure = text::measureLines)
+                pieSlices(
+                    items = items,
+                    frame = frame,
+                    labels = content.labels,
+                    markSize = text.lineHeight * STATE_SHARE,
+                    measure = text::measureLines,
+                )
             }
         Canvas(
             Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.then(touch),

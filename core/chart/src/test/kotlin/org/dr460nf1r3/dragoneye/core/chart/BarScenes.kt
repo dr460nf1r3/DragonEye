@@ -20,7 +20,7 @@ internal val BARS = BarChartContent(NO_LEGEND.copy(isVisible = true))
 private val PRODUCTS = listOf("apple", "pear", "plum")
 private val SOLD = "sold" to listOf(14.0, 19.0, 7.0)
 private val RETURNED = "returned" to listOf(2.0, 1.0, 5.0)
-private val LIMITS =
+internal val LIMITS =
     FieldOptions(
         unit = "percent",
         color = FieldColor("thresholds", null),
@@ -56,6 +56,13 @@ internal val BAR_SCENES: Map<String, PanelScene> =
                 BARS.copy(legend = NO_LEGEND),
                 List(24) { "a-host-with-a-long-name-$it" },
                 "usage" to List(24) { 97.0 - it * 3 },
+                options = LIMITS,
+            ),
+        "bars_states" to
+            barScene(
+                BARS.copy(legend = NO_LEGEND, orientation = Orientation.VERTICAL),
+                listOf("web-1", "web-2", "db-1", "backup"),
+                "usage" to listOf(41.0, 96.0, 100.0, 2.0),
                 options = LIMITS,
             ),
         "bars_days" to dayScene(days = 40),

@@ -159,7 +159,7 @@ private fun TextCell(
 ) {
     val colors = rememberChartColors()
     val background = column.look as? Look.ColoredBackground
-    val severity = (cell.color as? ChartColor.Meaning)?.severity
+    val severity = cell.color?.severity
     val container = cell.color?.takeIf { background != null }?.let(colors::containerOf)
     val filled =
         container?.let { own ->

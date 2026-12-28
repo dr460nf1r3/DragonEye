@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.BARS
+import org.dr460nf1r3.dragoneye.core.chart.LIMITS
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
@@ -62,6 +63,15 @@ class BarDrawingTest {
         compose.showSmall(two)
 
         compose.onNodeWithContentDescription("Orders. apple: sold 14, returned 2. pear: sold 19").assertIsDisplayed()
+    }
+
+    @Test
+    fun `says the state of a value that has a colour of a threshold`() {
+        compose.showSmall(barScene(BARS, fruit, "usage" to listOf(95.0, 10.0), options = LIMITS))
+
+        compose
+            .onNodeWithContentDescription("Orders. apple: 95%, state critical. pear: 10%, state OK")
+            .assertIsDisplayed()
     }
 
     @Test

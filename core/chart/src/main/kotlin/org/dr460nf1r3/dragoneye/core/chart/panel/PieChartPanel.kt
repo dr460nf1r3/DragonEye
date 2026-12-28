@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,9 +97,10 @@ internal fun LargePieChart(
 }
 
 @Composable
+@ReadOnlyComposable
 internal fun PieItem.sentence(): String {
     val (value, percent) = texts(setOf(Part.VALUE, Part.PERCENT))
-    return stringResource(R.string.chart_slice, this.value.name, value, percent)
+    return stringResource(R.string.chart_slice, this.value.name, value, percent).withState(this.value.color)
 }
 
 /** The names of the values without a slice, because a negative share has no meaning. */

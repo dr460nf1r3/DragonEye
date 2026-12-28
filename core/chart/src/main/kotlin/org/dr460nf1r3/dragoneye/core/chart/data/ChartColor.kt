@@ -5,6 +5,9 @@ import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 /** Why a mark has its colour. The theme decides how each reason looks. */
 internal sealed interface ChartColor {
+    /** The state that the colour stands for, or null if it only tells the marks apart. */
+    val severity: Severity? get() = null
+
     /** One of the colours that tell series apart. */
     data class Slot(
         val index: Int,
@@ -22,6 +25,6 @@ internal sealed interface ChartColor {
     ) : ChartColor
 
     data class Meaning(
-        val severity: Severity,
+        override val severity: Severity,
     ) : ChartColor
 }

@@ -14,7 +14,13 @@ internal data class PaintedBar(
     val color: Color,
     val opacity: Float,
     val label: Label?,
+    val state: State?,
 ) {
+    data class State(
+        val shape: Path,
+        val color: Color,
+    )
+
     data class Label(
         val text: TextLayoutResult,
         val place: Offset,

@@ -17,7 +17,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.
 
 private const val MIN_CHARACTERS = 2
 private const val ELLIPSIS = "\u2026"
-private const val MARK_SHARE = 0.6f
 private val GAP = 1.dp
 private val PADDING = 4.dp
 private val CORNER = 4.dp
@@ -66,7 +65,7 @@ private fun DrawScope.drawState(
     val color = colors.textOn(colors.colorOf(span.value.color))
     val padding = PADDING.toPx()
     val meaning = span.value.color as? ChartColor.Meaning
-    val mark = if (meaning == null) 0f else text.lineHeight * MARK_SHARE
+    val mark = if (meaning == null) 0f else text.lineHeight * STATE_SHARE
     val hasMark = meaning != null && block.width >= mark + 2 * padding
     val markSpace = if (hasMark) mark + padding else 0f
     val space = block.width - 2 * padding - markSpace
