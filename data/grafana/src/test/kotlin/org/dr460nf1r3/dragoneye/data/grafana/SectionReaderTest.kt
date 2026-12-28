@@ -269,7 +269,7 @@ class SectionReaderTest {
         val two = """{"kind": "Panel", "spec": {"id": 2, "title": "Two"}}"""
         val spec = """{"title": "A", $settings "elements": {"one": $ONE, "two": $two}, "layout": $layout}"""
         val answer = """{"metadata": {"name": "a"}, "spec": $spec}"""
-        return DashboardParser(Fixtures.names).parse(answer, isStarred = false).value()
+        return DashboardParser(Fixtures.names, hasLoki = true).parse(answer, isStarred = false).value()
     }
 
     private fun kind(

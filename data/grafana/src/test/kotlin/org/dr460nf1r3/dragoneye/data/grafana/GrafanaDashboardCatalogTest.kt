@@ -6,7 +6,9 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -181,6 +183,41 @@ class GrafanaDashboardCatalogTest {
             assertEquals(listOf("1m", null, null), sources.map { it.scrapeInterval })
             assertEquals(mapOf("slow" to "1m"), dashboard.scrapeIntervals)
         }
+
+    @Test
+    fun `shows log lines only when the profile has a Loki data source`() =
+        runTest {
+            answers["/api/datasources"] =
+                answer("""[{"uid": "loki", "name": "Loki", "type": "loki", "jsonData": {"maxLines": "40"}}]""")
+            answers["/api/dashboards/uid/logs"] =
+                answer(
+                    $$"""
+                    {"dashboard": {"uid": "logs", "title": "Logs", "schemaVersion": 42,
+                      "templating": {"list": [{"name": "source", "type": "datasource", "query": "loki"}]},
+                      "panels": [
+                        {"id": 1, "type": "logs", "targets": [{"refId": "A", "expr": "x", "datasource": {"uid": "loki"}}]},
+                        {"id": 2, "type": "logs", "datasource": {"uid": "${source}"}, "targets": [{"expr": "x"}]}]}}
+                    """.trimIndent(),
+                )
+
+            val shown = panelsOf(SAMPLE_PROFILE.copy(lokiUid = "loki"))
+            val hidden = panelsOf(SAMPLE_PROFILE)
+
+            assertEquals(listOf(PanelContent.Logs(), PanelContent.Logs()), shown.map { it.content })
+            assertEquals(
+                listOf(40, 1_000),
+                shown.flatMap { panel -> panel.targets.map { it.loki?.maxLines } },
+            )
+            val placeholder = PanelContent.Unsupported("logs", PanelContent.Unsupported.Reason.NO_LOKI)
+            assertEquals(listOf(placeholder, placeholder), hidden.map { it.content })
+        }
+
+    private suspend fun panelsOf(profile: Profile) =
+        catalog
+            .load(profile, "logs")
+            .value()
+            .rows
+            .flatMap { it.panels }
 
     @Test
     fun `an answer that is not a result is an error`() =

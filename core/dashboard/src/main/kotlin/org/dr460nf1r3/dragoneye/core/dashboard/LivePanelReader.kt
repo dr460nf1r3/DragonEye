@@ -1,7 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
@@ -33,13 +36,26 @@ internal class LivePanelReader
         override suspend fun panels(
             profile: Profile,
             uid: String,
-        ): Outcome<List<Panel>> = resolve(profile, uid).then { Outcome.Success(it.panels()) }
+        ): Outcome<List<ListedPanel>> =
+            resolve(profile, uid).then { resolved ->
+                val view = viewOf(profile, resolved)
+                val period = periods.periodOf(resolved.dashboard)
+                val listed =
+                    resolved.panels().map { panel ->
+                        val request = requests.prepare(view, panel, period)?.request
+                        ListedPanel(
+                            panel,
+                            hasPossibleLogLines = request != null && panel.canHaveLogLines(request.targets),
+                        )
+                    }
+                Outcome.Success(listed)
+            }
 
         override suspend fun read(
             profile: Profile,
             uid: String,
             panel: PanelKey,
-        ): Outcome<PanelReading> =
+        ): Outcome<PanelReading?> =
             resolve(profile, uid).then { resolved ->
                 val found = resolved.panels().find { it.key == panel }
                 if (found == null) Outcome.Failure(StackError.NotFound) else read(profile, resolved, found)
@@ -62,24 +78,30 @@ internal class LivePanelReader
             profile: Profile,
             resolved: ResolvedDashboard,
             panel: Panel,
-        ): Outcome<PanelReading> {
+        ): Outcome<PanelReading?> {
             val dashboard = resolved.dashboard
-            val view =
-                DashboardView(
-                    profile = profile,
-                    resolved = resolved,
-                    window = dashboard.window,
-                    refresh = null,
-                    widths = mapOf(panel.key to WIDTH),
-                )
-            val request = requests.prepare(view, panel, periods.periodOf(dashboard))?.request
+            val request = requests.prepare(viewOf(profile, resolved), panel, periods.periodOf(dashboard))?.request
             return if (request == null) {
                 Outcome.Failure(invalidPeriod(dashboard.window))
             } else {
                 val zone = dashboard.zoneOf(panel).toZoneId(device.current())
-                queries.run(profile, request).then { Outcome.Success(PanelReading(panel, it, zone)) }
+                queries.run(profile, request).then { data ->
+                    val reading = PanelReading(panel, data, zone)
+                    Outcome.Success(reading.takeUnless { panel.hasLogLines(request.targets, data) })
+                }
             }
         }
+
+        private fun viewOf(
+            profile: Profile,
+            resolved: ResolvedDashboard,
+        ) = DashboardView(
+            profile = profile,
+            resolved = resolved,
+            window = resolved.dashboard.window,
+            refresh = null,
+            widths = resolved.panels().associate { it.key to WIDTH },
+        )
 
         private fun ResolvedDashboard.panels(): List<Panel> = rows.flatMap { it.panels }
     }

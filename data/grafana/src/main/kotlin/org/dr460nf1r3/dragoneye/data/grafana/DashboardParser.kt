@@ -18,8 +18,8 @@ internal const val PANELS: String = "panels"
  */
 internal class DashboardParser(
     private val names: DataSourceNames,
+    private val hasLoki: Boolean,
 ) {
-    private val panels = PanelParser(names)
     private val variables = VariableParser(names)
 
     fun parse(
@@ -90,6 +90,7 @@ internal class DashboardParser(
         val hasSections = LAYOUT in source
         val settings = if (hasSections) classicSettings(source) else source
         val time = settings.group("time")
+        val panels = PanelParser(names.with(variables), hasLoki)
         return Dashboard(
             uid = uid,
             title = title,
@@ -97,7 +98,7 @@ internal class DashboardParser(
             refresh = settings.filledText("refresh")?.let(Duration::parseOrNull)?.takeIf { it.isPositive() },
             timeZone = zoneOf(settings.text("timezone").orEmpty()),
             variables = variables,
-            rows = if (hasSections) sectionsOf(source) else RowReader(panels).rowsOf(source.groups(PANELS)),
+            rows = if (hasSections) sectionsOf(source, panels) else RowReader(panels).rowsOf(source.groups(PANELS)),
             isStarred = false,
             links = linksOf(settings),
             calendar = calendarOf(settings),
@@ -106,8 +107,10 @@ internal class DashboardParser(
         )
     }
 
-    private fun sectionsOf(source: JsonObject): List<Row> =
-        SectionReader(panels, variables, source.group("elements")).rowsOf(source.group(LAYOUT))
+    private fun sectionsOf(
+        source: JsonObject,
+        panels: PanelParser,
+    ): List<Row> = SectionReader(panels, variables, source.group("elements")).rowsOf(source.group(LAYOUT))
 
     // Before schema version 16 the panels were in a list of rows and had no position.
     private fun JsonObject.hasOldRows() = PANELS !in this && groups("rows").isNotEmpty()

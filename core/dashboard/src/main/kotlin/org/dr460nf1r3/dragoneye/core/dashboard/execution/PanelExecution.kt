@@ -101,7 +101,13 @@ internal class PanelExecution
 
                 is Outcome.Success -> {
                     PanelState.Ready(outcome.value, request.range, prepared.unfiltered).also { state ->
-                        results.keep(view = view, panel = panel, state = state, takenAt = period.now)
+                        results.keep(
+                            view = view,
+                            panel = panel,
+                            state = state,
+                            targets = request.targets,
+                            takenAt = period.now,
+                        )
                     }
                 }
             }

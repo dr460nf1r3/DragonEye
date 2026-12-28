@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -226,7 +227,9 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Table(hasHeader = true, listOf(PanelContent.Table.Sort("Value", isDescending = true))),
         PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "# Title"),
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
+        PanelContent.Logs(hasTime = true),
         PanelContent.Unsupported("geomap"),
+        PanelContent.Unsupported("logs", PanelContent.Unsupported.Reason.NO_LOKI),
     ).mapIndexed { index, content ->
         Panel(
             key = PanelKey("$index"),
@@ -259,6 +262,7 @@ private fun sampleTarget() =
         format = "time_series",
         minStep = null,
         model = buildJsonObject { put("expr", JsonPrimitive("up")) },
+        loki = LokiOptions(maxLines = 40),
     )
 
 internal val LINKS: List<DashboardLink> =

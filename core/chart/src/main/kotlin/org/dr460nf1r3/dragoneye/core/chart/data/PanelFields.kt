@@ -70,7 +70,7 @@ private fun FieldOptions.completedFor(content: PanelContent): FieldOptions =
         is PanelContent.TimeSeries, is PanelContent.StateTimeline -> copy(color = color ?: FieldColor(PALETTE, null))
         is PanelContent.Gauge -> withFullPercentage()
         is PanelContent.Stat, is PanelContent.BarGauge, is PanelContent.Table -> this
-        is PanelContent.Text, is PanelContent.Unsupported -> this
+        is PanelContent.Text, is PanelContent.Logs, is PanelContent.Unsupported -> this
     }
 
 private fun FieldOptions.withFullPercentage(): FieldOptions {

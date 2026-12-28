@@ -41,6 +41,20 @@ private val DASHBOARDS =
         isBackPossible = true,
     )
 
+private val PANELS =
+    SetupState(
+        step = Step.PANEL,
+        content =
+            Content.Choices(
+                listOf(
+                    SetupChoice(id = "1", title = "CPU load", detail = "All cores of the node"),
+                    SetupChoice(id = "2", title = "Last error", detail = null, hasPossibleLogLines = true),
+                    SetupChoice(id = "3", title = "Errors per hour", detail = null),
+                ),
+            ),
+        isBackPossible = true,
+    )
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -62,6 +76,17 @@ class WidgetSetupScreenScreenshotTest {
     @Test
     @Config(qualifiers = GERMAN + PHONE)
     fun german() = screen("Setup_german", DASHBOARDS.copy(isValueHidden = true))
+
+    @Test
+    fun logLines() = screen("Setup_logLines", PANELS)
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun logLinesInTheDark() = screen("Setup_logLines_dark", PANELS)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun logLinesInGerman() = screen("Setup_logLines_german", PANELS)
 
     @Test
     fun noPanel() = screen("Setup_noPanel", SetupState(Step.PANEL, Content.Choices(emptyList()), isBackPossible = true))

@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 
 class FakeStatSource : StatSource {
     var error: StackError? = null
-    var values = StatValues(title = "CPU", values = emptyList())
+    var values: StatValues? = StatValues(title = "CPU", values = emptyList())
 
     /** Runs while the answer of the server is on its way. */
     var whileReading: suspend () -> Unit = {}
@@ -20,7 +20,7 @@ class FakeStatSource : StatSource {
     override suspend fun read(
         profile: Profile,
         choice: WidgetChoice.Stat,
-    ): Outcome<StatValues> {
+    ): Outcome<StatValues?> {
         reads += choice
         whileReading()
         return error.orElse { values }

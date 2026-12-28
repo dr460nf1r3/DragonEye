@@ -152,7 +152,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                     |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                          |
 | `core:logs`               | JVM     | The contract for the logs of Loki, a line and its labels, the paging, the LogQL grammar, the builder of a log query                                                       |
-| `core:logview`            | Android | The row of a log line, for the log screen and the logs panel                                                                                                              |
+| `core:logview`            | Android | The row and the detail of a log line, for the log screen and the logs panel                                                                                               |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                    |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
@@ -209,7 +209,7 @@ push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
-core:chart         ──▶ core:dashboard, core:ui, core:model
+core:chart         ──▶ core:dashboard, core:logs, core:logview, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
@@ -227,14 +227,15 @@ core:alerts        ──▶ core:model
 core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
 core:auth          ──▶ core:model
-core:dashboard     ──▶ core:model
+core:dashboard     ──▶ core:logs, core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model
 ```
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
 - A line without an arrow is a module that needs no other one. `feature:logs` has no code until the package of the log screen of [Loki logs](specs/loki-logs.md) fills it.
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
-- `core:logview` is a module of its own, because `feature:logs` and `feature:dashboards` both show the row of a log line, and a feature module cannot use another one. In `core:ui`, each feature module, `surface` and `push:notifications` would get `core:logs` with the LogQL parser.
+- `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
+- `core:dashboard` depends on `core:logs`, because it reads the log lines out of the answer for a panel. This has no Android, so a test against the test stack proves it.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
@@ -599,10 +600,10 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Template variables: query, custom, constant, interval (with "auto"), text box and data source types. Multi-value and "All".
 - Repeated panels and rows, with the direction that is set in Grafana.
 - Times in the time zone of the panel, the dashboard or the phone, in this order. The start of the week and of the fiscal year come from the dashboard.
-- Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits).
+- Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a placeholder with the type name.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
-- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. After the end of the session it shows none, because the user is not known.
+- Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines. After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console.
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
@@ -1196,7 +1197,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
-- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted.
+- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)).
 
 ## 11. Milestones
 

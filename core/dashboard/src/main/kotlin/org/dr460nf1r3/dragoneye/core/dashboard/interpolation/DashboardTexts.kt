@@ -2,8 +2,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
-/** For a Prometheus expression. */
-internal fun Interpolation.expression(text: String): String = replace(text, ValueFormat.PROMETHEUS)
+/** For a PromQL or a LogQL expression. */
+internal fun Interpolation.expression(
+    text: String,
+    isLogQl: Boolean = false,
+): String = replace(text, if (isLogQl) ValueFormat.LOKI else ValueFormat.PROMETHEUS)
 
 /** For the other texts of a query, which have no default format of the data source. */
 internal fun Interpolation.plain(text: String): String = replace(text, ValueFormat.GLOB)

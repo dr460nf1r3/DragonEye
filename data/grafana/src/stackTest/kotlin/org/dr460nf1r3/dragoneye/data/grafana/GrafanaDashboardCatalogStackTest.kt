@@ -28,21 +28,21 @@ class GrafanaDashboardCatalogStackTest {
             val all = viewer.search(profile, "").value().associateBy { it.uid }
             val found = viewer.search(profile, "OVERVIEW").value()
 
-            assertEquals(
-                setOf(
-                    "dragoneye-node",
-                    "dragoneye-panels",
-                    "dragoneye-v2",
-                    "dragoneye-expressions",
-                    "dragoneye-browser",
-                    "dragoneye-variables",
-                    "dragoneye-filters",
-                    "dragoneye-repeats",
-                    "dragoneye-sections",
-                    "dragoneye-shared",
-                ),
-                all.keys,
-            )
+            val known =
+                listOf(
+                    "node",
+                    "panels",
+                    "v2",
+                    "expressions",
+                    "logs",
+                    "browser",
+                    "variables",
+                    "filters",
+                    "repeats",
+                    "sections",
+                    "shared",
+                )
+            assertEquals(known.mapTo(mutableSetOf()) { "dragoneye-$it" }, all.keys)
             assertEquals(listOf("dragoneye-node"), found.map { it.uid })
             assertEquals("DragonEye", found.single().folder)
         }

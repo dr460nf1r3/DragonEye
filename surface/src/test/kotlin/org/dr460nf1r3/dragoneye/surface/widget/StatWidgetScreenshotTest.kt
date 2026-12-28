@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
 import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
+import org.dr460nf1r3.dragoneye.core.surface.Reading
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.StatValue.Meaning
 import org.dr460nf1r3.dragoneye.core.surface.StatValues
@@ -114,6 +115,26 @@ class StatWidgetScreenshotTest {
             age = LONG_AGO,
             problem = ReadProblem.UNREACHABLE,
         )
+
+    fun logLines() {
+        refused("Stat_logLines")
+    }
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun logLinesInGerman() = refused("Stat_logLines_german")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun logLinesInGermanRow() = refused("Stat_logLines_german_row", ROW)
+
+    private fun refused(
+        name: String,
+        place: Place = CARD,
+    ) {
+        store { it.copy(stats = mapOf(WIDGET to Reading(problem = ReadProblem.LOG_LINES))) }
+        StatWidget().show(place).capture(name)
+    }
 
     private fun picture(
         name: String,

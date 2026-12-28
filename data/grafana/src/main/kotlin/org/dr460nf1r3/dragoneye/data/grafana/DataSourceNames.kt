@@ -6,13 +6,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 
 /**
  * Finds the UID for a reference to a data source. Grafana does not convert an old dashboard, so a reference can also be
- * a name, or null for the default data source.
+ * a name, or null for the default data source. The [variableTypes] have the type of each variable for a data source.
  */
 internal class DataSourceNames(
     private val sources: List<DataSource>,
+    private val variableTypes: Map<String, String> = emptyMap(),
 ) {
     /** Empty if there is no default data source, or if the user cannot read the list. */
     val default: String = sources.find { it.isDefault }?.uid.orEmpty()
@@ -39,8 +41,22 @@ internal class DataSourceNames(
             else -> sources.find { it.name == name }?.uid ?: name
         }
 
-    /** Null for a variable and for a data source that the user cannot see. */
-    fun typeOf(uid: String): String? = sources.find { it.uid == uid }?.type
+    /** Null for a data source that the user cannot see. */
+    fun typeOf(uid: String): String? =
+        sources.find { it.uid == uid }?.type ?: VARIABLE.find(uid)?.let { variableTypes[it.groupValues[1]] }
+
+    /** Null if the settings of the data source do not have it. */
+    fun maxLinesOf(uid: String): Int? = sources.find { it.uid == uid }?.maxLines
+
+    fun with(variables: List<Variable>): DataSourceNames =
+        DataSourceNames(
+            sources,
+            variables.filterIsInstance<Variable.DataSource>().associate { it.name to it.sourceType },
+        )
 
     private fun uidOfType(type: String): String? = sources.filter { it.type == type }.maxByOrNull { it.isDefault }?.uid
+
+    private companion object {
+        val VARIABLE = Regex("""^(?:\$\{?|\[\[)(\w+)""")
+    }
 }

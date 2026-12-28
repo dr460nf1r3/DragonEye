@@ -65,7 +65,7 @@ class GroupMigrationTest {
     private fun variablesOf(vararg variables: String): List<Variable> {
         val list = variables.joinToString()
         val answer = """{"dashboard": {"uid": "a", "title": "A", "templating": {"list": [$list]}}}"""
-        return DashboardParser(Fixtures.names).parse(answer, isStarred = false).value().variables
+        return DashboardParser(Fixtures.names, hasLoki = true).parse(answer, isStarred = false).value().variables
     }
 
     private fun adhoc(options: String = """"filters": []""") =
