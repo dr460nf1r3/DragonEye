@@ -91,6 +91,17 @@ class LogqlFiltersTest {
     }
 
     @Test
+    fun `sends both filters if only their operators are different`() {
+        val both = listOf(JOB, JOB.copy(operation = LabelMatcher.Operation.NOT_EQUALS)).map(LogqlFilter::Text)
+
+        assertEquals("""{x="y", job="grafana", job!="grafana"}""", withFilters("""{x="y"}""", both))
+        assertEquals("""{job="grafana", job!="grafana"}""", withFilters("""{job="grafana"}""", both))
+        assertEquals("""{job!="grafana", job="grafana"}""", withFilters("""{job!="grafana"}""", both))
+        assertEquals("""{job="grafana", job!="grafana"}""", withFilters("""{job=~"grafana"}""", both))
+        assertEquals("""{x="y"} | json | job="grafana" | job!="grafana"""", withFilters("""{x="y"} | json""", both))
+    }
+
+    @Test
     fun `the macros of Grafana stay in the range`() {
         assertFiltered(
             *listOf("[\$__auto]", "[\$__interval]", "[ \$__range ]", "[\${__range_s}s]")

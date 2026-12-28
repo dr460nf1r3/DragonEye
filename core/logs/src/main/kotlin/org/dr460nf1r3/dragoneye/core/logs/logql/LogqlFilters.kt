@@ -14,17 +14,18 @@ public fun withFilters(
         text
             ?.takeIf { filter.isValid }
             ?.let(LogPipeline::readAll)
-            ?.let { withFilter(text, it, filter) }
+            ?.let { withFilter(query = text, pipelines = it, filter = filter, others = filters) }
     }
 
 private fun withFilter(
     query: String,
     pipelines: List<LogPipeline>,
     filter: LogqlFilter,
+    others: List<LogqlFilter>,
 ): String? {
     val isOfStreams = pipelines.any { !it.hasMatchers || it.hasMatcherFor(filter.label) }
     return pipelines.asReversed().fold<_, String?>(query) { text, pipeline ->
         val place = if (isOfStreams || !pipeline.hasParser) FilterPlace.SELECTOR else FilterPlace.PIPELINE
-        text?.let { pipeline.addTo(it, filter, place) }
+        text?.let { pipeline.addTo(text = it, filter = filter, place = place, others = others) }
     }
 }

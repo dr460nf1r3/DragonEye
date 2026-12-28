@@ -71,16 +71,25 @@ public object PromqlFilters {
                 ?.children
                 .orEmpty()
                 .map { matcherOf(it, query) ?: Matcher(it.textIn(query)) }
-        val all = filters.map(::matcherOf).fold(present) { matchers, matcher -> matchers.with(matcher) }
+        val added = filters.map(::matcherOf)
+        val all = added.fold(present) { matchers, matcher -> matchers.with(matcher, added) }
         val name = if (braces == null) selector.textIn(query) else query.substring(selector.start until braces.start)
         val texts = all.joinToString(", ") { it.label + it.operator + it.value }
         return if (all == present) selector.textIn(query) else "$name{$texts}"
     }
 
-    // A filter that is there with another operator gets the one of the user.
-    private fun List<Matcher>.with(added: Matcher): List<Matcher> {
-        val isPresent = any { it.isLike(added) }
-        return if (isPresent) map { if (it.isLike(added)) it.copy(operator = added.operator) else it } else this + added
+    // A filter that is there with another operator gets the one of the user, but never one of the other [filters].
+    private fun List<Matcher>.with(
+        added: Matcher,
+        filters: List<Matcher>,
+    ): List<Matcher> {
+        val changed =
+            map { matcher ->
+                val isOther = filters.any { it.isLike(matcher) && it.operator == matcher.operator }
+                if (matcher.isLike(added) && !isOther) matcher.copy(operator = added.operator) else matcher
+            }
+        val isPresent = changed.any { it.isLike(added) && it.operator == added.operator }
+        return if (isPresent) changed else changed + added
     }
 
     private fun treeOf(query: String): SyntaxNode = PromqlGrammar.parse(withNumbers(query))

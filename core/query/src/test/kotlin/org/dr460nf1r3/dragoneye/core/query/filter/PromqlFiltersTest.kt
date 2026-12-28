@@ -63,6 +63,23 @@ class PromqlFiltersTest {
         assertEquals("""m{bar="baz",a="b"}""", withOperator("""m{bar="baz",a="b"}""", Operator.EQUAL))
     }
 
+    /** The user sees both filters, so the query must have both. */
+    @Test
+    fun `a filter never replaces another one of the same label and value`() {
+        val both = listOf(filter(), filter(Operator.NOT_EQUAL))
+        val queries = listOf("m", """m{bar="baz"}""", """m{bar!="baz"}""", """m{bar=~"baz"}""")
+
+        assertEquals(
+            listOf(
+                """m{bar="baz", bar!="baz"}""",
+                """m{bar="baz", bar!="baz"}""",
+                """m{bar!="baz", bar="baz"}""",
+                """m{bar="baz", bar!="baz"}""",
+            ),
+            queries.map { PromqlFilters.filtered(it, both) },
+        )
+    }
+
     @Test
     fun `quotes a name with special characters`() {
         val filter = LabelFilter(label = "cenk.erdem", operator = Operator.EQUAL, values = listOf("muhabbet"))

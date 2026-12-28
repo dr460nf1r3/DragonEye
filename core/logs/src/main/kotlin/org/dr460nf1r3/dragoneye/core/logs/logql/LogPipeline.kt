@@ -35,14 +35,16 @@ internal class LogPipeline(
 
     /**
      * Adds the filter to the [text], which is the query with changes behind this pipeline only. Null if a selector
-     * cannot have the filter.
+     * cannot have the filter. The [others] are the filters of the same user, which stay as they are.
      */
     fun addTo(
         text: String,
         filter: LogqlFilter,
         place: FilterPlace,
+        others: List<LogqlFilter>,
     ): String? {
-        val changed = (filter as? LogqlFilter.Text)?.let { matchers.with(it.matcher) }
+        val kept = others.filterIsInstance<LogqlFilter.Text>().map { it.matcher }
+        val changed = (filter as? LogqlFilter.Text)?.let { matchers.with(it.matcher, kept) }
         return when {
             place == FilterPlace.PIPELINE -> text.withLabelFilter(filter)
             changed == matchers -> text
@@ -51,9 +53,12 @@ internal class LogPipeline(
     }
 
     // A matcher that is there with another operator gets the one of the user.
-    private fun List<LabelMatcher>.with(added: LabelMatcher): List<LabelMatcher> {
-        val isPresent = any { it.isLike(added) }
-        return if (isPresent) map { if (it.isLike(added)) added else it } else this + added
+    private fun List<LabelMatcher>.with(
+        added: LabelMatcher,
+        kept: List<LabelMatcher>,
+    ): List<LabelMatcher> {
+        val changed = map { if (it.isLike(added) && it !in kept) added else it }
+        return if (added in changed) changed else changed + added
     }
 
     private fun LabelMatcher.isLike(other: LabelMatcher) = name == other.name && value == other.value
