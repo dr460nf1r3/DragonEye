@@ -45,6 +45,28 @@ class ServerValueTest {
     }
 
     @Test
+    fun `each value of the list has a row that looks different`() {
+        val values = listOf("prod", "\u001B[0mprod", "\u001B[0m", "", "prod ")
+        val chosen = mutableListOf<String>()
+        compose.setContent {
+            Themed {
+                ChoiceList(
+                    choices = LabelChoices(label = "host", entries = values),
+                    search = "",
+                    emptyHint = 0,
+                    onChoose = { chosen += it },
+                ) {}
+            }
+        }
+
+        listOf("prod", """\u001B[0mprod""", """\u001B[0m""", "\"\"", """prod\u0020""").forEach { shown ->
+            compose.onNodeWithText(shown).performClick()
+        }
+
+        assertEquals(values, chosen)
+    }
+
+    @Test
     fun `a chip shows the turning character and the start of a long value`() {
         val matcher = LabelMatcher(name = "host", value = turned)
         show(BuilderQuery(listOf(matcher), lineFilters = listOf(LineFilter(long))))

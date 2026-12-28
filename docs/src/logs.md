@@ -80,7 +80,9 @@ You can copy the line and each value. A line with more than about 260,000 charac
 is too long for the clipboard of Android.
 
 A program can write characters that nobody sees, or that turn the text around them. The app
-shows them as their number, for example `\u202E`. A copy and a filter have the exact text.
+shows them as their number, for example `\u202E`. The colour codes for a terminal are left
+out of a line, but a label or a value shows them too, and an empty value is `""`. A copy
+and a filter have the exact text.
 
 ## Saved queries
 

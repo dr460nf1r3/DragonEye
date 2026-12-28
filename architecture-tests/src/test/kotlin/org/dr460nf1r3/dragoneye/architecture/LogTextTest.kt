@@ -3,7 +3,10 @@ package org.dr460nf1r3.dragoneye.architecture
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private val START_OF_TEXT_OR_VALUE = Regex("""\b(?:Text|RemovableChip)\(\s*(?:text = )?|\bstringResource\([^,()]+, """)
+private val TEXT = Regex("""\b(?:Text|RemovableChip)\(""")
+private val RESOURCE = Regex("""\bstringResource\(""")
+private val SPACES = Regex("""\s+""")
+private val NAME = Regex("""^\w+ = """)
 
 /**
  * A line, a label or its value can have signs that nobody sees or that turn the text, and it can be too long for a
@@ -12,14 +15,17 @@ private val START_OF_TEXT_OR_VALUE = Regex("""\b(?:Text|RemovableChip)\(\s*(?:te
 class LogTextTest {
     private val texts =
         (filesIn(":feature:logs") + filesIn(":core:logview")).flatMap { file ->
-            START_OF_TEXT_OR_VALUE.findAll(file.text).map { "${file.name}: ${file.text.argumentAt(it.range.last + 1)}" }
+            val shown =
+                file.text.callsOf(TEXT).mapNotNull { call -> call.find { "text = " in it } ?: call.firstOrNull() }
+            val formatted = file.text.callsOf(RESOURCE).flatMap { it.drop(1) }
+            (shown + formatted).map { "${file.name}: ${it.replace(NAME, "")}" }
         }
 
     @Test
     fun `a text of the server is visible and has a limit`() {
-        val raw = texts.filterNot { text -> text in OWN_TEXTS || SAFE.any { ": $it" in text } }
+        val raw = texts.filterNot { text -> text in OWN_TEXTS || text.isSafe() }
 
-        assertEquals("Use visibleStart of core:model, or give a reason in OWN_TEXTS", emptyList<String>(), raw)
+        assertEquals("Use visibleName of core:model, or give a reason in OWN_TEXTS", emptyList<String>(), raw)
     }
 
     @Test
@@ -27,17 +33,32 @@ class LogTextTest {
         assertEquals(emptySet<String>(), OWN_TEXTS.keys - texts.toSet())
     }
 
-    private fun String.argumentAt(start: Int): String {
+    // Another value next to the call, for example with a plus, is not safe.
+    private fun String.isSafe(): Boolean {
+        val call = substringAfter(": ")
+        val start = SAFE.find { call.startsWith(it) } ?: return false
+        return call.argumentsAt(start.length).second == call.lastIndex
+    }
+
+    private fun String.callsOf(function: Regex): List<List<String>> =
+        function.findAll(this).map { argumentsAt(it.range.last + 1).first }.toList()
+
+    /** The arguments of the call and the place of its last bracket. */
+    private fun String.argumentsAt(start: Int): Pair<List<String>, Int> {
+        val arguments = mutableListOf(StringBuilder())
         var depth = 0
-        return drop(start).takeWhile { sign ->
-            if (sign == '(') depth++
-            if (sign == ')') depth--
-            depth >= 0 && (depth > 0 || sign !in ",\n")
+        var end = start
+        while (depth > 0 || this[end] != ')') {
+            val sign = this[end++]
+            if (sign in "({[") depth++
+            if (sign in ")}]") depth--
+            if (sign == ',' && depth == 0) arguments += StringBuilder() else arguments.last().append(sign)
         }
+        return arguments.map { it.trim().replace(SPACES, " ") }.filter { it.isNotEmpty() } to end
     }
 
     private companion object {
-        val SAFE = listOf("stringResource(", "visibleStart(")
+        val SAFE = listOf("stringResource(", "visibleName(")
 
         /** The text and the reason. */
         val OWN_TEXTS =
@@ -48,7 +69,7 @@ class LogTextTest {
                 "LogLineDetail: text" to "It is a part of LineContent, which shows all of the visible text.",
                 "LogLineRow: heading" to "It is the time and the word for the level.",
                 "LogLineRow: remember(text, isWrapped) { shownText(text, isWrapped) }" to "It uses visibleStart.",
-                "ValueRow: shownName" to "It uses visibleStart.",
+                "ValueRow: shownName" to "It uses visibleName.",
             )
     }
 }

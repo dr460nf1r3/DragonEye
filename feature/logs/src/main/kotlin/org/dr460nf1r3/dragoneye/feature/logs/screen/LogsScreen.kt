@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import org.dr460nf1r3.dragoneye.core.model.visibleStart
+import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
@@ -143,7 +143,7 @@ private fun NoLabels(
             if (state.names.isEmpty()) {
                 stringResource(R.string.logs_no_labels_none)
             } else {
-                stringResource(R.string.logs_no_labels_hint, visibleStart(state.names.joinToString()))
+                stringResource(R.string.logs_no_labels_hint, visibleName(state.names.joinToString()))
             },
         modifier = modifier,
     ) {

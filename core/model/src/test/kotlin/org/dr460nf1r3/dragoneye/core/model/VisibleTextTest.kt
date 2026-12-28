@@ -35,6 +35,9 @@ class VisibleTextTest {
                 0x2069,
                 0x3164,
                 0xFFA0,
+                0x2800,
+                0xFFF0,
+                0xFFF8,
                 0xFFF9,
                 0xE0001,
                 0xE0041,
@@ -71,6 +74,35 @@ class VisibleTextTest {
             ).map { it to it }
                 .toTypedArray(),
         )
+    }
+
+    /** JSON can have one half of a character, and a font shows nothing or a box for it. */
+    @Test
+    fun `a half of a character is visible as its number`() {
+        assertVisible(
+            "ad\uD83Dmin" to """ad\uD83Dmin""",
+            "\uDC69admin\uD83D" to """\uDC69admin\uD83D""",
+            "\uD83D\uDC69" to "\uD83D\uDC69",
+        )
+    }
+
+    /** The user chooses between names, so two names that differ must look different. */
+    @Test
+    fun `a name shows each sign that a line leaves out`() {
+        mapOf(
+            "\u001B[0m" to """\u001B[0m""",
+            "\u001B[0mprod" to """\u001B[0mprod""",
+            "\u009B31mprod" to """\u009B31mprod""",
+            "\u001B]8;;https://example.org\u0007prod" to """\u001B]8;;https://example.org\u0007prod""",
+            "prod\n" to """prod\u000A""",
+            " prod\u00A0" to """\u0020prod\u00A0""",
+            " " to """\u0020""",
+            "  " to """\u0020\u0020""",
+            "" to "\"\"",
+            "two words\nand a line" to "two words\nand a line",
+            "safe\u202Egpj.exe" to """safe\u202Egpj.exe""",
+            "x".repeat(1_000_000) to "x".repeat(1_000) + "…",
+        ).forEach { (name, expected) -> assertEquals(expected, visibleName(name)) }
     }
 
     private fun assertVisible(vararg texts: Pair<String, String>) =

@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.model.visibleStart
+import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -61,7 +61,7 @@ public fun OldResultNotice(
         )
         if (oldQuery != null) {
             Text(
-                text = stringResource(R.string.queryview_old_result, visibleStart(oldQuery)),
+                text = stringResource(R.string.queryview_old_result, visibleName(oldQuery.trim())),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,

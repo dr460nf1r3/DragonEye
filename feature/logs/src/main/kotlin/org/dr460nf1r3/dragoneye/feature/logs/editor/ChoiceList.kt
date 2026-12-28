@@ -26,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import org.dr460nf1r3.dragoneye.core.model.visibleStart
+import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
@@ -84,9 +84,9 @@ private fun LazyListScope.rows(
             if (value ==
                 own
             ) {
-                Text(stringResource(R.string.logs_use, visibleStart(value)))
+                Text(stringResource(R.string.logs_use, visibleName(value)))
             } else {
-                Text(visibleStart(value))
+                Text(visibleName(value))
             }
         }
     }
