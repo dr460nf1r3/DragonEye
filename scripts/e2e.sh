@@ -125,7 +125,7 @@ open_dashboard() {
 	open_app &&
 		tap "Node overview" swipe &&
 		see "Uptime" &&
-		find_on_screen '//node[contains(@text, "%")]' swipe >/dev/null
+		see_part "%" swipe
 }
 
 # The list of suggestions covers the button until it is closed.
@@ -135,7 +135,7 @@ run_query() {
 		write "PromQL query" "up" &&
 		tap "Hide suggestions" &&
 		tap "Run" &&
-		find_on_screen '//node[contains(@text, "prometheus")]' swipe >/dev/null
+		see_part "prometheus" swipe
 }
 
 # The step ends the silence again, because the test of the next flavor needs the alert.
