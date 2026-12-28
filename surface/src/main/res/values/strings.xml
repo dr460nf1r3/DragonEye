@@ -58,6 +58,12 @@
     <string name="surface_choose_profile">Choose a profile</string>
     <string name="surface_choose_dashboard">Choose a dashboard</string>
     <string name="surface_choose_panel">Choose a stat panel</string>
+    <string name="surface_choose_values">Choose the values</string>
+    <string name="surface_save">Save</string>
+    <string name="surface_panel_missing">%1$s is not visible</string>
+    <string name="surface_panel_missing_hint">The dashboard does not have this panel with these values. Choose other ones.</string>
+    <string name="surface_not_encrypted">These values are not encrypted</string>
+    <string name="surface_not_encrypted_hint">The app stores them on this phone with the widget. Do not choose a value that nobody else may see.</string>
     <string name="surface_untitled">Panel without a title</string>
     <string name="surface_log_lines_hint">A widget cannot show this panel. Its query can return log lines, and the app does not store them.</string>
     <string name="surface_starred">Starred</string>

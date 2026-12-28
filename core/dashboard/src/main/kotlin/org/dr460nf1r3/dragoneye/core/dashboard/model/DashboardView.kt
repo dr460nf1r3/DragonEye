@@ -7,7 +7,7 @@ import kotlin.time.Duration
 public data class DashboardView(
     val profile: Profile,
     val resolved: ResolvedDashboard,
-    val window: TimeWindow,
-    val refresh: Duration?,
+    val window: TimeWindow = resolved.dashboard.window,
+    val refresh: Duration? = null,
     val widths: Map<PanelKey, Int>,
 )

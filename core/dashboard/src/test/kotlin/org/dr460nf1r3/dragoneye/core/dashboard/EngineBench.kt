@@ -88,6 +88,16 @@ internal class EngineBench(
             threads = threads,
         )
 
+    val reader: PanelReader =
+        LivePanelReader(
+            catalog = catalog,
+            viewer = viewer,
+            queries = panels,
+            requests = requests,
+            periods = periods,
+            device = zone,
+        )
+
     suspend fun resolve(
         dashboard: Dashboard,
         selection: VariableSelection = VariableSelection(),

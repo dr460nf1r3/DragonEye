@@ -8,8 +8,9 @@ import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
 /** What the screen says in one step. */
 internal data class StepWords(
     @get:StringRes val title: Int,
-    @get:StringRes val empty: Int,
-    @get:StringRes val emptyHint: Int,
+    /** Null if the step has no list of choices. */
+    @get:StringRes val empty: Int? = null,
+    @get:StringRes val emptyHint: Int? = null,
 )
 
 internal val Step.words: StepWords
@@ -37,5 +38,9 @@ internal val Step.words: StepWords
                     empty = R.string.surface_empty_panel,
                     emptyHint = R.string.surface_empty_panel_hint,
                 )
+            }
+
+            Step.VARIABLES -> {
+                StepWords(title = R.string.surface_choose_values)
             }
         }

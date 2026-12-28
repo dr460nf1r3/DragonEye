@@ -9,3 +9,28 @@ public data class VariableSelection(
     /** The values of the variables that belong to a section. */
     val sections: Map<SectionKey, Map<String, VariableValue>> = emptyMap(),
 )
+
+/**
+ * The [selection] after the variable with the [key] gets the [value]. An old link can have the groups of a filter under
+ * another name, and the new value replaces them too.
+ */
+public fun ResolvedDashboard.select(
+    selection: VariableSelection,
+    key: VariableKey,
+    value: VariableValue,
+): VariableSelection {
+    val variables = if (key.section == null) variables else sections[key.section].orEmpty()
+    val filters = variables.find { it.variable.name == key.name }?.variable as? Variable.Filters
+    return if (key.section == null) {
+        selection.copy(values = selection.values.with(key.name, value, filters?.oldGroupName))
+    } else {
+        val section = selection.sections[key.section].orEmpty().with(key.name, value, filters?.oldGroupName)
+        selection.copy(sections = selection.sections + (key.section to section))
+    }
+}
+
+private fun Map<String, VariableValue>.with(
+    name: String,
+    value: VariableValue,
+    oldName: String?,
+): Map<String, VariableValue> = (if (oldName == null) this else this - oldName) + (name to value)

@@ -2,8 +2,14 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+private val WEB = VariableValue.Chosen(listOf(VariableOption(text = "web-1", value = "web-1")))
+private val CPU_OF_WEB = HOME_CPU.copy(selection = VariableSelection(mapOf("host" to WEB)))
 
 class SurfaceStateTest {
     private val state =
@@ -34,6 +40,34 @@ class SurfaceStateTest {
             state.forget(HOME.id),
         )
         assertEquals(state.stats, state.forget(OFFICE.id).stats)
+    }
+
+    /** Without them the widget would show a value that the user did not choose, and it could not say so. */
+    @Test
+    fun `a widget with values of a user who left asks for its choice again`() {
+        val own = state.copy(widgets = state.widgets + (3 to CPU_OF_WEB) + (4 to CPU_OF_WEB.copy(profile = OFFICE.id)))
+
+        assertEquals(own.widgets - 3, own.signOut(HOME.id).widgets)
+    }
+
+    @Test
+    fun `a deleted profile leaves no value of a variable, but the widget can still say what happened`() {
+        val own = state.copy(widgets = mapOf(3 to CPU_OF_WEB))
+
+        assertEquals(mapOf(3 to HOME_CPU), own.forget(HOME.id).widgets)
+        assertEquals(own.widgets, own.forget(OFFICE.id).widgets)
+    }
+
+    @Test
+    fun `the stored values of the variables do not change their format`() {
+        val stored =
+            """
+            {"type":"stat","profile":"home","dashboard":"nodes","panel":"7",
+            "selection":{"values":{"host":{"type":"org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen","options":[{"text":"web-1","value":"web-1"}]}}}}
+            """.trimIndent().replace(oldValue = "\n", newValue = "")
+
+        assertEquals(stored, Json.encodeToString<WidgetChoice>(CPU_OF_WEB))
+        assertEquals(CPU_OF_WEB, Json.decodeFromString<WidgetChoice>(stored))
     }
 
     /** An update of the app must still read the file, or each widget asks for its choice again. */

@@ -205,7 +205,8 @@ feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard
 feature:logs
 feature:health     ──▶ core:health, core:alerts, core:ui, core:model
 feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
-surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
+surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:variableview, core:ui,
+                       core:model
 push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
@@ -1200,7 +1201,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
-- The file of the widgets has the IDs of the profiles and dashboards, the counts, and the title and the values of the chosen panels. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)).
+- The file of the widgets has the IDs of the profiles and dashboards, the counts, the title and the values of the chosen panels, and the values of their variables that the user chose. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)).
 
 ## 11. Milestones
 

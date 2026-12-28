@@ -32,14 +32,27 @@ internal fun Variable.usedNames(): Set<String> {
 internal fun VariableOption.texts(): List<String> = fields.values + listOf(text, value)
 
 /** Adds the variables that the text for "All" of another one uses. */
-internal fun Collection<Variable>.withInnerNames(names: Set<String>): Set<String> {
+internal fun Collection<Variable>.withInnerNames(names: Set<String>): Set<String> = withNames(names) { it.innerNames() }
+
+/** Adds the variables that decide about the options and the value of another one. */
+internal fun Collection<Variable>.withSourceNames(names: Set<String>): Set<String> =
+    withNames(names) { variable ->
+        variable.innerNames() + variable.usedNames() + listOfNotNull((variable as? Variable.Filters)?.oldGroupName)
+    }
+
+private fun Variable.innerNames(): Set<String> = namesIn(offeredChoice.allValue.orEmpty())
+
+private fun Collection<Variable>.withNames(
+    names: Set<String>,
+    next: (Variable) -> Set<String>,
+): Set<String> {
     val byName = associateBy { it.name }
     val all = names.toMutableSet()
     var added = names
     while (added.isNotEmpty()) {
         added =
             added
-                .flatMap { name -> namesIn(byName[name]?.run { offeredChoice.allValue }.orEmpty()) }
+                .flatMap { name -> byName[name]?.let(next).orEmpty() }
                 .filterTo(mutableSetOf(), all::add)
     }
     return all

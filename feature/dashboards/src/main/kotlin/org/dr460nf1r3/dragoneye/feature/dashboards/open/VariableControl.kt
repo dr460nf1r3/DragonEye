@@ -5,10 +5,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.dashboard.VariableEditor
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.select
 import org.dr460nf1r3.dragoneye.core.variableview.EditorLookup
 import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 
@@ -25,10 +25,8 @@ internal class VariableControl(
         key: VariableKey,
         value: VariableValue,
     ) {
-        val filters = dashboard.shown?.variable(key)?.variable as? Variable.Filters
-        dashboard.change { choices ->
-            choices.copy(selection = choices.selection.with(key, value, oldName = filters?.oldGroupName))
-        }
+        val resolved = dashboard.shown?.resolved ?: return
+        dashboard.change { it.copy(selection = resolved.select(it.selection, key, value)) }
         store { ready -> kept.keep(ready.profile.id, ready.resolved.dashboard, dashboard.choices.value.selection) }
     }
 
@@ -49,27 +47,3 @@ internal class VariableControl(
 }
 
 internal fun LoadedDashboard.Ready.toView() = toView(widths = emptyMap(), refresh = null)
-
-internal fun LoadedDashboard.Ready.variable(key: VariableKey) =
-    (if (key.section == null) resolved.variables else resolved.sections[key.section])
-        ?.find { it.variable.name == key.name }
-
-// An old link can have the groups of a filter under another name, and the change of the user replaces them too.
-internal fun VariableSelection.with(
-    key: VariableKey,
-    value: VariableValue,
-    oldName: String?,
-): VariableSelection {
-    val section = key.section
-    return if (section == null) {
-        copy(values = values.with(key.name, value, oldName))
-    } else {
-        copy(sections = sections + (section to sections[section].orEmpty().with(key.name, value, oldName)))
-    }
-}
-
-private fun Map<String, VariableValue>.with(
-    name: String,
-    value: VariableValue,
-    oldName: String?,
-): Map<String, VariableValue> = (if (oldName == null) this else this - oldName) + (name to value)

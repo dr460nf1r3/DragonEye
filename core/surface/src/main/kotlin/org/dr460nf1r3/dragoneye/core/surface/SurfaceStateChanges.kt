@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 
 /** A widget with another choice forgets its value, because that belongs to the old one. */
@@ -11,18 +12,42 @@ public fun SurfaceState.choose(
 
 public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widgets - widget, stats = stats - widget)
 
-/** The widgets of a deleted profile stay on the home screen, so they stay here too and can say what happened. */
+/**
+ * The widgets of a deleted profile stay on the home screen, so they stay here too and can say what happened. The values
+ * of their variables can be names of hosts or tenants and do not stay.
+ */
 public fun SurfaceState.forget(profile: ProfileId): SurfaceState =
-    copy(alerts = alerts - profile, stats = stats.filterKeys { widgets[it]?.profile != profile })
+    copy(
+        widgets =
+            widgets.mapValues { (_, choice) ->
+                if (choice.profile == profile) choice.withoutValues() else choice
+            },
+        alerts = alerts - profile,
+        stats = stats.filterKeys { widgets[it]?.profile != profile },
+    )
 
-/** The surfaces of the [profile] say that it has no login, and have no value of the user before. */
+/**
+ * The surfaces of the [profile] say that it has no login, and have no value of the user before. A widget with values
+ * for its variables loses its whole choice, because it would show other values after the next login without a word.
+ */
 internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
     val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
+    val left = widgets.filterValues { it.profile != profile || it.withoutValues() == it }
     return copy(
+        widgets = left,
         alerts = alerts.mapValues { (owner, reading) -> if (owner == profile) end else reading },
-        stats = stats.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
+        stats =
+            stats.filterKeys(left::containsKey).mapValues { (widget, reading) ->
+                if (widgets[widget]?.profile == profile) end else reading
+            },
     )
 }
+
+private fun WidgetChoice.withoutValues(): WidgetChoice =
+    when (this) {
+        is WidgetChoice.Alerts -> this
+        is WidgetChoice.Stat -> copy(selection = VariableSelection())
+    }
 
 /** The profiles whose alerts somebody can see. The tile always shows the [active] one. */
 internal fun SurfaceState.alertProfiles(active: ProfileId?): Set<ProfileId> =

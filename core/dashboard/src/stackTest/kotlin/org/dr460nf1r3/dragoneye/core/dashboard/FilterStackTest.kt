@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionFrom
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
@@ -72,6 +73,23 @@ class FilterStackTest {
                     .expectSuccess()
                     .size,
             )
+        }
+
+    @Test
+    fun `a widget gets the values of the filters that its user chose`() =
+        runTest {
+            app.openWithToken(profile, DASHBOARD)
+            val list = app.reader.panels(profile, DASHBOARD).expectSuccess()
+            val listed = list.panels.first { it.panel.title == "Filtered" }
+            assertTrue("${listed.variables}", VariableKey("filters") in listed.variables)
+
+            val own = listed.selectionFrom(selecting(valueOf("job|=|grafana")))
+            val reading =
+                app.reader.read(profile = profile, uid = DASHBOARD, panel = listed.panel.key, selection = own)
+
+            val frames = checkNotNull(reading.expectSuccess()).data.frames
+            val jobs = frames.flatMap { it.fields }.mapNotNull { it.labels["job"] }
+            assertEquals(setOf("grafana"), jobs.toSet())
         }
 
     private suspend fun states(selection: VariableSelection) =

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -15,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.variablesBehind
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -37,25 +39,31 @@ internal class LivePanelReader
         override suspend fun panels(
             profile: Profile,
             uid: String,
-        ): Outcome<List<ListedPanel>> =
-            resolve(profile, uid).then { resolved ->
+            selection: VariableSelection,
+        ): Outcome<PanelList> =
+            resolve(profile, uid, selection).then { resolved ->
                 val view = viewOf(profile, resolved)
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
                     resolved.panels().map { panel ->
                         val request = requests.prepare(view, panel, period)?.request
                         val hasLines = request != null && panel.canHaveLogLines(request.targets)
-                        ListedPanel(panel, hasPossibleLogLines = hasLines || resolved.dashboard.hasLineVariables)
+                        ListedPanel(
+                            panel = panel,
+                            hasPossibleLogLines = hasLines || resolved.dashboard.hasLineVariables,
+                            variables = resolved.variablesBehind(panel),
+                        )
                     }
-                Outcome.Success(listed)
+                Outcome.Success(PanelList(view, listed))
             }
 
         override suspend fun read(
             profile: Profile,
             uid: String,
             panel: PanelKey,
+            selection: VariableSelection,
         ): Outcome<PanelReading?> =
-            resolve(profile, uid).then { resolved ->
+            resolve(profile, uid, selection).then { resolved ->
                 val found = resolved.panels().find { it.key == panel }
                 when {
                     found == null -> Outcome.Failure(StackError.NotFound)
@@ -67,12 +75,13 @@ internal class LivePanelReader
         private suspend fun resolve(
             profile: Profile,
             uid: String,
+            selection: VariableSelection,
         ): Outcome<ResolvedDashboard> =
             catalog.load(profile, uid).then { dashboard ->
                 viewer.resolve(
                     profile = profile,
                     dashboard = dashboard,
-                    selection = VariableSelection(),
+                    selection = selection,
                     window = dashboard.window,
                 )
             }
@@ -98,13 +107,7 @@ internal class LivePanelReader
         private fun viewOf(
             profile: Profile,
             resolved: ResolvedDashboard,
-        ) = DashboardView(
-            profile = profile,
-            resolved = resolved,
-            window = resolved.dashboard.window,
-            refresh = null,
-            widths = resolved.panels().associate { it.key to WIDTH },
-        )
+        ) = DashboardView(profile, resolved, widths = resolved.panels().associate { it.key to WIDTH })
 
         private fun ResolvedDashboard.panels(): List<Panel> = rows.flatMap { it.panels }
     }

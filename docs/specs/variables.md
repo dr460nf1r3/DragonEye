@@ -288,8 +288,17 @@ The built-in variables are:
   into titles, queries and labels, so nothing of a dashboard with such a variable is stored: it has no snapshot and no
   kept choices, and a widget does not offer its panels.
 - **Shortcut**: A shortcut opens the dashboard with the kept choices. Its ID does not change, because Android keeps it.
-- **Stat widget**: The setup shows the variables that the panel uses, with the kept choices as the start values. The
-  widget stores them. A widget from an older version has none and uses the values of the dashboard as before.
+- **Stat widget**: The last step of the setup shows the variables of the panel, with the kept choices as the start
+  values. These are the ones in its queries, its title, the names of its values and its conditions, and the ones behind
+  them. The step does not appear if the user can change none of them.
+- The widget stores only the choices that differ from the dashboard, and only for these variables. A copy of a repeated
+  panel keeps the value of the repeat in its key, so the setup does not offer this variable.
+- Each change asks for the dashboard again, because another value can change the options and the panels. "Save" is off
+  until the answer is there, and also if the panel does not exist with the chosen values.
+- A widget from an older version has no choices and uses the values of the dashboard as before.
+- A sign-out removes the widget from the file if it has own choices, and it then asks for its panel again. Without them,
+  it would show other values than before and not say so. A deleted profile and another Grafana address remove the
+  choices. The end of a session by itself changes nothing, so the next user of the profile gets the same widget.
 - The file of the widgets is not encrypted. The setup says so when the user selects a value of a variable.
   With the app lock on, the widget shows no value and no variable.
 

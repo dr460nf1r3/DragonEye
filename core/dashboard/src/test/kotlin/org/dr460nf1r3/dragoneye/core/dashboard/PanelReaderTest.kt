@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -19,16 +18,6 @@ import org.junit.Test
 class PanelReaderTest {
     private val TestScope.bench get() = EngineBench(this)
 
-    private fun EngineBench.reader(test: TestScope) =
-        LivePanelReader(
-            catalog = catalog,
-            viewer = viewer,
-            queries = panels,
-            requests = requests,
-            periods = DashboardPeriods(SchedulerClock(test), zone),
-            device = zone,
-        )
-
     @Test
     fun `runs only the query of the panel and leaves the snapshot of the dashboard alone`() =
         runTest {
@@ -37,7 +26,7 @@ class PanelReaderTest {
                 dashboard(rowOf(panel("a", expression = "up"), panel("b", expression = "down")), isStarred = true)
             bench.panels.answer = { Outcome.Success(result(3.0)) }
 
-            val reading = bench.reader(this).read(SAMPLE_PROFILE, "node", PanelKey("b"))
+            val reading = bench.reader.read(SAMPLE_PROFILE, "node", PanelKey("b"))
 
             val value = checkNotNull((reading as Outcome.Success).value)
             assertEquals(PanelKey("b") to result(3.0), value.panel.key to value.data)
@@ -58,7 +47,7 @@ class PanelReaderTest {
 
             assertEquals(
                 Outcome.Failure(StackError.NotFound),
-                bench.reader(this).read(SAMPLE_PROFILE, "node", PanelKey("b")),
+                bench.reader.read(SAMPLE_PROFILE, "node", PanelKey("b")),
             )
         }
 
@@ -93,11 +82,11 @@ class PanelReaderTest {
                         .startsWith("{")
                 Outcome.Success(if (isLine) PanelData(listOf(logFrame("secret" to 1)), emptyMap()) else result(1.0))
             }
-            val reader = bench.reader(this)
+            val reader = bench.reader
 
             val stored =
                 panels.keys.filter { reader.read(SAMPLE_PROFILE, "node", PanelKey(it)) != Outcome.Success(null) }
-            val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
+            val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value.panels
 
             assertEquals(listOf("numbers"), stored)
             assertEquals(
@@ -114,10 +103,10 @@ class PanelReaderTest {
             val field = queryVariable("user", query = "").copy(queryFields = mapOf("type" to "2", "label" to "user"))
             bench.catalog.dashboards +=
                 dashboard(rowOf(panel("a").copy(targets = listOf(target("up")))), variables = listOf(field))
-            val reader = bench.reader(this)
+            val reader = bench.reader
 
             assertEquals(Outcome.Success(null), reader.read(SAMPLE_PROFILE, "node", PanelKey("a")))
-            val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
+            val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value.panels
             assertEquals(listOf(true), listed.map { it.hasPossibleLogLines })
         }
 
@@ -127,6 +116,6 @@ class PanelReaderTest {
             val bench = bench
             bench.catalog.error = StackError.Unreachable
 
-            assertEquals(Outcome.Failure(StackError.Unreachable), bench.reader(this).panels(SAMPLE_PROFILE, "node"))
+            assertEquals(Outcome.Failure(StackError.Unreachable), bench.reader.panels(SAMPLE_PROFILE, "node"))
         }
 }
