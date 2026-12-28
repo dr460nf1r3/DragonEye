@@ -126,10 +126,15 @@ button, the period button, the dialog that saves a query, and the notes about an
 - A failure of a change of `ProfileStore` always means that the profiles are as before. The data goes a second time after
   the change. If this fails, the change is a success and the failure is only in the log, because the form would
   otherwise say that nothing is saved.
-- Two gaps are open, and the record of a pending deletion of `feat/offline-state` closes them. The sign-out before a
-  deletion closes the screens of the active profile, so the notice "Profile not deleted" appears only for another
-  profile. The same applies to "Not saved" after a change that ends the session. `ProfileEndInShellTest` shows what
-  happens. And nothing repeats a deletion that failed after the change.
+- Three gaps are open, and the record of a pending deletion of `feat/offline-state` closes them:
+  - The sign-out comes before the deletion and closes the screens of the active profile. If the user was signed in, the
+    notice "Profile not deleted" thus does not appear after the first try. It appears for another profile, without a
+    session, and when the phone cannot write the sign-out either. The same applies to "Not saved" after a change that
+    ends the session. `ProfileEndInShellTest` shows the cases of a deletion.
+  - Nothing repeats a deletion that failed after the change, for example the one of the query log.
+  - `Sessions.signOut` does not tell the caller that the phone could not write the file of the logins. If only this
+    write fails, the profile is gone and the user sees a success, but its password, its tokens and the token of its
+    relay stay encrypted in this file. Nothing deletes them later.
 - A sign-out and a session that ends by itself both use `KeptData` of `app`. The
   start of the process does the same for each profile without a session, because the last process could end too early.
 - The file has the queries of each user below the digest of the login name, like the snapshots. The store asks for the
@@ -231,11 +236,17 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   ones without a picture. A joiner or a variation selector stays where an emoji or a script needs it. Between two
   letters of Latin, Greek or Cyrillic it is visible. `visibleStart` gives the first 1000 characters of this text, for
   the rows and the messages of an error.
-- `visibleName` is for a label, a value, a filter and a query, because the user chooses or compares them. It leaves
-  nothing out. An ANSI code and the white space at both ends are numbers too, and an empty text is `""`. A query
-  is without the white space at its ends, because it has no effect there. `LogTextTest` of the architecture tests
-  refuses another text of Loki in `feature:logs` and `core:logview`. The query, the buttons and the actions to copy
-  have the exact text. A selection has the text as the app shows it.
+- `visibleName` is for a label and a value, because the user chooses or compares them, so two different ones must look
+  different. An ANSI code and each white space are numbers too, except U+0020 between two words. A backslash is doubled,
+  an empty text is `""`, the text `""` is `\"\"`, and a cut has the length of the whole text, for example `… [200000]`.
+  Not visible are letters of two scripts with the same picture, a joiner or a variation selector where an emoji or a
+  script needs it, and a difference behind the cut of two texts with the same length.
+- `visibleQuery` is for a query and for the chips of the builder, which have a part of a query. In contrast to
+  `visibleName`, it keeps line breaks, tabs and backslashes, because they belong to the language, and it leaves out the
+  white space at both ends, which has no effect.
+- `LogTextTest` of the architecture tests refuses another text of Loki in `feature:logs`, `core:logview`, `RunProblem`
+  and `QueryRow`. The query, the buttons and the actions to copy have the exact text. A selection has the text as the
+  app shows it.
 - The row has no margin at the sides, because a screen and a panel have different ones.
 - A caller can leave out the time and the level, because a logs panel has an option for each of them. Without an action, the
   row is not a button and has no minimum height.

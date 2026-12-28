@@ -139,6 +139,9 @@ belongs. If this fails, or if there is no token, the profile is saved and the fo
   can also have removed your user or made a new token for you.
 - If the relay does not answer, the token stays saved. Tap _Try again_. If the
   address is wrong, correct it and enter the token again.
+- If the phone cannot save the token, the token stays in the field with the note _This token
+  is not saved yet_. Free some space and tap _Try again_. An older token for the same relay
+  stays saved until then.
 - _Continue anyway_ closes the form although the relay does not work.
 
 The token is stored encrypted on the phone. The form does not show a saved token,
@@ -148,7 +151,8 @@ new token, it removes the phone from the relay with the old one and then registe
 
 The token belongs to its relay URL. If you change the relay URL, the app deletes
 the token and asks for the token of the new relay. If you empty the relay URL, the
-app only deletes the token. The token is also deleted when you sign out or when a
+app only deletes the token. A change of the relay URL also empties the field, so enter the
+token after the address. The token is also deleted when you sign out or when a
 change of the profile ends your session, so you must enter it again afterwards.
 
 ## Rules for silences
@@ -180,14 +184,14 @@ URL or if you delete the profile. After the next login, alerts that still fire c
 appear again.
 
 If the phone cannot delete all data of a profile, for example because its storage is full,
-the profile stays in the list and you are signed out. For a profile that is not the active
-one, the screen then says _Profile not deleted_ and has the button _Try again_. For the
-active profile, the app goes back to its start screen without a message. Free some space
-and delete the profile again.
+the profile stays in the list. The screen says _Profile not deleted_ and has the button
+_Try again_. If you were signed in to the active profile and the app could sign you out
+before the failure, the app goes back to its start screen without this message. Free some
+space and delete the profile again.
 
 If a change of a profile cannot be saved, the form shows _Not saved_ and the profile stays
-as it was. A change that also signs you out of the active profile closes the form, so look
-at the profile again after such a change.
+as it was. If the change also signs you out of the active profile, the form closes without
+this message, so look at the profile again after such a change.
 
 Your settings for the notifications of the profile stay when you sign out, for example the
 receivers, the matchers and the sound of its channels. They are only deleted with the

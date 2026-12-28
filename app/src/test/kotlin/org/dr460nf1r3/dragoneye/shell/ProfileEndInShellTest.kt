@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.startSession
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -85,12 +86,26 @@ class ProfileEndInShellTest {
 
     /** A known gap. The record of a deletion that did not end will close it. */
     @Test
-    fun `the active profile shows the start screen without a notice`() {
+    fun `the active profile shows the start screen without a notice at the first try`() {
         delete(HOME)
 
         compose.onNodeWithText("open $HOME").assertIsDisplayed().performClick()
         compose.onNodeWithText("$HOME: no problem").assertIsDisplayed()
         assertIsSignedOutButThere(HOME)
+
+        compose.onNodeWithText("delete").performClick()
+        compose.onNodeWithText("$HOME: NOT_DELETED").assertIsDisplayed()
+    }
+
+    /** A full storage stops both writes. */
+    @Test
+    fun `the active profile keeps its screen with the notice if the sign-out fails too`() {
+        sessions.isSignOutPossible = false
+
+        delete(HOME)
+
+        compose.onNodeWithText("$HOME: NOT_DELETED").assertIsDisplayed()
+        assertTrue(runBlocking { sessions.state(ProfileId(HOME)).first() } is SessionState.SignedIn)
     }
 
     private fun delete(id: String) {
