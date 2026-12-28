@@ -6,7 +6,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedSnapshotStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
@@ -48,6 +50,7 @@ internal class DeviceFiles(
         EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
     val snapshots: SnapshotStore =
         EncryptedSnapshotStore(directory = File(sealed, "snapshots"), key = key, logger = logger, disk = disk)
+    val choices: ChoiceStore = EncryptedChoiceStore(sealedStorage, logger)
     private val queries = FileQueryLogStore(settings.queries(), logger)
     val queryLogs: QueryLogStore = queries
     private val states = FileNotificationStore(settings.notifications(), logger)
@@ -58,6 +61,7 @@ internal class DeviceFiles(
         CascadingProfileStore(
             FileProfileStore(settings.profiles()),
             snapshots::deleteAll,
+            choices::deleteAll,
             queries::delete,
             states::delete,
             shown::delete,

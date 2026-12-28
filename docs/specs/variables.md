@@ -36,14 +36,21 @@ Follow-up 5. The variables of a dashboard work in the app as they do in Grafana 
   `status.conversion.storedVersion` names the form in which the dashboard was saved. It is `v2` for a dashboard in the
   v2 form and `v0alpha1` for a classic one, also in the answer of the other version.
 - If the saved form starts with `v2`, the app reads the same dashboard again with `v2` in the path.
-- If the newer API does not exist or refuses the request, the app uses the classic API as before. A v2 dashboard then
-  shows a notice that its sections are simplified.
+- If the newer API does not exist or refuses the request, the app uses the classic API as before. The same applies if
+  `status.conversion.failed` is true. An error of the connection or of the login does not start a second request.
+- The notice that the sections are simplified appears only when the answer of `v1` names the v2 form and the server then
+  refuses `v2`. The classic API calls each dashboard `v0alpha1`, so the app cannot give the notice there.
+- The namespace in the path is the field `namespace` of `/api/frontend/settings`.
 - Only the newer API has the annotations of the dashboard, for example its folder and its shared variables. The classic
   API does not have them.
 - A conversion drops a variable of an unknown type. The app thus reads a classic dashboard only as `v1`.
-- Both parsers fill the same model. Only `data:grafana` knows that two forms exist.
-- The v2 parser reads the grid, the automatic grid, rows, tabs and rows in rows. The panel options use the parser of
-  the classic form, because the options of a panel are the same in both.
+- `data:grafana` writes the variables, the settings and the panels of the v2 form with the names of the classic form.
+  One parser thus reads the options of both, and only `data:grafana` knows that two forms exist.
+- The v2 parser reads the grid, the automatic grid, rows, tabs and rows in rows.
+- The automatic grid becomes a grid with 24 columns. The height of its rows is rounded up to whole rows of the grid. A
+  repeated panel in it starts on its own line.
+- The key of a section comes from the titles of the section and of the ones around it. It stays the same when another
+  section is added before it.
 - A tab has its own state in the dashboard screen. A dashboard with tabs shows a `PrimaryScrollableTabRow`
   below the variables. A panel in a closed tab does not load.
 
@@ -57,13 +64,17 @@ Follow-up 5. The variables of a dashboard work in the app as they do in Grafana 
 
 - A row, a tab or a panel of an automatic grid can have conditions on a variable, on the time range and on its data.
 - The conditions of a group are joined with "and" or "or". The group then shows or hides the element.
-- A condition that the app cannot evaluate does not hide the element.
+- A condition on the time range is met when the range is at most as long as its value.
+- A condition that the app cannot evaluate does not hide the element. This includes a condition on the data of a row or
+  a tab, which Grafana also ignores.
+- The variables and the time range are evaluated while the dashboard is resolved. A condition on the data needs the
+  answer of the query, so the panel is visible until its first answer.
 - A panel that is hidden by a variable or by the time range runs no query.
 
 ## 4. Types and options
 
 - Each type of the classic form with a `type` that the app does not know keeps its saved value. Its chip is disabled.
-- **Switch**: Two values, "enabled" and "disabled". The chip is a `FilterChip` that changes the value with one tap.
+- **Switch**: Two values, "enabled" and "disabled". A value from a link that is neither of them is ignored. The chip is a `FilterChip` that changes the value with one tap.
 - **Constant**: Hidden. Its value can use other variables.
 - **Custom**: As text or as JSON. The text and the JSON can use other variables, which gives a chain.
 - **Interval**: A value from a link that is not in the list is added to the list.
@@ -105,7 +116,10 @@ A query variable also has these fields:
   depend on a changed value.
 - `refresh` "Never" loads at the start of the dashboard, as in Grafana 13.4.
 - A panel waits only for the variables that it uses. The other panels start at once.
-- A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Retry".
+- A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Retry",
+  which resolves the dashboard again.
+- The variables of a section load with the dashboard, also when its tab is closed. The titles and the conditions of the
+  tabs need them.
 - An error of the whole server, for example an ended session, is shown for the dashboard as before.
 
 ## 6. Interpolation
@@ -119,6 +133,8 @@ A query variable also has these fields:
 - `html` escapes `&`, `<`, `>`, `'` and `"`. `lucene` gives `__empty__` for an empty list.
 - The custom value of "All" is used without a format, except for `text`, `percentencode` and `queryparam`. It can use
   other variables.
+- The text of a text panel gets the values with `html`, and as code with `raw`. The app shows Markdown and HTML, and a
+  value from a link must not add markup to it.
 - A label value in PromQL is always escaped, also its quotation marks. Grafana does this only with an
   experimental switch. Without it, a value with `"` breaks the query.
 
@@ -132,9 +148,12 @@ The built-in variables are:
 - Data, in a link of a panel or a field: `__value`, `__data`, `__series`, `__field`.
 
 - The interval variables of a panel query stay in the query, because the plugin on the server knows the scrape interval.
-- The login and the e-mail address come from the session. The IDs and the name of the organisation need one request to
-  `/api/user` and `/api/org`, which the app makes only when a dashboard uses them.
-- `${__url}` is the address of the same dashboard in Grafana, because the app has no address of its own.
+- The login, the e-mail address and the organisation come from `/api/user` and `/api/org`. The session has the login only
+  after a login with OIDC, and a service account has no user there. The app makes these requests only when a text of the
+  dashboard or a shared variable names `__user`, `__org` or `__namespace`. If they fail, the references stay open.
+- `__theme` stays in the resolved text. The screen replaces it with `withThemeColors` when it draws, because only the
+  screen knows the theme.
+- `${__url}` is the address of the same dashboard in Grafana, because the app has no address of its own. It has no slug.
 
 ## 7. Ad hoc filters and group-by
 
@@ -155,6 +174,7 @@ The built-in variables are:
   dashboard has `defaultKeys`, these are the list. A dashboard with many metrics needs one request for each 20 of them.
 - Grafana 13.4 has no own type for group-by. It moves the variable into the ad hoc variable with the same data source.
   The app does the same, and a group-by variable without such an ad hoc variable is dropped.
+- An old link can have the name of the group-by variable. Its labels replace the groups, as in Grafana.
 - The app sends the labels as `groupByKeys` in `/api/ds/query`. The Prometheus plugin adds them to each aggregation, so
   `sum(up)` with the key `job` gives one series for each job.
   The query that the panel shows and opens in the console does not have them, and the app says so.
@@ -165,6 +185,8 @@ The built-in variables are:
 
 - A panel or a row repeats for each value of a variable with several values. Another type gives no copy.
 - Without a value there is one copy with the text "All" or "None".
+- Copies in the horizontal direction use the full width. A panel that was next to them moves down, as in the grid of
+  Grafana.
 - A panel can repeat in the horizontal direction with `maxPerRow` or in the vertical direction. A row and a tab
   repeat in their own order.
 - A panel in a repeated row uses the value of the row. A panel that also repeats does so inside each row.
@@ -217,9 +239,12 @@ The built-in variables are:
 - The app keeps the values of the variables for each profile and dashboard. The values are in an encrypted file, as the
   snapshots are. The time range and the refresh interval are not kept.
 - The order of preference is: a link, the kept choice, the saved value of the dashboard.
-- A link does not overwrite the kept choice until the user changes a value.
+- A link does not overwrite the kept choice until the user changes a value. `Dashboard.startSelection` joins both.
 - A kept value that does not exist any more follows the rules of section 4.
-- A deleted profile takes its choices with it. The file keeps the last 100 dashboards.
+- A deleted profile takes its choices with it. The file keeps the last 100 dashboards of
+  each profile.
+- If the file cannot be read, the dashboard opens with its saved values. If it cannot be written, the log has a line
+  without the value.
 
 ### Effects on other parts
 
@@ -270,6 +295,9 @@ The graph of section 4.3 gets one new edge: `data:loki ──▶ core:dashboard`
 - To edit, add or delete a variable of the dashboard.
 - Variables of data sources other than Prometheus and Loki. The contract `SourceVariables` does not prevent them.
 - The links of Grafana that open an editor or a plugin page.
+- `conditionalRendering` of a single query in a v2 panel. The query runs.
+- A custom variable whose whole JSON is the value of another variable.
+- The format `json` as the default for a text panel with JSON code. The model has no language of the code.
 
 ## 15. Tests and test stack
 
@@ -300,9 +328,11 @@ Tests:
 
 - The tests of `grafana/scenes` for the formats, the options, the order, the macros and the filters are ported. The
   tests for filters in PromQL and LogQL come from the two plugins, and the conditions from Grafana.
-- `stackTest`: each variable of the dashboards above, a changed time range that loads only the marked variables, a
-  filter that changes the series of a panel, a group-by that changes the labels of the answer, and a Viewer login.
-- `stackTest` compares the options with the answer of Prometheus, not with a fixed list.
+- `stackTest`: each variable of the dashboards above, the repeats, the sections and their conditions, a filter that
+  changes the series of a panel, a group-by that changes the labels of the answer, and a Viewer login.
+- `stackTest` sends each form of a query with a filter to Prometheus, and compares the series of each operator with all
+  series that Prometheus has.
+- A unit test counts the queries after a change of the time range, because only a fake shows a query that is not sent.
 - Storage: a snapshot, a widget and a link from a version before this follow-up are read without an error.
 - Screen images: the chip row with each type, the sheets with one and with several values, a filter in each step,
   tabs, a failed variable, a wide window, and a font scale of 200 percent.
