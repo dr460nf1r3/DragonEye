@@ -5,8 +5,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -16,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -111,7 +110,7 @@ private fun RelayCard(
     ) {
         ChipRow {
             error?.let { ErrorAction(error = it, onRetry = onRetry, onSignIn = onRetry) }
-            OutlinedButton(onClick = onSkip) { Text(stringResource(R.string.settings_relay_skip)) }
+            NoticeButton(stringResource(R.string.settings_relay_skip), onSkip)
         }
     }
 }

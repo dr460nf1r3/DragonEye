@@ -572,6 +572,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 ### 5.4 Accessibility
 
 - Contrast is 4.5:1 for normal text and 3:1 for large text and chart lines.
+- The second button on an area with a meaning is `NoticeButton` of `core:ui`. It has the colour of the text of the area, because the usual colour of an outlined button is only for a surface. On the amber area of the dark theme it had 3.75:1.
 - When the system has animations removed, the app uses the standard motion scheme with no spatial movement.
 - The app follows the system contrast setting with three steps: standard, medium and high. The colours of the wallpaper come from Android with the contrast. The colours of DragonEye and of the severities have an own set for each step. A test calculates the contrast of each text and icon colour on its container for each set.
 - Touch targets are 48 x 48 dp minimum. The comparison with a reference image also checks each clickable element, so each screen in each test image has this check.
@@ -1073,6 +1074,7 @@ Limits:
 
 - A `feature` module does not depend on another `feature` module.
 - A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
+- A file with a `NoticeCard` or a severity container does not use `OutlinedButton`. `NoticeButton` of `core:ui` has enough contrast there.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
