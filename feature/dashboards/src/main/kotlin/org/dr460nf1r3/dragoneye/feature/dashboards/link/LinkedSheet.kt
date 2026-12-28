@@ -15,12 +15,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.Choice
 
 @Composable
 internal fun LinkedSheet(
@@ -39,7 +39,7 @@ internal fun LinkedChoice(
     onOpen: (ResolvedLink.Target.OneDashboard) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Choice(title = linked.title, modifier = modifier) {
+    ChoicePage(title = linked.title, modifier = modifier) {
         when (linked) {
             is LinkedDashboards.Loading -> LoadingState()
             is LinkedDashboards.Failed -> Problem(linked)

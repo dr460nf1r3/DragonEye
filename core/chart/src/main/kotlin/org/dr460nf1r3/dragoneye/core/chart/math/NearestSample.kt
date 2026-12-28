@@ -16,4 +16,10 @@ internal fun <T> List<TimedValue<T>>.nearest(time: Long): TimedValue<T>? {
 internal fun <T : Any> List<TimedValue<T>>.valueNear(
     time: Long,
     distance: Long,
-): T? = filter { it.value != null }.nearest(time)?.takeIf { abs(it.time - time) <= distance }?.value
+): T? = sampleNear(time, distance)?.value
+
+/** The same as [valueNear] with the time of the value. */
+internal fun <T : Any> List<TimedValue<T>>.sampleNear(
+    time: Long,
+    distance: Long,
+): TimedValue<T>? = filter { it.value != null }.nearest(time)?.takeIf { abs(it.time - time) <= distance }

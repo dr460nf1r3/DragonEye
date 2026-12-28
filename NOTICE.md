@@ -336,6 +336,7 @@ of Google, in the rounded style, or from the older set Material Icons in the sam
 repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
+- `core/chart/src/main/res/drawable/chart_link.xml`
 - `core/chart/src/main/res/drawable/chart_time.xml`
 - `core/ui/src/main/res/drawable/ui_add.xml`
 - `core/ui/src/main/res/drawable/ui_alert.xml`
@@ -367,6 +368,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_snapshot.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
+- `core/variableview/src/main/res/drawable/variableview_variables.xml`
 - `feature/history/src/main/res/drawable/history_add.xml`
 - `feature/query/src/main/res/drawable/console_run.xml`
 - `feature/query/src/main/res/drawable/console_save.xml`

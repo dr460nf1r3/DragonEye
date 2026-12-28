@@ -16,6 +16,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.dateTimeText
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** All [rows] with their value at the [cursor], or with their last value without one. */
@@ -24,6 +26,7 @@ internal fun CursorLegend(
     rows: StableList<CursorRow>,
     cursor: Long?,
     region: Region,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
@@ -36,7 +39,7 @@ internal fun CursorLegend(
         LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
             items(rows) { row ->
                 val value = row.valueAt(cursor)
-                LegendRow {
+                LegendRow(Modifier.opens(value.point, onPoint)) {
                     LegendMark(value.mark)
                     LegendText(row.name, Modifier.weight(1f))
                     Text(
@@ -46,6 +49,7 @@ internal fun CursorLegend(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (value.point != null && onPoint != null) LinkMark()
                 }
             }
         }

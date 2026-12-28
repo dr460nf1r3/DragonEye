@@ -1,21 +1,28 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.open
 
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.feature.dashboards.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
-import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -29,12 +36,14 @@ class DashboardLoaderTest {
 
     private val source = dashboard()
     private val screens = ScreenEnvironment().apply { serve(source) }
+    private val job = customVariable("job", listOf("node"))
+    private val selections = mutableListOf<VariableSelection>()
     private val seen = screens.viewer.earlierResolutions
 
     init {
-        screens.viewer.resolution = { dashboard, _ ->
-            Outcome
-                .Success(resolved(dashboard, customVariable("job", listOf("node"))))
+        screens.viewer.resolution = { dashboard, selection ->
+            selections += selection
+            Outcome.Success(resolved(dashboard, job))
         }
     }
 
@@ -43,12 +52,12 @@ class DashboardLoaderTest {
         runTest {
             val viewModel = screens.dashboard()
             show(viewModel.state)
-            viewModel.choose("job", VariableValue.All)
+            viewModel.variables.choose(VariableKey("job"), VariableValue.All)
             settle()
             viewModel.show(YESTERDAY)
             settle()
 
-            val variables = resolved(source, customVariable("job", listOf("node")))
+            val variables = resolved(source, job)
             val chosen = VariableSelection(mapOf("job" to VariableValue.All))
             val expected =
                 listOf(
@@ -71,4 +80,40 @@ class DashboardLoaderTest {
             assertEquals(3, seen.size)
             assertNull(seen.last())
         }
+
+    @Test
+    fun `the screen shows the variables that are there before the last one`() =
+        runTest {
+            val answers = Channel<List<ResolvedVariable>>()
+            screens.viewer.steps = answers.receiveAsFlow().map { resolved(source, *it.toTypedArray()) }
+            val viewModel = screens.dashboard()
+            show(viewModel.state)
+
+            answers.send(listOf(job.copy(isLoading = true)))
+            settle()
+            assertEquals(listOf(true), viewModel.variables().map { it.isLoading })
+
+            answers.close()
+            settle()
+            assertEquals(listOf(job), viewModel.variables())
+        }
+
+    @Test
+    fun `a try again asks for all options and keeps the values`() =
+        runTest {
+            val viewModel = screens.dashboard()
+            show(viewModel.state)
+            viewModel.variables.choose(VariableKey("job"), VariableValue.All)
+            settle()
+            val before = seen.size
+
+            viewModel.variables.retry()
+            settle()
+
+            assertEquals(before + 1, seen.size)
+            assertNull(seen.last())
+            assertEquals(VariableValue.All, selections.last().values["job"])
+        }
+
+    private fun DashboardViewModel.variables() = (state.value as DashboardState.Content).variables
 }

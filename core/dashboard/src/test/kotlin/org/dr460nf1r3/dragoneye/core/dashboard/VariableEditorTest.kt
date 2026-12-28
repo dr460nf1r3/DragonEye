@@ -9,12 +9,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isSearchedByServer
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.jobVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VariableEditorTest {
@@ -76,6 +79,31 @@ class VariableEditorTest {
         }
 
     @Test
+    fun `offers what the data source can do with a filter`() =
+        editing { view ->
+            assertEquals(source.operators, editor.operators(view, VariableKey("filters")))
+            assertEquals(emptyList<Operator>(), editor.operators(view, VariableKey("job")))
+        }
+
+    @Test
+    fun `a data source that cannot group offers no groups`() =
+        editing(filters.copy(hasGroups = true)) {
+            assertTrue((resolvedFilters() as Variable.Filters).hasGroups)
+
+            source.hasGroups = false
+
+            assertFalse((resolvedFilters() as Variable.Filters).hasGroups)
+        }
+
+    @Test
+    fun `knows the query that searches for the text of the user`() {
+        assertTrue(host.isSearchedByServer)
+        assertTrue(host.copy(query = "", queryFields = mapOf("stream" to "\$__searchFilter")).isSearchedByServer)
+        assertFalse(host.copy(query = "label_values(job)").isSearchedByServer)
+        assertFalse(job.isSearchedByServer)
+    }
+
+    @Test
     fun `a variable that does not exist and one without filters are not found`() =
         editing { view ->
             val missing = Outcome.Failure(StackError.NotFound)
@@ -83,6 +111,9 @@ class VariableEditorTest {
             assertEquals(missing, editor.search(view, VariableKey("gone"), ""))
             assertEquals(missing, editor.labels(view, VariableKey("job")))
         }
+
+    private suspend fun EngineBench.resolvedFilters() =
+        resolve(dashboard(variables = listOf(filters.copy(hasGroups = true)))).variables.single().variable
 
     private fun editing(
         filters: Variable.Filters = this.filters,

@@ -10,35 +10,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipLabel
 import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipLabel
-import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The icon at the start tells if a link leaves the app. A variable has a filled chip, so the two rows differ. */
 @Composable
 internal fun LinkChips(
-    state: DashboardState.Content,
+    links: StableList<ResolvedLink>,
     onOpen: (ResolvedLink) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     ScrollingChipRow(modifier, contentPadding) {
-        items(state.links) { link ->
+        items(links) { link ->
             AssistChip(
                 onClick = { onOpen(link) },
                 label = { ChipLabel(link.name()) },
                 leadingIcon = {
-                    if (link.target is ResolvedLink.Target.Browser) {
-                        Icon(
-                            painter = painterResource(Icons.drawable.ui_browser),
-                            contentDescription = stringResource(R.string.dashboards_link_browser),
-                        )
-                    } else {
-                        Icon(painterResource(Icons.drawable.ui_dashboard), contentDescription = null)
-                    }
+                    LinkIcon(link)
                 },
                 trailingIcon =
                     if (link.target is ResolvedLink.Target.Dashboards) {
@@ -49,6 +42,23 @@ internal fun LinkChips(
                 modifier = Modifier.widthIn(max = MaxChipWidth),
             )
         }
+    }
+}
+
+/** Tells if the [link] leaves the app. */
+@Composable
+internal fun LinkIcon(
+    link: ResolvedLink,
+    modifier: Modifier = Modifier,
+) {
+    if (link.target is ResolvedLink.Target.Browser) {
+        Icon(
+            painter = painterResource(Icons.drawable.ui_browser),
+            contentDescription = stringResource(R.string.dashboards_link_browser),
+            modifier = modifier,
+        )
+    } else {
+        Icon(painterResource(Icons.drawable.ui_dashboard), contentDescription = null, modifier = modifier)
     }
 }
 

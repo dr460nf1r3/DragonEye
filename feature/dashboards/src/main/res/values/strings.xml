@@ -3,7 +3,6 @@
     <string name="dashboards_title">Dashboards</string>
     <string name="dashboards_settings">Settings</string>
     <string name="dashboards_search">Search dashboards</string>
-    <string name="dashboards_clear_search">Clear search</string>
     <string name="dashboards_starred">Starred</string>
     <string name="dashboards_no_folder">Not in a folder</string>
     <string name="dashboards_star">Star %1$s</string>
@@ -36,21 +35,26 @@
     <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
     <string name="dashboards_panel_not_saved">Not in the saved data</string>
 
-    <string name="dashboards_apply">Apply</string>
     <string name="dashboards_refresh">Refresh</string>
     <string name="dashboards_refresh_interval">Refresh interval</string>
     <string name="dashboards_refresh_off">Off</string>
 
-    <string name="dashboards_all">All</string>
-    <string name="dashboards_none">None</string>
-    <string name="dashboards_name_and_value" translatable="false">%1$s: %2$s</string>
-    <string name="dashboards_variable_unsupported">%1$s: not supported</string>
-    <string name="dashboards_value">Value</string>
-    <string name="dashboards_search_values">Search values</string>
-    <string name="dashboards_no_values">There are no values.</string>
+
+
+    <string name="dashboards_unfiltered">A filter is missing</string>
+    <string name="dashboards_unfiltered_hint">The app cannot put a filter into these queries: %1$s. The panel shows more data than you chose.</string>
+
+    <string name="dashboards_unnamed_tab">Tab without a title</string>
+    <string name="dashboards_simplified">Simplified layout</string>
+    <string name="dashboards_simplified_hint">The app does not know a layout of this dashboard, so it shows these panels in rows.</string>
+    <string name="dashboards_shared_missing">Shared variables are missing</string>
+    <string name="dashboards_shared_missing_hint">Grafana did not give the variables that several dashboards share. Panels that use them can be empty.</string>
+    <string name="dashboards_open_page">Open this page?</string>
+    <string name="dashboards_open">Open</string>
 
     <string name="dashboards_link_browser">Opens in the browser:</string>
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
+    <string name="dashboards_link_unsafe">The app does not open the links of this value. It only opens dashboards and web pages.</string>
 
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_console">Open in the query console</string>

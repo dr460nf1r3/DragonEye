@@ -25,14 +25,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.CellHeight
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 
 /** All columns have the same height in a row, and the table scrolls if they do not fit next to each other. */
 @Composable
 internal fun CellTable(
     columns: StableList<TableColumn>,
     content: PanelContent.Table,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
@@ -50,10 +53,17 @@ internal fun CellTable(
                 items(columns.maxOf { it.cells.size }) { row ->
                     Row(Modifier.height(IntrinsicSize.Min).heightIn(min = rowHeight)) {
                         columns.zip(widths).forEach { (column, width) ->
+                            val cell = column.cells[row]
                             Cell(
-                                column.cells[row],
-                                column,
-                                Modifier.width(width).heightIn(min = rowHeight).fillMaxHeight(),
+                                cell = cell,
+                                column = column,
+                                isLink = cell.point != null && onPoint != null,
+                                modifier =
+                                    Modifier
+                                        .width(width)
+                                        .heightIn(min = rowHeight)
+                                        .fillMaxHeight()
+                                        .opens(cell.point, onPoint),
                             )
                         }
                     }

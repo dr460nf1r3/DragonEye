@@ -31,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawSeverityMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.hasDashes
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private val LINE_LENGTH = 16.dp

@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
 import kotlin.time.Duration
 
 internal sealed interface DashboardAction {
@@ -28,9 +28,14 @@ internal sealed interface DashboardAction {
         val interval: Duration?,
     ) : DashboardAction
 
-    data class ChooseValue(
-        val variable: String,
-        val value: VariableValue,
+    data class ChangeVariables(
+        val event: VariableEvent,
+    ) : DashboardAction
+
+    /** The [parent] is the key of the row or the tab around the [tab]. */
+    data class ShowTab(
+        val parent: String,
+        val tab: String,
     ) : DashboardAction
 
     data class OpenLink(

@@ -35,12 +35,21 @@ private val BAR_HEIGHT = 18.dp
 internal fun Cell(
     cell: TableCell,
     column: TableColumn,
+    isLink: Boolean,
     modifier: Modifier = Modifier,
 ) {
     when (val look = column.look) {
-        is Look.Gauge -> GaugeCell(cell = cell, column = column, look = look, modifier = modifier)
-        Look.Pill -> PillCell(cell = cell, column = column, modifier = modifier)
-        Look.Plain, Look.ColoredText, is Look.ColoredBackground -> TextCell(cell, column, modifier)
+        is Look.Gauge -> {
+            GaugeCell(cell = cell, column = column, look = look, isLink = isLink, modifier = modifier)
+        }
+
+        Look.Pill -> {
+            PillCell(cell = cell, column = column, isLink = isLink, modifier = modifier)
+        }
+
+        Look.Plain, Look.ColoredText, is Look.ColoredBackground -> {
+            TextCell(cell = cell, column = column, isLink = isLink, modifier = modifier)
+        }
     }
 }
 
@@ -48,6 +57,7 @@ internal fun Cell(
 private fun TextCell(
     cell: TableCell,
     column: TableColumn,
+    isLink: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
@@ -63,6 +73,7 @@ private fun TextCell(
     CellRow(column, modifier.then(filled ?: Modifier)) {
         severity?.let { SeverityIcon(it, color = color) }
         CellText(text = cell.display.text, color = color, isWrapped = column.isWrapped)
+        if (isLink) LinkMark()
     }
 }
 
@@ -71,6 +82,7 @@ private fun GaugeCell(
     cell: TableCell,
     column: TableColumn,
     look: Look.Gauge,
+    isLink: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
@@ -86,6 +98,7 @@ private fun GaugeCell(
             val meaning = (color as? ChartColor.Meaning)?.takeIf { look.valueMode == ValueMode.COLOR }
             CellText(cell.display.text, meaning?.let(colors::colorOf) ?: colors.text, isWrapped = false)
         }
+        if (isLink) LinkMark()
     }
 }
 
@@ -93,6 +106,7 @@ private fun GaugeCell(
 private fun PillCell(
     cell: TableCell,
     column: TableColumn,
+    isLink: Boolean,
     modifier: Modifier = Modifier,
 ) {
     CellRow(column, modifier) {
@@ -103,6 +117,7 @@ private fun PillCell(
         ) {
             cell.pills.forEach { pill -> PillText(pill) }
         }
+        if (isLink) LinkMark()
     }
 }
 

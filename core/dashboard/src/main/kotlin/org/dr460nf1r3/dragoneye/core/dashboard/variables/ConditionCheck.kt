@@ -8,7 +8,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.isMetWith
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
-import java.util.regex.PatternSyntaxException
 
 private const val ALL_TEXT = "All"
 
@@ -71,11 +70,8 @@ internal class ConditionCheck(
         pattern: String,
         texts: List<String>,
     ): Boolean? =
-        try {
-            val regex = Regex(pattern)
-            threads.limited { texts.any(regex::containsMatchIn) }
-        } catch (_: PatternSyntaxException) {
-            null
+        DashboardRegex.compile(pattern)?.let { expression ->
+            threads.limited { texts.any(expression.regex::containsMatchIn) }
         }
 
     /** What the variables around a row or a panel have. */

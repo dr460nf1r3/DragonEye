@@ -7,22 +7,21 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
-import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
-import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardOnScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
-import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
+import org.dr460nf1r3.dragoneye.testing.screens.back
+import org.dr460nf1r3.dragoneye.testing.screens.settle
+import org.dr460nf1r3.dragoneye.testing.screens.tap
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -32,7 +31,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard as sampleDashboard
 
-private const val RUNBOOK = "https://docs.example/runbook"
 private val START = DashboardStart(LAST_3_HOURS)
 
 @RunWith(RobolectricTestRunner::class)
@@ -64,37 +62,41 @@ class LinkScreenTest {
             }
         compose.setContent {
             CompositionLocalProvider(LocalUriHandler provides browser) {
-                DragonEyeTheme(isMotionRemoved = true) {
-                    DashboardRoute(
-                        key = DashboardKey(UID),
-                        onBack = {},
-                        onOpenPanel = {},
-                        onOpenDashboard = { opened += it },
-                        onSignIn = {},
-                        viewModel = viewModel,
-                    )
-                }
+                DashboardOnScreen(viewModelOf = { viewModel }, onOpenDashboard = { opened += it })
             }
         }
         compose.settle()
     }
 
     @Test
-    fun `a page opens in the browser and a dashboard in the app`() {
-        listOf("Runbook", "Disks", "This one").forEach { compose.onNodeWithText(it).performClick() }
-        compose.settle()
+    fun `another dashboard opens in the app`() {
+        compose.tap("Disks")
+        compose.tap("This one")
 
-        assertEquals(listOf(RUNBOOK, OneDashboard("disks", START)), opened)
+        assertEquals(listOf(OneDashboard("disks", START)), opened)
+    }
+
+    @Test
+    fun `a page only opens after the user saw its whole address`() {
+        compose.assertAsksForRunbook(opened)
+        compose.onAllNodesWithText(RUNBOOK).assertCountEquals(0)
+    }
+
+    @Test
+    fun `back closes the question without a page`() {
+        compose.tap("Runbook")
+        compose.back()
+
+        assertEquals(emptyList<Any>(), opened)
+        compose.onAllNodesWithText(RUNBOOK).assertCountEquals(0)
     }
 
     @Test
     fun `a link to several dashboards opens the chosen one and closes`() {
         screens.catalog.summaries += summary("network", title = "Network", tags = listOf("os"))
-        compose.onNodeWithText("Dashboards").performClick()
-        compose.settle()
+        compose.tap("Dashboards")
 
-        compose.onNodeWithText("Network").performClick()
-        compose.settle()
+        compose.tap("Network")
 
         assertEquals(listOf(OneDashboard("network", START)), opened)
         compose.onAllNodesWithText("Network").assertCountEquals(0)
@@ -102,8 +104,7 @@ class LinkScreenTest {
 
     @Test
     fun `a link without a dashboard says so`() {
-        compose.onNodeWithText("Dashboards").performClick()
-        compose.settle()
+        compose.tap("Dashboards")
 
         compose.onNodeWithText("There is no other dashboard with these tags.").assertExists()
     }

@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.logs.line.withKeys
 import org.dr460nf1r3.dragoneye.core.logview.LogLineRow
 import org.dr460nf1r3.dragoneye.core.logview.LogLineSheet
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import java.time.Instant
 import java.time.ZoneId

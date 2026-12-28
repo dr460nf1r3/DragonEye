@@ -5,9 +5,11 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import javax.inject.Inject
 
 /** Turns the states that the viewer gives for one view into the results that a screen keeps. */
@@ -37,6 +39,13 @@ internal class PanelFeed
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
         ): List<PanelExpression> = viewer.expressions(ready.toView(widths = emptyMap(), refresh = null), panel)
+
+        /** The links of the [panel], or the ones of the [point] in it. */
+        fun links(
+            ready: LoadedDashboard.Ready,
+            panel: PanelKey,
+            point: DataPoint? = null,
+        ): List<ResolvedLink> = viewer.links(ready.toView(widths = emptyMap(), refresh = null), panel, point)
 
         private fun follow(
             view: DashboardView,

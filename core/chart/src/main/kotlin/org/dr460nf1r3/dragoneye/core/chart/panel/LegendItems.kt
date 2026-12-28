@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.calculatedText
 import org.dr460nf1r3.dragoneye.core.chart.data.options
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 
 internal fun legendItems(
     series: List<ChartSeries>,

@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.UnfilteredMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
 
@@ -53,6 +54,7 @@ internal fun PanelCard(
                 )
             }
             StaleMark(result, zone)
+            UnfilteredMark(result)
             Box(Modifier.fillMaxWidth()) {
                 PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone)
             }

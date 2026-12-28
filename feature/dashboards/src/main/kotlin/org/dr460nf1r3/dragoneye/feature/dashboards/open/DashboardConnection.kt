@@ -70,11 +70,16 @@ internal class DashboardConnection(
     fun refresh() {
         val current = dashboard.loaded
         if (current == null || dashboard.isOutdated) {
-            dashboard.isOutdated = true
-            attempts.update { it + 1 }
+            reload()
         } else {
             manualRefreshes.update { it + 1 }
         }
+    }
+
+    /** Asks for the dashboard and all options again. */
+    fun reload() {
+        dashboard.isOutdated = true
+        attempts.update { it + 1 }
     }
 
     /** The user can travel while the dashboard is open, so each state asks for it again. */

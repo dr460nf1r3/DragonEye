@@ -24,7 +24,6 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
@@ -37,6 +36,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.VariableControl
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import kotlin.time.Duration
 
@@ -56,6 +56,9 @@ internal class DashboardViewModel
     ) : ViewModel() {
         private val connection = connections.open(key, saved, viewModelScope)
         private val dashboard = connection.dashboard
+
+        /** The values of the variables. */
+        val variables: VariableControl = connections.variables(connection, viewModelScope)
         private val widths = MutableStateFlow(emptyMap<PanelKey, Int>())
         private val starProblem = MutableStateFlow<StackError?>(null)
 
@@ -114,16 +117,6 @@ internal class DashboardViewModel
             dashboard.change { it.copy(refresh = RefreshChoice(interval)) }
         }
 
-        fun choose(
-            variable: String,
-            value: VariableValue,
-        ) {
-            dashboard.change { choices ->
-                val values = choices.selection.values + (variable to value)
-                choices.copy(selection = choices.selection.copy(values = values))
-            }
-        }
-
         fun toggleRow(key: String) {
             dashboard.change { choices ->
                 val rows = choices.toggledRows
@@ -131,34 +124,38 @@ internal class DashboardViewModel
             }
         }
 
+        /** The [parent] is the key of the row or the tab around the [tab]. */
+        fun showTab(
+            parent: String,
+            tab: String,
+        ) {
+            dashboard.change { it.copy(tabs = it.tabs + (parent to tab)) }
+        }
+
         fun setStarred(isStarred: Boolean) {
-            val profile = dashboard.loaded?.profile ?: return
+            val profile = dashboard.shown?.profile ?: return
             viewModelScope.launch { starProblem.value = stars.set(profile, key.uid, isStarred) }
         }
 
-        /**
-         * Does nothing for a link that leaves the dashboard, because the screen follows it. Null closes the choice of
-         * a link to several dashboards.
-         */
+        /** Null closes the choice of a link to several dashboards. */
         fun follow(link: ResolvedLink?) {
-            links.close()
-            val target = link?.target
-            val profile = dashboard.loaded?.profile
-            if (target is ResolvedLink.Target.OneDashboard && target.uid == key.uid) {
-                dashboard.start(target.start)
-            } else if (target is ResolvedLink.Target.Dashboards && profile != null) {
-                with(links) {
-                    viewModelScope.open(profile = profile, title = link.title, target = target, from = key.uid)
-                }
-            }
+            with(links) { viewModelScope.follow(link, dashboard, key.uid) }
         }
 
-        /** Only the visible panels are queried. The [width] is null when the panel leaves the screen. */
+        /**
+         * Only the visible panels are queried. The [width] is null when the panel leaves the screen. A panel that its
+         * data hides stays in the queries, or no answer could show it again.
+         */
         fun showPanel(
             key: PanelKey,
             width: Int?,
         ) {
-            widths.update { if (width == null) it - key else it + (key to width) }
+            val isHidden = (state.value as? DashboardState.Content)?.run { key in hiddenPanels } == true
+            if (width != null) {
+                widths.update { it + (key to width) }
+            } else if (!isHidden) {
+                widths.update { it - key }
+            }
         }
 
         override fun onCleared() {

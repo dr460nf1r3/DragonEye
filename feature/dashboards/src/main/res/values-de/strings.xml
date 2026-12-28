@@ -3,7 +3,6 @@
     <string name="dashboards_title">Dashboards</string>
     <string name="dashboards_settings">Einstellungen</string>
     <string name="dashboards_search">Dashboards suchen</string>
-    <string name="dashboards_clear_search">Suche löschen</string>
     <string name="dashboards_starred">Favoriten</string>
     <string name="dashboards_no_folder">Nicht in einem Ordner</string>
     <string name="dashboards_star">%1$s als Favorit markieren</string>
@@ -36,20 +35,26 @@
     <string name="dashboards_panel_stale">%1$s. Daten von %2$s</string>
     <string name="dashboards_panel_not_saved">Nicht in den gespeicherten Daten</string>
 
-    <string name="dashboards_apply">Anwenden</string>
     <string name="dashboards_refresh">Aktualisieren</string>
     <string name="dashboards_refresh_interval">Aktualisierungsintervall</string>
     <string name="dashboards_refresh_off">Aus</string>
 
-    <string name="dashboards_all">Alle</string>
-    <string name="dashboards_none">Keine</string>
-    <string name="dashboards_variable_unsupported">%1$s: nicht unterstützt</string>
-    <string name="dashboards_value">Wert</string>
-    <string name="dashboards_search_values">Werte suchen</string>
-    <string name="dashboards_no_values">Es gibt keine Werte.</string>
+
+
+    <string name="dashboards_unfiltered">Ein Filter fehlt</string>
+    <string name="dashboards_unfiltered_hint">Die App kann einen Filter nicht in diese Abfragen einsetzen: %1$s. Das Panel zeigt mehr Daten, als du ausgewählt hast.</string>
+
+    <string name="dashboards_unnamed_tab">Tab ohne Titel</string>
+    <string name="dashboards_simplified">Vereinfachtes Layout</string>
+    <string name="dashboards_simplified_hint">Die App kennt ein Layout dieses Dashboards nicht und zeigt diese Panels deshalb in Zeilen.</string>
+    <string name="dashboards_shared_missing">Gemeinsame Variablen fehlen</string>
+    <string name="dashboards_shared_missing_hint">Grafana hat die Variablen nicht geliefert, die mehrere Dashboards gemeinsam nutzen. Panels, die sie verwenden, können leer sein.</string>
+    <string name="dashboards_open_page">Diese Seite öffnen?</string>
+    <string name="dashboards_open">Öffnen</string>
 
     <string name="dashboards_link_browser">Öffnet sich im Browser:</string>
     <string name="dashboards_link_nothing">Es gibt kein anderes Dashboard mit diesen Tags.</string>
+    <string name="dashboards_link_unsafe">Die App öffnet die Links dieses Werts nicht. Sie öffnet nur Dashboards und Webseiten.</string>
 
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>

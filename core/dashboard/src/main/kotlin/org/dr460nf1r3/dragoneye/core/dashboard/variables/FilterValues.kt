@@ -35,8 +35,9 @@ internal class FilterValues
                 }
             val source = sourceOf(values.source(variable.sourceUid), dashboard)
             val complete = filtered.filters.filter(LabelFilter::isComplete)
+            val hasGroups = variable.hasGroups && source?.hasGroups == true
             return ResolvedVariable(
-                variable = variable,
+                variable = variable.copy(hasGroups = hasGroups),
                 options = emptyList(),
                 value = filtered,
                 expression = source?.textOf(complete).orEmpty(),
@@ -62,8 +63,7 @@ internal class FilterValues
             val active = values.variables.filters().filter { values.source(it.variable.sourceUid) == target.sourceUid }
             val filters = filtersOf(active, usedNames = namesIn(written))
             val expression = if (filters.isEmpty()) target.expression else source?.filtered(target.expression, filters)
-            val grouped = if (source?.hasGroups == true) active.filter { it.variable.hasGroups } else emptyList()
-            val groups = grouped.flatMap { it.value.groups }
+            val groups = active.filter { it.variable.hasGroups }.flatMap { it.value.groups }
             return Filtered(
                 target.copy(expression = expression ?: target.expression, groups = groups.distinct()),
                 isComplete = expression != null,

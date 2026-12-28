@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 
 private const val MEASURED_ROWS = 50
 private val MIN_COLUMN = 72.dp

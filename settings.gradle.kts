@@ -34,6 +34,7 @@ include(
     ":core:query",
     ":core:surface",
     ":core:ui",
+    ":core:variableview",
     ":data:alertmanager",
     ":data:grafana",
     ":data:health",

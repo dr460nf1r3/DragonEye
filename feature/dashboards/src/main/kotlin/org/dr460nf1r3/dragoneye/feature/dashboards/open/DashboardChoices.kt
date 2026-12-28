@@ -12,4 +12,6 @@ internal data class DashboardChoices(
     val selection: VariableSelection = VariableSelection(),
     /** The rows that are not in the state in which the dashboard has them. */
     val toggledRows: Set<String> = emptySet(),
+    /** The selected tab by the key of the row or the tab around it. */
+    val tabs: Map<String, String> = emptyMap(),
 )

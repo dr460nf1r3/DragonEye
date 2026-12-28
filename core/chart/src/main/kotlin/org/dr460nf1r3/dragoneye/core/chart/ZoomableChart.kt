@@ -33,7 +33,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
-import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
@@ -41,10 +40,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
@@ -61,7 +62,8 @@ public val PanelContent.isZoomable: Boolean
 /**
  * A chart for a whole screen. Two fingers zoom the time axis, and one finger moves it. A tap or a mouse shows the
  * values at one time, and a finger that stays before it moves takes the cursor with it. A chart with the focus has the
- * same on the keyboard. The caller keeps the [viewport] and should load new [data] when it changes.
+ * same on the keyboard. A touch on a value below the chart that has links gives it to [onPoint]. The caller keeps the
+ * [viewport] and should load new [data] when it changes.
  */
 @Composable
 public fun ZoomableChart(
@@ -71,6 +73,7 @@ public fun ZoomableChart(
     onViewportChange: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
+    onPoint: ((DataPoint) -> Unit)? = null,
 ) {
     val region = rememberRegion(zone)
     val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
@@ -93,6 +96,7 @@ public fun ZoomableChart(
                     onViewportChange = onViewportChange,
                     description = descriptionText(description),
                     region = region,
+                    onPoint = onPoint,
                 ),
         )
     }
@@ -169,6 +173,7 @@ private fun ColumnScope.ChartWithCursor(
         rows = rows,
         cursor = control.cursor.time,
         region = view.region,
+        onPoint = view.onPoint,
         modifier = Modifier.heightAtMost(LEGEND_SHARE),
     )
 }

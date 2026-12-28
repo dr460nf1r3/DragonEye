@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformLatest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Live
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -33,6 +35,7 @@ internal class DashboardLoader
         private val viewer: DashboardViewer,
         private val profiles: ProfileStore,
         private val sessions: Sessions,
+        private val choices: KeptChoices,
     ) {
         /** Asks the server again when [attempts] or the session changes. */
         fun load(
@@ -46,7 +49,9 @@ internal class DashboardLoader
                 } else {
                     combine(isSignedIn(profile), attempts, ::Pair).flatMapLatest { (isSignedIn, _) ->
                         dashboard.noteSession(isSignedIn)
-                        ProfileLoad(profile, uid, dashboard).states()
+                        ProfileLoad(profile, uid, dashboard).states().onEach { state ->
+                            if (state is LoadedDashboard.Ready) dashboard.shown = state
+                        }
                     }
                 }
             }
@@ -79,15 +84,22 @@ internal class DashboardLoader
                         when (val value = opened.value) {
                             is Live -> {
                                 dashboard.isOutdated = false
+                                start(value.dashboard)
                                 emitAll(resolved(value.dashboard))
                             }
 
                             is Snapshot -> {
-                                emit(keep(value.snapshot.ready()))
+                                emit(keep(value.snapshot.toReady(profile, dashboard.opening)))
                             }
                         }
                     }
                 }
+            }
+
+            private suspend fun start(source: Dashboard) {
+                val given = dashboard.choices.value.selection
+                val selection = choices.startOf(profile.id, source, given)
+                dashboard.change { it.copy(selection = selection) }
             }
 
             private fun resolved(source: Dashboard): Flow<LoadedDashboard> =
@@ -100,12 +112,12 @@ internal class DashboardLoader
                             emit(last)
                         } else {
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                            emit(resolve(request, last?.takeIf { it.opening == dashboard.opening }))
+                            emitAll(resolve(request, last?.takeIf { it.opening == dashboard.opening }))
                         }
                     }
 
-            private suspend fun Request.answer(last: LoadedDashboard.Ready?) =
-                viewer.resolve(
+            private fun Request.answers(last: LoadedDashboard.Ready?) =
+                viewer.resolutions(
                     profile = profile,
                     dashboard = dashboard,
                     selection = selection,
@@ -113,28 +125,40 @@ internal class DashboardLoader
                     earlier = last?.run { EarlierResolution(resolved, selection, window) },
                 )
 
-            private suspend fun resolve(
+            // A panel can start before the variables that it does not use are there.
+            private fun resolve(
                 request: Request,
-                last: LoadedDashboard.Ready?,
-            ): LoadedDashboard =
-                when (val outcome = request.answer(last)) {
-                    is Outcome.Failure -> {
-                        dashboard.isOutdated = true
-                        failed(outcome.error)
+                earlier: LoadedDashboard.Ready?,
+            ): Flow<LoadedDashboard> =
+                flow {
+                    var last: Outcome<ResolvedDashboard>? = null
+                    request.answers(earlier).collect { answer ->
+                        last = answer
+                        if (answer is Outcome.Success) emit(request.toReady(answer.value).copy(isLoading = true))
+                    }
+                    last?.let { emit(request.finish(it)) }
+                }
+
+            private fun Request.finish(answer: Outcome<ResolvedDashboard>): LoadedDashboard =
+                when (answer) {
+                    is Outcome.Success -> {
+                        keep(toReady(answer.value))
                     }
 
-                    is Outcome.Success -> {
-                        keep(
-                            LoadedDashboard.Ready(
-                                profile = profile,
-                                resolved = outcome.value,
-                                window = request.window,
-                                selection = request.selection,
-                                opening = dashboard.opening,
-                            ),
-                        )
+                    is Outcome.Failure -> {
+                        this@ProfileLoad.dashboard.isOutdated = true
+                        failed(answer.error)
                     }
                 }
+
+            private fun Request.toReady(answer: ResolvedDashboard) =
+                LoadedDashboard.Ready(
+                    profile = profile,
+                    resolved = answer,
+                    window = window,
+                    selection = selection,
+                    opening = this@ProfileLoad.dashboard.opening,
+                )
 
             private fun failed(error: StackError): LoadedDashboard =
                 kept?.copy(problem = error, isLoading = false) ?: LoadedDashboard.Failed(error)
@@ -143,16 +167,6 @@ internal class DashboardLoader
 
             private fun LoadedDashboard.Ready.answers(request: Request): Boolean =
                 opening == dashboard.opening && window == request.window && selection == request.selection
-
-            private fun DashboardSnapshot.ready() =
-                LoadedDashboard.Ready(
-                    profile = profile,
-                    resolved = resolved,
-                    window = resolved.dashboard.window,
-                    selection = VariableSelection(),
-                    opening = dashboard.opening,
-                    snapshot = this,
-                )
         }
 
         private data class Request(
@@ -161,3 +175,15 @@ internal class DashboardLoader
             val selection: VariableSelection,
         )
     }
+
+internal fun DashboardSnapshot.toReady(
+    profile: Profile,
+    opening: Int,
+) = LoadedDashboard.Ready(
+    profile = profile,
+    resolved = resolved,
+    window = resolved.dashboard.window,
+    selection = VariableSelection(),
+    opening = opening,
+    snapshot = this,
+)

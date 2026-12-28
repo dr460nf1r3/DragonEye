@@ -158,6 +158,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
+| `core:variableview`       | Android | The bar and the sheets of the variables, for the dashboard screen and the setup of a widget                                                                               |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
 | `data:loki`               | JVM     | Loki HTTP API client                                                                                                                                                      |
@@ -195,7 +196,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        data:grafana, data:prometheus, data:loki, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:variableview, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
@@ -212,6 +213,7 @@ push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:logs, core:logview, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
+core:variableview  ──▶ core:dashboard, core:ui, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
@@ -235,6 +237,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - A line without an arrow is a module that needs no other one. `feature:logs` has no code until the package of the log screen of [Loki logs](specs/loki-logs.md) fills it.
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
 - `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
+- `core:variableview` is a module of its own for the same reason. `feature:dashboards` and `surface` both show the variables, and a feature module cannot depend on another one.
 - `core:dashboard` depends on `core:logs`, because it reads the log lines out of the answer for a panel. This has no Android, so a test against the test stack proves it.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.

@@ -26,6 +26,7 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
 
     implementation(project(":core:chart"))
+    implementation(project(":core:variableview"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)

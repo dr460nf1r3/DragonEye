@@ -82,6 +82,15 @@ internal class LiveVariableEditor
                 }
             }
 
+        override fun operators(
+            view: DashboardView,
+            variable: VariableKey,
+        ): List<LabelFilter.Operator> =
+            when (val place = filtersAt(view, variable)) {
+                is Outcome.Failure -> emptyList()
+                is Outcome.Success -> place.value.source.operators
+            }
+
         private fun placeOf(
             view: DashboardView,
             key: VariableKey,

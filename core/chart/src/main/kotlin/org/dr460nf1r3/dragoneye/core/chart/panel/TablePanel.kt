@@ -17,8 +17,10 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.tableColumns
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** Shows one frame at a time, as Grafana does. The names of the frames are above the table if there are more. */
@@ -26,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 internal fun TablePanel(
     fields: StableList<PanelField>,
     content: PanelContent.Table,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val frames = remember(fields) { fields.map { it.frame }.distinctBy(System::identityHashCode) }
@@ -50,7 +53,7 @@ internal fun TablePanel(
         if (columns.all { it.cells.isEmpty() }) {
             PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         } else {
-            CellTable(columns, content, Modifier.weight(1f))
+            CellTable(columns = columns, content = content, onPoint = onPoint, modifier = Modifier.weight(1f))
         }
     }
 }

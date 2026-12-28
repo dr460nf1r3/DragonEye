@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.NATURAL_ORDER
 import org.dr460nf1r3.dragoneye.core.chart.format.cells
+import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
@@ -38,7 +39,10 @@ internal fun tableColumns(
             ranges = if (look is Look.Gauge) field.gaugeRanges() else emptyList(),
             cells =
                 order.map { row ->
-                    val cell = field.tableCell(cells[row], look)
+                    val cell =
+                        field.tableCell(cells[row], look).run {
+                            copy(point = field.pointAt(row = row, cell = cells[row], text = display.text))
+                        }
                     if (rowColors != null && look.hasRowColor()) cell.copy(color = rowColors[row]) else cell
                 },
             footer = footer,

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -174,6 +175,6 @@ private fun Panel(
         modifier = Modifier.size(width = 360.dp, height = 220.dp),
         range = TimeRange(start = NOON, end = NOON.plusSeconds(300)),
         zone = ZoneOffset.UTC,
-        hasDetails = hasDetails,
+        onPoint = { _: DataPoint -> }.takeIf { hasDetails },
     )
 }

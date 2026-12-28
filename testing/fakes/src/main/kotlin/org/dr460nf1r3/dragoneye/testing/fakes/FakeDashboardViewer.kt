@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -32,11 +33,15 @@ class FakeDashboardViewer(
     /** The queries of each panel. They get the window of the view. */
     var queries = emptyList<PanelExpression>()
 
-    /** The links of each panel and of each point. */
+    /** The links of each panel. */
     var panelLinks = emptyList<ResolvedLink>()
 
+    /** The links of each point. */
+    var pointLinks = emptyList<ResolvedLink>()
+    val points = mutableListOf<DataPoint>()
+
     /** The steps before the result of [resolution]. */
-    var steps = emptyList<ResolvedDashboard>()
+    var steps: Flow<ResolvedDashboard> = emptyFlow()
 
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
@@ -67,7 +72,7 @@ class FakeDashboardViewer(
         earlier: EarlierResolution?,
     ): Flow<Outcome<ResolvedDashboard>> =
         flow {
-            steps.forEach { emit(Outcome.Success(it)) }
+            steps.collect { emit(Outcome.Success(it)) }
             emit(
                 resolve(
                     profile = profile,
@@ -93,5 +98,9 @@ class FakeDashboardViewer(
         view: DashboardView,
         panel: PanelKey,
         point: DataPoint?,
-    ): List<ResolvedLink> = panelLinks
+    ): List<ResolvedLink> {
+        if (point == null) return panelLinks
+        points += point
+        return pointLinks
+    }
 }

@@ -5,12 +5,16 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineState
+import org.dr460nf1r3.dragoneye.core.chart.data.cellAt
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.isHiddenInTooltip
+import org.dr460nf1r3.dragoneye.core.chart.data.pointAt
+import org.dr460nf1r3.dragoneye.core.chart.data.rowAt
 import org.dr460nf1r3.dragoneye.core.chart.data.stateAt
 import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
+import org.dr460nf1r3.dragoneye.core.chart.math.sampleNear
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 
 private const val SMALLEST_SHARE = 0.05
 private const val NO_VALUE = "\u2013"
@@ -27,22 +31,24 @@ internal fun TimeSeriesModel.cursorRows(): StableList<CursorRow> {
     return StableList(
         cursorSeries().map { series ->
             val mark = LegendItem(series.field.name, series.color)
-            CursorRow(series.field.name) { cursor -> CursorValue(series.textAt(cursor, distance), mark) }
+            CursorRow(series.field.name) { cursor -> series.valueAt(cursor, distance).copy(mark = mark) }
         },
     )
 }
 
-private fun ChartSeries.textAt(
+private fun ChartSeries.valueAt(
     cursor: Long?,
     distance: Long,
-): String {
-    val value =
-        if (cursor == null) {
-            samples.lastOrNull { it.value != null }?.value
-        } else {
-            samples.valueNear(cursor, distance)
-        }
-    return value?.let { field.display.show(CellValue.Number(it)).text } ?: NO_VALUE
+): CursorValue {
+    val sample =
+        if (cursor == null) samples.lastOrNull { it.value != null } else samples.sampleNear(cursor, distance)
+    val cell = sample?.value?.let(CellValue::Number)
+    val text = cell?.let { field.display.show(it).text } ?: NO_VALUE
+    return CursorValue(
+        text = text,
+        mark = null,
+        point = cell?.let { field.pointAt(row = field.frame.rowAt(sample.time), cell = it, text = text) },
+    )
 }
 
 internal fun TimelineModel.cursorRows(): StableList<CursorRow> =
@@ -53,5 +59,9 @@ private fun TimelineRow.valueAt(cursor: Long?): CursorValue {
     return CursorValue(
         text = state?.text ?: NO_VALUE,
         mark = state?.let { LegendItem(name = it.text, color = it.color, isFilled = true) },
+        point =
+            field.frame.rowAt(cursor)?.takeIf { state != null }?.let { row ->
+                field.pointAt(row = row, cell = field.cellAt(row), text = state?.text.orEmpty())
+            },
     )
 }

@@ -55,4 +55,5 @@
     <string name="chart_zoom_out">Verkleinern</string>
     <string name="chart_earlier">Früheren Zeitraum anzeigen</string>
     <string name="chart_later">Späteren Zeitraum anzeigen</string>
+    <string name="chart_show_links">Links zeigen</string>
 </resources>

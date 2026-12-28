@@ -39,13 +39,15 @@ private fun PanelField.isChosenBy(pattern: String?): Boolean =
     }
 
 private fun PanelField.reduced(calculation: Calculation): ReducedValue {
-    val display = display.show(reducedCell(field.column, calculation))
+    val cell = reducedCell(field.column, calculation)
+    val display = display.show(cell)
     return ReducedValue(
         name = name,
         display = display,
         color = display.severity?.let { ChartColor.Meaning(it) } ?: ownColor(),
         field = this,
         samples = timedNumbers(),
+        point = pointAt(row = null, cell = cell, text = display.text),
     )
 }
 
@@ -87,6 +89,7 @@ private fun PanelField.rows(allFields: List<PanelField>): Sequence<ReducedValue>
             color = display.severity?.let { ChartColor.Meaning(it) } ?: ownColor(),
             field = this,
             samples = emptyList(),
+            point = pointAt(row = row, cell = cell, text = display.text),
         )
     }
 }
@@ -116,12 +119,5 @@ private fun PanelField.textAt(row: Int): DisplayText =
 // Rows of one column would all have the colour of the column.
 private fun Sequence<ReducedValue>.withRowColors(): Sequence<ReducedValue> =
     mapIndexed { index, value ->
-        val color = if (value.color is ChartColor.Slot) ChartColor.Slot(index) else value.color
-        ReducedValue(
-            name = value.name,
-            display = value.display,
-            color = color,
-            field = value.field,
-            samples = value.samples,
-        )
+        if (value.color is ChartColor.Slot) value.copy(color = ChartColor.Slot(index)) else value
     }

@@ -229,6 +229,12 @@ The built-in variables are:
   `var-<name>=<label>|<operator>|<value>`, with the escapes `__gfp__`, `__gfc__` and `__gfh__`.
 - A variable with `skipUrlSync` and a constant are left out when the app writes a link.
 - An address that is not HTTP or HTTPS is not shown. This check runs after the variables are resolved.
+- In a card, a touch opens the panel, so the links are in the full-screen panel. The links of the panel are chips above
+  the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
+  the values are below the chart, at the cursor or at the last time.
+- If no link of a value is an address that the app opens, the sheet says so.
+- A link to the same dashboard changes its values and goes back to it.
+- An address of the server opens only after the user saw all of it. `confirmedOpener` is the one function for this.
 
 ## 11. Dashboard screen
 
@@ -248,7 +254,17 @@ The built-in variables are:
 - An ad hoc filter has one chip for each filter and one chip "Add filter". The sheet asks for the label, the operator
   and the values, one after the other, with a search field.
 - The filter chips have a remove action with a target of 48 dp. The sheet has the same action.
-- On a wide window, the sheets are a dialog of the same content, as the other sheets of the app.
+- On a wide window the sheets stay sheets with a limited width, because all other sheets of the app are.
+- A choice in the sheet "All variables" goes back to the list, so the user can change several variables. The back
+  gesture shows the page before it.
+- A chip shows if its variable loads or failed. The sheet of a failed variable names the reason and has "Try again", which
+  asks for the dashboard and all options again. The values that the variable had stay usable.
+- The screen shows each step of the resolution, so a panel only waits for the variables that it uses.
+- A panel that a condition on its data hides stays in the queries, or no answer could show it again.
+- The tabs of a dashboard have the primary look of Material, and tabs in a row or in a tab have the secondary one. The
+  screen queries only the panels of the visible tab. The selected tab is kept as long as the dashboard is open.
+- A notice above the panels names a layout or shared variables that the app could not read. A panel says if a filter is
+  missing in its query, and the full-screen panel names the queries.
 
 ## 12. Kept choices
 
@@ -279,7 +295,7 @@ The built-in variables are:
 
 ## 13. Modules
 
-No new module exists. These modules change:
+`core:variableview` is a new module. It has the bar and the sheets of the variables, because the setup of a widget shows them too (section 12). These modules change:
 
 - `core:dashboard`: the model of the types, sections, tabs and filters, the interpolation, the order, the repeats, and
   the contracts `SourceVariables` and `ChoiceStore`.
@@ -288,7 +304,7 @@ No new module exists. These modules change:
 - `data:loki`: `SourceVariables` with the filter for LogQL.
 - `core:device`: `ChoiceStore` in the encrypted storage.
 - `core:surface`, `surface`: the values of a stat widget and their setup step.
-- `feature:dashboards`: the chips, the sheets, the tabs and the menu of links.
+- `feature:dashboards`: the tabs, the menu of links and the changes that a sheet makes to the dashboard.
 
 `SourceVariables` replaces `LabelQueries`. It gives the options of a query, the labels, values and operators of a filter,
 and a query with its filters. Each data source type has one implementation, which Hilt collects in a map. A new data source
@@ -371,6 +387,7 @@ Tests:
   `intent:`.
 - The regular expression of a variable comes from the server and can be slow by mistake or on purpose. It runs on the
   calculation thread and gets a time limit, which the app does not have today. At the limit, the variable fails.
+  `DashboardRegex.compile` is the only place that makes a regular expression of the dashboard.
 - `__user.email` goes only into a query or link that names it. The app shows the full address before it opens a link
   outside Grafana.
 

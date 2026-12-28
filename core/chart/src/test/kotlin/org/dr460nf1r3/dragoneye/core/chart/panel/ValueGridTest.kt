@@ -67,7 +67,13 @@ class ValueGridTest {
         val names = listOf("A", "B", "C")
         val values = valuesOf(*names.map { it to listOf(1.0) }.toTypedArray())
         compose.setPanel(PANEL) { modifier ->
-            ValueGrid(values = values, orientation = orientation, minimum = minimum, modifier = modifier) {
+            ValueGrid(
+                values = values,
+                orientation = orientation,
+                minimum = minimum,
+                onPoint = null,
+                modifier = modifier,
+            ) {
                 value,
                 size,
                 ->

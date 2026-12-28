@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.startSelection
 
 /** The state that all screens of one dashboard share. Only the main thread uses it. */
 internal class OpenDashboard(
@@ -16,6 +17,9 @@ internal class OpenDashboard(
 
     /** The last dashboard that loaded, so a screen that comes back does not start with an empty page. */
     var loaded: LoadedDashboard.Ready? = null
+
+    /** What the screen shows. It is newer than [loaded] while some variables still load. */
+    var shown: LoadedDashboard.Ready? = null
     var panels = PanelResults()
 
     /** True if the next screen or the next attempt must ask the server for the dashboard itself. */
@@ -35,9 +39,15 @@ internal class OpenDashboard(
         change { before ->
             before.copy(
                 window = start.window ?: before.window,
-                selection = VariableSelection(before.selection.values + start.selection.values),
+                selection = before.selection.joined(start.selection),
             )
         }
+    }
+
+    private fun VariableSelection.joined(link: VariableSelection): VariableSelection {
+        val dashboard = shown?.run { resolved.dashboard }
+        return dashboard?.startSelection(kept = this, link = link)
+            ?: VariableSelection(values + link.values, sections + link.sections)
     }
 
     /** The answers from before a new login can be refusals, so none of them counts. */

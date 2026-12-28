@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
@@ -23,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -53,6 +56,7 @@ private val ZOOMED =
         isRangeApplicable = true,
     )
 
+private val LINKS = listOf(DataLink(title = "Host", url = "/d/host"))
 private val STALE = ready() to StackError.Unreachable
 
 @RunWith(RobolectricTestRunner::class)
@@ -127,6 +131,31 @@ class FullScreenPanelScreenScreenshotTest {
     fun snapshot() {
         val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
         screen("Panel_snapshot", CONTENT.copy(snapshot = age))
+    }
+
+    @Test
+    fun links() = screen("Panel_links", linked())
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun linksGerman() = screen("Panel_links_german", linked())
+
+    @Test
+    fun linkedValues() {
+        val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT.copy(links = LINKS))
+        val frames = listOf("node-1", "node-2").flatMap { ready(it, middle = 80.0).data.frames }
+        val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
+        screen("Panel_linked_values", CONTENT.copy(panel = stat, result = PanelResult(answer)))
+    }
+
+    // The chart has a link for its values and the panel has one of its own. A filter is missing in the query.
+    private fun linked(): FullScreenPanelState.Content {
+        val chart = CPU_CHART.copy(fields = CPU_CHART.fields.copy(defaults = PERCENT.copy(links = LINKS)))
+        return CONTENT.copy(
+            panel = chart,
+            result = PanelResult(ready().copy(unfiltered = listOf("A"))),
+            links = listOf(ResolvedLink("Runbook", ResolvedLink.Target.Browser("https://docs.example/runbook"))),
+        )
     }
 
     @Test

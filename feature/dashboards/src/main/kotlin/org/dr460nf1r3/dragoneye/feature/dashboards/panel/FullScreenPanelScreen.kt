@@ -14,11 +14,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointedValue
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.confirmedOpener
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
 
 private val LOW_WINDOW = 480.dp
 
@@ -29,51 +36,67 @@ internal fun FullScreenPanelRoute(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
+    onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    FullScreenPanelScreen(
-        state = state,
-        onAction = { action ->
-            when (action) {
-                FullScreenPanelAction.Back -> {
-                    onBack()
-                }
+    val point by viewModel.point.collectAsStateWithLifecycle()
+    val linked by viewModel.linked.collectAsStateWithLifecycle()
+    val openPage = confirmedOpener()
+    val leave = { target: ResolvedLink.Target ->
+        target.leave(uid = uid, onOpenDashboard = onOpenDashboard, onOpenPage = openPage, onStay = onBack)
+    }
+    val follow = { action: FullScreenPanelAction ->
+        viewModel.handle(action)
+        when (action) {
+            FullScreenPanelAction.Back, FullScreenPanelAction.ApplyRange -> onBack()
+            FullScreenPanelAction.SignIn -> onSignIn()
+            is FullScreenPanelAction.OpenQuery -> onOpenQuery(action.query)
+            is FullScreenPanelAction.OpenLink -> leave(action.link.target)
+            FullScreenPanelAction.Refresh, FullScreenPanelAction.ResetZoom, FullScreenPanelAction.CloseLinks -> Unit
+            is FullScreenPanelAction.Zoom, is FullScreenPanelAction.Measure, is FullScreenPanelAction.ShowPoint -> Unit
+        }
+    }
+    FullScreenPanelScreen(state = state, onAction = follow, modifier = modifier)
+    PanelSheets(point, linked, follow)
+}
 
-                FullScreenPanelAction.SignIn -> {
-                    onSignIn()
-                }
+private fun FullScreenPanelViewModel.handle(action: FullScreenPanelAction) {
+    when (action) {
+        FullScreenPanelAction.Refresh -> refresh()
+        FullScreenPanelAction.ResetZoom -> resetZoom()
+        FullScreenPanelAction.ApplyRange -> applyRange()
+        is FullScreenPanelAction.Zoom -> zoomTo(action.range)
+        is FullScreenPanelAction.Measure -> measure(action.pixels)
+        is FullScreenPanelAction.ShowPoint -> show(action.point)
+        is FullScreenPanelAction.OpenLink -> follow(action.link)
+        FullScreenPanelAction.CloseLinks -> follow(null)
+        FullScreenPanelAction.Back, FullScreenPanelAction.SignIn, is FullScreenPanelAction.OpenQuery -> Unit
+    }
+}
 
-                is FullScreenPanelAction.OpenQuery -> {
-                    onOpenQuery(action.query)
-                }
-
-                FullScreenPanelAction.Refresh -> {
-                    viewModel.refresh()
-                }
-
-                FullScreenPanelAction.ResetZoom -> {
-                    viewModel.resetZoom()
-                }
-
-                FullScreenPanelAction.ApplyRange -> {
-                    viewModel.applyRange()
-                    onBack()
-                }
-
-                is FullScreenPanelAction.Zoom -> {
-                    viewModel.zoomTo(action.range)
-                }
-
-                is FullScreenPanelAction.Measure -> {
-                    viewModel.measure(action.pixels)
-                }
-            }
-        },
-        modifier = modifier,
-    )
+@Composable
+private fun PanelSheets(
+    point: PointedValue?,
+    linked: LinkedDashboards?,
+    onAction: (FullScreenPanelAction) -> Unit,
+) {
+    if (point != null) {
+        PointSheet(
+            value = point,
+            onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) },
+            onDismiss = { onAction(FullScreenPanelAction.CloseLinks) },
+        )
+    }
+    if (linked != null) {
+        LinkedSheet(
+            linked = linked,
+            onOpen = { onAction(FullScreenPanelAction.OpenLink(ResolvedLink(linked.title, it))) },
+            onDismiss = { onAction(FullScreenPanelAction.CloseLinks) },
+        )
+    }
 }
 
 /** A phone on its side has little height, so there the actions are in the bar at the top. */

@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,10 +21,15 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.PointedValue
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
@@ -42,11 +48,12 @@ private const val ZOOM = "zoom"
 internal class FullScreenPanelViewModel
     @AssistedInject
     constructor(
-        @Assisted("uid") uid: String,
+        @Assisted("uid") private val uid: String,
         @Assisted("panel") panel: String,
         saved: SavedStateHandle,
         connections: DashboardConnections,
         private val feed: PanelFeed,
+        private val search: LinkSearch,
     ) : ViewModel() {
         private val key = PanelKey(panel)
         private val connection = connections.connect(uid, saved, viewModelScope)
@@ -55,6 +62,13 @@ internal class FullScreenPanelViewModel
         // The borders in milliseconds, which is a type that Android can save. Null shows the time of the dashboard.
         private val zoom = saved.getMutableStateFlow<LongArray?>(ZOOM, null)
         private val width = MutableStateFlow<Int?>(null)
+        private val pointed = MutableStateFlow<PointedValue?>(null)
+
+        /** The value that the user touched, or null. */
+        val point: StateFlow<PointedValue?> = pointed.asStateFlow()
+
+        /** Null while no link to several dashboards is open. */
+        val linked: StateFlow<LinkedDashboards?> = search.linked
         private var last = dashboard.panels.shown[key] ?: PanelResult()
 
         val state: StateFlow<FullScreenPanelState> =
@@ -94,6 +108,18 @@ internal class FullScreenPanelViewModel
             zoom.value = null
         }
 
+        fun show(point: DataPoint) {
+            val ready = dashboard.shown ?: return
+            val links = feed.links(ready.zoomedTo(zoom.value?.toTimeRange(), key), key, point)
+            pointed.value = PointedValue(name = point.seriesName, text = point.text, links = links)
+        }
+
+        /** Null closes the links that are open. */
+        fun follow(link: ResolvedLink?) {
+            pointed.value = null
+            with(search) { viewModelScope.follow(link, dashboard, uid) }
+        }
+
         /** The queries need the [pixels] of the chart, because more points than that are not visible. */
         fun measure(pixels: Int) {
             width.value = pixels
@@ -114,10 +140,11 @@ internal class FullScreenPanelViewModel
         ): FullScreenPanelState =
             ready.find(key)?.let { panel ->
                 val device = connection.deviceZone()
+                val zoomed = ready.zoomedTo(zoom, key)
                 ready
                     .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
-                    .copy(queries = feed.expressions(ready.zoomedTo(zoom, key), key))
-            } ?: FullScreenPanelState.Failed(StackError.NotFound)
+                    .copy(queries = feed.expressions(zoomed, key), links = feed.links(zoomed, key))
+            } ?: if (ready.isLoading) FullScreenPanelState.Loading else FullScreenPanelState.Failed(StackError.NotFound)
 
         private fun results(): Flow<PanelResult> {
             var followed = connection.refreshes.value

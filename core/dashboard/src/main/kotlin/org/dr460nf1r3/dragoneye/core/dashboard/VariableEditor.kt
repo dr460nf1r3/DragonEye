@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -26,4 +27,10 @@ public interface VariableEditor {
         variable: VariableKey,
         label: String,
     ): Outcome<List<String>>
+
+    /** What a filter of the variable can do, in the order in which the user sees it. */
+    public fun operators(
+        view: DashboardView,
+        variable: VariableKey,
+    ): List<LabelFilter.Operator>
 }

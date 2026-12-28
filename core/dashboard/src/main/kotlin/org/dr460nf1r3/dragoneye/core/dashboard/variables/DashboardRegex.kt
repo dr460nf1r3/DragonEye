@@ -22,9 +22,10 @@ public class DashboardRegex private constructor(
             return if (slashed == null && text.startsWith(SLASH)) null else compile(pattern, flags)
         }
 
-        private fun compile(
+        /** Null if the [pattern] is not valid. A match can be anywhere in the text. */
+        internal fun compile(
             pattern: String,
-            flags: String,
+            flags: String = "",
         ): DashboardRegex? =
             try {
                 DashboardRegex(Regex(pattern, optionsOf(flags)), isGlobal = 'g' in flags)

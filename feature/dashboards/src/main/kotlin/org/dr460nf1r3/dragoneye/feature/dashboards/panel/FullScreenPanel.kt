@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,20 +35,23 @@ import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
-import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.UnfilteredMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -71,7 +75,7 @@ internal fun FullScreenPanel(
             result = state.result,
             isSnapshot = state.snapshot != null,
             zone = state.zone,
-            chart = { LargeChart(state, it, onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) }) },
+            chart = { LargeChart(state, it, onAction) },
             modifier =
                 Modifier.weight(1f).fillMaxWidth().onSizeChanged {
                     onAction(FullScreenPanelAction.Measure(it.width))
@@ -111,22 +115,32 @@ private fun PanelStatus(
         )
     }
     StaleMark(state.result, state.zone)
+    UnfilteredMark(state.result, hasDetails = true)
+    if (state.links.isNotEmpty()) {
+        LinkChips(
+            links = StableList(state.links),
+            onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) },
+            contentPadding = PaddingValues(),
+        )
+    }
 }
 
 @Composable
 private fun LargeChart(
     state: FullScreenPanelState.Content,
     result: PanelResult,
-    onZoom: (TimeRange) -> Unit,
+    onAction: (FullScreenPanelAction) -> Unit,
 ) {
+    val onPoint = { point: DataPoint -> onAction(FullScreenPanelAction.ShowPoint(point)) }
     val data = result.answer?.data ?: PanelData(frames = emptyList(), errors = emptyMap())
     if (state.panel.content.isZoomable && state.viewport != null) {
         ZoomableChart(
             panel = state.panel,
             data = data,
             viewport = state.viewport,
-            onViewportChange = onZoom,
+            onViewportChange = { onAction(FullScreenPanelAction.Zoom(it)) },
             zone = state.zone,
+            onPoint = onPoint,
             modifier = Modifier.fillMaxSize(),
         )
     } else {
@@ -136,7 +150,7 @@ private fun LargeChart(
             modifier = Modifier.fillMaxWidth().heightIn(max = state.panel.content.usefulHeight(data)),
             range = result.answer?.range,
             zone = state.zone,
-            hasDetails = true,
+            onPoint = onPoint,
         )
     }
 }
@@ -212,7 +226,7 @@ private fun ConsoleButton(
             menu =
                 Menu(
                     state.queries.map { query ->
-                        val label = stringResource(R.string.dashboards_name_and_value, query.refId, query.expression)
+                        val label = stringResource(Icons.string.ui_name_and_value, query.refId, query.expression)
                         Menu.Entry(label) { onOpen(query) }
                     },
                 ),

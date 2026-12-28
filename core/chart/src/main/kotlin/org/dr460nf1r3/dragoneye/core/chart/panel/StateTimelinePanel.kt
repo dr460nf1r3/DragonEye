@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.timeLabelsOf
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.layout.StableList
 
 private const val LEGEND_ITEMS = 8
 private const val MAX_NAME_SHARE = 0.35f

@@ -1,0 +1,40 @@
+package org.dr460nf1r3.dragoneye.core.variableview
+
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+
+/** What a sheet asks the data source of a variable while the user edits its value. */
+public interface VariableLookup {
+    public suspend fun search(
+        variable: VariableKey,
+        text: String,
+    ): Outcome<List<VariableOption>>
+
+    public suspend fun labels(variable: VariableKey): Outcome<List<String>>
+
+    public suspend fun values(
+        variable: VariableKey,
+        label: String,
+    ): Outcome<List<String>>
+
+    public fun operators(variable: VariableKey): List<Operator>
+
+    /** For a screen that has no data source, as a preview. */
+    public object None : VariableLookup {
+        override suspend fun search(
+            variable: VariableKey,
+            text: String,
+        ): Outcome<List<VariableOption>> = Outcome.Success(emptyList())
+
+        override suspend fun labels(variable: VariableKey): Outcome<List<String>> = Outcome.Success(emptyList())
+
+        override suspend fun values(
+            variable: VariableKey,
+            label: String,
+        ): Outcome<List<String>> = Outcome.Success(emptyList())
+
+        override fun operators(variable: VariableKey): List<Operator> = emptyList()
+    }
+}

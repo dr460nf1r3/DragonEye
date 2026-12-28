@@ -15,19 +15,18 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
-import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
-import org.dr460nf1r3.dragoneye.feature.dashboards.option
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
@@ -37,6 +36,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
+import org.dr460nf1r3.dragoneye.testing.fakes.option
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -197,8 +198,8 @@ class DashboardViewModelTest {
                 Outcome.Success(resolved(dashboard, customVariable("instance", names)))
             }
             val viewModel = open()
-            viewModel.choose("instance", VariableValue.All)
-            viewModel.choose("job", VariableValue.Chosen(listOf(option("mysql"))))
+            viewModel.variables.choose(VariableKey("instance"), VariableValue.All)
+            viewModel.variables.choose(VariableKey("job"), VariableValue.Chosen(listOf(option("mysql"))))
             settle()
 
             assertEquals(
@@ -267,7 +268,7 @@ class DashboardViewModelTest {
             val before = open(saved)
             before.show(YESTERDAY)
             before.refreshEvery(5.seconds)
-            before.choose("job", VariableValue.All)
+            before.variables.choose(VariableKey("job"), VariableValue.All)
             before.toggleRow(
                 before
                     .content()

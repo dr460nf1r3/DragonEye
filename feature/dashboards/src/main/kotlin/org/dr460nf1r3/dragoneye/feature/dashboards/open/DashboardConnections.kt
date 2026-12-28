@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
 import javax.inject.Inject
@@ -16,6 +18,7 @@ internal class DashboardConnections
         private val open: OpenDashboards,
         private val loader: DashboardLoader,
         private val stars: StarredDashboards,
+        private val variables: VariableControls,
         private val clock: Clock,
         private val device: DeviceZone,
     ) {
@@ -36,7 +39,7 @@ internal class DashboardConnections
             scope: CoroutineScope,
         ): DashboardConnection {
             val dashboard = open.find(uid, saved)
-            dashboard.choices.onEach(saved::writeChoices).launchIn(scope)
+            dashboard.choices.onEach { saved.writeChoices(dashboard.storable(it)) }.launchIn(scope)
             return DashboardConnection(
                 dashboard = dashboard,
                 clock = clock,
@@ -46,6 +49,19 @@ internal class DashboardConnections
                 load = { attempts -> loader.load(uid, dashboard, attempts) },
             )
         }
+
+        fun variables(
+            connection: DashboardConnection,
+            scope: CoroutineScope,
+        ): VariableControl = variables.controlOf(connection, scope)
+
+        // Android writes the saved state outside the app, and a value can be a part of a log line.
+        private fun OpenDashboard.storable(choices: DashboardChoices): DashboardChoices =
+            if (shown?.run { resolved.dashboard.hasLineVariables } == true) {
+                choices.copy(selection = VariableSelection())
+            } else {
+                choices
+            }
 
         fun close(uid: String) = open.close(uid)
     }
