@@ -9,7 +9,7 @@ public interface ProfileStore {
     public val active: Flow<Profile?>
 
     /** Adds the profile, or replaces the one with the same ID. The first profile becomes the active one. */
-    public suspend fun save(profile: Profile)
+    public suspend fun save(profile: Profile): Outcome<Unit>
 
     /**
      * Gives the [change] the stored profile and returns the new one, or null if there is no profile with this [id].
@@ -18,10 +18,13 @@ public interface ProfileStore {
     public suspend fun update(
         id: ProfileId,
         change: (Profile) -> Profile,
-    ): Profile?
+    ): Outcome<Profile?>
 
     public suspend fun activate(id: ProfileId)
 
-    /** Also makes another profile active if [id] is the active one. The caller signs out first. */
-    public suspend fun delete(id: ProfileId)
+    /**
+     * Also makes another profile active if [id] is the active one. The caller signs out first. The profile stays if a
+     * part of its data stays, so the user can delete it again.
+     */
+    public suspend fun delete(id: ProfileId): Outcome<Unit>
 }
