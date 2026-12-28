@@ -134,6 +134,20 @@ class FlameGraphTest {
     }
 
     @Test
+    fun `a function of the list ends a focus on another call`() {
+        showGraph()
+        tap(x = 100f, row = 1)
+        compose.onNodeWithText("Focus").performClick()
+        waitForBars()
+
+        press("Functions")
+        press("idle")
+
+        compose.onNodeWithText("idle").assertIsDisplayed()
+        compose.onNodeWithText("Reset").assertDoesNotExist()
+    }
+
+    @Test
     fun `the list and the call say what changed`() {
         val names = listOf("total", "old", "new", "slow", "fast")
         val before =

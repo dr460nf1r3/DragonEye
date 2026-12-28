@@ -66,6 +66,15 @@ class ProfileTest {
     }
 
     @Test
+    fun `a call with the same name below another one is not the one of the path`() {
+        val names = listOf("total", "main", "idle", "work")
+        val profile = read(profileFrame(levels = listOf(0, 1, 1, 2), values = listOf(9, 4, 5, 5), names = names))
+
+        assertNull(profile.find(listOf("total", "main", "work")))
+        assertEquals(3, profile.find(listOf("total", "idle", "work")))
+    }
+
+    @Test
     fun `names the field that a profile needs`() {
         val frame = profileFrame(levels = listOf(0), values = listOf(1))
         val withTexts = frame.fields.map { if (it.name == "self") fieldOf("self", Column.Texts(listOf("a"))) else it }

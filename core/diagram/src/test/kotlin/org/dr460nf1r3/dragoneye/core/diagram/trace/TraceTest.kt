@@ -32,10 +32,10 @@ class TraceTest {
 
     @Test
     fun `a trace lasts from its first start to its last end`() {
-        val trace = read(spanOf("a", start = 40, duration = 10), spanOf("b", start = 30, duration = 90))
+        val trace = read(spanOf("a", start = 40, duration = 200), spanOf("b", start = 30, duration = 90))
 
         assertEquals(30.0, trace.start, 0.0)
-        assertEquals(90.0, trace.duration, 0.0)
+        assertEquals(210.0, trace.duration, 0.0)
     }
 
     @Test
