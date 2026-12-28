@@ -23,6 +23,19 @@ class WebPageTest {
         assertEquals(hosts, hosts.mapValues { (address, _) -> webPageAt(address)?.host })
     }
 
+    /** Android finds no browser for a scheme in upper case. */
+    @Test
+    fun `the scheme and the host are in lower case, and the rest stays as it is`() {
+        val addresses =
+            mapOf(
+                "HTTPS://Wiki.Example.org:8443/Down?X=1#Top" to "https://wiki.example.org:8443/Down?X=1#Top",
+                "Http://User:Pw@Example.org" to "http://User:Pw@example.org",
+                "https://wiki.example.org/a" to "https://wiki.example.org/a",
+            )
+
+        assertEquals(addresses, addresses.mapValues { (address, _) -> webPageAt(address)?.address })
+    }
+
     @Test
     fun `a host outside of ASCII opens under the name that the user reads`() {
         val page =

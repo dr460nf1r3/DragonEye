@@ -14,7 +14,8 @@ private val ASCII_HOST = Regex("""[a-z0-9._-]+|\[.+]""")
 
 /**
  * A page that a browser can open. The [address] has the [host] in ASCII, because each browser could change the
- * [writtenHost] in its own way and then lead to another server.
+ * [writtenHost] in its own way and then lead to another server. Its scheme is in lower case, because Android finds no
+ * browser for another one.
  */
 internal data class WebPage(
     val address: String,
@@ -30,12 +31,13 @@ internal fun webPageAt(text: String): WebPage? {
     val parts = PAGE.matchEntire(text)?.groupValues
     val host = parts?.let { (_, _, _, written) -> asciiOf(written) }
     if (host == null || MISLEADING.containsMatchIn(text)) return null
-    val (_, scheme, login, written, rest) = parts
+    val (_, writtenScheme, login, written, rest) = parts
+    val scheme = writtenScheme.lowercase()
     return WebPage(
         address = "$scheme://$login$host$rest",
         host = host,
         writtenHost = written,
-        isEncrypted = scheme.equals("https", ignoreCase = true),
+        isEncrypted = scheme == "https",
     )
 }
 

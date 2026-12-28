@@ -36,18 +36,19 @@ internal fun AddressSheet(
     onOpen: (String) -> Unit,
 ) {
     val page = remember(address) { webPageAt(address) }
+    val shown = page?.address ?: address
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     ChoiceSheet(onDismiss) {
         SheetColumn(gap = MaterialTheme.spacing.sectionGap) {
             if (page == null) Refusal() else Destination(page)
-            CompleteAddress(address)
+            CompleteAddress(shown)
             ChipRow {
                 if (page != null) Button(onClick = { onOpen(page.address) }) { Text(stringResource(R.string.ui_open)) }
                 OutlinedButton(
                     onClick = {
                         scope.launch {
-                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, address)))
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, shown)))
                             onDismiss()
                         }
                     },

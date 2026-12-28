@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -54,6 +56,17 @@ class AddressHostTest {
     }
 
     @Test
+    fun `the page that opens is exactly the one that the user saw`() {
+        tap("HTTPS://Wiki.b\u00FCcher.example/A")
+        val shown = "https://wiki.xn--bcher-kva.example/A"
+        compose.onNodeWithText(shown).assertIsDisplayed()
+
+        compose.onNodeWithText("Open").performClick()
+
+        assertEquals(shown, started()?.dataString)
+    }
+
+    @Test
     fun `back closes the question and opens nothing`() {
         tap(PAGE)
         compose.runOnUiThread {
@@ -91,7 +104,7 @@ class AddressHostTest {
         tap("http://\u0430pple.example/")
 
         compose.onNodeWithText("Not encrypted").assertIsDisplayed()
-        compose.onNodeWithText("xn--pple-43d.example", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("xn--pple-43d.example", substring = true).assertCountEquals(2)
     }
 
     @Test
