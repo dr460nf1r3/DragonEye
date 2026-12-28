@@ -126,17 +126,18 @@ class BarChartsTest {
     }
 
     @Test
-    fun `only the first time of a frame makes categories`() {
+    fun `only the first time of a frame joins it, and another one keeps its values`() {
         val first =
             table(
                 "Time" to Column.Times(listOf(0L, DAY)),
                 "in" to numbers(1.0, 2.0),
                 "end" to Column.Times(listOf(5 * DAY, 6 * DAY)),
             )
+        val frames = arrayOf(first, table("Time" to Column.Times(listOf(0L)), "out" to numbers(3.0)))
 
-        val model = model(first, table("Time" to Column.Times(listOf(0L)), "out" to numbers(3.0)))
-
-        assertEquals(listOf(listOf("1", "3"), listOf("2")), textsOf(model))
+        assertEquals(listOf(listOf("1", "3"), listOf("2")), textsOf(model(*frames)))
+        val ends = result(*frames, content = content.copy(category = "end")).ready()
+        assertEquals(listOf("1970-01-06 00:00:00", "1970-01-07 00:00:00"), ends.names.texts)
     }
 
     private fun textsOf(model: BarChartModel) =
