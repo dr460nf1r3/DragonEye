@@ -588,6 +588,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
 - Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age.
 - From a panel in full screen, open one of its queries in the query console.
+- The annotations of Grafana and the alert states of Prometheus on time series and state timeline panels. The user can add an annotation. See [annotations.md](specs/annotations.md).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
 **Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
@@ -1241,5 +1242,4 @@ These items are not planned. The design must not prevent them.
 - `MetricStyle` (section 5.3). No milestone contains it.
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
 - A nix package and a NixOS module of the relay (section 4.6), which need the archive of a release.
-- Grafana annotations and alert state changes on time series panels.
 - Critical alerts that bypass Do Not Disturb, with the system permission for this.

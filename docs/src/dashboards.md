@@ -4,8 +4,9 @@ The app shows the dashboards of the Grafana server in the active profile. If
 there is no profile, add one first, as described in
 [Profiles and login](profiles.md).
 
-The app only reads dashboards. To add or change a dashboard, use Grafana. The
-only thing that the app changes in Grafana is the star of a dashboard.
+The app only reads dashboards. To add or change a dashboard, use Grafana. The app
+changes two things in Grafana: the star of a dashboard and your own
+[annotations](#annotations-and-alerts).
 
 ## Dashboard list
 
@@ -131,6 +132,8 @@ Time series panels and state timeline panels can be zoomed in full screen:
   data for the visible time, so a zoomed chart has more detail.
 - Tap the chart to see the values at that time. To move the cursor, press and hold
   the chart and then move your finger.
+- To add an annotation, press and hold the chart without a movement. See
+  [Add an annotation](#add-an-annotation).
 - _Reset zoom_ goes back to the time range of the dashboard.
 - _Use for dashboard_ sets the visible time as the time range of the dashboard and
   goes back to it. This is not available for a panel with a time shift, because
@@ -155,6 +158,8 @@ work:
 | Left arrow, right arrow | Move the cursor to the previous or next value        |
 | Shift with an arrow     | Show an earlier or a later time                      |
 | Plus, minus             | Zoom in or out                                       |
+| E                       | Show the annotations and alerts of the visible time  |
+| A                       | Add an annotation at the cursor, or in the middle    |
 | Escape                  | Hide the cursor. Without a cursor, the app goes back |
 
 The keyboard shortcuts screen of Android also lists them while the chart is open.
@@ -177,6 +182,107 @@ from the menu. The query has the values of the variables that are set in the
 dashboard, and the visible time. The button is not there if the panel has no query for
 the Prometheus of the profile.
 
+## Annotations and alerts
+
+Time series panels and state timeline panels show the annotations of Grafana, and when
+alerts were pending or firing. The marks are between the chart and its time labels:
+
+| Mark                              | Meaning                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Triangle with a dashed line       | An annotation at one time                                                                        |
+| Bar with two dashed lines         | An annotation with a start and an end. The time between them has a light colour in a time series |
+| Filled bar with the severity mark | An alert was firing. The time also has a light colour in a time series                           |
+| Bar that only has an outline      | An alert was pending, so its condition was true but not yet for the time that the rule waits     |
+
+![A CPU chart with an annotation, an annotation with a start and an end, and an alert that is firing](images/dashboards/annotations.png)
+
+If several alerts are active at the same time, they share one bar. A firing alert goes
+before a pending one, and then the highest severity counts.
+
+In full screen, tap a mark to see its details. If other marks are close to it, the
+sheet has all of them. A web address in the text of an annotation opens in the
+browser when you tap it. Other formatting, such as HTML, is removed.
+
+![The details of an annotation with its text, its time, its tags and its author](images/dashboards/annotation-details.png)
+
+### Choose what is shown
+
+Open the menu at the top of the dashboard and tap _Annotations_. The sheet has a
+switch for each annotation query of the dashboard and the switch _Alert states_. A
+change stays in the app until you leave the dashboard.
+
+![The sheet with the switches of the annotation queries, and below them a notice for each query with a problem](images/dashboards/annotation-switches.png)
+
+The app runs the queries of Grafana itself and of the Prometheus server in the
+profile. A query of another data source has a switch without a function. If a query
+fails or its answer is not complete, the sheet says so and the menu entry has a mark.
+The panels still show their data.
+
+A Prometheus query makes an annotation of each value above 0. An expression such as
+`up == 0` returns the value 0 and thus shows nothing, also in Grafana. Use
+`up == bool 0` instead, which returns 1 for a target that is down.
+
+### Which alerts are on a chart
+
+Grafana does not know which alert rules of Prometheus belong to a panel. The app
+compares the expression of each alert rule with the queries of the panel. An alert is
+on the chart if both use the same metric and if their labels do not exclude each
+other. For example, an alert on `node_load1{job="node"}` is on a chart of `node_load1`,
+but not on a chart of `node_load1{job="database"}`. If a query uses a recording rule, the app
+also compares the metrics of that rule.
+
+This can show an alert too many, for example if the rule and the panel use the
+metric `up` for different purposes. The details of an alert have the expression of its
+rule, so you can see why it is on the chart.
+
+An alert is missing on a chart in these cases:
+
+- The rule uses another metric, or no metric at all.
+- The rule was renamed or deleted since then.
+- The alert started and ended between two evaluations of the rule.
+- The panel uses another data source than the Prometheus server in the profile.
+- Grafana manages the alert. The app only reads the alerts of Prometheus.
+
+The times are exact to the evaluation interval of the rule. For a long time range they are
+less exact, because the app does not ask for more values than the chart can show.
+
+### Add an annotation
+
+1. Open a time series or a state timeline in full screen.
+2. Press and hold the chart at the desired time, and lift your finger without a
+   movement.
+3. Enter a text. Tags are optional. You can choose one that Grafana has or enter another
+   one.
+4. If the annotation has an end, turn on _Time range_ and set it.
+5. Tap _Save_.
+
+![The form for an annotation with its text, its tags, its start and the switch for the end](images/dashboards/annotation-form.png)
+
+To mark a period, press and hold the chart, then move your finger to the other end and lift
+it. The button _Add annotation_ below the chart opens the form with this
+period.
+
+All users of the dashboard can see the annotation. It is only on this panel. _Undo_ deletes
+it again.
+
+Grafana decides who can add an annotation. By default, this needs the
+role Editor or Admin, or the permission to edit the dashboard. If you do not have it, a
+hold only moves the cursor. The function is also not available if the switch _Annotations & Alerts_
+of the dashboard is off, because the annotation would not appear, or if the app shows saved
+data.
+
+If Grafana refuses the annotation or is not reachable, the form stays open and shows the
+reason. The app does not send it again by itself.
+
+### Change or delete an annotation
+
+The details of an annotation have the buttons _Edit_ and _Delete_ if you added
+it to this dashboard. You cannot undo a deletion. To change the annotation of another person, use
+Grafana.
+
+If the profile uses the token of a service account, the annotations of this service account count as
+yours. An annotation without an author is read-only.
+
 ## Without a connection
 
 The app keeps the last data of a starred dashboard on the phone, encrypted. If the
@@ -186,6 +292,7 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 - Only starred dashboards that you opened in the app are kept.
 - Only panels that were loaded have data. The others show _Not in the saved data_.
 - The time range and the variables stay as they were when the data was saved.
+- The annotations and the alert states are part of the saved data, without the authors.
 - The list only shows the saved dashboards and the age of their data. This also
   works if you start the app without a connection.
 - If you remove the star, the saved data of this dashboard is deleted. If you

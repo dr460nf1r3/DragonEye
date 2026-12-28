@@ -27,7 +27,8 @@ own code, because Grafana only links its own alerts to a panel.
 
 ## 3. Annotation queries
 
-- The dashboard parser reads `annotations.list` of the classic schema and `annotations` of schema v2.
+- The dashboard parser reads `annotations.list` of the classic schema. A dashboard of schema v2 needs no parser of its
+  own, because the classic API of Grafana converts it.
 - If the list has no built-in query, the app adds "Annotations & Alerts" as Grafana does.
 - The app runs these queries:
   - The Grafana source with the type "dashboard": the annotations of this dashboard.
@@ -47,6 +48,10 @@ own code, because Grafana only links its own alerts to a panel.
 - A copy of a repeated panel uses the panel ID of its original.
 - The queries run one time for each refresh of the dashboard, not for each panel. A full-screen chart runs them again
   for its own time range after a zoom.
+- The filter for the panel of an annotation applies only to the "dashboard" query, as in Grafana. An annotation that
+  two queries return is shown one time.
+- A Prometheus query of another data source than the one of the profile counts as a query that the app does not run.
+- The events use the time range of the dashboard, also on a panel with a relative time of its own, as in Grafana.
 
 ## 4. Drawing
 
@@ -56,7 +61,9 @@ own code, because Grafana only links its own alerts to a panel.
   least 5 dp, so it stays visible.
 - The lines and areas are behind the data. The markers are in a strip between the plot and the time labels. The strip
   exists only while the chart has a marker, so other charts keep their layout.
-- The colour comes from the query. The app maps it to the theme with the same rule as the other dashboard colours.
+- The colour comes from the query. The app only takes its hue, and a grey is neutral. An annotation thus never looks like
+  a severity.
+- A state timeline fills the plot with blocks, so it has the lines above them, with an edge, and no areas.
 - An alert state has its own row in the strip, so it cannot be mistaken for an annotation:
   - Firing is a filled bar with the severity mark, and a light area behind the data.
   - Pending is a bar with an outline only and has no area.
@@ -66,10 +73,12 @@ own code, because Grafana only links its own alerts to a panel.
   48 dp high. If markers are closer together than 48 dp, the sheet lists all of them.
 - The sheet shows the text, the tags, the time and the author. For an alert it shows the name, the severity, the
   state, the times and the labels that differ between its instances.
-- The text of an annotation can contain HTML. The app shows it as plain text, and a link opens only after a tap.
+- The text of an annotation can contain HTML. The app shows it as plain text, with the address of an HTML link behind its
+  words. A complete `http` or `https` address opens after a tap, as the other links of a dashboard do. The app has no
+  dialog before a link, and the whole address is visible.
 - The cursor legend names the annotations and the alerts at the time of the cursor.
-- The text alternative of a chart says how many annotations it has, and which alerts were firing. The markers are also
-  accessibility actions in full screen.
+- The text alternative of a chart says how many annotations it has, and which alerts were firing. The markers have
+  one accessibility action in full screen, which opens the sheet with all visible events. The key `E` does the same.
 
 ## 5. Alert states
 
@@ -114,12 +123,15 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
 
 ### Reading the states
 
-- One range query reads the states of all rules that belong to the visible panels:
+- One range query reads the states of all rules that belong to the charts of the dashboard:
   `max_over_time(ALERTS{alertname=~"<names>"}[<step>])`. The names are escaped.
 - The step is the evaluation interval of the rules, or the time of one dp of the chart if this is longer.
   `max_over_time` finds an alert that is shorter than the step. The start and the end are exact to one step.
 - A second query reads `ALERTS_FOR_STATE`, whose value is the time at which the alert became active. It gives the
   exact start of the pending state.
+- The start of the firing state is exact only if the rule does not wait. Otherwise it is exact to one step. The steps are
+  aligned, so a refresh does not move an old state.
+- The states are read for all charts of the dashboard, not only for the visible ones. Scrolling thus sends no request.
 - A series belongs to a rule when it has the name and the fixed labels of this rule. A label with a template has no
   fixed value and is not compared.
 - One request returns at most 500 series. When it returns 500, the app shows a notice that alerts can be missing.
@@ -134,15 +146,18 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
   finger. This time is not moved to the nearest sample. The phone gives the haptic feedback of a long press.
 - Hold and move keeps its function: the cursor follows the finger and gives a tick for each value. When the finger is
   lifted, the cursor legend has the button "Add annotation". It proposes the range from the start to the end of the
-  movement.
+  movement. The next place of the cursor removes the range and the button.
 - The movement starts when the finger leaves the touch slop of Android. Below it, the gesture counts as a hold.
 - The key `A` and an accessibility action open the same sheet at the cursor, or in the middle of the chart when no
   cursor exists.
 - The sheet has the text, the tags and the time. A switch adds an end time. The text is required, and the end cannot
   be before the start.
-- Tags are chips. The app proposes the tags that Grafana has (`GET /api/annotations/tags`).
+- The switch proposes an end 15 minutes after the start.
+- Tags are chips. The app proposes at most 6 tags that Grafana has (`GET /api/annotations/tags`). If this request fails, the
+  form works without them. A tag that is still in the text field when the user saves is part of the annotation.
 - The annotation belongs to the dashboard and the panel. The app does not create annotations of the organisation.
 - The app sends `POST /api/annotations`, shows the annotation and offers "Undo", which deletes it again.
+- When the user closes the sheet before the answer, an error appears as a snackbar.
 - The sheet stays open with its content when the request fails, and shows the reason. The app does not repeat the
   request by itself and does not store it for later, because the annotation could then exist two times.
 
@@ -166,16 +181,17 @@ The permission is read from the classic answer, because the newer dashboard API 
 - "Edit" opens the sheet of section 6 with the content of the annotation.
 - When the user removes the end time, the app sends the start as the end. Grafana ignores an end of 0 in an update.
 - "Delete" needs a confirmation in a dialog. It has no undo, because a new annotation would have another ID.
-- An annotation without an author, or a profile with the token of a service account whose login does not match, is
-  read-only.
+- An annotation without an author is read-only. Grafana returns the login of a service account, and it is the login of
+  `/api/user`, so a profile with a token can also edit its own annotations. A `stackTest` proves this.
 
 ## 8. Switches
 
 - The menu of a dashboard has "Annotations". It opens a sheet with a switch for each annotation query that is not
   hidden, and the switch "Alert states". Grafana shows the same queries above the dashboard.
 - A switch starts with the value of the dashboard. "Alert states" starts on.
-- A change is valid while the dashboard is open and is not saved, as for the time range.
-- The notices of sections 3 and 5 are in this sheet. The menu entry has a mark when one exists.
+- A change is valid while the dashboard is open and is not saved, as for the time range. A query is known by its name.
+- The notices of sections 3 and 5 are in this sheet. The menu entry has the mark of the worst one.
+- The offline view of a dashboard does not have this menu entry, because its events are fixed.
 
 ## 9. Modules
 
@@ -191,7 +207,13 @@ No module and no line of the graph in section 4.3 is new.
 - `testing:fakes`: A fake for each contract.
 
 The events are a flow of their own next to the panel results. A chart thus draws its data first and the events when they
-arrive.
+arrive. One round of requests gives one result with the annotations and the alert states. A query that fails gives a
+notice and no events.
+
+A full-screen chart keeps its own events and does not replace those of the dashboard. A zoom asks one time for its period.
+The width of the pane sets the step, so two charts of one dashboard have the same states.
+
+The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which the silences also use.
 
 ## 10. Snapshots
 
@@ -217,11 +239,11 @@ bool 0`, a query for one selected panel and a query of an unsupported type.
 - `scripts/stack-accounts.sh` creates known annotations through the API, because Grafana cannot provision them: a
   point, a range, one on a panel and one of the organisation with a tag. A restart does not create them again.
 - `rules.yml` gets the alert `Blinking`. It depends on the metric `up` of Prometheus and on the clock, waits 10
-  seconds, then fires, and ends every two minutes. The times of both states are thus known. Its severity is `info`.
+  seconds, then fires. It is active in each even minute of the clock and gone in each odd one. The times of both states are thus known. Its severity is `info`.
 - Unit tests:
   - The rule of section 5, with one test for each pair of matchers and each wrong result that the section names.
   - Samples to ranges, with a gap, a missing end and an alert that is shorter than the step.
-  - The parser with both schemas, the panel filter and the ported tests.
+  - The parser, the panel filter and the ported tests.
   - A snapshot of an earlier version.
 - Gesture tests: hold and lift opens the sheet, hold and move only scrubs, one finger pans, two fingers zoom, and a
   chart without permission does not react to a hold. The existing gesture tests stay unchanged.
@@ -254,8 +276,6 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 
 ## 15. Open
 
-- Whether Grafana returns the login of a service account in an annotation. The `stackTest` answers this. Until then
-  such a profile can create and undo, and cannot edit.
 - Grafana has a new annotation API behind a feature flag that is off in 13.4. If a later version removes the old API,
   only `data:grafana` changes.
 
