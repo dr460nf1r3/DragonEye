@@ -110,7 +110,7 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
 - The step writes the keystore to a temporary directory outside of the repository and deletes it at its end. The
   configuration of `fdroidserver` has the name of the environment variable, not the password.
 - `.github/fdroid-certificate.sha256` has the fingerprint. The job `Release tag` refuses a tag without this file.
-- `docs/src/releases.md` gets the steps to create the key. The owner keeps a copy of the keystore and the password
+- The owner creates the key and keeps a copy of the keystore and the password
   outside of GitHub, and separate from the copy of the APK key. The place is not recorded in the repository.
 - A lost repository key costs each user one action: they add the repository again with a new fingerprint. The apps
   and the profiles stay. A lost APK key is worse, because each user then has to install the app again.
@@ -331,7 +331,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 
 - One release has passed through the pipeline, and its website has the book and the repository.
 - The five tests on a device in section 10 have passed, with two real releases.
-- The page "Install and update" exists, and `introduction.md`, `README.md`, `releases.md` and `development.md` agree
+- The page "Install and update" exists, and `introduction.md`, `README.md` and `development.md` agree
   with it.
 - Section 3 of the base specification names the F-Droid repository in the row "Distribution".
 

@@ -1037,7 +1037,7 @@ Rules for the jobs `Sign` and `Release`:
 
 - `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
 
-The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository. The page `docs/src/releases.md` has the steps.
+The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository.
 
 The automerge of Renovate depends on this pipeline. It runs for each pull request, so a Renovate pull request has the checks that prove it.
 
