@@ -38,11 +38,11 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
 internal class EngineBench(
     test: TestScope,
+    val snapshots: FakeSnapshotStore = FakeSnapshotStore(),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
     val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
-    val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
     val annotations = FakeAnnotationSource()

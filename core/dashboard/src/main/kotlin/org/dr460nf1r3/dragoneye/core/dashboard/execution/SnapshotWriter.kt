@@ -52,12 +52,19 @@ internal class SnapshotWriter
         ) {
             val range = period.rangeOf(view.window)
             if (view.resolved.dashboard.isStarred && range != null) {
-                store.write(
-                    view.profile.id,
-                    results.snapshot(view, period.now, range).copy(events = eventsOf(view)),
-                )
+                val events = eventsOf(view)
+                store.write(view.profile.id, results.snapshot(view, period.now, range).copy(events = events))
             }
         }
 
-        private fun eventsOf(view: DashboardView) = kept?.takeIf { it.first == view.identity() }?.second.orEmpty()
+        // Without an answer for the view, for example after a start of the app, the events of the snapshot stay.
+        private suspend fun eventsOf(view: DashboardView): Map<PanelKey, List<ChartEvent>> =
+            kept?.takeIf { it.first == view.identity() }?.second ?: savedEventsOf(view)
+
+        private suspend fun savedEventsOf(view: DashboardView): Map<PanelKey, List<ChartEvent>> =
+            store
+                .read(view.profile.id, view.resolved.dashboard.uid)
+                ?.takeIf { it.resolved.variables == view.resolved.variables }
+                ?.events
+                .orEmpty()
     }

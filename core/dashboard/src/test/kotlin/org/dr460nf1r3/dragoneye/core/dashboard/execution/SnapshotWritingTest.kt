@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
+import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.events.OWN
 import org.dr460nf1r3.dragoneye.core.dashboard.events.annotation
@@ -19,20 +20,27 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+
+private val OTHER_NODE =
+    ResolvedVariable(customVariable("node", optionsOf("web-2")), optionsOf("web-2"), chosen("web-2"))
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SnapshotWritingTest {
@@ -146,6 +154,48 @@ class SnapshotWritingTest {
         }
 
     @Test
+    fun `an outage after a start of the app keeps the events of the snapshot`() =
+        runTest {
+            val snapshots = benchWithResults().also { it.saveNote() }.snapshots
+            val bench = benchWithResults(snapshots)
+            bench.annotations.answer = { Outcome.Failure(StackError.Unreachable) }
+            val resolved = bench.resolve(dashboard(rowOf(chart("1")), isStarred = true))
+            bench.viewer.events(requestOf(resolved, query(OWN))).last()
+
+            advanceTimeBy(6.minutes)
+            bench.viewer.panels(viewOf(resolved, "1")).last()
+
+            assertEquals(START.plusSeconds(360), bench.snapshot()?.takenAt)
+            assertEquals(listOf("kept"), bench.savedNotes())
+        }
+
+    @Test
+    fun `a zoom of one chart does not remove the events of the dashboard`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.saveNote()
+            bench.annotations.answer = { Outcome.Success(emptyList()) }
+            val zoomed = requestOf(resolved, query(OWN)).copy(window = TimeWindow(from = "now-5m", to = "now"))
+            bench.viewer.events(zoomed).last()
+
+            advanceTimeBy(6.minutes)
+            bench.viewer.panels(viewOf(resolved, "1")).last()
+
+            assertEquals(listOf("kept"), bench.savedNotes())
+        }
+
+    @Test
+    fun `keeps no event of other values of the variables`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.saveNote()
+
+            bench.viewer.panels(viewOf(resolved.copy(variables = listOf(OTHER_NODE)), "1")).last()
+
+            assertEquals(emptyList<String>(), bench.savedNotes())
+        }
+
+    @Test
     fun `keeps no event of another time window`() =
         runTest {
             val bench = benchWithResults()
@@ -179,8 +229,8 @@ class SnapshotWritingTest {
         return resolved
     }
 
-    private fun TestScope.benchWithResults() =
-        EngineBench(this).apply { panels.answer = { _: PanelRequest -> Outcome.Success(result(1.0)) } }
+    private fun TestScope.benchWithResults(snapshots: FakeSnapshotStore = FakeSnapshotStore()) =
+        EngineBench(this, snapshots).apply { panels.answer = { _: PanelRequest -> Outcome.Success(result(1.0)) } }
 
     private suspend fun EngineBench.snapshot() = snapshots.read(SAMPLE_PROFILE.id, "node")
 
