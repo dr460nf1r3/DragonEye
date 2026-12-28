@@ -108,7 +108,8 @@ this question. If you close the prompt or the unlock fails, nothing is saved. Th
 question then opens again and says why, and the form keeps your text.
 
 After the silence is saved, _Undo_ ends it, or restores the silence as it was before
-the change.
+the change. If the undo gets no answer, you cannot tap _Undo_ again, because this could
+create the silence twice. Look for it in the list instead.
 
 If you change the matchers of an active silence, Alertmanager ends it and creates
 another one. The old silence is then in the list as expired.
