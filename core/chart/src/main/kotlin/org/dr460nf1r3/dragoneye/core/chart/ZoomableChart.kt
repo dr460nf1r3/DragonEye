@@ -140,6 +140,7 @@ private fun ColumnScope.ZoomablePlot(
         is PanelContent.BarGauge,
         is PanelContent.Table,
         is PanelContent.Text,
+        is PanelContent.Logs,
         is PanelContent.Unsupported,
         -> {
             PanelMessage(stringResource(R.string.chart_no_data))

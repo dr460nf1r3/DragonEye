@@ -98,11 +98,26 @@ public sealed interface PanelContent {
         public enum class ValueAlignment { LEFT, CENTER, RIGHT }
     }
 
+    /** The log lines of Loki. The names of the options are in `panels/logs/panelcfg.cue` of Grafana. */
+    @Serializable
+    public data class Logs(
+        val hasTime: Boolean = false,
+        val hasLevel: Boolean = true,
+        val isWrapped: Boolean = false,
+        val isNewestFirst: Boolean = true,
+        /** A touch on a line opens all its labels and fields. */
+        val hasDetails: Boolean = true,
+    ) : PanelContent
+
     /** The app shows a placeholder with the name of the type. */
     @Serializable
     public data class Unsupported(
         val typeName: String,
-    ) : PanelContent
+        val reason: Reason = Reason.TYPE,
+    ) : PanelContent {
+        /** The app does not have the type, or it shows only the lines of Loki, or the profile has no Loki. */
+        public enum class Reason { TYPE, LOG_SOURCE, NO_LOKI }
+    }
 
     public enum class Orientation { AUTO, HORIZONTAL, VERTICAL }
 

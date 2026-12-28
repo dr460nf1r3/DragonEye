@@ -172,8 +172,7 @@ class SignOutTest {
                 authentication = authentication,
                 profiles = profiles,
                 keptData = keptData(),
-                registrar = bench.registrar,
-                scope = scope,
+                exit = RelayExit(bench.registrar, scope),
             )
         sessions.signOut(HOME.id)
     }

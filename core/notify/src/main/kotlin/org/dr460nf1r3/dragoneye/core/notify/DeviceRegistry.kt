@@ -7,11 +7,11 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 public interface DeviceRegistry {
     public suspend fun offer(profile: Profile): Outcome<PushOffer>
 
-    /** Also replaces the endpoint of a device that the relay knows. */
+    /** Also replaces the endpoint and the matchers of a device that the relay knows. */
     public suspend fun register(
         profile: Profile,
         device: DeviceId,
-        endpoint: PushEndpoint,
+        registration: DeviceRegistration,
     ): Outcome<Unit>
 
     /** Also succeeds if the relay does not know the device. */

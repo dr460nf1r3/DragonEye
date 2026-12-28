@@ -17,6 +17,7 @@ and the shortcuts. Section 12 of the specification has the open items.
   module graph and the content of each module. Only `push:fcm`, `wear:phone` and `wear:watch` can use a Google library.
 - `push/`: the push services and notifications. `wear/`: the watch app and its link to the phone app.
 - `surface/`: the widgets, the Quick Settings tile and the shortcuts. `core:surface` has their decisions.
+  `update/`: the daily check for a new version. `core:update` has its rules.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
   and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.
@@ -25,10 +26,9 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source of all modules and `NOTICE.md`.
 - `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable (section 9.5). A ported
   declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`, or in `core:look` for the watch.
-- `build-logic/`: the convention plugins `dragoneye.*`. All shared build
-  configuration is here, and a module only has its dependencies and namespace.
-  `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the
-  suite `stackTest`.
+- `build-logic/`: the convention plugins `dragoneye.*`. All shared build configuration is here, and a module only has its
+  dependencies and namespace. `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the suite
+  `stackTest`.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
 - `config/detekt/`, `.editorconfig`, `renovate.json`: the limits and the exceptions of
@@ -50,10 +50,10 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `scripts/`: the checks, the release, `e2e.sh` and the scripts that `nix/stack.nix`
   reads. `scripts/tests/` has their tests, which the flake check `scripts` runs.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
-- `docs/`: `spec.md` and an mdBook project with the user documentation in
-  `docs/src/`. The specification is not part of the book.
+- `fdroid/`: the metadata of the F-Droid repository, which `scripts/build-fdroid-repo.sh` builds.
+- `docs/`: `spec.md`, and an mdBook project in `docs/src/` with the user documentation.
 - `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
-  to the signed release. `docs.yml` builds the book and starts only manually.
+  to the signed release. `docs.yml` publishes the book and the F-Droid repository.
   `.github/enable-triggers.patch` has the triggers of `ci.yml`, which are applied.
 
 ### New modules
@@ -64,7 +64,8 @@ architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.f
 
 ## Names
 
-- The app is **DragonEye**. The application ID is `org.dr460nf1r3.dragoneye`.
+- The app is **DragonEye**. The application ID is `org.dr460nf1r3.dragoneye` for the flavor `full`, and the
+  flavor `foss` has the suffix `.foss`.
 - Environment variables are `DRAGONEYE_*`.
 
 ## Commands

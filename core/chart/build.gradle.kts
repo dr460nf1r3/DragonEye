@@ -15,6 +15,8 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
 
+    implementation(project(":core:logs"))
+    implementation(project(":core:logview"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
@@ -28,6 +30,7 @@ dependencies {
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.junit)

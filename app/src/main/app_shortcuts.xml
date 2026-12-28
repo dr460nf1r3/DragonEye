@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android reads this file without the app. The build writes the application ID of the flavor into it. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/surface_shortcut_alerts"
+        android:shortcutId="alerts"
+        android:shortcutLongLabel="@string/surface_shortcut_alerts"
+        android:shortcutShortLabel="@string/surface_shortcut_alerts">
+        <intent
+            android:action="org.dr460nf1r3.dragoneye.link.ALERTS"
+            android:targetClass="org.dr460nf1r3.dragoneye.MainActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/surface_shortcut_silence"
+        android:shortcutId="silence"
+        android:shortcutLongLabel="@string/surface_shortcut_silence"
+        android:shortcutShortLabel="@string/surface_shortcut_silence">
+        <intent
+            android:action="org.dr460nf1r3.dragoneye.link.NEW_SILENCE"
+            android:targetClass="org.dr460nf1r3.dragoneye.MainActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+</shortcuts>

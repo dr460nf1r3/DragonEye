@@ -73,28 +73,16 @@ internal fun ProfileSettings.notice(zone: ZoneId): Notice =
         }
 
         is PushStatus.Failed -> {
-            val words = problem(status.problem)
+            val words = problem(status)
             words.copy(text = words.text + status.lastRegistration?.asLastRegistration(zone).orEmpty())
         }
     }
 
 @Composable
-private fun ProfileSettings.problem(problem: PushProblem): Notice =
-    when (problem) {
+private fun ProfileSettings.problem(status: PushStatus.Failed): Notice =
+    when (status.problem) {
         PushProblem.NOT_AVAILABLE -> {
-            if (isDistributorMissing) {
-                notice(
-                    severity = Severity.WARNING,
-                    title = R.string.notifications_choose_distributor,
-                    text = R.string.notifications_choose_distributor_hint,
-                )
-            } else {
-                notice(
-                    severity = Severity.CRITICAL,
-                    title = R.string.notifications_unavailable,
-                    text = wayToPushService(),
-                )
-            }
+            serviceMissing()
         }
 
         PushProblem.RELAY_UNREACHABLE -> {
@@ -102,6 +90,22 @@ private fun ProfileSettings.problem(problem: PushProblem): Notice =
                 severity = Severity.CRITICAL,
                 title = R.string.notifications_relay_unreachable,
                 text = R.string.notifications_relay_unreachable_hint,
+            )
+        }
+
+        PushProblem.TOO_MANY_DEVICES -> {
+            Notice(
+                severity = Severity.CRITICAL,
+                title = stringResource(R.string.notifications_too_many_devices),
+                text = tooManyDevices(status.refusal),
+            )
+        }
+
+        PushProblem.RELAY_BUSY -> {
+            notice(
+                severity = Severity.WARNING,
+                title = R.string.notifications_relay_busy,
+                text = R.string.notifications_relay_busy_hint,
             )
         }
 
@@ -138,6 +142,33 @@ private fun ProfileSettings.problem(problem: PushProblem): Notice =
             )
         }
     }
+
+@Composable
+private fun ProfileSettings.serviceMissing(): Notice =
+    if (isDistributorMissing) {
+        notice(
+            severity = Severity.WARNING,
+            title = R.string.notifications_choose_distributor,
+            text = R.string.notifications_choose_distributor_hint,
+        )
+    } else {
+        notice(
+            severity = Severity.CRITICAL,
+            title = R.string.notifications_unavailable,
+            text = wayToPushService(),
+        )
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun ProfileSettings.tooManyDevices(refusal: String?): String {
+    val limit =
+        account?.run {
+            pluralStringResource(R.plurals.notifications_device_limit, count = maxDevices, maxDevices)
+        }
+    val advice = stringResource(R.string.notifications_too_many_devices_hint)
+    return listOfNotNull(refusal?.let { "$it." }, limit, advice).joinToString(separator = " ")
+}
 
 /** Only the choice of the user is missing, so another attempt changes nothing. */
 internal val ProfileSettings.isDistributorMissing: Boolean

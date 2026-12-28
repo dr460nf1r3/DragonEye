@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
 
 private val NAME = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
 
@@ -37,6 +39,7 @@ internal fun AddressFields(
             hint = R.string.settings_name_hint,
             problem = state.problems[FormField.NAME],
             keyboard = NAME,
+            modifier = Modifier.testTag(SetupTags.PROFILE_NAME),
         )
         Section(stringResource(R.string.settings_method), itemGap = MaterialTheme.spacing.partGap) {
             MethodChoice(chosen = form.method, onChoose = { onChange(form.copy(method = it)) })
@@ -51,6 +54,7 @@ internal fun AddressFields(
             hint = R.string.settings_grafana_hint,
             problem = state.problems[FormField.GRAFANA_URL],
             keyboard = ADDRESS,
+            modifier = Modifier.testTag(SetupTags.PROFILE_GRAFANA_URL),
         )
     }
 }
@@ -69,6 +73,7 @@ private fun MethodChoice(
                             value = method,
                             name = stringResource(method.label),
                             explanation = stringResource(method.explanation),
+                            tag = SetupTags.PROFILE_PASSWORD_LOGIN.takeIf { method == FormMethod.PASSWORD },
                         )
                     },
                 chosen = chosen,
@@ -108,6 +113,7 @@ internal fun CertificateSwitch(
             hint = stringResource(R.string.settings_certificates_hint),
             isOn = isTrusted,
             onChange = onChange,
+            modifier = Modifier.testTag(SetupTags.PROFILE_USER_CERTIFICATES),
         )
         if (isTrusted) {
             NoticeCard(

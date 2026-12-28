@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.notify.SilenceAction
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotification
 import java.time.Clock
 import javax.inject.Inject
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** Counts down to the end of a silence and offers to change it. */
 internal class SilenceCards
@@ -76,7 +77,7 @@ internal class SilenceCards
                 }
             return NotificationCompat
                 .Builder(context, AlertChannel.SILENCE.idFor(profile.id))
-                .setSmallIcon(R.drawable.notifications_eye)
+                .setSmallIcon(Icons.drawable.ui_eye)
                 .setContentTitle(context.getString(title))
                 .countDownTo(silence.end, now = clock.instant())
         }

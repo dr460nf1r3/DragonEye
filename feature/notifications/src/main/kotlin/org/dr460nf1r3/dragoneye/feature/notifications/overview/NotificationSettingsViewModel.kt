@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
@@ -86,6 +87,13 @@ internal class NotificationSettingsViewModel
                     val chosen = state.receivers
                     state.copy(receivers = if (name in chosen) chosen - name else chosen + name)
                 }
+            }
+        }
+
+        /** The relay gets them with the registration, and the phone already uses them before its answer. */
+        fun changeMatchers(matchers: List<LabelMatcher>) {
+            viewModelScope.launch {
+                if (changes.changeProfile { it.copy(matchers = matchers) }) push.register()
             }
         }
 

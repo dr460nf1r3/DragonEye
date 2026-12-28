@@ -101,7 +101,10 @@ gradle :app:assembleFullDebug :app:assembleFossDebug
 ```
 
 The APKs are in `app/build/outputs/apk/full/debug/` and
-`app/build/outputs/apk/foss/debug/`.
+`app/build/outputs/apk/foss/debug/`. The flavor `foss` has the application ID
+`org.dr460nf1r3.dragoneye.foss`, so both can be installed on one phone. If you
+installed a build of `foss` from before December 2026, it has the ID of `full`. Uninstall
+it before you install a build of `full`. This deletes its profiles.
 
 Gradle does not download Android SDK packages. If the build needs a package that
 is not in `nix/android-sdk.nix`, it fails.
@@ -177,7 +180,9 @@ The script installs the CA of the test stack on the device and writes the profil
 afterwards if the profile is missing.
 
 As of December 2026 nobody has run the recording, because it needs an emulator with KVM.
-The module compiles, but the steps of its test may need a correction.
+The module compiles, and `ScriptedSetupTest` finds the elements of its steps until the
+login on the real screens. The recording itself may still need a correction. It sets the
+language of the app, and not of the device, to English.
 
 ### Relay package
 
@@ -233,6 +238,7 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 | `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | `main` and tags |
 | `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything      |
 | `Release`         | Signed APKs, the relay, checksums, attestation and GitHub release, after an approval           | tags            |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags            |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -274,6 +280,14 @@ KVM, make a [release build](#release-builds) and run:
 ```sh
 with-stack scripts/e2e.sh . e2e-evidence
 ```
+
+Both flavors are installed at the same time.
+
+The script finds the elements of the onboarding, the profile form and the login by their
+test tags, which are in `SetupTags.kt`. If you rename a tag or change the order of the
+pages, `ScriptedSetupTest` fails until `sign_in` in `scripts/e2e.sh` and
+`BaselineProfileGenerator.kt` have the same change. All other steps find English texts,
+so the script sets the language of the emulator to `en-US`.
 
 The script fails if `/dev/kvm` is missing. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of
@@ -427,8 +441,8 @@ in Grafana, for the login methods without OIDC:
 ### Alert history
 
 Alertmanager sends each alert to the relay, which keeps it in
-`.dev/stack/relay/history.db`. The relay has its own access token in
-`.dev/stack/relay/access-token` and does not accept a login of Grafana. The relay
+`.dev/stack/relay/history.db`. The relay has a shared token in
+`.dev/stack/relay/access-token`, the group `db` for the alerts with `team="db"`, and does not accept a login of Grafana. The relay
 also compares its history with Alertmanager every 15 seconds, so it has the alerts
 that a silence hides. To read the alerts of the last hour, run:
 
@@ -479,7 +493,8 @@ the earlier starts. Lines that you send to Loki yourself are lost too. A query w
 `start` only reads the last hour, so it does not find the known lines if the stack runs
 for longer than that.
 
-If you change a line, also change the checks in `scripts/stack-test-logs.sh`.
+If you change a line, also change the checks in `scripts/stack-test-logs.sh` and in
+`LogsPanelStackTest`.
 
 ### Push
 

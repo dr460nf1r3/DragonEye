@@ -1,8 +1,12 @@
 package org.dr460nf1r3.dragoneye.relay
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.dr460nf1r3.dragoneye.core.notify.DeviceId
+import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
@@ -12,6 +16,9 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.sql.Connection
 import java.sql.DriverManager
+import java.time.Duration
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.thread
 import kotlin.io.path.getPosixFilePermissions
 import kotlin.io.path.setPosixFilePermissions
 
@@ -57,6 +64,57 @@ class RelayDatabaseTest {
             }
             DeviceStore(file).use { assertEquals(listOf(PHONE), it.all().map(Device::id)) }
         }
+
+    /** The phones do not register again before the next day, so a lost device would get no alert until then. */
+    @Test
+    fun `an update from the shared token loses no device`() =
+        runTest {
+            val old = List(100) { Triple(DeviceId.random(), PushEndpoint.Fcm("fid$it"), NOW.toEpochMilli() - it) }
+            raw {
+                run("CREATE TABLE device (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL, registered_at INTEGER NOT NULL)")
+                run("CREATE TABLE signing_key (id INTEGER PRIMARY KEY, public_key TEXT, private_key TEXT)")
+                old.forEach { (id, endpoint, time) ->
+                    val text = Json.encodeToString<PushEndpoint>(endpoint)
+                    run("INSERT INTO device VALUES ('${id.value}', '$text', $time)")
+                }
+                run("PRAGMA user_version = 2")
+            }
+
+            DeviceStore(file).use { devices ->
+                val expected = old.map { (id, endpoint) -> Device(id, SHARED.id, endpoint) }.toSet()
+                assertEquals(expected, devices.all().toSet())
+                assertEquals(setOf(SHARED), devices.receivers(EACH_LOGIN).map(Receiver::user).toSet())
+
+                devices.deleteBefore(NOW - Duration.ofMillis(49))
+                assertEquals("Each device keeps its time", 50, devices.countOf(SHARED))
+            }
+        }
+
+    /** The operator removes this user, so an update or a start of the relay must not bring it back. */
+    @Test
+    fun `the user of the shared token comes only one time`() =
+        runTest {
+            asOperator(folder.root.toPath()) { remove("shared") }
+
+            asOperator(folder.root.toPath()) {
+                assertNull(shared())
+                newUser("anna")
+                assertEquals("An ID is never used again", 2L, named("anna").id)
+            }
+        }
+
+    /** The service and a command of the operator can start at the same time. */
+    @Test
+    fun `two programs can open an old database at the same time`() {
+        repeat(times = 20) { round ->
+            file = folder.root.toPath().resolve("relay$round.db")
+            raw { run("PRAGMA journal_mode = WAL") }
+            val failures = ConcurrentLinkedQueue<Throwable>()
+            List(2) { thread { runCatching(::openAndClose).onFailure(failures::add) } }.forEach(Thread::join)
+
+            assertEquals(emptyList<Throwable>(), failures.toList())
+        }
+    }
 
     /** An older relay does not know what a newer one stored, and must not change it. */
     @Test

@@ -48,7 +48,7 @@ public class SurfaceReadings
         internal suspend fun onStat(
             profile: Profile,
             choice: WidgetChoice.Stat,
-            answer: Outcome<StatValues>,
+            answer: Outcome<StatValues?>,
         ) {
             if (sources.lock.enabled.first()) return
             val now = clock.instant()

@@ -10,13 +10,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryQuery
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.health.RelayStatus
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -26,11 +23,11 @@ import java.time.Duration
 
 private const val WEBHOOK = "/api/v1/webhook/alertmanager"
 private const val STATUS = "/api/v1/status"
-private const val UNTOUCHED = """{"version":"1.2.3","startedAt":"2026-12-27T06:00:00Z"}"""
+private const val UNTOUCHED = """{"version":"1.2.3","startedAt":"2026-12-27T06:00:00Z","devices":0}"""
 private const val AFTER_WEBHOOK =
-    """{"version":"1.2.3","startedAt":"2026-12-27T06:00:00Z","lastWebhookAt":"2026-12-27T06:01:00Z"}"""
-private const val SECRET = "Bearer 0123456789abcdef0123456789abcdef"
-private const val TOKEN = "Bearer fedcba9876543210fedcba9876543210"
+    """{"version":"1.2.3","startedAt":"2026-12-27T06:00:00Z","lastWebhookAt":"2026-12-27T06:01:00Z","devices":0}"""
+private const val SECRET = "Bearer $WEBHOOK_SECRET"
+private const val TOKEN = "Bearer $ACCESS_TOKEN"
 
 /**
  * `webhook.json` is the message that Alertmanager 0.35.1 sent for two alerts of one group, of which one ended. To
@@ -41,10 +38,7 @@ class RelayServerTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val logger = FakeLogger()
-    private val clock = SettableClock()
-    private val pushed = mutableListOf<List<WebhookMessage.Alert>>()
-    private var devices: Int? = null
+    private lateinit var bench: RelayBench
     private val query = Json.encodeToString(LAST_DAY)
 
     @Test
@@ -65,10 +59,10 @@ class RelayServerTest {
     fun `gives the alerts of an accepted webhook to the push`() =
         relay {
             send(WEBHOOK, header = TOKEN, body = recorded("webhook"))
-            assertEquals(emptyList<List<WebhookMessage.Alert>>(), pushed)
+            assertEquals(emptyList<List<WebhookMessage.Alert>>(), bench.pushed)
 
             send(WEBHOOK, header = SECRET, body = recorded("webhook"))
-            assertEquals(listOf(2), pushed.map { alerts -> alerts.size })
+            assertEquals(listOf(2), bench.pushed.map { alerts -> alerts.size })
         }
 
     @Test
@@ -80,7 +74,7 @@ class RelayServerTest {
             }
 
             assertEquals(emptyList<Any>(), store.find(LAST_DAY).occurrences)
-            assertEquals(List(3) { "Refused a webhook, because the secret is missing or wrong" }, logger.lines)
+            assertEquals(List(3) { "Refused a webhook, because the secret is missing or wrong" }, bench.logger.lines)
         }
 
     @Test
@@ -93,7 +87,7 @@ class RelayServerTest {
             }
             assertEquals(
                 List(5) { "Refused a request of the app, because the token is missing or wrong" },
-                logger.lines,
+                bench.logger.lines,
             )
         }
 
@@ -147,6 +141,16 @@ class RelayServerTest {
 
             assertEquals(listOf(HttpStatusCode.OK, HttpStatusCode.BadRequest), answers.map { answer -> answer.status })
             assertEquals("""{"message":"The query has more than 50 matchers"}""", answers.last().bodyAsText())
+
+            val large = LabelMatcher(name = "alertname", value = "x{1000}".repeat(142), LabelMatcher.Operation.MATCHES)
+            val answer =
+                send(
+                    HistoryQuery.PATH,
+                    header = TOKEN,
+                    body = Json.encodeToString(LAST_DAY.copy(matchers = List(50) { large })),
+                )
+            assertEquals(HttpStatusCode.BadRequest, answer.status)
+            assertEquals("""{"message":"The regular expressions of the query are too large"}""", answer.bodyAsText())
         }
 
     @Test
@@ -154,22 +158,12 @@ class RelayServerTest {
         relay {
             assertStatus(UNTOUCHED)
 
-            clock.time = NOW + Duration.ofMinutes(1)
+            bench.clock.time = NOW + Duration.ofMinutes(1)
             send(WEBHOOK, header = SECRET, body = recorded("webhook"))
-            clock.time = NOW + Duration.ofMinutes(2)
+            bench.clock.time = NOW + Duration.ofMinutes(2)
 
             assertStatus(AFTER_WEBHOOK)
-            assertEquals(emptyList<String>(), logger.lines)
-        }
-
-    @Test
-    fun `the status counts the devices for each answer`() =
-        relay {
-            devices = 0
-            assertEquals(0, Json.decodeFromString<RelayStatus>(status(TOKEN).bodyAsText()).devices)
-
-            devices = 2
-            assertEquals(2, Json.decodeFromString<RelayStatus>(status(TOKEN).bodyAsText()).devices)
+            assertEquals(emptyList<String>(), bench.logger.lines)
         }
 
     @Test
@@ -195,7 +189,7 @@ class RelayServerTest {
             }
             assertEquals(
                 List(3) { "Refused a request of the app, because the token is missing or wrong" },
-                logger.lines,
+                bench.logger.lines,
             )
         }
 
@@ -226,25 +220,10 @@ class RelayServerTest {
     }
 
     private fun relay(test: suspend ApplicationTestBuilder.(OccurrenceStore) -> Unit) =
-        testApplication {
-            OccurrenceStore(folder.root.toPath().resolve("relay.db")).use { store ->
-                val secrets = RelaySecrets(webhook = secretOf(SECRET), access = secretOf(TOKEN))
-                val status = RelayStatus(version = "1.2.3", startedAt = NOW)
-                application {
-                    RelayServer(
-                        store = store,
-                        secrets = secrets,
-                        clock = clock,
-                        logger = logger,
-                        status = { status.copy(devices = devices) },
-                        onAlerts = pushed::plusAssign,
-                    ).install(this)
-                }
-                test(store)
-            }
+        relayIn(folder.root.toPath()) { relay ->
+            bench = relay
+            test(relay.store)
         }
-
-    private fun secretOf(header: String) = SharedSecret(header.removePrefix("Bearer "))
 
     private suspend fun ApplicationTestBuilder.send(
         path: String,

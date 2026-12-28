@@ -84,7 +84,7 @@ class LockedActivityTest {
         turnOn()
 
         shortcuts.zip(listOf(ALERTS, hasText("New silence"))).forEach { (shortcut, screen) ->
-            assertEquals(MainActivity::class.java.name, shortcut.component?.className)
+            assertEquals(compose.activity.componentName, shortcut.component)
             leaveAndReturn()
             app.waitFor(LOCKED, "the app does not lock")
             app.touch(shortcut)

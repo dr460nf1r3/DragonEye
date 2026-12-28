@@ -42,5 +42,5 @@ internal fun ReadProblem.toEnd(): PhoneEnd =
     when (this) {
         ReadProblem.SIGNED_OUT -> PhoneEnd.SIGNED_OUT
         ReadProblem.UNREACHABLE -> PhoneEnd.UNREACHABLE
-        ReadProblem.GONE, ReadProblem.FAILED -> PhoneEnd.FAILED
+        ReadProblem.GONE, ReadProblem.LOG_LINES, ReadProblem.FAILED -> PhoneEnd.FAILED
     }

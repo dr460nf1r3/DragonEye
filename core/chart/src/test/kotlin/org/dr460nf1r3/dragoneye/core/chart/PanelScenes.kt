@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart
 
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_THRESHOLDS
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_TIMELINE
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleBarGauge
@@ -35,6 +36,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import java.time.Duration
 
 private val RUNBOOK =
@@ -146,6 +149,15 @@ internal val SCENES: Map<String, PanelScene> =
                 LOADS,
             ),
         "unsupported" to PanelScene(samplePanel(PanelContent.Unsupported("geomap")), sampleData()),
+        "logs" to PanelScene(samplePanel(PanelContent.Logs()), sampleLogs(SAMPLE_RANGE.end)),
+        "logs_oldest_first" to
+            PanelScene(
+                samplePanel(PanelContent.Logs(hasTime = true, isWrapped = true, isNewestFirst = false)),
+                sampleLogs(SAMPLE_RANGE.end),
+            ),
+        "logs_bare" to PanelScene(samplePanel(PanelContent.Logs(hasLevel = false)), sampleLogs(SAMPLE_RANGE.end)),
+        "logs_without_loki" to
+            PanelScene(samplePanel(PanelContent.Unsupported("logs", Unsupported.Reason.NO_LOKI)), sampleData()),
         "notices" to
             PanelScene(
                 samplePanel(GRAPH, hasTransformations = true),

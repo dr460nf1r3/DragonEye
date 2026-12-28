@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.GaugePanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
@@ -33,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -44,6 +47,7 @@ private val DEFAULT_HEIGHT = 200.dp
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
  * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
+ * With [hasDetails], a touch on a log line opens all of it. In a card, a touch belongs to the card.
  */
 @Composable
 public fun PanelChart(
@@ -52,6 +56,7 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
+    hasDetails: Boolean = false,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
@@ -62,6 +67,7 @@ public fun PanelChart(
             data = data,
             range = range,
             zone = zone,
+            hasDetails = hasDetails,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
     }
@@ -87,6 +93,7 @@ private fun PanelBody(
     data: PanelData,
     range: TimeRange?,
     zone: ZoneId,
+    hasDetails: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
@@ -139,11 +146,31 @@ private fun PanelBody(
             TextPanel(content.content, content.format, modifier)
         }
 
+        is PanelContent.Logs -> {
+            LogsPanel(
+                data = data,
+                content = content,
+                range = range,
+                zone = zone,
+                hasDetails = hasDetails,
+                modifier = modifier,
+            )
+        }
+
         is PanelContent.Unsupported -> {
-            PanelMessage(stringResource(R.string.chart_unsupported, content.typeName), modifier)
+            PanelMessage(unsupportedText(content), modifier)
         }
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun unsupportedText(content: PanelContent.Unsupported): String =
+    when (content.reason) {
+        Reason.TYPE -> stringResource(R.string.chart_unsupported, content.typeName)
+        Reason.LOG_SOURCE -> stringResource(R.string.chart_unsupported_log_source)
+        Reason.NO_LOKI -> stringResource(R.string.chart_no_loki)
+    }
 
 @Composable
 private fun TimelineBody(

@@ -12,6 +12,7 @@ dependencies {
     api(project(":core:notify"))
     api(project(":core:query"))
     api(project(":core:surface"))
+    api(project(":core:update"))
     api(project(":core:wear"))
     api(libs.androidx.datastore.core)
     api(libs.junit)

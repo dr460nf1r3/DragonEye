@@ -24,7 +24,7 @@ internal fun LocalNetworkDialog(
         title = { Text(stringResource(R.string.settings_local_network)) },
         text = { Text(stringResource(R.string.settings_local_network_text, host)) },
         confirmButton = { TextButton(request) { Text(stringResource(R.string.settings_local_network_continue)) } },
-        dismissButton = { TextButton(onAnswer) { Text(stringResource(R.string.settings_local_network_later)) } },
+        dismissButton = { TextButton(onAnswer) { Text(stringResource(R.string.settings_not_now)) } },
         modifier = modifier,
     )
 }

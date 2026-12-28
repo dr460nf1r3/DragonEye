@@ -7,15 +7,21 @@ import java.time.Instant
 public fun Reading<*>.isCurrentAt(now: Instant): Boolean =
     problem == null && last?.run { readAt.isFreshAt(now) } == true
 
-/** The reading after the [answer] that came [now]. */
+/** The reading after the [answer] that came [now]. Without a [value] it has log lines. */
 public fun <A, T> Reading<T>?.next(
     answer: Outcome<A>,
     now: Instant,
-    value: (A) -> T,
+    value: (A) -> T?,
 ): Reading<T> =
     when (answer) {
-        is Outcome.Failure -> Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
-        is Outcome.Success -> Reading(last = Dated(value(answer.value), now), problem = null)
+        is Outcome.Failure -> {
+            Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
+        }
+
+        is Outcome.Success -> {
+            val read = value(answer.value)
+            Reading(last = read?.let { Dated(it, now) }, problem = ReadProblem.LOG_LINES.takeIf { read == null })
+        }
     }
 
 // Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
