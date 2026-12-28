@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
@@ -19,11 +20,13 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.KnownDashboards
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
@@ -61,6 +64,7 @@ class SignOutTest {
                 snapshots.deleteAll(profile)
             }
         }
+    private val told = mutableListOf<Pair<ProfileId, Outcome<*>>>()
     private val widgets = mapOf(1 to WidgetChoice.Alerts(HOME.id))
     private val surfaces = FakeSurfaceStore(SurfaceState(widgets, alerts = mapOf(HOME.id to COUNTS)))
 
@@ -113,6 +117,18 @@ class SignOutTest {
             assertEquals(SurfaceState(widgets, alerts = mapOf(HOME.id to end)), surfaces.state.first())
         }
 
+    /** The watch keeps the names of the alerts, and it also has them while it is not connected. */
+    @Test
+    fun `a sign-out ends the alerts for each observer, before the login ends and after it`() =
+        runTest {
+            var before = 0
+            signOut(backgroundScope) { before = told.size }
+
+            val end = HOME.id to Outcome.Failure(StackError.SignedOut)
+            assertEquals(1, before)
+            assertEquals(listOf(end, end), told)
+        }
+
     private fun keptData(): KeptData {
         val sources =
             SurfaceSources(
@@ -132,6 +148,8 @@ class SignOutTest {
             snapshots = storeThatObeysCancellation,
             readings = readings,
             dashboards = KnownDashboards(),
+            profiles = FakeProfileStore(HOME),
+            observers = setOf(AlertObserver { profile, answer -> told += profile.id to answer }),
         )
     }
 

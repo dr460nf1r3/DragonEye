@@ -1,3 +1,4 @@
+import dev.detekt.gradle.Detekt
 import org.dr460nf1r3.dragoneye.buildlogic.GoogleFreeTask
 import org.dr460nf1r3.dragoneye.buildlogic.librariesOf
 
@@ -23,4 +24,9 @@ androidComponents {
             }
         tasks.named("check") { dependsOn(check) }
     }
+}
+
+// These also have the tests of one flavor.
+tasks.withType<Detekt>().named { it.endsWith("UnitTest") }.configureEach {
+    config.from(isolated.rootProject.projectDirectory.file("config/detekt/other-tests.yml"))
 }

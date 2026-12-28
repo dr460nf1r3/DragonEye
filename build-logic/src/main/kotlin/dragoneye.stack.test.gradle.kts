@@ -57,7 +57,7 @@ kover {
 }
 
 tasks.named<Detekt>("detektStackTest") {
-    config.from(isolated.rootProject.projectDirectory.file("config/detekt/stack-test.yml"))
+    config.from(isolated.rootProject.projectDirectory.file("config/detekt/other-tests.yml"))
 }
 
 tasks.check {

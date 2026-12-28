@@ -193,7 +193,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        surface, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
-                       core:surface, core:look, core:ui, core:model
+                       core:surface, core:wear, core:look, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:look, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:look, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:look, core:ui, core:model
@@ -208,7 +208,7 @@ push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 wear:app           ──▶ wear:watch, core:look, core:wear
-wear:phone         ──▶ core:wear
+wear:phone         ──▶ core:wear, core:surface, core:alerts, core:model
 wear:watch         ──▶ core:wear
 wear:tile          ──▶
 core:chart         ──▶ core:dashboard, core:look, core:ui, core:model

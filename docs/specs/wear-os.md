@@ -161,7 +161,6 @@ moves the clock of the test by 5 seconds before it takes the image, and the scro
 These parts only test the sync, and the real data replaces them:
 
 - `SyncProof` and its paths in `core:wear`, with `PhoneLink.proof`.
-- `ProofWriter` and `ProofAtOpening` in `wear:phone`. The phone writes one urgent item each time the user opens the app.
 - `ProofScreen` and `ProofViewModel` in `wear:app`, and `countLayout` in `wear:tile`.
 
 ## 13. Shared parts
@@ -230,3 +229,44 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 
 `ProofLink`, `SyncProof` and `PhoneAnswer` of `core:wear` and `FakeProofLink` belong to the proof build. The work package that
 removes their last user also deletes them.
+
+## 14. The phone side
+
+Work package 3 made `wear:phone`, the setting and the link into the app. These are its decisions.
+
+### Link to the watch
+
+- `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
+  the items of both.
+- The phone answers a request only if its sender has the capability `dragoneye_watch`, connected or not. Another node, or a
+  phone that cannot ask Google Play services for its watches, gives an answer without content. The watch shows this as no
+  answer. `wear:watch` thus must declare the capability, or nothing works.
+- The answer goes to the watch as soon as the end is known, and the refresh of the alerts comes after it. Google Play services
+  do not keep the process alive for this part. If Android ends the process, the next refresh corrects the item.
+- A defect during a request ends the request with an answer without content, and not the process of the app.
+- `WatchInitializer` follows the settings from the start of the process, as `SurfaceInitializer` does. `app` thus has no code
+  that only `full` needs.
+- `WatchPresence` sets `SurfaceState.hasWatch` and gives a new watch all profiles at once. If Google Play services do not
+  answer, the last known state stays, and the app lock still removes the names.
+- The manifest has no filter for `CAPABILITY_CHANGED`. It would start the process each time that a watch connects. A process
+  that runs sees a new watch by its listener. A process that does not run starts with each request of the watch, also with one
+  for an unknown profile, and then writes the items of all profiles.
+- A sign-out tells each `AlertObserver` that the login ended. The watch thus loses the names of the alerts at once and shows
+  "login needed". An answer that is on its way during the sign-out can come back until the next refresh.
+
+### Link into the app
+
+- The address of `PhoneTarget` is one more `Link` of `app`, so it waits for the app lock as each other link does.
+- Its screens open above the open ones, as the ones of a notification. Each app and each web page can open the address, and it
+  must not discard a form that the user fills in.
+- An alert opens above the alert list, so the way back leads to the list.
+- The filter for the address is in the manifest of `full` only. `Link` is in both flavors, because `core:wear` has no code of
+  Google and one navigation is less work than two.
+- The redirect of a login and the address of the watch arrive with the same action. `loginRedirect` ignores the address of the
+  watch, because an unknown redirect ends a login that waits for its browser.
+
+### Setting
+
+- "Actions from the watch" is a section of its own next to the lock screen and applies to all profiles. It is on by default.
+- The section is visible only while `hasWatch` is true. `foss` never sets this, so it needs no check of the flavor.
+- With the app lock on, the switch is off and disabled. The choice of the user stays, as for the lock screen.

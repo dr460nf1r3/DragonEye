@@ -13,17 +13,18 @@ dependencies {
         implementation(libs.androidx.core.ktx)
     }
 
+    api(project(":core:surface"))
+    api(project(":core:wear"))
     api(libs.kotlinx.coroutines.core)
 
-    implementation(project(":core:wear"))
-    implementation(libs.androidx.core)
-    implementation(libs.androidx.lifecycle.common)
-    implementation(libs.androidx.lifecycle.process)
+    implementation(project(":core:alerts"))
+    implementation(project(":core:model"))
     implementation(libs.androidx.startup)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.services.wearable)
 
-    testImplementation(libs.androidx.lifecycle.runtime)
+    testImplementation(project(":core:notify"))
+    testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

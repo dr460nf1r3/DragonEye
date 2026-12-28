@@ -15,9 +15,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.RealScreens
 import org.dr460nf1r3.dragoneye.SIGNED_OUT
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsViewModel
 import org.dr460nf1r3.dragoneye.link.Link
 import org.dr460nf1r3.dragoneye.link.staticShortcuts
@@ -143,6 +145,8 @@ class LockedActivityTest {
             ALERTS to Link.Surface(SurfaceDestination.Alerts(profile)),
             SIGNED_OUT to Link.Surface(SurfaceDestination.Dashboard(profile, "nodes")),
             hasText("New silence") to Link.Surface(SurfaceDestination.NewSilence),
+            ALERTS to Link.Watch(PhoneTarget(profile, alert = null)),
+            hasText("Alert") to Link.Watch(PhoneTarget(profile, Fingerprint("00000000000000a1"))),
         )
 
     private fun showsOnlyTheLock(link: Any) {
