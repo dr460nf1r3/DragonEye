@@ -34,6 +34,7 @@ class StepPipelineTest {
                     "drop" to StepReader { Step { _, _ -> emptyList() } },
                     "double" to StepReader { Step { frames, _ -> frames + frames } },
                     "fail" to StepReader { Step { _, _ -> throw TransformationProblem("no time field") } },
+                    "stop" to StepReader { Step { _, _ -> throw TooManyRowsProblem() } },
                 ),
             maxRows = 6,
         )
@@ -93,6 +94,7 @@ class StepPipelineTest {
 
         assertEquals(6, (once as Outcome.Success).value.frames.size)
         assertEquals(Outcome.Failure(StackError.TooManyRows(6)), twice)
+        assertEquals(twice, pipeline.transform(DATA, listOf(step("stop")), ZONES))
     }
 
     private fun namesAfter(steps: List<Transformation>): List<String?> =

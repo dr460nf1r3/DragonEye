@@ -50,6 +50,8 @@ internal class StepPipeline(
             } else {
                 Outcome.Success(data.copy(frames = frames))
             }
+        } catch (_: TooManyRowsProblem) {
+            Outcome.Failure(StackError.TooManyRows(maxRows))
         } catch (problem: TransformationProblem) {
             Outcome.Failure(StackError.TransformationFailed(id = transformation.id, reason = problem.message))
         } catch (problem: SerializationException) {
