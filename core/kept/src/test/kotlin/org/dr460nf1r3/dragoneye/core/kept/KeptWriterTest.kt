@@ -72,20 +72,23 @@ class KeptWriterTest {
             assertEquals(2, store.writes.size)
         }
 
+    /** The same user can sign in again before the turn of the write. */
     @Test
-    fun `an end of the profile drops what waits, and nothing of another profile`() =
+    fun `each end of the profile drops what waits, and nothing of another profile`() =
         runTest {
             val work = SAMPLE_PROFILE.copy(id = ProfileId("work"))
-            val writer = writer()
-            listOf(SAMPLE_PROFILE, work).forEach { writer.save(it, keptText("first")) }
-            runCurrent()
-            listOf(SAMPLE_PROFILE, work).forEach { writer.save(it, keptText("late")) }
-            writer.forget(SAMPLE_PROFILE.id, ProfileEnd.MOVED)
-            store.deleteAll(SAMPLE_PROFILE.id)
-            advanceTimeBy(300.seconds)
+            ProfileEnd.entries.forEach { end ->
+                val writer = writer()
+                listOf(SAMPLE_PROFILE, work).forEach { writer.save(it, keptText("first")) }
+                runCurrent()
+                listOf(SAMPLE_PROFILE, work).forEach { writer.save(it, keptText("late")) }
+                writer.forget(SAMPLE_PROFILE.id, end)
+                store.deleteAll(SAMPLE_PROFILE.id)
+                advanceTimeBy(300.seconds)
 
-            assertEquals(null, kept())
-            assertEquals("late", store.read(work, KEPT_TEXT, "a")?.value)
+                assertEquals("$end", null, kept())
+                assertEquals("late", store.read(work, KEPT_TEXT, "a")?.value)
+            }
         }
 
     @Test
