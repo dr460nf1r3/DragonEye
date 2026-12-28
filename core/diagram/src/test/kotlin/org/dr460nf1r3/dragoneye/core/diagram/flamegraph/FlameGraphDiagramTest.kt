@@ -46,6 +46,19 @@ class FlameGraphDiagramTest {
     }
 
     @Test
+    fun `a comparison with an empty side has the colour of no change`() {
+        val full = listOf(100, 50)
+        val none = listOf(0, 0)
+        val sides = listOf(halfProfile().with(laterValues = none, laterOwn = none), profileOf(none).with(full, full))
+
+        val colors = sides.map { sceneOf(it).run { colorOf(call = 1, colors = FlameColors.VALUE, focus = null) } }
+
+        val same = sceneOf(halfProfile().with(laterValues = full, laterOwn = full))
+        val neutral = same.colorOf(call = 1, colors = FlameColors.VALUE, focus = null)
+        assertEquals(listOf(neutral, neutral), colors)
+    }
+
+    @Test
     fun `says what a wrong result needs`() {
         val frame = profileFrame(levels = listOf(0), values = listOf(1))
         val wrong = frame.fields.map { if (it.name == "self") fieldOf("self", Column.Texts(listOf("a"))) else it }
@@ -56,6 +69,10 @@ class FlameGraphDiagramTest {
         )
         assertEquals(Diagram.Message("The field “self” has no numbers."), diagramOf(frame.copy(fields = wrong)))
     }
+
+    private fun profileOf(values: List<Int>) = profileFrame(levels = listOf(0, 1), values = values, own = values)
+
+    private fun sceneOf(frame: Frame) = (checkNotNull(diagramOf(frame)) as Diagram.Flames).scene
 
     private fun descriptionOf(frame: Frame) = (checkNotNull(diagramOf(frame)) as Diagram.Flames).description
 

@@ -12,6 +12,9 @@ internal class CostChange(
     private val baseline: Double,
     private val comparison: Double,
 ) {
+    /** Without costs on one side, there is nothing to compare. */
+    val isComparable: Boolean get() = baseline > 0 && comparison > 0
+
     /** From 0 to 1. */
     fun shareBefore(cost: Double): Double = share(cost = cost, total = baseline)
 

@@ -31,6 +31,13 @@ internal class CostTexts(
     fun titleOf(cost: FunctionCost): String =
         words.getString(R.string.diagram_value_share, shortNameOf(cost.name), valueOf(cost.total + (cost.later ?: 0.0)))
 
+    /**
+     * From -1 to 1, or 0 if one of the profiles is empty.
+     * Ported from packages/grafana-flamegraph/src/FlameGraph/colors.ts of Grafana 13.4.0 (Apache-2.0).
+     */
+    fun shownChangeOf(cost: FunctionCost): Double =
+        if (change.isComparable) changeOf(cost).coerceIn(minimumValue = -1.0, maximumValue = 1.0) else 0.0
+
     fun changeOf(cost: FunctionCost): Double = change.between(before = cost.total, after = cost.later ?: 0.0)
 
     /** The own cost and the total cost, or the costs before and after with their change. */

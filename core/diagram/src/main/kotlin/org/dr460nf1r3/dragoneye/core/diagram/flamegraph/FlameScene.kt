@@ -37,7 +37,7 @@ internal class FlameScene(
     ): MarkColor =
         when {
             isComparison -> {
-                val change = texts.changeOf(costOf(call)).coerceIn(minimumValue = -1.0, maximumValue = 1.0)
+                val change = texts.shownChangeOf(costOf(call))
                 MarkColor.onRamp(CHANGES, share = (change.toFloat() + 1) / 2)
             }
 
