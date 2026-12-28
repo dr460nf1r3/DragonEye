@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
@@ -76,7 +77,7 @@ private fun MatcherChip(
     InputChip(
         selected = true,
         onClick = onClick,
-        label = { Text(matcher.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(visibleStart(matcher.toString()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         shape = CircleShape,
         modifier = Modifier.widthIn(max = MaxChipWidth),
     )
@@ -115,12 +116,12 @@ private fun FilterChips(
 
 @Composable
 private fun FilterChip(
-    text: String,
+    filter: String,
     onRemove: () -> Unit,
 ) {
     RemovableChip(
-        text = text,
-        description = stringResource(R.string.logs_remove_filter, text),
+        text = visibleStart(filter),
+        description = stringResource(R.string.logs_remove_filter, visibleStart(filter)),
         onRemove = onRemove,
         modifier = Modifier.widthIn(max = MaxChipWidth),
     )

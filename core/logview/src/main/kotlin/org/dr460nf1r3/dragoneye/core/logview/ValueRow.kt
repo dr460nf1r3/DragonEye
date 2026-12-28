@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
@@ -30,7 +31,7 @@ internal fun ValueRow(
     onFilter: ((isWanted: Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val shownName = remember(name) { shownStart(name) }
+    val shownName = remember(name) { visibleStart(name) }
     val copy = Menu.Entry(stringResource(R.string.logview_copy_value)) { onCopy(value) }
     val filters =
         onFilter?.let { filter ->
@@ -44,7 +45,7 @@ internal fun ValueRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().gapAbove(index, MaterialTheme.spacing.itemGap),
     ) {
-        Fact(name = shownName, value = remember(value) { shownStart(value) }, modifier = Modifier.weight(1f))
+        Fact(name = shownName, value = remember(value) { visibleStart(value) }, modifier = Modifier.weight(1f))
         MenuButton(
             icon = Icons.drawable.ui_more,
             description = stringResource(R.string.logview_actions, shownName),

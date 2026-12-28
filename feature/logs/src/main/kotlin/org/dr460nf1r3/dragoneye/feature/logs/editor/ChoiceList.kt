@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
@@ -49,8 +50,7 @@ internal fun ChoiceList(
     val margin = spacing.sheetMargin
     val shown =
         remember(choices, search) { choices.entries?.filter { it.contains(search.trim(), ignoreCase = true) } }
-    val useOwn = own?.let { stringResource(R.string.logs_use, it) }
-    val rows = shown.orEmpty().map { it to it } + listOfNotNull(own?.let { useOwn.orEmpty() to it })
+    val rows = shown.orEmpty() + listOfNotNull(own)
     LazyColumn(
         contentPadding = PaddingValues(start = margin, end = margin, bottom = margin),
         modifier = modifier.fillMaxWidth().imePadding(),
@@ -64,22 +64,31 @@ internal fun ChoiceList(
                 )
             }
         }
-        rows(rows, onChoose)
+        rows(rows, own, onChoose)
         notice(choices, emptyHint.takeIf { rows.isEmpty() && search.isEmpty() })
     }
 }
 
 private fun LazyListScope.rows(
-    rows: List<Pair<String, String>>,
+    rows: List<String>,
+    own: String?,
     onChoose: (String) -> Unit,
 ) {
-    itemsIndexed(rows, key = { _, (_, value) -> value }) { index, (text, value) ->
+    itemsIndexed(rows, key = { _, value -> value }) { index, value ->
         SegmentedListItem(
             onClick = { onChoose(value) },
             shapes = ListItemDefaults.segmentedShapes(index = index, count = rows.size),
             colors = rowColors(),
             modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
-        ) { Text(text) }
+        ) {
+            if (value ==
+                own
+            ) {
+                Text(stringResource(R.string.logs_use, visibleStart(value)))
+            } else {
+                Text(visibleStart(value))
+            }
+        }
     }
 }
 

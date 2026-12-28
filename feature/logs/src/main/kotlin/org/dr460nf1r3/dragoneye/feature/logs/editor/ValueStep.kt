@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.feature.logs.R
@@ -59,7 +60,7 @@ internal fun ValueStep(
         modifier = modifier,
     ) {
         Text(
-            text = first.name,
+            text = visibleStart(first.name),
             style = MaterialTheme.typography.headlineSmallEmphasized,
             modifier = Modifier.semantics { heading() },
         )

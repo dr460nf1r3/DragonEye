@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -131,7 +132,7 @@ private fun QueryItem(
 
 @Composable
 private fun Expression(text: String) {
-    Text(text, maxLines = EXPRESSION_LINES, overflow = TextOverflow.Ellipsis)
+    Text(visibleStart(text), maxLines = EXPRESSION_LINES, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

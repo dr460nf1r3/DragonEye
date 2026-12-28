@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
@@ -72,11 +73,11 @@ private fun StackError.explanation(): String =
         is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
         is StackError.Forbidden -> explanation()
         StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
-        is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
-        is StackError.QueryFailed -> message
+        is StackError.Server -> stringResource(R.string.ui_server_hint, status, visibleStart(message.orEmpty())).trim()
+        is StackError.QueryFailed -> visibleStart(message)
         StackError.StorageFailed, StackError.AnswerTooLarge -> noPlace(isAnswer = this == StackError.AnswerTooLarge)
         StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
-        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
+        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, visibleStart(detail))
     }
 
 @Composable
@@ -91,4 +92,5 @@ private fun noPlace(isAnswer: Boolean): String =
 
 @Composable
 @ReadOnlyComposable
-private fun StackError.Forbidden.explanation(): String = reason ?: stringResource(R.string.ui_forbidden_hint)
+private fun StackError.Forbidden.explanation(): String =
+    reason?.let(::visibleStart) ?: stringResource(R.string.ui_forbidden_hint)

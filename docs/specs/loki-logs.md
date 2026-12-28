@@ -215,8 +215,13 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   on its own.
 - A program can write codes for a terminal, and an attacker can write characters that nobody sees or that change the
   order of the text. `visibleText` of `core:model` removes the ANSI codes and shows each other control, direction and
-  invisible character as its number, for example `\u202E`. The rows, the detail and the values use it. The buttons and
-  the actions copy the exact text. A selection has the text as the app shows it.
+  invisible character as its number, for example `\u202E` or `\U000E0041`. It knows them by the Unicode categories for
+  control and format characters, and has a list of the other ones without a picture. A joiner or a variation selector
+  stays where an emoji or a script needs it. Between two letters of Latin, Greek or Cyrillic it is visible.
+- `visibleStart` gives the first 1000 characters of the visible text. The rows, the values, the chips of the builder, its
+  lists and the messages of an error use it. `LogTextTest` of the architecture tests refuses another text of Loki in
+  `feature:logs` and `core:logview`. The query, the buttons and the actions to copy have the exact text. A selection has
+  the text as the app shows it.
 - The row has no margin at the sides, because a screen and a panel have different ones.
 - A caller can leave out the time and the level, because a logs panel has an option for each of them. Without an action, the
   row is not a button and has no minimum height.
