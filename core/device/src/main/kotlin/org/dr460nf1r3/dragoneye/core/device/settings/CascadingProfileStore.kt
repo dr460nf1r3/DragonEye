@@ -15,18 +15,28 @@ internal class CascadingProfileStore(
     private val forgetGrafana: suspend (ProfileId) -> Unit,
     private vararg val deletions: suspend (ProfileId) -> Unit,
 ) : ProfileStore by store {
-    override suspend fun save(profile: Profile) {
-        val old = store.profiles.first().find { it.id == profile.id }
-        val isMoved = old != null && old.grafanaUrl != profile.grafanaUrl
-        if (isMoved) forgetGrafana(profile.id)
-        store.save(profile)
-        if (isMoved) forgetGrafana(profile.id)
-    }
+    override suspend fun save(profile: Profile) = forgetIfMoved(profile.id, { profile }) { store.save(profile) }
+
+    override suspend fun update(
+        id: ProfileId,
+        change: (Profile) -> Profile,
+    ): Profile? = forgetIfMoved(id, change) { store.update(id, change) }
 
     override suspend fun delete(id: ProfileId) {
         deleteData(id)
         store.delete(id)
         deleteData(id)
+    }
+
+    private suspend fun <T> forgetIfMoved(
+        id: ProfileId,
+        change: (Profile) -> Profile,
+        write: suspend () -> T,
+    ): T {
+        val old = store.profiles.first().find { it.id == id }
+        val isMoved = old != null && old.grafanaUrl != change(old).grafanaUrl
+        if (isMoved) forgetGrafana(id)
+        return write().also { if (isMoved) forgetGrafana(id) }
     }
 
     private suspend fun deleteData(id: ProfileId) {
