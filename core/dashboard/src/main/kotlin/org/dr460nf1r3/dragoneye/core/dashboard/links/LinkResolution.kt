@@ -2,8 +2,6 @@ package org.dr460nf1r3.dragoneye.core.dashboard.links
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ValueFormat
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.reference
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
@@ -11,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 /** Puts the values of the open dashboard into its links. A link that leads nowhere is left out. */
@@ -21,10 +18,9 @@ internal class LinkResolution(
     globals: Globals,
     private val window: TimeWindow,
 ) {
-    // A constant belongs to its dashboard, so Grafana never puts it into an address.
-    private val given = variables.filterNot { it.variable is Variable.Constant }
-    private val timeQuery = "from=${window.from}&to=${window.to}"
-    private val variableQuery = given.joinToString("&") { ValueFormat.QUERYPARAM.format(it.reference(it.value)) }
+    private val given = givenIn(variables)
+    private val timeQuery = timeQueryOf(window)
+    private val variableQuery = variableQueryOf(variables)
     private val interpolation =
         Interpolation(
             variables,

@@ -30,9 +30,7 @@ public val StackError.severity: Severity
             is StackError.RedirectedToLogin,
             is StackError.Forbidden,
             is StackError.Server,
-            is StackError.QueryFailed,
-            is StackError.TransformationFailed,
-            is StackError.TooManyRows,
+            is StackError.NoResult,
             StackError.StorageFailed,
             is StackError.Malformed,
             -> Severity.CRITICAL
@@ -51,11 +49,20 @@ public val StackError.title: Int
             is StackError.Forbidden -> R.string.ui_forbidden
             StackError.NotFound -> R.string.ui_not_found
             is StackError.Server -> R.string.ui_server
+            is StackError.NoResult -> noResultTitle
+            StackError.StorageFailed -> R.string.ui_storage
+            is StackError.Malformed -> R.string.ui_malformed
+        }
+
+@get:StringRes
+private val StackError.NoResult.noResultTitle: Int
+    get() =
+        when (this) {
             is StackError.QueryFailed -> R.string.ui_query
             is StackError.TransformationFailed -> R.string.ui_transformation
             is StackError.TooManyRows -> R.string.ui_too_many_rows
-            StackError.StorageFailed -> R.string.ui_storage
-            is StackError.Malformed -> R.string.ui_malformed
+            is StackError.SeveralValues -> R.string.ui_several_values
+            is StackError.SharedResultMissing -> R.string.ui_shared_result
         }
 
 @Composable
@@ -132,4 +139,20 @@ private fun StackError.NoResult.explanation(): String =
         is StackError.TooManyRows -> {
             stringResource(R.string.ui_too_many_rows_hint, limit)
         }
+
+        is StackError.SeveralValues -> {
+            stringResource(R.string.ui_several_values_hint, variable)
+        }
+
+        is StackError.SharedResultMissing -> {
+            stringResource(reason.hint)
+        }
     }
+
+@get:StringRes
+private val StackError.SharedResultMissing.Reason.hint: Int
+    get() =
+        when (this) {
+            StackError.SharedResultMissing.Reason.NO_PANEL -> R.string.ui_shared_result_no_panel
+            StackError.SharedResultMissing.Reason.CIRCLE -> R.string.ui_shared_result_circle
+        }

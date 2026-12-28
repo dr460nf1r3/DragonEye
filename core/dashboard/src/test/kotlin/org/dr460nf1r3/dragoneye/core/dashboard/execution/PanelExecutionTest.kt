@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
@@ -99,13 +100,14 @@ class PanelExecutionTest {
     fun `a panel without a query is ready at once`() =
         runTest {
             val bench = EngineBench(this)
+            val news = panel("news").copy(content = NewsContent)
             val resolved =
                 bench
                     .resolve(
-                        dashboard(rowOf(panel("text").copy(targets = emptyList()), panel("blank", expression = " "))),
+                        dashboard(rowOf(panel("empty").copy(targets = emptyList()), news)),
                     )
 
-            val states = bench.viewer.panels(viewOf(resolved, "text", "blank")).toList()
+            val states = bench.viewer.panels(viewOf(resolved, "empty", "news")).toList()
 
             val empty = PanelData(frames = emptyList(), errors = emptyMap())
             assertEquals(listOf(empty, empty), states.single().values.map { (it as PanelState.Ready).data })

@@ -74,8 +74,16 @@ internal class PanelExecution
         ): Flow<Pair<PanelKey, PanelState>> =
             channelFlow {
                 val permits = Semaphore(QUERIES_AT_ONCE)
+                val round = QueryRound()
                 panels.forEach { panel ->
-                    launch { send(panel.key to permits.withPermit { stateOf(panel, view, period) }) }
+                    launch {
+                        send(
+                            panel.key to
+                                permits.withPermit {
+                                    stateOf(panel = panel, view = view, period = period, round = round)
+                                },
+                        )
+                    }
                 }
             }
 
@@ -83,8 +91,9 @@ internal class PanelExecution
             panel: Panel,
             view: DashboardView,
             period: QueryPeriod,
+            round: QueryRound,
         ): PanelState =
-            when (val outcome = answers.answer(panel, view, period)) {
+            when (val outcome = answers.answer(panel = panel, view = view, period = period, round = round)) {
                 is Outcome.Failure -> {
                     PanelState.Failed(outcome.error)
                 }

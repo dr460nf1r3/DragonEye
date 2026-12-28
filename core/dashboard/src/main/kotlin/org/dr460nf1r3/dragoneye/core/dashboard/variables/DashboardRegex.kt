@@ -1,15 +1,18 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
-import java.util.regex.PatternSyntaxException
-
 private const val SLASH = "/"
 private val SLASHED = Regex("""/(.*?)/(g?i?m?y?s?)""")
 
 /** A regular expression of a dashboard, which has the form of JavaScript. */
 public class DashboardRegex private constructor(
-    public val regex: Regex,
-    internal val isGlobal: Boolean,
+    private val engine: RegexEngine,
+    /** Whether a replacement changes each place and not only the first one. */
+    public val isGlobal: Boolean,
 ) {
+    public fun finds(text: String): Boolean = engine.findAll(text).any()
+
+    public fun findAll(text: String): Sequence<RegexMatch> = engine.findAll(text)
+
     public companion object {
         /**
          * Null if [text] is not a regular expression. Without slashes it must match the whole value.
@@ -26,11 +29,7 @@ public class DashboardRegex private constructor(
             pattern: String,
             flags: String,
         ): DashboardRegex? =
-            try {
-                DashboardRegex(Regex(pattern, optionsOf(flags)), isGlobal = 'g' in flags)
-            } catch (_: PatternSyntaxException) {
-                null
-            }
+            RegexEngine.compile(pattern, optionsOf(flags))?.let { DashboardRegex(it, isGlobal = 'g' in flags) }
 
         private fun optionsOf(flags: String): Set<RegexOption> =
             buildSet {

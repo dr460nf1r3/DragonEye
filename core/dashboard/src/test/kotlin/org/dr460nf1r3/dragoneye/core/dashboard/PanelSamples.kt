@@ -7,8 +7,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
@@ -26,7 +26,7 @@ internal fun rowOf(
     repeat: String? = null,
 ): Row = Row(title = title, isCollapsed = false, repeat = repeat, panels = panels.toList())
 
-/** The text type needs no other option, and the engine must not look at the type. */
+/** The type of the content only has to be one that shows a result. */
 internal fun panel(
     key: String,
     expression: String = key,
@@ -46,7 +46,7 @@ internal fun panel(
         repeat = repeat,
         scope = VariableSelection(),
         transformations = emptyList(),
-        content = PanelContent.Unsupported("sample", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN),
+        content = LogsContent,
     )
 
 internal fun target(expression: String): Target =

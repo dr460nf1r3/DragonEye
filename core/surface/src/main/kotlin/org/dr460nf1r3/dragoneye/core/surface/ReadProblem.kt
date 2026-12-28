@@ -29,10 +29,8 @@ internal fun StackError.toProblem(): ReadProblem =
 
         is StackError.Forbidden,
         is StackError.Malformed,
-        is StackError.QueryFailed,
+        is StackError.NoResult,
         is StackError.Server,
-        is StackError.TransformationFailed,
-        is StackError.TooManyRows,
         StackError.StorageFailed,
         -> ReadProblem.FAILED
     }

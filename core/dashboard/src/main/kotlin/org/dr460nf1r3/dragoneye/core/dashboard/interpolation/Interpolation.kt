@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
 import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
@@ -38,6 +39,16 @@ internal class Interpolation(
     fun source(text: String): String =
         replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() } }
 
+    /**
+     * The name of a variable with several values and without a format in the [text]. Only the data source knows how a
+     * list looks in its language, for example with quotes and commas.
+     */
+    fun ambiguousIn(text: String): String? =
+        referencesIn(text)
+            .filter { it.format == null }
+            .firstOrNull { reference -> valueOf(reference)?.run { allText == null && values.size > 1 } == true }
+            ?.name
+
     fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
 
     fun with(more: Map<String, String>): Interpolation =
@@ -49,7 +60,7 @@ internal class Interpolation(
      */
     fun choicesOf(name: String): List<VariableOption>? =
         variables[name]?.let { variable ->
-            variable.optionsOf(currentValue(variable)).ifEmpty {
+            variable.optionsOf(variable.valueIn(scope)).ifEmpty {
                 val text = if (variable.variable.offeredChoice.hasAll) ALL else NONE
                 listOf(VariableOption(text = text, value = ""))
             }
@@ -71,10 +82,10 @@ internal class Interpolation(
     private fun valueOf(reference: Reference): ReferencedValue? =
         variables[reference.name]
             ?.takeIf { reference.path == null }
-            ?.let { it.withInterval(it.reference(currentValue(it)), globals) }
-
-    private fun currentValue(variable: ResolvedVariable) = scope.values[variable.variable.name] ?: variable.value
+            ?.let { it.withInterval(it.reference(it.valueIn(scope)), globals) }
 }
+
+private fun ResolvedVariable.valueIn(scope: VariableSelection): VariableValue = scope.values[variable.name] ?: value
 
 private fun ResolvedVariable.withInterval(
     value: ReferencedValue,

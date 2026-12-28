@@ -34,8 +34,6 @@ public fun Matcher.matches(
         Matcher.FirstTime -> field === frame.fields.find { it.column is Column.Times }
     }
 
-private fun DashboardRegex.finds(text: String) = regex.containsMatchIn(text)
-
 private fun Field.hasName(
     names: Set<String>,
     frame: Frame,

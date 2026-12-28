@@ -22,10 +22,6 @@ public data class Panel(
     /** Null means the time zone of the dashboard. */
     val timeZone: DashboardZone? = null,
 ) {
-    /**
-     * The targets that Grafana gets. The app does not know the queries of other data sources and only sends them if an
-     * expression can need their result.
-     */
-    val sentTargets: List<Target>
-        get() = if (targets.any { it.isServerExpression }) targets else targets.filter { it.expression.isNotBlank() }
+    /** Empty for a type that shows no result, for example a text, although a dashboard can have old queries for it. */
+    val sentTargets: List<Target> get() = if (content.hasResult) targets else emptyList()
 }

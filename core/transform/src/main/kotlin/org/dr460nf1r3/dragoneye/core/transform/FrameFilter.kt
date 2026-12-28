@@ -26,12 +26,12 @@ internal fun frameFilterOf(config: JsonObject?): (Frame) -> Boolean {
 private fun JsonObject?.text(name: String): String? = (this?.get(name) as? JsonPrimitive)?.contentOrNull
 
 private fun refIdFilterOf(pattern: String): (Frame) -> Boolean {
-    val regex = if (pattern.startsWith('/')) DashboardRegex.parse(pattern)?.regex else null
+    val regex = if (pattern.startsWith('/')) DashboardRegex.parse(pattern) else null
     val refIds = if (pattern.startsWith('/')) setOf(pattern) else pattern.split(OR).toSet() + pattern
-    return { frame -> regex?.containsMatchIn(frame.refId) ?: (frame.refId in refIds) }
+    return { frame -> regex?.finds(frame.refId) ?: (frame.refId in refIds) }
 }
 
 private fun nameFilterOf(pattern: String): (Frame) -> Boolean {
-    val regex = DashboardRegex.parse(pattern)?.regex
-    return { frame -> regex?.containsMatchIn(frame.name.orEmpty()) == true }
+    val regex = DashboardRegex.parse(pattern)
+    return { frame -> regex?.finds(frame.name.orEmpty()) == true }
 }

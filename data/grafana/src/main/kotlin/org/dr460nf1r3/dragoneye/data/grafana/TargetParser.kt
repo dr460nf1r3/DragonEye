@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SERVER_EXPRESSION_SOURCE
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SHARED_PANEL_SOURCE
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 
 /** The queries that a panel sends. A hidden query is only sent when an expression can need its result. */
@@ -34,14 +36,15 @@ internal class TargetParser(
     ): Target {
         val isInstant = query.flag("instant") == true
         val isExpression = isServerExpression(query[DATA_SOURCE])
+        val source =
+            if (isExpression) {
+                SERVER_EXPRESSION_SOURCE
+            } else {
+                panelSource ?: names.uidOf(query[DATA_SOURCE]) ?: names.default
+            }
         return Target(
             refId = refId,
-            sourceUid =
-                if (isExpression) {
-                    SERVER_EXPRESSION_SOURCE
-                } else {
-                    panelSource ?: names.uidOf(query[DATA_SOURCE]) ?: names.default
-                },
+            sourceUid = source,
             expression = query.text(if (isExpression) "expression" else "expr").orEmpty(),
             legend = query.filledText("legendFormat"),
             isInstant = isInstant,
@@ -50,8 +53,12 @@ internal class TargetParser(
             minStep = query.filledText("interval"),
             model = query,
             resampleWindow = if (isExpression) query.filledText("window") else null,
+            shared = query.sharedPanel().takeIf { source == SHARED_PANEL_SOURCE },
         )
     }
+
+    private fun JsonObject.sharedPanel() =
+        SharedPanel(id = text("panelId").orEmpty(), hasTransformations = flag("withTransforms") == true)
 
     private companion object {
         const val DATA_SOURCE = "datasource"

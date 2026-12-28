@@ -25,6 +25,8 @@ public data class Target(
     val model: JsonObject,
     /** The distance between two points after the server expression "resample", for example `10s`. */
     val resampleWindow: String? = null,
+    /** Only for a target with the source [SHARED_PANEL_SOURCE]. */
+    val shared: SharedPanel? = null,
 ) {
     /** The other options of an expression are only in the [model], because Grafana also sends them as they are. */
     val isServerExpression: Boolean

@@ -30,6 +30,11 @@
     <string name="ui_transformation_hint">The app cannot apply the transformation “%1$s” of this panel. %2$s</string>
     <string name="ui_too_many_rows">Too much data</string>
     <string name="ui_too_many_rows_hint">A transformation of this panel gives too many rows for this device. The limit is %1$,d. Choose a shorter time range.</string>
+    <string name="ui_several_values">A variable has several values</string>
+    <string name="ui_several_values_hint">The app cannot use several values of the variable “%1$s” in a query of this data source. Choose one value.</string>
+    <string name="ui_shared_result">No result from the other panel</string>
+    <string name="ui_shared_result_no_panel">This panel shows the result of another panel, which is not in the dashboard.</string>
+    <string name="ui_shared_result_circle">This panel shows the result of another panel, which again shows the result of this one.</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
     <string name="ui_malformed">Unexpected answer</string>

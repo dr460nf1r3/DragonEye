@@ -35,8 +35,29 @@ class GrafanaRegexTest {
         }
     }
 
+    @Test(timeout = 10_000)
+    fun `a pattern with nested repetitions does not block the app`() {
+        assertFalse(matches(text = "/^(a+)+$/", value = "a".repeat(5_000) + "b"))
+    }
+
+    @Test
+    fun `finds the groups with and without a look-around`() {
+        listOf("/(?<first>[a-z]+)-(\\d+)(x)?/", "/(?<first>[a-z]+)-(\\d+)(x)?(?!z)/").forEach { pattern ->
+            val places = checkNotNull(DashboardRegex.parse(pattern)).findAll("a web-12, db-3").toList()
+
+            assertEquals(
+                pattern,
+                listOf(
+                    RegexMatch(2..7, listOf("web-12", "web", "12", null), mapOf("first" to "web")),
+                    RegexMatch(10..13, listOf("db-3", "db", "3", null), mapOf("first" to "db")),
+                ),
+                places,
+            )
+        }
+    }
+
     private fun matches(
         text: String,
         value: String,
-    ): Boolean = DashboardRegex.parse(text)?.run { regex.containsMatchIn(value) } == true
+    ): Boolean = DashboardRegex.parse(text)?.finds(value) == true
 }

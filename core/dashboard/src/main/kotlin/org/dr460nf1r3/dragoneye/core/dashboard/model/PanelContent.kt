@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 /** The type of a panel with the options that only this type has. */
 @Serializable
 public sealed interface PanelContent {
+    /** False for a type that draws something else than the result of its queries. */
+    public val hasResult: Boolean get() = true
+
     /** A drawing on axes, or values. */
     @Serializable
     public sealed interface Chart : PanelContent
@@ -103,6 +106,8 @@ public sealed interface PanelContent {
         val format: Format,
         val content: String,
     ) : PanelContent {
+        override val hasResult: Boolean get() = false
+
         public enum class Format { MARKDOWN, HTML, CODE }
     }
 
@@ -126,6 +131,8 @@ public sealed interface PanelContent {
         override val typeName: String,
         val reason: Reason,
     ) : Tile {
+        override val hasResult: Boolean get() = false
+
         public enum class Reason {
             EXTERNAL_PLUGIN,
 

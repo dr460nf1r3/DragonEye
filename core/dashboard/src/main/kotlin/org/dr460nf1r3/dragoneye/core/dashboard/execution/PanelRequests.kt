@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.texts
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -29,14 +31,21 @@ internal fun DashboardView.requestFor(
     val values = valuesFor(panel, period) ?: return null
     val options = panel.query.interpolated(values)
     val points = pointsOf(panel)
-    val targets = panel.sentTargets.map { it.copy(sourceUid = values.source(it.sourceUid)) }
+    val targets =
+        panel.targets
+            .filter { it.shared == null }
+            .map { it.copy(sourceUid = values.source(it.sourceUid)) }
     val minimum = options.minInterval ?: resolved.dashboard.scrapeIntervalOf(targets)
     return period.rangeOf(window, options)?.let { range ->
         val interval = QueryInterval.milliseconds(range, points, minimum)
         PanelRequest(
             targets =
-                targets.map {
-                    if (it.isServerExpression) it.calculatedWith(values, interval) else it.interpolated(values)
+                targets.map { target ->
+                    when {
+                        target.isServerExpression -> target.calculatedWith(values, interval)
+                        target.isForeign -> target.with(values.withInterval(interval))
+                        else -> target.interpolated(values)
+                    }
                 },
             range = range,
             intervalMilliseconds = interval,
@@ -63,7 +72,8 @@ private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
             .distinctBy { it.sourceUid }
             .singleOrNull()
             ?.sourceUid
-    return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
+    val default = if (targets.all { it.isForeign }) NO_MINIMUM else DEFAULT_SCRAPE_INTERVAL
+    return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: default
 }
 
 internal fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
@@ -80,13 +90,27 @@ private fun Target.interpolated(values: Interpolation): Target =
         minStep = minStep?.let(values::plain),
     )
 
+private fun Target.with(values: Interpolation): Target = copy(model = model.withTexts(values::plain))
+
 // No data source replaces the macros of an expression, so the web interface of Grafana does it before it sends one.
 private fun Target.calculatedWith(
     values: Interpolation,
     intervalMilliseconds: Long,
 ): Target {
-    val macros =
-        mapOf("__interval" to QueryInterval.text(intervalMilliseconds), "__interval_ms" to "$intervalMilliseconds")
-    val all = values.with(macros)
+    val all = values.withInterval(intervalMilliseconds)
     return copy(expression = all.plain(expression), resampleWindow = resampleWindow?.let(all::plain))
 }
+
+private fun Interpolation.withInterval(milliseconds: Long): Interpolation =
+    with(mapOf("__interval" to QueryInterval.text(milliseconds), "__interval_ms" to "$milliseconds"))
+
+// The app does not know the language of such a query, so all it has is the query of the dashboard.
+private val Target.isForeign: Boolean get() = !isServerExpression && expression.isBlank()
+
+/** The name of a variable that the app cannot put into a query, because only its data source knows how to do it. */
+internal fun Panel.ambiguousVariable(values: Interpolation): String? =
+    targets
+        .asSequence()
+        .filter { it.shared == null && it.isForeign }
+        .flatMap { it.model.texts() }
+        .firstNotNullOfOrNull(values::ambiguousIn)

@@ -1,28 +1,33 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelTransformer
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.withTexts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.StackError.SharedResultMissing.Reason
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
 
-/** The result of one panel as it is drawn, from its queries and its transformations. */
+// The width that Grafana gives to a panel that is not on the screen.
+private const val HIDDEN_WIDTH = 500
+
+/** The result of one panel as it is drawn, from its queries, the results of other panels and its transformations. */
 internal class PanelAnswers
     @Inject
     constructor(
@@ -31,35 +36,77 @@ internal class PanelAnswers
         private val threads: CalculationThreads,
         private val device: DeviceZone,
     ) {
+        /** Panels with the same [round] get one answer for the same query. */
         suspend fun answer(
             panel: Panel,
             view: DashboardView,
             period: QueryPeriod,
+            round: QueryRound = QueryRound(),
         ): Outcome<Answer> {
-            val request = view.requestFor(panel, period)
-            val values = view.valuesFor(panel, period)
-            if (request == null || values == null) return Outcome.Failure(invalidPeriod(view.window))
-            return queries
-                .run(view.profile, request)
-                .then { data -> transformed(data, panel.transformations.map { it.with(values) }, zonesOf(panel, view)) }
+            val request = view.requestFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
+            return Context(view, period, round)
+                .run { queried(panel, path = listOf(panel.key)).then { transformed(panel, it) } }
                 .then { data -> Outcome.Success(Answer(data, request.range, request.maxDataPoints)) }
         }
 
-        private suspend fun transformed(
+        private suspend fun Context.queried(
+            panel: Panel,
+            path: List<PanelKey>,
+        ): Outcome<PanelData> {
+            val request = view.requestFor(panel, period)
+            val ambiguous = view.valuesFor(panel, period)?.let(panel::ambiguousVariable)
+            val own =
+                when {
+                    request == null -> Outcome.Failure(invalidPeriod(view.window))
+                    ambiguous != null -> Outcome.Failure(StackError.SeveralValues(ambiguous))
+                    request.targets.isEmpty() -> Outcome.Success(NO_DATA)
+                    else -> round.answerTo(request) { queries.run(view.profile, it) }
+                }
+            return panel.targets.mapNotNull { it.shared }.fold(own) { result, shared ->
+                result.then { data -> resultOf(shared, path).then { Outcome.Success(data + it) } }
+            }
+        }
+
+        private suspend fun Context.resultOf(
+            shared: SharedPanel,
+            path: List<PanelKey>,
+        ): Outcome<PanelData> {
+            val source = view.resolved.panelWith(shared.id)
+            return when {
+                source == null -> {
+                    Outcome.Failure(StackError.SharedResultMissing(Reason.NO_PANEL))
+                }
+
+                source.key in path -> {
+                    Outcome.Failure(StackError.SharedResultMissing(Reason.CIRCLE))
+                }
+
+                else -> {
+                    with(showing(source)) {
+                        queried(source, path + source.key)
+                            .then { if (shared.hasTransformations) transformed(source, it) else Outcome.Success(it) }
+                    }
+                }
+            }
+        }
+
+        // The data of a source with an unknown transformation is not what the other transformations expect.
+        private suspend fun Context.transformed(
+            panel: Panel,
             data: PanelData,
-            transformations: List<Transformation>,
-            zones: PanelTransformer.Zones,
-        ): Outcome<PanelData> =
-            if (transformations.isEmpty()) {
+        ): Outcome<PanelData> {
+            val values = view.valuesFor(panel, period)
+            return if (values == null || panel.transformations.isEmpty() ||
+                data.unsupportedTransformations.isNotEmpty()
+            ) {
                 Outcome.Success(data)
             } else {
-                threads.calculate { transformer.transform(data, transformations, zones) }
+                val transformations = panel.transformations.map { it.with(values) }
+                threads.calculate { transformer.transform(data, transformations, zonesOf(panel)) }
             }
+        }
 
-        private fun zonesOf(
-            panel: Panel,
-            view: DashboardView,
-        ): PanelTransformer.Zones {
+        private fun Context.zonesOf(panel: Panel): PanelTransformer.Zones {
             val own = device.current()
             return PanelTransformer.Zones(
                 panel =
@@ -70,6 +117,15 @@ internal class PanelAnswers
             )
         }
 
+        private class Context(
+            val view: DashboardView,
+            val period: QueryPeriod,
+            val round: QueryRound,
+        ) {
+            fun showing(panel: Panel): Context =
+                Context(view.copy(widths = mapOf(panel.key to HIDDEN_WIDTH) + view.widths), period, round)
+        }
+
         data class Answer(
             val data: PanelData,
             val range: TimeRange,
@@ -77,14 +133,20 @@ internal class PanelAnswers
         )
     }
 
+private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
+
+private operator fun PanelData.plus(other: PanelData): PanelData =
+    PanelData(
+        frames = frames + other.frames,
+        errors = errors + other.errors,
+        unsupportedTransformations = unsupportedTransformations + other.unsupportedTransformations,
+    )
+
+// The key of a repeated panel has the values of its copy after the ID.
+private fun ResolvedDashboard.panelWith(id: String): Panel? {
+    val panels = rows.flatMap { it.panels }
+    return panels.find { it.key.value == id } ?: panels.find { it.key.value.startsWith("$id/") }
+}
+
 private fun Transformation.with(values: Interpolation): Transformation =
-    copy(options = options.with(values), filter = filter?.with(values))
-
-private fun JsonObject.with(values: Interpolation) = JsonObject(mapValues { (_, value) -> value.replaced(values) })
-
-private fun JsonElement.replaced(values: Interpolation): JsonElement =
-    when (this) {
-        is JsonObject -> with(values)
-        is JsonArray -> JsonArray(map { it.replaced(values) })
-        is JsonPrimitive -> if (isString) JsonPrimitive(values.plain(content)) else this
-    }
+    copy(options = options.withTexts(values::plain), filter = filter?.withTexts(values::plain))

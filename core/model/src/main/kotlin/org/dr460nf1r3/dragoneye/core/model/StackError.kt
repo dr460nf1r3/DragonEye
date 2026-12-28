@@ -46,6 +46,18 @@ public sealed interface StackError {
         val limit: Int,
     ) : NoResult
 
+    /** The app cannot write the values of this [variable] in the language of the data source. */
+    public data class SeveralValues(
+        val variable: String,
+    ) : NoResult
+
+    /** A panel shows the result of another panel, which has none. */
+    public data class SharedResultMissing(
+        val reason: Reason,
+    ) : NoResult {
+        public enum class Reason { NO_PANEL, CIRCLE }
+    }
+
     /** This device cannot write a file, for example because it has no free storage. */
     public data object StorageFailed : StackError
 

@@ -11,7 +11,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLDecoder
 
-private const val DASHBOARD_PATH = "/d/"
+internal const val DASHBOARD_PATH = "/d/"
 private const val VARIABLE_PREFIX = "var-"
 
 // A browser also encodes these signs, for example the space in the value of a variable, and keeps all others.
