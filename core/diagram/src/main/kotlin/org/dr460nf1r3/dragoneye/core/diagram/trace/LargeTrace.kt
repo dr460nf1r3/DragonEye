@@ -17,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,12 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.diagram.R
+import org.dr460nf1r3.dragoneye.core.diagram.card.LoseMissing
+import org.dr460nf1r3.dragoneye.core.diagram.card.LostNotice
+import org.dr460nf1r3.dragoneye.core.diagram.card.rememberSelection
 import org.dr460nf1r3.dragoneye.core.ui.layout.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -45,33 +44,34 @@ internal fun LargeTrace(
 ) {
     val search = rememberTextFieldState()
     var closed by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    val rows = rememberRows(scene.trace, StableList(closed), search.text.toString())
+    val selection = rememberSelection()
+    val view = rememberTraceView(scene, StableList(closed), search.text.toString())
+    val span = selection.identity.firstOrNull()?.let(scene::spanOf)
+    LoseMissing(selection, isFound = span != null)
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
     ) {
         SearchField(search, stringResource(R.string.diagram_search_spans))
-        if (rows.isEmpty()) {
+        selection.lost?.let { LostNotice(it) }
+        if (view.rows.isEmpty()) {
             PanelMessage(stringResource(R.string.diagram_no_span))
         } else {
             LazyColumn {
-                items(rows, key = { it.span.id }) { row ->
+                items(view.rows, key = { it.span.id }) { row ->
                     val id = row.span.id
                     SpanLine(
-                        scene = scene,
+                        scene = view.scene,
                         row = row,
                         isClosed = id in closed,
                         onToggle = { closed = if (id in closed) closed - id else closed + id },
-                        modifier = Modifier.clickable { selected = id },
+                        modifier = Modifier.clickable { selection.choose(listOf(id), row.span.operation) },
                     )
                 }
             }
         }
     }
-    scene.trace.rows.find { it.span.id == selected }?.let { row ->
-        SpanSheet(scene = scene, span = row.span, onDismiss = { selected = null })
-    }
+    if (span != null) SpanSheet(scene = scene, span = span, onDismiss = selection::clear)
 }
 
 @Composable
@@ -101,18 +101,4 @@ private fun SpanLine(
         }
         SpanItem(scene = scene, row = row, modifier = Modifier.weight(1f).padding(vertical = spacing.itemGap))
     }
-}
-
-// The last rows stay while the next ones are not ready.
-@Composable
-private fun rememberRows(
-    trace: Trace,
-    closed: StableList<String>,
-    search: String,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
-): List<TraceRow> {
-    val rows by produceState(initialValue = trace.rows, key1 = trace, key2 = closed, key3 = search) {
-        value = withContext(dispatcher) { trace.shown(closed.toSet(), search) }
-    }
-    return rows
 }

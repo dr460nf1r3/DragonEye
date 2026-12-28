@@ -23,6 +23,10 @@ internal class TraceScene(
             .withIndex()
             .associate { it.value to it.index }
 
+    private val spans = trace.rows.associate { it.span.id to it.span }
+
+    fun spanOf(id: String): Span? = spans[id]
+
     fun colorOf(service: String): MarkColor =
         MarkColor.named(PACKAGE_COLORS[services.getValue(service) % PACKAGE_COLORS.size])
 
