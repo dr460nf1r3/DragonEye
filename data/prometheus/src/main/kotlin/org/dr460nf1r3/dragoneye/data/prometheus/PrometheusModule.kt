@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.dashboard.AlertStateSource
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.LabelQueries
 import org.dr460nf1r3.dragoneye.core.health.PrometheusHealthSource
@@ -15,6 +16,8 @@ import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleSource
 import org.dr460nf1r3.dragoneye.core.query.target.TargetSource
+import java.time.Clock
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -46,6 +49,14 @@ internal interface PrometheusModule {
             http: AuthenticatedHttp,
             threads: ParserThreads,
         ): RuleSource = ProxyRuleSource(http, threads)
+
+        @Provides
+        @Singleton
+        fun alertStates(
+            http: AuthenticatedHttp,
+            threads: ParserThreads,
+            clock: Clock,
+        ): AlertStateSource = ProxyAlertStates(http, threads, clock)
 
         @Provides
         fun health(

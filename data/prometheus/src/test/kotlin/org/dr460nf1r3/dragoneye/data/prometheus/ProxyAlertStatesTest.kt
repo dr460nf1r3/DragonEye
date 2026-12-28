@@ -1,0 +1,239 @@
+package org.dr460nf1r3.dragoneye.data.prometheus
+
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
+import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStateRequest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+private const val DOWN_EXPRESSION = "up == 0"
+private val START = Instant.parse("2026-12-26T12:00:00Z")
+private val DOWN = mapOf("alertname" to "Down", "severity" to "critical", "job" to "node")
+private val PANEL = PanelKey("1")
+
+private const val RULES = """
+{"status": "success", "data": {"groups": [{"name": "nodes", "file": "rules.yml", "interval": 15, "rules": [
+  {"type": "alerting", "name": "Down", "query": "up == 0", "duration": 30, "labels": {"severity": "critical"}},
+  {"type": "alerting", "name": "Fast (all)", "query": "up < 1", "duration": 0, "labels": {"severity": "critical"}}
+]}, {"name": "slow", "file": "rules.yml", "interval": 120, "rules": [
+  {"type": "alerting", "name": "Disk", "query": "node_disk_bytes == 0", "duration": 0,
+   "labels": {"team": "{{ .Labels.team }}"}}
+]}]}}
+"""
+
+class ProxyAlertStatesTest {
+    private val clock = MovedClock(START)
+    private val states = mutableListOf<String>()
+    private val starts = mutableListOf<String>()
+    private val http =
+        FakeAuthenticatedHttp { request ->
+            val query = request.field("query")
+            val body =
+                when {
+                    query == null -> RULES
+                    "ALERTS_FOR_STATE" in query -> matrix(starts)
+                    else -> matrix(states)
+                }
+            Outcome.Success(ApiResponse(200, body))
+        }
+    private val source = ProxyAlertStates(http, ParserThreads(), clock)
+
+    @Test
+    fun `gives the pending and the firing period of each alert`() =
+        runTest {
+            states += series(DOWN + ("alertstate" to "pending"), 60 to 1.0, 75 to 1.0)
+            states += series(DOWN + ("alertstate" to "firing"), 90 to 1.0, 105 to 1.0)
+            starts += series(DOWN, 60 to active(52), 75 to active(52), 90 to active(52), 105 to active(52))
+
+            assertEquals(
+                listOf(
+                    state(start = 52, end = 75, isFiring = false),
+                    state(start = 90, end = 105, isFiring = true),
+                ),
+                read().byPanel[PANEL],
+            )
+        }
+
+    @Test
+    fun `a rule that fires at once has an exact start, and an alert that still fires has no end`() =
+        runTest {
+            states +=
+                series(DOWN + mapOf("alertname" to "Fast (all)", "alertstate" to "firing"), 285 to 1.0, 300 to 1.0)
+            starts += series(DOWN + ("alertname" to "Fast (all)"), 285 to active(280), 300 to active(280))
+
+            val expected =
+                state(start = 280, end = null, isFiring = true).copy(name = "Fast (all)", expression = "up < 1")
+            assertEquals(listOf(expected), read().byPanel[PANEL])
+        }
+
+    @Test
+    fun `asks for the names of the rules that belong to a chart`() =
+        runTest {
+            read()
+
+            val asked = http.requests.mapNotNull { it.field("query") }.toSet()
+            val names = """{alertname=~"Down|Fast \\(all\\)"}"""
+            assertEquals(
+                setOf("max_over_time(ALERTS$names[15s])", "max_over_time(ALERTS_FOR_STATE$names[15s])"),
+                asked,
+            )
+            val request = http.requests.last()
+            assertEquals(
+                listOf("1798286400", "1798286700", "15", "500"),
+                listOf("start", "end", "step", "limit").map(request::field),
+            )
+            assertEquals(listOf("exclude_alerts" to "true"), http.requests.first().query)
+        }
+
+    @Test
+    fun `a chart with fewer points than evaluations has a longer step`() =
+        runTest {
+            read(resolution = 45.seconds)
+
+            assertEquals("45", http.requests.last().field("step"))
+        }
+
+    @Test
+    fun `does not ask for states if no rule belongs to a chart`() =
+        runTest {
+            assertEquals(AlertStates(emptyMap(), isIncomplete = false), read("node_load1"))
+            assertEquals(1, http.requests.size)
+        }
+
+    @Test
+    fun `drops an alert that the chart cannot show`() =
+        runTest {
+            states += series(DOWN + ("alertstate" to "firing"), 90 to 1.0)
+            states += series(DOWN + mapOf("alertstate" to "firing", "job" to "api"), 90 to 1.0)
+
+            val shown = read("""up{job="node"}""").byPanel.getValue(PANEL).single()
+
+            assertEquals(mapOf("job" to "node"), shown.labels)
+        }
+
+    @Test
+    fun `a series with another fixed label belongs to another rule of the same name`() =
+        runTest {
+            states += series(DOWN + mapOf("alertstate" to "firing", "severity" to "warning"), 90 to 1.0)
+
+            assertEquals(emptyMap<PanelKey, Any>(), read().byPanel)
+        }
+
+    @Test
+    fun `a label with a template can have each value`() =
+        runTest {
+            states += series(mapOf("alertname" to "Disk", "alertstate" to "firing", "team" to "db"), 240 to 1.0)
+
+            val shown = read("node_disk_bytes").byPanel.getValue(PANEL).single()
+
+            assertEquals(START.plusSeconds(240), shown.start)
+            assertEquals("120", http.requests.last().field("step"))
+        }
+
+    @Test
+    fun `tells that the answer has as many series as the app reads`() =
+        runTest {
+            repeat(500) { states += series(DOWN + mapOf("alertstate" to "firing", "job" to "$it"), 90 to 1.0) }
+
+            assertEquals(true, read().isIncomplete)
+        }
+
+    @Test
+    fun `reads the rules again after a minute`() =
+        runTest {
+            read()
+            clock.now = START.plusSeconds(59)
+            read()
+            assertEquals(1, ruleRequests())
+
+            clock.now = START.plusSeconds(60)
+            read()
+            assertEquals(2, ruleRequests())
+        }
+
+    @Test
+    fun `a failure of the rules is a failure of the alert states`() =
+        runTest {
+            http.answer = { Outcome.Failure(StackError.Unreachable) }
+
+            assertEquals(Outcome.Failure(StackError.Unreachable), source.read(SAMPLE_PROFILE, requestOf("up")))
+        }
+
+    private fun ruleRequests() = http.requests.count { it.path.endsWith("/api/v1/rules") }
+
+    private suspend fun read(
+        expression: String = "up",
+        resolution: Duration = 1.seconds,
+    ) = source.read(SAMPLE_PROFILE, requestOf(expression, resolution)).expectSuccess()
+
+    private fun requestOf(
+        expression: String,
+        resolution: Duration = 1.seconds,
+    ) = AlertStateRequest(
+        expressions = mapOf(PANEL to listOf(expression), PanelKey("2") to listOf("node_load1")),
+        range = TimeRange(start = START, end = START.plusSeconds(300)),
+        resolution = resolution,
+    )
+
+    private fun state(
+        start: Long,
+        end: Long?,
+        isFiring: Boolean,
+    ) = ChartEvent.AlertState(
+        start = START.plusSeconds(start),
+        end = end?.let(START::plusSeconds),
+        name = "Down",
+        severity = "critical",
+        isFiring = isFiring,
+        expression = DOWN_EXPRESSION,
+    )
+}
+
+private fun ApiRequest.field(name: String) = (body as? RequestContent.Form)?.run { fields.toMap()[name] }
+
+private fun active(seconds: Long) = START.plusSeconds(seconds).epochSecond.toDouble()
+
+private fun matrix(series: List<String>) =
+    """{"status": "success", "data": {"resultType": "matrix", "result": ${series.joinToString(
+        prefix = "[",
+        postfix = "]",
+    )}}}"""
+
+private fun series(
+    labels: Map<String, String>,
+    vararg samples: Pair<Int, Double>,
+): String =
+    buildJsonObject {
+        putJsonObject("metric") { labels.forEach { (name, value) -> put(name, value) } }
+        putJsonArray("values") {
+            samples.forEach { (offset, value) ->
+                add(
+                    buildJsonArray {
+                        add(JsonPrimitive(START.epochSecond + offset))
+                        add(JsonPrimitive(value.toString()))
+                    },
+                )
+            }
+        }
+    }.toString()

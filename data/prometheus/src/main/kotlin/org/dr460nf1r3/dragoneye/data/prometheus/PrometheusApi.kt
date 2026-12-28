@@ -34,10 +34,19 @@ internal class PrometheusApi(
     suspend fun <T> query(
         vararg parameters: Pair<String, String>,
         read: (ApiResponse) -> Outcome<T>,
-    ): Outcome<T> {
-        val body = RequestContent.Form(parameters.toList())
-        return send(ApiRequest(Method.POST, address("api/v1/query"), body = body), read)
-    }
+    ): Outcome<T> = post("api/v1/query", parameters.toList(), read)
+
+    /** A value for each step of a period. */
+    suspend fun <T> rangeQuery(
+        parameters: List<Pair<String, String>>,
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> = post("api/v1/query_range", parameters, read)
+
+    private suspend fun <T> post(
+        path: String,
+        parameters: List<Pair<String, String>>,
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> = send(ApiRequest(Method.POST, address(path), body = RequestContent.Form(parameters)), read)
 
     private suspend fun <T> send(
         request: ApiRequest,
