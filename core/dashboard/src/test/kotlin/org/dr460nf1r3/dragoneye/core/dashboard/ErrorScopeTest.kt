@@ -19,6 +19,7 @@ private val ERRORS =
         StackError.Server(504, null),
         StackError.QueryFailed("parse error"),
         StackError.Malformed("no fields"),
+        StackError.LinkedValueRefused(setOf("job")),
     )
 
 class ErrorScopeTest {

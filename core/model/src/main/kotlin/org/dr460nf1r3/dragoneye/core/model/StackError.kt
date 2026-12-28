@@ -33,10 +33,18 @@ public sealed interface StackError {
         val message: String?,
     ) : StackError
 
+    /** The stack works, but the panel has no result that the app can show. */
+    public sealed interface NoResult : StackError
+
     /** The server runs, but it cannot calculate this query. The [message] says what is wrong with the query. */
     public data class QueryFailed(
         val message: String,
-    ) : StackError
+    ) : NoResult
+
+    /** The app did not send a query, because the value of a variable came from a link and could change the query. */
+    public data class LinkedValueRefused(
+        val variables: Set<String>,
+    ) : NoResult
 
     /** This device cannot write a file, for example because it has no free storage. */
     public data object StorageFailed : StackError

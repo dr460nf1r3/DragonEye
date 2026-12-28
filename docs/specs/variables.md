@@ -413,6 +413,10 @@ Tests:
 - PromQL refuses `\"` between single quotes, so a `"` becomes `\x22` there.
 - A string between backticks has no escapes. There, a value only loses its backticks, which become `\x60`. A regular
   expression still finds the backtick, and `|=` does not.
+- An explicit format such as `${name:raw}` has no such escape. The app only accepts it for a value that the user chose or
+  typed, or that the variable offers. A value that only a link gives is refused in `raw`, and in the other formats if it
+  has one of the signs above. The app then does not send the query, and the panel or the variable names the reason. After
+  the user chooses the value in the sheet, the query runs. The kept choices and a widget keep the origin of a value.
 - A link is checked after its variables are resolved, so a value cannot change the address into `javascript:` or
   `intent:`.
 - The regular expression of a variable comes from the server and can be slow by mistake or on purpose. It runs on the

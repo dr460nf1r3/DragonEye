@@ -30,6 +30,8 @@
     <string name="ui_query">Query failed</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
+    <string name="ui_linked_value">Value of a link not used</string>
+    <string name="ui_linked_value_hint">The query uses this variable without an escape, and its value came from a link: %1$s. Choose the value yourself if it is correct.</string>
     <string name="ui_malformed">Unexpected answer</string>
     <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
     <string name="ui_critical">Critical</string>

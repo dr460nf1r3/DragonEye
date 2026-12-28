@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.expression
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.refusedIn
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -19,7 +20,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.variablesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import javax.inject.Inject
 
 private const val WIDTH_STEP = 100
@@ -37,13 +41,29 @@ internal class PanelRequests
     constructor(
         private val filters: FilterValues,
     ) {
-        /** Null if the period of the [view] or of the [panel] is not valid. */
+        /** Fails if the period of the [view] or of the [panel] is not valid, or if a query cannot have a value. */
         fun prepare(
             view: DashboardView,
             panel: Panel,
             period: QueryPeriod,
+        ): Outcome<Prepared> {
+            val values = view.valuesFor(panel, period) ?: return Outcome.Failure(invalidPeriod(view.window))
+            val refused = values.refusedBy(panel.sentTargets)
+            return if (refused.isEmpty()) {
+                prepare(view = view, panel = panel, period = period, values = values)
+                    ?.let { Outcome.Success(it) }
+                    ?: Outcome.Failure(invalidPeriod(view.window))
+            } else {
+                Outcome.Failure(StackError.LinkedValueRefused(refused))
+            }
+        }
+
+        private fun prepare(
+            view: DashboardView,
+            panel: Panel,
+            period: QueryPeriod,
+            values: Interpolation,
         ): Prepared? {
-            val values = view.valuesFor(panel, period) ?: return null
             val options = panel.query.interpolated(values)
             val points = view.pointsOf(panel)
             val dashboard = view.resolved.dashboard
@@ -87,7 +107,10 @@ internal class PanelRequests
             val panel = view.resolved.panel(key)
             val values = panel?.let { view.valuesFor(it, period) } ?: return emptyList()
             val shown = view.windowOf(panel.query.interpolated(values), period)
-            val asked = panel.targets.map { it.copy(sourceUid = values.source(it.sourceUid)) }
+            val asked =
+                panel.targets.filter { values.refusedBy(listOf(it)).isEmpty() }.map {
+                    it.copy(sourceUid = values.source(it.sourceUid))
+                }
             return asked
                 .filter { it.expression.isNotBlank() && it.sourceUid == view.profile.prometheusUid }
                 .map { target ->
@@ -136,6 +159,10 @@ private fun Dashboard.scrapeIntervalOf(targets: List<Target>): String {
             ?.sourceUid
     return if (source == null) NO_MINIMUM else scrapeIntervals[source] ?: DEFAULT_SCRAPE_INTERVAL
 }
+
+// A server expression is not in the language of a data source, and Grafana calculates it itself.
+private fun Interpolation.refusedBy(targets: List<Target>): Set<String> =
+    targets.filterNot { it.isServerExpression }.flatMapTo(mutableSetOf()) { refusedIn(it.expression) }
 
 private fun QueryOptions.interpolated(values: Interpolation): QueryOptions =
     copy(

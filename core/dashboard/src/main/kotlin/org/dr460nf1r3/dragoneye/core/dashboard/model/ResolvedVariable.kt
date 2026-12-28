@@ -16,4 +16,7 @@ public data class ResolvedVariable(
     /** True until the options are there. The value can still change. */
     @Transient
     val isLoading: Boolean = false,
+    /** True if a link gave the value, the server does not offer it, and the user did not choose it. */
+    @Transient
+    val isFromLink: Boolean = false,
 )

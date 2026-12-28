@@ -33,7 +33,7 @@ internal fun StackError.toProblem(): ReadProblem =
 
         is StackError.Forbidden,
         is StackError.Malformed,
-        is StackError.QueryFailed,
+        is StackError.NoResult,
         is StackError.Server,
         StackError.StorageFailed,
         -> ReadProblem.FAILED

@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.expression
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.list
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.refusedIn
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.regex
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.sources
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
@@ -86,7 +87,12 @@ internal class VariableOffers
         ): Outcome<Offer> {
             val uids = values.sources(variable.sourceUid).distinct()
             val other = uids.firstNotNullOfOrNull { uid -> scope.dashboard.sourceTypes[uid]?.takeIf { it !in sources } }
+            val refused = (variable.queryFields.values + variable.query).flatMapTo(mutableSetOf(), values::refusedIn)
             return when {
+                refused.isNotEmpty() -> {
+                    Outcome.Failure(StackError.LinkedValueRefused(refused))
+                }
+
                 other != null -> {
                     Outcome.Success(Offer(emptyList(), problem = VariableProblem.OtherSource(other)))
                 }

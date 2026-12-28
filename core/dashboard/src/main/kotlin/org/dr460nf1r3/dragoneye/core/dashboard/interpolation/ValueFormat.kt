@@ -117,6 +117,9 @@ internal enum class ValueFormat : DefaultFormat {
     companion object {
         private const val ARGUMENT_SIGN = ':'
 
+        /** True if the format with the [name] does not change a value. */
+        fun isRaw(name: String): Boolean = name.substringBefore(ARGUMENT_SIGN).equals(RAW.name, ignoreCase = true)
+
         /** Formats by the [name] in a reference. Grafana also uses the glob format for a name that it does not know. */
         fun format(
             name: String,

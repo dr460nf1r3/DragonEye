@@ -92,8 +92,18 @@ internal class PanelExecution
             view: DashboardView,
             panel: Panel,
             period: QueryPeriod,
+        ): PanelState =
+            when (val prepared = requests.prepare(view, panel, period)) {
+                is Outcome.Failure -> PanelState.Failed(prepared.error)
+                is Outcome.Success -> answer(view = view, panel = panel, period = period, prepared = prepared.value)
+            }
+
+        private suspend fun answer(
+            view: DashboardView,
+            panel: Panel,
+            period: QueryPeriod,
+            prepared: PanelRequests.Prepared,
         ): PanelState {
-            val prepared = requests.prepare(view, panel, period) ?: return PanelState.Failed(invalidPeriod(view.window))
             val request = prepared.request
             return when (val outcome = queries.run(view.profile, request)) {
                 is Outcome.Failure -> {

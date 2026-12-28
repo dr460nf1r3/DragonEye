@@ -61,6 +61,14 @@ class ErrorStateTest {
     }
 
     @Test
+    fun `a refused value of a link names its variable`() {
+        show(StackError.LinkedValueRefused(setOf("job", "host")))
+
+        compose.onNodeWithText("Value of a link not used").assertIsDisplayed()
+        compose.onNodeWithText("job, host", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `a full phone is not an error of the server`() {
         show(StackError.StorageFailed)
 

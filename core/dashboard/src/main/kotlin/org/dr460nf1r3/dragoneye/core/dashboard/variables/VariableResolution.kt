@@ -76,7 +76,6 @@ internal class VariableResolution
                     async {
                         val used = before.awaitAll().filterIsInstance<Outcome.Success<ResolvedVariable>>()
                         keepOrResolve(step, used.map { it.value }, scope)
-                            .then { Outcome.Success(it.withoutDoubles()) }
                             .also { loaded.send(it) }
                     }
             }
@@ -90,8 +89,11 @@ internal class VariableResolution
             val visible = used.around(scope.outer)
             val byName = visible.associateBy { it.variable.name }
             val names = visible.map { it.variable }.withInnerNames(step.variable.usedNames())
-            return scope.kept.find(step.variable, names.associateWith(byName::get))?.let { Outcome.Success(it) }
-                ?: resolve(step.variable, Interpolation(visible, scope.globals), scope)
+            val kept = scope.kept.find(step.variable, names.associateWith(byName::get))
+            val found =
+                kept?.let { Outcome.Success(it) }
+                    ?: resolve(step.variable, Interpolation(visible, scope.globals), scope)
+            return found.then { Outcome.Success(it.withoutDoubles().markedWith(scope.kept, visible)) }
         }
 
         private suspend fun resolve(
@@ -212,7 +214,7 @@ internal fun provisional(
         options = earlier?.options ?: value.chosenOptions(),
         value = value,
         isLoading = true,
-    ).withoutDoubles()
+    ).withoutDoubles().markedWith(kept)
 }
 
 // A repeat makes one copy for each option, and the key of the copy has the value. A list of the author, a link and a

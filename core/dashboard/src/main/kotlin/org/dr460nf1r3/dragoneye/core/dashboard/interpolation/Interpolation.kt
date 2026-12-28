@@ -30,12 +30,16 @@ internal class Interpolation(
         default: DefaultFormat,
     ): String =
         replaceReferences(text) { reference ->
-            val value = variables.valueOf(reference, globals)
+            val value = valueOf(reference)
             if (value == null) globalText(reference, default) else variableText(value, reference, default)
         }
 
     /** The values that the variable of the [reference] has now. Null if there is no such variable. */
-    fun valuesOf(reference: Reference): List<String>? = variables.valueOf(reference, globals)?.values
+    fun valuesOf(reference: Reference): List<String>? = valueOf(reference)?.values
+
+    fun valueOf(reference: Reference): ReferencedValue? = variables.valueOf(reference, globals)
+
+    fun without(variable: ResolvedVariable): Interpolation = Interpolation(variables.without(variable), globals, point)
 
     private fun globalText(
         reference: Reference,
@@ -57,7 +61,7 @@ internal class Interpolation(
         val text = formatted(value, reference, default)
         val variable = variables.find(reference.name)
         return if (variable != null && value.isAll && value.fixedText != null) {
-            Interpolation(variables.without(variable), globals, point).replace(text, default)
+            without(variable).replace(text, default)
         } else {
             text
         }

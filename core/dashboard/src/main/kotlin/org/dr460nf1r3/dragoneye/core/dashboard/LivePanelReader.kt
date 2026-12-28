@@ -15,7 +15,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
-import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.variablesBehind
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -46,8 +45,9 @@ internal class LivePanelReader
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
                     resolved.panels().map { panel ->
-                        val request = requests.prepare(view, panel, period)?.request
-                        val hasLines = request != null && panel.canHaveLogLines(request.targets)
+                        val prepared = requests.prepare(view, panel, period)
+                        val hasLines =
+                            prepared is Outcome.Success && panel.canHaveLogLines(prepared.value.request.targets)
                         ListedPanel(
                             panel = panel,
                             hasPossibleLogLines = hasLines || resolved.dashboard.hasLineVariables,
@@ -92,10 +92,7 @@ internal class LivePanelReader
             panel: Panel,
         ): Outcome<PanelReading?> {
             val dashboard = resolved.dashboard
-            val request = requests.prepare(viewOf(profile, resolved), panel, periods.periodOf(dashboard))?.request
-            return if (request == null) {
-                Outcome.Failure(invalidPeriod(dashboard.window))
-            } else {
+            return requests.prepare(viewOf(profile, resolved), panel, periods.periodOf(dashboard)).then { (request) ->
                 val zone = dashboard.zoneOf(panel).toZoneId(device.current())
                 queries.run(profile, request).then { data ->
                     val reading = PanelReading(panel, data, zone)

@@ -22,7 +22,7 @@ public val StackError.severity: Severity
         when (this) {
             StackError.SignedOut -> Severity.INFO
 
-            StackError.AnswerLost, StackError.LocalNetworkBlocked -> Severity.WARNING
+            StackError.AnswerLost, StackError.LocalNetworkBlocked, is StackError.LinkedValueRefused -> Severity.WARNING
 
             StackError.Unreachable,
             StackError.UntrustedCertificate,
@@ -30,7 +30,7 @@ public val StackError.severity: Severity
             is StackError.RedirectedToLogin,
             is StackError.Forbidden,
             is StackError.Server,
-            is StackError.QueryFailed,
+            is StackError.NoResult,
             StackError.StorageFailed,
             is StackError.Malformed,
             -> Severity.CRITICAL
@@ -50,9 +50,17 @@ public val StackError.title: Int
             is StackError.Forbidden -> R.string.ui_forbidden
             StackError.NotFound -> R.string.ui_not_found
             is StackError.Server -> R.string.ui_server
-            is StackError.QueryFailed -> R.string.ui_query
+            is StackError.NoResult -> noResultTitle
             StackError.StorageFailed -> R.string.ui_storage
             is StackError.Malformed -> R.string.ui_malformed
+        }
+
+@get:StringRes
+private val StackError.NoResult.noResultTitle: Int
+    get() =
+        when (this) {
+            is StackError.QueryFailed -> R.string.ui_query
+            is StackError.LinkedValueRefused -> R.string.ui_linked_value
         }
 
 @Composable
@@ -72,7 +80,7 @@ private fun StackError.explanation(): String =
         is StackError.Forbidden -> explanation()
         StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
         is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
-        is StackError.QueryFailed -> message
+        is StackError.NoResult -> explanation()
         StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
         is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
     }
@@ -85,3 +93,11 @@ private fun noAnswer(isWrite: Boolean): String =
 @Composable
 @ReadOnlyComposable
 private fun StackError.Forbidden.explanation(): String = reason ?: stringResource(R.string.ui_forbidden_hint)
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.NoResult.explanation(): String =
+    when (this) {
+        is StackError.QueryFailed -> message
+        is StackError.LinkedValueRefused -> stringResource(R.string.ui_linked_value_hint, variables.joinToString())
+    }
