@@ -151,8 +151,10 @@ class LogPagingTest {
     fun `the labels of a stream count once for each page`() {
         val value = "x".repeat(LogPaging.MAX_CHARACTERS / 5)
 
-        fun page(at: Int) =
-            LogStream(mapOf("job" to value)).let { large -> List(2) { line("$it", at = at - it).copy(stream = large) } }
+        fun page(at: Int): List<LogLine> {
+            val large = LogStream(mapOf("job" to value))
+            return List(2) { line("$it", at = at - it).copy(stream = large) }
+        }
 
         val first = LogPaging(query(limit = 2)).with(LogPage(page(at = 90), limit = 2))
         val pages = (1..5).runningFold(first) { paging, page -> paging.with(LogPage(page(90 - 2 * page), limit = 2)) }

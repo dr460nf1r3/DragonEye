@@ -56,7 +56,7 @@ class ProfileFormViewModel
                 val opened = stored.find { it.id.value == id }
                 val known = opened ?: stored.find { it.id.value == savedState.get<String>(STORED_PROFILE) }
                 known?.let { remember(it) }
-                val form = draft() ?: known?.toForm() ?: ProfileForm()
+                val form = savedState.draft() ?: known?.toForm() ?: ProfileForm()
                 mutableState.value =
                     ProfileFormState.Editing(
                         form = form,
@@ -119,9 +119,6 @@ class ProfileFormViewModel
             mutableState.update { if (it is ProfileFormState.AskLocalNetwork) ProfileFormState.Loading else it }
         }
 
-        // Android can end the app while the user copies an address from another one.
-        private fun draft(): ProfileForm? = savedState.get<SavedState>(DRAFT)?.let { decodeFromSavedState(it) }
-
         // The token belongs to the stored profile, so the profile comes first.
         private suspend fun store(
             editing: ProfileFormState.Editing,
@@ -146,7 +143,7 @@ class ProfileFormViewModel
         ): ProfileFormState {
             val old = earlier
             if (old != null && !old.keepsSession(typed)) sessions.signOut(old.id)
-            return when (val written = write(editing.form, typed)) {
+            return when (val written = profiles.write(editing.form, typed)) {
                 is Outcome.Failure -> editing.copy(problems = emptyMap(), storageProblem = written.error)
                 is Outcome.Success -> connect(profile = written.value, editing = editing, relayToken = relayToken)
             }
@@ -176,15 +173,6 @@ class ProfileFormViewModel
             }
         }
 
-        // The data sources are not in the form, and they can change while it is open.
-        private suspend fun write(
-            form: ProfileForm,
-            typed: Profile,
-        ): Outcome<Profile> =
-            profiles.update(typed.id) { stored -> form.toProfile(stored.id, stored) }.then { stored ->
-                if (stored == null) profiles.save(typed).then { Outcome.Success(typed) } else Outcome.Success(stored)
-            }
-
         private suspend fun waitForAnswer(question: ProfileFormState.AskLocalNetwork) {
             mutableState.value = question
             mutableState.first { it != question }
@@ -211,3 +199,15 @@ class ProfileFormViewModel
 // the one that the user typed it for.
 internal fun Profile.keepsSession(changed: Profile): Boolean =
     login == changed.login && (login is LoginMethod.Oidc || grafanaUrl == changed.grafanaUrl)
+
+// Android can end the app while the user copies an address from another one.
+private fun SavedStateHandle.draft(): ProfileForm? = get<SavedState>(DRAFT)?.let { decodeFromSavedState(it) }
+
+// The data sources are not in the form, and they can change while it is open.
+private suspend fun ProfileStore.write(
+    form: ProfileForm,
+    typed: Profile,
+): Outcome<Profile> =
+    update(typed.id) { stored -> form.toProfile(stored.id, stored) }.then { stored ->
+        if (stored == null) save(typed).then { Outcome.Success(typed) } else Outcome.Success(stored)
+    }

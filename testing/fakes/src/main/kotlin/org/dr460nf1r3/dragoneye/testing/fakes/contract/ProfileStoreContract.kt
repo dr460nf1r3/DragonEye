@@ -93,7 +93,7 @@ abstract class ProfileStoreContract {
             val writes =
                 listOf<suspend ProfileStore.() -> Outcome<Any?>>(
                     { save(work) },
-                    { update(home.id) { it.copy(name = "Renamed") } },
+                    { update(home.id) { it.copy(name = it.name + " 2") } },
                     { delete(home.id) },
                 )
 
