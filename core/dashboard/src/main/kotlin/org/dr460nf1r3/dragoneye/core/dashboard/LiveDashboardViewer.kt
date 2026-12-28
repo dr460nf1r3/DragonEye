@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.KeptVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.RepeatExpansion
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -55,6 +57,7 @@ internal class LiveDashboardViewer
             dashboard: Dashboard,
             selection: VariableSelection,
             window: TimeWindow,
+            earlier: EarlierResolution?,
         ): Outcome<ResolvedDashboard> =
             threads.calculate {
                 val period = periods.periodOf(dashboard)
@@ -70,6 +73,7 @@ internal class LiveDashboardViewer
                             selection = selection,
                             globals = globals.withRange(range),
                             scrapeIntervals = dashboard.scrapeIntervals,
+                            kept = KeptVariables(earlier, selection, window),
                         )
                     when (val resolved = variables.resolve(dashboard.variables, scope)) {
                         is Outcome.Failure -> {

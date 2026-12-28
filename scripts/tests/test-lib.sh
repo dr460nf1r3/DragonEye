@@ -89,6 +89,7 @@ defect() {
 		cp -r "$scripts/../$path" "$work/copy/$path"
 	done
 	chmod -R u+w "$work/copy"
+	! declare -F prepare_copy >/dev/null || prepare_copy || return
 	sed --in-place "$2" "$work/copy/$1"
 	! cmp --silent "$scripts/../$1" "$work/copy/$1" || {
 		echo "the defect did not change $1"

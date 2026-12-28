@@ -14,6 +14,12 @@ public interface NotificationDisplay {
         plan: NotificationPlan,
     )
 
+    /** Makes the changes of the [plan]. The notification of a silence goes by itself at the end of the silence. */
+    public suspend fun showSilences(
+        profile: Profile,
+        plan: SilencePlan,
+    )
+
     /**
      * Says that there is a new alert that the app cannot read. A second call for the same profile makes no sound while
      * the notification is still there.

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -30,6 +32,8 @@ import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +53,7 @@ class ProfileFlowTest {
     private var login by mutableStateOf<LoginState>(LoginState.Idle)
     private val signIns = mutableListOf<Profile>()
     private val submits = mutableListOf<Credentials>()
+    private val haptics = FeltHaptics()
     private var backs = 0
 
     @Before
@@ -56,16 +61,18 @@ class ProfileFlowTest {
         val viewModel =
             ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
         compose.setContent {
-            ProfileRoute(
-                id = HOME.id.value,
-                login = login,
-                onSignIn = signIns::add,
-                onSubmit = { _, credentials -> submits += credentials },
-                onConsumeLogin = { login = LoginState.Idle },
-                onEdit = {},
-                onBack = { backs += 1 },
-                viewModel = viewModel,
-            )
+            Themed(haptics = haptics) {
+                ProfileRoute(
+                    id = HOME.id.value,
+                    login = login,
+                    onSignIn = signIns::add,
+                    onSubmit = { _, credentials -> submits += credentials },
+                    onConsumeLogin = { login = LoginState.Idle },
+                    onEdit = {},
+                    onBack = { backs += 1 },
+                    viewModel = viewModel,
+                )
+            }
         }
     }
 
@@ -127,6 +134,7 @@ class ProfileFlowTest {
         login = LoginState.Ended(HOME.id, LoginResult.SignedIn)
 
         compose.onNodeWithText("Signed in as Dragon").assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.felt)
         assertEquals(LoginState.Idle, compose.runOnIdle { login })
     }
 
@@ -163,6 +171,22 @@ class ProfileFlowTest {
                 .performClick()
             compose.waitForIdle()
             assertEquals(HOME.copy(lokiUid = null, isLokiDeclined = true), profiles.profiles.first().first())
+        }
+
+    /** The page is longer than the window. */
+    @Test
+    fun `the user signs out with the button below the data sources`() =
+        runTest {
+            sessions.setState(HOME.id, DRAGON)
+
+            compose
+                .onNodeWithText("Sign out")
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
+            compose.waitForIdle()
+
+            assertEquals(SessionState.SignedOut, sessions.state(HOME.id).first())
         }
 
     @Test

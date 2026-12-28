@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.logLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -29,7 +27,7 @@ class LogsPanelStackTest {
 
     @Test
     fun `a panel shows the lines of an instance, the newest first`() =
-        signedIn {
+        runTest {
             val lines = lines("Lines of an instance")
 
             assertEquals(
@@ -46,7 +44,7 @@ class LogsPanelStackTest {
     /** The dots of an address get two backslashes, and Loki must read them as one sign. */
     @Test
     fun `the variables are in the selector and in the line filter`() =
-        signedIn {
+        runTest {
             val both = "instance" to VariableValue.All
             val search = "search" to VariableValue.Chosen(listOf(VariableOption(text = "disk", value = "disk")))
 
@@ -61,7 +59,7 @@ class LogsPanelStackTest {
 
     @Test
     fun `puts the lines of two queries together`() =
-        signedIn {
+        runTest {
             val lines = lines("Two queries")
 
             assertEquals("The second query has a limit of one line", listOf("node", "missing"), jobsOf(lines))
@@ -69,18 +67,18 @@ class LogsPanelStackTest {
         }
 
     @Test
-    fun `a panel has its own time range`() = signedIn { assertEquals(emptyList<LogLine>(), lines("Own time range")) }
+    fun `a panel has its own time range`() = runTest { assertEquals(emptyList<LogLine>(), lines("Own time range")) }
 
     @Test
     fun `lines of another data source or without Loki in the profile have a placeholder`() =
-        signedIn {
+        runTest {
             val withoutLoki = profile.copy(lokiUid = null)
 
-            assertEquals(listOf("Not Loki" to Reason.LOG_SOURCE), app.resolved(profile, UID).placeholders())
+            assertEquals(listOf("Not Loki" to Reason.LOG_SOURCE), app.openWithToken(profile, UID).placeholders())
             assertEquals(
                 setOf(Reason.LOG_SOURCE, Reason.NO_LOKI),
                 app
-                    .resolved(withoutLoki, UID)
+                    .openWithToken(withoutLoki, UID)
                     .placeholders()
                     .map { it.second }
                     .toSet(),
@@ -89,9 +87,10 @@ class LogsPanelStackTest {
 
     @Test
     fun `the saved dashboard has no log line`() =
-        signedIn {
+        runTest {
+            app.openWithToken(profile, UID)
             app.catalog.setStarred(profile, UID, isStarred = true).expectSuccess()
-            val states = app.statesByTitle(profile, app.resolved(profile, UID))
+            val states = app.statesByTitle(profile, app.openWithToken(profile, UID))
             app.catalog.setStarred(profile, UID, isStarred = false).expectSuccess()
 
             val offline = app.restartedWithoutConnection()
@@ -101,7 +100,9 @@ class LogsPanelStackTest {
                     .flatMap { it.panels }
                     .associate { it.key to it.title }
 
-            assertEquals(5, (states.getValue("Lines in a table") as PanelState.Ready).data.logLines().size)
+            TEXT_PANELS.forEach { title ->
+                assertEquals(title, 5, (states.getValue(title) as PanelState.Ready).data.logLines().size)
+            }
             assertEquals(
                 listOf("Up"),
                 saved.snapshot.panels.keys
@@ -111,18 +112,14 @@ class LogsPanelStackTest {
             listOf("disk almost full", "scrape finished", "req-0002").forEach { assertFalse(it, it in text) }
         }
 
-    private fun signedIn(test: suspend TestScope.() -> Unit) =
-        runTest {
-            assertEquals(LoginResult.SignedIn, app.sessions.signInWithToken(profile, TestStack.serviceToken))
-            test()
-        }
-
     private suspend fun lines(
         title: String,
         vararg values: Pair<String, VariableValue>,
     ): List<LogLine> {
         val state =
-            app.statesByTitle(profile, app.resolved(profile, UID, VariableSelection(values.toMap()))).getValue(title)
+            app
+                .statesByTitle(profile, app.openWithToken(profile, UID, selection = VariableSelection(values.toMap())))
+                .getValue(title)
         check(state is PanelState.Ready) { "The panel has the state $state" }
         assertEquals(emptyMap<String, String>(), state.data.errors)
         return state.data.logLines()
@@ -137,5 +134,13 @@ class LogsPanelStackTest {
 
     private companion object {
         const val UID = "dragoneye-logs"
+        val TEXT_PANELS =
+            listOf(
+                "Lines in a table",
+                "Line in a stat",
+                "Line in a bar gauge",
+                "Lines in a timeline",
+                "Text with a query",
+            )
     }
 }

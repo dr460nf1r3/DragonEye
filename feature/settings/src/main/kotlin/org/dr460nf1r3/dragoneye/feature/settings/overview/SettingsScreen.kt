@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -20,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
@@ -31,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
 @Composable
@@ -54,6 +57,7 @@ internal fun SettingsRoute(
         onAddProfile = onAddProfile,
         onOpenNotifications = onOpenNotifications,
         onAppLockChange = viewModel::setAppLock,
+        onAppearanceChange = viewModel::setAppearance,
         modifier = modifier,
     )
 }
@@ -66,6 +70,7 @@ internal fun SettingsScreen(
     onAddProfile: () -> Unit,
     onOpenNotifications: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
+    onAppearanceChange: (Appearance) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -90,6 +95,7 @@ internal fun SettingsScreen(
                     onOpenProfile = onOpenProfile,
                     onOpenNotifications = onOpenNotifications,
                     onAppLockChange = onAppLockChange,
+                    onAppearanceChange = onAppearanceChange,
                 )
             }
         }
@@ -103,6 +109,7 @@ private fun SettingsList(
     onOpenProfile: (ProfileId) -> Unit,
     onOpenNotifications: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
+    onAppearanceChange: (Appearance) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -124,6 +131,9 @@ private fun SettingsList(
         }
         item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
         item { NotificationsRow(onOpenNotifications) }
+        item { SectionHeading(stringResource(R.string.settings_appearance), Modifier.headingItem(isFirst = false)) }
+        item { AppearanceChoices(state.appearance, onAppearanceChange) }
+        item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
     }
@@ -153,6 +163,7 @@ private fun SettingsScreenPreview() {
             onAddProfile = {},
             onOpenNotifications = {},
             onAppLockChange = {},
+            onAppearanceChange = {},
         )
     }
 }

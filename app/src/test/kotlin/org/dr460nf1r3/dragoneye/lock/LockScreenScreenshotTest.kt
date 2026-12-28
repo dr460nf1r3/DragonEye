@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.lock
 
-import org.dr460nf1r3.dragoneye.captureThemed
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,5 +22,5 @@ class LockScreenScreenshotTest {
     private fun capture(
         name: String,
         problem: UnlockResult?,
-    ) = captureThemed(name) { LockScreen(problem = problem, onUnlock = {}, onOpenSettings = {}) }
+    ) = picture(name) { LockScreen(problem = problem, onUnlock = {}, onOpenSettings = {}) }
 }

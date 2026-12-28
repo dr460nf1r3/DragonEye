@@ -15,6 +15,12 @@ android {
         create("full") { dimension = "distribution" }
         create("foss") { dimension = "distribution" }
     }
+
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries of Google have more languages, and a screen would mix them.
+        localeFilters += listOf("en", "de")
+    }
 }
 
 kotlin.compilerOptions.optIn.add("androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi")
@@ -96,6 +102,7 @@ dependencies {
     baselineProfile(project(":testing:baselineprofile"))
 
     testImplementation(project(":testing:fakes"))
+    testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.startup)
     testImplementation(libs.androidx.test.core)
@@ -103,6 +110,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi.compose)
-    testImplementation(libs.roborazzi.core)
+
+    testRuntimeOnly(libs.roborazzi.compose)
 }

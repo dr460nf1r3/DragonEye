@@ -4,12 +4,6 @@ import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import java.net.URI
-import java.net.URISyntaxException
-
-private const val HTTPS = "https://"
-private const val HTTPS_PORT = 443
-private const val NO_PORT = -1
 
 /** What the user typed. The [oidc] part only counts for [FormMethod.OIDC]. */
 @Serializable
@@ -20,6 +14,7 @@ data class ProfileForm(
     val grafanaUrl: String = "",
     val relayUrl: String = "",
     val areUserCertificatesTrusted: Boolean = false,
+    val silences: SilenceRulesForm = SilenceRulesForm(),
 )
 
 internal fun Profile.toForm(): ProfileForm =
@@ -30,6 +25,7 @@ internal fun Profile.toForm(): ProfileForm =
         grafanaUrl = grafanaUrl,
         relayUrl = relayUrl.orEmpty(),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
+        silences = silenceRules.toForm(),
     )
 
 private val LoginMethod.formMethod: FormMethod
@@ -52,7 +48,7 @@ internal fun ProfileForm.problems(): Map<FormField, FormProblem> =
         problemOfText(name)?.let { FormField.NAME to it },
         problemOfAddress(grafanaUrl)?.let { FormField.GRAFANA_URL to it },
         problemOfRelay()?.let { FormField.RELAY_URL to it },
-    ).toMap() + if (method == FormMethod.OIDC) oidc.problems() else emptyMap()
+    ).toMap() + silences.problems() + if (method == FormMethod.OIDC) oidc.problems() else emptyMap()
 
 private fun ProfileForm.problemOfRelay(): FormProblem? =
     if (relayUrl.isBlank()) {
@@ -77,36 +73,10 @@ internal fun ProfileForm.toProfile(
         alertmanagerUid = known?.alertmanagerUid,
         relayUrl = relayUrl.ifBlank { null }?.let(::address),
         areUserCertificatesTrusted = areUserCertificatesTrusted,
+        silenceRules = silences.toRules(),
         lokiUid = known?.lokiUid,
         isLokiDeclined = known?.isLokiDeclined ?: false,
     )
 }
 
-/** The user can leave out the scheme. The rest stays as it is, because the issuer must be equal to the server's. */
-internal fun address(text: String): String = text.trim().let { if ("://" in it) it else HTTPS + it }
-
 internal fun problemOfText(text: String): FormProblem? = FormProblem.MISSING.takeIf { text.isBlank() }
-
-internal fun problemOfAddress(text: String): FormProblem? {
-    val address = address(text)
-    return when {
-        text.isBlank() -> FormProblem.MISSING
-        !address.startsWith(HTTPS, ignoreCase = true) -> FormProblem.NOT_HTTPS
-        !isServer(address) -> FormProblem.NOT_AN_ADDRESS
-        else -> null
-    }
-}
-
-private fun isServer(address: String): Boolean =
-    uriOf(address)?.let { it.userInfo == null && it.query == null && it.fragment == null } ?: false
-
-// The host and the port decide who gets a credential.
-private fun serverOf(text: String): Pair<String, Int>? =
-    uriOf(address(text))?.let { it.host.lowercase() to if (it.port == NO_PORT) HTTPS_PORT else it.port }
-
-private fun uriOf(address: String): URI? =
-    try {
-        URI(address).takeIf { !it.host.isNullOrEmpty() }
-    } catch (_: URISyntaxException) {
-        null
-    }

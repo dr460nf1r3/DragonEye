@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_time">Zeitraum: %1$s</string>
+    <string name="chart_time_title">Zeitraum</string>
+    <string name="chart_quick">Schnellwahl</string>
+    <string name="chart_absolute">Absolut</string>
+    <string name="chart_until_now">Bis jetzt</string>
+    <string name="chart_calendar">Kalender</string>
+    <string name="chart_fiscal">Geschäftsjahr</string>
+    <string name="chart_from">Von</string>
+    <string name="chart_to">Bis</string>
+    <string name="chart_zone">Zeiten in der Zeitzone %1$s</string>
+    <string name="chart_wrong_order">Das Ende muss nach dem Start liegen.</string>
+    <string name="chart_apply">Anwenden</string>
+    <string name="chart_cancel">Abbrechen</string>
+    <string name="chart_ok">OK</string>
+    <string name="chart_from_to">%1$s bis %2$s</string>
+    <string name="chart_yesterday">Gestern</string>
+    <string name="chart_day_before_yesterday">Vorgestern</string>
+    <string name="chart_day_last_week">Dieser Tag letzte Woche</string>
+    <string name="chart_previous_week">Vorige Woche</string>
+    <string name="chart_previous_month">Voriger Monat</string>
+    <string name="chart_previous_year">Voriges Jahr</string>
+    <string name="chart_today">Heute</string>
+    <string name="chart_today_so_far">Heute bis jetzt</string>
+    <string name="chart_this_week">Diese Woche</string>
+    <string name="chart_this_week_so_far">Diese Woche bis jetzt</string>
+    <string name="chart_this_month">Dieser Monat</string>
+    <string name="chart_this_month_so_far">Dieser Monat bis jetzt</string>
+    <string name="chart_this_year">Dieses Jahr</string>
+    <string name="chart_this_year_so_far">Dieses Jahr bis jetzt</string>
+    <string name="chart_previous_fiscal_quarter">Voriges Geschäftsquartal</string>
+    <string name="chart_previous_fiscal_year">Voriges Geschäftsjahr</string>
+    <string name="chart_this_fiscal_quarter">Dieses Geschäftsquartal</string>
+    <string name="chart_this_fiscal_quarter_so_far">Dieses Geschäftsquartal bis jetzt</string>
+    <string name="chart_this_fiscal_year">Dieses Geschäftsjahr</string>
+    <string name="chart_this_fiscal_year_so_far">Dieses Geschäftsjahr bis jetzt</string>
+    <plurals name="chart_last_seconds">
+        <item quantity="one">Letzte %1$d Sekunde</item>
+        <item quantity="other">Letzte %1$d Sekunden</item>
+    </plurals>
+    <plurals name="chart_last_minutes">
+        <item quantity="one">Letzte %1$d Minute</item>
+        <item quantity="other">Letzte %1$d Minuten</item>
+    </plurals>
+    <plurals name="chart_last_hours">
+        <item quantity="one">Letzte %1$d Stunde</item>
+        <item quantity="other">Letzte %1$d Stunden</item>
+    </plurals>
+    <plurals name="chart_last_days">
+        <item quantity="one">Letzter %1$d Tag</item>
+        <item quantity="other">Letzte %1$d Tage</item>
+    </plurals>
+    <plurals name="chart_last_weeks">
+        <item quantity="one">Letzte %1$d Woche</item>
+        <item quantity="other">Letzte %1$d Wochen</item>
+    </plurals>
+    <plurals name="chart_last_months">
+        <item quantity="one">Letzter %1$d Monat</item>
+        <item quantity="other">Letzte %1$d Monate</item>
+    </plurals>
+    <plurals name="chart_last_years">
+        <item quantity="one">Letztes %1$d Jahr</item>
+        <item quantity="other">Letzte %1$d Jahre</item>
+    </plurals>
+</resources>

@@ -14,6 +14,19 @@ let
     ../core/notify
   ];
   sources = map (module: lib.path.append module "src/main") modules;
+
+  # Maven Central answers cloud machines with status 429, so the mirror that Google hosts is first. The hash of
+  # each file stays the one of relay-deps.json.
+  central = "https://repo.maven.apache.org/maven2/";
+  mirror = "https://maven-central.storage-download.googleapis.com/maven2/";
+  fetchCache = pkgs.mitm-cache.fetch.override {
+    fetchurl =
+      { url, hash }:
+      pkgs.fetchurl {
+        inherit hash;
+        urls = lib.optional (lib.hasPrefix central url) (mirror + lib.removePrefix central url) ++ [ url ];
+      };
+  };
 in
 pkgs.stdenv.mkDerivation (_finalAttrs: {
   pname = "dragoneye-relay";
@@ -40,7 +53,7 @@ pkgs.stdenv.mkDerivation (_finalAttrs: {
   ];
 
   # The hooks of Gradle in nixpkgs answer each download with a file of this cache.
-  mitmCache = pkgs.mitm-cache.fetch {
+  mitmCache = fetchCache {
     name = "dragoneye-relay-deps";
     data = lib.mapAttrs (_: hash: { inherit hash; }) (lib.importJSON ./relay-deps.json);
   };

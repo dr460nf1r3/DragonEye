@@ -13,6 +13,7 @@ private const val NEW_SILENCE = "$ACTIONS.NEW_SILENCE"
 private const val DASHBOARD = "$ACTIONS.DASHBOARD"
 private const val GROUP = "$ACTIONS.GROUP"
 private const val PROBLEM = "$ACTIONS.PROBLEM"
+private const val SILENCES = "$ACTIONS.SILENCES"
 private const val PROFILE = "$ACTIONS.profile"
 private const val UID = "$ACTIONS.uid"
 private const val LABELS = "$ACTIONS.labels"
@@ -35,6 +36,11 @@ internal sealed interface Link {
         val labels: Map<String, String>,
     ) : Link
 
+    /** The notification of a silence that ends soon. */
+    data class Silences(
+        override val profile: ProfileId,
+    ) : Link
+
     /** The notification of an error, whose solution is in the profile. */
     data class Problem(
         override val profile: ProfileId,
@@ -47,6 +53,7 @@ internal fun Link.toIntent(context: Context): Intent {
     when (this) {
         is Link.Group -> intent.setAction(GROUP).putExtra(LABELS, labels.toBundle())
         is Link.Problem -> intent.action = PROBLEM
+        is Link.Silences -> intent.action = SILENCES
         is Link.Surface -> intent.describe(destination)
     }
     return intent.setIdentifier(toString()).putExtra(PROFILE, profile?.value)
@@ -82,6 +89,7 @@ private fun Intent.linkIn(profile: ProfileId): Link? =
         DASHBOARD -> getStringExtra(UID)?.let { Link.Surface(SurfaceDestination.Dashboard(profile, uid = it)) }
         GROUP -> getBundleExtra(LABELS)?.let { Link.Group(profile, it.toLabels()) }
         PROBLEM -> Link.Problem(profile)
+        SILENCES -> Link.Silences(profile)
         else -> null
     }
 

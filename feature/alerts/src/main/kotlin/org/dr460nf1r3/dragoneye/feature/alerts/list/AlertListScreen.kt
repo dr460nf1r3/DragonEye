@@ -1,14 +1,13 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,9 +26,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
@@ -50,16 +50,15 @@ internal fun AlertListRoute(
     onBack: () -> Unit,
     links: AlertLinks,
     modifier: Modifier = Modifier,
+    sharedElements: SharedElements? = null,
     viewModel: AlertListViewModel =
         hiltViewModel<AlertListViewModel, AlertListViewModel.Factory> { it.create(key.matchers) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val running by viewModel.actions.collectAsStateWithLifecycle()
-    val hasHistory by viewModel.hasHistory.collectAsStateWithLifecycle()
     AlertListScreen(
         state = state,
         running = running,
-        hasHistory = hasHistory,
         actions =
             AlertListActions(
                 onOpen = onOpen,
@@ -70,6 +69,7 @@ internal fun AlertListRoute(
                 onEvent = viewModel::handle,
             ),
         modifier = modifier,
+        sharedElements = sharedElements,
     )
 }
 
@@ -89,7 +89,7 @@ internal fun AlertListScreen(
     running: ActionState,
     actions: AlertListActions,
     modifier: Modifier = Modifier,
-    hasHistory: Boolean = false,
+    sharedElements: SharedElements? = null,
     zone: ZoneId = deviceZone(),
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -104,13 +104,20 @@ internal fun AlertListScreen(
                 onBack = actions.onBack,
             ) {
                 if (content != null) FilterButton(content, actions.onChoose)
-                LinkButtons(hasSilences = state.hasSilences, hasHistory = hasHistory, links = actions.links)
+                LinkButtons(actions.links)
             }
         },
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
-        AlertListBody(state = state, running = running, time = time, actions = actions, insets = insets)
+        AlertListBody(
+            state = state,
+            running = running,
+            time = time,
+            actions = actions,
+            insets = insets,
+            sharedElements = sharedElements,
+        )
     }
     ActionFeedback(
         state = running,
@@ -129,6 +136,7 @@ private fun AlertListBody(
     time: ShownTime,
     actions: AlertListActions,
     insets: PaddingValues,
+    sharedElements: SharedElements?,
 ) {
     val inset = Modifier.padding(insets)
     when (state) {
@@ -137,18 +145,18 @@ private fun AlertListBody(
         }
 
         AlertListState.NoProfile -> {
-            Missing(
+            MissingSetup(
                 title = R.string.alerts_no_profile,
-                hint = R.string.alerts_no_profile_hint,
+                explanation = R.string.alerts_no_profile_hint,
                 onOpenSettings = actions.links.common.onOpenSettings,
                 modifier = inset,
             )
         }
 
         AlertListState.NoAlertmanager -> {
-            Missing(
+            MissingSetup(
                 title = R.string.alerts_no_alertmanager,
-                hint = R.string.alerts_no_alertmanager_hint,
+                explanation = R.string.alerts_no_alertmanager_hint,
                 onOpenSettings = actions.links.common.onOpenSettings,
                 modifier = inset,
             )
@@ -164,7 +172,14 @@ private fun AlertListBody(
         }
 
         is AlertListState.Content -> {
-            AlertList(state = state, running = running, time = time, actions = actions, insets = insets)
+            AlertList(
+                state = state,
+                running = running,
+                time = time,
+                actions = actions,
+                insets = insets,
+                sharedElements = sharedElements,
+            )
         }
     }
 }
@@ -179,29 +194,18 @@ private fun FilterButton(
     if (isOpen) FilterSheet(state, onChoose, onDismiss = { isOpen = false })
 }
 
-private val AlertListState.hasSilences: Boolean
-    get() = this != AlertListState.NoProfile && this != AlertListState.NoAlertmanager
-
 @Composable
-private fun LinkButtons(
-    hasSilences: Boolean,
-    hasHistory: Boolean,
-    links: AlertLinks,
-) {
-    if (hasSilences) {
-        BarButton(
-            icon = R.drawable.alerts_silence,
-            description = R.string.alerts_silences,
-            onClick = links.onOpenSilences,
-        )
-    }
-    if (hasHistory) {
-        BarButton(
-            icon = Icons.drawable.ui_history,
-            description = R.string.alerts_history,
-            onClick = { links.onOpenHistory(null) },
-        )
-    }
+private fun RowScope.LinkButtons(links: AlertLinks) {
+    BarButton(
+        icon = R.drawable.alerts_silence,
+        description = R.string.alerts_silences,
+        onClick = links.onOpenSilences,
+    )
+    BarButton(
+        icon = Icons.drawable.ui_history,
+        description = R.string.alerts_history,
+        onClick = { links.onOpenHistory(null) },
+    )
     OverflowMenu(
         Menu(
             listOf(
@@ -219,18 +223,6 @@ private fun BarButton(
     onClick: () -> Unit,
 ) {
     IconButton(onClick) { Icon(painterResource(icon), stringResource(description)) }
-}
-
-@Composable
-private fun Missing(
-    title: Int,
-    hint: Int,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EmptyState(title = stringResource(title), explanation = stringResource(hint), modifier = modifier) {
-        Button(onOpenSettings) { Text(stringResource(R.string.alerts_open_settings)) }
-    }
 }
 
 @PreviewLightDark

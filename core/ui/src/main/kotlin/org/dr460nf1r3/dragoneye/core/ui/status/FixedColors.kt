@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.ui.status
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import org.dr460nf1r3.dragoneye.core.ui.theme.ThemeContrast
+import org.dr460nf1r3.dragoneye.core.ui.theme.contrast
 
 private const val MIDDLE_LUMINANCE = 0.5f
 
@@ -14,27 +16,64 @@ internal data class FixedColors(
     val onContainer: Color,
 )
 
-internal val ColorScheme.okColors: FixedColors
-    get() = fixed(light = LightGreen, dark = DarkGreen)
+/**
+ * OK, INFO and WARNING are green, blue and amber with each wallpaper, and only their hue moves a little towards it. The
+ * error colour of Material is already fixed, but with more contrast it loses its red on a dark surface.
+ */
+internal fun ColorScheme.colorsFor(severity: Severity): FixedColors =
+    when (severity) {
+        Severity.OK -> {
+            fixed(light = LightGreen, dark = DarkGreen, strong = ContrastTones.Green)
+        }
 
-internal val ColorScheme.infoColors: FixedColors
-    get() = fixed(light = LightBlue, dark = DarkBlue)
+        Severity.INFO -> {
+            fixed(light = LightBlue, dark = DarkBlue, strong = ContrastTones.Blue)
+        }
 
-internal val ColorScheme.warningColors: FixedColors
-    get() = fixed(light = LightAmber, dark = DarkAmber)
+        Severity.WARNING -> {
+            fixed(light = LightAmber, dark = DarkAmber, strong = ContrastTones.Amber)
+        }
+
+        Severity.CRITICAL -> {
+            strengthened(ContrastTones.Red) ?: errorColors
+        }
+
+        Severity.NEUTRAL -> {
+            FixedColors(
+                mark = outline,
+                onMark = surface,
+                container = surfaceContainerHighest,
+                onContainer = onSurface,
+            )
+        }
+    }
+
+private val ColorScheme.isLight: Boolean get() = surface.luminance() > MIDDLE_LUMINANCE
+
+private val ColorScheme.errorColors: FixedColors
+    get() = FixedColors(mark = error, onMark = onError, container = errorContainer, onContainer = onErrorContainer)
 
 private fun ColorScheme.fixed(
     light: FixedColors,
     dark: FixedColors,
-): FixedColors {
-    val colors = if (surface.luminance() > MIDDLE_LUMINANCE) light else dark
-    return FixedColors(
-        mark = colors.mark.harmonizedWith(primary),
-        onMark = colors.onMark,
-        container = colors.container.harmonizedWith(primary),
-        onContainer = colors.onContainer.harmonizedWith(primary),
+    strong: ContrastTones,
+): FixedColors = strengthened(strong) ?: (if (isLight) light else dark).harmonizedWith(primary)
+
+private fun FixedColors.harmonizedWith(anchor: Color): FixedColors =
+    FixedColors(
+        mark = mark.harmonizedWith(anchor),
+        onMark = onMark,
+        container = container.harmonizedWith(anchor),
+        onContainer = onContainer.harmonizedWith(anchor),
     )
-}
+
+// With more contrast, a clear difference counts more than the harmony.
+private fun ColorScheme.strengthened(tones: ContrastTones): FixedColors? =
+    when (contrast) {
+        ThemeContrast.STANDARD -> null
+        ThemeContrast.MEDIUM -> if (isLight) tones.lightMedium else tones.darkMedium
+        ThemeContrast.HIGH -> if (isLight) tones.lightHigh else tones.darkHigh
+    }
 
 private val LightGreen =
     FixedColors(

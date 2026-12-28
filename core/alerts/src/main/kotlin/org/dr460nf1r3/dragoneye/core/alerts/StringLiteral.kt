@@ -5,6 +5,8 @@ import java.nio.charset.CharacterCodingException
 
 private const val HEXADECIMAL = 16
 private const val OCTAL = 8
+private const val UNKNOWN = "\uFFFD"
+private val HALVES = Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code
 
 // The numbers are a byte, a character of Unicode, or a byte in the octal system up to 377.
 private val PART =
@@ -67,8 +69,12 @@ private fun bytesOf(
     }
 }
 
+// Half of a pair is not a character, and Prometheus puts the sign for an unknown one in its place.
 private fun characterOf(code: Long): ByteArray? =
-    code.takeIf { it <= Character.MAX_CODE_POINT }?.let { Character.toString(it.toInt()).toByteArray() }
+    code
+        .takeIf { it <= Character.MAX_CODE_POINT }
+        ?.let { if (it in HALVES) UNKNOWN else Character.toString(it.toInt()) }
+        ?.toByteArray()
 
 // An escape can be one byte of a character, so all bytes are joined before they are text again.
 private fun textOf(bytes: List<ByteArray>): String? {

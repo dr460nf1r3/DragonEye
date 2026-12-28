@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.push.notifications
 
 import kotlinx.coroutines.flow.first
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.ActionResult
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
@@ -21,22 +22,41 @@ internal class ActionWork
     ) {
         suspend fun run(touch: ActionTouch): ActionResult {
             val profile = profiles.profiles.first().find { it.id == touch.tag.profile }
-            val result =
-                when {
-                    profile == null -> ActionResult.NothingToDo
-                    touch.undo == null -> actions.run(profile, touch.action, touch.alerts)
-                    else -> actions.undo(profile, touch.undo)
-                }
+            val result = if (profile == null) ActionResult.NothingToDo else act(profile, touch)
             when (result) {
-                is ActionResult.Done, ActionResult.NothingToDo, ActionResult.TakenBack -> refresh(touch)
+                is ActionResult.Done,
+                is ActionResult.Extended,
+                is ActionResult.Ended,
+                ActionResult.SilenceOver,
+                ActionResult.NothingToDo,
+                ActionResult.TakenBack,
+                -> refresh(touch)
+
                 ActionResult.OpenApp, is ActionResult.Failed -> Unit
             }
             return result
         }
 
-        /** Only the end of a silence makes alerts new. Also corrects the notification if nobody knows the result. */
+        /** Also corrects the notification if nobody knows the result. */
         suspend fun refresh(touch: ActionTouch) {
-            val new = if (touch.undo == null) emptySet() else touch.alerts
-            queue.refresh(touch.tag.profile, RefreshScope.naming(new))
+            when (touch) {
+                is AlertTouch -> queue.refresh(touch.tag.profile, RefreshScope.naming(touch.newAlerts))
+                is SilenceTouch -> queue.refreshSilences(touch.tag.profile)
+            }
         }
+
+        private suspend fun act(
+            profile: Profile,
+            touch: ActionTouch,
+        ): ActionResult =
+            when (touch) {
+                is AlertTouch -> {
+                    touch.undo?.let { actions.undo(profile, it) } ?: actions.run(profile, touch.action, touch.alerts)
+                }
+
+                is SilenceTouch -> {
+                    touch.undo?.let { actions.restore(profile, touch.silence, it) }
+                        ?: actions.change(profile, touch.silence, touch.action)
+                }
+            }
     }

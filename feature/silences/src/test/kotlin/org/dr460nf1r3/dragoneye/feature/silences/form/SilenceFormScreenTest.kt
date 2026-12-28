@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -15,13 +16,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.silence
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -41,6 +43,7 @@ class SilenceFormScreenTest {
     private val screens = ScreenEnvironment()
     private val opened = mutableListOf<String>()
     private val zoneOfTheMachine = TimeZone.getDefault()
+    private val haptics = FeltHaptics()
     private var closed = 0
 
     @Before
@@ -67,6 +70,7 @@ class SilenceFormScreenTest {
         find("Silence").performClick()
 
         text("Silence saved").assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.felt)
         val expected = LabelMatcher(name = "instance", value = "node.*", operation = LabelMatcher.Operation.MATCHES)
         assertEquals(
             listOf(expected),
@@ -181,7 +185,7 @@ class SilenceFormScreenTest {
     private fun show(key: SilenceFormKey = SilenceFormKey()) {
         val viewModel = screens.form(key)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed(haptics = haptics) {
                 SilenceFormRoute(
                     key = key,
                     onBack = { closed++ },

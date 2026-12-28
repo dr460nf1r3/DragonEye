@@ -11,16 +11,21 @@ import org.dr460nf1r3.dragoneye.feature.settings.LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.MAIN_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.OLD_LOGS
 import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
-import org.dr460nf1r3.dragoneye.feature.settings.PHONE
-import org.dr460nf1r3.dragoneye.feature.settings.PHONE_AT_NIGHT
-import org.dr460nf1r3.dragoneye.feature.settings.captureScreen
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginStep
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+// The page of a profile with three data sources is longer than a window, so it scrolls and an image would cut it.
+private const val TALL_DAY = "w400dp-h930dp-notnight-xhdpi"
+private const val TALL_NIGHT = "w400dp-h930dp-night-xhdpi"
+private const val TALL_WIDE = "w900dp-h930dp-notnight-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,11 +51,11 @@ class ProfileScreenScreenshotTest {
         )
 
     @Test
-    @Config(qualifiers = PHONE)
+    @Config(qualifiers = TALL_DAY)
     fun `signed in`() = capture("Profile_light", signedIn)
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = TALL_NIGHT)
     fun `signed in at night`() = capture("Profile_dark", signedIn)
 
     @Test
@@ -59,7 +64,7 @@ class ProfileScreenScreenshotTest {
         capture("Profile_blocked_light", signedOut, failure(StackError.LocalNetworkBlocked))
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = PHONE_DARK)
     fun `refused by the server`() =
         capture("Profile_denied_dark", signedOut, LoginState.Ended(HOME.id, LoginResult.Denied("access_denied")))
 
@@ -78,9 +83,13 @@ class ProfileScreenScreenshotTest {
         )
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = PHONE_DARK)
     fun `asks for the token`() =
         capture("Profile_token_dark", signedOut.copy(profile = HOME.copy(login = LoginMethod.ServiceAccount)))
+
+    @Test
+    @Config(qualifiers = TALL_WIDE)
+    fun wide() = capture("Profile_wide", signedIn)
 
     private fun failure(error: StackError) = LoginState.Ended(HOME.id, LoginResult.Failed(error))
 
@@ -88,7 +97,7 @@ class ProfileScreenScreenshotTest {
         name: String,
         state: ProfileState,
         login: LoginState = LoginState.Idle,
-    ) = captureScreen(name) {
+    ) = picture(name) {
         ProfileScreen(state = state, login = login, onAction = {}, onBack = {})
     }
 }

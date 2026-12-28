@@ -4,7 +4,12 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.Silence
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -34,3 +39,20 @@ internal fun group(
     name: String = "node",
     receiver: String? = "default",
 ) = AlertGroup(labels = mapOf("job" to name), receiver = receiver, alerts = alerts.toList())
+
+internal fun silence(
+    id: String,
+    end: Instant,
+    start: Instant = NOW - Duration.ofHours(2),
+    creator: String = "Dragon",
+    state: SilenceState = SilenceState.ACTIVE,
+) = Silence(
+    id = SilenceId(id),
+    matchers = listOf(LabelMatcher(name = "alertname", value = "Disk")),
+    start = start,
+    end = end,
+    creator = creator,
+    comment = "Maintenance",
+    annotations = emptyMap(),
+    state = state,
+)

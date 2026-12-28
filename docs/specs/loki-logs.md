@@ -29,14 +29,15 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 - A profile has an optional Loki data source. The profile editor lists the data sources of type `loki`
   and selects the default one, as it does for Prometheus.
 - A profile that exists before this follow-up gets the proposal when it loads its data sources the next time.
-- The feature is hidden when the profile has no Loki data source. The navigation thus reads its destinations
-  from the profile and is not a fixed list.
+- The way to the feature is always there, as section 4.2 of the base specification says. When the profile has no Loki
+  data source, the screen says so and has the button that leads to the profile.
 - The app uses these calls below `/api/datasources/proxy/uid/<uid>`:
   `loki/api/v1/query_range`, `loki/api/v1/labels` and `loki/api/v1/label/<name>/values`.
 - All calls are GET. The proxy of Grafana refuses POST for Loki with status 403.
 - Each call has the header `X-Loki-Response-Encoding-Flags: categorize-labels`, which separates the structured
   metadata from the stream labels. `ApiRequest` has a header field for this. It refuses `Authorization`,
-  `Proxy-Authorization`, `Cookie`, `Host` and `Content-Type`, because the login or OkHttp sets them.
+  `Proxy-Authorization`, `Cookie`, `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Connection` and
+  `Accept-Encoding`, because the login or OkHttp sets them.
 - Loki answers a LogQL error with status 400 and plain text. The app shows this text.
 - A request has a limit of 500 lines and the direction `backward`. The limit is a setting from 100 to 2000.
   The server can allow fewer lines. Its error text names the maximum, and the app then uses that maximum.
@@ -179,8 +180,8 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 - `fieldsOf(line)` gives the fields of a JSON object, or else the pairs of logfmt. The name of a nested value is its
   path, for example `http.request.id`. An array is one field with its JSON text.
 - Words between the pairs of logfmt are not fields. A line with text and pairs thus shows the pairs.
-- A line above 256 Ki characters has no fields, because Loki refuses such a line by default. `kotlinx.serialization`
-  refuses JSON whose nesting is too deep for the stack, so such a line has no fields either. An object below a path of
+- A line above 256 Ki characters has no fields, because Loki refuses such a line by default. JSON with more than 100
+  levels has none either, because the parser would need more stack than a thread has. An object below a path of
   more than 100 characters stays one field. The time and the memory for a line are thus limited.
 - `withKeys()` gives each line a key for a lazy list. The key has the time, a hash of the content and a number, because
   two lines can be equal. It is a text, because Android can store only such a key. An older page does not change it.
@@ -308,8 +309,12 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 
 - A log line is data of the user. The app does not write a line, a query or a label value to the Android log.
 - Log lines are not stored on the device. The query log stores the query text only.
-- The snapshot of a dashboard leaves out each logs panel, and also a panel of another type if a query of Loki gave it a
-  column with text. A table can show log lines too. Offline, such a panel shows _Not in the saved data_.
+- The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type that has a query of
+  Loki and a column with text, because a table, a stat or a state timeline can show a line too. The text can also come from
+  a server-side expression. The column `tsNs` marks the lines of a data source whose type is not known. Offline, such a
+  panel shows _Not in the saved data_.
+- The snapshot keeps the numbers of a metric query of Loki with their labels. If the author of a dashboard makes a label
+  from a part of a line, for example with `sum by (msg)`, this part is a label and stays in the snapshot.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done
@@ -317,4 +322,5 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 The rules "Done means" of `AGENTS.md` apply. Also:
 
 - The log screen with 10,000 lines is tested for scroll on a device. No benchmark module exists, so this is a manual test.
-- A profile without a Loki data source shows no trace of the feature, also when the user changes the profile while the log screen is open.
+- With a profile without a Loki data source, the log screen says what the profile needs, also when the user changes the
+  profile while the log screen is open.

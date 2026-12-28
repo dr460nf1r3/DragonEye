@@ -32,10 +32,10 @@
     <string name="chart_step">Step</string>
     <string name="chart_change_count">Changes</string>
     <string name="chart_distinct_count">Distinct</string>
-    <string name="chart_percentile">p%1$d</string>
+    <string name="chart_percentile" translatable="false">p%1$d</string>
     <string name="chart_name">Name</string>
     <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>
-    <string name="chart_series_value">%1$s: %2$s</string>
+    <string name="chart_series_value" translatable="false">%1$s: %2$s</string>
     <string name="chart_with_state">%1$s, state %2$s</string>
     <string name="chart_state_info">info</string>
     <string name="chart_state_warning">warning</string>

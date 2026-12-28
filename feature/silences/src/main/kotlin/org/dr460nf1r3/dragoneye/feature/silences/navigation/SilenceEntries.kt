@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
@@ -16,10 +17,10 @@ import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceListRoute
 
 private const val SCENE = "silences"
 
-/** [onSignIn] signs in to the active profile, and [onOpenAlert] opens an alert that a silence matches. */
+/** [onOpenAlert] opens an alert that a silence matches. */
 fun EntryProviderScope<NavKey>.silenceEntries(
     navigator: Navigator,
-    onSignIn: () -> Unit,
+    common: CommonLinks,
     onOpenAlert: (Fingerprint) -> Unit,
 ) {
     entry<SilenceListKey>(
@@ -29,12 +30,12 @@ fun EntryProviderScope<NavKey>.silenceEntries(
         SilenceListRoute(
             onOpen = { id -> navigator.open(SilenceFormKey(silence = id.value)) },
             onCreate = { navigator.open(SilenceFormKey()) },
-            onSignIn = onSignIn,
+            common = common,
             onBack = navigator::back,
         )
     }
     entry<SilenceFormKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->
-        SilenceFormRoute(key = key, onBack = navigator::back, onSignIn = onSignIn, onOpenAlert = onOpenAlert)
+        SilenceFormRoute(key = key, onBack = navigator::back, onSignIn = common.onSignIn, onOpenAlert = onOpenAlert)
     }
 }
 

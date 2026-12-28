@@ -86,7 +86,9 @@ Grafana. The direction is only visible on a screen that shows the grid. If the
 variable has no value, there is one copy with the value _None_.
 
 If another variable depends on the one that you change, its values are loaded
-again. Variables of a type that the app does not support have a button without a
+again. Another time range only loads the values of the variables that have
+_Refresh_ set to _On time range change_ in Grafana, and of the variables that depend
+on them if their value changes. Variables of a type that the app does not support have a button without a
 function.
 
 ### Links
@@ -102,7 +104,9 @@ goes:
 
 If the link is set up to include the time range or the values of the variables,
 the other dashboard starts with them. An address that sets them itself has the
-same effect, for example `?from=now-1h&to=now&var-job=node`.
+same effect, for example `?from=now-1h&to=now&var-job=node`. A value from a link is
+used even if the variable does not offer it, for example a host that is down. It
+stays until the values of the variable are loaded again.
 
 A link is not shown if its address is not a web page, for example one that starts
 with `javascript:` or `intent:`.
@@ -199,6 +203,11 @@ that does not exist, the panel shows the error of Grafana, for example _could no
 find dependent node_. An expression can also use a query of another data source, but
 the app does not replace the variables in such a query.
 
+Prometheus counts a sample in each bucket of a histogram that has a higher limit. If
+the format of a query is _Heatmap_, the app subtracts these numbers, as Grafana does,
+so each column, bar or line has only the samples of its own bucket. The panel type
+_Heatmap_ itself is not supported.
+
 The following options work in all panels: unit, decimals, minimum and maximum,
 absolute and percentage thresholds, value mappings, display name, the text for no
 value, and overrides.
@@ -257,4 +266,5 @@ data source. Without both, there are at most 1000 lines. The panel does not load
 lines at the end of the list.
 
 The app never stores log lines. Without a connection, a logs panel in a starred
-dashboard shows _Not in the saved data_, and so does a table with log lines.
+dashboard shows _Not in the saved data_, and so does each other panel with log lines, for
+example a table.

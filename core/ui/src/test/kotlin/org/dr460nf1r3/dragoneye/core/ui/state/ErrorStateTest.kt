@@ -4,17 +4,14 @@ import android.Manifest
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.core.app.ActivityOptionsCompat
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.screens.PermissionDialog
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -101,25 +98,6 @@ class ErrorStateTest {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides permission) {
                 ErrorState(error = error, onRetry = { calls += "retry" }, onSignIn = { calls += "sign in" })
             }
-        }
-    }
-
-    /** Answers in place of the dialog of Android. */
-    private class PermissionDialog :
-        ActivityResultRegistry(),
-        ActivityResultRegistryOwner {
-        var isGranted = false
-        val requests = mutableListOf<Any?>()
-        override val activityResultRegistry = this
-
-        override fun <I, O> onLaunch(
-            requestCode: Int,
-            contract: ActivityResultContract<I, O>,
-            input: I,
-            options: ActivityOptionsCompat?,
-        ) {
-            requests += input
-            dispatchResult(requestCode, isGranted)
         }
     }
 }

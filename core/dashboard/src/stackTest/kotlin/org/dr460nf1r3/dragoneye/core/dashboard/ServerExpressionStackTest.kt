@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
@@ -19,8 +18,6 @@ class ServerExpressionStackTest {
     @Test
     fun `Grafana calculates the expressions of a panel`() =
         runTest {
-            assertEquals(LoginResult.SignedIn, app.sessions.signInWithToken(profile, TestStack.serviceToken))
-
             val expected =
                 mapOf(
                     "Math" to mapOf("B" to setOf(42.0)),
@@ -28,7 +25,7 @@ class ServerExpressionStackTest {
                     "Resample" to mapOf("B" to setOf(21.0)),
                     "Classic condition" to mapOf("B" to setOf(1.0)),
                 )
-            val states = app.statesByTitle(profile, app.resolved(profile, "dragoneye-expressions"))
+            val states = app.statesByTitle(profile, app.openWithToken(profile, "dragoneye-expressions"))
             assertEquals(expected, (states - UNKNOWN).mapValues { (_, state) -> valuesOf(state) })
             val error = (states.getValue(UNKNOWN) as PanelState.Failed).error as StackError.QueryFailed
             assertTrue(error.message, "could not find dependent node [Z]" in error.message)

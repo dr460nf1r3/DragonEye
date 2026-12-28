@@ -100,12 +100,12 @@ class ProfileViewModel
             viewModelScope.launch { change { it.copy(prometheusUid = uid) } }
         }
 
-        /** Null hides the alerts of this profile. */
+        /** Null leaves this profile without alerts. */
         fun chooseAlertmanager(uid: String?) {
             viewModelScope.launch { change { it.copy(alertmanagerUid = uid) } }
         }
 
-        /** Null hides the logs of this profile. */
+        /** Null leaves this profile without logs, and the app then proposes none. */
         fun chooseLoki(uid: String?) {
             viewModelScope.launch { change { it.copy(lokiUid = uid, isLokiDeclined = uid == null) } }
         }

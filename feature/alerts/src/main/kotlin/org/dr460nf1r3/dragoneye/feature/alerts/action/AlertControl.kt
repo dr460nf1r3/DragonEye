@@ -112,7 +112,10 @@ internal class AlertControl
                 }
 
                 is AlertAction.Acknowledge -> {
-                    asUser(attempt) { user -> submit(attempt, drafts.acknowledge(action.alerts, user), isConfirmed) }
+                    asUser(attempt) { user ->
+                        val draft = drafts.acknowledge(action.alerts, user, attempt.profile.silenceRules)
+                        submit(attempt, draft, isConfirmed)
+                    }
                 }
 
                 is AlertAction.SilenceAlerts -> {
