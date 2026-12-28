@@ -16,6 +16,7 @@ internal val XY_CHART_TYPES: Set<String> = setOf("xychart", "xychart2")
 private const val MATCHER = "matcher"
 private const val FRAME = "frame"
 private const val DEFAULT_DASH = 10.0
+private const val SHORTEST_DASHES = 1.0
 
 private val MARKS =
     mapOf(
@@ -69,20 +70,26 @@ internal fun pointStyle(custom: JsonObject): PointStyle? {
         PointStyle(
             marks = MARKS[custom.text("show")],
             shape = SHAPES[custom.text("pointShape")],
-            diameter = size.number("fixed"),
-            smallest = size.number("min"),
-            largest = size.number("max"),
-            outlineWidth = custom.number("pointStrokeWidth"),
+            diameter = size.size("fixed"),
+            smallest = size.size("min"),
+            largest = size.size("max"),
+            outlineWidth = custom.size("pointStrokeWidth"),
             line = lineOf(custom.group("lineStyle")),
         )
     return style.takeUnless { it == PointStyle() }
 }
 
-private fun lineOf(style: JsonObject): PointStyle.Line? {
-    val dashes = (style["dash"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
-    return when (style.text("fill")) {
+private fun lineOf(style: JsonObject): PointStyle.Line? =
+    when (style.text("fill")) {
         null -> null
         "solid" -> PointStyle.Line(emptyList())
-        else -> PointStyle.Line(dashes.ifEmpty { listOf(DEFAULT_DASH, DEFAULT_DASH) }, style.text("fill") == "dot")
+        else -> PointStyle.Line(dashesOf(style["dash"] as? JsonArray), style.text("fill") == "dot")
     }
+
+// A browser draws a solid line if one of the lengths is not usable or if nobody can see the dashes.
+private fun dashesOf(lengths: JsonArray?): List<Double> {
+    val dashes =
+        lengths?.map { (it as? JsonPrimitive)?.doubleOrNull ?: Double.NaN } ?: listOf(DEFAULT_DASH, DEFAULT_DASH)
+    val isVisible = dashes.all { it >= 0 && it.isFinite() } && dashes.sum() >= SHORTEST_DASHES
+    return if (isVisible) dashes.map { it.coerceAtMost(LARGEST_SIZE) } else emptyList()
 }

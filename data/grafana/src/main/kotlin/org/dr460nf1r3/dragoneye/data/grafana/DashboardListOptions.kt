@@ -29,7 +29,7 @@ internal fun dashboardListOf(panel: JsonObject): DashboardListContent {
         hasSearch = flag("showSearch", oldName = "search", default = standard.hasSearch),
         hasHeadings = flag("showHeadings", oldName = "headings", default = standard.hasHeadings),
         hasFolders = options.flag("showFolderNames") ?: standard.hasFolders,
-        limit = options.whole("maxItems") ?: panel.whole("limit") ?: standard.limit,
+        limit = options.count("maxItems") ?: panel.count("limit") ?: standard.limit,
         query = options.text("query") ?: panel.text("query").orEmpty(),
         tags = options.texts("tags").ifEmpty { panel.texts("tags") },
         folder = folderOf(options, panel),

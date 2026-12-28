@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 
 private const val DEFAULT_LOGARITHM_BASE = 2
+private val PERCENT = 0..100
 
 private val DRAWINGS =
     mapOf(
@@ -63,8 +64,8 @@ internal fun graphStyle(custom: JsonObject): GraphStyle? {
         GraphStyle(
             drawing = DRAWINGS[custom.text("drawStyle")],
             interpolation = INTERPOLATIONS[custom.text("lineInterpolation")],
-            lineWidth = custom.whole("lineWidth"),
-            fillOpacity = custom.whole("fillOpacity"),
+            lineWidth = custom.size("lineWidth")?.toInt(),
+            fillOpacity = custom.whole("fillOpacity")?.coerceIn(PERCENT),
             points = POINTS[custom.text("showPoints")],
             gaps = gapsOf(custom),
             stacking = STACKING[stacking.text("mode")]?.let { GraphStyle.Stacking(it, stacking.filledText("group")) },

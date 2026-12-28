@@ -13,7 +13,7 @@ internal fun sectionsOf(
     content: AlertListContent,
 ): List<Section> {
     val selection = AlertSelection(content)
-    val shown = rules.take(content.limit.coerceAtLeast(0))
+    val shown = rules.take(content.limit)
     return when (content.view) {
         View.NUMBER -> emptyList()
         View.GROUPS -> groupsOf(rules, content.groups, selection)

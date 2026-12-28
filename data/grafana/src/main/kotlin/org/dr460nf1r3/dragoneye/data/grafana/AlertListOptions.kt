@@ -22,7 +22,7 @@ internal fun alertListOf(options: JsonObject): AlertListContent {
                 options.flag("showInstances") == true -> View.RULES_AND_ALERTS
                 else -> View.RULES
             },
-        limit = options.whole("maxItems") ?: standard.limit,
+        limit = options.count("maxItems") ?: standard.limit,
         order = options.whole("sortOrder")?.let { Order.entries.getOrNull(it - 1) } ?: standard.order,
         isOfDashboard = options.flag("dashboardAlerts") == true,
         name = options.text("alertName").orEmpty(),
