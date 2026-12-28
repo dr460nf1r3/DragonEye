@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.panel.inLegend
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
@@ -128,14 +130,14 @@ class PieItemsTest {
     }
 
     @Test
-    fun `the most slices are ready without a visible stop`() {
+    fun `the largest result reads each value only some times`() {
+        var reads = 0
+        val values = WatchedList(size = 200_000, onRead = { reads++ }) { it % 977.0 }
         val content = PieChartContent(reduceWith(isShowingAllValues = true, limit = 200_000))
-        val fields = fieldsOf(seriesOf("a", List(200_000) { it % 977.0 }), panel = panelOf(content))
-
-        val milliseconds = shortestRun { pieItems(fields, content) }
+        val fields = fieldsOf(tableOf("a" to Column.Numbers(values)), panel = panelOf(content))
 
         assertEquals(1000, pieItems(fields, content).size)
-        assertTrue("$milliseconds ms", milliseconds < 100)
+        assertTrue("$reads reads", reads <= 2 * values.size)
     }
 
     private fun List<PieItem>.names() = map { it.value.name }

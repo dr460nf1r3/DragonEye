@@ -16,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val ROWS = 200_000
@@ -125,16 +124,21 @@ class NestedCellsTest {
 
     /** The texts of the cells are only calculated when they are visible. */
     @Test
-    fun `the largest table is sorted within a second`() {
+    fun `the largest table only reads the columns of its sort`() {
+        var others = 0
+        val watched = Column.Numbers(WatchedList(size = ROWS, onRead = { others++ }) { it.toDouble() })
         val names = "name" to Column.Texts(List(ROWS) { "host-${it * 7919 % ROWS}" })
-        val numbers = Array(COLUMNS - 1) { "v$it" to Column.Numbers(List(ROWS) { row -> (row % 977).toDouble() }) }
+        val numbers =
+            Array(COLUMNS - 1) {
+                "v$it" to if (it > 1) watched else Column.Numbers(List(ROWS) { row -> (row % 977).toDouble() })
+            }
         val table = tableOf(names, *numbers)
         val fields = fieldsOf(table, panel = panelOf(TABLE))
         val sort = listOf(Sort("v0", isDescending = true), Sort("v1", isDescending = false))
 
-        val milliseconds = shortestRun { assertEquals(COLUMNS, tableColumns(fields, table, sort).size) }
-
-        assertTrue("$milliseconds ms", milliseconds < 1000)
+        others = 0
+        assertEquals(COLUMNS, tableColumns(fields, table, sort).size)
+        assertEquals(0, others)
     }
 
     private fun trend(

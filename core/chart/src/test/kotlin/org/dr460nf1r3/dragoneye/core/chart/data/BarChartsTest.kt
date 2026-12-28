@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartResult.Unusable
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
@@ -270,16 +271,22 @@ class BarChartsTest {
     }
 
     @Test
-    fun `the largest result is ready within a second`() {
+    fun `the largest result reads each value only some times`() {
         val rows = 200_000
+        var reads = 0
         val names = Column.Texts(List(rows) { "host-$it" })
-        val values = Array(24) { "v$it" to Column.Numbers(List(rows) { row -> (row % 977).toDouble() }) }
+        val values = Array(24) { "v$it" to Column.Numbers(watched(rows) { reads++ }) }
         val fields = fieldsOf(table("name" to names, *values), panel = panelOf(content, FieldOptions().withBars()))
 
-        val milliseconds = shortestRun { barChart(fields, content.copy(stacking = Mode.NORMAL), ENGLISH_UTC).ready() }
+        barChart(fields, content.copy(stacking = Mode.NORMAL), ENGLISH_UTC).ready()
 
-        assertTrue("$milliseconds ms", milliseconds < 1000)
+        assertTrue("$reads reads", reads <= 2 * values.size * rows)
     }
+
+    private fun watched(
+        rows: Int,
+        onRead: () -> Unit,
+    ) = WatchedList(rows, onRead) { (it % 977).toDouble() }
 
     private fun BarChartModel.axisBounds() =
         axes.single().valueAxis(0L..0L, SIZE).run { scale.bounds.min to scale.bounds.max }
