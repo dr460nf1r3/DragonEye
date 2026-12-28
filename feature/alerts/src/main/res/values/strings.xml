@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_settings">Settings</string>
+    <string name="alerts_stack_health">Stack health</string>
+    <string name="alerts_history">Alert history</string>
+    <string name="alerts_no_profile">No profile</string>
+    <string name="alerts_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
+    <string name="alerts_no_alertmanager">No Alertmanager</string>
+    <string name="alerts_no_alertmanager_hint">This profile has no data source for Alertmanager. Choose one in the settings of the profile.</string>
+    <string name="alerts_stale">%1$s The alerts are from %2$s.</string>
+
+    <string name="alerts_none">No alerts</string>
+    <string name="alerts_none_hint">Alertmanager has no alert that fires.</string>
+    <string name="alerts_no_match">No match</string>
+    <string name="alerts_no_match_hint">The filters hide all alerts.</string>
+    <string name="alerts_clear_filters">Clear filters</string>
+    <string name="alerts_none_active">No active alerts</string>
+    <string name="alerts_none_active_hint">All alerts are silenced or inhibited.</string>
+
+
+    <string name="alerts_active">Active</string>
+    <string name="alerts_silenced">Silenced</string>
+    <string name="alerts_inhibited">Inhibited</string>
+    <string name="alerts_inhibited_by">Inhibited by another alert</string>
+    <string name="alerts_muted">Muted by a time interval</string>
+    <string name="alerts_acknowledged_by">Acknowledged by %1$s until %2$s</string>
+    <string name="alerts_silenced_by">Silenced by %1$s until %2$s</string>
+
+    <string name="alerts_filter">Grouping and filters</string>
+    <string name="alerts_group_by">Group by</string>
+    <string name="alerts_receiver">Receiver</string>
+    <string name="alerts_label">Label</string>
+    <string name="alerts_label_hint">For example instance=~web-.*</string>
+    <string name="alerts_label_wrong">Enter a name, one of = != =~ !~ and a value.</string>
+    <string name="alerts_add_filter">Add the label filter</string>
+    <string name="alerts_remove_filter">Remove the filter %1$s</string>
+    <string name="alerts_all">All alerts</string>
+    <string name="alerts_without">Without %1$s</string>
+
+    <string name="alerts_acknowledge">Acknowledge</string>
+    <string name="alerts_silence">Silence</string>
+    <plurals name="alerts_acknowledge_group">
+        <item quantity="one">Acknowledge %1$d alert of %2$s</item>
+        <item quantity="other">Acknowledge %1$d alerts of %2$s</item>
+    </plurals>
+    <plurals name="alerts_silence_group">
+        <item quantity="one">Silence %1$d alert of %2$s</item>
+        <item quantity="other">Silence %1$d alerts of %2$s</item>
+    </plurals>
+    <string name="alerts_running">Alertmanager saves the silence</string>
+
+    <plurals name="alerts_acknowledged">
+        <item quantity="one">%1$d alert acknowledged until %2$s</item>
+        <item quantity="other">%1$d alerts acknowledged until %2$s</item>
+    </plurals>
+    <plurals name="alerts_silenced_done">
+        <item quantity="one">%1$d alert silenced until %2$s</item>
+        <item quantity="other">%1$d alerts silenced until %2$s</item>
+    </plurals>
+    <string name="alerts_extended">Silence extended until %1$s</string>
+    <string name="alerts_ended">Silence ended</string>
+    <string name="alerts_undo">Undo</string>
+    <string name="alerts_undone">Undone</string>
+    <string name="alerts_undo_failed">Not undone. %1$s: %2$s</string>
+    <string name="alerts_failed">Nothing changed. %1$s: %2$s</string>
+    <string name="alerts_answer_lost" translatable="false">%1$s. %2$s</string>
+    <string name="alerts_retry">Try again</string>
+    <string name="alerts_sign_in">Sign in</string>
+    <string name="alerts_no_common_label">These alerts have no label in common, so one silence cannot match only them. Silence them one by one.</string>
+    <string name="alerts_ends_too_early">Nothing changed. The end of the silence is not in the future.</string>
+
+
+    <plurals name="alerts_sheet_title">
+        <item quantity="one">Silence %1$d alert</item>
+        <item quantity="other">Silence %1$d alerts</item>
+    </plurals>
+    <string name="alerts_sheet_hint">The silence matches each alert with these labels:</string>
+    <string name="alerts_until_time">Until %1$s</string>
+    <string name="alerts_silence_until">Silence until %1$s</string>
+    <string name="alerts_choose_time">Until a time</string>
+    <string name="alerts_one_hour">1 hour</string>
+    <string name="alerts_four_hours">4 hours</string>
+    <string name="alerts_one_day">1 day</string>
+    <string name="alerts_comment">Comment</string>
+    <string name="alerts_default_comment">Silenced with DragonEye</string>
+    <string name="alerts_edit">Edit all fields</string>
+    <string name="alerts_periods">Choose how long</string>
+
+    <string name="alerts_choose">Choose an alert</string>
+    <string name="alerts_choose_hint">It opens here, next to the list.</string>
+    <string name="alerts_detail">Alert</string>
+    <string name="alerts_since">Since %1$s, %2$s</string>
+    <string name="alerts_gone">This alert does not fire</string>
+    <string name="alerts_gone_hint">It is resolved, or its labels changed.</string>
+    <string name="alerts_silences">Silences</string>
+    <string name="alerts_extend">Extend by 1 hour</string>
+    <string name="alerts_end">End now</string>
+    <string name="alerts_labels">Labels</string>
+    <string name="alerts_annotations">Annotations</string>
+    <string name="alerts_generator">Open in Prometheus</string>
+    <string name="alerts_show_rule">Show the rule</string>
+    <string name="alerts_no_browser">No app can open this link.</string>
+    <string name="alerts_earlier">Earlier occurrences</string>
+    <string name="alerts_no_earlier">None in the last 30 days.</string>
+    <string name="alerts_all_occurrences">Show the history</string>
+    <string name="alerts_lasted">%1$s, for %2$s</string>
+    <string name="alerts_no_end">%1$s, end not recorded</string>
+</resources>

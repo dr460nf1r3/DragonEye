@@ -1,0 +1,112 @@
+# The build turns on every rule of detekt, compose-rules and lint-rules. This file has only the
+# limits of the project and the exceptions, each with its reason.
+config:
+  validation: true
+  warningsAsErrors: true
+
+comments:
+  AbsentOrWrongFileLicense:
+    active: false # LICENSE covers all files, so no file needs a header.
+  UndocumentedPublicClass:
+    active: false # A comment says why, and only when the code cannot show it.
+  UndocumentedPublicFunction:
+    active: false # See UndocumentedPublicClass.
+  UndocumentedPublicProperty:
+    active: false # See UndocumentedPublicClass.
+
+Compose:
+  CompositionLocalAllowlist:
+    # The clock of the phone is a setting like the locale, which each text reads from the composition too.
+    allowedCompositionLocals: ["LocalDeviceClock"]
+
+complexity:
+  CyclomaticComplexMethod:
+    allowedComplexity: 12
+  LargeClass:
+    allowedLines: 400
+  LongMethod:
+    allowedLines: 60
+  LongParameterList:
+    allowedFunctionParameters: 6
+    ignoreAnnotated: ["Composable"] # Hoisted state needs parameters.
+
+coroutines:
+  SuspendFunSwallowedCancellation:
+    excludes: ["**/relay/Isolated.kt"] # It checks its caller instead, because a cancellation of the work is a failure.
+
+dragoneye:
+  CommentInFunctionBody:
+    excludes: ["**/*.kts"] # All code of a build script is in function bodies.
+  ConsoleOutput:
+    excludes:
+      - "**/core/device/**/AndroidLogger.kt" # The project logger itself writes to the Android log.
+      - "**/relay/CommandOutput.kt" # The answer of a command goes to the terminal of the operator and not to the log.
+  HardcodedColor:
+    excludes: ["**/core/ui/**"] # The theme module defines the colours.
+  HardcodedSpacing:
+    excludes:
+      - "**/test/**" # The space around the picture of a component is not a part of the app.
+      # The ported calculations of the text size and the column width depend on the values of these files.
+      - "**/core/chart/panel/CellTable.kt"
+      - "**/core/chart/panel/StatPanel.kt"
+      - "**/core/chart/panel/TableCells.kt"
+      - "**/core/chart/panel/ValueGrid.kt"
+      - "**/core/chart/panel/ValueText.kt"
+  HardcodedTextStyle:
+    excludes:
+      - "**/core/ui/**" # The theme module defines the type scale.
+      - "**/surface/widget/WidgetText.kt" # Glance has its own text style, and this file makes it from the type scale.
+  NotNullAssertion:
+    excludes: ["**/test/**"] # A failed assertion is a failed test.
+
+naming:
+  FunctionNaming:
+    # The name of a test is a sentence. A contract has the tests that a fake and the real class share.
+    excludes: ["**/test/**", "**/testing/fakes/contract/**"]
+    ignoreAnnotated: ["Composable"] # Compose names a function that emits UI like a type.
+  FunctionNameMaxLength:
+    excludes: ["**/test/**", "**/testing/fakes/contract/**"] # See FunctionNaming.
+
+potential-bugs:
+  LateinitUsage:
+    ignoreAnnotated: ["Inject"] # Hilt sets the fields of an activity after its constructor.
+
+style:
+  ForbiddenComment:
+    comments:
+      - reason: "Do the work now, or open an issue."
+        value: "TODO"
+      - reason: "Correct the problem."
+        value: "FIXME"
+      - reason: "Write the correct solution."
+        value: "HACK"
+      - reason: "Write the correct solution."
+        value: "(?i)workaround"
+  ForbiddenImport:
+    forbiddenImports:
+      - reason: "Start the coroutine in viewModelScope or in an injected scope."
+        value: "kotlinx.coroutines.GlobalScope"
+  ForbiddenMethodCall:
+    excludes: ["**/test/**"] # A test can block its thread.
+    methods:
+      - reason: "Use delay in a coroutine."
+        value: "java.lang.Thread.sleep"
+      - reason: "Use delay in a coroutine."
+        value: "android.os.Handler.postDelayed"
+      - reason: "Make the function suspend."
+        value: "kotlinx.coroutines.runBlocking"
+      - reason: "Use LocalHapticFeedback, which a test can replace and which obeys the system setting."
+        value: "android.view.View.performHapticFeedback"
+      - reason: "Use LocalHapticFeedback, which a test can replace and which obeys the system setting."
+        value: "android.os.Vibrator.vibrate"
+      - reason: "Use collectAsStateWithLifecycle, which stops while nobody sees the screen."
+        value: "androidx.compose.runtime.collectAsState"
+  MagicNumber:
+    excludes: ["**/*.kts", "**/test/**", "**/testing/fakes/contract/**"] # The number is the sample of a test or a build setting.
+    ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
+  UnusedPrivateFunction:
+    ignoreAnnotated: ["PreviewLightDark"] # The IDE calls a preview.
+
+standard-library:
+  MultilineRawStringIndentation:
+    active: false # ktlint formats raw strings and wants another indentation.

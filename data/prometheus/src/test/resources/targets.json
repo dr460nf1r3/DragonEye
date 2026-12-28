@@ -1,0 +1,45 @@
+{
+  "status": "success",
+  "data": {
+    "activeTargets": [
+      {
+        "discoveredLabels": {
+          "job": "missing"
+        },
+        "labels": {
+          "instance": "127.0.0.1:9199",
+          "job": "missing"
+        },
+        "scrapePool": "missing",
+        "scrapeUrl": "http://127.0.0.1:9199/metrics",
+        "globalUrl": "http://prometheus.127.0.0.1.sslip.io:9199/metrics",
+        "lastError": "Get \"http://127.0.0.1:9199/metrics\": dial tcp 127.0.0.1:9199: connect: connection refused",
+        "lastScrape": "2026-12-27T08:16:44.128431683Z",
+        "lastScrapeDuration": 0.00055872,
+        "health": "down",
+        "scrapeInterval": "5s",
+        "scrapeTimeout": "5s"
+      },
+      {
+        "discoveredLabels": {
+          "job": "node"
+        },
+        "labels": {
+          "instance": "127.0.0.1:9100",
+          "job": "node"
+        },
+        "scrapePool": "node",
+        "scrapeUrl": "http://127.0.0.1:9100/metrics",
+        "globalUrl": "http://prometheus.127.0.0.1.sslip.io:9100/metrics",
+        "lastError": "",
+        "lastScrape": "2026-12-27T08:16:43.831093698Z",
+        "lastScrapeDuration": 0.016166219,
+        "health": "up",
+        "scrapeInterval": "5s",
+        "scrapeTimeout": "5s"
+      }
+    ],
+    "droppedTargets": [],
+    "droppedTargetCounts": null
+  }
+}

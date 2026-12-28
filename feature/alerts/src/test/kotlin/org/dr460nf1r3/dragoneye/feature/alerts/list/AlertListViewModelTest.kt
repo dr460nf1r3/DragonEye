@@ -1,0 +1,154 @@
+package org.dr460nf1r3.dragoneye.feature.alerts.list
+
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
+import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
+import org.dr460nf1r3.dragoneye.feature.alerts.SIGNED_IN
+import org.dr460nf1r3.dragoneye.feature.alerts.alert
+import org.dr460nf1r3.dragoneye.feature.alerts.matcher
+import org.dr460nf1r3.dragoneye.feature.alerts.settle
+import org.dr460nf1r3.dragoneye.feature.alerts.show
+import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+
+class AlertListViewModelTest {
+    @get:Rule
+    val main = MainDispatcher()
+
+    private val bench =
+        AlertBench(
+            alert(name = "DiskFull", instance = "db-1", severity = "warning"),
+            alert(instance = "web-1"),
+            alert(instance = "web-2", state = AlertState.SILENCED),
+            alert(name = "New", instance = "db-1", severity = null, state = AlertState.UNPROCESSED),
+        )
+
+    @Test
+    fun `groups by name with the worst group first`() =
+        runTest {
+            assertEquals(
+                listOf("InstanceDown" to 2, "DiskFull" to 1, "New" to 1),
+                open().content().groups.map { it.labels[NAME_LABEL] to it.alerts.size },
+            )
+        }
+
+    @Test
+    fun `each filter hides the other alerts, but the summary counts all active ones`() =
+        runTest {
+            val viewModel = open()
+            mapOf(
+                ListChoice().withState(StateChoice.ACTIVE) to
+                    setOf("InstanceDown-web-1", "DiskFull-db-1", "New-db-1"),
+                ListChoice().withState(StateChoice.SILENCED) to setOf("InstanceDown-web-2"),
+                ListChoice().withSeverity(AlertSeverity.WARNING) to setOf("DiskFull-db-1"),
+                ListChoice().withReceiver("nobody") to emptySet(),
+                ListChoice().withMatcher(matcher(name = "instance", pattern = "db.*")) to
+                    setOf("DiskFull-db-1", "New-db-1"),
+            ).forEach { (choice, expected) ->
+                viewModel.choose(choice)
+                settle()
+                val content = viewModel.content()
+                val shown = content.groups.flatMap { it.alerts }.map { it.fingerprint.value }
+                assertEquals(expected, shown.toSet())
+                assertEquals(
+                    mapOf(AlertSeverity.CRITICAL to 1, AlertSeverity.WARNING to 1, AlertSeverity.OTHER to 1),
+                    content.summary,
+                )
+            }
+        }
+
+    @Test
+    fun `the grouping and the filters survive the end of the process`() =
+        runTest {
+            val saved = SavedStateHandle()
+            val choice =
+                ListChoice(groupBy = listOf("job", "instance"))
+                    .withState(StateChoice.INHIBITED)
+                    .withSeverity(AlertSeverity.CRITICAL)
+                    .withReceiver("on-call")
+                    .withMatcher(matcher(name = "job", pattern = "n.*"))
+            open(saved).choose(choice)
+
+            assertEquals(choice, open(saved).content().choice)
+        }
+
+    @Test
+    fun `a new alert appears without an action of the user`() =
+        runTest {
+            val viewModel = open()
+            bench.source.alerts += alert(name = "Fresh")
+            settle(30.seconds)
+
+            assertTrue(viewModel.content().groups.any { it.labels[NAME_LABEL] == "Fresh" })
+        }
+
+    @Test
+    fun `a failed refresh keeps the list and says why, until the next one works`() =
+        runTest {
+            val viewModel = open()
+            bench.source.error = StackError.Unreachable
+            viewModel.refresh()
+            settle()
+            assertEquals(StackError.Unreachable, viewModel.content().loaded.problem)
+            assertEquals(3, viewModel.content().groups.size)
+            assertFalse(viewModel.content().loaded.isRefreshing)
+
+            bench.source.error = null
+            settle(30.seconds)
+            assertEquals(null, viewModel.content().loaded.problem)
+        }
+
+    @Test
+    fun `alerts without their silences are still shown`() =
+        runTest {
+            bench.silences.error = StackError.Server(status = 500, message = null)
+            val content = open().content()
+
+            assertEquals(3, content.groups.size)
+            assertEquals(StackError.Server(status = 500, message = null), content.loaded.problem)
+        }
+
+    @Test
+    fun `an ended session hides the list, and the login loads it again`() =
+        runTest {
+            val viewModel = open()
+            bench.source.error = StackError.SignedOut
+            bench.sessions.setState(PROFILE.id, SessionState.SignedOut)
+            settle()
+            assertEquals(AlertListState.Failed(StackError.SignedOut), viewModel.state.value)
+
+            bench.source.error = null
+            bench.sessions.setState(PROFILE.id, SIGNED_IN)
+            settle()
+            assertEquals(3, viewModel.content().groups.size)
+        }
+
+    @Test
+    fun `a missing profile and a missing Alertmanager are not errors`() =
+        runTest {
+            val noProfile = AlertBench(profile = null).list()
+            val noAlertmanager = AlertBench(profile = SAMPLE_PROFILE).list()
+            show(noProfile.state)
+            show(noAlertmanager.state)
+
+            assertEquals(AlertListState.NoProfile, noProfile.state.value)
+            assertEquals(AlertListState.NoAlertmanager, noAlertmanager.state.value)
+        }
+
+    private fun TestScope.open(saved: SavedStateHandle = SavedStateHandle()) = bench.list(saved).also { show(it.state) }
+
+    private fun AlertListViewModel.content() = state.value as AlertListState.Content
+}

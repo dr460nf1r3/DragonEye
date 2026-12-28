@@ -1,0 +1,23 @@
+package org.dr460nf1r3.dragoneye.core.alerts
+
+private const val QUOTE = '"'
+private const val NEW_LINE = """\n"""
+private val NOTATION = Regex("""\s*([^=!~"\s]+)\s*(=~|!~|!=|=)\s*(.*?)\s*""")
+private val QUOTED = Regex(""""((?:[^"\\]|\\.)*)"""")
+private val ESCAPED = Regex("""\\(.)""")
+
+/** Reads the notation of Alertmanager, in which the quotes are optional. Null if it is not a valid matcher. */
+public fun String.toLabelMatcher(): LabelMatcher? {
+    val (name, symbol, text) = NOTATION.matchEntire(this)?.destructured ?: return null
+    val operation = LabelMatcher.Operation.entries.find { it.symbol == symbol }
+    val value = text.withoutQuotes()
+    return if (operation == null || value == null) null else LabelMatcher(name, value, operation).takeIf { it.isValid }
+}
+
+private fun String.withoutQuotes(): String? =
+    if (startsWith(QUOTE) || endsWith(QUOTE)) {
+        val inside = QUOTED.matchEntire(this)?.run { groupValues.last() }
+        inside?.replace(ESCAPED) { escape -> if (escape.value == NEW_LINE) "\n" else escape.value.drop(1) }
+    } else {
+        this
+    }

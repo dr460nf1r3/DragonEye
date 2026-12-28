@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_no_profile">There is no profile yet. Add one to get notifications.</string>
+    <string name="notifications_open_profile">Open profile</string>
+    <string name="notifications_not_saved">Not saved. %1$s</string>
+    <string name="notifications_try_again">Try again</string>
+
+    <string name="notifications_blocked">Notifications are blocked</string>
+    <string name="notifications_blocked_hint">Android shows no alert of the app without your permission.</string>
+    <string name="notifications_refused_hint">Android does not ask again after a second refusal. Allow the notifications in the system settings.</string>
+    <string name="notifications_allow">Allow notifications</string>
+    <string name="notifications_system_settings">Open system settings</string>
+
+    <string name="notifications_off">Notifications are off</string>
+    <string name="notifications_off_hint">The app does not tell you about the alerts of this profile.</string>
+    <string name="notifications_no_alertmanager">No Alertmanager</string>
+    <string name="notifications_no_alertmanager_hint">The profile has no data source for the alerts, so there are no notifications.</string>
+    <plurals name="notifications_polling">
+        <item quantity="one">Checked every minute</item>
+        <item quantity="other">Checked every %1$d minutes</item>
+    </plurals>
+    <string name="notifications_polling_hint">The profile has no relay, so the app asks Alertmanager. Android can delay this to save energy.</string>
+    <string name="notifications_registering">Not registered yet</string>
+    <string name="notifications_registering_hint">The push service or the relay did not answer yet.</string>
+    <string name="notifications_registered">Registered for push</string>
+    <string name="notifications_registered_way">Messages come through %1$s.</string>
+    <string name="notifications_last_registration">Last registration: %1$s</string>
+
+    <string name="notifications_unavailable">No push service</string>
+    <string name="notifications_unavailable_fcm">The relay or this phone does not have Firebase. Choose another push service.</string>
+    <string name="notifications_unavailable_install">Install an app that receives messages for UnifiedPush, for example ntfy. Then try again.</string>
+    <string name="notifications_choose_distributor">Choose a distributor</string>
+    <string name="notifications_choose_distributor_hint">Choose the one below that receives the messages. No alert reaches this phone before that.</string>
+    <string name="notifications_unavailable_retry">The push service was not ready at the last attempt.</string>
+    <string name="notifications_relay_unreachable">Relay not reachable</string>
+    <string name="notifications_relay_unreachable_hint">Check the network connection, the VPN and the relay URL in the profile.</string>
+    <string name="notifications_relay_refused">Relay refused the phone</string>
+    <string name="notifications_relay_refused_hint">Enter your token in the profile again. The operator can have removed your user or made a new token. If the token is correct, the relay is possibly too old for push.</string>
+    <string name="notifications_too_many_devices">Too many devices</string>
+    <string name="notifications_too_many_devices_hint">Remove the profile from a phone that you do not use any longer, or ask the operator.</string>
+    <plurals name="notifications_device_limit">
+        <item quantity="one">You can have %1$d device.</item>
+        <item quantity="other">You can have %1$d devices.</item>
+    </plurals>
+    <string name="notifications_relay_busy">Relay not ready</string>
+    <string name="notifications_relay_busy_hint">The relay has too many requests or an error. The app tries it again once a day.</string>
+    <string name="notifications_service_failed">Registration failed</string>
+    <string name="notifications_service_failed_hint">The push service could not register the app. The app tries it again once a day.</string>
+    <string name="notifications_action_required">Distributor needs you</string>
+    <string name="notifications_action_required_hint">Open %1$s and complete what it asks for, for example a login. Then try again.</string>
+    <string name="notifications_the_distributor">the distributor</string>
+    <string name="notifications_unregistered">Registration ended</string>
+    <string name="notifications_unregistered_hint">The distributor removed the app. Try again to register it.</string>
+
+    <string name="notifications_service">Push service</string>
+    <string name="notifications_automatic">Automatic</string>
+    <string name="notifications_automatic_hint">Firebase if the relay and this phone have it, and otherwise UnifiedPush</string>
+    <string name="notifications_automatic_only">This version of the app only has UnifiedPush</string>
+    <string name="notifications_fcm" translatable="false">Firebase Cloud Messaging</string>
+    <string name="notifications_fcm_hint">Google sees the time and a hash of each alert, not its content</string>
+    <string name="notifications_unifiedpush" translatable="false">UnifiedPush</string>
+    <string name="notifications_unifiedpush_hint">Through a distributor on this phone, for example ntfy</string>
+    <string name="notifications_choice_off">Off</string>
+    <string name="notifications_delivery">Check for alerts</string>
+    <plurals name="notifications_minutes">
+        <item quantity="one">Every minute</item>
+        <item quantity="other">Every %1$d minutes</item>
+    </plurals>
+
+    <string name="notifications_distributor">Distributor for all profiles</string>
+    <string name="notifications_receivers">Receivers</string>
+    <string name="notifications_receivers_loading">Loading the receivers</string>
+    <string name="notifications_receivers_all">All receivers</string>
+    <string name="notifications_receivers_all_hint">Also the ones that are added later</string>
+    <string name="notifications_receiver_gone">Not in Alertmanager any longer</string>
+
+    <string name="notifications_matchers">Alert filter</string>
+    <string name="notifications_matchers_none">All alerts</string>
+    <string name="notifications_matchers_add">Add matchers to get fewer notifications</string>
+    <string name="notifications_matchers_hint">Only alerts that match all of these</string>
+    <string name="notifications_matchers_explanation">You only get a notification for an alert that matches all matchers. The lists in the app still show each alert.</string>
+    <string name="notifications_matchers_large">The relay does not accept so many matchers or such large regular expressions. Remove or shorten some.</string>
+    <string name="notifications_matchers_save">Save</string>
+    <string name="notifications_limits">The operator of the relay only sends you alerts with:</string>
+    <string name="notifications_limits_or">or</string>
+    <string name="notifications_limits_nothing">The operator of the relay sends you no alerts at the moment.</string>
+
+    <string name="notifications_severities">Severities, for all profiles</string>
+    <string name="notifications_rule">%1$s, in the quiet hours: %2$s</string>
+    <string name="notifications_usual">Outside the quiet hours</string>
+    <string name="notifications_quiet">In the quiet hours</string>
+    <string name="notifications_sound">Sound</string>
+    <string name="notifications_silent">Silent</string>
+    <string name="notifications_none">Not shown</string>
+
+    <string name="notifications_quiet_hours">Quiet hours, for all profiles</string>
+    <string name="notifications_quiet_hours_use">Use quiet hours</string>
+    <string name="notifications_quiet_hours_hint">Each severity has its own rule for them</string>
+    <string name="notifications_start">Start</string>
+    <string name="notifications_end">End</string>
+    <string name="notifications_next_day">On the next day</string>
+    <string name="notifications_days">Days on which they start</string>
+    <string name="notifications_no_day">Without a day the quiet hours never start</string>
+
+    <string name="notifications_silences">Silences, for all profiles</string>
+    <string name="notifications_silences_use">Tell me before the end</string>
+    <string name="notifications_silences_hint">You can extend or end the silence in the notification</string>
+    <string name="notifications_lead">Time before the end</string>
+    <string name="notifications_lead_minutes">%1$d min</string>
+    <plurals name="notifications_lead_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="notifications_silences_all">Silences of other people</string>
+    <string name="notifications_silences_all_hint">Without this, only the ones that you created</string>
+
+    <string name="notifications_lock_screen">Lock screen, for all profiles</string>
+    <string name="notifications_lock_screen_actions">Actions without unlock</string>
+    <string name="notifications_lock_screen_actions_hint">Each person with this phone can then silence alerts, and extend or end silences</string>
+    <string name="notifications_lock_screen_app_lock">Not possible while the app lock is on</string>
+</resources>

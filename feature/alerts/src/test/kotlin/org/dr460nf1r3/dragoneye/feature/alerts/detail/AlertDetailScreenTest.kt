@@ -1,0 +1,232 @@
+package org.dr460nf1r3.dragoneye.feature.alerts.detail
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
+import org.dr460nf1r3.dragoneye.feature.alerts.NOW
+import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
+import org.dr460nf1r3.dragoneye.feature.alerts.alert
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
+import org.dr460nf1r3.dragoneye.feature.alerts.occurrence
+import org.dr460nf1r3.dragoneye.feature.alerts.settle
+import org.dr460nf1r3.dragoneye.feature.alerts.show
+import org.dr460nf1r3.dragoneye.feature.alerts.silence
+import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
+import org.dr460nf1r3.dragoneye.feature.alerts.undo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h1600dp")
+class AlertDetailScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val alert = alert()
+    private val profile =
+        PROFILE.copy(
+            relayUrl = "https://relay.example.org",
+            silenceRules = SilenceRules(acknowledgementMinutes = 45),
+        )
+    private val bench = AlertBench(alert, profile = profile)
+    private val openedLinks = mutableListOf<String>()
+    private val openedSilences = mutableListOf<SilenceId>()
+    private val rules = mutableListOf<Fingerprint>()
+    private val histories = mutableListOf<Fingerprint?>()
+
+    @Test
+    fun `the button acknowledges and shows the result`() {
+        show()
+        compose.onNodeWithText("Acknowledge").performClick()
+        compose.settle()
+
+        val draft = bench.silences.saved.single()
+        assertTrue(draft.comment.startsWith("ACK!"))
+        assertEquals("the profile decides how long", NOW + Duration.ofMinutes(45), draft.end)
+        compose.onNodeWithText("1 alert acknowledged until", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the acknowledgement can be undone from the alert`() {
+        show()
+        compose.onNodeWithText("Acknowledge").performClick()
+        compose.settle()
+        compose.undo(bench)
+    }
+
+    @Test
+    fun `a Viewer reads why the alert is not acknowledged`() {
+        show()
+        bench.silences.error = StackError.Forbidden(reason = null)
+        compose.onNodeWithText("Acknowledge").performClick()
+        compose.settle()
+
+        compose.onNodeWithText("Your account does not have the role for this", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a Viewer reads why nothing is silenced, extended or ended`() {
+        bench.source.alerts[0] = alert.silencedBy(silence())
+        bench.silences.silences += silence()
+        show()
+        bench.silences.error = StackError.Forbidden(reason = "Viewer")
+
+        val refusal = compose.onNodeWithText("Nothing changed. Not permitted", substring = true)
+        listOf("Extend by 1 hour", "End now").forEach { action ->
+            compose.onNodeWithText(action).performClick()
+            compose.settle()
+
+            refusal.assertIsDisplayed()
+            compose.onNodeWithContentDescription("Dismiss").performClick()
+            compose.settle()
+        }
+        assertEquals(emptyList<Any>(), bench.silences.saved)
+    }
+
+    @Test
+    fun `the menu silences in one step`() {
+        show()
+        compose.onNodeWithContentDescription("Choose how long").performClick()
+        compose.settle()
+        compose.onNodeWithText("1 day").performClick()
+        compose.settle()
+
+        assertEquals(
+            NOW + Duration.ofDays(1),
+            bench.silences.saved
+                .single()
+                .end,
+        )
+        assertEquals(
+            "Silenced with DragonEye",
+            bench.silences.saved
+                .single()
+                .comment,
+        )
+    }
+
+    @Test
+    fun `a silence can be extended, ended and opened`() {
+        bench.source.alerts[0] = alert.silencedBy(silence())
+        bench.silences.silences += silence()
+        show()
+        compose.onNodeWithText("Extend by 1 hour").performClick()
+        compose.settle()
+        compose.onNodeWithText("Silence extended until", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("End now").performClick()
+        compose.settle()
+        compose.onNodeWithText("Silence ended").assertIsDisplayed()
+
+        compose.onNodeWithText(silence().comment).performClick()
+        assertEquals(listOf(silence().id), openedSilences)
+    }
+
+    @Test
+    fun `only a web address is a link`() {
+        val annotations =
+            mapOf("runbook" to "https://wiki.example.org/down", "note" to "intent://evil", "summary" to "x")
+        bench.source.alerts[0] = alert.copy(annotations = annotations, generatorUrl = "javascript:alert(1)")
+        show()
+        compose.onNodeWithText("runbook").performScrollTo().performClick()
+        compose.onNodeWithText("intent://evil").performClick()
+
+        compose.onNodeWithText("Open in Prometheus").assertDoesNotExist()
+        assertEquals(listOf("https://wiki.example.org/down"), openedLinks)
+    }
+
+    @Test
+    fun `a phone without a browser says so`() {
+        show { throw IllegalArgumentException(it) }
+        compose.onNodeWithText("Open in Prometheus").performScrollTo().performClick()
+        compose.settle()
+
+        compose.onNodeWithText("No app can open this link.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an occurrence without a recorded end does not look like it still fires`() {
+        val start = NOW - Duration.ofDays(2)
+        val occurrences =
+            listOf(
+                occurrence(startedAt = start, resolvedAt = null),
+                occurrence(startedAt = start, resolvedAt = start + Duration.ofMinutes(7)),
+            )
+        bench.history.answer = { Outcome.Success(HistoryPage(occurrences, next = null)) }
+        show()
+
+        compose.onNodeWithText("end not recorded", substring = true).assertExists()
+        compose.onNodeWithText("for 7 min", substring = true).assertExists()
+        compose.onNodeWithText("Show the history").performScrollTo().performClick()
+        assertEquals(listOf<Fingerprint?>(alert.fingerprint), histories)
+    }
+
+    @Test
+    fun `without a relay the button still leads to the history, which says what is missing`() {
+        val bench = AlertBench(alert)
+        show(viewModel = bench.detail(alert))
+        compose.onNodeWithText("Show the history").performScrollTo().performClick()
+
+        assertEquals(listOf<Fingerprint?>(alert.fingerprint), histories)
+    }
+
+    @Test
+    fun `an alert that ended says so and has no action`() {
+        bench.source.alerts.clear()
+        show()
+
+        compose.onNodeWithText("This alert does not fire").assertIsDisplayed()
+        compose.onNodeWithText("Acknowledge").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the rule of the alert is one tap away`() {
+        show()
+        compose.onNodeWithText("Show the rule").performScrollTo().performClick()
+
+        assertEquals(listOf(alert.fingerprint), rules)
+    }
+
+    private fun show(
+        viewModel: AlertDetailViewModel = bench.detail(alert),
+        open: (String) -> Unit = { openedLinks += it },
+    ) {
+        val browser =
+            object : UriHandler {
+                override fun openUri(uri: String) = open(uri)
+            }
+        compose.show {
+            CompositionLocalProvider(LocalUriHandler provides browser) {
+                AlertDetailRoute(
+                    fingerprint = alert.fingerprint.value,
+                    onBack = {},
+                    links =
+                        AlertLinks(
+                            onOpenSilence = { openedSilences += it },
+                            onOpenHistory = { histories += it },
+                            onOpenRule = { rules += it.fingerprint },
+                        ),
+                    viewModel = viewModel,
+                )
+            }
+        }
+    }
+}

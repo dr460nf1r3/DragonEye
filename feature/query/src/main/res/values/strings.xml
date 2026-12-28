@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Used by more than one of the console, the query log, the rules and the targets. -->
+    <string name="query_cancel">Cancel</string>
+    <string name="query_duration">Duration</string>
+    <string name="query_graph">Graph</string>
+    <string name="query_no_profile">No profile</string>
+    <string name="query_table">Table</string>
+</resources>

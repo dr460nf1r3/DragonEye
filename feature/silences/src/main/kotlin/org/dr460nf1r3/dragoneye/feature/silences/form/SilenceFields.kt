@@ -1,0 +1,123 @@
+package org.dr460nf1r3.dragoneye.feature.silences.form
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
+import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.silences.R
+import java.time.ZoneId
+
+@Composable
+internal fun SilenceFields(
+    state: SilenceFormState.Editing,
+    zone: ZoneId,
+    actions: SilenceFormActions,
+    insets: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val form = state.form
+    val partGap = MaterialTheme.spacing.partGap
+    ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
+        Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
+            Section(stringResource(R.string.silences_matchers)) {
+                MatcherFields(
+                    matchers = Matchers(form.matchers),
+                    hasInvalid = SilenceProblem.INVALID_MATCHER in state.problems,
+                    onChange = { actions.onChange(form.copy(matchers = it)) },
+                    problem =
+                        R.string.silences_matches_everything
+                            .takeIf { SilenceProblem.MATCHES_EVERYTHING in state.problems },
+                )
+            }
+            MatchedAlertsCard(state.matched, actions)
+        }
+        EndFields(
+            end = form.end,
+            start = state.start,
+            zone = zone,
+            isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
+            onChange = { actions.onChange(form.copy(end = it)) },
+            onEndAfter = actions.onEndAfter,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
+            TextInput(
+                text = form.comment,
+                label = R.string.silences_comment,
+                hint = R.string.silences_comment_hint,
+                problem = R.string.silences_no_comment.takeIf { SilenceProblem.NO_COMMENT in state.problems },
+                onChange = { actions.onChange(form.copy(comment = it)) },
+            )
+            TextInput(
+                text = form.creator,
+                label = R.string.silences_creator,
+                hint = null,
+                problem = R.string.silences_no_creator.takeIf { SilenceProblem.NO_CREATOR in state.problems },
+                onChange = { actions.onChange(form.copy(creator = it)) },
+            )
+            state.error?.let { ErrorCard(error = it, onRetry = null, onSignIn = actions.onSignIn) }
+            SaveButton(state, actions.onSave)
+        }
+    }
+}
+
+@Composable
+private fun TextInput(
+    text: String,
+    @StringRes label: Int,
+    @StringRes hint: Int?,
+    @StringRes problem: Int?,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onChange,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(stringResource(label)) },
+        isError = problem != null,
+        supportingText = (problem ?: hint)?.let { { Text(stringResource(it)) } },
+        keyboardOptions =
+            KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+    )
+}
+
+@Composable
+private fun SaveButton(
+    state: SilenceFormState.Editing,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val text =
+        when {
+            state.isSaving -> R.string.silences_saving
+            state.isNew -> R.string.silences_silence
+            else -> R.string.silences_save
+        }
+    Button(
+        onClick = onSave,
+        enabled = !state.isSaving,
+        modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).fillMaxWidth(),
+    ) {
+        Text(stringResource(text), style = MaterialTheme.typography.titleMediumEmphasized)
+    }
+}

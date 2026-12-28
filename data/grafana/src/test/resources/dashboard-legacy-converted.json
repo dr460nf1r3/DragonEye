@@ -1,0 +1,183 @@
+{
+  "kind": "Dashboard",
+  "apiVersion": "dashboard.grafana.app/v1",
+  "metadata": {
+    "name": "legacy",
+    "namespace": "default",
+    "uid": "adfbe874-9952-41a6-ab86-dcd71cba625e",
+    "resourceVersion": "1798335173861982",
+    "generation": 1,
+    "creationTimestamp": "2026-12-27T01:32:53Z",
+    "labels": { "grafana.app/deprecatedInternalID": "2292500078850048" },
+    "annotations": {
+      "grafana.app/createdBy": "user:dg8h2dev36ewwe",
+      "grafana.app/updatedBy": "user:dg8h2dev36ewwe"
+    },
+    "managedFields": [
+      {
+        "manager": "grafana",
+        "operation": "Update",
+        "apiVersion": "dashboard.grafana.app/v0alpha1",
+        "time": "2026-12-27T01:32:53Z",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:metadata": {
+            "f:annotations": { ".": {}, "f:grafana.app/grant-permissions": {} }
+          },
+          "f:spec": {
+            "f:panels": {},
+            "f:refresh": {},
+            "f:schemaVersion": {},
+            "f:templating": { ".": {}, "f:list": {} },
+            "f:time": { ".": {}, "f:from": {}, "f:to": {} },
+            "f:title": {}
+          }
+        }
+      }
+    ]
+  },
+  "spec": {
+    "annotations": {
+      "list": [
+        {
+          "builtIn": 1,
+          "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations \u0026 Alerts",
+          "type": "dashboard"
+        }
+      ]
+    },
+    "editable": true,
+    "fiscalYearStartMonth": 0,
+    "graphTooltip": 0,
+    "links": [],
+    "panels": [
+      {
+        "autoMigrateFrom": "graph",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "gridPos": { "h": 4, "w": 12, "x": 0, "y": 0 },
+        "id": 1,
+        "targets": [
+          {
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "expr": "up",
+            "refId": "A"
+          }
+        ],
+        "title": "g",
+        "type": "timeseries",
+        "yaxes": [{ "format": "s" }]
+      },
+      {
+        "autoMigrateFrom": "singlestat",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "gridPos": { "h": 4, "w": 12, "x": 12, "y": 0 },
+        "id": 2,
+        "targets": [
+          {
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "expr": "up",
+            "refId": "A"
+          }
+        ],
+        "title": "s",
+        "type": "stat"
+      },
+      {
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "gridPos": { "h": 4, "w": 12, "x": 0, "y": 4 },
+        "id": 3,
+        "targets": [
+          {
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "expr": "up",
+            "refId": "A"
+          }
+        ],
+        "type": "timeseries"
+      },
+      {
+        "datasource": { "uid": "-- Mixed --" },
+        "gridPos": { "h": 4, "w": 12, "x": 0, "y": 4 },
+        "id": 4,
+        "targets": [
+          {
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "expr": "up",
+            "refId": "A"
+          },
+          {
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "expr": "up",
+            "hide": true,
+            "refId": "B"
+          },
+          {
+            "datasource": { "type": "__expr__", "uid": "__expr__" },
+            "expression": "$A + $B",
+            "refId": "C",
+            "type": "math"
+          }
+        ],
+        "title": "mixed",
+        "type": "timeseries"
+      },
+      {
+        "gridPos": { "h": 4, "w": 12, "x": 0, "y": 9 },
+        "id": 5,
+        "libraryPanel": { "name": "Lib", "uid": "abc" },
+        "title": "Library"
+      }
+    ],
+    "refresh": "",
+    "schemaVersion": 42,
+    "tags": [],
+    "templating": {
+      "list": [
+        {
+          "current": {},
+          "datasource": "Prometheus",
+          "name": "q",
+          "options": [],
+          "query": "label_values(up, job)",
+          "refresh": 1,
+          "type": "query"
+        },
+        {
+          "current": { "text": ["a", "b"], "value": ["a", "b"] },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "name": "q2",
+          "options": [],
+          "query": { "qryType": 1, "query": "label_values(job)", "refId": "x" },
+          "refresh": 1,
+          "type": "query"
+        },
+        { "filters": [], "name": "ad", "type": "adhoc" },
+        {
+          "auto": true,
+          "auto_count": 30,
+          "auto_min": "10s",
+          "current": { "text": "auto", "value": "$__auto_interval_iv" },
+          "name": "iv",
+          "query": "1m,5m",
+          "type": "interval"
+        },
+        {
+          "current": {},
+          "name": "cu",
+          "query": "One : 1, two,a\\,b",
+          "type": "custom"
+        }
+      ]
+    },
+    "time": { "from": "now-1h", "to": "now" },
+    "timepicker": {},
+    "timezone": "",
+    "title": "Legacy references",
+    "weekStart": ""
+  },
+  "status": { "conversion": { "failed": false, "storedVersion": "v0alpha1" } }
+}

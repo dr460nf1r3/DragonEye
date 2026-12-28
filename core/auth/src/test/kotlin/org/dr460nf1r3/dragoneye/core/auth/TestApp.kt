@@ -1,0 +1,65 @@
+package org.dr460nf1r3.dragoneye.core.auth
+
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.serializer
+import okhttp3.OkHttpClient
+import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
+import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
+
+/** The login of the app on a simulated device. [restarted] is the same device after the end of the process. */
+internal class TestApp(
+    private val stack: SimulatedStack,
+    val trust: TransportTrust = FakeTransportTrust(stack.trustManager),
+    val storage: SealedStorage = FakeSealedStorage(),
+    private val client: OkHttpClient = OkHttpClient(),
+) {
+    val clock = MovableClock().also { stack.clock = it }
+    val logger = FakeLogger()
+    val localNetwork = FakeLocalNetworkAccess()
+    private val authentication = authenticate()
+    val sessions = authentication.sessions
+    val http = authentication.http
+    val relayTokens = authentication.relayTokens
+    val relayHttp = authentication.relayHttp
+
+    fun restarted() = TestApp(stack, trust, storage)
+
+    suspend fun authorizationUrl(profile: Profile = stack.profile): String =
+        sessions.beginLogin(profile).expectSuccess().authorizationUrl
+
+    /** The redirect URI that the app receives when the user signs in. */
+    suspend fun callback(profile: Profile = stack.profile): String = stack.approve(authorizationUrl(profile))
+
+    suspend fun signIn(profile: Profile = stack.profile): TestApp {
+        val result = sessions.completeLogin(callback(profile))
+        check(result == LoginResult.SignedIn) { "The login gave $result" }
+        return this
+    }
+
+    suspend fun state(): SessionState = sessions.state(stack.profile.id).first()
+
+    suspend fun get(
+        path: String = "/api/user",
+        profile: Profile = stack.profile,
+    ): Outcome<ApiResponse> = http.send(profile, ApiRequest(ApiRequest.Method.GET, path))
+
+    private fun authenticate(): Authentication {
+        val transport = Transport(client, trust, localNetwork)
+        return Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
+    }
+
+    /** What the encrypted file has before the encryption. */
+    suspend fun savedText(): String =
+        storage
+            .open("sessions", JsonDataSerializer(serializer<JsonObject>(), JsonObject(emptyMap())))
+            .data
+            .first()
+            .toString()
+}

@@ -1,0 +1,118 @@
+package org.dr460nf1r3.dragoneye.navigation
+
+import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.rule.Rule
+import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
+import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
+import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
+import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
+import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+
+class FeatureLinksTest {
+    private val alert = Fingerprint("a1")
+
+    @Test
+    fun `each link of the alerts opens its screen`() {
+        var login = ProfileKey("home")
+        val backStack = mutableListOf<NavKey>(AlertListKey())
+        val navigator = BackStackNavigator(backStack)
+        val links = navigator.alertLinks(navigator.commonLinks { login })
+
+        login = ProfileKey("work")
+        links.common.onSignIn()
+        links.common.onOpenSettings()
+        links.onOpenSilences()
+        links.onOpenSilence(SilenceId("s1"))
+        links.onEditNewSilence(alert)
+        links.onOpenHistory(alert)
+        links.onOpenHistory(null)
+        links.common.onOpenStackHealth()
+
+        val expected =
+            listOf(
+                AlertListKey(),
+                ProfileKey("work"),
+                SettingsKey,
+                SilenceListKey,
+                SilenceFormKey(silence = "s1"),
+                SilenceFormKey(fingerprint = "a1"),
+                HistoryKey(fingerprint = "a1"),
+                HistoryKey(),
+                StackHealthKey,
+            )
+        assertEquals(expected, backStack)
+    }
+
+    @Test
+    fun `an alert of Prometheus opens its expression, and another one the rules with its name`() {
+        val address = "https://prometheus.example/graph?g0.expr=up+%3D%3D+0&g0.tab=1"
+
+        assertEquals(ConsoleKey(ConsoleQuery("up == 0")), opened { openRule(alertOf(address)) })
+        assertEquals(RulesKey(search = "InstanceDown"), opened { openRule(alertOf(generatorUrl = null)) })
+    }
+
+    @Test
+    fun `a query of a panel keeps its type and its period`() {
+        val window = TimeWindow(from = "now-7d", to = "now-1d")
+        val graph = PanelExpression(refId = "A", expression = "up", isGraph = true, window = window)
+
+        assertEquals(ConsoleKey(ConsoleQuery("up", ConsoleQuery.Mode.GRAPH, window)), opened { openQuery(graph) })
+        assertEquals(
+            ConsoleKey(ConsoleQuery("up", ConsoleQuery.Mode.TABLE, window)),
+            opened { openQuery(graph.copy(isGraph = false)) },
+        )
+    }
+
+    @Test
+    fun `a rule opens its alerts, and the stack health what is wrong`() {
+        val matchers = listOf(LabelMatcher(name = "alertname", value = "InstanceDown"))
+
+        assertEquals(AlertListKey(matchers), opened { openAlertsOf(matchers) })
+        assertEquals(TargetsKey(ScrapeTarget.Health.DOWN), opened { openTargetsThatAreDown() })
+        assertEquals(RulesKey(health = Rule.Health.ERROR), opened { openRulesThatFail() })
+    }
+
+    @Test
+    fun `an alert opens from the silences and the history`() {
+        val backStack = mutableListOf<NavKey>(SilenceListKey)
+        BackStackNavigator(backStack).openAlert(alert)
+
+        assertEquals(listOf(SilenceListKey, AlertKey("a1")), backStack)
+    }
+
+    private fun alertOf(generatorUrl: String?) =
+        Alert(
+            fingerprint = alert,
+            labels = mapOf("alertname" to "InstanceDown"),
+            annotations = emptyMap(),
+            state = AlertState.ACTIVE,
+            receivers = emptyList(),
+            startedAt = Instant.EPOCH,
+            silencedBy = emptyList(),
+            generatorUrl = generatorUrl,
+        )
+
+    private fun opened(link: BackStackNavigator.() -> Unit): NavKey {
+        val backStack = mutableListOf<NavKey>(AlertListKey())
+        BackStackNavigator(backStack).link()
+        return backStack.last()
+    }
+}

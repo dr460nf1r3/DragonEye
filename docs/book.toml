@@ -1,0 +1,16 @@
+[book]
+authors = ["dr460nf1r3"]
+description = "User guide for DragonEye, an Android client for a self-hosted Prometheus, Grafana and Alertmanager stack."
+language = "en"
+src = "src"
+title = "DragonEye"
+
+[build]
+# By default mdBook creates an empty page for a missing one, which hides a broken link in SUMMARY.md.
+create-missing = false
+
+[output.html]
+additional-css = ["images.css"]
+git-repository-url = "https://github.com/dr460nf1r3/dragoneye"
+git-repository-icon = "fab-github"
+edit-url-template = "https://github.com/dr460nf1r3/dragoneye/edit/main/docs/{path}"

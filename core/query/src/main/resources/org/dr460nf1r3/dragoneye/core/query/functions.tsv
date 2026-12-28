@@ -1,0 +1,89 @@
+sum		Calculate sum over dimensions
+min		Select minimum over dimensions
+max		Select maximum over dimensions
+avg		Calculate the average over dimensions
+group		All values in the resulting vector are 1
+stddev		Calculate population standard deviation over dimensions
+stdvar		Calculate population standard variance over dimensions
+count		Count number of elements in the vector
+count_values		Count number of elements with the same value
+bottomk		Smallest k elements by sample value
+topk		Largest k elements by sample value
+quantile		Calculate φ-quantile (0 ≤ φ ≤ 1) over dimensions
+acos	acos(v instant-vector)	calculates the arccosine of all elements in v
+acosh	acosh(v instant-vector)	calculates the inverse hyperbolic cosine of all elements in v
+asin	asin(v instant-vector)	calculates the arcsine of all elements in v
+asinh	asinh(v instant-vector)	calculates the inverse hyperbolic sine of all elements in v
+atan	atan(v instant-vector)	calculates the arctangent of all elements in v
+atanh	atanh(v instant-vector)	calculates the inverse hyperbolic tangent of all elements in v
+cos	cos(v instant-vector)	calculates the cosine of all elements in v
+cosh	cosh(v instant-vector)	calculates the hyperbolic cosine of all elements in v
+sin	sin(v instant-vector)	calculates the sine of all elements in v
+sinh	sinh(v instant-vector)	calculates the hyperbolic sine of all elements in v
+tan	tan(v instant-vector)	calculates the tangent of all elements in v
+tanh	tanh(v instant-vector)	calculates the hyperbolic tangent of all elements in v
+abs	abs(v instant-vector)	Returns the input vector with all sample values converted to their absolute value.
+absent	absent(v instant-vector)	Returns an empty vector if the vector passed to it has any elements and a 1-element vector with the value 1 if the vector passed to it has no elements. This is useful for alerting on when no time series exist for a given metric name and label combination.
+absent_over_time	absent(v range-vector)	Returns an empty vector if the range vector passed to it has any elements and a 1-element vector with the value 1 if the range vector passed to it has no elements.
+ceil	ceil(v instant-vector)	Rounds the sample values of all elements in `v` up to the nearest integer.
+changes	changes(v range-vector)	For each input time series, `changes(v range-vector)` returns the number of times its value has changed within the provided time range as an instant vector.
+clamp	clamp(v instant-vector, min scalar, max scalar)	Clamps the sample values of all elements in `v` to have a lower limit of `min` and an upper limit of `max`.
+clamp_max	clamp_max(v instant-vector, max scalar)	Clamps the sample values of all elements in `v` to have an upper limit of `max`.
+clamp_min	clamp_min(v instant-vector, min scalar)	Clamps the sample values of all elements in `v` to have a lower limit of `min`.
+count_scalar	count_scalar(v instant-vector)	Returns the number of elements in a time series vector as a scalar. This is in contrast to the `count()` aggregation operator, which always returns a vector (an empty one if the input vector is empty) and allows grouping by labels via a `by` clause.
+deg	deg(v instant-vector)	Converts radians to degrees for all elements in v
+day_of_month	day_of_month(v=vector(time()) instant-vector)	Returns the day of the month for each of the given times in UTC. Returned values are from 1 to 31.
+day_of_week	day_of_week(v=vector(time()) instant-vector)	Returns the day of the week for each of the given times in UTC. Returned values are from 0 to 6, where 0 means Sunday etc.
+day_of_year	day_of_year(v=vector(time()) instant-vector)	Returns the day of the year for each of the given times in UTC. Returned values are from 1 to 365 for non-leap years, and 1 to 366 in leap years.
+days_in_month	days_in_month(v=vector(time()) instant-vector)	Returns number of days in the month for each of the given times in UTC. Returned values are from 28 to 31.
+delta	delta(v range-vector)	Calculates the difference between the first and last value of each time series element in a range vector `v`, returning an instant vector with the given deltas and equivalent labels. The delta is extrapolated to cover the full time range as specified in the range vector selector, so that it is possible to get a non-integer result even if the sample values are all integers.
+deriv	deriv(v range-vector)	Calculates the per-second derivative of the time series in a range vector `v`, using simple linear regression.
+double_exponential_smoothing	double_exponential_smoothing(v range-vector, sf scalar, tf scalar)	Produces a smoothed value for time series based on the range in `v`. The lower the smoothing factor `sf`, the more importance is given to old data. The higher the trend factor `tf`, the more trends in the data is considered. Both `sf` and `tf` must be between 0 and 1.
+drop_common_labels	drop_common_labels(instant-vector)	Drops all labels that have the same name and value across all series in the input vector.
+exp	exp(v instant-vector)	Calculates the exponential function for all elements in `v`.\nSpecial cases are:\n* `Exp(+Inf) = +Inf` \n* `Exp(NaN) = NaN`
+floor	floor(v instant-vector)	Rounds the sample values of all elements in `v` down to the nearest integer.
+histogram_quantile	histogram_quantile(φ float, b instant-vector)	Calculates the φ-quantile (0 ≤ φ ≤ 1) from the buckets `b` of a histogram. The samples in `b` are the counts of observations in each bucket. Each sample must have a label `le` where the label value denotes the inclusive upper bound of the bucket. (Samples without such a label are silently ignored.) The histogram metric type automatically provides time series with the `_bucket` suffix and the appropriate labels.
+holt_winters	holt_winters(v range-vector, sf scalar, tf scalar)	Renamed as double_exponential_smoothing in prometheus v3.x. For prometheus versions equal and greater than v3.0 please use double_exponential_smoothing. \n\nProduces a smoothed value for time series based on the range in `v`. The lower the smoothing factor `sf`, the more importance is given to old data. The higher the trend factor `tf`, the more trends in the data is considered. Both `sf` and `tf` must be between 0 and 1.
+hour	hour(v=vector(time()) instant-vector)	Returns the hour of the day for each of the given times in UTC. Returned values are from 0 to 23.
+idelta	idelta(v range-vector)	Calculates the difference between the last two samples in the range vector `v`, returning an instant vector with the given deltas and equivalent labels.
+increase	increase(v range-vector)	Calculates the increase in the time series in the range vector. Breaks in monotonicity (such as counter resets due to target restarts) are automatically adjusted for. The increase is extrapolated to cover the full time range as specified in the range vector selector, so that it is possible to get a non-integer result even if a counter increases only by integer increments.
+info	info(v instant-vector, [data-label-selector instant-vector])	Returns latest details and metadata about a group of metrics, such as their labels and current values, without doing any calculations
+irate	irate(v range-vector)	Calculates the per-second instant rate of increase of the time series in the range vector. This is based on the last two data points. Breaks in monotonicity (such as counter resets due to target restarts) are automatically adjusted for.
+label_join	label_join(v instant-vector, dst_label string, separator string, src_label_1 string, src_label_2 string, ...)	For each timeseries in `v`, joins all the values of all the `src_labels` using `separator` and returns the timeseries with the label `dst_label` containing the joined value. There can be any number of `src_labels` in this function.
+label_replace	label_replace(v instant-vector, dst_label string, replacement string, src_label string, regex string)	For each timeseries in `v`, `label_replace(v instant-vector, dst_label string, replacement string, src_label string, regex string)`  matches the regular expression `regex` against the label `src_label`.  If it matches, then the timeseries is returned with the label `dst_label` replaced by the expansion of `replacement`. `$1` is replaced with the first matching subgroup, `$2` with the second etc. If the regular expression doesn't match then the timeseries is returned unchanged.
+ln	ln(v instant-vector)	Calculates the natural logarithm for all elements in `v`.\nSpecial cases are:\n * `ln(+Inf) = +Inf`\n * `ln(0) = -Inf`\n * `ln(x < 0) = NaN`\n * `ln(NaN) = NaN`
+log2	log2(v instant-vector)	Calculates the binary logarithm for all elements in `v`. The special cases are equivalent to those in `ln`.
+log10	log10(v instant-vector)	Calculates the decimal logarithm for all elements in `v`. The special cases are equivalent to those in `ln`.
+minute	minute(v=vector(time()) instant-vector)	Returns the minute of the hour for each of the given times in UTC. Returned values are from 0 to 59.
+month	month(v=vector(time()) instant-vector)	Returns the month of the year for each of the given times in UTC. Returned values are from 1 to 12, where 1 means January etc.
+pi	pi()	Returns pi
+predict_linear	predict_linear(v range-vector, t scalar)	Predicts the value of time series `t` seconds from now, based on the range vector `v`, using simple linear regression.
+rad	rad(v instant-vector)	Converts degrees to radians for all elements in v
+rate	rate(v range-vector)	Calculates the per-second average rate of increase of the time series in the range vector. Breaks in monotonicity (such as counter resets due to target restarts) are automatically adjusted for. Also, the calculation extrapolates to the ends of the time range, allowing for missed scrapes or imperfect alignment of scrape cycles with the range's time period.
+resets	resets(v range-vector)	For each input time series, `resets(v range-vector)` returns the number of counter resets within the provided time range as an instant vector. Any decrease in the value between two consecutive samples is interpreted as a counter reset.
+round	round(v instant-vector, to_nearest=1 scalar)	Rounds the sample values of all elements in `v` to the nearest integer. Ties are resolved by rounding up. The optional `to_nearest` argument allows specifying the nearest multiple to which the sample values should be rounded. This multiple may also be a fraction.
+scalar	scalar(v instant-vector)	Given a single-element input vector, `scalar(v instant-vector)` returns the sample value of that single element as a scalar. If the input vector does not have exactly one element, `scalar` will return `NaN`.
+sgn	sgn(v instant-vector)	Returns a vector with all sample values converted to their sign, defined as this: 1 if v is positive, -1 if v is negative and 0 if v is equal to zero.
+sort	sort(v instant-vector)	Returns vector elements sorted by their sample values, in ascending order.
+sort_desc	sort_desc(v instant-vector)	Returns vector elements sorted by their sample values, in descending order.
+sqrt	sqrt(v instant-vector)	Calculates the square root of all elements in `v`.
+time	time()	Returns the number of seconds since January 1, 1970 UTC. Note that this does not actually return the current time, but the time at which the expression is to be evaluated.
+timestamp	timestamp(v instant-vector)	Returns the timestamp of each of the samples of the given vector as the number of seconds since January 1, 1970 UTC.
+vector	vector(s scalar)	Returns the scalar `s` as a vector with no labels.
+year	year(v=vector(time()) instant-vector)	Returns the year for each of the given times in UTC.
+avg_over_time	avg_over_time(range-vector)	The average value of all points in the specified interval.
+min_over_time	min_over_time(range-vector)	The minimum value of all points in the specified interval.
+max_over_time	max_over_time(range-vector)	The maximum value of all points in the specified interval.
+sum_over_time	sum_over_time(range-vector)	The sum of all values in the specified interval.
+count_over_time	count_over_time(range-vector)	The count of all values in the specified interval.
+quantile_over_time	quantile_over_time(scalar, range-vector)	The φ-quantile (0 ≤ φ ≤ 1) of the values in the specified interval.
+stddev_over_time	stddev_over_time(range-vector)	The population standard deviation of the values in the specified interval.
+stdvar_over_time	stdvar_over_time(range-vector)	The population standard variance of the values in the specified interval.
+last_over_time	last_over_time(range-vector)	The most recent point value in specified interval.
+present_over_time	present_over_time(range-vector)	The value 1 for any series in the specified interval.
+histogram_avg	histogram_avg(v instant-vector)	Returns the arithmetic average of observed values stored in a native histogram. Samples that are not native histograms are ignored and do not show up in the returned vector.
+histogram_count	histogram_count(v instant-vector)	Returns the count of observations stored in a native histogram.
+histogram_sum	histogram_sum(v instant-vector)	Returns the sum of observations stored in a native histogram.
+histogram_fraction	histogram_fraction(lower scalar, upper scalar, v instant-vector)	Returns the estimated fraction of observations between the provided lower and upper values.
+histogram_stddev	histogram_stddev(v instant-vector)	Returns the estimated standard deviation of observations in a native histogram, based on the geometric mean of the buckets where the observations lie.
+histogram_stdvar	histogram_stdvar(v instant-vector)	Returns the estimated standard variance of observations in a native histogram.

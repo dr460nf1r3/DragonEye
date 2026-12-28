@@ -1,0 +1,216 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.list
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
+import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
+import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.SearchField
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
+
+@Composable
+internal fun DashboardListRoute(
+    onOpen: (uid: String, isRow: Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+    sharedElements: SharedElements? = null,
+    notice: Notice? = null,
+    viewModel: DashboardListViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val search = rememberTextFieldState()
+    LaunchedEffect(viewModel, search) { snapshotFlow { search.text.toString() }.collect(viewModel::search) }
+    DashboardListScreen(
+        state = state,
+        search = search,
+        actions =
+            DashboardListActions(
+                onOpen = onOpen,
+                onOpenSettings = onOpenSettings,
+                onSignIn = onSignIn,
+                onRefresh = viewModel::refresh,
+                onStar = viewModel::setStarred,
+            ),
+        sharedElements = sharedElements,
+        notice = notice,
+        modifier = modifier,
+    )
+}
+
+internal data class DashboardListActions(
+    val onOpen: (uid: String, isRow: Boolean) -> Unit,
+    val onOpenSettings: () -> Unit,
+    val onSignIn: () -> Unit,
+    val onRefresh: () -> Unit,
+    val onStar: (uid: String, isStarred: Boolean) -> Unit,
+)
+
+/** The [notice] is above the dashboards. A screen without a list has its own message, so the notice waits. */
+@Composable
+internal fun DashboardListScreen(
+    state: DashboardListState,
+    search: TextFieldState,
+    actions: DashboardListActions,
+    modifier: Modifier = Modifier,
+    sharedElements: SharedElements? = null,
+    notice: Notice? = null,
+) {
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        topBar = {
+            ScreenTopBar(title = stringResource(R.string.dashboards_title), scrollBehavior = scroll) {
+                SettingsButton(actions.onOpenSettings)
+            }
+        },
+        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+    ) { insets ->
+        when (state) {
+            DashboardListState.Loading -> {
+                LoadingState(Modifier.padding(insets))
+            }
+
+            DashboardListState.NoProfile -> {
+                MissingSetup(
+                    title = R.string.dashboards_no_profile,
+                    explanation = R.string.dashboards_no_profile_hint,
+                    onOpenSettings = actions.onOpenSettings,
+                    modifier = Modifier.padding(insets),
+                )
+            }
+
+            is DashboardListState.Failed -> {
+                ErrorState(
+                    error = state.error,
+                    onRetry = actions.onRefresh,
+                    onSignIn = actions.onSignIn,
+                    modifier = Modifier.padding(insets),
+                )
+            }
+
+            is DashboardListState.Offline -> {
+                OfflineDashboards(
+                    state = state,
+                    actions = actions,
+                    insets = insets,
+                    sharedElements = sharedElements,
+                    notice = notice,
+                )
+            }
+
+            is DashboardListState.Content -> {
+                SearchableGrid(
+                    state = state,
+                    search = search,
+                    actions = actions,
+                    insets = insets,
+                    sharedElements = sharedElements,
+                    notice = notice,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchableGrid(
+    state: DashboardListState.Content,
+    search: TextFieldState,
+    actions: DashboardListActions,
+    insets: PaddingValues,
+    sharedElements: SharedElements?,
+    notice: Notice?,
+) {
+    val spacing = MaterialTheme.spacing
+    val hasCard = state.problem != null || notice != null
+    val direction = LocalLayoutDirection.current
+    val margins = screenPadding(insets)
+    Column {
+        SearchField(
+            text = search,
+            placeholder = stringResource(R.string.dashboards_search),
+            modifier =
+                Modifier.padding(
+                    start = margins.calculateStartPadding(direction),
+                    top = insets.calculateTopPadding() + spacing.contentTop,
+                    end = margins.calculateEndPadding(direction),
+                    bottom = if (hasCard) 0.dp else spacing.sectionGap - spacing.contentTop,
+                ),
+        )
+        DashboardGrid(
+            state = state,
+            actions = actions,
+            insets = insets.withoutTop(),
+            sharedElements = sharedElements,
+            notice = notice,
+        )
+    }
+}
+
+@Composable
+private fun SettingsButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.dashboards_settings),
+            contentDescription = stringResource(R.string.dashboards_settings),
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun DashboardListScreenPreview() {
+    val node = DashboardSummary(uid = "n", title = "Node", folder = "Linux", tags = listOf("os"), isStarred = true)
+    DragonEyeTheme(isMotionRemoved = false) {
+        DashboardListScreen(
+            state =
+                DashboardListState.Content(
+                    starred = listOf(node),
+                    folders = listOf(DashboardFolder("Linux", listOf(node))),
+                    isFiltered = false,
+                    isRefreshing = false,
+                    problem = null,
+                ),
+            search = rememberTextFieldState(),
+            actions =
+                DashboardListActions(
+                    onOpen = { _, _ -> },
+                    onOpenSettings = {},
+                    onSignIn = {},
+                    onRefresh = {},
+                    onStar = { _, _ -> },
+                ),
+        )
+    }
+}

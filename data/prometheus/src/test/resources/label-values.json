@@ -1,0 +1,4 @@
+{
+  "status": "success",
+  "data": ["alertmanager", "grafana", "missing", "node", "prometheus"]
+}

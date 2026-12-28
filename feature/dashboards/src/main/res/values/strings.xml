@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboards_title">Dashboards</string>
+    <string name="dashboards_settings">Settings</string>
+    <string name="dashboards_search">Search dashboards</string>
+    <string name="dashboards_clear_search">Clear search</string>
+    <string name="dashboards_starred">Starred</string>
+    <string name="dashboards_no_folder">Not in a folder</string>
+    <string name="dashboards_star">Star %1$s</string>
+    <string name="dashboards_no_profile">No profile</string>
+    <string name="dashboards_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
+    <string name="dashboards_empty">No dashboards</string>
+    <string name="dashboards_empty_hint">Grafana has no dashboard that your account can see.</string>
+    <string name="dashboards_no_match">No match</string>
+    <string name="dashboards_no_match_hint">No title, folder or tag has all of these words.</string>
+    <string name="dashboards_offline">Saved on this phone</string>
+    <string name="dashboards_choose">Choose a dashboard</string>
+    <string name="dashboards_choose_hint">It opens here, next to the list.</string>
+
+    <string name="dashboards_snapshot">Saved data</string>
+    <string name="dashboards_snapshot_age">Server not reachable. Last update: %1$s</string>
+    <string name="dashboards_no_panels">No panels</string>
+    <string name="dashboards_no_panels_hint">This dashboard is empty. Add panels in Grafana.</string>
+    <string name="dashboards_expand_row">Show the panels</string>
+    <string name="dashboards_collapse_row">Hide the panels</string>
+    <string name="dashboards_row_collapsed">Collapsed</string>
+    <string name="dashboards_row_expanded">Expanded</string>
+    <string name="dashboards_unnamed_row">Row without a title</string>
+    <plurals name="dashboards_panel_count">
+        <item quantity="one">%1$d panel</item>
+        <item quantity="other">%1$d panels</item>
+    </plurals>
+    <string name="dashboards_unnamed_panel">Panel without a title</string>
+    <string name="dashboards_open_panel">Open in full screen</string>
+    <string name="dashboards_panel_loading">Panel is loading</string>
+    <string name="dashboards_panel_stale">%1$s. Data from %2$s</string>
+    <string name="dashboards_panel_not_saved">Not in the saved data</string>
+
+    <string name="dashboards_apply">Apply</string>
+    <string name="dashboards_refresh">Refresh</string>
+    <string name="dashboards_refresh_interval">Refresh interval</string>
+    <string name="dashboards_refresh_off">Off</string>
+
+    <string name="dashboards_all">All</string>
+    <string name="dashboards_none">None</string>
+    <string name="dashboards_name_and_value" translatable="false">%1$s: %2$s</string>
+    <string name="dashboards_variable_unsupported">%1$s: not supported</string>
+    <string name="dashboards_value">Value</string>
+    <string name="dashboards_search_values">Search values</string>
+    <string name="dashboards_no_values">There are no values.</string>
+
+    <string name="dashboards_link_browser">Opens in the browser:</string>
+    <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
+
+    <string name="dashboards_description">Description of the panel</string>
+    <string name="dashboards_console">Open in the query console</string>
+    <string name="dashboards_apply_range">Use for dashboard</string>
+    <string name="dashboards_reset_zoom">Reset zoom</string>
+</resources>

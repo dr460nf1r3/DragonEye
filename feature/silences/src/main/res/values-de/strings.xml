@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="silences_title">Stummschaltungen</string>
+    <string name="silences_new">Neue Stummschaltung</string>
+    <string name="silences_edit">Stummschaltung bearbeiten</string>
+    <string name="silences_choose">Wähle eine Stummschaltung</string>
+    <string name="silences_choose_hint">Sie öffnet sich hier, neben der Liste.</string>
+    <string name="silences_no_profile">Kein Profil</string>
+    <string name="silences_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>
+    <string name="silences_no_alertmanager">Kein Alertmanager</string>
+    <string name="silences_no_alertmanager_hint">Der Alertmanager speichert die Stummschaltungen. Wähle seine Datenquelle im Profil.</string>
+    <string name="silences_empty">Keine Stummschaltungen</string>
+    <string name="silences_empty_hint">Der Alertmanager sendet die Benachrichtigungen aller Alerts.</string>
+
+    <string name="silences_active">Aktiv</string>
+    <string name="silences_pending">Geplant</string>
+    <string name="silences_expired">Abgelaufen</string>
+    <string name="silences_acknowledgement">Quittierung</string>
+    <string name="silences_until">Bis %1$s</string>
+    <string name="silences_from_until">Von %1$s bis %2$s</string>
+    <string name="silences_ended">Beendet %1$s</string>
+    <string name="silences_by">Von %1$s</string>
+    <string name="silences_extend">Verlängern</string>
+    <string name="silences_repeat">Erneut stummschalten</string>
+    <string name="silences_expire">Jetzt beenden</string>
+    <string name="silences_one_hour">1 Stunde</string>
+    <string name="silences_four_hours">4 Stunden</string>
+    <string name="silences_one_day">1 Tag</string>
+
+    <string name="silences_extended">Stummgeschaltet bis %1$s</string>
+    <string name="silences_was_ended">Stummschaltung beendet</string>
+    <string name="silences_undo">Rückgängig</string>
+
+    <string name="silences_silence">Stummschalten</string>
+
+    <string name="silences_gone">Nicht mehr verfügbar</string>
+    <string name="silences_gone_hint">Der Alert feuert nicht mehr, oder der Alertmanager hat die Stummschaltung gelöscht.</string>
+    <string name="silences_matchers">Matcher</string>
+    <string name="silences_matches_everything">Füge einen Matcher hinzu, der einen Wert verlangt. Die Stummschaltung würde sonst alle Alerts treffen.</string>
+
+    <plurals name="silences_matched">
+        <item quantity="one">Trifft %1$d Alert</item>
+        <item quantity="other">Trifft %1$d Alerts</item>
+    </plurals>
+    <string name="silences_matches_none">Trifft keinen Alert</string>
+    <string name="silences_matches_none_hint">Gerade feuert nichts mit diesen Labels.</string>
+    <string name="silences_matched_loading">Alerts werden gezählt</string>
+    <string name="silences_matched_incomplete">Vervollständige die Matcher, um die Alerts zu sehen</string>
+    <plurals name="silences_more">
+        <item quantity="one">und %1$d weiterer</item>
+        <item quantity="other">und %1$d weitere</item>
+    </plurals>
+
+    <string name="silences_end">Ende</string>
+    <string name="silences_starts">Beginnt %1$s</string>
+    <string name="silences_other_end">Andere Zeit</string>
+    <string name="silences_end_time">Endzeit</string>
+    <string name="silences_too_early">Das Ende muss in der Zukunft und nach dem Start liegen</string>
+    <string name="silences_comment">Kommentar</string>
+    <string name="silences_comment_hint">Der Grund, für die anderen Operatoren</string>
+    <string name="silences_no_comment">Gib einen Grund ein</string>
+    <string name="silences_creator">Ersteller</string>
+    <string name="silences_no_creator">Gib einen Namen ein</string>
+    <string name="silences_save">Änderungen speichern</string>
+    <string name="silences_saving">Wird gespeichert</string>
+
+    <string name="silences_saved">Stummschaltung gespeichert</string>
+    <string name="silences_done">Fertig</string>
+</resources>

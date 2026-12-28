@@ -1,0 +1,48 @@
+package org.dr460nf1r3.dragoneye.core.model
+
+public sealed interface StackError {
+    public data object Unreachable : StackError
+
+    /**
+     * A write left the phone and has no answer, so nobody knows if the server made the change. Only the next read of
+     * the state tells it. A read never has this error, because a read without an answer is [Unreachable].
+     */
+    public data object AnswerLost : StackError
+
+    /** Android refuses connections to a private address until the user grants the local network permission. */
+    public data object LocalNetworkBlocked : StackError
+
+    public data object UntrustedCertificate : StackError
+
+    /** The profile has no login that the server accepts, so the user must sign in again. */
+    public data object SignedOut : StackError
+
+    /** A reverse proxy with forward-auth is in front of [host], so the token never reaches the service. */
+    public data class RedirectedToLogin(
+        val host: String,
+    ) : StackError
+
+    public data class Forbidden(
+        val reason: String?,
+    ) : StackError
+
+    public data object NotFound : StackError
+
+    public data class Server(
+        val status: Int,
+        val message: String?,
+    ) : StackError
+
+    /** The server runs, but it cannot calculate this query. The [message] says what is wrong with the query. */
+    public data class QueryFailed(
+        val message: String,
+    ) : StackError
+
+    /** This device cannot write a file, for example because it has no free storage. */
+    public data object StorageFailed : StackError
+
+    /** The answer is not what the API promises. */
+    public data class Malformed(
+        val detail: String,
+    ) : StackError
+}

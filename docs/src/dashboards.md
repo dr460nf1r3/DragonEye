@@ -1,0 +1,286 @@
+# Dashboards
+
+The app shows the dashboards of the Grafana server in the active profile. If
+there is no profile, add one first, as described in
+[Profiles and login](profiles.md).
+
+The app only reads dashboards. To add or change a dashboard, use Grafana. The
+only thing that the app changes in Grafana is the star of a dashboard.
+
+## Dashboard list
+
+The list contains every dashboard that your Grafana account can see. The starred
+dashboards are at the top. Below them are the dashboards without a folder, and
+then all folders by name. A starred dashboard is also in its folder.
+
+![The dashboard list with three starred dashboards at the top and the folders below them](images/dashboards/list.png)
+
+- To find a dashboard, enter one or more words in the search field. A dashboard
+  matches if each word is in its title, its folder or one of its tags.
+- To star a dashboard or to remove the star, tap the star. If Grafana refuses the
+  change, the star goes back and the app shows the error.
+- To load the list again, pull it down.
+
+On a wide screen, the dashboard opens next to the list.
+
+If the session has ended, the app shows _Sign in_ instead of the list.
+
+## Dashboard
+
+On a phone, the panels are in one column, in the order in which Grafana has them
+from left to right and from top to bottom. A wider screen shows two columns, or
+the grid of Grafana. The app makes low charts higher and limits the height of
+tables on a phone, so the heights are not the same as in Grafana.
+
+![A dashboard on a phone, with the variables and the links above the panels and the toolbar at the bottom](images/dashboards/dashboard.png)
+
+The same dashboard on a wide screen has the grid of Grafana:
+
+![The same dashboard on a tablet, with two panels in each row](images/dashboards/dashboard-wide.png)
+
+Tap the title of a row to show or hide its panels. Tap a panel to open it in full
+screen.
+
+The app only queries the panels that are on the screen, so a panel starts to load
+when you scroll to it.
+
+### Time range and refresh
+
+The toolbar at the bottom shows the time range. Tap it to choose another one.
+_Quick_ has the ranges of the time picker in Grafana. _Absolute_ takes a start and
+an end, in the time zone that is shown below them.
+
+The start of the week and the first month of the fiscal year come from the settings
+of the dashboard. If the dashboard has no start of the week, the app uses the one
+of the language of the phone.
+
+All times are in the time zone of the dashboard. A panel with its own time zone
+uses that one. If the dashboard uses the browser time, or if the phone does not
+know the time zone, the app uses the time zone of the phone. After you change the
+time zone of the phone, a dashboard that is already open uses the new one after the
+next refresh.
+
+The round arrow loads all visible panels again. The button next to it sets the
+refresh interval, from 5 seconds to 1 day, or _Off_. The app only refreshes while
+the dashboard is on the screen.
+
+The time range, the refresh interval and the values of the variables start with
+what is saved in the dashboard. Your changes stay in the app and are not saved in
+Grafana. They are gone after you leave the dashboard.
+
+### Variables
+
+Each variable has a button above the panels. Tap it to choose a value. If the
+variable allows several values, select them and tap _Apply_. _All_ is available if
+it is enabled for the variable in Grafana. A search field appears if there are
+many values.
+
+A text box variable has a text field instead of a list. Enter the value and tap
+_Apply_. The value can be empty, and the button then shows _None_. The _auto_ option
+of an interval variable is available if it is enabled for the variable in Grafana.
+It depends on the time range.
+
+If a panel or a row is repeated for a variable, the app shows one copy for each
+selected value. The copies are next to each other or below each other, as set in
+Grafana. The direction is only visible on a screen that shows the grid. If the
+variable has no value, there is one copy with the value _None_.
+
+If another variable depends on the one that you change, its values are loaded
+again. Another time range only loads the values of the variables that have
+_Refresh_ set to _On time range change_ in Grafana, and of the variables that depend
+on them if their value changes. Variables of a type that the app does not support have a button without a
+function.
+
+### Links
+
+The links of a dashboard are below the variables. The icon shows where a link
+goes:
+
+- A link to another dashboard of the same Grafana server opens in the app.
+- A link to the dashboards with certain tags opens a list of them. A dashboard is
+  in the list if it has all of these tags.
+- A link to any other page opens in the browser, which does not use the login of
+  the app.
+
+If the link is set up to include the time range or the values of the variables,
+the other dashboard starts with them. An address that sets them itself has the
+same effect, for example `?from=now-1h&to=now&var-job=node`. A value from a link is
+used even if the variable does not offer it, for example a host that is down. It
+stays until the values of the variable are loaded again.
+
+A link is not shown if its address is not a web page, for example one that starts
+with `javascript:` or `intent:`.
+
+### Errors
+
+If a panel cannot be loaded, it shows the error, and the other panels are not
+affected. _Query failed_ means that the data source or Grafana refused the query, and the
+message below it says why. If a refresh fails, the panel keeps its last data and shows the error
+with the time of the data above the chart.
+
+![A dashboard in which the panel Uptime shows a server error above its last data, and the panel Data centers has a type that the app cannot show](images/dashboards/errors.png)
+
+An error that concerns the whole server, for example an ended session, is shown
+once at the top of the dashboard.
+
+## Full-screen panel
+
+Time series panels and state timeline panels can be zoomed in full screen:
+
+- Zoom with two fingers and move the chart with one finger. The app then loads the
+  data for the visible time, so a zoomed chart has more detail.
+- Tap the chart to see the values at that time. To move the cursor, press and hold
+  the chart and then move your finger.
+- _Reset zoom_ goes back to the time range of the dashboard.
+- _Use for dashboard_ sets the visible time as the time range of the dashboard and
+  goes back to it. This is not available for a panel with a time shift, because
+  its time is not the one of the dashboard.
+
+While the chart is zoomed, it does not refresh by itself. The other panel types
+are shown larger, but cannot be zoomed. A single value does not fill the whole
+screen.
+
+In a state timeline, a state has a mark and a text next to its colour if it is wide
+enough. For a short state, zoom in or tap it. The cursor shows the states of all rows
+at that time as text.
+
+![A state timeline in full screen, with the time at the top and the states of each server as coloured bars](images/dashboards/full-screen-timeline.png)
+
+With a mouse, the cursor follows the pointer without a click. If a keyboard is
+connected, press the Tab key until the chart has a ring around it. Then these keys
+work:
+
+| Key                     | Action                                               |
+| ----------------------- | ---------------------------------------------------- |
+| Left arrow, right arrow | Move the cursor to the previous or next value        |
+| Shift with an arrow     | Show an earlier or a later time                      |
+| Plus, minus             | Zoom in or out                                       |
+| Escape                  | Hide the cursor. Without a cursor, the app goes back |
+
+The keyboard shortcuts screen of Android also lists them while the chart is open.
+
+TalkBack reads the current state of each row, since when it has this state, and its
+last changes. The keys above are available as actions of the chart.
+
+When you move the cursor with a finger, the phone vibrates at each new value or
+state. It also vibrates when you tap the round arrow, and when a single value or a
+gauge on the screen crosses a threshold. If the touch feedback is off in the settings
+of Android, there is no vibration.
+
+If the panel has a description in Grafana, the button with the _i_ shows it.
+
+![A CPU chart in full screen, with its period at the top and its legend at the bottom](images/dashboards/full-screen.png)
+
+The button next to it, with the prompt of a terminal, opens the query of the panel in
+the [query console](query-console.md). If the panel has several queries, choose one
+from the menu. The query has the values of the variables that are set in the
+dashboard, and the visible time. The button is not there if the panel has no query for
+the Prometheus of the profile.
+
+## Without a connection
+
+The app keeps the last data of a starred dashboard on the phone, encrypted. If the
+server is not reachable, or if the reverse proxy answers with status 502, 503 or
+504, the app shows this data and how old it is.
+
+- Only starred dashboards that you opened in the app are kept.
+- Only panels that were loaded have data. The others show _Not in the saved data_.
+- A panel with log lines, or with a part of a line in a label, is not kept. See
+  [Logs panel](#logs-panel) for the queries that this applies to.
+- The time range and the variables stay as they were when the data was saved.
+- The list only shows the saved dashboards and the age of their data. This also
+  works if you start the app without a connection.
+- If you remove the star, the saved data of this dashboard is deleted. If you
+  remove it in Grafana, this happens the next time the app loads the list.
+- If you sign out or delete the profile, all saved data of the profile is deleted.
+- If the session ends by itself, the saved data stays on the phone, but the app only
+  shows it after you sign in again. If another user signs in, it is deleted.
+- If you change the Grafana URL of the profile, the saved data of the old server is
+  deleted.
+
+## Supported panels
+
+The app queries Prometheus and Loki. It does not apply transformations. A panel that
+has transformations shows the data without them, with a notice above the chart.
+
+The server-side expressions of Grafana are supported: math, reduce, resample,
+threshold and classic conditions. Grafana calculates them, and a hidden query that
+an expression uses does not appear in the panel. If an expression refers to a query
+that does not exist, the panel shows the error of Grafana, for example _could not
+find dependent node_. An expression can also use a query of another data source, but
+the app does not replace the variables in such a query.
+
+Prometheus counts a sample in each bucket of a histogram that has a higher limit. If
+the format of a query is _Heatmap_, the app subtracts these numbers, as Grafana does,
+so each column, bar or line has only the samples of its own bucket. The panel type
+_Heatmap_ itself is not supported.
+
+The following options work in all panels: unit, decimals, minimum and maximum,
+absolute and percentage thresholds, value mappings, display name, the text for no
+value, and overrides.
+
+The calculations of Grafana that give a number are supported, including the
+percentiles. A stat, gauge or bar gauge that uses _All Zeros_, _All Nulls_, _All
+values_ or _All unique values_ is shown as not supported. If such a panel has
+several calculations, the app uses the first one. A legend and the footer of a table
+show all of them.
+
+The step of a query is never shorter than the scrape interval that is set in the
+data source, unless the panel or the query has its own minimum. Without a scrape
+interval in the data source, the app uses 15 seconds. If your account cannot list the
+data sources, the app reads the scrape interval from the settings that the web
+interface of Grafana uses.
+
+| Panel          | Supported                                                                                                                                                                                                                                                                                                                                                                                                | Ignored or different                                                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All            | The options above, and query errors as a notice                                                                                                                                                                                                                                                                                                                                                          | A fixed colour only keeps its hue. The continuous colour modes use the colours of the series. A missing value has no threshold colour.                                                                                                                                                                                    |
+| Time series    | Lines, bars and points, line interpolation, line width, fill, gaps, longest step before a gap, stacking (normal, percent, groups), constant and negative-Y transform, side and label of the axis, soft limits, centred zero, logarithmic and symmetric logarithmic scale (2 and 10), threshold lines and areas, legend with calculations, series that are hidden in the graph, the legend or the tooltip | At most two axes have labels. In the dashboard, the legend has at most 6 items or 3 table rows. Full screen shows all. A tap on the legend does not isolate a series. Grid lines, border, colour and width of the axis are ignored, and so are gradients, _Fill below to_, additional time zones and the time comparison. |
+| Stat           | Calculation, orientation, text mode, colour mode, sparkline, alignment, wide layout, percent change and its colour                                                                                                                                                                                                                                                                                       | The text sizes are ignored, because the app chooses the largest text that fits.                                                                                                                                                                                                                                           |
+| Gauge          | Calculation, orientation, text mode, threshold markers and labels, arc or circle, width of the bar, rounded ends, segments, end marker, gradient, sparkline, neutral value                                                                                                                                                                                                                               | The glow of the bar and of the centre, the minimum size and the text sizes are ignored.                                                                                                                                                                                                                                   |
+| Bar gauge      | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
+| Table          | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer. The cell types are coloured text, coloured background (also for the whole row), gauge and pill.                                                                                                                                                      | No filter, no pages, and a tap on a column does not sort. The other cell types, such as sparkline, image and JSON, show the value as text. Frozen columns, row numbers, stripes and the maximum row height are ignored.                                                                                                   |
+| State timeline | Merging of equal values, visibility and alignment of values, row height, thresholds, value mappings, legend                                                                                                                                                                                                                                                                                              | The legend has at most 8 items. Pages, line width and fill opacity are ignored.                                                                                                                                                                                                                                           |
+| Logs           | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
+| Text           | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
+
+A panel of another type shows _The app cannot show panels of the type_ and the
+name of the type.
+
+### Logs panel
+
+A logs panel shows the log lines of a Loki data source. The profile must have a Loki
+data source, as described in [Profiles and login](profiles.md). Without one, the panel
+shows _Choose a Loki data source in the profile to see these log lines_, and the app
+does not query it. A panel with the lines of another data source, for example
+Elasticsearch, is not supported.
+
+![A dashboard with a logs panel above a chart. Each line has its time, its level and a bar in the colour of the level](images/dashboards/logs.png)
+
+The lines scroll inside the panel. It starts at the newest line and stays there when
+the dashboard refreshes, unless you scroll away. If the oldest line is first, the
+newest line is at the bottom.
+
+Tap the panel to open it in full screen. There, tap a line to see its full text, its
+labels, the structured metadata and the fields of a line that is JSON or logfmt. To
+copy a text, press and hold it.
+
+![A logs panel in full screen, with one row for each line](images/dashboards/full-screen-logs.png)
+
+![The details of a line, with its text, its labels in three groups and its fields](images/dashboards/log-line.png)
+
+The panel shows as many lines as the query asks for, or as many as are set in the
+data source. Without both, there are at most 1000 lines. The panel does not load older
+lines at the end of the list.
+
+The saved data of a starred dashboard never has log lines. Without a connection, a logs
+panel shows _Not in the saved data_, and so does each other panel with log lines, for
+example a table. This also applies to a graph if its query makes labels from the lines:
+
+- `sum by (job) (rate({job="node"} |= "error" [5m]))` is kept, because `job` is a label
+  of the stream.
+- `sum by (msg) (rate({job="node"} | json [5m]))` is not kept, because `msg` is a part of
+  the line. The stages `json`, `logfmt`, `pattern`, `regexp`, `unpack` and `label_format`
+  have this effect, also if the labels do not show in the graph.
+
+If the app cannot read the query, or does not know the type of its data source, the panel
+is not kept either.

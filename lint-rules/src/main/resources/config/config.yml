@@ -1,0 +1,25 @@
+dragoneye:
+  CommentInFunctionBody:
+    active: true
+  ConsoleOutput:
+    active: true
+  DeprecatedM3:
+    active: true
+  HardcodedColor:
+    active: true
+  HardcodedMotion:
+    active: true
+  HardcodedSpacing:
+    active: true
+  HardcodedTextStyle:
+    active: true
+  NotNullAssertion:
+    active: true
+  SuppressionWithoutReason:
+    active: true
+  TokenInLog:
+    active: true
+  VagueClassName:
+    active: true
+  WallClockAccess:
+    active: true

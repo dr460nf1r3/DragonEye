@@ -1,0 +1,111 @@
+{
+  "results": {
+    "Name": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "Name",
+            "meta": {
+              "type": "numeric-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "vector"
+              },
+              "executedQueryString": "Expr: node_uname_info\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "node_uname_info",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "__name__": "node_uname_info",
+                  "domainname": "(none)",
+                  "instance": "127.0.0.1:9100",
+                  "job": "node",
+                  "machine": "x86_64",
+                  "nodename": "vm",
+                  "release": "6.18.44-fc-v5705",
+                  "sysname": "Linux",
+                  "version": "#1 SMP PREEMPT_DYNAMIC @0"
+                },
+                "config": {
+                  "displayNameFromDS": "node_uname_info{domainname=\"(none)\", instance=\"127.0.0.1:9100\", job=\"node\", machine=\"x86_64\", nodename=\"vm\", release=\"6.18.44-fc-v5705\", sysname=\"Linux\", version=\"#1 SMP PREEMPT_DYNAMIC @0\"}"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [[1798334037358], [1]]
+          }
+        }
+      ]
+    },
+    "Up": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "Up",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: up{job=\"node\"}\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "up",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "__name__": "up",
+                  "instance": "127.0.0.1:9100",
+                  "job": "node"
+                },
+                "config": {
+                  "displayNameFromDS": "up{instance=\"127.0.0.1:9100\", job=\"node\"}"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [1, 1, 1, 1]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

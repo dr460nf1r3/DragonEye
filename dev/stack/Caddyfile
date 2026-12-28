@@ -1,0 +1,46 @@
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+	storage file_system {$DRAGONEYE_STATE}/caddy
+}
+
+(authelia) {
+	forward_auth 127.0.0.1:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+}
+
+auth.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:9091
+}
+
+grafana.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:3000
+}
+
+prometheus.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	import authelia
+	reverse_proxy 127.0.0.1:9090
+}
+
+alertmanager.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	import authelia
+	reverse_proxy 127.0.0.1:9093
+}
+
+# The relay checks its access token itself.
+relay.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:9095
+}
+
+ntfy.{$DRAGONEYE_DOMAIN}:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:2586
+}

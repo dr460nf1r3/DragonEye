@@ -1,0 +1,18 @@
+{
+  "cluster": {
+    "peers": [],
+    "status": "disabled"
+  },
+  "config": {
+    "original": "route: {}"
+  },
+  "uptime": "2026-12-27T06:25:37.574Z",
+  "versionInfo": {
+    "branch": "unknown",
+    "buildDate": "unknown",
+    "buildUser": "nix@nixpkgs",
+    "goVersion": "go1.27.4",
+    "revision": "unknown",
+    "version": "0.35.1"
+  }
+}

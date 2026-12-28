@@ -1,0 +1,3 @@
+# The screens, sheets and dialogs that no screenshot test shows. ScreenTest reads this file. Each line has the form
+# Name # until YYYY-MM-DD, reason
+# After the date the test fails. This list may only shrink.

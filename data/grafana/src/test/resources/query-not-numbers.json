@@ -1,0 +1,175 @@
+{
+  "results": {
+    "Inf": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "Inf",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: 1 / (up{job=\"prometheus\"} - 1)\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "Value",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "instance": "127.0.0.1:9090",
+                  "job": "prometheus"
+                },
+                "config": {
+                  "displayNameFromDS": "{instance=\"127.0.0.1:9090\", job=\"prometheus\"}"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [null, null, null, null]
+            ],
+            "entities": [
+              null,
+              {
+                "Inf": [0, 1, 2, 3]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "NaN": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "NaN",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: 0 / (up{job=\"prometheus\"} - 1)\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "Value",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "instance": "127.0.0.1:9090",
+                  "job": "prometheus"
+                },
+                "config": {
+                  "displayNameFromDS": "{instance=\"127.0.0.1:9090\", job=\"prometheus\"}"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [null, null, null, null]
+            ],
+            "entities": [
+              null,
+              {
+                "NaN": [0, 1, 2, 3]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "NegInf": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "NegInf",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 1],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "matrix"
+              },
+              "executedQueryString": "Expr: -1 / (up{job=\"prometheus\"} - 1)\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "Value",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {
+                  "instance": "127.0.0.1:9090",
+                  "job": "prometheus"
+                },
+                "config": {
+                  "displayNameFromDS": "{instance=\"127.0.0.1:9090\", job=\"prometheus\"}"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [1798333980000, 1798333995000, 1798334010000, 1798334025000],
+              [null, null, null, null]
+            ],
+            "entities": [
+              null,
+              {
+                "NegInf": [0, 1, 2, 3]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "receiver": "default",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "Recorded",
+        "instance": "a",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "s"
+      },
+      "startsAt": "2026-12-27T05:40:26.886Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "https://prometheus.example.org/graph?g0.expr=up",
+      "fingerprint": "132905c2712edc7a"
+    },
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "Recorded",
+        "instance": "b",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "s"
+      },
+      "startsAt": "2026-12-27T05:40:26.886Z",
+      "endsAt": "2026-12-27T05:40:31.962Z",
+      "generatorURL": "https://prometheus.example.org/graph?g0.expr=up",
+      "fingerprint": "0ae328f6a6d75f6d"
+    }
+  ],
+  "notification_reason": "some alerts resolved",
+  "groupLabels": {
+    "alertname": "Recorded"
+  },
+  "commonLabels": {
+    "alertname": "Recorded",
+    "severity": "critical"
+  },
+  "commonAnnotations": {
+    "summary": "s"
+  },
+  "routeLabels": {},
+  "externalURL": "https://alertmanager.example.org",
+  "version": "4",
+  "groupKey": "{}:{alertname=\"Recorded\"}",
+  "truncatedAlerts": 0
+}

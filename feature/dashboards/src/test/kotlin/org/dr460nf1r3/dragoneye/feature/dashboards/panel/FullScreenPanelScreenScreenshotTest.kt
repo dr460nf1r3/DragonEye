@@ -1,0 +1,139 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.panel
+
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
+import org.dr460nf1r3.dragoneye.feature.dashboards.GAUGE
+import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
+import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
+import org.dr460nf1r3.dragoneye.feature.dashboards.PERCENT
+import org.dr460nf1r3.dragoneye.feature.dashboards.PHONE_ON_ITS_SIDE
+import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
+import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
+import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
+import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
+import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel
+import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.picture
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+
+private val CONTENT =
+    FullScreenPanelState.Content(
+        panel = CPU_CHART.copy(description = "Busy time"),
+        result = PanelResult(ready()),
+        viewport = RANGE,
+        isZoomed = false,
+        isRangeApplicable = false,
+        zone = UTC,
+        snapshot = null,
+        problem = null,
+        queries = listOf(PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)),
+    )
+
+private val ZOOMED =
+    CONTENT.copy(
+        viewport = TimeRange(start = NOW - Duration.ofHours(1), end = NOW),
+        isZoomed = true,
+        isRangeApplicable = true,
+    )
+
+private val STALE = ready() to StackError.Unreachable
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = PHONE)
+class FullScreenPanelScreenScreenshotTest {
+    @Test
+    fun phone() = screen("Panel_phone", CONTENT)
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun darkAndZoomed() = screen("Panel_dark_zoomed", ZOOMED)
+
+    @Test
+    @Config(qualifiers = PHONE_ON_ITS_SIDE)
+    fun onItsSide() = screen("Panel_on_its_side", ZOOMED)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun tablet() = screen("Panel_tablet", ZOOMED)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun largeFont() = screen("Panel_large_font", ZOOMED)
+
+    @Test
+    fun value() {
+        val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT)
+        screen("Panel_value", CONTENT.copy(panel = stat))
+    }
+
+    @Test
+    fun gauge() {
+        val gauge = panel(key = "disk", title = "Disk", content = GAUGE, options = PERCENT)
+        screen("Panel_gauge", CONTENT.copy(panel = gauge))
+    }
+
+    @Test
+    fun timeline() {
+        val options = PERCENT.copy(color = FieldColor(mode = "thresholds", fixed = null))
+        val states = panel(key = "cpu", title = "CPU load", content = TIMELINE, options = options)
+        val frames =
+            listOf("web-1" to 60.0, "web-2" to 85.0, "db-1" to 20.0).flatMap { (name, middle) ->
+                ready(name, middle).data.frames
+            }
+        val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
+        screen("Panel_timeline", CONTENT.copy(panel = states, result = PanelResult(answer)))
+    }
+
+    @Test
+    fun logs() {
+        val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE))
+        val logs = panel(key = "logs", title = "Grafana log", content = PanelContent.Logs(hasTime = true))
+        screen("Panel_logs", CONTENT.copy(panel = logs, result = lines, queries = emptyList()))
+    }
+
+    @Test
+    fun severalValues() {
+        val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT)
+        val frames = listOf("node-1", "node-2", "node-3").flatMap { ready(it, middle = 80.0).data.frames }
+        val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
+        screen("Panel_several_values", CONTENT.copy(panel = stat, result = PanelResult(answer)))
+    }
+
+    @Test
+    fun staleData() {
+        val (answer, error) = STALE
+        screen("Panel_stale", CONTENT.copy(result = PanelResult(answer, error), problem = error))
+    }
+
+    @Test
+    fun snapshot() {
+        val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
+        screen("Panel_snapshot", CONTENT.copy(snapshot = age))
+    }
+
+    @Test
+    fun missing() = screen("Panel_missing", FullScreenPanelState.Failed(StackError.NotFound))
+
+    private fun screen(
+        name: String,
+        state: FullScreenPanelState,
+    ) = picture(name) { FullScreenPanelScreen(state, onAction = {}) }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logview_error">Error</string>
+    <string name="logview_debug">Debug</string>
+    <string name="logview_trace">Trace</string>
+    <string name="logview_stream">Labels of the stream</string>
+    <string name="logview_metadata">Structured metadata</string>
+    <string name="logview_parsed">Labels from the query</string>
+    <string name="logview_fields">Fields of the line</string>
+</resources>

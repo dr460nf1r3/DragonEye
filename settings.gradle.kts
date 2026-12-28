@@ -1,0 +1,66 @@
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "dragoneye"
+
+include(
+    ":app",
+    ":architecture-tests",
+    ":core:alerts",
+    ":core:auth",
+    ":core:chart",
+    ":core:dashboard",
+    ":core:device",
+    ":core:health",
+    ":core:lezer",
+    ":core:logs",
+    ":core:logview",
+    ":core:model",
+    ":core:notify",
+    ":core:query",
+    ":core:surface",
+    ":core:ui",
+    ":core:update",
+    ":data:alertmanager",
+    ":data:github",
+    ":data:grafana",
+    ":data:health",
+    ":data:loki",
+    ":data:prometheus",
+    ":data:relay",
+    ":feature:alerts",
+    ":feature:dashboards",
+    ":feature:health",
+    ":feature:history",
+    ":feature:logs",
+    ":feature:notifications",
+    ":feature:query",
+    ":feature:settings",
+    ":feature:silences",
+    ":lint-rules",
+    ":push:fcm",
+    ":push:notifications",
+    ":push:unifiedpush",
+    ":push:work",
+    ":relay",
+    ":surface",
+    ":testing:baselineprofile",
+    ":testing:fakes",
+    ":testing:screens",
+    ":testing:stack",
+    ":update",
+)

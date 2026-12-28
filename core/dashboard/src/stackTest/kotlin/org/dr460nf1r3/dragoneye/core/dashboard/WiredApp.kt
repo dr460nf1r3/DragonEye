@@ -1,0 +1,98 @@
+package org.dr460nf1r3.dragoneye.core.dashboard
+
+import org.dr460nf1r3.dragoneye.core.auth.Authentication
+import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.http.Transport
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
+import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
+import org.dr460nf1r3.dragoneye.testing.stack.TestStack
+import org.junit.Assert.assertEquals
+import java.time.Clock
+import java.time.ZoneId
+
+/**
+ * The real login, data sources and dashboard engine, wired like Hilt does it in the app. Only what needs Android is a
+ * fake: the encrypted files, the certificate store, the permission for the local network and the log.
+ */
+internal class WiredApp private constructor(
+    private val storage: FakeSealedStorage,
+    val snapshots: FakeSnapshotStore,
+    isConnected: Boolean,
+) {
+    private val clock = Clock.systemUTC()
+    private val zone = DeviceZone(ZoneId::systemDefault)
+    private val periods = DashboardPeriods(clock, zone)
+    private val logger = FakeLogger()
+    private val transport =
+        Transport(
+            if (isConnected) TestStack.client() else TestStack.disconnectedClient(),
+            FakeTransportTrust(TestStack.trustManager),
+            FakeLocalNetworkAccess(),
+        )
+    private val authentication =
+        Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
+    private val threads = ParserThreads()
+    val sessions = authentication.sessions
+    val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
+    private val queries = GrafanaPanelQueries(authentication.http, threads)
+    val viewer: DashboardViewer =
+        LiveDashboardViewer(
+            catalog = catalog,
+            snapshots = snapshots,
+            variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
+            execution =
+                PanelExecution(
+                    queries = queries,
+                    snapshots = snapshots,
+                    results = PanelResults(),
+                    periods = periods,
+                ),
+            periods = periods,
+            threads = CalculationThreads(),
+        )
+
+    val reader: PanelReader =
+        LivePanelReader(catalog = catalog, viewer = viewer, queries = queries, periods = periods, device = zone)
+
+    constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
+
+    /** Signs in and loads the dashboard as the app shows it at the first look. */
+    suspend fun openWithToken(
+        profile: Profile,
+        uid: String,
+        window: TimeWindow? = null,
+        selection: VariableSelection = VariableSelection(),
+    ): ResolvedDashboard {
+        assertEquals(LoginResult.SignedIn, sessions.signInWithToken(profile, TestStack.serviceToken))
+        val live = viewer.open(profile, uid).expectSuccess() as OpenDashboard.Live
+        val dashboard = live.dashboard
+        val resolved =
+            viewer.resolve(
+                profile = profile,
+                dashboard = dashboard,
+                selection = selection,
+                window = window ?: dashboard.window,
+            )
+        return resolved.expectSuccess()
+    }
+
+    /** The next start of the app, on the same phone but without a connection. */
+    fun restartedWithoutConnection(): WiredApp = WiredApp(storage, snapshots, isConnected = false)
+}

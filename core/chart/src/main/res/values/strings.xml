@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_no_data">No data</string>
+    <string name="chart_unsupported">The app cannot show panels of the type %1$s</string>
+    <string name="chart_unsupported_log_source">The app can only show the log lines of a Loki data source</string>
+    <string name="chart_no_loki">Choose a Loki data source in the profile to see these log lines</string>
+    <string name="chart_no_lines">No log lines</string>
+    <string name="chart_transformations">Shows the data without the transformations of Grafana</string>
+    <string name="chart_query_failed">Query %1$s failed: %2$s</string>
+    <plurals name="chart_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="chart_mean">Mean</string>
+    <string name="chart_min">Min</string>
+    <string name="chart_max">Max</string>
+    <string name="chart_last">Last</string>
+    <string name="chart_last_not_null">Last *</string>
+    <string name="chart_sum">Total</string>
+    <string name="chart_first">First</string>
+    <string name="chart_first_not_null">First *</string>
+    <string name="chart_min_above_zero">Min above zero</string>
+    <string name="chart_median">Median</string>
+    <string name="chart_variance">Variance</string>
+    <string name="chart_standard_deviation">StdDev</string>
+    <string name="chart_count">Count</string>
+    <string name="chart_count_all">Count all</string>
+    <string name="chart_range">Range</string>
+    <string name="chart_difference">Difference</string>
+    <string name="chart_difference_percent">Difference %%</string>
+    <string name="chart_delta">Delta</string>
+    <string name="chart_step">Step</string>
+    <string name="chart_change_count">Changes</string>
+    <string name="chart_distinct_count">Distinct</string>
+    <string name="chart_percentile" translatable="false">p%1$d</string>
+    <string name="chart_name">Name</string>
+    <string name="chart_series_range">%1$s: last %2$s, minimum %3$s, maximum %4$s</string>
+    <string name="chart_series_value" translatable="false">%1$s: %2$s</string>
+    <string name="chart_with_state">%1$s, state %2$s</string>
+    <string name="chart_state_info">info</string>
+    <string name="chart_state_warning">warning</string>
+    <string name="chart_state_critical">critical</string>
+    <string name="chart_state_neutral">neutral</string>
+    <string name="chart_state_constant">%1$s: %2$s the whole time</string>
+    <string name="chart_state_since">%1$s: %2$s since %3$s</string>
+    <string name="chart_state_before">Before: %1$s</string>
+    <string name="chart_state_from">%1$s from %2$s</string>
+    <plurals name="chart_state_more">
+        <item quantity="one">%1$d earlier change</item>
+        <item quantity="other">%1$d earlier changes</item>
+    </plurals>
+    <string name="chart_shortcuts">Chart</string>
+    <string name="chart_previous_value">Previous value</string>
+    <string name="chart_next_value">Next value</string>
+    <string name="chart_hide_cursor">Hide the cursor</string>
+    <string name="chart_zoom_in">Zoom in</string>
+    <string name="chart_zoom_out">Zoom out</string>
+    <string name="chart_earlier">Show earlier time</string>
+    <string name="chart_later">Show later time</string>
+</resources>

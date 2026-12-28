@@ -1,0 +1,87 @@
+package org.dr460nf1r3.dragoneye.core.ui.state
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+
+/** What happened, and what the user can do about it. */
+@Immutable
+public data class StackErrorMessage(
+    val title: String,
+    val explanation: String,
+)
+
+/** An error that the user can solve with one tap is not critical. */
+public val StackError.severity: Severity
+    get() =
+        when (this) {
+            StackError.SignedOut -> Severity.INFO
+
+            StackError.AnswerLost, StackError.LocalNetworkBlocked -> Severity.WARNING
+
+            StackError.Unreachable,
+            StackError.UntrustedCertificate,
+            StackError.NotFound,
+            is StackError.RedirectedToLogin,
+            is StackError.Forbidden,
+            is StackError.Server,
+            is StackError.QueryFailed,
+            StackError.StorageFailed,
+            is StackError.Malformed,
+            -> Severity.CRITICAL
+        }
+
+/** The title of [message] for a place without a screen, such as a notification. It has no address and no answer. */
+@get:StringRes
+public val StackError.title: Int
+    get() =
+        when (this) {
+            StackError.Unreachable -> R.string.ui_unreachable
+            StackError.AnswerLost -> R.string.ui_answer_lost
+            StackError.LocalNetworkBlocked -> R.string.ui_local_network
+            StackError.UntrustedCertificate -> R.string.ui_certificate
+            StackError.SignedOut -> R.string.ui_signed_out
+            is StackError.RedirectedToLogin -> R.string.ui_redirected
+            is StackError.Forbidden -> R.string.ui_forbidden
+            StackError.NotFound -> R.string.ui_not_found
+            is StackError.Server -> R.string.ui_server
+            is StackError.QueryFailed -> R.string.ui_query
+            StackError.StorageFailed -> R.string.ui_storage
+            is StackError.Malformed -> R.string.ui_malformed
+        }
+
+@Composable
+@ReadOnlyComposable
+public fun StackError.message(): StackErrorMessage =
+    StackErrorMessage(title = stringResource(title), explanation = explanation())
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.explanation(): String =
+    when (this) {
+        StackError.Unreachable, StackError.AnswerLost -> noAnswer(isWrite = this == StackError.AnswerLost)
+        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
+        StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
+        StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
+        is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
+        is StackError.Forbidden -> explanation()
+        StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
+        is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
+        is StackError.QueryFailed -> message
+        StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
+        is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun noAnswer(isWrite: Boolean): String =
+    stringResource(if (isWrite) R.string.ui_answer_lost_hint else R.string.ui_unreachable_hint)
+
+@Composable
+@ReadOnlyComposable
+private fun StackError.Forbidden.explanation(): String = reason ?: stringResource(R.string.ui_forbidden_hint)

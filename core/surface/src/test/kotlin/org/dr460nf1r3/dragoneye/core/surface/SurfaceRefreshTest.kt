@@ -1,0 +1,122 @@
+package org.dr460nf1r3.dragoneye.core.surface
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SurfaceRefreshTest {
+    private val memory = HOME_CPU.copy(panel = PanelKey("8"))
+
+    @Test
+    fun `reads the counts of the widgets and of the active profile for the tile`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to WidgetChoice.Alerts(OFFICE.id)), hasTile = true))
+
+            assertTrue(bench.refresh.refresh())
+
+            assertEquals(setOf(HOME.id, OFFICE.id), bench.state.alerts.keys)
+        }
+
+    @Test
+    fun `does not read counts again that the notifications have read`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_ALERTS)))
+            bench.alerts.groups(HOME)
+            bench.pass(minutes = 9)
+            bench.server.alerts += alertOf("critical")
+
+            bench.refresh.refresh()
+            assertEquals(0, bench.total())
+
+            bench.pass(minutes = 6)
+            bench.refresh.refresh()
+            assertEquals(1, bench.total())
+        }
+
+    @Test
+    fun `reads a panel one time for all its widgets`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU, 2 to HOME_CPU, 3 to memory)))
+            bench.panels.values = CPU
+
+            bench.refresh.refresh()
+
+            assertEquals(listOf(HOME_CPU, memory), bench.panels.reads)
+            assertEquals(List(3) { readAt(CPU) }, listOf(1, 2, 3).map(bench.state.stats::get))
+        }
+
+    @Test
+    fun `reads and keeps no panel while the app lock is on`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to readAt(CPU))))
+            bench.lock.setEnabled(true)
+            bench.pass(minutes = 15)
+
+            assertTrue(bench.refresh.refresh())
+
+            assertEquals(emptyList<Any>(), bench.panels.reads)
+            assertEquals(emptyMap<Any, Any>(), bench.state.stats)
+        }
+
+    @Test
+    fun `keeps no value that arrives after the user turned the app lock on`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU)))
+            bench.panels.whileReading = { bench.lock.setEnabled(true) }
+
+            bench.refresh.refresh()
+
+            assertEquals(listOf(HOME_CPU), bench.panels.reads)
+            assertEquals(emptyMap<Any, Any>(), bench.state.stats)
+        }
+
+    @Test
+    fun `only a failure that can pass is worth another attempt`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU, 2 to HOME_ALERTS)))
+            bench.panels.error = StackError.Unreachable
+            assertFalse(bench.refresh.refresh())
+
+            bench.panels.error = StackError.NotFound
+            assertTrue(bench.refresh.refresh())
+
+            bench.pass(minutes = 15)
+            bench.server.error = StackError.Server(status = 502, message = null)
+            assertFalse(bench.refresh.refresh())
+        }
+
+    @Test
+    fun `the old problem of a profile that no surface shows is not worth an attempt`() =
+        runTest {
+            val old = Reading<AlertCounts>(problem = ReadProblem.UNREACHABLE)
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_ALERTS), alerts = mapOf(OFFICE.id to old)))
+
+            assertTrue(bench.refresh.refresh())
+        }
+
+    @Test
+    fun `the tile is due without counts, after a failure and with old counts`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(hasTile = true))
+            assertTrue(bench.refresh.isTileDue())
+
+            bench.refresh.refresh()
+            assertFalse(bench.refresh.isTileDue())
+
+            bench.pass(minutes = 15)
+            assertTrue(bench.refresh.isTileDue())
+
+            bench.profiles.save(HOME.copy(alertmanagerUid = null))
+            assertFalse(bench.refresh.isTileDue())
+        }
+
+    private fun SurfaceBench.total() =
+        state.alerts
+            .getValue(HOME.id)
+            .last
+            ?.run { value.total }
+}

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_back">Back</string>
+    <string name="ui_more">More</string>
+    <string name="ui_loading">Loading</string>
+    <string name="ui_retry">Try again</string>
+    <string name="ui_sign_in">Sign in</string>
+    <string name="ui_unreachable">Server not reachable</string>
+    <string name="ui_unreachable_hint">Check the network connection, the VPN and the address in the profile.</string>
+    <string name="ui_answer_lost">No answer</string>
+    <string name="ui_answer_lost_hint">The change may be saved or not. Check the current state before you repeat it.</string>
+    <string name="ui_local_network">Local network blocked</string>
+    <string name="ui_local_network_hint">The server is in your local network. Android only connects the app to it with your permission.</string>
+    <string name="ui_local_network_allow">Allow access</string>
+    <string name="ui_local_network_refused">Access was refused. If Android does not ask again, allow the local network in the settings of the app and then try again.</string>
+    <string name="ui_open_settings">Open settings</string>
+    <string name="ui_app_settings">Open app settings</string>
+    <string name="ui_certificate">Certificate not trusted</string>
+    <string name="ui_certificate_hint">Android does not trust the certificate of the server. If it comes from your own certificate authority, install the authority on the phone and trust user certificates in the profile.</string>
+    <string name="ui_signed_out">Signed out</string>
+    <string name="ui_signed_out_hint">The session has ended. Sign in again to see your data.</string>
+    <string name="ui_redirected">Login page instead of data</string>
+    <string name="ui_redirected_hint">%1$s redirects to a login page. Exclude it from the forward authentication of the reverse proxy.</string>
+    <string name="ui_forbidden">Not permitted</string>
+    <string name="ui_forbidden_hint">Your account does not have the role for this.</string>
+    <string name="ui_not_found">Not found</string>
+    <string name="ui_not_found_hint">The server does not have this item. It may be deleted, or the address in the profile is wrong.</string>
+    <string name="ui_server">Server error</string>
+    <string name="ui_server_hint">The server answered with status %1$d. %2$s</string>
+    <string name="ui_query">Query failed</string>
+    <string name="ui_storage">Not saved</string>
+    <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
+    <string name="ui_malformed">Unexpected answer</string>
+    <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
+    <string name="ui_critical">Critical</string>
+    <string name="ui_warning">Warning</string>
+    <string name="ui_info">Info</string>
+    <string name="ui_other">Other</string>
+    <string name="ui_unnamed_alert">Alert without a name</string>
+    <plurals name="ui_many_alerts">
+        <item quantity="one">Silence %1$d alert?</item>
+        <item quantity="other">Silence %1$d alerts?</item>
+    </plurals>
+    <string name="ui_many_alerts_hint">The silence matches more alerts than usual. New alerts with the same labels are silent too.</string>
+    <string name="ui_unlock_dismissed">Nothing is saved yet. The app lock is on, so you must unlock to confirm.</string>
+    <string name="ui_unlock_no_screen_lock">Nothing is saved yet. The app lock is on, and this phone has no screen lock to confirm with. Set one up in the settings of Android.</string>
+    <string name="ui_unlock_no_prompt">Nothing is saved yet. The app lock is on, and the app cannot show the unlock at the moment.</string>
+    <string name="ui_unlock_failed">Nothing is saved yet. The unlock did not work: %1$s</string>
+    <string name="ui_silence">Silence</string>
+    <string name="ui_ok">OK</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_less_than_minute">&lt; 1 min</string>
+    <string name="ui_no_profile">No profile</string>
+
+    <string name="ui_matcher_label">Label</string>
+    <string name="ui_matcher_value">Value</string>
+    <string name="ui_matcher_operator">Operator %1$s</string>
+    <string name="ui_matcher_equals">is</string>
+    <string name="ui_matcher_not_equals">is not</string>
+    <string name="ui_matcher_matches">matches the regular expression</string>
+    <string name="ui_matcher_not_matches">does not match the regular expression</string>
+    <string name="ui_matcher_operation" translatable="false">%1$s %2$s</string>
+    <string name="ui_matcher_add">Add matcher</string>
+    <string name="ui_matcher_remove">Remove matcher %1$s</string>
+    <string name="ui_matcher_no_label">Enter the name of a label</string>
+    <string name="ui_matcher_wrong_regex">Not a valid regular expression</string>
+</resources>

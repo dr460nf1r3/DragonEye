@@ -1,0 +1,35 @@
+package org.dr460nf1r3.dragoneye.core.chart.draw
+
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+
+/** Measures the labels of a plot, which all have the same [style]. */
+internal class PlotText(
+    private val measurer: TextMeasurer,
+    private val style: TextStyle,
+    private val density: Density,
+) {
+    val lineHeight: Float = measure("0").size.height.toFloat()
+
+    fun measure(
+        text: String,
+        maxWidth: Float = Float.POSITIVE_INFINITY,
+    ): TextLayoutResult =
+        measurer.measure(
+            text = text,
+            style = style,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            constraints =
+                if (maxWidth.isFinite()) Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(0)) else Constraints(),
+        )
+
+    fun widthOf(text: String): Float = measure(text).size.width.toFloat()
+
+    fun pixels(size: Dp): Float = with(density) { size.toPx() }
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "b7f4cec9-512e-4afc-b421-76eb0ef976b1",
+    "status": {
+      "state": "active"
+    },
+    "updatedAt": "2026-12-27T06:25:39.785Z",
+    "annotations": {
+      "ticket": "T-1"
+    },
+    "comment": "ACK! x",
+    "createdBy": "Dragon Admin",
+    "endsAt": "2026-12-27T06:55:39.772Z",
+    "matchers": [
+      {
+        "isEqual": true,
+        "isRegex": false,
+        "name": "alertname",
+        "value": "Recorded"
+      },
+      {
+        "isEqual": true,
+        "isRegex": false,
+        "name": "instance",
+        "value": "a"
+      }
+    ],
+    "startsAt": "2026-12-27T06:25:39.785Z"
+  }
+]

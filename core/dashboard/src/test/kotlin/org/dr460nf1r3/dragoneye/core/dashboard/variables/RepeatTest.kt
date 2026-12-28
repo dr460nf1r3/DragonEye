@@ -1,0 +1,99 @@
+package org.dr460nf1r3.dragoneye.core.dashboard.variables
+
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
+import org.dr460nf1r3.dragoneye.core.dashboard.chosen
+import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.panel
+import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
+import org.dr460nf1r3.dragoneye.core.dashboard.selecting
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class RepeatTest {
+    private val job = customVariable("job", optionsOf("app", "node"), MULTI_WITH_ALL.copy(allValue = ".+"))
+    private val zone = customVariable("zone", optionsOf("a", "b"), MULTI_WITH_ALL)
+    private val repeated = panel("5", title = "Target \$job", repeat = "job")
+
+    @Test
+    fun `gives one copy of a panel for each value`() =
+        expanding(rowOf(repeated, panel("6"))) { resolved ->
+            val panels = resolved.rows.single().panels
+            assertEquals(listOf("Target app", "Target node", "Panel"), panels.map { it.title })
+            val scopes = listOf(selecting("job" to chosen("app")), selecting("job" to chosen("node")), selecting())
+            assertEquals(scopes, panels.map { it.scope })
+            assertEquals(panels.size, panels.map { it.key }.toSet().size)
+        }
+
+    @Test
+    fun `gives only the selected values`() =
+        expanding(rowOf(repeated), selecting("job" to chosen("node"))) { resolved ->
+            assertEquals(listOf("Target node"), resolved.titles())
+        }
+
+    @Test
+    fun `gives one copy of a row with its own panels for each value`() =
+        expanding(rowOf(repeated, title = "Zone \$zone", repeat = "zone")) { resolved ->
+            assertEquals(listOf("Zone a", "Zone b"), resolved.rows.map { it.title })
+            val panels = resolved.rows.flatMap { it.panels }
+            val last = selecting("zone" to chosen("b"), "job" to chosen("node"))
+            assertEquals(last, panels.last().scope)
+            assertEquals(4, panels.map { it.key }.toSet().size)
+        }
+
+    @Test
+    fun `a panel in a row that repeats the same variable has one copy`() =
+        expanding(rowOf(repeated, title = "\$job", repeat = "job")) { resolved ->
+            assertEquals(listOf("Target app", "Target node"), resolved.titles())
+        }
+
+    @Test
+    fun `keeps a panel that repeats a variable without a value`() =
+        expanding(rowOf(panel("7", repeat = "gone"))) { resolved ->
+            assertEquals(
+                listOf("7"),
+                resolved.rows
+                    .single()
+                    .panels
+                    .map { it.key.value },
+            )
+        }
+
+    @Test
+    fun `shows the values in the texts of a panel`() {
+        val sample = panel("8")
+        val fields = sample.fields.copy(defaults = sample.fields.defaults.copy(displayName = "\$job \${__field.name}"))
+        val content = PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "# \$job")
+        val text = sample.copy(description = "About \$job", content = content, fields = fields)
+
+        expanding(rowOf(text), selecting("job" to chosen("node", "app"))) { resolved ->
+            val shown =
+                resolved.rows
+                    .single()
+                    .panels
+                    .single()
+            assertEquals("About node + app", shown.description)
+            assertEquals(content.copy(content = "# node + app"), shown.content)
+            assertEquals("node + app \${__field.name}", shown.fields.defaults.displayName)
+        }
+    }
+
+    private fun expanding(
+        row: Row,
+        selection: VariableSelection = selecting("job" to VariableValue.All, "zone" to VariableValue.All),
+        check: (ResolvedDashboard) -> Unit,
+    ): TestResult =
+        runTest {
+            val variables: List<Variable> = listOf(job, zone)
+            check(EngineBench(this).resolve(dashboard(row, variables = variables), selection))
+        }
+
+    private fun ResolvedDashboard.titles() = rows.flatMap { it.panels }.map { it.title }
+}

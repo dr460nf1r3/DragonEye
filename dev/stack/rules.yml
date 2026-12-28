@@ -1,0 +1,18 @@
+groups:
+  - name: dragoneye-test
+    rules:
+      - alert: AlwaysFiring
+        expr: vector(1)
+        labels:
+          severity: warning
+        annotations:
+          summary: Test alert that always fires
+          description: The test stack uses this alert so that the alert screens always have data.
+      - alert: TargetDown
+        expr: up == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.job }} is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }}."

@@ -1,0 +1,150 @@
+package org.dr460nf1r3.dragoneye.feature.settings.profile
+
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.settings.ALERTS
+import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
+import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.feature.settings.LOGS
+import org.dr460nf1r3.dragoneye.feature.settings.MAIN_PROMETHEUS
+import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
+import org.dr460nf1r3.dragoneye.feature.settings.WORK
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class ProfileViewModelTest {
+    @get:Rule
+    val mainThread = MainDispatcher(UnconfinedTestDispatcher())
+
+    private val sessions = FakeSessions()
+    private val catalog =
+        FakeDashboardCatalog().apply { sources += listOf(LOGS, OLD_PROMETHEUS, MAIN_PROMETHEUS, ALERTS) }
+    private val loaded =
+        SourcesState.Loaded(
+            prometheus = listOf(OLD_PROMETHEUS, MAIN_PROMETHEUS),
+            alertmanager = listOf(ALERTS),
+            loki = listOf(LOGS),
+        )
+
+    @Test
+    fun `the data sources appear after the login`() =
+        runTest {
+            viewModel(FakeProfileStore(WORK, HOME)).state.test {
+                assertEquals(
+                    content(SessionState.SignedOut, SourcesState.SignedOut),
+                    awaitSettled(),
+                )
+
+                sessions.setState(HOME.id, DRAGON)
+
+                assertEquals(content(DRAGON, loaded), awaitSettled())
+            }
+        }
+
+    @Test
+    fun `a new profile gets the default data sources`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME.copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null))
+            sessions.setState(HOME.id, DRAGON)
+
+            viewModel(profiles).state.test { awaitSettled() }
+
+            assertEquals(HOME, profiles.profiles.first().single())
+        }
+
+    @Test
+    fun `the choice of the user stays`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME)
+            sessions.setState(HOME.id, DRAGON)
+            val viewModel = viewModel(profiles)
+
+            viewModel.choosePrometheus(OLD_PROMETHEUS.uid)
+            viewModel.chooseAlertmanager(null)
+            viewModel.state.test { awaitSettled() }
+
+            assertEquals(
+                HOME.copy(prometheusUid = OLD_PROMETHEUS.uid, alertmanagerUid = null),
+                profiles.profiles.first().single(),
+            )
+        }
+
+    @Test
+    fun `a failed request for the data sources can be repeated`() =
+        runTest {
+            sessions.setState(HOME.id, DRAGON)
+            catalog.error = StackError.Unreachable
+            val viewModel = viewModel(FakeProfileStore(HOME))
+            viewModel.state.test {
+                assertEquals(SourcesState.Failed(StackError.Unreachable), awaitSettled().sources)
+
+                catalog.error = null
+                viewModel.reloadSources()
+
+                assertEquals(loaded, awaitSettled().sources)
+            }
+        }
+
+    @Test
+    fun `a deleted profile has no session`() =
+        runTest {
+            val profiles = FakeProfileStore(HOME, WORK)
+            sessions.setState(HOME.id, DRAGON)
+            val viewModel = viewModel(profiles)
+
+            viewModel.delete()
+
+            assertEquals(ProfileState.Deleted, viewModel.state.first { it != ProfileState.Loading })
+            assertEquals(SessionState.SignedOut, sessions.state(HOME.id).first())
+            assertEquals(listOf(WORK), profiles.profiles.first())
+        }
+
+    @Test
+    fun `the user can switch to the profile and sign out`() =
+        runTest {
+            sessions.setState(HOME.id, DRAGON)
+            val viewModel = viewModel(FakeProfileStore(WORK, HOME))
+            viewModel.state.test {
+                awaitSettled()
+
+                viewModel.activate()
+                assertEquals(true, awaitSettled().isActive)
+
+                viewModel.signOut()
+                assertEquals(SessionState.SignedOut, awaitSettled { it.session is SessionState.SignedOut }.session)
+            }
+        }
+
+    private fun content(
+        session: SessionState,
+        sources: SourcesState,
+    ) = ProfileState.Content(profile = HOME, isActive = false, session = session, sources = sources)
+
+    private fun viewModel(profiles: FakeProfileStore) =
+        ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
+
+    // Skips the states in between, for example the one that has the session but not yet its data sources.
+    private suspend fun ReceiveTurbine<ProfileState>.awaitSettled(
+        isExpected: (ProfileState.Content) -> Boolean = { true },
+    ): ProfileState.Content {
+        var state = awaitItem()
+        while (state !is ProfileState.Content || !state.isSettled() || !isExpected(state)) state = awaitItem()
+        return state
+    }
+
+    private fun ProfileState.Content.isSignedOut() = session == SessionState.SignedOut
+
+    private fun ProfileState.Content.isSettled() =
+        sources !is SourcesState.Loading &&
+            isSignedOut() == (sources == SourcesState.SignedOut)
+}

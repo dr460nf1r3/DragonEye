@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">DragonEye</string>
+    <string name="app_alerts">Alerts</string>
+    <string name="app_dashboards">Dashboards</string>
+    <string name="app_query">Query</string>
+    <string name="app_no_browser">No app on this phone can open the link</string>
+    <string name="app_locked">DragonEye is locked</string>
+    <string name="app_locked_hint">Your dashboards are hidden until you unlock the app.</string>
+    <string name="app_unlock">Unlock</string>
+    <string name="app_no_screen_lock">The phone has no screen lock, so the app cannot check that it is you. Set one up in the Android settings.</string>
+    <string name="app_security_settings">Open security settings</string>
+</resources>

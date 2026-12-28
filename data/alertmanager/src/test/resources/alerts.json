@@ -1,0 +1,80 @@
+[
+  {
+    "annotations": {
+      "summary": "s"
+    },
+    "endsAt": "2026-12-27T06:35:39.762Z",
+    "fingerprint": "0ae328f6a6d75f6d",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-27T06:25:39.761Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-27T06:25:39.770Z",
+    "generatorURL": "https://prometheus.example.org/graph?g0.expr=up",
+    "labels": {
+      "alertname": "Recorded",
+      "instance": "b",
+      "severity": "critical"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "s"
+    },
+    "endsAt": "2026-12-27T06:35:39.750Z",
+    "fingerprint": "132905c2712edc7a",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-27T06:25:39.748Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": ["b7f4cec9-512e-4afc-b421-76eb0ef976b1"],
+      "state": "suppressed"
+    },
+    "updatedAt": "2026-12-27T06:25:39.758Z",
+    "generatorURL": "https://prometheus.example.org/graph?g0.expr=up",
+    "labels": {
+      "alertname": "Recorded",
+      "instance": "a",
+      "severity": "critical"
+    }
+  },
+  {
+    "annotations": {
+      "description": "The test stack uses this alert so that the alert screens always have data.",
+      "summary": "Test alert that always fires"
+    },
+    "endsAt": "2026-12-27T06:29:40.035Z",
+    "fingerprint": "15a37193dce72bab",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-27T06:25:40.035Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-27T06:25:40.038Z",
+    "generatorURL": "https://prometheus.127.0.0.1.sslip.io:8443/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "AlwaysFiring",
+      "severity": "warning"
+    }
+  }
+]

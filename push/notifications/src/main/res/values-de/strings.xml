@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_channel_critical">Kritische Alerts</string>
+    <string name="notifications_channel_warning">Warnungen</string>
+    <string name="notifications_channel_info">Informationen</string>
+    <string name="notifications_channel_other">Andere Alerts</string>
+    <string name="notifications_channel_unreadable">Nicht lesbare Alerts</string>
+
+    <string name="notifications_channel_silence">Bald endende Stummschaltungen</string>
+
+    <plurals name="notifications_more">
+        <item quantity="one">Und %1$d weiterer Alert</item>
+        <item quantity="other">Und %1$d weitere Alerts</item>
+    </plurals>
+
+    <string name="notifications_public">Alerts feuern</string>
+    <plurals name="notifications_critical_count">
+        <item quantity="one">%1$d kritischer Alert</item>
+        <item quantity="other">%1$d kritische Alerts</item>
+    </plurals>
+    <plurals name="notifications_warning_count">
+        <item quantity="one">%1$d Warnung</item>
+        <item quantity="other">%1$d Warnungen</item>
+    </plurals>
+    <plurals name="notifications_info_count">
+        <item quantity="one">%1$d Info-Alert</item>
+        <item quantity="other">%1$d Info-Alerts</item>
+    </plurals>
+    <plurals name="notifications_other_count">
+        <item quantity="one">%1$d anderer Alert</item>
+        <item quantity="other">%1$d andere Alerts</item>
+    </plurals>
+
+    <string name="notifications_unreadable">Neuer Alert, den die App nicht lesen kann</string>
+
+    <string name="notifications_acknowledge">Quittieren</string>
+    <string name="notifications_acknowledging">Wird quittiert</string>
+    <string name="notifications_acknowledged">Quittiert</string>
+    <string name="notifications_not_acknowledged">Nicht quittiert: %1$s</string>
+    <string name="notifications_silence">1 Std. stumm</string>
+    <string name="notifications_silencing">Wird stummgeschaltet</string>
+    <string name="notifications_silenced">Stummgeschaltet</string>
+    <string name="notifications_not_silenced">Nicht stummgeschaltet: %1$s</string>
+    <string name="notifications_undo">Rückgängig</string>
+    <string name="notifications_undoing">Stummschaltung wird beendet</string>
+    <string name="notifications_not_undone">Nicht rückgängig gemacht: %1$s</string>
+    <string name="notifications_open">Öffnen</string>
+    <string name="notifications_confirm">Es ist nichts geändert. Öffne die App, um es zu bestätigen.</string>
+    <string name="notifications_unknown">Keine Antwort, deshalb ist das Ergebnis nicht bekannt. Öffne die App, um die Stummschaltungen zu prüfen.</string>
+    <string name="notifications_unlock">Entsperre das Gerät und versuche es erneut</string>
+
+    <string name="notifications_silence_ends">Stummschaltung endet bald</string>
+    <string name="notifications_acknowledgement_ends">Quittierung endet bald</string>
+    <string name="notifications_silence_by">Von %1$s</string>
+    <string name="notifications_extend_one_hour">+1 Stunde</string>
+    <string name="notifications_extend_four_hours">+4 Stunden</string>
+    <string name="notifications_extending">Stummschaltung wird verlängert</string>
+    <string name="notifications_extended">Stummschaltung verlängert</string>
+    <string name="notifications_silenced_until">Stummgeschaltet bis %1$s</string>
+    <string name="notifications_not_extended">Nicht verlängert: %1$s</string>
+    <string name="notifications_end_now">Beenden</string>
+    <string name="notifications_ended">Stummschaltung beendet</string>
+    <string name="notifications_ended_hint">Der Alertmanager sendet ihre Alerts wieder, wenn sie noch feuern</string>
+    <string name="notifications_not_ended">Nicht beendet: %1$s</string>
+    <string name="notifications_restoring">Stummschaltung wird wiederhergestellt</string>
+    <string name="notifications_over">Sie war schon zu Ende, bevor du getippt hast. Öffne die App, um die Alerts erneut stummzuschalten.</string>
+</resources>

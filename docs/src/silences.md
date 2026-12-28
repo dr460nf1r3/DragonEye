@@ -1,0 +1,126 @@
+# Silences
+
+A silence stops the notifications for all alerts that match its matchers, until
+its end. The alerts still fire, and Alertmanager still has them. The app shows and
+changes the silences of the Alertmanager in the active profile. Silences from other
+tools, such as the web interface of Alertmanager or karma, are in the same list.
+
+To change a silence, your Grafana account needs a role that can write to
+Alertmanager. An account with the role Viewer can only read. The buttons are
+visible for this account too, but Grafana refuses the change and the app shows
+_Not permitted_.
+
+## Silence list
+
+To open the list, tap the crossed-out bell in the top bar of the alerts.
+
+The list has three parts:
+
+- _Active_ silences work now. The one that ends next is first.
+- _Pending_ silences have a start in the future. The one that starts next is first.
+- _Expired_ silences are over. Alertmanager deletes them after some days, 5 by
+  default.
+
+A silence with the mark _Acknowledgement_ has a comment that starts with `ACK!`.
+This means that somebody has seen the alert and works on it. karma uses the same
+prefix, so its acknowledgements also have the mark.
+
+![The list with two active silences, one of them an acknowledgement, and one pending silence](images/silences/list.png)
+
+Pull the list down to load it again. The app does not load it on its own while it
+is on the screen, so a silence that ended a minute ago can still be shown as active.
+
+### Extend, end or repeat a silence
+
+- _Extend_ moves the end by 1 hour, 4 hours or 1 day. The time is added to the
+  current end of the silence and not to the current time.
+- _End now_ ends the silence without a question. If one of its alerts still fires,
+  Alertmanager sends notifications for it again.
+- _Silence again_ makes a copy of an expired silence, which ends after the chosen
+  time.
+
+After each of these actions, a message at the bottom has the button _Undo_ for some
+seconds. The undo of an extension sets the earlier end again. An ended silence
+cannot be started again in Alertmanager, so the undo of _End now_ makes a copy with
+the same matchers, comment and end.
+
+_Extend_ and _Silence again_ ask before they save if the silence matches more than 10
+alerts (or the number in the [profile](profiles.md#rules-for-silences)), in the same way as the [form](#save). The undo does not ask.
+
+15 minutes before a silence that you created ends, a notification offers to extend it or to
+end it without opening the app. See
+[Silence that ends soon](notifications.md#silence-that-ends-soon).
+
+If the server is not reachable, the action fails with a message. The app does not
+repeat it later. If the connection ends after the app sent the change, the message is
+_No answer_, and the list is read again and shows if the change is saved.
+
+## Create or edit a silence
+
+Tap _New silence_ for an empty form, or tap a silence to edit it. On a wide screen,
+the form opens next to the list. If the silence is expired, the form creates a new
+one with the same matchers and comment, and with you as the creator.
+
+### Matchers
+
+An alert must match all matchers of the silence. A matcher has the name of a label,
+an operator and a value:
+
+| Operator | Matches if the label                  |
+| -------- | ------------------------------------- |
+| `=`      | has this value                        |
+| `!=`     | does not have this value              |
+| `=~`     | matches the regular expression        |
+| `!~`     | does not match the regular expression |
+
+A regular expression must match the whole value, so `node` does not match `node-1`,
+but `node.*` does. A label that an alert does not have counts as an empty value.
+At least one matcher must not accept an empty value. Alertmanager refuses the
+silence otherwise, because it would match every alert.
+
+Below the matchers, the form shows how many alerts match now and the first three of
+them. The number follows each change of the matchers. Tap an alert to open it. A
+silence can also match no alert, for example if you prepare it for planned work. The
+number contains the alerts that fired when the form was opened.
+
+![The form for a new silence with two matchers, which match 7 alerts](images/silences/form.png)
+
+### End, comment and creator
+
+_1 hour_, _4 hours_ and _1 day_ count from the current time. _Other time_ asks for a
+date and a time in the time zone of the phone.
+
+The comment is mandatory in the app, so other operators know the reason. The creator
+of a new silence is your name in Grafana. You can change it, and Alertmanager does
+not check it.
+
+### Save
+
+If something is missing or wrong, the form shows the problem at the field and saves
+nothing. If the silence matches more alerts than the
+[profile](profiles.md#rules-for-silences) permits, which is 10 by default, the app shows the number and
+asks before it saves. The app reads the alerts again for this, so the number can
+differ from the one in the form. If the alerts cannot be read, nothing is saved.
+
+If the [app lock](profiles.md#app-lock) is on, you must also unlock with your
+fingerprint, your face or the screen lock of the phone after you tap _Silence_ in
+this question. If you close the prompt or the unlock fails, nothing is saved. The
+question then opens again and says why, and the form keeps your text.
+
+After the silence is saved, _Undo_ ends it, or restores the silence as it was before
+the change. If the undo gets no answer, you cannot tap _Undo_ again, because this could
+create the silence twice. Look for it in the list instead.
+
+If you change the matchers of an active silence, Alertmanager ends it and creates
+another one. The old silence is then in the list as expired.
+
+## Problems
+
+| Message                | Reason                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| _Not permitted_        | Your Grafana account has no role that can change silences.                                                    |
+| _Not found_            | The Alertmanager data source of the profile was deleted in Grafana. Choose one in the [profile](profiles.md). |
+| _No Alertmanager_      | The profile has no Alertmanager data source. Tap _Open settings_ and choose one in the profile.               |
+| _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                            |
+| _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                      |
+| _No answer_            | The connection ended after the app sent the change. Look for the silence in the list before you save again.   |

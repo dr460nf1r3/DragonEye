@@ -1,0 +1,45 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+
+import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import java.time.ZoneId
+import kotlin.time.Duration
+
+@Immutable
+internal sealed interface DashboardState {
+    data object Loading : DashboardState
+
+    data class Failed(
+        val error: StackError,
+    ) : DashboardState
+
+    data class Content(
+        val title: String,
+        val isStarred: Boolean,
+        val window: TimeWindow,
+        /** The time that [window] is at the moment, as a start for the choice of another one. */
+        val period: TimeRange,
+        val refresh: Duration?,
+        val zone: ZoneId,
+        /** Only the panels that do not have the zone of the dashboard. */
+        val panelZones: Map<PanelKey, ZoneId> = emptyMap(),
+        val variables: List<ResolvedVariable>,
+        val links: List<ResolvedLink>,
+        val rows: List<PanelRow>,
+        /** A panel without a result was not visible yet, or is not in the snapshot. */
+        val results: Map<PanelKey, PanelResult>,
+        /** Null while the dashboard is live. */
+        val snapshot: SnapshotAge?,
+        val problem: StackError?,
+        val isRefreshing: Boolean,
+    ) : DashboardState
+}
+
+internal fun DashboardState.Content.zoneOf(panel: PanelKey): ZoneId = panelZones[panel] ?: zone

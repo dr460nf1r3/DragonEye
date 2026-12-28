@@ -1,0 +1,45 @@
+[changelog]
+header = """
+# Changelog
+
+All notable changes to DragonEye.
+
+"""
+# The app, the GitHub release and the F-Droid repository show a section as plain text, so an entry has no other mark.
+body = """
+{% if version %}\
+    ## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}\
+    ## [unreleased]
+{% endif %}\
+{% set shown = commits | group_by(attribute="group") %}\
+{% if shown | length == 1 and shown is containing("internal") %}
+    - Updates of the libraries and internal changes
+{% endif %}\
+{% for group, commits in shown %}{% if group != "internal" %}
+    ### {{ group | striptags | trim }}
+    {% for commit in commits %}
+        - {% if commit.scope %}{{ commit.scope | capitalize }}: {% endif %}\
+            {{ commit.message | upper_first }}\
+    {% endfor %}
+{% endif %}{% endfor %}
+"""
+trim = true
+footer = ""
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+commit_parsers = [
+  # The name "internal" is also in the template.
+  { message = "^\\w+(\\(.*\\))?!?: merge ", group = "internal" },
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug fixes" },
+  { message = "^perf", group = "<!-- 2 -->Performance" },
+  { message = ".*", group = "internal" },
+]
+protect_breaking_commits = false
+filter_commits = false
+tag_pattern = '^[0-9]+\.[0-9]+\.[0-9]+'
+sort_commits = "oldest"

@@ -1,0 +1,13 @@
+prometheus_build_info{branch="unknown",goarch="amd64",goos="linux",goversion="go1.27.4",revision="unknown",tags="builtinassets",version="3.16.0"} 1
+# HELP prometheus_tsdb_head_chunks_storage_size_bytes Size of the chunks_head directory.
+# TYPE prometheus_tsdb_head_chunks_storage_size_bytes gauge
+prometheus_tsdb_head_chunks_storage_size_bytes 2.331911e+06
+# HELP prometheus_tsdb_head_series Total number of series in the head block.
+# TYPE prometheus_tsdb_head_series gauge
+prometheus_tsdb_head_series 8716
+# HELP prometheus_tsdb_storage_blocks_bytes The number of bytes that are currently used for local storage by all blocks.
+# TYPE prometheus_tsdb_storage_blocks_bytes gauge
+prometheus_tsdb_storage_blocks_bytes 1.2350925e+07
+# HELP prometheus_tsdb_wal_storage_size_bytes Size of the write log directory.
+# TYPE prometheus_tsdb_wal_storage_size_bytes gauge
+prometheus_tsdb_wal_storage_size_bytes 5.086175e+06

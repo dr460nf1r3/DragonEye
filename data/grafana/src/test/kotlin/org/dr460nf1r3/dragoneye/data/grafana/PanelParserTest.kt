@@ -1,0 +1,70 @@
+package org.dr460nf1r3.dragoneye.data.grafana
+
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PanelParserTest {
+    private val parser = PanelParser(Fixtures.names, hasLoki = true)
+
+    // The first case is ported from
+    // packages/grafana-ui/src/components/SingleStatShared/SingleStatBaseOptions.test.ts of Grafana 13.4.0 (Apache-2.0).
+    @Test
+    fun `a percentage of a panel from before Grafana 8 has limits`() {
+        val panels =
+            mapOf(
+                """"type": "bargauge", "fieldConfig": {"defaults": {"unit": "percentunit"}}""" to (0.0 to 1.0),
+                """"type": "gauge", "fieldConfig": {"defaults": {"unit": "percent", "max": 50}}""" to (0.0 to 50.0),
+                """"type": "stat", "pluginVersion": "7.5.1", "fieldConfig": {"defaults": {"unit": "percent"}}""" to
+                    (0.0 to 100.0),
+                """"type": "stat", "pluginVersion": "11.2.0", "fieldConfig": {"defaults": {"unit": "percent"}}""" to
+                    (null to null),
+                """"type": "stat", "fieldConfig": {"defaults": {"unit": "s"}}""" to (null to null),
+                """"type": "timeseries", "fieldConfig": {"defaults": {"unit": "percent"}}""" to (null to null),
+            )
+
+        panels.forEach { (panel, limits) ->
+            val fields = parser.parse(json("{$panel}"), PanelKey("1")).fields.defaults
+            assertEquals(panel, limits, fields.min to fields.max)
+        }
+    }
+
+    @Test
+    fun `reads what all panel types have`() {
+        val stat = parser.parse(recordedPanel(5), PanelKey("5"))
+        val table = parser.parse(recordedPanel(8), PanelKey("8"))
+
+        assertEquals("Target \$job", stat.title)
+        assertEquals(GridPosition(x = 0, y = 10, width = 8, height = 4), stat.grid)
+        assertEquals("job", stat.repeat)
+        assertFalse(stat.hasTransformations)
+        assertNull(table.repeat)
+        assertTrue(table.hasTransformations)
+    }
+
+    @Test
+    fun `reads the query options and ignores a disabled transformation`() {
+        val panel =
+            json(
+                """
+                {"maxDataPoints": 50, "interval": "30s", "timeFrom": "2h", "timeShift": "", "repeat": "",
+                                "description": "Why", "transformations": [{"id": "merge", "disabled": true}]}
+                """.trimIndent(),
+            )
+
+        val parsed = parser.parse(panel, PanelKey("1"))
+
+        assertEquals(
+            QueryOptions(maxDataPoints = 50, minInterval = "30s", relativeTime = "2h", timeShift = null),
+            parsed.query,
+        )
+        assertEquals("Why", parsed.description)
+        assertNull(parsed.repeat)
+        assertFalse(parsed.hasTransformations)
+    }
+}

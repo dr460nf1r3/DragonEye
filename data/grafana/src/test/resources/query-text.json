@@ -1,0 +1,49 @@
+{
+  "results": {
+    "A": {
+      "status": 200,
+      "frames": [
+        {
+          "schema": {
+            "refId": "A",
+            "meta": {
+              "type": "timeseries-multi",
+              "typeVersion": [0, 0],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "string"
+              },
+              "executedQueryString": "Expr: \"a\"\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "Value",
+                "type": "string",
+                "typeInfo": {
+                  "frame": "string"
+                },
+                "labels": {},
+                "config": {
+                  "displayNameFromDS": "\"a\""
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [[1798334037358], ["a"]]
+          }
+        }
+      ]
+    }
+  }
+}

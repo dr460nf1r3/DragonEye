@@ -1,0 +1,20 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      {
+        "metric": {
+          "__name__": "up",
+          "instance": "127.0.0.1:9100",
+          "job": "node"
+        },
+        "values": [
+          [1798334023.83, "1"],
+          [1798334028.83, "1"],
+          [1798334033.83, "1"]
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,408 @@
+# Offline state
+
+Follow-up 6. Without a connection, the app shows the last data of the starred dashboards, the alerts, the silences and
+the dashboard list, each with its age.
+
+## 1. Decisions
+
+- Kept data: The starred dashboards with their results, the last alert list, the last silences and the dashboard list.
+- Age: Each screen shows the age of its data.
+- Writes: Refused without a connection, with a clear message. The app has no queue of writes.
+- Logs: No log line is stored on the device (follow-up 1).
+- Rule: One freshness rule in one module, for the screens, the widgets, the tile and the watch.
+- Offline: The result of a request decides. The network state of Android only explains it and starts a new attempt.
+- Storage: Encrypted files with Tink, as today. No database.
+- Base specification: This follow-up replaces the offline snapshot of its section 6.1. Its sections 4.3, 5.3 and 10
+  change with the code.
+- Format change: Kept data of another format version is deleted. The app has no migration of it.
+
+## 2. Reference sources
+
+- Android guide "Build an offline-first app" (read 2026-12-27): The local value first, and writes only when online.
+- `android/nowinandroid`, branch `main` (Apache-2.0): To read. Its network monitor decides the offline state alone,
+  which section 5 does not do.
+- `grafana/grafana` 13.4.0 (AGPL-3.0): The status codes of `pkg/util/proxyutil/reverse_proxy.go` and
+  `pkg/api/ds_query.go`. To read, nothing is ported.
+- `grafana/grafana-prometheus-datasource` 13.3.2: The status of a failed query. To read, nothing is ported.
+- OkHttp 5.5.1 (Apache-2.0): `EventListener`, and `SocketEffect` of MockWebServer for the tests. It is a dependency
+  today.
+
+## 3. What the device keeps
+
+| Data                          | Written after                                  | Limit                        |
+| ----------------------------- | ---------------------------------------------- | ---------------------------- |
+| Starred dashboard and results | Each round of queries, at most once per minute | 16 MiB of JSON per dashboard |
+| Alerts                        | Each answer, also from a push or from polling  | 16 MiB of JSON               |
+| Silences                      | Each answer that a part of the app reads       | 16 MiB of JSON               |
+| Dashboard list                | Each complete list, and each accepted star     | 16 MiB of JSON               |
+
+- The app does not keep results of the query console, log lines, targets, rules, stack health or the alert history.
+  Without a connection, these screens show the value in memory with its age, or the error.
+- The query log of section 6.3 stays as it is, so the user can still read the old queries.
+- A panel of type `logs` keeps its title and position. Its place shows "Log lines are not saved". The writer removes
+  the result, not the screen, so a log line never reaches the file.
+- The annotations of follow-up 3 are kept as a part of the dashboard.
+- The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
+
+### Complete dashboards
+
+Today a snapshot has only the panels that were on the screen in the last 5 minutes. This changes:
+
+- After the visible panels have an answer, the app queries the other panels of a starred dashboard one time. It runs
+  two of these queries at the same time, and a visible panel always goes first. This is the fill.
+- The fill uses the variables and the time range of the open dashboard. It runs again when the user changes them, and
+  at the earliest 15 minutes after the last fill with the same ones.
+- It includes the panels in closed rows and leaves out the panels of type `logs`. It stops when the user leaves the
+  dashboard.
+- It queries at most 100 panels, in the order of the dashboard.
+- Each panel has its own time and its own range. A panel that is more than 5 minutes older than the newest panel shows
+  its own age.
+- A dashboard is kept with the time range and the variables that the user chose last. The saved data gets a field for
+  the time range, because today the offline view shows the default range of the dashboard above other data.
+- When the panels need more than 16 MiB, the writer leaves out the ones that do not fit. They show "Too large to
+  save".
+
+### Refresh in the background
+
+- The refresh in the background is off by default. A star thus costs queries only while the dashboard is open.
+- The profile has the setting "Refresh starred dashboards in the background" with an interval. The values are
+  15 minutes, 30 minutes, 1 hour, 2 hours, 6 hours, 12 hours and 24 hours. 15 minutes is the minimum of WorkManager.
+- The profile has two more switches for it: "Only on an unmetered network" and "Only while charging". Both are on by
+  default.
+- A run loads the dashboard list, the alert list, the silences and each starred dashboard of the profile, with the
+  default time range and the stored variable values. It is the same code as the fill.
+- WorkManager runs it as one unique periodic work per profile, on the one `WorkManager` of the application. Android can
+  delay a run, so the interval is a minimum and the settings page says so.
+- A run does not start while the profile needs a login. It ends after the first answer that is not a success, so a
+  server with a problem gets no more load. It gives no notification.
+- A run has a limit of 2 minutes and of the storage limits of section 7. The settings show the time and the result of
+  the last run.
+- A sign-out, the removal of the profile or the last star cancels the work.
+
+## 4. Architecture
+
+A new JVM module `core:kept` has the last known value, its age and its storage contract.
+
+| Type         | Content                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `Dated`      | A value and the time when the app read it. Moved from `core:surface`.                    |
+| `Reading`    | The last `Dated` value and the problem of the newest attempt. Moved from `core:surface`. |
+| `Freshness`  | The one rule for current, stale and missing. Moved from `SurfaceContent.kt`.             |
+| `KeptKind`   | A name, a format version and a serializer for one type of data.                          |
+| `KeptStore`  | The storage contract: observe, write, list the headers, delete one, a profile or all.    |
+| `KeptFeed`   | Gives the kept value at once, then the answer of the server, as a `Flow` of `Reading`.   |
+| `KeptWriter` | Takes each answer and writes at most one time per minute for each entry.                 |
+| `KeptOwner`  | The port that gives the user of a profile. `app` implements it with `Sessions`.          |
+
+### Way of a value
+
+1. A screen collects a `KeptFeed`. It gets the kept value from the store immediately, with its age.
+2. The feed reads from the server at the same time. The screen thus does not wait for a connection timeout.
+3. A success replaces the value and clears the problem. A failure keeps the value and sets the problem.
+4. The observers write. `ObservedAlertSource`, `ObservedDashboardCatalog` and a new observer of the silences give each
+   answer to the `KeptWriter`, so a refresh after a push also updates what the user sees offline.
+5. An observer only hands the value over. A slow or full storage thus does not delay the notification of an alert.
+
+`ProfileFeed`, `AlertFeed`, the feed of the silences and the loader of the dashboards each have an own rule for the
+last value today. They all use `KeptFeed` after this follow-up. `ProfileFeed` can have no store, for data that is not
+kept.
+
+`SnapshotStore`, `SnapshotFormat` and `KeptDashboards` are removed. `DashboardSnapshot` becomes the value of a
+`KeptKind`. `DashboardViewer.open` gives a `Flow`, because the kept dashboard comes before the live one.
+
+### Freshness
+
+- A value is current when the newest attempt succeeded and the value is not older than 30 minutes.
+- A value is stale in all other cases. A value from more than one minute in the future is stale, because the clock
+  changed.
+- A value that does not exist is missing, with its reason. The app never shows `0` or "no alerts" for it.
+- `StackError.isOutage` moves to `core:model`. Today the dashboards read status 502 as an outage and the widgets read
+  it as another error. Both use the same function after this follow-up.
+- The watch app (follow-up 2) uses `Freshness` from `core:kept` for its stale mark.
+
+### Module graph
+
+New and changed lines of section 4.3 of the base specification. A line with "adds" keeps its other modules.
+
+```
+core:kept          ──▶ core:model
+core:alerts        ──▶ core:kept, core:model
+core:dashboard     ──▶ core:kept, core:model
+core:surface       adds core:kept
+core:ui            adds core:kept
+core:device        adds core:kept
+app                adds core:kept
+feature:dashboards, feature:alerts, feature:silences, feature:settings  add core:kept
+```
+
+`core:kept` has no Hilt and no Android, because the relay gets it through `core:alerts`. `testing:fakes` gets
+`FakeKeptStore` and the contract test `KeptStoreContract`. The fake and the real store both run it.
+
+## 5. When the app is offline
+
+The result of a request decides, for these reasons:
+
+- A server in the home network works on a Wi-Fi network without internet. Android does not call this network
+  validated.
+- With a VPN, Android reports a network although the server is not reachable, and the other way around.
+- A server can stop while the phone has a perfect connection.
+
+| Result of the request                        | Meaning             | Kept data                                 |
+| -------------------------------------------- | ------------------- | ----------------------------------------- |
+| No connection, timeout, status 502, 503, 504 | Outage              | Shown, with the offline banner            |
+| Certificate not trusted, redirect to a login | No direct way       | Shown, with the error and its action      |
+| Local network permission missing             | Permission          | Shown, with the button for the permission |
+| Status 500 and others, answer not readable   | Server error        | Shown, with the error                     |
+| Signed out                                   | Login needed        | Not shown, because the user is not known  |
+| Status 403 or 404 for the data itself        | Not permitted, gone | Not shown, the error is on the screen     |
+
+- The banner always names the real problem. Kept data thus does not hide an error that the user can correct.
+- A status 404 does not delete kept data, because a reverse proxy can answer with it when Grafana is down. The next
+  complete dashboard list deletes what is not there or has no star.
+- When Grafana answers and only Prometheus does not, a panel query has the status 502 in its result. The panel then
+  shows its kept result with a stale mark, if the variables and the time range are the same.
+- When only Alertmanager does not answer, the proxy of Grafana gives 502 or 504. The alerts and the silences are then
+  offline, and the dashboards stay live.
+
+### Network state
+
+The port `DeviceNetwork` of `core:model` gives the state of the default network: none, sign-in page, blocked or
+connected. `core:device` implements it with `registerDefaultNetworkCallback` and declares the permission
+`ACCESS_NETWORK_STATE`, which the APK already has through WorkManager. The app uses the state for three things only:
+
+- The words of the banner after a failed request. "Your phone has no network", "The Wi-Fi network needs a sign-in" or
+  "Android blocks the network for this app" is more useful than "Server not reachable". A certificate error in a
+  network with a sign-in page gets the text of the sign-in page.
+- A new attempt. When the default network changes and the last result of a visible screen was an outage, the screen
+  reads again after one second. It does this one time per change.
+- A write without any network, see section 6.
+
+The state never stops a read and never marks data as current.
+
+## 6. Writes
+
+- These writes need the server: acknowledge, silence, extend and end a silence, undo, star, and the annotations of
+  follow-up 3. They are not stored for later and not repeated by the app.
+- Without any default network, the app refuses the write immediately. In each other case it sends the write one time,
+  because only the server knows if it is reachable.
+- The buttons stay enabled on kept data. A disabled button gives no reason, and the connection can be back already.
+- The message names the action and the reason, for example "Not acknowledged. Your phone has no network. Nothing was
+  changed." It has the button "Try again", and a tap on it is a new decision of the user.
+- `RemoteControl` counts the alerts on the server before it saves a silence. An action on an old list thus never uses
+  the old number of alerts for the confirmation.
+- A form keeps its text after a refused write.
+- The notification actions use the same rule and the same words.
+
+### A write without an answer
+
+A connection can end after the server has the request. "Nothing was changed" would then be wrong.
+
+- A new error `StackError.AnswerLost` says that a write left the phone and has no answer. An `EventListener` of OkHttp
+  records if the request was started. A status 502 or 504 for a write has the same meaning.
+- The message is "No answer. Check the silences before you repeat this." The next successful read shows the truth.
+- The body of each write is a `OneShotBody`, so OkHttp cannot send it a second time after a broken connection.
+- `AnswerLost` never belongs to a read. A read without an answer is `Unreachable`.
+
+A sign-out, a profile change and the settings work without a connection, because they change the phone. The
+registration for push repeats in the background as before. It restores a state and is not an action of the user on the
+stack.
+
+## 7. Storage
+
+- `EncryptedKeptStore` in `core:device` replaces `EncryptedSnapshotStore`. It keeps one file per entry in
+  `noBackupFilesDir/kept/<profile>/`. The names of the profile and of the file are digests.
+- A file has two encrypted parts: a small header and the content. The header has the kind, the format version, the
+  owner, the ID, the title and the time. A list reads only the headers. Today it decrypts each complete snapshot.
+- The content is JSON, compressed with gzip and then encrypted with the AES-256-GCM key set of the app.
+- The path is part of the encryption of the header, and the encrypted header is part of the encryption of the content.
+  A file or a part of it is thus not valid in another place.
+- A write replaces the file as a whole with `AtomicFile`. If the storage is full, the old file stays with its old age.
+- A file that cannot be decrypted or has another version is deleted and counts as missing. A Keystore that does not
+  answer for a moment is not a reason to delete.
+
+### Format version
+
+- Each `KeptKind` has a version number. A new optional field with a default value does not change it.
+- Each other change increases the number, and the app then deletes the old entries. The next connection writes new
+  ones.
+- A test decodes a committed sample file of each kind. It fails when the format changes without a new number, and its
+  message says so.
+- The directory `snapshots` of the earlier versions is deleted one time, without a conversion.
+
+### Limits
+
+- All kept data of the phone has at most 64 MiB on the storage. When a write goes over this, the oldest dashboards are
+  deleted first. The alerts, the silences and the dashboard list are never deleted for this reason.
+- An entry over 16 MiB of JSON is not written, and its old entry stays with its old age. The log gets the kind and the
+  size.
+- An entry that is older than 30 days is deleted at the start of the app.
+
+### Why no database
+
+| Point      | Files with Tink         | Room with SQLCipher                      | Room with encrypted fields    |
+| ---------- | ----------------------- | ---------------------------------------- | ----------------------------- |
+| New parts  | None                    | Room, a KSP processor, a native library  | Room, a KSP processor         |
+| APK        | No change               | 4.1 MB for all processor types           | Small                         |
+| Encryption | One key set, exists     | A second key and its life in memory      | Titles and times stay visible |
+| New format | Delete the entry        | A schema and a migration for each change | The same                      |
+| Query      | By profile, kind and ID | SQL, which nothing here needs            | SQL, but not on the content   |
+
+Each entry is read and written as a whole, so a database only adds cost. `androidx.security:security-crypto` is not
+used, because Tink and DataStore already do its work.
+
+## 8. User interface
+
+No new hero element (base specification, section 5.1). The offline state stays quiet, and the severity of an alert
+keeps its colour.
+
+### Age
+
+- `DataAge` in `core:ui` writes the age. It uses `TimeText`, and the text follows the clock each minute.
+- The top bar of each screen with data has the age as its subtitle, for example "Updated 2 minutes ago". A stale value
+  has the clock icon and "Saved 3 hours ago, 14:05". The bar stays visible when the banner scrolls away.
+- The query console shows the age at its result, because its top bar has no data.
+- The screens for the profile, the settings and the forms have no age, because their data is on the phone.
+- A time in the future gives no relative age. The text is then the date and the time.
+
+### Offline banner
+
+- `KeptNotice` in `core:ui` is a `NoticeCard` with the warning colour roles, the words of section 5, the age and the
+  button of `ErrorAction`. It replaces `SnapshotNotice`, `StaleMessage` and the error card of the offline list.
+- It is the first item of the content. It appears and goes away with the springs of `MaterialTheme.motionScheme`.
+- While the first attempt runs, the kept content has only the age and the progress indicator. The banner comes with
+  the failure. After the success, the content changes in place and the scroll position stays.
+
+### Screens
+
+- **Dashboard list**: the complete list with folders and search. A starred dashboard with data shows its age. A
+  dashboard without data shows "Not saved on this phone", and a tap explains how a star keeps it.
+- **Dashboard**: the kept panels. The time range, the variables and the refresh interval show their values and are
+  disabled, with a text below them that says why. Zoom, cursor, legend and full screen work with the kept points. The
+  time axis ends at the end of the kept range.
+- **Alerts**: the kept alerts with filters, groups and detail. An alert shows when it started, and not how long it
+  fires, because nobody knows if it still fires.
+- **Empty alerts**: an old empty list shows "No alert at 14:05" with the neutral mark. The green mark is only for a
+  current list.
+- **Silences**: the state of a kept silence comes from its start, its end and the clock of the phone. A silence whose
+  end has passed says "Ended at 15:00, if nobody changed it".
+- **Settings**: "Data for offline use" has a switch, the size and the button "Delete saved data". The switch is on by
+  default. Off deletes the data and stops the writer.
+- **Widgets and tile**: no visible change, except that status 502, 503 and 504 now says "Server not reachable".
+
+### Accessibility
+
+- Stale is never shown by colour only. It has the clock icon and a text.
+- Kept content is not dimmed, because the contrast of 4.5:1 must hold.
+- The reason in the banner is a polite live region. The age is outside of it, or a screen reader would speak each
+  minute.
+- A disabled control has its reason as a state description. A screen reader reads the age of a panel after its title.
+
+## 9. Not in this follow-up
+
+- A queue of writes, also not as a setting.
+- Kept data for dashboards without a star.
+- Kept results of the query console, log lines, targets, rules, health and history.
+- An export or a share of kept data.
+- Other time ranges or variables in the offline view. Only the last one is kept.
+
+## 10. Tests and test stack
+
+### Unit tests
+
+- `KeptStoreContract`: write, observe, list, replace, delete, two profiles, another owner, another version.
+- `Freshness`: the limit, the failed attempt, the clock that goes back. The tests of `SurfaceContent` move with the
+  rule.
+- `KeptFeed`: the kept value comes before the answer, a failure keeps it, a change of the profile never shows the
+  value of the other one.
+- `KeptWriter` with virtual time: one write per minute, the last value wins, no write after a sign-out.
+- The fill: visible panels first, two at the same time, no second fill before 15 minutes, no query without a star.
+- The writer removes the result of a logs panel. The test looks for the text of a log line in the decrypted file.
+- Each row of the table in section 5, as one list of cases for all screens.
+- MockWebServer gives the failures with TLS: a refused connection, a connection that ends before and after the request
+  (`SocketEffect.CloseSocket`), a server that stalls (`SocketEffect.Stall`), an unknown certificate, a redirect, 502,
+  503, 504 and a page in place of JSON. For a write that loses its answer, the server counts exactly one request.
+
+### Robolectric tests
+
+- Refresh in the background: off by default, the work exists only while the setting is on and a star exists, each
+  interval and both constraints reach WorkManager, a failed answer ends the run, a sign-out cancels the work, and the
+  push, the surfaces and this work share one `WorkManager`.
+- `EncryptedKeptStore`: restart, damaged file, moved file, parts of two files, full storage, eviction, 30 days, lost
+  key, Keystore error. No title, UID, label or profile name is readable in the files or in their names.
+- `DeviceNetwork` with `ShadowConnectivityManager`: each state, and one new attempt per change.
+- `app`: sign-out, deletion of a profile and another Grafana URL leave no file in `kept`. A locked app shows no kept
+  data.
+
+### Test stack
+
+- `testing:stack` gets `CuttableConnection`, a TCP forwarder between the test and Caddy. A `stackTest` signs in, reads
+  dashboards, alerts and silences, cuts the connection, starts the app classes again and reads the kept values. It
+  then refuses a silence, connects again and sees no new silence in Alertmanager. The other suites are not disturbed.
+- `nix run .#stack-test` stops real processes as its last step, one after the other: Alertmanager, Prometheus and
+  Grafana. It checks the status that the app gets for each one (section 5), starts the process again and waits until
+  it is ready. This step needs `process-compose process stop`. It runs only when the script itself started the stack.
+- `scripts/e2e.sh` turns the network of the emulator off, starts the app again and finds the kept alerts with their
+  age.
+
+### Images and documentation
+
+- Screen images: the banner for each network state, the dashboard list, a dashboard with a missing, an older and a
+  logs panel, the alerts, the old empty list, the silences, the settings, a refused write. Light, dark, wide and with
+  a large font.
+- An architecture test forbids `RemoteControl` and `SilenceControl` in a class with the suffix `Worker`, so nobody
+  adds a queue of writes by accident.
+- User documentation: a new page "Without a connection". The pages of the dashboards, the alerts, the silences and the
+  security link to it.
+
+## 11. Security
+
+Kept data has host names, label values, comments and names of users. It gets the protection of the logins.
+
+- The files are encrypted with a key set that a key of the Android Keystore protects. They are in the directory
+  without backup, `android:allowBackup` stays `false`, and `data_extraction_rules.xml` stays closed.
+- **Owner**: the header has a digest of the Grafana URL and the login name. The store gives a value only to the same
+  owner. Another Grafana or another user of the same profile thus never sees the data of the one before. The alerts
+  and the silences also have the UID of their data source.
+- **Sign-out**: deletes the kept data of the profile first, then the login. It also removes the values of its widgets.
+- **Session ends by itself**: the data stays, but no screen shows it before a new login. A login of another user
+  deletes it.
+- **Removed profile, other Grafana URL, other login method**: the kept data is deleted before the profile changes.
+- **New password or token of the same user**: the data stays.
+- **App lock**: a locked app reads no kept data for a screen. The refresh after a push still writes, so the key set is
+  not bound to an unlock. The protection against a stolen unlocked phone is the lock screen of the app, not the
+  encryption.
+- **Lost key**: the files are deleted, and the user signs in again as before.
+- The log has the kind, the size and the type of an error. It never has a title, a label, a value or an address.
+- The app cannot overwrite deleted flash memory. The key set stays, because the other profiles need it.
+
+## 12. Done
+
+The rules "Done means" of `AGENTS.md` apply. Also:
+
+- A start in airplane mode shows the kept alerts within one second on a phone, without a wait for a timeout.
+- A test on a phone covers airplane mode, a Wi-Fi network without internet, a VPN that is off and a sign-in page.
+- No other module has an own rule for the age of a value. A search for the limit of 30 minutes finds one place.
+
+## 13. Open
+
+- Whether Android sends the sign-in page state in time for the first failed request. If not, the words change when it
+  comes.
+- The size of a kept dashboard of the owner. The limits come from synthetic data, not from a real stack.
+- Whether Caddy accepts the forwarded port of `CuttableConnection`. The test for it comes first.
+
+## 14. Decisions that the owner can change
+
+1. Files with Tink and no database (section 7).
+2. No migration of kept data. A new format deletes the old entries (section 7).
+3. The fill queries the hidden panels of a starred dashboard one time per opening (section 3). Alternative: only
+   visible panels, which gives fewer queries and an offline view with gaps.
+4. The refresh in the background is off by default, with an interval that the user sets (section 3). This is a decision
+   of the owner.
+5. One limit of 30 minutes for all data (section 4).
+6. Kept data is shown for each error except signed out, 403 and 404 (section 5). Before, only an outage showed it.
+7. The write buttons stay enabled offline (section 6). Alternative: disabled buttons with a text.
+8. A sign-out deletes the kept data, and an expired session only hides it (section 11).
+9. The refresh writes kept alerts also while the app lock is on (section 11). Alternative: no kept alerts with the app
+   lock.
+10. The limits: 16 MiB per entry, 64 MiB in total, 30 days (section 7).
+11. The switch "Data for offline use" is on by default (section 8).
