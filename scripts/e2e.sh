@@ -100,8 +100,7 @@ prepare_android() {
 	for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
 		adb shell settings put global "$scale" 0
 	done
-	# The keyboard would cover the fields.
-	adb shell settings put secure show_ime_with_hard_keyboard 0
+	no_keyboard
 }
 
 open_app() {
@@ -117,7 +116,7 @@ sign_in() {
 		write_tag profile_name "Stack" &&
 		tap_tag profile_password_login &&
 		write_tag profile_grafana_url "$grafana_url" &&
-		tap_tag profile_user_certificates &&
+		switch_on profile_user_certificates &&
 		tap_tag profile_save &&
 		write_tag login_user_name "local" &&
 		write_tag login_password "dragon:eye" &&
