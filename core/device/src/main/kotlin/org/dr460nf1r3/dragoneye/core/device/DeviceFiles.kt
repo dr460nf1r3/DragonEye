@@ -35,8 +35,8 @@ import java.io.File
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
  * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots
- * belong to the user that [userOf] gives for a profile, or null without a session. The [contents] are outside of the files
- * and go with them.
+ * belong to the user that [userOf] gives for a profile, or null without a session. The [contents] are outside of the
+ * files and go with them.
  */
 internal class DeviceFiles(
     context: Context,
