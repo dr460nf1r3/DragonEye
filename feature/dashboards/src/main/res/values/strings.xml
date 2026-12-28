@@ -75,6 +75,10 @@
     <string name="dashboards_event_since">Since %1$s, still active at %2$s</string>
     <string name="dashboards_event_before">Since before %1$s, still active at %2$s</string>
     <string name="dashboards_event_before_until">Since before %1$s, until %2$s</string>
+    <plurals name="dashboards_event_hidden">
+        <item quantity="one">%1$,d more event is here. Zoom in to see it.</item>
+        <item quantity="other">%1$,d more events are here. Zoom in to see them.</item>
+    </plurals>
     <string name="dashboards_event_tags">Tags</string>
     <string name="dashboards_event_author">Author</string>
     <string name="dashboards_event_severity">Severity</string>

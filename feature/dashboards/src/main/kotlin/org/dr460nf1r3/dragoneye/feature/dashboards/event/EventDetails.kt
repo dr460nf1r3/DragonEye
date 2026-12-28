@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.event
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -11,6 +12,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,7 +36,7 @@ import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.SheetList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.status.alertTitle
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -54,25 +56,40 @@ internal fun EventDetails(
     onAction: (AnnotationAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
-        details.error?.let {
-            ErrorCard(error = it, onRetry = null, onSignIn = onSignIn)
+    SheetList(modifier, gap = MaterialTheme.spacing.sectionGap) {
+        details.error?.let { error ->
+            item { ErrorCard(error = error, onRetry = null, onSignIn = onSignIn) }
         }
-        details.events.forEach { shown ->
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
-                EventHeading(shown.event)
-                when (val event = shown.event) {
-                    is ChartEvent.Annotation -> AnnotationFacts(event, zone)
-                    is ChartEvent.AlertState -> AlertFacts(event, zone)
-                }
-                if (shown.event is ChartEvent.Annotation) {
-                    AnnotationButtons(
-                        shown = shown,
-                        annotation = shown.event,
-                        isEnabled = !details.isBusy,
-                        onAction = onAction,
-                    )
-                }
+        items(details.events) { shown ->
+            EventPart(shown = shown, zone = zone, isEnabled = !details.isBusy, onAction = onAction)
+        }
+        if (details.hidden > 0) {
+            item { HiddenEvents(details.hidden) }
+        }
+    }
+}
+
+@Composable
+private fun HiddenEvents(count: Int) =
+    Text(pluralStringResource(R.plurals.dashboards_event_hidden, count = count, count))
+
+@Composable
+private fun EventPart(
+    shown: ShownEvent,
+    zone: ZoneId,
+    isEnabled: Boolean,
+    onAction: (AnnotationAction) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
+        EventHeading(shown.event)
+        when (val event = shown.event) {
+            is ChartEvent.Annotation -> {
+                AnnotationFacts(event, zone)
+                AnnotationButtons(shown = shown, annotation = event, isEnabled = isEnabled, onAction = onAction)
+            }
+
+            is ChartEvent.AlertState -> {
+                AlertFacts(event, zone)
             }
         }
     }

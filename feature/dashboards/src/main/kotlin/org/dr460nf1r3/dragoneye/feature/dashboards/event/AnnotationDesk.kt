@@ -22,6 +22,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.find
 import javax.inject.Inject
 
+private const val MOST_DETAILS = 100
+private val NEEDED =
+    compareByDescending<ChartEvent> { it is ChartEvent.AlertState && it.isActive }.thenByDescending { it.start }
+
 /** Shows, writes and deletes the annotations of one [panel]. */
 internal class AnnotationDesk(
     private val services: Services,
@@ -58,7 +62,8 @@ internal class AnnotationDesk(
         scope.launch {
             val session = services.sessions.state(ready.profile.id).first()
             val login = (session as? SessionState.SignedIn)?.run { user.login }
-            open(EventSheet.Details(events.map { ready.toShown(it, login) }))
+            val shown = events.mostNeeded().map { ready.toShown(it, login) }
+            open(EventSheet.Details(shown, hidden = events.size - shown.size))
         }
     }
 
@@ -179,3 +184,6 @@ internal fun EventSheet.failed(error: StackError): EventSheet =
 internal fun AnnotationAction.Add.toDraft() = AnnotationDraft(text = "", tags = emptyList(), start = start, end = end)
 
 internal fun ChartEvent.Annotation.toDraft() = AnnotationDraft(text = text, tags = tags, start = start, end = end)
+
+internal fun List<ChartEvent>.mostNeeded(): List<ChartEvent> =
+    if (size > MOST_DETAILS) sortedWith(NEEDED).take(MOST_DETAILS) else this

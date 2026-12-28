@@ -15,6 +15,8 @@ internal sealed interface EventSheet {
 
     data class Details(
         val events: List<ShownEvent>,
+        /** How many more events are at the place, because nobody reads a list of thousands. */
+        val hidden: Int = 0,
         /** The annotation that the user must confirm to delete. */
         val asked: ChartEvent.Annotation? = null,
         override val change: Int? = null,

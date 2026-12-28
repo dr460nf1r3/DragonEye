@@ -26,6 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import java.time.Duration
 
 private val DRAFT = AnnotationDraft(text = "Restarted", tags = listOf("deploy"), start = NOW, end = null)
 
@@ -47,6 +48,30 @@ class AnnotationDeskTest {
             assertEquals(mapOf(1L to DRAFT), editor.annotations)
             assertEquals(DeskState(notice = AnnotationNotice.Created(id = 1)), viewModel.annotations.state.value)
             assertEquals(reads + 1, screens.viewer.eventRequests.size)
+        }
+
+    @Test
+    fun `the details of too many events have the alerts that fire and then the newest events`() =
+        runTest {
+            val viewModel = openPanel(screens)
+            val old = FIRING.copy(start = NOW - Duration.ofDays(20))
+            val notes = List(5_000) { OWN.copy(id = it.toLong(), start = NOW - Duration.ofMinutes(it.toLong())) }
+
+            viewModel.send(AnnotationAction.Show(notes.reversed() + old))
+
+            val details = viewModel.annotations.state.value.sheet as? EventSheet.Details
+            assertEquals(listOf(old) + notes.take(99), details?.run { events.map { it.event } })
+            assertEquals(4_901, details?.hidden)
+        }
+
+    @Test
+    fun `the details of a few events keep the order of the chart`() =
+        runTest {
+            val viewModel = openPanel(screens)
+            viewModel.send(AnnotationAction.Show(listOf(OWN, FOREIGN, FIRING)))
+
+            val details = viewModel.annotations.state.value.sheet as? EventSheet.Details
+            assertEquals(listOf(OWN, FOREIGN, FIRING) to 0, details?.run { events.map { it.event } to hidden })
         }
 
     @Test

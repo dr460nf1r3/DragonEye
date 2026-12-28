@@ -131,6 +131,9 @@ class EventScreenshotTest {
     fun severalDetails() = desk("Events_details_several", details(FOREIGN, PENDING, FIRING))
 
     @Test
+    fun tooManyDetails() = desk("Events_details_too_many", details(FOREIGN).copy(hidden = 4_901))
+
+    @Test
     @Config(qualifiers = PHONE_DARK, fontScale = 2f)
     fun largeDetails() = desk("Events_details_dark_large_font", details(OWN))
 
