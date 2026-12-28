@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** Keeps the annotations in memory. As in Grafana, each new one gets an ID. */
 class FakeAnnotationEditor(
-    /** Each call fails with this error while it is not null. */
+    /** Each call fails with this error while it is not null. A write whose answer got lost still has its effect. */
     var error: StackError? = null,
     var knownTags: List<String> = emptyList(),
 ) : AnnotationEditor {
@@ -23,7 +23,7 @@ class FakeAnnotationEditor(
         panelId: Long,
         draft: AnnotationDraft,
     ): Outcome<Long> =
-        error.orElse {
+        write {
             places += dashboardUid to panelId
             places.size.toLong().also { annotations[it] = draft }
         }
@@ -44,5 +44,10 @@ class FakeAnnotationEditor(
     private fun ifKnown(
         id: Long,
         change: () -> Unit,
-    ): Outcome<Unit> = (error ?: StackError.NotFound.takeIf { id !in annotations }).orElse(change)
+    ): Outcome<Unit> = if (id in annotations) write(change) else Outcome.Failure(error ?: StackError.NotFound)
+
+    private fun <T> write(change: () -> T): Outcome<T> {
+        val outcome = error.takeUnless { it == StackError.AnswerLost }.orElse(change)
+        return error?.let { Outcome.Failure(it) } ?: outcome
+    }
 }

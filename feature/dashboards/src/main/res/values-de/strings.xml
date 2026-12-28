@@ -100,4 +100,5 @@
     <string name="dashboards_saving">Wird gespeichert …</string>
     <string name="dashboards_cancel">Abbrechen</string>
     <string name="dashboards_undo">Rückgängig</string>
+    <string name="dashboards_annotation_answer_lost">Grafana hat die Anmerkung vielleicht gespeichert, vielleicht auch nicht. Suche sie im Diagramm, bevor du sie erneut hinzufügst.</string>
 </resources>

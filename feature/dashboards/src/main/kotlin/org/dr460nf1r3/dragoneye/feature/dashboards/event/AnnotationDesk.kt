@@ -84,7 +84,7 @@ internal class AnnotationDesk(
         ready: LoadedDashboard.Ready,
         draft: AnnotationDraft,
     ) {
-        val form = (state.value.sheet as? EventSheet.Form)?.takeUnless { it.isBusy } ?: return
+        val form = (state.value.sheet as? EventSheet.Form)?.takeIf { it.isSaveable } ?: return
         open(form.copy(isBusy = true, error = null))
         change {
             if (form.id == null) {
@@ -151,7 +151,9 @@ internal class AnnotationDesk(
                     }
                 }
             }
-            if (outcome is Outcome.Success) dashboard.noteAnnotationChange()
+            if (outcome is Outcome.Success || outcome == Outcome.Failure(StackError.AnswerLost)) {
+                dashboard.noteAnnotationChange()
+            }
         }
     }
 

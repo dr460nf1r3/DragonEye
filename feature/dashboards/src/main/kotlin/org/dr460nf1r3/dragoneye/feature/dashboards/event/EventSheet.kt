@@ -27,5 +27,10 @@ internal sealed interface EventSheet {
         val knownTags: List<String> = emptyList(),
         override val isBusy: Boolean = false,
         val error: StackError? = null,
-    ) : EventSheet
+    ) : EventSheet {
+        /** To save again could add a second annotation. A change has the same result again, so it can repeat. */
+        val isAnswerLost: Boolean get() = id == null && error == StackError.AnswerLost
+
+        val isSaveable: Boolean get() = !isBusy && !isAnswerLost
+    }
 }

@@ -1,6 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -9,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -91,6 +96,23 @@ class AnnotationFormTest {
         }
 
         compose.onNodeWithText("Saving…").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `only a new annotation cannot be repeated after a lost answer`() {
+        var form by mutableStateOf(
+            EventSheet.Form(id = null, draft = EMPTY.copy(text = "Restarted"), error = StackError.AnswerLost),
+        )
+        compose.setContent {
+            Themed { AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it }) }
+        }
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("before you add it again", substring = true).assertExists()
+
+        form = form.copy(id = 1)
+
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("before you repeat it", substring = true).assertExists()
     }
 
     private fun show(

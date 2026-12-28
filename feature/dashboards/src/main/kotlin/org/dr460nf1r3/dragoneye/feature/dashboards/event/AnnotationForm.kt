@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.chart.time.MomentField
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.ZoneId
 
@@ -58,10 +59,16 @@ internal fun AnnotationForm(
         )
         TagFields(input.tags, StableList(form.knownTags))
         TimeFields(input, zone)
-        form.error?.let {
-            ErrorCard(error = it, onRetry = null, onSignIn = onSignIn)
+        form.error?.let { error ->
+            val lost = stringResource(R.string.dashboards_annotation_answer_lost)
+            ErrorCard(
+                error = error,
+                onRetry = null,
+                onSignIn = onSignIn,
+                explanation = if (form.isAnswerLost) lost else error.message().explanation,
+            )
         }
-        SaveButton(isBusy = form.isBusy, onSave = { input.complete()?.let { onAction(AnnotationAction.Save(it)) } })
+        SaveButton(form, onSave = { input.complete()?.let { onAction(AnnotationAction.Save(it)) } })
     }
 }
 
@@ -103,16 +110,16 @@ private fun problem(
 
 @Composable
 private fun SaveButton(
-    isBusy: Boolean,
+    form: EventSheet.Form,
     onSave: () -> Unit,
 ) {
     Button(
         onClick = onSave,
-        enabled = !isBusy,
+        enabled = form.isSaveable,
         modifier = Modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).fillMaxWidth(),
     ) {
         Text(
-            text = stringResource(if (isBusy) R.string.dashboards_saving else R.string.dashboards_save),
+            text = stringResource(if (form.isBusy) R.string.dashboards_saving else R.string.dashboards_save),
             style = MaterialTheme.typography.titleMediumEmphasized,
         )
     }

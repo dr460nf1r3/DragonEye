@@ -135,6 +135,13 @@ class EventScreenshotTest {
     fun failedForm() = desk("Events_form_failed", FORM.copy(error = StackError.Forbidden("no permission")))
 
     @Test
+    fun formWithoutAnswer() = desk("Events_form_lost", FORM.copy(error = StackError.AnswerLost))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun germanFormWithoutAnswer() = desk("Events_form_lost_german_dark", FORM.copy(error = StackError.AnswerLost))
+
+    @Test
     fun switches() = sheet("Events_switches", SETTINGS)
 
     @Test

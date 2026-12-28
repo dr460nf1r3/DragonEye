@@ -76,6 +76,50 @@ class AnnotationDeskTest {
         }
 
     @Test
+    fun `a new annotation whose answer got lost is not sent again, and the chart reads what exists`() =
+        runTest {
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Add(start = NOW, end = null))
+            assertEquals(1, viewModel.readsAfterLost(AnnotationAction.Save(DRAFT)))
+            assertEquals(StackError.AnswerLost, viewModel.form().error)
+
+            viewModel.send(AnnotationAction.Save(DRAFT))
+
+            assertEquals(mapOf(1L to DRAFT), editor.annotations)
+        }
+
+    @Test
+    fun `a change whose answer got lost can be saved again, because it has the same result`() =
+        runTest {
+            editor.annotations[1] = DRAFT
+            val change = AnnotationAction.Save(DRAFT.copy(text = "New text"))
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Edit(OWN))
+            assertEquals(1, viewModel.readsAfterLost(change))
+            assertEquals(StackError.AnswerLost, viewModel.form().error)
+
+            viewModel.send(change)
+
+            assertEquals(DeskState(notice = AnnotationNotice.Changed), viewModel.annotations.state.value)
+        }
+
+    @Test
+    fun `a deletion and an undo whose answer got lost say so, and the chart reads what exists`() =
+        runTest {
+            editor.annotations += mapOf(1L to DRAFT, 2L to DRAFT)
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.AskDeletion(OWN))
+            assertEquals(1, viewModel.readsAfterLost(AnnotationAction.Delete))
+            assertEquals(StackError.AnswerLost, viewModel.details().error)
+
+            viewModel.send(AnnotationAction.Close)
+            assertEquals(1, viewModel.readsAfterLost(AnnotationAction.Undo(id = 2)))
+
+            val lost = AnnotationNotice.Failed(StackError.AnswerLost)
+            assertEquals(DeskState(notice = lost), viewModel.annotations.state.value)
+        }
+
+    @Test
     fun `two quick taps save one annotation`() =
         runTest {
             val viewModel = open()
@@ -244,6 +288,16 @@ class AnnotationDeskTest {
             annotations.handle(action)
             scope.settle()
         }
+    }
+
+    // How often the chart reads its events after an action whose answer gets lost.
+    context(scope: TestScope)
+    private fun FullScreenPanelViewModel.readsAfterLost(action: AnnotationAction): Int {
+        val before = screens.viewer.eventRequests.size
+        editor.error = StackError.AnswerLost
+        send(action)
+        editor.error = null
+        return screens.viewer.eventRequests.size - before
     }
 
     private fun FullScreenPanelViewModel.content() = state.value as FullScreenPanelState.Content
