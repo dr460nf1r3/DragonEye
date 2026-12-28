@@ -185,6 +185,8 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 
 - Only starred dashboards that you opened in the app are kept.
 - Only panels that were loaded have data. The others show _Not in the saved data_.
+- A panel with log lines, or with a part of a line in a label, is not kept. See
+  [Logs panel](#logs-panel) for the queries that this applies to.
 - The time range and the variables stay as they were when the data was saved.
 - The list only shows the saved dashboards and the age of their data. This also
   works if you start the app without a connection.
@@ -265,6 +267,15 @@ The panel shows as many lines as the query asks for, or as many as are set in th
 data source. Without both, there are at most 1000 lines. The panel does not load older
 lines at the end of the list.
 
-The app never stores log lines. Without a connection, a logs panel in a starred
-dashboard shows _Not in the saved data_, and so does each other panel with log lines, for
-example a table.
+The saved data of a starred dashboard never has log lines. Without a connection, a logs
+panel shows _Not in the saved data_, and so does each other panel with log lines, for
+example a table. This also applies to a graph if its query makes labels from the lines:
+
+- `sum by (job) (rate({job="node"} |= "error" [5m]))` is kept, because `job` is a label
+  of the stream.
+- `sum by (msg) (rate({job="node"} | json [5m]))` is not kept, because `msg` is a part of
+  the line. The stages `json`, `logfmt`, `pattern`, `regexp`, `unpack` and `label_format`
+  have this effect, also if the labels do not show in the graph.
+
+If the app cannot read the query, or does not know the type of its data source, the panel
+is not kept either.

@@ -4,14 +4,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.isFromLoki
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
+import org.dr460nf1r3.dragoneye.core.logs.logql.hasLineContent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
@@ -64,7 +64,7 @@ internal class PanelResults
             val results =
                 current.value.results.filter { (key, result) ->
                     val isRecent = result.takenAt >= takenAt - SNAPSHOT_SPREAD
-                    isRecent && panels[key]?.hasLogLines(result.state.data) == false
+                    isRecent && panels[key]?.hasLogLines(result) == false
                 }
             return DashboardSnapshot(
                 takenAt = takenAt,
@@ -78,6 +78,8 @@ internal class PanelResults
             val state: PanelState.Ready,
             val points: Int,
             val takenAt: Instant,
+            /** The queries as the server got them, with the values of the variables. */
+            val targets: List<Target>,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */
@@ -100,15 +102,15 @@ internal class PanelResults
         }
     }
 
-// A log line is data of the user, so the device must not store one. An expression gives the lines of a query under its
-// own name, so each text of a panel with a Loki query counts.
-private fun Panel.hasLogLines(data: PanelData): Boolean {
-    val hasLokiQuery = targets.any { it.loki != null }
-    return content is PanelContent.Logs ||
-        data.frames.any { frame ->
-            if (hasLokiQuery) frame.fields.any { it.column is Column.Texts } else frame.isFromLoki()
-        }
-}
+// A log line is data of the user, so the device must not store one. An expression gives the answer of a query under its
+// own name, so one such query is enough to leave out the panel.
+private fun Panel.hasLogLines(result: PanelResults.Result): Boolean =
+    content is PanelContent.Logs ||
+        result.targets.any { it.canHaveLines() } ||
+        result.state.data.frames
+            .any { it.isFromLoki() }
+
+private fun Target.canHaveLines(): Boolean = if (loki == null) hasUnknownSource else hasLineContent(expression)
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity() = Triple(profile, resolved, window)

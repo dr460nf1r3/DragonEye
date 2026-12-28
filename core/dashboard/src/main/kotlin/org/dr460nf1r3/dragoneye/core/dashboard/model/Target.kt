@@ -27,6 +27,8 @@ public data class Target(
     val resampleWindow: String? = null,
     /** Null if the data source is not Loki. */
     val loki: LokiOptions? = null,
+    /** True if neither Grafana nor the dashboard gives the type of the data source, so it can be Loki too. */
+    val hasUnknownSource: Boolean = false,
 ) {
     /** The other options of an expression are only in the [model], because Grafana also sends them as they are. */
     val isServerExpression: Boolean
