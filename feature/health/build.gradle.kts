@@ -11,6 +11,7 @@ kotlin.compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 
 dependencies {
     api(project(":core:health"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(project(":core:ui"))
     api(libs.androidx.compose.foundation)

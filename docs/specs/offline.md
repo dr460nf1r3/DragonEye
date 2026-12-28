@@ -469,3 +469,4 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 43. For another time range or other variables, a panel without an answer blocks the change if it had no turn yet or if its error is a problem of the server. A user who leaves early thus keeps the complete dashboard of before.
 44. The first 100 panels of a dashboard and the visible ones count for this rule. A panel that the app never asks for cannot block it.
 45. Whether a result is due follows the time since the start of the phone (`ElapsedTime`), because the user or the network can set the clock. The clock only gives the age on the screen. A saved result has no other time than that of the clock, so a time in the future makes it due.
+46. The age on the screen starts its minute again when the user comes back and when the time or the time zone changes, because the wait of a minute stands still while the phone sleeps.

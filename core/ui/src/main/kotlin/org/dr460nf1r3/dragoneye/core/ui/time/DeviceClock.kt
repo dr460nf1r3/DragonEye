@@ -22,6 +22,8 @@ internal data class DeviceClock(
     val zone: ZoneId,
     val is24Hour: Boolean,
     val source: Clock = Clock.systemUTC(),
+    /** The changes of the time or the settings since the app is open. A new time alone does not change the rest. */
+    val changes: Int = 0,
 )
 
 /** The theme provides the value that follows the settings. */
@@ -38,7 +40,7 @@ internal fun rememberDeviceClock(): DeviceClock {
     val context = LocalContext.current
     var clock by remember(context) { mutableStateOf(context.clock()) }
     DisposableEffect(context) {
-        val receiver = ClockReceiver { clock = context.clock() }
+        val receiver = ClockReceiver { clock = context.clock().copy(changes = clock.changes + 1) }
         context.registerReceiver(receiver, ClockReceiver.CHANGES, Context.RECEIVER_NOT_EXPORTED)
         clock = context.clock()
         onDispose { context.unregisterReceiver(receiver) }

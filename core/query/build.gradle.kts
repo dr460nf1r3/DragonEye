@@ -12,6 +12,7 @@ dependencies {
 
     implementation(project(":core:lezer"))
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

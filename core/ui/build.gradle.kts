@@ -13,6 +13,7 @@ kotlin.compilerOptions.optIn.addAll(
 
 dependencies {
     api(project(":core:alerts"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(libs.androidx.compose.animation)
     api(libs.androidx.compose.foundation)
@@ -22,7 +23,6 @@ dependencies {
     api(libs.androidx.navigation3.runtime)
     api(libs.kotlinx.coroutines.core)
 
-    implementation(project(":core:kept"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.annotation)
@@ -31,6 +31,9 @@ dependencies {
     implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.graphics.shapes)
+    implementation(libs.androidx.lifecycle.common)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation3.ui)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
