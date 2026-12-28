@@ -37,7 +37,7 @@ class GrafanaRegexTest {
 
     @Test(timeout = 10_000)
     fun `a pattern with nested repetitions does not block the app`() {
-        assertFalse(matches(text = "/^(a+)+$/", value = "a".repeat(5_000) + "b"))
+        assertFalse(matches(text = "/(x+x+)+y/", value = "x".repeat(5_000)))
     }
 
     @Test
