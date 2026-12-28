@@ -43,7 +43,7 @@ channel off, Android hides all of its notifications.
   time in the [profile](profiles.md#rules-for-silences), with a
   comment that starts with `ACK!`. See
   [Acknowledge an alert](alerts.md#acknowledge-an-alert).
-- _Silence for 1 hour_ does the same for one hour, with the comment
+- _Silence 1 h_ does the same for one hour, with the comment
   _Silenced with DragonEye_.
 - _Open_ opens the alerts of the group.
 
@@ -65,7 +65,7 @@ starts with `ACK!`. It has the matchers and the comment of the silence, and coun
 to the end. The time, and the silences of other people, are in the
 [notification settings](notification-settings.md#silences).
 
-- _Extend 1 hour_ and _Extend 4 hours_ add the time to the end that the silence has in
+- _+1 hour_ and _+4 hours_ add the time to the end that the silence has in
   Alertmanager, also if somebody changed it in the meantime. The notification then says
   _Silenced until_ with the new end.
 - _End now_ ends the silence. If one of its alerts still fires, Alertmanager sends
@@ -125,7 +125,7 @@ does not repeat an action by itself.
   than 10 alerts, or than the number in the [profile](profiles.md#rules-for-silences), or
   the alerts have no label in common. Tap _Open_ and choose the alerts in the app. For an extension, open the list of [silences](silences.md) and
   extend the silence there.
-- _Silence ended_ after _Extend 1 hour_: the silence was over before your touch, so the
+- _Silence ended_ after _+1 hour_: the silence was over before your touch, so the
   app changed nothing. Create a new silence if you still need it.
 
 _New alert that the app cannot read_ means that there is a new alert, but Alertmanager
