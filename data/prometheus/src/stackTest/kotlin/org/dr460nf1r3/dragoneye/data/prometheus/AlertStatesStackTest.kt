@@ -70,7 +70,13 @@ class AlertStatesStackTest {
 
             val down = """up{instance="127.0.0.1:9199"}"""
             val month = read(down, Duration.ofDays(30), 2.hours)
-            val today = read(down, Duration.ofMinutes(15), 1.seconds, future = Duration.ofHours(9))
+            val today =
+                read(
+                    expression = down,
+                    range = Duration.ofMinutes(15),
+                    resolution = 1.seconds,
+                    future = Duration.ofHours(9),
+                )
 
             listOf(month, today).forEach { states -> assertEquals(1, states.count { it.isFiring && it.isActive }) }
         }
