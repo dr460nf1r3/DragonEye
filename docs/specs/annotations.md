@@ -135,6 +135,9 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
   exact start of the pending state.
 - The start of the firing state is exact only if the rule does not wait. Otherwise it is exact to one step. The steps are
   aligned, so a refresh does not move an old state.
+- An alert that already fires at the first step began earlier. Its start is then the active time plus the waiting time of
+  the rule. If this time is not known or is later than the first step, the sheet says "Since before" and the time of the
+  first step.
 - The states are read for all charts of the dashboard, not only for the visible ones. Scrolling thus sends no request.
 - A series belongs to a rule when it has the name and the fixed labels of this rule. A label with a template has no
   fixed value and is not compared.

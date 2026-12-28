@@ -5,7 +5,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.query.rule.ChartRule
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
+import java.time.Duration
 import java.time.Instant
+import kotlin.time.toJavaDuration
 
 private const val NAME_LABEL = "alertname"
 private const val STATE_LABEL = "alertstate"
@@ -42,29 +44,36 @@ internal class AlertSeries(
                 .map { it.key } + STATE_LABEL
         return own.filter { chartRule.isAbout(it.metric) }.flatMap { series ->
             val isFiring = series.metric[STATE_LABEL] == FIRING
+            val wait = if (isFiring) rule.pendingPeriod.toJavaDuration() else Duration.ZERO
             periodsOf(series.samples.keys, steps.step, steps.last).map { period ->
+                val since = startOf(series, period, wait)
                 ChartEvent.AlertState(
-                    start = startOf(series, period, isExact = !isFiring || rule.pendingPeriod.inWholeSeconds == 0L),
+                    start = since ?: period.start,
                     end = period.end,
                     name = rule.name,
                     severity = series.metric[SEVERITY_LABEL],
                     isFiring = isFiring,
                     labels = series.metric - common.toSet(),
                     expression = rule.expression,
+                    isStartKnown = since != null || period.start > steps.first,
                 )
             }
         }
     }
 
-    // An alert that waits before it fires became active before the start of its firing state.
+    // An alert that waits before it fires became active before its firing state. The end of its waiting time is
+    // exact to one evaluation, so it only helps at the first step. It does not fit if the rule had a shorter waiting
+    // time before.
     private fun startOf(
         series: WireMatrix.Series,
         period: AlertPeriod,
-        isExact: Boolean,
-    ): Instant {
-        val active = starts[series.metric - STATE_LABEL]?.get(period.start)
-        return if (isExact && active != null) minOf(a = timeOf(active), b = period.start) else period.start
-    }
+        wait: Duration,
+    ): Instant? =
+        starts[series.metric - STATE_LABEL]
+            ?.get(period.start)
+            ?.takeIf { wait.isZero || period.start <= steps.first }
+            ?.let { timeOf(it) + wait }
+            ?.takeIf { it <= period.start }
 }
 
 // A label with a template has another value for each alert, so only the server knows it.

@@ -103,7 +103,10 @@ private fun AnnotationFacts(
     if (text.isNotEmpty()) LinkedText(text)
     Fact(name = stringResource(R.string.dashboards_event_time), value = annotation.period(zone))
     if (annotation.tags.isNotEmpty()) {
-        Fact(name = stringResource(R.string.dashboards_event_tags), value = annotation.tags.joinToString())
+        Fact(
+            name = stringResource(R.string.dashboards_event_tags),
+            value = annotation.tags.joinToString(),
+        )
     }
     annotation.author?.let { Fact(name = stringResource(R.string.dashboards_event_author), value = it) }
 }
@@ -187,9 +190,26 @@ private fun LinkedText(text: String) {
 private fun ChartEvent.period(zone: ZoneId): String {
     val time = timeText(zone)
     val end = end
+    val isStartUnknown = this is ChartEvent.AlertState && !isStartKnown
     return when {
-        end != null -> TimeRange(start, end).toWindow().text(zone)
-        this is ChartEvent.AlertState -> stringResource(R.string.dashboards_event_since, time.moment(start))
-        else -> time.moment(start)
+        isStartUnknown && end != null -> {
+            stringResource(R.string.dashboards_event_before_until, time.moment(start), time.moment(end))
+        }
+
+        isStartUnknown -> {
+            stringResource(R.string.dashboards_event_before, time.moment(start))
+        }
+
+        end != null -> {
+            TimeRange(start, end).toWindow().text(zone)
+        }
+
+        this is ChartEvent.AlertState -> {
+            stringResource(R.string.dashboards_event_since, time.moment(start))
+        }
+
+        else -> {
+            time.moment(start)
+        }
     }
 }

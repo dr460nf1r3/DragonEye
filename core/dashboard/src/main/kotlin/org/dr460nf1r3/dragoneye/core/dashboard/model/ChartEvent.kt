@@ -50,5 +50,7 @@ public sealed interface ChartEvent {
         /** The expression of the rule, which tells why the alert is on the chart. */
         @Transient
         val expression: String = "",
+        /** False if the alert already had this state at the [start] and nothing tells since when. */
+        val isStartKnown: Boolean = true,
     ) : ChartEvent
 }

@@ -5,9 +5,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
@@ -39,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Duration
 
 /** The whole way of an annotation, from the finger to Grafana. */
 @RunWith(RobolectricTestRunner::class)
@@ -100,6 +104,19 @@ class EventScreenTest {
         assertEquals(emptyList<Address>(), opened)
         compose.onNodeWithText("Restarted web-1", substring = true).performFirstLinkClick()
         assertEquals(listOf<Address>(ServerAddress("https://docs.example/runbook")), opened)
+    }
+
+    @Test
+    fun `an alert whose start is not known never gets a wrong one`() {
+        val unknown = FIRING.copy(isStartKnown = false)
+        val ended = unknown.copy(end = NOW - Duration.ofMinutes(5), labels = mapOf("instance" to "db-1"))
+        screens.viewer.shownEvents.value = DashboardEvents(mapOf(key to listOf(FIRING, unknown, ended)))
+        showPanel()
+        showDetails()
+
+        compose.onAllNodesWithText("Since ", substring = true).assertCountEquals(3)
+        compose.onAllNodesWithText("Since before", substring = true).assertCountEquals(2)
+        compose.onNodeWithText(", until", substring = true).assertExists()
     }
 
     @Test

@@ -254,6 +254,9 @@ This can show an alert too many, for example if the rule and the panel use the
 metric `up` for different purposes. The details of an alert have the expression of its
 rule, so you can see why it is on the chart.
 
+_Since before_ in the details means that the alert was already active at the start of
+the chart and Prometheus does not have the time at which it began.
+
 An alert is missing on a chart in these cases:
 
 - The rule uses another metric, or no metric at all.

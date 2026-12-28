@@ -89,6 +89,30 @@ class ProxyAlertStatesTest {
         }
 
     @Test
+    fun `an alert that fired before the window has the end of its waiting time as its start`() =
+        runTest {
+            states += series(DOWN + ("alertstate" to "firing"), 0 to 1.0, 15 to 1.0)
+            starts += series(DOWN, 0 to active(-86_400), 15 to active(-86_400))
+
+            assertEquals(listOf(state(start = -86_370, end = 15, isFiring = true)), read().byPanel[PANEL])
+        }
+
+    @Test
+    fun `the start of an alert before the window is unknown if nothing tells it`() =
+        runTest {
+            val unknown = state(start = 0, end = 15, isFiring = true).copy(isStartKnown = false)
+            states += series(DOWN + ("alertstate" to "firing"), 0 to 1.0, 15 to 1.0)
+            assertEquals("Without a time", listOf(unknown), read().byPanel[PANEL])
+
+            starts += series(DOWN, 0 to active(-10), 15 to active(-10))
+            assertEquals("The waiting time was shorter", listOf(unknown), read().byPanel[PANEL])
+
+            states[0] = series(DOWN + ("alertstate" to "pending"), 0 to 1.0, 15 to 1.0)
+            starts.clear()
+            assertEquals("Pending", listOf(unknown.copy(isFiring = false)), read().byPanel[PANEL])
+        }
+
+    @Test
     fun `asks for the names of the rules that belong to a chart`() =
         runTest {
             read()
