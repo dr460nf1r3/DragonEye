@@ -27,8 +27,15 @@ internal class HorizontalBarLayout(
     private val width: Float,
     private val text: PlotText,
 ) {
-    private val nameWidth = minOf(a = text.widestOf(model.names.longest), b = width * LONGEST_NAME_SHARE)
-    private val left = nameWidth + text.pixels(GAP)
+    private val categoryTitle = model.names.title
+    private val nameWidth =
+        if (model.names.isHidden) {
+            0f
+        } else {
+            minOf(a = text.widestOf(model.names.longest), b = width * LONGEST_NAME_SHARE)
+        }
+    val nameLeft: Float = if (categoryTitle == null) 0f else text.lineHeight + text.pixels(GAP)
+    private val left = nameLeft + if (model.names.isHidden) 0f else nameWidth + text.pixels(GAP)
     private val length: Float
     private val labels: List<Pair<Double, TextLayoutResult>>
     private val title: TextLayoutResult?
@@ -62,9 +69,9 @@ internal class HorizontalBarLayout(
 
     fun rowArea(height: Float): Rect = Rect(left = left, top = 0f, right = left + length, bottom = height)
 
-    /** Long names are often only different at their end. */
-    fun nameOf(name: String): TextLayoutResult =
-        text.measure(name, maxWidth = nameWidth, overflow = TextOverflow.MiddleEllipsis)
+    /** Long names are often only different at their end. Null if the axis is hidden. */
+    fun nameOf(name: String): TextLayoutResult? =
+        if (nameWidth > 0) text.measure(name, maxWidth = nameWidth, overflow = TextOverflow.MiddleEllipsis) else null
 
     /** The grid and the thresholds are the ones of a chart with an upright axis, after a quarter turn. */
     fun drawBehind(
@@ -89,6 +96,17 @@ internal class HorizontalBarLayout(
         }
     }
 
+    /** The title of the categories, from the bottom to the top. */
+    fun drawTitle(
+        scope: DrawScope,
+        colors: ChartColors,
+    ) {
+        with(scope) {
+            val title = text.measure(categoryTitle ?: return, maxWidth = size.height)
+            drawUpright(title, center = Offset(x = title.size.height / 2f, y = size.height / 2), colors = colors)
+        }
+    }
+
     fun drawAxis(
         scope: DrawScope,
         colors: ChartColors,
@@ -98,7 +116,7 @@ internal class HorizontalBarLayout(
             val top = GAP.toPx()
             labels.forEach { (value, label) ->
                 val middle = left + scale.fraction(value).toFloat() * length
-                val start = (middle - label.size.width / 2).coerceAtMost(width - label.size.width)
+                val start = (middle - label.size.width / 2).coerceAtMost(width - label.size.width).coerceAtLeast(0f)
                 drawText(label, colors.quietText, Offset(x = start, y = top))
             }
             if (title != null) {

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.draw
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.TextLayoutResult
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartModel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.ValueVisibility
@@ -12,9 +13,10 @@ internal class VerticalBarLayout(
     private val size: Size,
     private val text: PlotText,
 ) {
-    private val axes =
-        axisLayouts(axes = model.axes, window = SINGLE_PLACE, height = plotHeight(size, text), text = text)
-    val area: Rect = plotArea(axes, size, text)
+    private val height = plotHeight(size, text, linesBelow = model.names.axisLines)
+    private val axes = axisLayouts(axes = model.axes, window = SINGLE_PLACE, height = height, text = text)
+    val area: Rect = plotArea(axes = axes, size = size, text = text, height = height)
+    val title: TextLayoutResult? = model.names.title?.let { text.measure(it, maxWidth = area.width) }
 
     /** The axes with the names of the categories in the [window]. */
     fun plot(
@@ -32,7 +34,12 @@ internal class VerticalBarLayout(
         return PlotLayout(
             frame = frame,
             axes = axes,
-            timeLabels = labels.labelsOf(frame = frame, text = text, width = size.width),
+            timeLabels =
+                if (model.names.isHidden) {
+                    emptyList()
+                } else {
+                    labels.labelsOf(frame = frame, text = text, width = size.width)
+                },
             shapes = emptyList(),
         )
     }

@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.VerticalBarLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBars
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceTitle
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
 import org.dr460nf1r3.dragoneye.core.chart.draw.painted
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
@@ -60,6 +61,7 @@ internal fun VerticalBars(
                 drawThresholds(plot, colors)
                 clipToPlot(plot.frame) { drawBars(bars) }
                 drawLabels(plot, colors)
+                layout.title?.let { drawPlaceTitle(it, plot.frame, colors) }
             }
         }
     }

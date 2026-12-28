@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.format.timeLabel
 import org.dr460nf1r3.dragoneye.core.chart.math.TimeDetail
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 import java.time.Duration
 
 private const val MEASURED_NAMES = 5
@@ -23,8 +25,23 @@ internal data class CategoryNames(
     val isTime: Boolean,
     /** The number of categories that the chart leaves out. */
     val more: Int,
+    /** The settings of the field that has the categories. */
+    private val axis: GraphStyle.Axis?,
 ) {
     val count: Int get() = texts.size
+
+    /** Whether the axis has neither names nor a title. */
+    val isHidden: Boolean get() = axis?.placement == Placement.HIDDEN
+    val title: String? get() = axis?.label?.takeUnless { isHidden || it.isEmpty() }
+
+    /** The number of lines below upright bars, for the names and the title. */
+    val axisLines: Int
+        get() =
+            when {
+                isHidden -> 0
+                title == null -> 1
+                else -> 2
+            }
 
     /** One of them is the widest label. A measurement of each of a thousand is slow. */
     val longest: List<String> = labels.sortedByDescending(String::length).take(MEASURED_NAMES)
@@ -47,6 +64,7 @@ internal fun categoryNames(
         labels = labels.map { if (longest == null || it.length <= longest) it else it.take(longest) + CUT },
         isTime = times.isNotEmpty(),
         more = rows.total - rows.count,
+        axis = field.options.graph?.axis,
     )
 }
 

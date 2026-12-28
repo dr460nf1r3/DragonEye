@@ -9,7 +9,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.ValueVisibility
@@ -65,6 +67,10 @@ internal val BAR_SCENES: Map<String, PanelScene> =
                 "usage" to listOf(41.0, 96.0, 100.0, 2.0),
                 options = LIMITS,
             ),
+        "bars_axis_titled" to axisScene(Orientation.VERTICAL, Axis(label = "Product")),
+        "bars_axis_titled_rows" to axisScene(Orientation.HORIZONTAL, Axis(label = "Product")),
+        "bars_axis_hidden" to axisScene(Orientation.VERTICAL, Axis(placement = Axis.Placement.HIDDEN)),
+        "bars_axis_hidden_rows" to axisScene(Orientation.HORIZONTAL, Axis(placement = Axis.Placement.HIDDEN)),
         "bars_days" to dayScene(days = 40),
         "bars_below_zero" to
             barScene(
@@ -80,6 +86,23 @@ internal val BAR_SCENES: Map<String, PanelScene> =
         "bars_without_names" to PanelScene(samplePanel(BARS), sampleData(tableOf("a" to Column.Numbers(listOf(1.0))))),
         "empty_bars" to PanelScene(samplePanel(BARS), sampleData()),
     )
+
+private fun axisScene(
+    orientation: Orientation,
+    axis: Axis,
+): PanelScene {
+    val (names, values) =
+        listOf(axis, Axis(label = "Orders")).mapIndexed { index, style ->
+            FieldRules.Override(
+                matcher = FieldRules.Matcher.ByName(listOf("name", "sold")[index]),
+                options = FieldOptions(graph = GraphStyle(axis = style)),
+            )
+        }
+    val scene = barScene(BARS.copy(orientation = orientation), PRODUCTS, SOLD)
+    return scene.copy(
+        panel = scene.panel.copy(fields = scene.panel.fields.copy(overrides = listOf(names, values))),
+    )
+}
 
 internal fun dayScene(days: Int): PanelScene =
     PanelScene(

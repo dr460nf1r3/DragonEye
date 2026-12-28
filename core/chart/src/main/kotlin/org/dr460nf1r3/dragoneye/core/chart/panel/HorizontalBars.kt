@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -104,6 +105,10 @@ private fun ColumnScope.BarRows(
             .fillMaxWidth()
             .drawBehind { layout.drawBehind(this, drawing.colors) }
             .padding(bottom = layout.markHeight)
+            .drawWithContent {
+                drawContent()
+                layout.drawTitle(this, drawing.colors)
+            }
     if (selection == null) {
         Column(rows) {
             categories.forEach { category -> Spacer(Modifier.fillMaxWidth().height(height).bars(category, drawing)) }
@@ -158,7 +163,9 @@ private fun Modifier.bars(
             )
         val bars = marks.map { it.painted(radius = radius, isHorizontal = true, text = text, colors = colors) }
         onDrawBehind {
-            drawText(name, colors.quietText, Offset(x = 0f, y = (size.height - name.size.height) / 2))
+            name?.let {
+                drawText(it, colors.quietText, Offset(x = layout.nameLeft, y = (size.height - it.size.height) / 2))
+            }
             drawBars(bars)
         }
     }
