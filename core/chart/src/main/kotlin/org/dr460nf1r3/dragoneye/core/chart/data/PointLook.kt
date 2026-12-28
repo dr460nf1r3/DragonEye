@@ -82,18 +82,10 @@ internal class PointLook(
 
     // If one mapping has a colour, only the mappings decide. Grey says that none of them fits.
     private fun colorOf(cell: CellValue): ChartColor? =
-        when {
-            coloredMappings.isNotEmpty() -> {
-                val color = coloredMappings.displayOf(cell)?.color
-                ChartColor.Meaning(if (color == null) Severity.NEUTRAL else severityOf(color))
-            }
-
-            cell == CellValue.Missing -> {
-                null
-            }
-
-            else -> {
-                colorDisplay?.run { show(cell).color }
-            }
+        if (coloredMappings.isEmpty()) {
+            colorDisplay?.run { show(cell).color }
+        } else {
+            val color = coloredMappings.displayOf(cell)?.color
+            ChartColor.Meaning(if (color == null) Severity.NEUTRAL else severityOf(color))
         }
 }
