@@ -236,6 +236,21 @@ Pie chart:
 - The colour mode `gradient` and the links of a slice are ignored.
 - `DisplayText` has the number of its value, as `DisplayValue.numeric` in Grafana.
 
+Bar chart:
+
+- A stack has its own height above and below zero for each value. Grafana puts a whole series on one side by the sign of
+  its sum, so a series with both signs has bars that lie over each other.
+- The rows of a horizontal chart scroll as a list, and a tap on a row selects it. The bars that go up use `ViewAxis`, so
+  they move and zoom as a time series does.
+- Bars for times always go up. If not all of them fit, the last ones are shown, because they matter now.
+- A chart has at most 10,000 categories. Nobody scrolls over more of them.
+- The labels of bars that go up have no angle. The app uses rows instead, and cuts a long name in its middle.
+- The label of a time has the steps of Grafana for a bar chart, which are not the ones of a time series.
+- A value is not drawn if it does not fit. The cursor list in full screen has all of them.
+- A part below the rows belongs to the shapes of the threshold lines, because they would hide a value.
+- The legend has the steps of the thresholds, but not the items of value mappings.
+- The colour of the palette by value, the gradients and the links of a bar are ignored.
+
 ## 7. Stage 4: One value against another
 
 Zoom on a number axis changes only the view. It asks for no new data, and _Use for dashboard_ is not available.

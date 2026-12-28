@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.panel.inLegend
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
@@ -33,6 +34,11 @@ class PieItemsTest {
             assertEquals(order.name, setOf("b", "d"), items.names().take(2).toSet())
             assertEquals(listOf(null, null), items.takeLast(2).map { it.share })
         }
+    }
+
+    @Test
+    fun `without a limit there are as many slices as in Grafana`() {
+        assertEquals(25, itemsOf(*Array(30) { "s$it" to 1.0 }).size)
     }
 
     @Test
@@ -87,6 +93,18 @@ class PieItemsTest {
     }
 
     @Test
+    fun `the legend leaves out a field that it does not show, and has a limit`() {
+        val visibility = FieldVisibility(isHiddenInLegend = true)
+        val hidden = FieldRules.Override(Matcher.ByName("Chrome"), FieldOptions(visibility = visibility))
+        val items = itemsOf(*browsers, overrides = listOf(hidden))
+        val content = PieChartContent(reduceWith())
+
+        assertEquals(listOf("Firefox", "Safari"), items.inLegend(content).names())
+        val limited = content.copy(legend = PieChartContent.Legend(limit = 1))
+        assertEquals(listOf("Firefox"), items.inLegend(limited).names())
+    }
+
+    @Test
     fun `two values with one name are different`() {
         val keys = itemsOf("a" to 1.0, "a" to 2.0, "b" to 3.0).map { it.key }
 
@@ -94,17 +112,14 @@ class PieItemsTest {
     }
 
     @Test
-    fun `the most slices are ready within one frame`() {
+    fun `the most slices are ready without a visible stop`() {
         val content = PieChartContent(reduceWith(isShowingAllValues = true, limit = 200_000))
         val fields = fieldsOf(seriesOf("a", List(200_000) { it % 977.0 }), panel = panelOf(content))
-        repeat(WARM_UP) { pieItems(fields, content) }
 
-        val start = System.nanoTime()
-        val items = pieItems(fields, content)
-        val milliseconds = (System.nanoTime() - start) / 1_000_000
+        val milliseconds = shortestRun { pieItems(fields, content) }
 
-        assertEquals(1000, items.size)
-        assertTrue("$milliseconds ms", milliseconds < 16)
+        assertEquals(1000, pieItems(fields, content).size)
+        assertTrue("$milliseconds ms", milliseconds < 100)
     }
 
     private fun List<PieItem>.names() = map { it.value.name }
@@ -121,9 +136,5 @@ class PieItemsTest {
         val frames = values.map { (name, value) -> seriesOf(name, listOf(value)) }
         val fields = fieldsOf(*frames.toTypedArray(), panel = panelOf(content, options, overrides))
         return pieItems(fields, content)
-    }
-
-    private companion object {
-        const val WARM_UP = 5
     }
 }

@@ -2,8 +2,11 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.ValueVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Legend
@@ -39,6 +42,21 @@ class CategoryPanelsStackTest {
     fun `a share below zero reaches the pie chart`() =
         runTest {
             assertEquals(listOf(12.0, -3.0, 5.0), numbersOf(panel("A share below zero"), "value"))
+        }
+
+    @Test
+    fun `a bar chart has its options and a number for each category`() =
+        runTest {
+            val panel = panel("Many categories")
+            val bars = panel.content as BarChartContent
+
+            assertEquals(Orientation.HORIZONTAL, bars.orientation)
+            assertEquals(ValueVisibility.NEVER, bars.valueVisibility)
+            assertEquals(false, bars.legend.isVisible)
+            assertEquals(24, numbersOf(panel, "load").size)
+            val fruit = panel("Units and price")
+            assertEquals(listOf(14.0, 19.0, 3.0), numbersOf(fruit, "units"))
+            assertEquals(listOf(2.0, 1.0, 0.0), numbersOf(fruit, "returned"))
         }
 
     private suspend fun panel(title: String): Panel =

@@ -31,22 +31,8 @@ internal fun plotLayout(
     labels: PlaceLabels,
     text: PlotText,
 ): PlotLayout {
-    val top = text.lineHeight / 2
-    val height = (size.height - top - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
-    val axes = axisLayouts(model, height, text)
-    val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
-    val right = axes.filter { it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
-    val frame =
-        PlotFrame(
-            area =
-                Rect(
-                    left = left,
-                    top = top,
-                    right = (size.width - right).coerceAtLeast(left + 1),
-                    bottom = top + height,
-                ),
-            window = model.window,
-        )
+    val axes = axisLayouts(axes = model.axes, window = model.window, height = plotHeight(size, text), text = text)
+    val frame = PlotFrame(area = plotArea(axes, size, text), window = model.window)
     return PlotLayout(
         frame = frame,
         axes = axes,
@@ -63,6 +49,28 @@ internal fun plotLayout(
     )
 }
 
+/** The height of a plot between its labels, which have a half line above it and one line below it. */
+internal fun plotHeight(
+    size: Size,
+    text: PlotText,
+): Float = (size.height - text.lineHeight / 2 - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
+
+internal fun plotArea(
+    axes: List<AxisLayout>,
+    size: Size,
+    text: PlotText,
+): Rect {
+    val top = text.lineHeight / 2
+    val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
+    val right = axes.filter { it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
+    return Rect(
+        left = left,
+        top = top,
+        right = (size.width - right).coerceAtLeast(left + 1),
+        bottom = top + plotHeight(size, text),
+    )
+}
+
 /** The place of the title is next to the labels, on the outer side. */
 internal fun AxisLayout.space(text: PlotText): Float {
     val labels = if (width > 0) width + text.pixels(GAP) else 0f
@@ -70,8 +78,9 @@ internal fun AxisLayout.space(text: PlotText): Float {
 }
 
 // A phone has space for one axis on each side. More axes only have the values in the legend.
-private fun axisLayouts(
-    model: TimeSeriesModel,
+internal fun axisLayouts(
+    axes: List<ChartAxis>,
+    window: LongRange,
     height: Float,
     text: PlotText,
 ): List<AxisLayout> {
@@ -81,11 +90,11 @@ private fun axisLayouts(
             length = height.toDouble(),
             minimumDistance = maxOf(a = text.pixels(distance), b = text.lineHeight).toDouble(),
         )
-    val shown = model.axes.filter { !it.isHidden }
+    val shown = axes.filter { !it.isHidden }
     val left = shown.firstOrNull { it.key.style.placement != Placement.RIGHT }
     val right = shown.firstOrNull { it !== left }
-    return model.axes.map { axis ->
-        val values = axis.valueAxis(model.window, length)
+    return axes.map { axis ->
+        val values = axis.valueAxis(window, length)
         val isLabelled = axis === left || axis === right
         AxisLayout(
             axis = axis,
@@ -97,4 +106,4 @@ private fun axisLayouts(
     }
 }
 
-private fun ChartAxis.title(): String? = key.style.label?.ifEmpty { null }
+internal fun ChartAxis.title(): String? = key.style.label?.ifEmpty { null }

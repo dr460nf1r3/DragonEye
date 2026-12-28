@@ -20,11 +20,12 @@ internal class PlotText(
     fun measure(
         text: String,
         maxWidth: Float = Float.POSITIVE_INFINITY,
+        overflow: TextOverflow = TextOverflow.Ellipsis,
     ): TextLayoutResult =
         measurer.measure(
             text = text,
             style = style,
-            overflow = TextOverflow.Ellipsis,
+            overflow = overflow,
             maxLines = 1,
             constraints =
                 if (maxWidth.isFinite()) Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(0)) else Constraints(),

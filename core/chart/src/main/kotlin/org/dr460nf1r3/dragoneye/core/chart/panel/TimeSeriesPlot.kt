@@ -1,14 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -28,7 +26,6 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
-import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 
 /** A cursor also shows a value that is a little beside it, as in Grafana. */
 internal val CURSOR_DISTANCE = 15.dp
@@ -44,10 +41,7 @@ internal fun TimeSeriesPlot(
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
-    val text = rememberPlotText()
-    val colors = rememberChartColors()
-    BoxWithConstraints(modifier) {
-        val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
+    PlotBox(modifier) { size, text, colors ->
         val layout =
             remember(model, size, labels, text) { plotLayout(model = model, size = size, labels = labels, text = text) }
         Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {

@@ -1,12 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.plot
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -17,21 +11,18 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.PIE
-import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
 import org.dr460nf1r3.dragoneye.core.chart.pieScene
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Order
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,7 +43,7 @@ class PieDrawingTest {
 
     @Test
     fun `says each slice with its value and percent, the largest first`() {
-        showSmall(three)
+        compose.showSmall(pieScene(PIE.copy(order = Order.NONE), "south" to 25.0, "north" to 60.0, "west" to 15.0))
 
         compose
             .onNodeWithContentDescription("Share. north: 60, 60%. south: 25, 25%. west: 15, 15%")
@@ -61,7 +52,7 @@ class PieDrawingTest {
 
     @Test
     fun `says ten slices and the number of the others`() {
-        showSmall(pieScene(PIE, *Array(12) { "s$it" to 1.0 + it }))
+        compose.showSmall(pieScene(PIE, *Array(12) { "s$it" to 1.0 + it }))
 
         compose.onNodeWithContentDescription("s2: 3, 4%. +2 more", substring = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("s1: 2", substring = true).assertDoesNotExist()
@@ -69,7 +60,7 @@ class PieDrawingTest {
 
     @Test
     fun `names the values below zero`() {
-        showSmall(pieScene(PIE, "in" to 12.0, "out" to -3.0))
+        compose.showSmall(pieScene(PIE, "in" to 12.0, "out" to -3.0))
 
         compose
             .onNodeWithContentDescription("Share. in: 12, 100%. Not in the chart, because the value is below zero: out")
@@ -78,7 +69,7 @@ class PieDrawingTest {
 
     @Test
     fun `says that there is no data`() {
-        showSmall(PanelScene(samplePanel(PIE, title = "Share"), sampleData()))
+        compose.showSmall(PanelScene(samplePanel(PIE, title = "Share"), sampleData()))
 
         compose.onNodeWithContentDescription("Share. No data").assertIsDisplayed()
     }
@@ -133,18 +124,7 @@ class PieDrawingTest {
 
     @Test
     fun `a dashboard still scrolls if the finger starts on the pie`() {
-        val state = ScrollState(initial = 0)
-        compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
-                Column(Modifier.testTag("dashboard").size(400.dp).verticalScroll(state)) {
-                    repeat(4) { PanelChart(three.panel, three.data) }
-                }
-            }
-        }
-
-        compose.onNodeWithTag("dashboard").performTouchInput { swipeUp(startY = 200f, endY = 20f) }
-
-        compose.runOnIdle { assertTrue("${state.value}", state.value > 0) }
+        compose.assertDashboardScrolls(three)
     }
 
     @Test
@@ -153,8 +133,4 @@ class PieDrawingTest {
     }
 
     private fun row(name: String) = compose.onNode(isSelectable() and hasText(name))
-
-    private fun showSmall(scene: PanelScene) {
-        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { PanelChart(scene.panel, scene.data) } }
-    }
 }

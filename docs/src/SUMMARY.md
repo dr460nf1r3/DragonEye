@@ -7,6 +7,7 @@
 - [Profiles and login](profiles.md)
 - [Dashboards](dashboards.md)
 - [Data of a panel](panel-data.md)
+  - [Bar chart](bar-chart.md)
   - [Pie chart](pie-chart.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)

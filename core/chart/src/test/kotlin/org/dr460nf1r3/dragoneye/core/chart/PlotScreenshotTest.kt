@@ -62,7 +62,11 @@ class PlotScreenshotTest(
     }
 
     companion object {
-        private val LARGE = listOf("pie", "pie_donut", "pie_below_zero", "pie_many").associateWith(PIE_SCENES::getValue)
+        private val LARGE =
+            listOf("pie", "pie_donut", "pie_below_zero", "pie_many").associateWith(PIE_SCENES::getValue) +
+                listOf("bars", "bars_stacked", "bars_percent", "bars_hosts", "bars_days").associateWith(
+                    BAR_SCENES::getValue,
+                )
 
         @JvmStatic
         @Parameters(name = "{0}")

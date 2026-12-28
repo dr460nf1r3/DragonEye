@@ -1,9 +1,13 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.feature.dashboards.ANSWERS
+import org.dr460nf1r3.dragoneye.feature.dashboards.ANSWERS_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.CATEGORIES
 import org.dr460nf1r3.dragoneye.feature.dashboards.DISK_USE
 import org.dr460nf1r3.dragoneye.feature.dashboards.DISK_USE_RESULT
+import org.dr460nf1r3.dragoneye.feature.dashboards.HOST_LOAD
+import org.dr460nf1r3.dragoneye.feature.dashboards.HOST_LOAD_RESULT
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
@@ -23,6 +27,12 @@ import org.robolectric.annotation.GraphicsMode
 class CategoryPanelsScreenshotTest {
     @Test
     fun pieChart() = screen("Panel_pie", DISK_USE, DISK_USE_RESULT)
+
+    @Test
+    fun barChart() = screen("Panel_bars", ANSWERS, ANSWERS_RESULT)
+
+    @Test
+    fun barChartWithRows() = screen("Panel_bars_hosts", HOST_LOAD, HOST_LOAD_RESULT)
 
     @Test
     fun dashboard() = dashboard("Dashboard_categories")

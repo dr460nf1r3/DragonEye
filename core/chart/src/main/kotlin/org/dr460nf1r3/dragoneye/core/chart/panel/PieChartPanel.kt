@@ -114,5 +114,5 @@ private fun BelowZeroNotice(items: StableList<PieItem>) {
     items.belowZero()?.let { PanelNotice(it, Severity.INFO) }
 }
 
-private fun List<PieItem>.inLegend(content: PieChartContent): List<PieItem> =
+internal fun List<PieItem>.inLegend(content: PieChartContent): List<PieItem> =
     filter { it.value.field.isInLegend() }.take(content.legend.limit?.takeIf { it > 0 } ?: Int.MAX_VALUE)

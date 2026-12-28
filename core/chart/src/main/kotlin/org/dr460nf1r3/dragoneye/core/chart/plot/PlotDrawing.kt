@@ -70,7 +70,7 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is BarChartContent -> {
-            TileDrawing(this)
+            BarDrawing(this)
         }
 
         is TrendContent -> {

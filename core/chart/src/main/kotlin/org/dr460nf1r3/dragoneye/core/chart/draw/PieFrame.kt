@@ -64,14 +64,8 @@ internal fun PieFrame.holds(
     val share = item.share ?: return false
     val middle = labelCenter(item)
     val area = Rect(middle - Offset(x = label.width / 2, y = label.height / 2), label)
-    val nearest =
-        Offset(
-            x = center.x.coerceIn(minimumValue = area.left, maximumValue = area.right),
-            y = center.y.coerceIn(minimumValue = area.top, maximumValue = area.bottom),
-        )
     val corners = listOf(area.topLeft, area.topRight, area.bottomLeft, area.bottomRight)
     return share * FULL_CIRCLE >= SMALLEST_LABEL_ANGLE &&
-        (nearest - center).getDistance() >= inner &&
         corners.all { itemAt(it, listOf(item)) != null }
 }
 

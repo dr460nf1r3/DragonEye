@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
@@ -35,10 +34,6 @@ private fun chartOf(type: String): PanelContent? =
 
         "status-history" -> {
             StatusHistoryContent
-        }
-
-        "barchart" -> {
-            BarChartContent
         }
 
         "trend" -> {
