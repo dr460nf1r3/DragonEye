@@ -70,12 +70,12 @@ internal fun AlertRows(
     }
 }
 
-/** One section without labels has no heading, because it is the whole list. */
+/** One section without a label has no heading, because it is the whole list. */
 internal fun AlertItems.lines(): ListingLines<AlertLine> =
     ListingLines(
         sections.flatMap { section ->
             val rows = section.rows.map(AlertLine::Alert)
-            val isAll = sections.size == 1 && section.labels == null
+            val isAll = sections.size == 1 && section.labels.isNullOrEmpty()
             if (isAll) rows else listOf(AlertLine.Group(section.labels)) + rows
         },
     )

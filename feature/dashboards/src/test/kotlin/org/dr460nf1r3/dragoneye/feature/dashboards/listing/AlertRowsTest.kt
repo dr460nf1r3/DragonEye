@@ -90,6 +90,14 @@ class AlertRowsTest {
         compose.onNodeWithText("Without a group").assertIsDisplayed()
     }
 
+    /** Grafana stores this if the user chose groups and then removed each label. */
+    @Test
+    fun `groups without a label are the whole list and have no heading`() {
+        val items = AlertItems(listOf(AlertItems.Section(emptyMap(), listOf(FIRING))), count = 1)
+
+        assertEquals(listOf(AlertLine.Alert(FIRING)), items.lines().values)
+    }
+
     @Test
     fun `the number names the source, also if it is zero`() {
         show(alerts(), content = AlertListContent(view = AlertListContent.View.NUMBER))
