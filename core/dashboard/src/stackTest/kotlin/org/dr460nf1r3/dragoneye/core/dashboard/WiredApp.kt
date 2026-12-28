@@ -43,7 +43,8 @@ internal class WiredApp private constructor(
     val connection: CuttableConnection,
 ) {
     private val clock = Clock.systemUTC()
-    private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
+    private val zone = DeviceZone(ZoneId::systemDefault)
+    private val periods = DashboardPeriods(clock, zone)
     private val logger = FakeLogger()
     private val authentication = stackAuthentication(connection, storage)
     private val threads = ParserThreads()
@@ -52,7 +53,8 @@ internal class WiredApp private constructor(
     private val scope = CoroutineScope(SupervisorJob())
     val writer = KeptWriter(kept, scope)
     private val results = PanelResults()
-    private val answers = PanelAnswers(GrafanaPanelQueries(authentication.http, threads), results)
+    private val queries = GrafanaPanelQueries(authentication.http, threads)
+    private val answers = PanelAnswers(queries, results)
     private val snapshots = SnapshotWriter(writer, results, periods)
     private val execution =
         PanelExecution(
@@ -70,6 +72,9 @@ internal class WiredApp private constructor(
             periods = periods,
             threads = CalculationThreads(),
         )
+
+    val reader: PanelReader =
+        LivePanelReader(catalog = catalog, viewer = viewer, queries = queries, periods = periods, device = zone)
 
     constructor() : this(FakeSealedStorage(), FakeKeptStore(), CuttableConnection())
 

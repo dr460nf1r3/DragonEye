@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.RefusedStarNotice
@@ -43,18 +45,20 @@ internal fun DashboardGrid(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
+    notice: Notice? = null,
 ) {
+    val hasCard = state.problem != null || notice != null
     RefreshableGrid(
         onRefresh = actions.onRefresh,
         isRefreshing = state.isRefreshing,
         insets = insets,
         modifier = modifier,
     ) {
-        notices(state, actions)
+        notices(state, actions, notice)
         if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state.isFiltered) }
-        starred(state, actions, sharedElements)
+        starred(state = state, actions = actions, isFirst = !hasCard, sharedElements = sharedElements)
         state.folders.forEachIndexed { index, folder ->
-            val isFirst = index == 0 && state.starred.isEmpty() && !state.hasNotice
+            val isFirst = index == 0 && state.starred.isEmpty() && !hasCard
             folder(
                 folder = folder,
                 state = state,
@@ -69,7 +73,11 @@ internal fun DashboardGrid(
 private fun LazyGridScope.notices(
     state: DashboardListState.Content,
     actions: DashboardListActions,
+    notice: Notice?,
 ) {
+    notice?.let {
+        wideItem(key = "notice") { Box(Modifier.itemMotion(this).gapBelow(state.hasNotice)) { it.card() } }
+    }
     state.refusedStar?.let { refused ->
         wideItem(key = "star") {
             RefusedStarNotice(
@@ -101,11 +109,12 @@ private fun Modifier.gapBelow(isNeeded: Boolean) =
 private fun LazyGridScope.starred(
     state: DashboardListState.Content,
     actions: DashboardListActions,
+    isFirst: Boolean,
     sharedElements: SharedElements?,
 ) {
     if (state.starred.isNotEmpty()) {
         wideItem(key = "starred") {
-            CardsHeading(stringResource(R.string.dashboards_starred), isFirst = !state.hasNotice)
+            CardsHeading(stringResource(R.string.dashboards_starred), isFirst = isFirst)
         }
         items(state.starred, key = { "starred/${it.uid}" }, contentType = { "card" }) { dashboard ->
             StarredCard(

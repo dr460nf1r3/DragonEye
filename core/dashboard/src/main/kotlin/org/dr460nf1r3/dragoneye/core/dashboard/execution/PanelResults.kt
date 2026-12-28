@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -93,7 +94,8 @@ internal class PanelResults
                 profile == view.profile &&
                     snapshot.window == view.window &&
                     snapshot.resolved.dashboard.uid == view.resolved.dashboard.uid &&
-                    snapshot.resolved.rows == view.resolved.rows
+                    snapshot.resolved.rows == view.resolved.rows &&
+                    snapshot.resolved.values() == view.resolved.values()
             val panels = if (isSame) snapshot.panels else emptyMap()
             return panels.mapValues { (_, panel) ->
                 Result(PanelState.Ready(panel.data, panel.range, panel.readAt), points = UNKNOWN)
@@ -145,6 +147,8 @@ internal class PanelResults
 private const val UNKNOWN = 0
 
 private val NOTHING = PanelResults.Session(view = null, isRepeated = false, results = emptyMap())
+
+private fun ResolvedDashboard.values() = variables.associate { it.variable.name to it.value }
 
 // The part of a view that decides which results it can show.
 private fun DashboardView.identity(): Any {

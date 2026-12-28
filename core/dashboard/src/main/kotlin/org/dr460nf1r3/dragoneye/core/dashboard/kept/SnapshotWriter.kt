@@ -1,11 +1,18 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.targetsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
@@ -21,17 +28,20 @@ internal class SnapshotWriter
     ) {
         fun save(view: DashboardView) {
             val dashboard = view.resolved.dashboard
-            val range = periods.periodOf(dashboard).rangeOf(view.window)
+            val period = periods.periodOf(dashboard)
+            val range = period.rangeOf(view.window)
             val panels = results.session(view)?.results
             if (!dashboard.isStarred || range == null || panels == null) return
             val takenAt = panels.values.maxOfOrNull { it.state.readAt } ?: periods.now()
+            val withLines = view.panelsWithLogLines(panels, period)
             val snapshot =
                 DashboardSnapshot(
                     takenAt = takenAt,
                     resolved = view.resolved,
                     window = view.window,
                     range = range,
-                    panels = panels.mapValues { (_, result) -> result.state.toSnapshot() },
+                    panels = (panels - withLines).mapValues { (_, result) -> result.state.toSnapshot() },
+                    omitted = withLines.associateWith { Omission.LOG_LINES },
                 )
             val entry =
                 KeptEntry(
@@ -41,6 +51,27 @@ internal class SnapshotWriter
                     title = dashboard.title,
                 )
             writer.save(view.profile, entry)
+        }
+
+        private fun DashboardView.panelsWithLogLines(
+            results: Map<PanelKey, PanelResults.Result>,
+            period: QueryPeriod,
+        ): Set<PanelKey> =
+            resolved.rows
+                .asSequence()
+                .flatMap { it.panels }
+                .filter { canShowLogLines(it, results, period) }
+                .map { it.key }
+                .toSet()
+
+        private fun DashboardView.canShowLogLines(
+            panel: Panel,
+            results: Map<PanelKey, PanelResults.Result>,
+            period: QueryPeriod,
+        ): Boolean {
+            val targets = targetsOf(panel, period)
+            val data = results[panel.key]?.run { state.data }
+            return if (data == null) panel.canHaveLogLines(targets) else panel.hasLogLines(targets, data)
         }
     }
 

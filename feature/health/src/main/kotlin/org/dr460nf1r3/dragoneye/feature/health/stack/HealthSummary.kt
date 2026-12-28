@@ -1,14 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.health.stack
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -75,19 +72,15 @@ private fun SummaryButtons(
     isRefreshing: Boolean,
     actions: StackHealthActions,
 ) {
-    val color = LocalContentColor.current
     ChipRow {
         report.solvable.forEach { error ->
             ErrorAction(error = error, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
         }
-        OutlinedButton(
+        NoticeButton(
+            label = stringResource(R.string.health_check_again),
             onClick = actions.onRefresh,
-            enabled = !isRefreshing,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
-            border = BorderStroke(width = 1.dp, color = color),
-        ) {
-            Text(stringResource(R.string.health_check_again))
-        }
+            isEnabled = !isRefreshing,
+        )
     }
 }
 

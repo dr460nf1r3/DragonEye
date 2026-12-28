@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     api(project(":core:kept"))
+    api(project(":core:logs"))
     api(project(":core:model"))
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.core)

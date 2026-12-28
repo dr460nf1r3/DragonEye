@@ -12,8 +12,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** What the fake and the file must have in common. */
-abstract class NotificationStoreContract : FullPhoneContract() {
+abstract class NotificationStoreContract : StorageContract() {
     protected abstract val store: NotificationStore
 
     @Test

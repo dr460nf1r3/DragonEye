@@ -15,6 +15,6 @@ public fun AlertFilter.accepts(alert: Alert): Boolean =
     states.allow(alert.state) &&
         severities.allow(alert.severity) &&
         (receivers.isEmpty() || alert.receivers.any(receivers::contains)) &&
-        matchers.all { it.matches(alert.labels) }
+        matchers.matchAll(alert.labels)
 
 private fun <T> Set<T>.allow(value: T) = isEmpty() || value in this

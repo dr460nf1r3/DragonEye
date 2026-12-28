@@ -16,7 +16,7 @@ public data class DashboardSnapshot(
     val window: TimeWindow,
     val range: TimeRange,
     val panels: Map<PanelKey, SnapshotPanel>,
-    /** The panels that had a result which the phone did not keep. */
+    /** The panels whose result the phone must not or cannot keep. */
     val omitted: Map<PanelKey, Omission> = emptyMap(),
 ) {
     public enum class Omission { TOO_LARGE, LOG_LINES }

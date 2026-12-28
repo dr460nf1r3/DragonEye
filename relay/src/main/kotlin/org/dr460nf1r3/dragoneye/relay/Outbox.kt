@@ -14,13 +14,13 @@ import java.time.Duration
  * Many webhooks while a push service is down thus need no more memory than one.
  */
 internal class Outbox {
-    private val waiting = MutableStateFlow<PushMessage?>(null)
+    private val waiting = MutableStateFlow<WaitingMessage?>(null)
     private val turn = Mutex()
 
     /** Gives what waits to [deliver]. It returns at once if another call does this already. */
     suspend fun add(
-        message: PushMessage,
-        deliver: suspend (PushMessage) -> Unit,
+        message: WaitingMessage,
+        deliver: suspend (WaitingMessage) -> Unit,
     ) {
         waiting.update { it?.with(message) ?: message }
         while (waiting.value != null && turn.tryLock()) {
@@ -33,12 +33,12 @@ internal class Outbox {
     }
 
     /** Only for the delivery that runs. Null if no other message comes before the end of the [pause]. */
-    suspend fun takeWithin(pause: Duration): PushMessage? {
+    suspend fun takeWithin(pause: Duration): WaitingMessage? {
         withTimeoutOrNull(pause.toMillis()) { waiting.first { it != null } }
         return take()
     }
 
-    private fun take(): PushMessage? = waiting.getAndUpdate { null }
+    private fun take(): WaitingMessage? = waiting.getAndUpdate { null }
 }
 
 /** One message in place of both. An alert that is in both has the state of the [newer] one. */

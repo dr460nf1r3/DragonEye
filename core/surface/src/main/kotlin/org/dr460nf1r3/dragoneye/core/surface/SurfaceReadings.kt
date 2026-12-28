@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.alerts.activeBySeverity
 import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.FRESH_FOR
+import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
 import org.dr460nf1r3.dragoneye.core.kept.Reading
 import org.dr460nf1r3.dragoneye.core.kept.toProblem
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -53,7 +54,7 @@ public class SurfaceReadings
         internal suspend fun onStat(
             profile: Profile,
             choice: WidgetChoice.Stat,
-            answer: Outcome<StatValues>,
+            answer: Outcome<StatValues?>,
         ) {
             if (sources.lock.enabled.first()) return
             val now = clock.instant()
@@ -108,11 +109,20 @@ public class SurfaceReadings
         private fun <A, T> Reading<T>?.next(
             answer: Outcome<A>,
             now: Instant,
-            value: (A) -> T,
+            value: (A) -> T?,
         ): Reading<T> =
             when (answer) {
-                is Outcome.Failure -> Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
-                is Outcome.Success -> Reading(last = Dated(value(answer.value), now), problem = null)
+                is Outcome.Failure -> {
+                    Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
+                }
+
+                is Outcome.Success -> {
+                    val read = value(answer.value)
+                    Reading(
+                        last = read?.let { Dated(it, now) },
+                        problem = ReadProblem.LOG_LINES.takeIf { read == null },
+                    )
+                }
             }
 
         // Without a session nobody knows whose value it is. A login page in between leaves the session as it is.

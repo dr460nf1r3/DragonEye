@@ -42,18 +42,6 @@
     <string name="silences_gone">No longer available</string>
     <string name="silences_gone_hint">The alert does not fire any more, or Alertmanager deleted the silence.</string>
     <string name="silences_matchers">Matchers</string>
-    <string name="silences_label">Label</string>
-    <string name="silences_value">Value</string>
-    <string name="silences_operator">Operator %1$s</string>
-    <string name="silences_equals">is</string>
-    <string name="silences_not_equals">is not</string>
-    <string name="silences_matches">matches the regular expression</string>
-    <string name="silences_not_matches">does not match the regular expression</string>
-    <string name="silences_operation" translatable="false">%1$s %2$s</string>
-    <string name="silences_add_matcher">Add matcher</string>
-    <string name="silences_remove_matcher">Remove matcher %1$s</string>
-    <string name="silences_no_label">Enter the name of a label</string>
-    <string name="silences_wrong_regex">Not a valid regular expression</string>
     <string name="silences_matches_everything">Add a matcher that needs a value. The silence would otherwise match all alerts.</string>
 
     <plurals name="silences_matched">

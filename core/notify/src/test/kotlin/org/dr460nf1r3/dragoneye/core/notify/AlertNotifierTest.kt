@@ -4,14 +4,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -69,6 +72,60 @@ class AlertNotifierTest {
                     .labels,
             )
         }
+
+    @Test
+    fun `shows only alerts that match all matchers of the profile`() =
+        runTest {
+            val matchers =
+                listOf(
+                    LabelMatcher(name = "severity", value = "critical"),
+                    LabelMatcher(name = "alertname", value = "Web", operation = LabelMatcher.Operation.NOT_EQUALS),
+                )
+            store.updateState(SAMPLE_PROFILE.id) { it.copy(matchers = matchers) }
+            val info = alert("Load", severity = "info")
+            source.groups += listOf(group(disk, info, alert("Web")), group(info, name = "b"))
+            val named = RefreshScope.Alerts(setOf(disk, info).map { it.fingerprint }.toSet())
+
+            listOf(RefreshScope.Everything(), named).forEach { scope ->
+                store.updateState(SAMPLE_PROFILE.id) { it.copy(shown = emptyMap()) }
+                notifier.refresh(SAMPLE_PROFILE, scope)
+            }
+
+            assertEquals(List(2) { listOf("Disk") }, shownNames())
+        }
+
+    /** The app then reads all alerts from Alertmanager, which knows nothing of the limits. */
+    @Test
+    fun `a message that stands for more than 100 alerts shows only the alerts of the scope`() =
+        runTest {
+            limitTo("Disk")
+            source.groups += listOf(group(disk, alert("Web")), group(alert("Load"), name = "b"))
+
+            notifier.refresh(SAMPLE_PROFILE, RefreshScope.Everything(isAnnounced = true))
+
+            assertEquals(listOf(listOf("Disk")), shownNames())
+        }
+
+    /** The relay already checked it, and the account of the phone can be older than a change of the operator. */
+    @Test
+    fun `an alert that the relay names is not hidden by an old scope`() =
+        runTest {
+            limitTo("Disk")
+            val web = alert("Web")
+            source.groups += group(web)
+
+            notifier.refresh(SAMPLE_PROFILE, RefreshScope.Alerts(setOf(web.fingerprint)))
+
+            assertEquals(listOf(listOf("Web")), shownNames())
+        }
+
+    private suspend fun limitTo(name: String) {
+        val scope = AlertScope(listOf(listOf(LabelMatcher(name = "alertname", value = name))))
+        store.updateState(SAMPLE_PROFILE.id) { it.copy(account = SAMPLE_ACCOUNT.copy(scope = scope)) }
+    }
+
+    private fun shownNames() =
+        display.plans.map { plan -> plan.show.flatMap { it.alerts }.map { it.labels["alertname"] } }
 
     /** The alerts come when the user permits the notifications. */
     @Test

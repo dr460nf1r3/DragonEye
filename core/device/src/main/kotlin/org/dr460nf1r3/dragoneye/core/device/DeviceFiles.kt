@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileUpdateSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
@@ -31,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
+import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 import java.io.File
 import java.time.Clock
 
@@ -76,6 +78,7 @@ internal class DeviceFiles(
     val notifications = FileNotificationStore(settings.notifications(), logger)
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces())
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
+    val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance: AppearanceSettings =
         FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
 

@@ -11,7 +11,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-abstract class OfflineStoreContract : FullPhoneContract() {
+abstract class OfflineStoreContract : StorageContract() {
     protected abstract val store: OfflineStore
 
     @Test

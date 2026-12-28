@@ -52,5 +52,5 @@ internal fun StackError?.toEnd(): RefreshRun.End =
         null -> RefreshRun.End.COMPLETE
         ReadProblem.SIGNED_OUT -> RefreshRun.End.SIGNED_OUT
         ReadProblem.UNREACHABLE -> RefreshRun.End.UNREACHABLE
-        ReadProblem.GONE, ReadProblem.FAILED -> RefreshRun.End.FAILED
+        ReadProblem.GONE, ReadProblem.LOG_LINES, ReadProblem.FAILED -> RefreshRun.End.FAILED
     }

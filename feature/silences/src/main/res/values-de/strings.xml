@@ -42,17 +42,6 @@
     <string name="silences_gone">Nicht mehr verfügbar</string>
     <string name="silences_gone_hint">Der Alert feuert nicht mehr, oder der Alertmanager hat die Stummschaltung gelöscht.</string>
     <string name="silences_matchers">Matcher</string>
-    <string name="silences_label">Label</string>
-    <string name="silences_value">Wert</string>
-    <string name="silences_operator">Operator %1$s</string>
-    <string name="silences_equals">ist</string>
-    <string name="silences_not_equals">ist nicht</string>
-    <string name="silences_matches">passt zum regulären Ausdruck</string>
-    <string name="silences_not_matches">passt nicht zum regulären Ausdruck</string>
-    <string name="silences_add_matcher">Matcher hinzufügen</string>
-    <string name="silences_remove_matcher">Matcher %1$s entfernen</string>
-    <string name="silences_no_label">Gib den Namen eines Labels ein</string>
-    <string name="silences_wrong_regex">Kein gültiger regulärer Ausdruck</string>
     <string name="silences_matches_everything">Füge einen Matcher hinzu, der einen Wert verlangt. Die Stummschaltung würde sonst alle Alerts treffen.</string>
 
     <plurals name="silences_matched">

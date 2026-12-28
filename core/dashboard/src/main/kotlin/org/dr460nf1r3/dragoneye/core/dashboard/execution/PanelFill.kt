@@ -4,7 +4,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.dashboard.kept.isLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -63,13 +62,13 @@ internal class PanelFill
             pause: Duration,
         ): List<Panel> {
             val session = results.session(view) ?: return emptyList()
-            val now = periods.now()
+            val period = periods.periodOf(view.resolved.dashboard)
             return view.resolved.rows
                 .asSequence()
                 .flatMap { it.panels }
-                .filter { it.sentTargets.isNotEmpty() && !it.isLogs }
+                .filter { it.sentTargets.isNotEmpty() && !it.canHaveLogLines(view.targetsOf(it, period)) }
                 .take(LARGEST_FILL)
-                .filter { it.key !in view.widths && session.needsFill(it.key, now - pause) }
+                .filter { it.key !in view.widths && session.needsFill(it.key, period.now - pause) }
                 .toList()
         }
 

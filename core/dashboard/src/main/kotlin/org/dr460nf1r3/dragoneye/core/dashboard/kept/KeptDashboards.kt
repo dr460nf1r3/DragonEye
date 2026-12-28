@@ -12,7 +12,7 @@ public val KEPT_DASHBOARD: KeptKind<DashboardSnapshot> =
         version = 1,
         serializer = DashboardSnapshot.serializer(),
         isEvictable = true,
-        trim = DashboardSnapshot::withoutOmitted,
+        trim = DashboardSnapshot::withoutTooLarge,
     )
 
 /** All dashboards of the profile, with the ID [DASHBOARD_LIST]. */

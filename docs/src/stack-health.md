@@ -23,7 +23,7 @@ background.
 | Grafana      | Version, state of its database                                                                                      |
 | Prometheus   | Version, uptime, targets that are down, rules that fail, configuration, retention, storage size, active series      |
 | Alertmanager | Version, uptime, cluster and the addresses of its members, configuration, failed notifications in the last 24 hours |
-| Relay        | Version, uptime, last webhook of Alertmanager, registered devices                                                   |
+| Relay        | Version, uptime, last webhook of Alertmanager, devices of your relay user                                           |
 
 The uptime is the difference between the start of the service and the clock of the
 phone. If the clock of the phone is wrong, the uptime is wrong as well.

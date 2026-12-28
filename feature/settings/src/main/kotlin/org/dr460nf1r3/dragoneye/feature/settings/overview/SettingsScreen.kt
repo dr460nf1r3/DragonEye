@@ -12,8 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -37,6 +41,12 @@ import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedData
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataSwitch
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.update.ChangesSheet
+import org.dr460nf1r3.dragoneye.feature.settings.update.ShownChanges
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateActions
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateSection
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdatesState
 
 @Composable
 internal fun SettingsRoute(
@@ -47,9 +57,13 @@ internal fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     offline: SavedDataViewModel = hiltViewModel(),
+    updateModel: UpdateViewModel = hiltViewModel(),
 ) {
     val savedData by offline.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updates by updateModel.state.collectAsStateWithLifecycle()
+    var shown by rememberSaveable { mutableStateOf<ShownChanges?>(null) }
+    val browser = LocalUriHandler.current
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
         offline.measure()
@@ -58,6 +72,7 @@ internal fun SettingsRoute(
     SettingsScreen(
         state = state,
         savedData = savedData,
+        updates = updates,
         actions =
             SettingsActions(
                 onBack = onBack,
@@ -68,15 +83,28 @@ internal fun SettingsRoute(
                 onDeleteOffline = offline::delete,
                 onAppLockChange = viewModel::setAppLock,
                 onAppearanceChange = viewModel::setAppearance,
+                updates =
+                    UpdateActions(
+                        onChoose = updateModel::choose,
+                        onCheck = updateModel::check,
+                        onOpenChanges = { shown = it },
+                        onOpenPage = browser::openUri,
+                    ),
             ),
         modifier = modifier,
     )
+    val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
+    if (shown != null && changes != null) {
+        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = browser::openUri)
+    }
 }
 
+/** The [updates] are null until the phone has read them. */
 @Composable
 internal fun SettingsScreen(
     state: SettingsState,
     savedData: SavedData?,
+    updates: UpdatesState?,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
@@ -100,7 +128,13 @@ internal fun SettingsScreen(
             }
 
             is SettingsState.Content -> {
-                SettingsList(state = state, savedData = savedData, insets = insets, actions = actions)
+                SettingsList(
+                    state = state,
+                    savedData = savedData,
+                    updates = updates,
+                    insets = insets,
+                    actions = actions,
+                )
             }
         }
     }
@@ -110,6 +144,7 @@ internal fun SettingsScreen(
 private fun SettingsList(
     state: SettingsState.Content,
     savedData: SavedData?,
+    updates: UpdatesState?,
     insets: PaddingValues,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
@@ -142,6 +177,10 @@ private fun SettingsList(
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = actions.onAppLockChange) }
+        updates?.let { known ->
+            item { SectionHeading(stringResource(R.string.settings_updates), Modifier.headingItem(isFirst = false)) }
+            item { UpdateSection(known, actions.updates) }
+        }
     }
 }
 
@@ -165,6 +204,7 @@ private fun SettingsScreenPreview() {
                     appLock = AppLockOption.ON,
                 ),
             savedData = SavedData(isOn = true, size = 3_400_000),
+            updates = UpdatesState(installed = "1.2.0", isOn = true),
             actions = SettingsActions(),
         )
     }

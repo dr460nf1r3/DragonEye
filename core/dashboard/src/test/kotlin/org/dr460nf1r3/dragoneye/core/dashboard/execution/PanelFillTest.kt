@@ -12,12 +12,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
+import org.dr460nf1r3.dragoneye.core.dashboard.target
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -94,11 +95,12 @@ class PanelFillTest {
         }
 
     @Test
-    fun `leaves out the logs, and everything after the first 100 panels`() =
+    fun `leaves out what can show log lines, and everything after the first 100 panels`() =
         runTest {
             val bench = benchWithResults()
-            val logs = panel("logs").copy(content = PanelContent.Unsupported("logs"))
-            val rows = rowOf(logs, *Array(120) { panel("$it") })
+            val lines = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 40))
+            val table = panel("table").copy(targets = listOf(lines))
+            val rows = rowOf(table, *Array(120) { panel("$it") })
             show(bench, viewOf(bench.resolve(dashboard(rows, isStarred = true)), "0"))
             advanceTimeBy(1.minutes)
 

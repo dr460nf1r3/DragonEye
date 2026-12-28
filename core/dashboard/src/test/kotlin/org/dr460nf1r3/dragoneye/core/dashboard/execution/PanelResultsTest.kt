@@ -1,12 +1,20 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
+import org.dr460nf1r3.dragoneye.core.dashboard.chosen
+import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
+import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -19,6 +27,7 @@ private fun EngineBench.shownPanels(view: DashboardView): Set<PanelKey> {
     return shown.results.keys
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PanelResultsTest {
     @Test
     fun `the results stay in memory only until the end of the session`() =
@@ -33,5 +42,26 @@ class PanelResultsTest {
                 bench.results.forget(SAMPLE_PROFILE.id, end)
                 assertEquals(emptySet<PanelKey>(), bench.shownPanels(view))
             }
+        }
+
+    @Test
+    fun `a saved result does not show under another value of a variable`() =
+        runTest {
+            val job = Variable.Textbox(name = "job", label = null, isHidden = false, saved = chosen("node"))
+            val source = dashboard(rowOf(panel("a")), variables = listOf(job), isStarred = true)
+            val bench = benchWithResults()
+            bench.catalog.dashboards += source
+            bench.viewer.panels(viewOf(bench.resolve(source), "a")).last()
+            runCurrent()
+
+            val shown =
+                listOf("node", "relay").map { value ->
+                    bench.results.forget(SAMPLE_PROFILE.id, ProfileEnd.SESSION_ENDED)
+                    bench.viewer.open(SAMPLE_PROFILE, "node").last()
+                    val selection = VariableSelection(mapOf("job" to chosen(value)))
+                    bench.shownPanels(viewOf(bench.resolve(source, selection), "a"))
+                }
+
+            assertEquals(listOf(setOf(PanelKey("a")), emptySet()), shown)
         }
 }

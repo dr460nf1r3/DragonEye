@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PanelParserTest {
-    private val parser = PanelParser(Fixtures.names)
+    private val parser = PanelParser(Fixtures.names, hasLoki = true)
 
     // The first case is ported from
     // packages/grafana-ui/src/components/SingleStatShared/SingleStatBaseOptions.test.ts of Grafana 13.4.0 (Apache-2.0).

@@ -4,6 +4,7 @@
 
 # Use the app
 
+- [Install and update](install.md)
 - [Profiles and login](profiles.md)
 - [Dashboards](dashboards.md)
 - [Alerts](alerts.md)

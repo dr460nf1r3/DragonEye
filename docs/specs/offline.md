@@ -39,8 +39,9 @@ the dashboard list, each with its age.
 - The app does not keep results of the query console, log lines, targets, rules, stack health or the alert history.
   Without a connection, these screens show the value in memory with its age, or the error.
 - The query log of section 6.3 stays as it is, so the user can still read the old queries.
-- A panel of type `logs` keeps its title and position. Its place shows "Log lines are not saved". The writer removes
-  the result, not the screen, so a log line never reaches the file.
+- A panel that can show a part of a log line keeps its title and position. Its place shows "Log lines are not saved". The
+  rule is `Panel.hasLogLines`, see [the logs panel](loki-logs.md#61-the-logs-panel). `SnapshotWriter` removes the result,
+  so a log line never reaches the file.
 - The annotations of follow-up 3 are kept as a part of the dashboard.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
 
@@ -52,7 +53,7 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
   two of these queries at the same time, and a visible panel always goes first. This is the fill.
 - The fill uses the variables and the time range of the open dashboard. It runs again when the user changes them, and
   at the earliest 15 minutes after the last fill with the same ones.
-- It includes the panels in closed rows and leaves out the panels of type `logs`. It stops when the user leaves the
+- It includes the panels in closed rows and leaves out the panels that can show log lines. It stops when the user leaves the
   dashboard.
 - It queries at most 100 panels, in the order of the dashboard.
 - Each panel has its own time and its own range. A panel that is more than 5 minutes older than the newest panel shows
@@ -316,7 +317,8 @@ keeps its colour.
   value of the other one.
 - `KeptWriter` with virtual time: one write per minute, the last value wins, no write after a sign-out.
 - The fill: visible panels first, two at the same time, no second fill before 15 minutes, no query without a star.
-- The writer removes the result of a logs panel. The test looks for the text of a log line in the decrypted file.
+- `SnapshotWriter` removes the result of each panel type that has a part of a log line. The test looks for the text of the
+  line in the encoded snapshot.
 - Each row of the table in section 5, as one list of cases for all screens.
 - MockWebServer gives the failures with TLS: a refused connection, a connection that ends before and after the request
   (`SocketEffect.CloseSocket`), a server that stalls (`SocketEffect.Stall`), an unknown certificate, a redirect, 502,
@@ -420,7 +422,7 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 8. `KeptStore` has no function to observe an entry. A screen reads the store one time and then lives from its own requests, so nothing would use it.
 9. The network state is in a new error `StackError.NoNetwork`. An error with its reason goes the same way as each other error, so each screen and each notification gets the right words without code of its own.
 10. `NoNetwork` counts as an outage in the same way as `Unreachable`. Only the state "no network" refuses a write before it is sent. A network without internet access can still reach a server in the same house.
-11. `KeptKind` leaves out what the phone does not keep, at each write. A dashboard without its log lines is thus a property of the format, and no caller can forget it. Log lines are also found by the names of the columns of Loki, because a panel of another type can show them too.
+11. `KeptKind` leaves out the panels that do not fit into an entry, at each write. The rule for log lines is not here, because it needs the queries as the server got them. `SnapshotWriter` is the only class that makes a snapshot, and it applies `Panel.hasLogLines`, which the widgets also use.
 12. `KeptAttempt` is one attempt with the value before it, and `KeptFeed` repeats it after a change of the network. An open dashboard uses only `KeptAttempt`. Its connection repeats the attempt, because the panels also have to load again.
 13. The 15 minutes of the fill count for each panel. If the user leaves the dashboard early, the next fill continues with the panels that have no result. An outage ends a fill.
 14. A tap on a dashboard that is not saved explains how a star keeps it. "Open anyway" is there, because the connection can be back already.
@@ -446,3 +448,5 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 34. The setting of the refresh is on the page of the profile and only while its user is signed in. If the data for offline use is off, it is disabled and says why.
 35. `CuttableConnection` fails at the look for the address and closes its connections, as a phone without a network does. A TCP forwarder would need another port, and the addresses of the login have the port of Caddy.
 36. `OfflineStore` and `NotificationStore` have the same contract `ProfileStates` of `core:model` for the value of a profile.
+37. A saved result shows on a dashboard with a connection only if the variables have the same values. Without this rule, the values of one host stood under the name of another until the server answered.
+38. The refresh and the fill do not query a panel that can show log lines, because the phone could not keep the answer.

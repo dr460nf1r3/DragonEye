@@ -28,6 +28,8 @@ As of December 2026 the app can do the following:
   [Widgets, tile and shortcuts](home-screen.md).
 - Keep the last alerts, silences and starred dashboards for a time without a connection. See
   [Without a connection](offline.md).
+- Tell you about a new version, if you permit it to ask GitHub. See
+  [Install and update](install.md).
 - Lock itself with the fingerprint, the face or the screen lock of the phone.
 - Show its texts in English or German. See [Appearance and language](appearance.md).
 
@@ -37,6 +39,7 @@ See [Background updates](background-updates.md).
 
 The app needs Android 16 or later. There is no release to install, so you must
 build the app yourself, as described in
-[Development environment and test stack](development.md). The plan for the other
+[Development environment and test stack](development.md). See
+[Install and update](install.md) for the two flavors and the sources of a release. The plan for the other
 parts is in the
 [specification](https://github.com/dr460nf1r3/dragoneye/blob/main/docs/spec.md).

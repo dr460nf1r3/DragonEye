@@ -7,9 +7,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.unseenView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
@@ -47,7 +47,7 @@ internal class LiveDashboardRefresh
                         window = dashboard.window,
                     )
                 }
-            return resolved.then { fill(viewOf(profile, it), last) }
+            return resolved.then { fill(it.unseenView(profile), last) }
         }
 
         private suspend fun fill(
@@ -71,17 +71,6 @@ internal class LiveDashboardRefresh
             return failure?.let { Outcome.Failure(it) } ?: Outcome.Success(Unit)
         }
     }
-
-private fun viewOf(
-    profile: Profile,
-    resolved: ResolvedDashboard,
-) = DashboardView(
-    profile = profile,
-    resolved = resolved,
-    window = resolved.dashboard.window,
-    refresh = null,
-    widths = emptyMap(),
-)
 
 // A variable that has the value of the dashboard follows a later change of the dashboard.
 private fun DashboardSnapshot.choices(): VariableSelection =

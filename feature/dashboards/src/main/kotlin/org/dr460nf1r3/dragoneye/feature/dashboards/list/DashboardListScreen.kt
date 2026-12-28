@@ -36,6 +36,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -50,6 +51,7 @@ internal fun DashboardListRoute(
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
+    notice: Notice? = null,
     viewModel: DashboardListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -67,6 +69,7 @@ internal fun DashboardListRoute(
                 onStar = viewModel::setStarred,
             ),
         sharedElements = sharedElements,
+        notice = notice,
         modifier = modifier,
     )
 }
@@ -79,6 +82,7 @@ internal data class DashboardListActions(
     val onStar: (uid: String, isStarred: Boolean) -> Unit,
 )
 
+/** The [notice] is above the dashboards. A screen without a list has its own message, so the notice waits. */
 @Composable
 internal fun DashboardListScreen(
     state: DashboardListState,
@@ -86,6 +90,7 @@ internal fun DashboardListScreen(
     actions: DashboardListActions,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
+    notice: Notice? = null,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -130,6 +135,7 @@ internal fun DashboardListScreen(
                     actions = actions,
                     insets = insets,
                     sharedElements = sharedElements,
+                    notice = notice,
                 )
             }
         }
@@ -143,9 +149,11 @@ private fun SearchableGrid(
     actions: DashboardListActions,
     insets: PaddingValues,
     sharedElements: SharedElements?,
+    notice: Notice?,
 ) {
     var unsaved by rememberSaveable { mutableStateOf<String?>(null) }
     val spacing = MaterialTheme.spacing
+    val hasCard = state.hasNotice || notice != null
     val direction = LocalLayoutDirection.current
     val margins = screenPadding(insets)
     Column {
@@ -157,7 +165,7 @@ private fun SearchableGrid(
                     start = margins.calculateStartPadding(direction),
                     top = insets.calculateTopPadding() + spacing.contentTop,
                     end = margins.calculateEndPadding(direction),
-                    bottom = if (state.hasNotice) 0.dp else spacing.sectionGap - spacing.contentTop,
+                    bottom = if (hasCard) 0.dp else spacing.sectionGap - spacing.contentTop,
                 ),
         )
         val explaining =
@@ -171,6 +179,7 @@ private fun SearchableGrid(
             actions = explaining,
             insets = insets.withoutTop(),
             sharedElements = sharedElements,
+            notice = notice,
         )
     }
     unsaved?.let { uid ->

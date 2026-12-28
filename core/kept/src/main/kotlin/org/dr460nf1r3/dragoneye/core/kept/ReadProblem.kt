@@ -10,6 +10,9 @@ public enum class ReadProblem {
 
     /** The dashboard, the panel or the data source does not exist now. */
     GONE,
+
+    /** The panel can show a part of a log line, which the app does not store. There is never an old value with it. */
+    LOG_LINES,
     FAILED,
     ;
 
