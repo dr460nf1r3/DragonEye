@@ -60,7 +60,7 @@ class ProfileFormViewModelTest {
                     grafanaUrl = "https://lab.example/grafana",
                 ),
             )
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val saved = viewModel.state.value as ProfileFormState.Saved
             val expected =
@@ -85,7 +85,7 @@ class ProfileFormViewModelTest {
             val form = ProfileForm(name = " ", oidc = oidc, grafanaUrl = "https://a b")
 
             viewModel.change(form)
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val problems =
                 mapOf(
@@ -186,7 +186,7 @@ class ProfileFormViewModelTest {
             val form = (viewModel.state.value as ProfileFormState.Editing).form
             viewModel.change(form.copy(grafanaUrl = "https://other.example", method = FormMethod.PASSWORD))
 
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             assertEquals("https://other.example", profiles.active.first()?.grafanaUrl)
         }
@@ -217,7 +217,7 @@ class ProfileFormViewModelTest {
 
             profiles.save(HOME)
             viewModel.change(HOME.toForm().copy(name = "House"))
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val expected = HOME.copy(name = "House")
             assertEquals(listOf(expected), profiles.profiles.first())
@@ -336,7 +336,7 @@ class ProfileFormViewModelTest {
     private fun edit(change: (ProfileForm) -> ProfileForm): ProfileFormViewModel {
         val viewModel = viewModel(HOME.id, SavedStateHandle())
         viewModel.change(change((viewModel.state.value as ProfileFormState.Editing).form))
-        viewModel.save(relayToken = "")
+        viewModel.save()
         return viewModel
     }
 

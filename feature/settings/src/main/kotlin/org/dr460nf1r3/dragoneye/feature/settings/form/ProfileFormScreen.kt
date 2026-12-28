@@ -33,10 +33,11 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
-import org.dr460nf1r3.dragoneye.feature.settings.login.clearSecret
 import org.dr460nf1r3.dragoneye.feature.settings.onboarding.OnboardingStep
 import org.dr460nf1r3.dragoneye.feature.settings.onboarding.StepMark
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayFields
+import org.dr460nf1r3.dragoneye.feature.settings.relay.TokenField
+import org.dr460nf1r3.dragoneye.feature.settings.relay.tokenField
 
 @Composable
 internal fun ProfileFormRoute(
@@ -66,23 +67,19 @@ internal fun ProfileFormRoute(
             ),
         modifier = modifier,
         step = step,
+        relayToken = viewModel.relayToken,
     )
 }
 
-/**
- * The [step] is null outside of the onboarding. The token of the relay is not saveable, so Android never writes it to
- * the saved state. The field keeps it until the app saved it, the relay refused it or the user
- * changes the address of the relay.
- */
+/** The [step] is null outside of the onboarding. */
 @Composable
 internal fun ProfileFormScreen(
     state: ProfileFormState,
     actions: ProfileFormActions,
     modifier: Modifier = Modifier,
     step: OnboardingStep? = null,
+    relayToken: TextFieldState = remember { TextFieldState() },
 ) {
-    val relayToken = remember { TextFieldState() }
-    SideEffect(state) { if (state.hasUsedToken) relayToken.clearSecret() }
     val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
     Scaffold(
         topBar = {
@@ -119,18 +116,14 @@ private fun FormContent(
     actions: ProfileFormActions,
     modifier: Modifier = Modifier,
 ) {
-    val save = { actions.onSave(relayToken.text.toString()) }
     ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
-        state.storageProblem?.let { ErrorCard(error = it, onRetry = save, onSignIn = {}) }
+        state.storageProblem?.let { ErrorCard(error = it, onRetry = actions.onSave, onSignIn = {}) }
         AddressFields(state, actions.onChange)
         RelayFields(
             state = state,
             token = relayToken,
-            onChangeUrl = { url ->
-                relayToken.clearSecret()
-                actions.onChange(state.form.copy(relayUrl = url))
-            },
-            onSave = save,
+            onChangeUrl = { actions.onChange(state.form.copy(relayUrl = it)) },
+            onSave = actions.onSave,
             onSkip = actions.onSkipRelay,
         )
         SilenceRulesFields(state, onChange = { actions.onChange(state.form.copy(silences = it)) })
@@ -139,7 +132,8 @@ private fun FormContent(
             onChange = { actions.onChange(state.form.copy(areUserCertificatesTrusted = it)) },
         )
         Button(
-            onClick = save,
+            onClick = actions.onSave,
+            enabled = state.relay.tokenField(relayToken) != TokenField.ENTER_AGAIN,
             modifier =
                 Modifier
                     .fillMaxWidth()

@@ -57,7 +57,7 @@ class ProfileEndTest {
             val form = formOf(bench)
             val old = (form.state.value as ProfileFormState.Editing).form
             form.change(old.copy(oidc = old.oidc.copy(clientId = "another"), relayUrl = "https://new.example.org"))
-            form.save(relayToken = "")
+            form.save()
         }
 
     private fun endsWith(action: suspend TestScope.(PushBench) -> Unit) =

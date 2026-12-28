@@ -27,20 +27,20 @@ class RelaySetup
         suspend fun accountOf(profile: Profile): RelayAccount? = (accounts.account(profile) as? Outcome.Success)?.value
 
         /**
-         * Call it after the [profile] is stored. The [pasted] token is empty if the user keeps the saved one, and
+         * Call it after the [profile] is stored. The [pasted] token is null if the user keeps the saved one, and
          * [isRetry] is true if the call before this one had a problem. Null means that the relay works, that nothing
          * changed or that the profile has no relay.
          */
         suspend fun connect(
             profile: Profile,
             earlier: Profile?,
-            pasted: String,
+            pasted: String?,
             isRetry: Boolean,
         ): RelayProblem? {
-            val isUnproven = isRetry || earlier?.relayUrl != profile.relayUrl || pasted.isNotBlank()
-            val change = changeToken(profile, pasted, isOldOneUseless = isUnproven && !hasToken(profile))
+            val isUnproven = isRetry || earlier?.relayUrl != profile.relayUrl || pasted != null
+            val problem = changeToken(profile, pasted, isOldOneUseless = isUnproven && !hasToken(profile))
             return when {
-                change is Outcome.Failure -> change.error.problemOfToken(isPasted = pasted.isNotBlank())
+                problem != null -> problem
                 profile.relayUrl == null -> null
                 !hasToken(profile) -> RelayProblem.MissingToken
                 isUnproven -> askWithToken(profile)
@@ -50,13 +50,27 @@ class RelaySetup
 
         private suspend fun changeToken(
             profile: Profile,
-            pasted: String,
+            pasted: String?,
             isOldOneUseless: Boolean,
-        ): Outcome<Unit> =
+        ): RelayProblem? =
             when {
-                profile.relayUrl != null && pasted.isNotBlank() -> tokens.save(profile, pasted)
-                isOldOneUseless -> tokens.delete(profile.id)
-                else -> Outcome.Success(Unit)
+                profile.relayUrl != null && pasted != null -> {
+                    (tokens.save(profile, pasted) as? Outcome.Failure)?.let { failure ->
+                        if (failure.error is StackError.Malformed) {
+                            RelayProblem.NotAToken
+                        } else {
+                            RelayProblem.TokenNotSaved(failure.error)
+                        }
+                    }
+                }
+
+                isOldOneUseless -> {
+                    (tokens.delete(profile.id) as? Outcome.Failure)?.let { RelayProblem.TokenNotDeleted(it.error) }
+                }
+
+                else -> {
+                    null
+                }
             }
 
         // The health of the relay needs no token. A relay that is older than its users only has the history to ask.
@@ -78,13 +92,6 @@ class RelaySetup
                 RelayProblem.RefusedToken
             } else {
                 RelayProblem.Failed(error)
-            }
-
-        private fun StackError.problemOfToken(isPasted: Boolean): RelayProblem =
-            when {
-                this is StackError.Malformed -> RelayProblem.NotAToken
-                isPasted -> RelayProblem.TokenNotSaved(this)
-                else -> RelayProblem.Failed(this)
             }
 
         private companion object {

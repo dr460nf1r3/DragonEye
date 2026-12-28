@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -25,7 +27,12 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
+import org.dr460nf1r3.dragoneye.feature.settings.login.clearSecret
+import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayProblem
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
+import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayState
+import org.dr460nf1r3.dragoneye.feature.settings.relay.TokenField
+import org.dr460nf1r3.dragoneye.feature.settings.relay.tokenField
 import java.util.UUID
 
 private const val DRAFT = "draft"
@@ -45,10 +52,13 @@ class ProfileFormViewModel
     ) : ViewModel() {
         private val mutableState = MutableStateFlow<ProfileFormState>(ProfileFormState.Loading)
         private var earlier: Profile? = null
-        private var hasRelayToken = false
+        private var kept: RelayState.Kept? = null
         private var isRelayRetry = false
 
         val state: StateFlow<ProfileFormState> = mutableState.asStateFlow()
+
+        /** The relay shows a token only once, so it must survive a rotation. It is never in the saved state. */
+        internal val relayToken = TextFieldState()
 
         init {
             viewModelScope.launch {
@@ -61,20 +71,21 @@ class ProfileFormViewModel
                     ProfileFormState.Editing(
                         form = form,
                         isNew = opened == null,
-                        isRelayTokenSaved = keepsRelayToken(form),
+                        relay = relayOf(form),
                     )
-                if (known != null && hasRelayToken) showAccount(known)
+                known?.let { showAccount(it) }
             }
         }
 
         // The form does not wait for the relay. A save in the meantime can belong to another token.
         private suspend fun showAccount(profile: Profile) {
-            val account = relay.accountOf(profile)
+            val asked = kept ?: return
+            val answer = RelayState.Kept(relay.accountOf(profile))
+            if (kept !== asked) return
+            kept = answer
             mutableState.update { state ->
-                if (state is ProfileFormState.Editing &&
-                    earlier == profile
-                ) {
-                    state.copy(relayAccount = account)
+                if (state is ProfileFormState.Editing && state.relay is RelayState.Kept) {
+                    state.copy(relay = answer)
                 } else {
                     state
                 }
@@ -84,34 +95,46 @@ class ProfileFormViewModel
         fun change(form: ProfileForm) {
             val editing = state.value as? ProfileFormState.Editing ?: return
             savedState[DRAFT] = encodeToSavedState(form)
+            val isSameRelay = form.relayUrl == editing.form.relayUrl
+            if (!isSameRelay) relayToken.clearSecret()
             val problems = if (editing.problems.isEmpty()) emptyMap() else form.problems()
             mutableState.value =
                 editing.copy(
                     form = form,
                     problems = problems,
-                    isRelayTokenSaved = keepsRelayToken(form),
-                    relayProblem = null,
+                    relay = editing.relay.takeIf { isSameRelay && it is RelayProblem.NotSaved } ?: relayOf(form),
                     storageProblem = null,
                 )
         }
 
-        /** The [relayToken] is what the user pasted, or empty to keep the saved one. It only lives in this call. */
-        fun save(relayToken: String) {
+        fun save() {
             val editing = state.value as? ProfileFormState.Editing ?: return
             val problems = editing.form.problems()
-            if (problems.isEmpty()) {
+            val field = editing.relay.tokenField(relayToken)
+            if (problems.isEmpty() && field != TokenField.ENTER_AGAIN) {
+                val pasted = relayToken.text.toString().takeIf { field == TokenField.PASTED }
                 mutableState.value = ProfileFormState.Loading
-                viewModelScope.launch { mutableState.value = store(editing, relayToken) }
+                viewModelScope.launch { mutableState.value = store(editing, pasted) }
             } else {
                 mutableState.value = editing.copy(problems = problems)
             }
         }
 
-        /** Leaves the form although the relay does not work. The profile is stored since the last [save]. */
+        /**
+         * Leaves the form although the relay does not work. The profile is stored since the last [save]. This is also
+         * how the user chooses an older token, and a change since the save must then not get lost.
+         */
         fun skipRelay() {
             val editing = state.value as? ProfileFormState.Editing ?: return
-            val stored = earlier.takeIf { editing.relayProblem != null } ?: return
-            mutableState.value = ProfileFormState.Saved(stored, editing.isNew)
+            val stored = earlier.takeIf { editing.relay is RelayProblem } ?: return
+            if (editing.form.toProfile(stored.id, stored) == stored) {
+                mutableState.value = ProfileFormState.Saved(stored, editing.isNew)
+            } else {
+                relayToken.clearSecret()
+                isRelayRetry = false
+                mutableState.value = editing.copy(relay = relayOf(editing.form))
+                save()
+            }
         }
 
         /** The app stores the profile with and without the permission, because a VPN can also reach the server. */
@@ -122,7 +145,7 @@ class ProfileFormViewModel
         // The token belongs to the stored profile, so the profile comes first.
         private suspend fun store(
             editing: ProfileFormState.Editing,
-            relayToken: String,
+            pasted: String?,
         ): ProfileFormState {
             val old = earlier
             val typed = editing.form.toProfile(old?.id ?: ProfileId(UUID.randomUUID().toString()), old)
@@ -132,30 +155,29 @@ class ProfileFormViewModel
             checks
                 .blockedHost(profile = typed, earlier = old)
                 ?.let { host -> waitForAnswer(ProfileFormState.AskLocalNetwork(host)) }
-            return withContext(NonCancellable) { store(typed = typed, editing = editing, relayToken = relayToken) }
+            return withContext(NonCancellable) { store(typed = typed, editing = editing, pasted = pasted) }
         }
 
         // The app closes the form with the session of the old profile, and the new one must be stored nevertheless.
         private suspend fun store(
             typed: Profile,
             editing: ProfileFormState.Editing,
-            relayToken: String,
+            pasted: String?,
         ): ProfileFormState {
             val old = earlier
             if (old != null && !old.keepsSession(typed)) sessions.signOut(old.id)
             return when (val written = profiles.write(editing.form, typed)) {
                 is Outcome.Failure -> {
-                    old?.let { remember(it) }
+                    old?.let { remember(it, kept?.account) }
                     editing.copy(
                         problems = emptyMap(),
-                        isRelayTokenSaved = keepsRelayToken(editing.form),
-                        relayAccount = editing.relayAccount.takeIf { hasRelayToken },
+                        relay = editing.relay.takeIf { it is RelayProblem.NotSaved } ?: relayOf(editing.form),
                         storageProblem = written.error,
                     )
                 }
 
                 is Outcome.Success -> {
-                    connect(profile = written.value, editing = editing, relayToken = relayToken)
+                    connect(profile = written.value, editing = editing, pasted = pasted)
                 }
             }
         }
@@ -163,12 +185,13 @@ class ProfileFormViewModel
         private suspend fun connect(
             profile: Profile,
             editing: ProfileFormState.Editing,
-            relayToken: String,
+            pasted: String?,
         ): ProfileFormState {
             savedState[STORED_PROFILE] = profile.id.value
             val problem =
-                relay.connect(profile = profile, earlier = earlier, pasted = relayToken, isRetry = isRelayRetry)
+                relay.connect(profile = profile, earlier = earlier, pasted = pasted, isRetry = isRelayRetry)
             isRelayRetry = problem != null
+            if (problem !is RelayProblem.NotSaved) relayToken.clearSecret()
             remember(profile)
             return if (problem == null) {
                 ProfileFormState.Saved(profile, editing.isNew)
@@ -176,9 +199,7 @@ class ProfileFormViewModel
                 editing
                     .copy(
                         problems = emptyMap(),
-                        isRelayTokenSaved = hasRelayToken,
-                        relayAccount = null,
-                        relayProblem = problem,
+                        relay = problem,
                         storageProblem = null,
                     )
             }
@@ -189,15 +210,20 @@ class ProfileFormViewModel
             mutableState.first { it != question }
         }
 
-        private suspend fun remember(profile: Profile) {
+        private suspend fun remember(
+            profile: Profile,
+            account: RelayAccount? = null,
+        ) {
             earlier = profile
-            hasRelayToken = relay.hasToken(profile)
+            kept = if (relay.hasToken(profile)) RelayState.Kept(account) else null
         }
 
         // The end of a session also deletes the token of the relay.
-        private fun keepsRelayToken(form: ProfileForm): Boolean {
-            val changed = earlier.takeIf { hasRelayToken }?.let { form.toProfile(it.id, it) }
-            return changed != null && changed.relayUrl == earlier?.relayUrl && earlier?.keepsSession(changed) == true
+        private fun relayOf(form: ProfileForm): RelayState {
+            val old = earlier
+            val changed = old?.let { form.toProfile(it.id, it) }
+            val isKept = changed != null && changed.relayUrl == old.relayUrl && old.keepsSession(changed)
+            return kept.takeIf { isKept } ?: RelayState.NoToken
         }
 
         @AssistedFactory

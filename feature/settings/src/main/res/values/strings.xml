@@ -147,6 +147,7 @@
     <string name="settings_relay_token_refused">The relay refused this token. The operator can have removed your user or made a new token.</string>
     <string name="settings_relay_token_wrong">This text cannot be a token. A token has no spaces.</string>
     <string name="settings_relay_token_not_saved">This token is not saved yet</string>
+    <string name="settings_relay_token_again">Enter the token again</string>
     <string name="settings_relay_token_failed_hint">The profile is saved, but the token of the relay is not. %1$s</string>
     <string name="settings_relay_not_ready">Relay not ready</string>
     <string name="settings_relay_not_ready_hint">The profile is saved, but the app cannot read the history of the alerts without a valid token.</string>

@@ -139,10 +139,12 @@ belongs. If this fails, or if there is no token, the profile is saved and the fo
   can also have removed your user or made a new token for you.
 - If the relay does not answer, the token stays saved. Tap _Try again_. If the
   address is wrong, correct it and enter the token again.
-- If the phone cannot save the token, the token stays in the field with the note _This token
-  is not saved yet_. Free some space and tap _Try again_. An older token for the same relay
-  stays saved until then.
-- _Continue anyway_ closes the form although the relay does not work.
+- If the phone cannot save the token, or if the text cannot be a token, the text stays in the
+  field, also when you rotate the phone. Free some space or correct the text, and save again.
+  If you empty the field, the form says _Enter the token again_ and you cannot save, because
+  the app does not use an older token without a question.
+- _Continue anyway_ closes the form although the relay does not work. If the phone still has
+  an older token for the same relay, the app uses that one.
 
 The token is stored encrypted on the phone. The form does not show a saved token,
 only the note that there is one. Leave the field empty to keep it. A new token

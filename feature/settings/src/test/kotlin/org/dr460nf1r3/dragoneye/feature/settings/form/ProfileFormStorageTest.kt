@@ -33,7 +33,7 @@ class ProfileFormStorageTest {
             viewModel.change(form)
             profiles.error = StackError.StorageFailed
 
-            viewModel.save(relayToken = "")
+            viewModel.save()
             val refused = ProfileFormState.Editing(form, isNew = false, storageProblem = StackError.StorageFailed)
             assertEquals(refused, viewModel.state.value)
             assertEquals(listOf(HOME), profiles.profiles.first())
@@ -41,7 +41,7 @@ class ProfileFormStorageTest {
             viewModel.change(form.copy(name = "Lab"))
             assertEquals(null, (viewModel.state.value as ProfileFormState.Editing).storageProblem)
             profiles.error = null
-            viewModel.save(relayToken = "")
+            viewModel.save()
             assertEquals(listOf("https://other.example"), profiles.profiles.first().map { it.grafanaUrl })
         }
 
@@ -52,7 +52,7 @@ class ProfileFormStorageTest {
             val viewModel = open(id = null)
             viewModel.change(HOME.toForm())
 
-            viewModel.save(relayToken = "")
+            viewModel.save()
 
             val state = viewModel.state.value as ProfileFormState.Editing
             assertEquals(StackError.StorageFailed to true, state.storageProblem to state.isNew)
