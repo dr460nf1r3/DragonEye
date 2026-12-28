@@ -73,6 +73,7 @@ internal val TIMELINE =
         valueVisibility = PanelContent.StateTimeline.ValueVisibility.AUTO,
         legend = LEGEND,
     )
+internal val UNSUPPORTED = PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN)
 internal val PERCENT =
     FieldOptions(
         unit = "percent",

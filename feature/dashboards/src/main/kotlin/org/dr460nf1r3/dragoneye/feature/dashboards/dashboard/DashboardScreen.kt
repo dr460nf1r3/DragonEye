@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
@@ -64,6 +65,7 @@ internal fun DashboardRoute(
     val browser = LocalUriHandler.current
     DashboardScreen(
         state = state,
+        files = viewModel.files,
         linked = linked,
         onBack = onBack,
         onAction = { action ->
@@ -113,6 +115,7 @@ internal fun DashboardScreen(
     onBack: () -> Unit,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
+    files: PanelFiles = PanelFiles.None,
     linked: LinkedDashboards? = null,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
@@ -148,7 +151,7 @@ internal fun DashboardScreen(
             }
 
             is DashboardState.Content -> {
-                Dashboard(state = state, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
+                Dashboard(state = state, files = files, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
                 if (linked != null) {
                     LinkedSheet(
                         linked = linked,
@@ -169,6 +172,7 @@ private fun Title(text: String) {
 @Composable
 private fun Dashboard(
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     insets: PaddingValues,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
@@ -184,6 +188,7 @@ private fun Dashboard(
         val bottom = insets.calculateBottomPadding()
         DashboardPanels(
             state = state,
+            files = files,
             onAction = onAction,
             onOpenVariable = { openVariable = it },
             margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),

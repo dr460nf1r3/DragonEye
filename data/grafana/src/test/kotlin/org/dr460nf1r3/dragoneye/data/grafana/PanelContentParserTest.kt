@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -90,7 +89,7 @@ class PanelContentParserTest {
                         PanelContent.BarGauge.DisplayMode.LCD,
                     ),
                 8 to PanelContent.Table(hasHeader = true, listOf(PanelContent.Table.Sort("job", isDescending = false))),
-                13 to GeomapContent,
+                13 to PanelContent.Unsupported("acme-map", Reason.EXTERNAL_PLUGIN),
                 15 to
                     PanelContent.StateTimeline(
                         isMergingEqualValues = true,
@@ -169,7 +168,8 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        contents.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
+        val undrawn = contents - "nodeGraph"
+        undrawn.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
     }
 
     @Test

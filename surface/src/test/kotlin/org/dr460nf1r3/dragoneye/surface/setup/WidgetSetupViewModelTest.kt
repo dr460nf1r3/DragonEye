@@ -5,7 +5,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
@@ -155,7 +155,12 @@ class WidgetSetupViewModelTest {
                 dashboardOf("Databases"),
                 dashboardOf("Traefik", isStarred = true),
             )
-        val map = panelOf("8", title = "Map", GeomapContent)
+        val map =
+            panelOf(
+                "8",
+                title = "Map",
+                PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN),
+            )
         panels.dashboards["nodes"] = listOf(map, panelOf("7", title = "CPU")).map { readingOf(it) }
     }
 

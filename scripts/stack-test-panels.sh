@@ -36,6 +36,9 @@ panel_checks() {
 	panel_answers "Prometheus gives the buckets of the same metric" distributions "Classic buckets" \
 		'.results.A.frames | length > 2 and all(.[]; .schema.fields[1].labels.le | length > 0)'
 
+	panel_answers "TestData gives the nodes and the edges of a graph" diagrams "Services" \
+		'[.results.nodes, .results.edges | .frames[0].data.values[0] | length] == [4, 4]'
+
 	check "panels: the feed has its entries" health "$feed"
 	check "panels: the feed is RSS" test "$(http "$feed" | grep --count '<item>')" = 2
 }

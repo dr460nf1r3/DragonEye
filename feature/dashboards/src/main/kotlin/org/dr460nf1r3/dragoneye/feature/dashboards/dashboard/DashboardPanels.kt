@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
@@ -68,6 +69,7 @@ private fun arrangementFor(width: Dp): PanelArrangement =
 @Composable
 internal fun DashboardPanels(
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     onOpenVariable: (String) -> Unit,
     margins: PaddingValues,
@@ -120,6 +122,7 @@ internal fun DashboardPanels(
                         Band(
                             band = band,
                             state = state,
+                            files = files,
                             onAction = onAction,
                             modifier = Modifier.padding(sides),
                             sharedPanel = sharedPanel,
@@ -168,6 +171,7 @@ private fun NoPanels(modifier: Modifier = Modifier) {
 private fun Band(
     band: PanelBand,
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
@@ -178,6 +182,7 @@ private fun Band(
             result = state.results[panel.key],
             isSnapshot = state.snapshot != null,
             zone = state.zoneOf(panel.key),
+            files = files,
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },
             modifier = sharedPanel(Modifier.reportWidth(panel, onAction), panel.key),
         )

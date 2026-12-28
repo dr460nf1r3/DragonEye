@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -38,6 +39,7 @@ internal fun FullScreenPanelRoute(
     val browser = LocalUriHandler.current
     FullScreenPanelScreen(
         state = state,
+        files = viewModel.files,
         onAction = { action ->
             when (action) {
                 FullScreenPanelAction.Back -> {
@@ -88,6 +90,7 @@ internal fun FullScreenPanelScreen(
     state: FullScreenPanelState,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
+    files: PanelFiles = PanelFiles.None,
 ) {
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW_WINDOW
@@ -110,6 +113,7 @@ internal fun FullScreenPanelScreen(
         ) { insets ->
             PanelOrState(
                 state = state,
+                files = files,
                 hasActionsBelow = !isLow,
                 onAction = onAction,
                 modifier = Modifier.padding(insets).fillMaxSize(),
@@ -121,6 +125,7 @@ internal fun FullScreenPanelScreen(
 @Composable
 private fun PanelOrState(
     state: FullScreenPanelState,
+    files: PanelFiles,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -140,7 +145,13 @@ private fun PanelOrState(
         }
 
         is FullScreenPanelState.Content -> {
-            FullScreenPanel(state = state, hasActionsBelow = hasActionsBelow, onAction = onAction, modifier = modifier)
+            FullScreenPanel(
+                state = state,
+                files = files,
+                hasActionsBelow = hasActionsBelow,
+                onAction = onAction,
+                modifier = modifier,
+            )
         }
     }
 }

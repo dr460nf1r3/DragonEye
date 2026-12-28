@@ -37,8 +37,10 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
+import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
@@ -46,9 +48,11 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.NO_DATA
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
@@ -57,6 +61,7 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 @Composable
 internal fun FullScreenPanel(
     state: FullScreenPanelState.Content,
+    files: PanelFiles,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -73,8 +78,7 @@ internal fun FullScreenPanel(
             panel = state.panel,
             result = state.result,
             isSnapshot = state.snapshot != null,
-            zone = state.zone,
-            chart = { PanelDrawing(state, it, onAction) },
+            chart = { PanelDrawing(state = state, result = it, files = files, onAction = onAction) },
             modifier =
                 Modifier.weight(1f).fillMaxWidth().onSizeChanged {
                     onAction(FullScreenPanelAction.Measure(it.width))
@@ -120,11 +124,17 @@ private fun PanelStatus(
 private fun PanelDrawing(
     state: FullScreenPanelState.Content,
     result: PanelResult,
+    files: PanelFiles,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val tile = state.panel.content as? PanelContent.Tile
     if (tile == null) {
-        LargeChart(state, result, onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) })
+        LargeChart(
+            state = state,
+            result = result,
+            files = files,
+            onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) },
+        )
     } else {
         PanelTile(tile) {
             state.address?.let { address ->
@@ -149,10 +159,13 @@ private fun BrowserButton(onClick: () -> Unit) {
 private fun LargeChart(
     state: FullScreenPanelState.Content,
     result: PanelResult,
+    files: PanelFiles,
     onZoom: (TimeRange) -> Unit,
 ) {
-    val data = result.answer?.data ?: PanelData(frames = emptyList(), errors = emptyMap())
-    if (state.panel.content.isZoomable && state.viewport != null) {
+    val data = result.answer?.data ?: NO_DATA
+    if (state.panel.isDiagram) {
+        LargePanelDiagram(DiagramInput(panel = state.panel, data = data, zone = state.zone, files = files))
+    } else if (state.panel.content.isZoomable && state.viewport != null) {
         ZoomableChart(
             panel = state.panel,
             data = data,

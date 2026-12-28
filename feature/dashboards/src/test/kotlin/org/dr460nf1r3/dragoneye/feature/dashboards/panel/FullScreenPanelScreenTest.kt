@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -25,6 +24,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
@@ -146,7 +146,7 @@ class FullScreenPanelScreenTest {
 
     @Test
     fun `the browser opens a panel that the app cannot draw`() {
-        screens.serve(dashboard(row(panel(key = "cpu", title = "Map", content = GeomapContent))))
+        screens.serve(dashboard(row(panel(key = "cpu", title = "Map", content = UNSUPPORTED))))
         show()
         compose.onNodeWithText("Open in Grafana").performClick()
 

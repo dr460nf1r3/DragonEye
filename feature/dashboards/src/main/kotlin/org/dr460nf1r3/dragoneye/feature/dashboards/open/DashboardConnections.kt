@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
+import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
 import javax.inject.Inject
@@ -18,6 +22,7 @@ internal class DashboardConnections
         private val stars: StarredDashboards,
         private val clock: Clock,
         private val device: DeviceZone,
+        private val files: GrafanaFiles,
     ) {
         /** Connects the screen of the dashboard itself, which must call [close] at its end. */
         fun open(
@@ -46,6 +51,13 @@ internal class DashboardConnections
                 load = { attempts -> loader.load(uid, dashboard, attempts) },
             )
         }
+
+        /** The files of the Grafana that the [dashboard] comes from. */
+        fun filesOf(dashboard: OpenDashboard): PanelFiles =
+            PanelFiles { path ->
+                val ready = dashboard.loaded
+                if (ready == null) Outcome.Failure(StackError.NotFound) else files.text(ready.profile, path)
+            }
 
         fun close(uid: String) = open.close(uid)
     }

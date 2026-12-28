@@ -280,6 +280,22 @@ The three types share one plane with two-finger zoom, drag, "fit" and a touch on
 has no gestures, because the page scrolls. A tap opens full screen. Full screen has the button "List", which shows all
 elements as text. TalkBack reads this list, because a plane has no natural order.
 
+### Decisions for the plane
+
+- `feature:dashboards` chooses between `core:chart` and `core:diagram`, because `core:diagram` depends on `core:chart`.
+- The files of Grafana come through the port `GrafanaFiles` of `core:dashboard`. A path has only letters, digits,
+  hyphens, underscores and dots between its slashes, so it cannot lead to another host or out of `public/`. A file loads
+  once per profile and session. A failure is not kept.
+- An icon has 5 seconds to load. Without its icon, an element shows its values.
+- The plane limits the zoom between the whole picture and 4 dp for one unit, or the limit of the type. A double tap
+  zooms by 2, and from the largest size it shows all again. The plane has no handler for the back gesture, so the
+  predictive back animation of the dashboard works.
+- The target of an element is at least 48 dp. If targets overlap, the element below the finger wins, then the nearest.
+- The texts on a plane scale with the zoom and not with the font size of Android. The limit of 8 sp uses the font size,
+  so with a large font the user has to zoom in earlier. The list and the card have the font size of Android.
+- An entry of the list moves its element to the middle, at a size where one unit is at least 1 dp times the font scale.
+- No panel shows a data link or an action, so no address of a dashboard is opened.
+
 ### Node graph
 
 - Data: the frames with nodes and edges and their field names in Grafana. Nodes alone and edges alone also work.
@@ -288,6 +304,14 @@ elements as text. TalkBack reads this list, because a plane has no natural order
   a narrow screen. The force layout uses it too. Grid and fixed positions are as in Grafana. The place of a node has no
   meaning in the data.
 - At most 200 nodes are drawn, as in Grafana. A touch on a node marks its neighbours and shows its details.
+- Decision: the shape of the panel gives the direction and not the width of the window. The edges go down if the panel is
+  higher than wide.
+- Decision: a layer with more nodes than 8, or than 1.2 times the square root of its nodes, gets several rows. Nodes
+  without an edge are the last layer. An edge that jumps over layers goes around their nodes, as long as all edges
+  together need at most 2,000 such points.
+- Different from Grafana: a notice says how many nodes are missing, and there are no markers to open them. An edge to its
+  own node is a circle. An edge starts below the name of its node. The value of an edge is always visible above 8 sp.
+- Ignored: `zoomMode`, data links, the context menu, the sorting by a value in the legend, and `isinstrumented`.
 
 ### Geomap
 

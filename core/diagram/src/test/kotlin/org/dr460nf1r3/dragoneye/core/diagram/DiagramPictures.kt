@@ -1,0 +1,86 @@
+package org.dr460nf1r3.dragoneye.core.diagram
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
+import org.robolectric.RuntimeEnvironment
+import java.time.ZoneOffset
+
+/** A panel with its data and files, as the dashboard and the whole screen show it. */
+internal class DiagramPictures(
+    private val compose: ComposeContentTestRule,
+    panel: Panel,
+    data: PanelData,
+    files: PanelFiles = SampleFiles(),
+) {
+    private val input = DiagramInput(panel = panel, data = data, zone = ZoneOffset.UTC, files = files)
+
+    /** The size of a card in the grid of a phone. */
+    fun small(name: String) {
+        show {
+            PanelDiagram(input, Modifier.height(220.dp))
+        }
+        compose.windowPicture(name)
+    }
+
+    /** With an [element], the user opened the list and touched it there. */
+    fun large(
+        name: String,
+        element: String? = null,
+    ) {
+        showLarge()
+        if (element != null) {
+            openList()
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(element))
+            press(element)
+        }
+        compose.windowPicture(name)
+    }
+
+    fun list(name: String) {
+        showLarge()
+        openList()
+        compose.windowPicture(name)
+    }
+
+    private fun openList() = press(text(R.string.diagram_list))
+
+    // A touch would leave a ripple in the picture, which moves with the clock of Android.
+    private fun press(label: String) = compose.onNodeWithText(label).performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun showLarge() =
+        show {
+            LargePanelDiagram(input, Modifier.fillMaxSize())
+        }
+
+    private fun show(content: @Composable () -> Unit) {
+        compose.setContent {
+            Themed {
+                Box(Modifier.padding(MaterialTheme.spacing.screenMargin)) { content() }
+            }
+        }
+        compose.waitUntil {
+            compose.onAllNodes(hasContentDescription(text(R.string.diagram_loading))).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
+}

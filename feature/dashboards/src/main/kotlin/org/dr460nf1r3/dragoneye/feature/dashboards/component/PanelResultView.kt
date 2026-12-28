@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -32,21 +31,22 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
 
-private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
+/** Stands for the answer that a panel without a query does not have. */
+internal val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
 /** A text or a tile needs no answer of the server. */
 internal val Panel.isStatic: Boolean get() = content is PanelContent.Text || content is PanelContent.Tile
+
+/** Whether `core:diagram` draws the panel, and not `core:chart`. */
+internal val Panel.isDiagram: Boolean get() = content is PanelContent.Diagram && !isStatic
 
 @Composable
 internal fun PanelResultView(
     panel: Panel,
     result: PanelResult?,
     isSnapshot: Boolean,
-    zone: ZoneId,
     modifier: Modifier = Modifier,
-    chart: @Composable (PanelResult) -> Unit = { shown ->
-        PanelChart(panel = panel, data = shown.answer?.data ?: NO_DATA, range = shown.answer?.range, zone = zone)
-    },
+    chart: @Composable (PanelResult) -> Unit,
 ) {
     Box(modifier) {
         when {

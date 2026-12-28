@@ -13,7 +13,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
@@ -96,10 +95,6 @@ private fun listingOf(type: String): PanelContent? =
 
 private fun diagramOf(type: String): PanelContent? =
     when (type) {
-        "nodeGraph" -> {
-            NodeGraphContent
-        }
-
         "geomap" -> {
             GeomapContent
         }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagram_plane">Diagram</string>
+    <string name="diagram_list">List</string>
+    <string name="diagram_show_all">Show all</string>
+    <string name="diagram_zoom_in">Zoom in</string>
+    <string name="diagram_zoom_out">Zoom out</string>
+    <string name="diagram_left">Move left</string>
+    <string name="diagram_right">Move right</string>
+    <string name="diagram_up">Move up</string>
+    <string name="diagram_down">Move down</string>
+    <string name="diagram_loading">Loading the diagram</string>
+    <string name="diagram_no_data">No data</string>
+    <string name="diagram_graph">%1$s, %2$s</string>
+    <string name="diagram_edge">From %1$s to %2$s</string>
+    <string name="diagram_some_nodes">Nodes: only the first %1$d of %2$d</string>
+    <string name="diagram_missing_field">The frame “%1$s” has no field “%2$s”.</string>
+    <string name="diagram_mixed_places">Each node needs a number in fixedX and fixedY.</string>
+    <string name="diagram_missing_node">%1$s (%2$s)</string>
+    <plurals name="diagram_nodes">
+        <item quantity="one">%d node</item>
+        <item quantity="other">%d nodes</item>
+    </plurals>
+    <plurals name="diagram_edges">
+        <item quantity="one">%d edge</item>
+        <item quantity="other">%d edges</item>
+    </plurals>
+    <plurals name="diagram_missing_nodes">
+        <item quantity="one">%1$d edge leads to a node that is not in the data: %2$s</item>
+        <item quantity="other">%1$d edges lead to nodes that are not in the data: %2$s</item>
+    </plurals>
+</resources>

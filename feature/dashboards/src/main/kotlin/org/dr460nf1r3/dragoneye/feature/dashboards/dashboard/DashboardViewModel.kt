@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
@@ -56,6 +57,7 @@ internal class DashboardViewModel
     ) : ViewModel() {
         private val connection = connections.open(key, saved, viewModelScope)
         private val dashboard = connection.dashboard
+        val files: PanelFiles = connections.filesOf(dashboard)
         private val widths = MutableStateFlow(emptyMap<PanelKey, Int>())
         private val starProblem = MutableStateFlow<StackError?>(null)
 

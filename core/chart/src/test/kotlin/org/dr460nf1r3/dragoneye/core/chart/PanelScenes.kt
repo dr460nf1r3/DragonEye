@@ -23,7 +23,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Drawing
@@ -60,6 +59,7 @@ private val LOADS =
     )
 private val FREQUENT = Duration.ofMinutes(10)
 
+internal val UNSUPPORTED = PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN)
 internal val JOB_STATES =
     sampleData(
         states("backup", "idle", "running", "running", "idle", null, "failed", "idle"),
@@ -146,7 +146,7 @@ internal val SCENES: Map<String, PanelScene> =
                 samplePanel(SAMPLE_TIMELINE, SAMPLE_LOAD.copy(color = FieldColor("thresholds", null))),
                 LOADS,
             ),
-        "unsupported" to PanelScene(samplePanel(GeomapContent), sampleData()),
+        "unsupported" to PanelScene(samplePanel(UNSUPPORTED), sampleData()),
         "notices" to
             PanelScene(
                 samplePanel(GRAPH),

@@ -72,7 +72,7 @@ public fun PanelChart(
 }
 
 @Composable
-internal fun PanelNotices(
+public fun PanelNotices(
     data: PanelData,
     modifier: Modifier = Modifier,
 ) {

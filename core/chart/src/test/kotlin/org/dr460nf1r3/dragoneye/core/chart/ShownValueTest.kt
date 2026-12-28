@@ -5,7 +5,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
-import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TextMode
@@ -49,7 +48,7 @@ class ShownValueTest {
 
     @Test
     fun `another panel has no value to show`() {
-        assertEquals(emptyList<ShownValue>(), shown(GeomapContent))
+        assertEquals(emptyList<ShownValue>(), shown(UNSUPPORTED))
     }
 
     private fun shown(content: PanelContent) = reading(content).shownValues(Locale.ENGLISH)

@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
+import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.ObservedDashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 
@@ -20,6 +21,9 @@ internal interface GrafanaModule {
 
     @Binds
     fun bindQueries(queries: GrafanaPanelQueries): PanelQueries
+
+    @Binds
+    fun bindFiles(files: PublicFiles): GrafanaFiles
 
     companion object {
         @Provides

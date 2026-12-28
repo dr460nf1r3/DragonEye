@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagram_plane">Diagramm</string>
+    <string name="diagram_list">Liste</string>
+    <string name="diagram_show_all">Alles zeigen</string>
+    <string name="diagram_zoom_in">Vergrößern</string>
+    <string name="diagram_zoom_out">Verkleinern</string>
+    <string name="diagram_left">Nach links</string>
+    <string name="diagram_right">Nach rechts</string>
+    <string name="diagram_up">Nach oben</string>
+    <string name="diagram_down">Nach unten</string>
+    <string name="diagram_loading">Diagramm wird geladen</string>
+    <string name="diagram_no_data">Keine Daten</string>
+    <string name="diagram_graph">%1$s, %2$s</string>
+    <string name="diagram_edge">Von %1$s nach %2$s</string>
+    <string name="diagram_some_nodes">Knoten: nur die ersten %1$d von %2$d</string>
+    <string name="diagram_missing_field">Im Frame „%1$s“ fehlt das Feld „%2$s“.</string>
+    <string name="diagram_mixed_places">Jeder Knoten braucht eine Zahl in fixedX und fixedY.</string>
+    <string name="diagram_missing_node">%1$s (%2$s)</string>
+    <plurals name="diagram_nodes">
+        <item quantity="one">%d Knoten</item>
+        <item quantity="other">%d Knoten</item>
+    </plurals>
+    <plurals name="diagram_edges">
+        <item quantity="one">%d Kante</item>
+        <item quantity="other">%d Kanten</item>
+    </plurals>
+    <plurals name="diagram_missing_nodes">
+        <item quantity="one">%1$d Kante führt zu einem Knoten, der nicht in den Daten steht: %2$s</item>
+        <item quantity="other">%1$d Kanten führen zu Knoten, die nicht in den Daten stehen: %2$s</item>
+    </plurals>
+</resources>

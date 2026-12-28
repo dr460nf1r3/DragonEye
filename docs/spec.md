@@ -153,6 +153,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
 | `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                          |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
+| `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map and the canvas                                                                                    |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
@@ -189,7 +190,7 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:transform, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:auth, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
@@ -203,6 +204,7 @@ push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:ui, core:model
+core:diagram       ──▶ core:chart, core:dashboard, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
