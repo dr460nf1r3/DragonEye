@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 
 /** A widget with another choice forgets its value, because that belongs to the old one. */
 public fun SurfaceState.choose(
@@ -22,6 +24,15 @@ internal fun SurfaceState.needsAlertsOf(
 ): Boolean {
     val isInTile = hasTile && profile == active
     return hasWatch || isInTile || widgets.values.any { it is WidgetChoice.Alerts && it.profile == profile }
+}
+
+/** The surfaces of the [profile] say that it has no login, and have no value of the user before. */
+internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
+    val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
+    return copy(
+        alerts = alerts.mapValues { (owner, reading) -> if (owner == profile) end else reading },
+        stats = stats.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
+    )
 }
 
 internal fun SurfaceState.statWidgets(): Map<WidgetChoice.Stat, List<Int>> =

@@ -14,9 +14,13 @@ public fun <A, T> Reading<T>?.next(
     value: (A) -> T,
 ): Reading<T> =
     when (answer) {
-        is Outcome.Failure -> Reading(last = this?.last, problem = answer.error.toProblem())
+        is Outcome.Failure -> Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
         is Outcome.Success -> Reading(last = Dated(value(answer.value), now), problem = null)
     }
+
+// Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
+private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? =
+    if (error == StackError.SignedOut) null else this?.last
 
 /** An open alert list reads often. The same value again is only worth a write when the shown time is older. */
 public fun <T> Reading<T>.isRepetitionOf(

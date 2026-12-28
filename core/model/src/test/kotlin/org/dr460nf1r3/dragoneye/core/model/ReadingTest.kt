@@ -27,10 +27,19 @@ class ReadingTest {
 
     @Test
     fun `a failure keeps the last value and its time, and a success removes the problem`() {
-        val failed = read(at = now).next(Outcome.Failure(StackError.SignedOut), now + minute) { value: Int -> value }
-        assertEquals(read(at = now).copy(problem = ReadProblem.SIGNED_OUT), failed)
+        val failed = read(at = now).next(Outcome.Failure(StackError.Unreachable), now + minute) { value: Int -> value }
+        assertEquals(read(at = now).copy(problem = ReadProblem.UNREACHABLE), failed)
 
         assertEquals(read(value = 8, at = now + minute), failed.next(Outcome.Success(4), now + minute) { it * 2 })
+    }
+
+    @Test
+    fun `the end of the session removes the value, and a login page in between does not`() {
+        val login = Outcome.Failure(StackError.RedirectedToLogin("auth.example.org"))
+        assertEquals(1, read(at = now).next(login, now) { value: Int -> value }.last?.value)
+
+        val ended = read(at = now).next(Outcome.Failure(StackError.SignedOut), now) { value: Int -> value }
+        assertEquals(Reading<Int>(problem = ReadProblem.SIGNED_OUT), ended)
     }
 
     @Test

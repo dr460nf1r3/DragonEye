@@ -26,6 +26,10 @@ import java.time.ZoneOffset
 private const val TALL_DAY = "w400dp-h1300dp-notnight-xhdpi"
 private const val TALL_NIGHT = "w400dp-h1300dp-night-xhdpi"
 
+// The error is at the end of the form.
+private const val WHOLE_FORM = "w400dp-h1640dp-notnight-xhdpi"
+private const val WHOLE_FORM_NIGHT = "w400dp-h1640dp-night-xhdpi"
+
 private val COUNTED =
     SilenceFormState.Editing(
         form = SilenceForm(matchers = listOf(DISK, NODES), end = NOW + HOUR, creator = "Dragon", comment = "New disks"),
@@ -45,6 +49,8 @@ private val WRONG =
         matched = MatchedAlerts.NoMatchers,
         problems = SilenceProblem.entries.toSet() - SilenceProblem.MATCHES_EVERYTHING,
     )
+private val SAVED =
+    SilenceFormState.Saved(end = NOW + HOUR, change = SilenceChange(PROFILE, saved = null, before = null))
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,14 +88,24 @@ class SilenceFormScreenScreenshotTest {
     fun wide() = screen("Form_wide", COUNTED.copy(isNew = false, start = NOW))
 
     @Test
+    @Config(qualifiers = WHOLE_FORM)
     fun refused() = screen("Form_refused", COUNTED.copy(error = StackError.Forbidden(null)))
 
     @Test
+    @Config(qualifiers = WHOLE_FORM_NIGHT)
+    fun withoutAnswer() = screen("Form_answer_lost", COUNTED.copy(error = StackError.AnswerLost))
+
+    @Test
+    @Config(qualifiers = GERMAN + WHOLE_FORM)
+    fun withoutAnswerInGerman() = screen("Form_answer_lost_german", COUNTED.copy(error = StackError.AnswerLost))
+
+    @Test
     @Config(qualifiers = PHONE)
-    fun saved() {
-        val change = SilenceChange(PROFILE, saved = null, before = null)
-        screen("Form_saved", SilenceFormState.Saved(NOW + HOUR, change))
-    }
+    fun saved() = screen("Form_saved", SAVED)
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun undoWithoutAnswer() = screen("Form_undo_answer_lost", SAVED.copy(error = StackError.AnswerLost))
 
     @Test
     @Config(qualifiers = PHONE)

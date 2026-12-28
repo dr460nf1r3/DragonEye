@@ -65,7 +65,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - The detail of an alert shows name, severity, start, summary and at most four labels that say where the alert is.
 - The detail has the actions "Acknowledge", "Silence 1 h" and "Open on phone". With the app lock on, the list has
   no names, and the watch shows the counts and "Open on phone" only.
-- After an action, the watch shows "Undo" for 10 seconds, as the phone does. The phone sends the request after this time.
+- The phone writes an action at once. After the answer "Silenced", the watch shows "Undo" for 10 seconds. The undo ends the
+  silence of the action.
 - A silence that covers more than 10 alerts is refused with "Confirm on the phone", because the watch cannot show them.
 - "Open on phone" uses a URI link of the phone app, because Wear OS removes the extras of an intent.
 - A failure shows the reason.
@@ -189,15 +190,23 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 
 ### Actions
 
-- "The phone sends the request after this time" is taken literally: the phone waits 12 seconds, which are the 10 seconds of the
-  undo and 2 seconds for its way, and then writes the silence. The answer comes after the write. The disadvantage is that a
-  failure shows 12 seconds after the tap. A silence that is written at once and expired by the undo would show it
-  earlier, but it leaves an expired silence in Alertmanager for each undo.
-- If the process of the phone ends in this time, nothing is written. The watch gets no answer and says that it does not
-  know the result.
+- The phone writes the silence at once and answers as soon as it knows the end, as the notification actions do. The refresh of
+  the alerts comes after the answer. The first version of this rule waited for the time of the undo and then wrote. That lost
+  the action without a notice if the process of the phone ended in this time, and a failure showed 12 seconds late.
+- An undo ends the silence that the action made, with `NotificationActions.undo`. There is nothing else to restore, because an
+  action only changes an active alert and always makes a new silence. Alertmanager keeps the expired silence in its list.
+- The phone accepts an undo until 15 seconds after the write, which are the 10 seconds on the watch and 5 seconds for the way
+  of the answer and the undo. After that the answer is `TooLate`, and the silence stays.
+- The phone keeps the silence of an action in memory, and the undo only names the action. The watch thus cannot end any other
+  silence. If the process of the phone ends in this time, the undo gets the answer `TooLate`.
+- The phone changes one thing at a time. An undo that arrives while its action still writes waits for it.
+- A write without an answer, `StackError.AnswerLost` or no end within 8 seconds, gives the watch the answer `Unknown`. This
+  counts for an action and for an undo. The phone does not repeat the write and refreshes the alerts, and the watch offers
+  neither the same action nor an undo until the next data item. A message that arrives a second time writes nothing.
 - The watch must have a screen lock and be unlocked for each action, also if the phone is unlocked. The phone thus does not
   need its own lock state for the decision.
-- The phone checks the app lock, the setting and the profile before and after the wait.
+- The phone checks the lock of the watch, the app lock, the setting and the profile before an action, and again before its undo.
+  `Undo` thus has the state of the lock too.
 - The limit of `ConfirmationGuard` is the one of the profile, which is 10 by default. Above it, the answer is "Confirm on
   the phone", and nothing is written.
 - With the app lock on, a request for a refresh is still permitted, because the counts are.

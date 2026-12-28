@@ -2,10 +2,7 @@ package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
@@ -23,63 +20,6 @@ import java.time.Duration
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchRequestsTest {
     private val bench = WatchBench().apply { server.alerts += alert() }
-    private val act =
-        WatchRequest.Act(
-            id = "1",
-            profile = HOME.id,
-            alert = DISK,
-            action = NotificationAction.ACKNOWLEDGE,
-            lock = WatchLock.UNLOCKED,
-        )
-
-    @Test
-    fun `the phone writes only after the time for the undo`() =
-        runTest {
-            val reply = async { bench.send(act) }
-            delay(UNDO_FOR)
-            runCurrent()
-            assertEquals(emptyList<Any>(), bench.silences.saved)
-
-            assertEquals(PhoneReply.Answered(WatchAnswer.Silenced), reply.await())
-            val saved = bench.silences.saved.single()
-            assertTrue(saved.comment, saved.comment.startsWith("ACK!"))
-        }
-
-    @Test
-    fun `an undo at the last moment changes nothing in Alertmanager`() =
-        runTest {
-            val reply = async { bench.send(act) }
-            delay(UNDO_FOR)
-
-            assertAnswer(WatchAnswer.TakenBack, bench.send(WatchRequest.Undo("1")))
-            assertAnswer(WatchAnswer.TakenBack, reply.await())
-            assertEquals(UNDO_FOR.inWholeMilliseconds, currentTime)
-            assertEquals(emptyList<Any>(), bench.silences.saved)
-            assertEquals(emptyList<Any>(), bench.queue.refreshes)
-        }
-
-    @Test
-    fun `an undo after the change or of another action is too late`() =
-        runTest {
-            assertAnswer(WatchAnswer.TooLate, bench.send(WatchRequest.Undo("1")))
-
-            val reply = async { bench.send(act) }
-            runCurrent()
-            assertAnswer(WatchAnswer.TooLate, bench.send(WatchRequest.Undo("2")))
-            assertAnswer(WatchAnswer.Silenced, reply.await())
-            assertAnswer(WatchAnswer.TooLate, bench.send(WatchRequest.Undo("1")))
-        }
-
-    @Test
-    fun `a message that arrives two times writes one silence`() =
-        runTest {
-            val first = async { bench.send(act) }
-            runCurrent()
-
-            assertAnswer(WatchAnswer.Refused(Refusal.INVALID), bench.send(act))
-            assertAnswer(WatchAnswer.Silenced, first.await())
-            assertEquals(1, bench.silences.saved.size)
-        }
 
     @Test
     fun `a change refreshes the notifications and the watch`() =
@@ -89,7 +29,7 @@ class WatchRequestsTest {
                 if (bench.silences.saved.isNotEmpty()) bench.server.alerts[0] = alert(state = AlertState.SILENCED)
             }
 
-            val request = act.copy(action = NotificationAction.SILENCE_ONE_HOUR)
+            val request = ACT.copy(action = NotificationAction.SILENCE_ONE_HOUR)
             assertAnswer(WatchAnswer.Silenced, bench.send(request))
 
             assertEquals(
@@ -108,35 +48,23 @@ class WatchRequestsTest {
     @Test
     fun `the locks and the setting refuse an action at once`() =
         runTest {
-            assertRefused(Refusal.WATCH_LOCKED, act.copy(lock = WatchLock.LOCKED))
-            assertRefused(Refusal.WATCH_WITHOUT_LOCK, act.copy(lock = WatchLock.NOT_SET_UP))
+            assertRefused(Refusal.WATCH_LOCKED, ACT.copy(lock = WatchLock.LOCKED))
+            assertRefused(Refusal.WATCH_WITHOUT_LOCK, ACT.copy(lock = WatchLock.NOT_SET_UP))
 
             bench.notifications.updateRules { it.copy(areWatchActionsEnabled = false) }
-            assertRefused(Refusal.TURNED_OFF, act)
+            assertRefused(Refusal.TURNED_OFF, ACT)
 
             bench.lock.setEnabled(true)
-            assertRefused(Refusal.APP_LOCKED, act)
+            assertRefused(Refusal.APP_LOCKED, ACT)
             assertEquals(0, currentTime)
-        }
-
-    @Test
-    fun `a lock that comes while the action waits still refuses it`() =
-        runTest {
-            val reply = async { bench.send(act) }
-            runCurrent()
-
-            bench.lock.setEnabled(true)
-
-            assertAnswer(WatchAnswer.Refused(Refusal.APP_LOCKED), reply.await())
-            assertEquals(emptyList<Any>(), bench.silences.saved)
         }
 
     @Test
     fun `input that the phone does not know is refused at once`() =
         runTest {
-            assertRefused(Refusal.NO_PROFILE, act.copy(profile = ProfileId("gone")))
+            assertRefused(Refusal.NO_PROFILE, ACT.copy(profile = ProfileId("gone")))
             assertRefused(Refusal.NO_PROFILE, WatchRequest.Refresh(ProfileId("gone")))
-            assertRefused(Refusal.INVALID, act.copy(alert = Fingerprint("../silences")))
+            assertRefused(Refusal.INVALID, ACT.copy(alert = Fingerprint("../silences")))
             val bytes = listOf("", "{}", """{"version":1,"content":{"type":"later"}}""", """{"version":2}""")
             bytes.forEach { text ->
                 assertAnswer(WatchAnswer.Refused(Refusal.INVALID), bench.send(text.encodeToByteArray()))
@@ -149,7 +77,7 @@ class WatchRequestsTest {
         runTest {
             bench.profiles.save(HOME.copy(silenceRules = SilenceRules(confirmationLimit = 0)))
 
-            assertAnswer(WatchAnswer.ConfirmOnPhone, bench.send(act))
+            assertAnswer(WatchAnswer.ConfirmOnPhone, bench.send(ACT))
 
             assertEquals(emptyList<Any>(), bench.silences.saved)
             assertEquals(emptyList<Any>(), bench.queue.refreshes)
@@ -159,10 +87,10 @@ class WatchRequestsTest {
     fun `an alert that ended or is silenced needs no action`() =
         runTest {
             bench.server.alerts[0] = alert(state = AlertState.SILENCED)
-            assertAnswer(WatchAnswer.NothingToDo, bench.send(act))
+            assertAnswer(WatchAnswer.NothingToDo, bench.send(ACT))
 
             bench.server.alerts.clear()
-            assertAnswer(WatchAnswer.NothingToDo, bench.send(act))
+            assertAnswer(WatchAnswer.NothingToDo, bench.send(ACT.copy(id = "2")))
         }
 
     @Test
@@ -172,9 +100,9 @@ class WatchRequestsTest {
                 StackError.Forbidden("db-1") to WatchAnswer.Refused(Refusal.NOT_PERMITTED),
                 StackError.Server(status = 502, message = "db-1") to WatchAnswer.Failed(ReadProblem.FAILED),
                 StackError.SignedOut to WatchAnswer.Failed(ReadProblem.SIGNED_OUT),
-            ).forEach { (error, answer) ->
+            ).entries.forEachIndexed { index, (error, answer) ->
                 bench.silences.error = error
-                assertAnswer(answer, bench.send(act))
+                assertAnswer(answer, bench.send(ACT.copy(id = "$index")))
             }
         }
 
@@ -183,7 +111,7 @@ class WatchRequestsTest {
         runTest {
             bench.whileReading = { CompletableDeferred<Unit>().await() }
 
-            assertAnswer(WatchAnswer.Unknown, bench.send(act))
+            assertAnswer(WatchAnswer.Unknown, bench.send(ACT))
 
             assertTrue("$currentTime ms", currentTime < 60_000)
             assertEquals(1, bench.queue.refreshes.size)
@@ -218,9 +146,4 @@ class WatchRequestsTest {
     ) {
         assertAnswer(WatchAnswer.Refused(refusal), bench.send(request))
     }
-
-    private fun assertAnswer(
-        answer: WatchAnswer,
-        reply: PhoneReply,
-    ) = assertEquals(PhoneReply.Answered(answer), reply)
 }

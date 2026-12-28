@@ -46,7 +46,7 @@
     <string name="notifications_not_undone">Nicht rückgängig gemacht: %1$s</string>
     <string name="notifications_open">Öffnen</string>
     <string name="notifications_confirm">Es ist nichts geändert. Öffne die App, um es zu bestätigen.</string>
-    <string name="notifications_unknown">Noch keine Antwort, deshalb ist das Ergebnis nicht bekannt. Öffne die App, um die Stummschaltungen zu prüfen.</string>
+    <string name="notifications_unknown">Keine Antwort, deshalb ist das Ergebnis nicht bekannt. Öffne die App, um die Stummschaltungen zu prüfen.</string>
     <string name="notifications_unlock">Entsperre das Gerät und versuche es erneut</string>
 
     <string name="notifications_silence_ends">Stummschaltung endet bald</string>

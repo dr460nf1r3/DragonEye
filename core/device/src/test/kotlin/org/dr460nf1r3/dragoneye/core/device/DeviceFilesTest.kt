@@ -7,8 +7,8 @@ import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
-import org.dr460nf1r3.dragoneye.core.device.sealed.snapshot
 import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,10 +27,18 @@ import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.time.Instant
 
+private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
+
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
-    private val files = DeviceFiles(application, MemoryMasterKey(), FakeLogger())
+    private val files =
+        DeviceFiles(
+            context = application,
+            masterKey = MemoryMasterKey(),
+            logger = FakeLogger(),
+            userOf = { "dragon" },
+        )
 
     @Test
     fun `keeps the encrypted files apart from the settings`() =
@@ -87,10 +96,9 @@ class DeviceFilesTest {
     @Test
     fun `a deleted profile leaves no value for the widgets`() =
         runTest {
-            val counts = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
             files.profiles.save(SAMPLE_PROFILE)
             files.surfaces.update {
-                it.choose(1, WidgetChoice.Alerts(SAMPLE_PROFILE.id)).copy(alerts = mapOf(SAMPLE_PROFILE.id to counts))
+                it.choose(1, WidgetChoice.Alerts(SAMPLE_PROFILE.id)).copy(alerts = mapOf(SAMPLE_PROFILE.id to COUNTS))
             }
             assertEquals(true, "CRITICAL" in stored("surfaces.json"))
 
@@ -103,6 +111,39 @@ class DeviceFilesTest {
                     .first()
                     .alerts,
             )
+        }
+
+    @Test
+    fun `another Grafana does not get the snapshots of the old one`() =
+        runTest {
+            val oidc = LoginMethod.Oidc(issuer = "https://auth.lab", clientId = "app")
+            val logins = listOf(LoginMethod.Password, LoginMethod.ServiceAccount, oidc)
+            val profiles = logins.mapIndexed { index, login -> SAMPLE_PROFILE.copy(ProfileId("$index"), login = login) }
+            profiles.forEach { profile ->
+                files.profiles.save(profile)
+                files.snapshots.write(profile.id, snapshot(uid = "node", title = "Node"))
+            }
+
+            profiles.forEach { files.profiles.save(it.copy(name = "Renamed")) }
+            assertEquals(listOf(1, 1, 1), profiles.map { files.snapshots.list(it.id).size })
+
+            profiles.drop(1).forEach { files.profiles.save(it.copy(grafanaUrl = "https://other.example.org")) }
+            assertEquals(listOf(1, 0, 0), profiles.map { files.snapshots.list(it.id).size })
+            files.profiles.save(profiles.first().copy(grafanaUrl = "https://other.example.org"))
+            assertEquals(emptyList<Any>(), files.snapshots.list(profiles.first().id))
+        }
+
+    @Test
+    fun `another Grafana leaves no value of the old one for the widgets`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.surfaces.update { it.copy(alerts = mapOf(SAMPLE_PROFILE.id to COUNTS)) }
+
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(true, "CRITICAL" in stored("surfaces.json"))
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+
+            assertEquals("{}", stored("surfaces.json"))
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
