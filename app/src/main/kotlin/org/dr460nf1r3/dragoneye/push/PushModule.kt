@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushInbox
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
 import org.dr460nf1r3.dragoneye.login.KeptData
@@ -47,18 +48,32 @@ internal interface PushModule {
         @AppScope
         fun scope(): CoroutineScope = scopeOfProcess()
 
+        /** Not from the [Sessions] of the app, because their sign-out changes the notifications. */
+        @Provides
+        @Singleton
+        fun shownNotifications(
+            store: NotificationStore,
+            display: NotificationDisplay,
+            profiles: ProfileStore,
+            authentication: Authentication,
+        ): ShownNotifications =
+            ShownNotifications(
+                store = store,
+                display = display,
+                profiles = profiles,
+                isSignedIn = { authentication.sessions.loginName(it) != null },
+            )
+
         @Provides
         @Singleton
         fun notifier(
             source: AlertSource,
-            store: NotificationStore,
-            display: NotificationDisplay,
+            shown: ShownNotifications,
             clock: Clock,
         ): AlertNotifier =
             AlertNotifier(
                 source = source,
-                store = store,
-                display = display,
+                shown = shown,
                 clock = clock,
                 zone = ZoneId::systemDefault,
             )
@@ -67,16 +82,14 @@ internal interface PushModule {
         @Singleton
         fun silenceNotifier(
             silences: SilenceControl,
-            store: NotificationStore,
-            display: NotificationDisplay,
+            shown: ShownNotifications,
             queue: RefreshQueue,
             clock: Clock,
             sessions: Sessions,
         ): SilenceNotifier =
             SilenceNotifier(
                 silences = silences,
-                store = store,
-                display = display,
+                shown = shown,
                 queue = queue,
                 creator = sessions::userName,
                 now = { clock.instant().atZone(ZoneId.systemDefault()) },

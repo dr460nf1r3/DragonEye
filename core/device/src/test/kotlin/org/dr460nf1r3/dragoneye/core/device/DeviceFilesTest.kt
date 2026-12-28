@@ -35,6 +35,7 @@ private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val forgotten = mutableListOf<Pair<ProfileId, ReadProblem?>>()
+    private val forgottenAlerts = mutableListOf<ProfileId>()
     private val files =
         DeviceFiles(
             context = application,
@@ -42,6 +43,7 @@ class DeviceFilesTest {
             logger = FakeLogger(),
             userOf = { "dragon" },
             contents = setOf(KeptContent { profile, problem -> forgotten += profile to problem }),
+            forgetAlerts = { forgottenAlerts += it },
         )
 
     @Test
@@ -95,6 +97,20 @@ class DeviceFilesTest {
                         .size
                 },
             )
+        }
+
+    /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */
+    @Test
+    fun `a late registration does not bring the state of a deleted profile back`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("phone")) }
+            assertEquals(true, "phone" in stored("notifications.json"))
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("late")) }
+
+            assertEquals("{}", stored("notifications.json"))
         }
 
     @Test
@@ -164,6 +180,20 @@ class DeviceFilesTest {
 
             files.profiles.delete(SAMPLE_PROFILE.id)
             assertEquals(setOf(SAMPLE_PROFILE.id to null), forgotten.toSet())
+        }
+
+    @Test
+    fun `another Grafana and a delete take the alerts of the profile away`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(emptyList<ProfileId>(), forgottenAlerts)
+
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+            assertEquals("before and after the change", List(2) { SAMPLE_PROFILE.id }, forgottenAlerts)
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            assertEquals("before and after the delete", List(4) { SAMPLE_PROFILE.id }, forgottenAlerts)
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()

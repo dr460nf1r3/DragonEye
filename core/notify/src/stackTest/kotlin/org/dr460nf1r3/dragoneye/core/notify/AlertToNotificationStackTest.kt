@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.data.alertmanager.ProxyAlertSource
 import org.dr460nf1r3.dragoneye.data.relay.HttpRelayAccountSource
@@ -60,8 +61,15 @@ class AlertToNotificationStackTest {
         )
     private val display = FakeNotificationDisplay()
     private val source = ProxyAlertSource(authentication.http, ParserThreads())
+    private val shown =
+        ShownNotifications(
+            store = store,
+            display = display,
+            profiles = profiles,
+            isSignedIn = { authentication.sessions.loginName(it) != null },
+        )
     private val notifier =
-        AlertNotifier(source = source, store = store, display = display, clock = clock) { ZoneOffset.UTC }
+        AlertNotifier(source = source, shown = shown, clock = clock) { ZoneOffset.UTC }
     private val phone = NtfyPhone()
     private val alert = StackAlert(mapOf("severity" to "critical"))
 

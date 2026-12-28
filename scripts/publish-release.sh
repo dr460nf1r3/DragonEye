@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Creates the GitHub release of a tag: publish-release.sh <tag> <directory of sign-release.sh>
-# SIGNED_CHECKSUMS is the output of sign-release.sh. It proves that no later step changed an APK.
+# Creates the GitHub release of a tag: publish-release.sh <tag> <directory of sign-release.sh> [--check-only]
+# SIGNED_CHECKSUMS is the output of sign-release.sh, and FDROID_CHECKSUM the one of build-fdroid-repo.sh. Each job of a
+# run can replace the artifact with the files, but not these outputs. With --check-only, it only checks the files.
 set -euo pipefail
 source "$(dirname "$0")/release-lib.sh"
 
-[ $# = 2 ] || fail "usage: publish-release.sh <tag> <directory of sign-release.sh>"
+[ $# = 2 ] || [ "$#:${3:-}" = 3:--check-only ] ||
+	fail "usage: publish-release.sh <tag> <directory of sign-release.sh> [--check-only]"
 tag=$1 signed=$2
 
 files=("$signed"/*)
@@ -15,6 +17,9 @@ expected=("$signed/SHA256SUMS" "$signed/dragoneye-$tag-foss.apk" "$signed/dragon
 (cd "$signed" && sha256sum --check --strict SHA256SUMS) || fail "a file does not have its checksum in SHA256SUMS"
 [ "$(grep --invert-match --fixed-strings "$(fdroid_archive)" "$signed/SHA256SUMS")" = "${SIGNED_CHECKSUMS:-}" ] ||
 	fail "the files in $signed are not the files that sign-release.sh made"
+[ "$(grep --fixed-strings "$(fdroid_archive)" "$signed/SHA256SUMS")" = "${FDROID_CHECKSUM:-}" ] ||
+	fail "$(fdroid_archive) is not the archive that build-fdroid-repo.sh made"
+[ $# = 2 ] || exit 0
 
 # The approval can take days, and somebody can move the tag in this time.
 commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq .sha)

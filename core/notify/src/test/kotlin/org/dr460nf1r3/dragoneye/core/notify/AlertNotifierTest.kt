@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -29,8 +30,15 @@ class AlertNotifierTest {
     private val source = FakeAlertSource()
     private val store = FakeNotificationStore()
     private val display = FakeNotificationDisplay()
+    private val shown =
+        ShownNotifications(
+            store = store,
+            display = display,
+            profiles = FakeProfileStore(SAMPLE_PROFILE),
+            isSignedIn = { true },
+        )
     private var zone: ZoneId = ZoneOffset.UTC
-    private val notifier = AlertNotifier(source = source, store = store, display = display, clock = CLOCK) { zone }
+    private val notifier = AlertNotifier(source = source, shown = shown, clock = CLOCK) { zone }
     private val disk = alert("Disk")
 
     @Test
@@ -52,7 +60,7 @@ class AlertNotifierTest {
                 object : AlertSource by source {
                     override suspend fun groups(profile: Profile) = source.groups(profile).also { yield() }
                 }
-            val notifier = AlertNotifier(source = slow, store = store, display = display, clock = CLOCK) { zone }
+            val notifier = AlertNotifier(source = slow, shown = shown, clock = CLOCK) { zone }
 
             List(5) { launch { notifier.refresh(SAMPLE_PROFILE) } }.forEach { it.join() }
 

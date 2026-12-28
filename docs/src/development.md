@@ -228,17 +228,18 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 
 ### Jobs
 
-| Job               | Content                                                                                                             | Runs for        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `Flake check`     | `nix flake check`                                                                                                   | everything      |
-| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                                           | tags            |
-| `Gradle check`    | `gradle check` and the coverage report                                                                              | everything      |
-| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                                       | everything      |
-| `Release build`   | The release APKs of both flavors and of the watch app, without a signature, and the relay, built twice and compared | everything      |
-| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                                                    | `main` and tags |
-| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything      |
-| `Release`         | Signed APKs, the relay, checksums, attestation and GitHub release, after an approval                                | tags            |
-| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                                                  | tags            |
+| Job               | Content                                                                                                             | Runs for                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `Flake check`     | `nix flake check`                                                                                                   | everything                      |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                                           | tags                            |
+| `Gradle check`    | `gradle check` and the coverage report                                                                              | everything                      |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                                       | everything                      |
+| `Release build`   | The release APKs of both flavors and of the watch app, without a signature, and the relay, built twice and compared | everything                      |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                                                    | `main`, tags and a manual start |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything                      |
+| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags                            |
+| `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags                            |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                                                  | tags                            |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -253,8 +254,8 @@ both after 90 days by default.
 ### Triggers
 
 The workflow starts for each pull request, for each push to `main` and for each version tag. It can also be
-started manually. `.github/enable-triggers.patch` has these triggers, and a check compares the workflow with
-it. To go back to a manual start only, reverse the patch and commit the change:
+[started manually](#manual-start). `.github/enable-triggers.patch` has these triggers, and a check compares
+the workflow with it. To go back to a manual start only, reverse the patch and commit the change:
 
 ```sh
 git apply --reverse .github/enable-triggers.patch
@@ -266,6 +267,28 @@ either the manual trigger or exactly the triggers of the patch. If you change th
 first lines of `ci.yml` and the patch does not fit any more, the check fails.
 
 Then add a branch rule for `main` that requires the check `Pipeline result`.
+
+### Manual start
+
+A pull request does not run the job `End to end`, because it takes up to 90 minutes. To test a branch on the
+emulator before the merge, push the branch and start the workflow for it:
+
+```bash
+gh workflow run ci.yml --ref <branch>
+```
+
+As of December 2026 `main` does not have the workflow, and GitHub shows the button _Run workflow_ only for a
+workflow of the default branch. Until the workflow is on `main`, the command is the only way. It finds the workflow
+because GitHub has it from the runs of a pull request, but the documentation of GitHub does not promise a manual
+start in this case. If the command is refused, merge the workflow into `main` first.
+
+Once `main` has the workflow, you can also open _Actions_ on GitHub, select the workflow _Pipeline_, click
+_Run workflow_ and choose the branch.
+
+A manual start on a branch runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. If `End to end` fails or
+is skipped, `Pipeline result` fails as well. A later push to the branch does not stop the run, but a second manual
+start on the same branch waits until the first one has ended. A manual start on a version tag runs the
+release too, which waits for its approval.
 
 ### End-to-end test
 

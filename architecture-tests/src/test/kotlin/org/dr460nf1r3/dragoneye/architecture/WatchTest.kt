@@ -63,7 +63,7 @@ class WatchTest {
         assertEquals("Ask the phone with a WatchRequest", emptyList<String>(), asking)
     }
 
-    /** The Data Layer only connects apps with the same signature, and scripts/sign-release.sh gives both the same one. */
+    /** The Data Layer only connects apps with the same signature. scripts/sign-release.sh gives both the same one. */
     @Test
     fun `no build script signs an app`() {
         val scripts =

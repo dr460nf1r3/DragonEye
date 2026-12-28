@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRefreshQueue
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -24,8 +25,15 @@ class SilenceNotifierTest {
     private val control = FakeSilenceControl()
     private val store = FakeNotificationStore()
     private val display = FakeNotificationDisplay()
-    private val queue = FakeRefreshQueue()
     private var user: Outcome<String> = Outcome.Success("Dragon")
+    private val shown =
+        ShownNotifications(
+            store = store,
+            display = display,
+            profiles = FakeProfileStore(SAMPLE_PROFILE),
+            isSignedIn = { user is Outcome.Success },
+        )
+    private val queue = FakeRefreshQueue()
     private var now = NOW
     private val mine = silence("mine", end = NOW + Duration.ofMinutes(10))
     private val other = silence("other", end = NOW + Duration.ofMinutes(10), creator = "Somebody")
@@ -172,7 +180,7 @@ class SilenceNotifierTest {
     private suspend fun refresh() = notifier(control).refresh(SAMPLE_PROFILE)
 
     private fun notifier(control: SilenceControl) =
-        SilenceNotifier(silences = control, store = store, display = display, queue = queue, creator = { user }) {
+        SilenceNotifier(silences = control, shown = shown, queue = queue, creator = { user }) {
             now.atZone(CLOCK.zone)
         }
 

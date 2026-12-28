@@ -112,7 +112,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - The release has a third APK `dragoneye-<version>-wear.apk`, named like the APKs of the flavors. The user installs it
   with adb, because neither the phone app nor an F-Droid client can install to a watch. The page "Watch" gives the steps.
-- The job `Release build` builds it two times and compares the files. The job `Release` signs it with the key of the
+- The job `Release build` builds it two times and compares the files. The job `Sign` signs it with the key of the
   phone app, in the same step, and the checksums and the attestation cover it. There is no new secret and no new
   environment.
 - The Data Layer needs the same application ID and signature as the flavor `full`. The watch app reads the ID and

@@ -7,6 +7,7 @@ use_test_key apk
 use_fdroid_key fdroid
 fdroid_project
 mkdir "$work/none"
+export GITHUB_OUTPUT=$work/step-output
 
 # versions <filter for each version> prints a line for each version in the index, sorted.
 versions() {
@@ -33,6 +34,9 @@ passes "build-fdroid-repo: has one version of each flavor" has_versions 1.0.0
 passes "build-fdroid-repo: leaves the watch app out, because a phone would get it as an update" \
 	test "$(find "$work/repo" -name '*.apk' -printf '%f\n' | LC_ALL=C sort | xargs)" = "dragoneye-1.0.0-foss.apk dragoneye-1.0.0-full.apk"
 passes "build-fdroid-repo: adds the checksum of the archive" checksums_are_right 1.0.0
+passes "build-fdroid-repo: gives the checksum of the archive to the job that publishes" \
+	grep --quiet --line-regexp --fixed-strings \
+	"file=$(grep --fixed-strings dragoneye-fdroid.tar.gz "$work/signed-1.0.0/SHA256SUMS")" "$GITHUB_OUTPUT"
 passes "build-fdroid-repo: has the certificate that the release expects" "$scripts/check-fdroid-repo.sh" "$work/repo"
 passes "build-fdroid-repo: marks the network of Google in full" \
 	shows "$full.versions[].antiFeatures | keys | join(\" \")" "NonFreeDep NonFreeNet"
