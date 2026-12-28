@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.core.net.toUri
 import androidx.startup.InitializationProvider
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
@@ -40,8 +41,7 @@ class WatchGraphTest {
 
     @Before
     fun addProfile() {
-        val profiles = EntryPointAccessors.fromApplication<NotificationWork>(application).profiles()
-        runBlocking { profiles.save(HOME) }
+        runBlocking { profiles().save(HOME) }
     }
 
     @Test
@@ -79,12 +79,16 @@ class WatchGraphTest {
         assertTrue("$observers", observers.any { it === refresh.part("publisher") })
     }
 
-    /** The profile store has them for another Grafana and for a deletion, and the sign-out gets the same set. */
+    /** There are no Google Play services here, so the items keep the profile as a debt. */
     @Test
-    fun `the items of the publisher lose their content with the profile`() {
-        val contents = requests().part("profiles").part("contents") as Set<*>
+    fun `the items of the publisher lose their content with the Grafana of the profile`() {
+        val items = requests().part("refresh").part("publisher").part("items")
+        val debts = items.part("debts") as StateFlow<*>
+        assertEquals(emptyMap<Any, Any>(), debts.value)
 
-        assertTrue("$contents", contents.any { it === requests().part("refresh").part("publisher").part("items") })
+        runBlocking { profiles().save(HOME.copy(grafanaUrl = "https://other.example.org")) }
+
+        assertEquals(mapOf(HOME.id to null), debts.value)
     }
 
     @Test
@@ -104,6 +108,8 @@ class WatchGraphTest {
 
         assertEquals(MainActivity::class.java.name, activity?.name)
     }
+
+    private fun profiles() = EntryPointAccessors.fromApplication<NotificationWork>(application).profiles()
 
     // The app has no code for the watch, so the entry point stays internal in its module.
     private fun requests(): WatchRequests {
