@@ -6,9 +6,9 @@ private const val NO_WAY = -1
 internal class PatternSearch(
     private val program: PatternProgram,
     private val text: String,
+    private val limit: StepLimit,
 ) {
     private val state = SearchState(program.slots)
-    private val limit = StepLimit(program.expression)
     private val reader =
         TextReader(text = text, state = state, limit = limit, isIgnoringCase = program.flags.isIgnoringCase)
 

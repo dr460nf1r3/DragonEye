@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternProgram
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternSearch
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepLimit
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.endSlotOf
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.flagsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.programOf
@@ -16,22 +17,32 @@ private val SLASHED = Regex("""/(.*?)/(g?i?m?y?s?)""")
 // The same empty place would come again.
 private val IntRange.next: Int get() = last + if (isEmpty()) 2 else 1
 
-/** A regular expression of a dashboard, which finds the same as in JavaScript. */
+/**
+ * A regular expression of a dashboard, which finds the same as in JavaScript. All its searches have one limit, so an
+ * object is for one calculation and one thread.
+ */
 public class DashboardRegex private constructor(
     private val program: PatternProgram,
 ) {
+    private val limit = StepLimit(program.expression)
+
     /** Whether a replacement changes each place and not only the first one. */
     public val isGlobal: Boolean get() = program.flags.isGlobal
 
-    /** Throws [SlowRegexException] if the search needs too many steps. */
-    public fun finds(text: String): Boolean = PatternSearch(program, text).next(from = 0) != null
+    /** Throws [SlowRegexException] if the searches need too many steps. */
+    public fun finds(text: String): Boolean = searchIn(text).next(from = 0) != null
 
-    /** Throws [SlowRegexException] if the search needs too many steps. */
+    /** Throws [SlowRegexException] if the searches need too many steps. */
     public fun findAll(text: String): Sequence<RegexMatch> {
-        val search = PatternSearch(program, text)
+        val search = searchIn(text)
         return generateSequence(matchAfter(search, text, from = 0)) { last ->
             matchAfter(search, text, last.range.next)
         }
+    }
+
+    private fun searchIn(text: String): PatternSearch {
+        limit.allow(text)
+        return PatternSearch(program, text, limit)
     }
 
     private fun matchAfter(

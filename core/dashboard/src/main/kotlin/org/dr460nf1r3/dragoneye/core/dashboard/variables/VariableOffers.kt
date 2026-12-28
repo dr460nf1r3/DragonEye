@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
+import kotlinx.coroutines.runInterruptible
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
@@ -60,7 +61,7 @@ internal class VariableOffers(
                 mapOf("__interval" to interval, "__interval_ms" to "${QueryInterval.millisecondsOf(interval)}")
             val found = query.run(source, query = values.with(macros).expression(variable.query))
             found.map { texts ->
-                val options = texts.flatMap { filter?.optionsIn(it) ?: listOf(optionOf(it)) }
+                val options = runInterruptible { texts.flatMap { filter?.optionsIn(it) ?: listOf(optionOf(it)) } }
                 Offer(options.distinctBy { it.value }.inOrder(variable.sort))
             }
         }

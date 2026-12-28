@@ -48,7 +48,7 @@ internal class PanelAnswers
             return Context(view, period, round)
                 .run { queried(panel, path = listOf(panel.key)).then { transformed(panel, it) } }
                 .then { data ->
-                    val checked = threads.calculate { panel.checked(data) }
+                    val checked = threads.stoppable { panel.checked(data) }
                     Outcome.Success(Answer(checked, request.range, request.maxDataPoints))
                 }
         }
@@ -106,7 +106,7 @@ internal class PanelAnswers
                 Outcome.Success(data)
             } else {
                 val transformations = panel.transformations.map { it.with(values) }
-                threads.calculate { transformer.transform(data, transformations, zonesOf(panel)) }
+                threads.stoppable { transformer.transform(data, transformations, zonesOf(panel)) }
             }
         }
 

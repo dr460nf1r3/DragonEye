@@ -42,6 +42,23 @@ class GrafanaRegexTest {
         assertThrows(SlowRegexException::class.java) { matches(text = "/(x+x+)+y/", value = "x".repeat(5_000)) }
     }
 
+    @Test(timeout = 20_000)
+    fun `many texts together can take too long`() {
+        val regex = checkNotNull(DashboardRegex.parse("/(x+x+)+y/"))
+        val text = "x".repeat(14)
+
+        assertFalse(regex.finds(text))
+        assertThrows(SlowRegexException::class.java) { repeat(10_000) { regex.finds(text) } }
+    }
+
+    @Test
+    fun `a usual pattern can read a large result`() {
+        val regex = checkNotNull(DashboardRegex.parse("/^web-.*:91\\d+$/"))
+        val text = "web-${"a".repeat(50)}:9100"
+
+        assertTrue((1..200_000).all { regex.finds(text) })
+    }
+
     @Test
     fun `finds the groups with and without a look-around`() {
         listOf("/(?<first>[a-z]+)-(\\d+)(x)?/", "/(?<first>[a-z]+)-(\\d+)(x)?(?!z)/").forEach { pattern ->

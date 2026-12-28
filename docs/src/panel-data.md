@@ -87,7 +87,7 @@ The app does not use an expression in these cases:
 
 - It is not valid. For example, `(?i)web` is not valid in JavaScript. Use the flag `i`
   after the last slash instead: `/web/i`.
-- It needs too many steps for a text. This can happen when repetitions are inside of each
+- It needs too many steps for the texts of the panel. This can happen when repetitions are inside of each
   other, for example `(x+x+)+y`. Grafana can stop to react with such an expression.
 - It has two groups with the same name, or flags inside of a group such as `(?i:web)`.
   Some browsers know these forms, but the app does not.

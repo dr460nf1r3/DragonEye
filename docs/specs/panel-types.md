@@ -398,7 +398,7 @@ app                ──▶ core:transform, data:news
   redirect to another host needs a new consent. An answer is at most 1 MB, and XML with a document type is refused.
 - A feed text, a label and a name from a frame are plain text. HTML is removed and not drawn.
 - An image has at most 4096 x 4096 pixels and 5 MB, and the app decodes it in the size that it draws.
-- A regular expression can come from any editor of the dashboard. The search stops after 10,000,000 steps, as the next
+- A regular expression can come from any editor of the dashboard. Its time and its memory have a limit, as the next
   section says.
 
 ### Regular expressions of a dashboard
@@ -406,7 +406,8 @@ app                ──▶ core:transform, data:news
 Grafana runs the expressions of a variable, an override, a value mapping, a transformation and the option _Fields_ of a
 value panel with the engine of the browser. The app has its own engine for them, in the package `regex` of
 `core:dashboard`. Neither RE2/J nor the engine of Android is an alternative, because each of them reads some patterns
-differently without an error, and the app cannot stop the engine of Android:
+differently without an error. The app also cannot stop the engine of Android. A deadline in `CharSequence.charAt` works
+only in the engine of Java, because Android copies the text and searches it in native code.
 
 | JavaScript                                               | RE2/J                    | Engine of Java and Android          |
 | -------------------------------------------------------- | ------------------------ | ----------------------------------- |
@@ -428,6 +429,9 @@ differently without an error, and the app cannot stop the engine of Android:
 - The test `JavaScriptRegexTest` compares the engine with results of Node.js in `javascript-regex.json`.
 - The app refuses what is not valid in JavaScript, and also two groups with the same name, the form `(?i:a)`, and more
   than 200 levels of groups. The first two are new in ECMAScript 2025, and not every browser has them.
+- An expression has one limit for all texts of one calculation: 10,000,000 steps, and 50 more for each sign of the texts.
+  A usual pattern therefore never reaches it with a large result. There is no limit for the length of a text, because the
+  steps already limit the work. The search also stops when the coroutine of the panel or the variable is cancelled.
 - A refused expression always has a message with the expression and the cause. A transformation is an error of its panel.
   An override or a mapping has no effect, the option _Fields_ chooses
   no field, and the panel has a notice. A variable keeps its value, and its button has a

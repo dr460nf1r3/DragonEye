@@ -88,7 +88,7 @@ private fun List<String>.refusedFor(texts: Sequence<String>): List<RefusedRegex>
 
 private fun DashboardRegex.isSlowFor(texts: Sequence<String>): Boolean =
     try {
-        texts.distinct().forEach(::finds)
+        texts.forEach(::finds)
         false
     } catch (_: SlowRegexException) {
         true
