@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -22,6 +23,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Duration
+import java.time.Instant
 
 /** An answer or a push that arrives while the user leaves a profile must not bring its alerts back. */
 class ShownNotificationsTest {
@@ -82,7 +84,7 @@ class ShownNotificationsTest {
     fun `a sign-out leaves the choices of the user and no notification`() =
         runTest {
             val choices = ProfileNotifications(receivers = setOf("phone"), pollingMinutes = 30)
-            store.updateState(SAMPLE_PROFILE.id) { choices }
+            store.updateState(SAMPLE_PROFILE.id) { choices.copy(silences = mapOf(SilenceId("one") to Instant.EPOCH)) }
             source.groups += group(alert("Disk"))
             notifier(source).refresh(SAMPLE_PROFILE)
             display.showUnreadable(SAMPLE_PROFILE, StackError.Unreachable, Delivery.SOUND)

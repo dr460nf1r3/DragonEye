@@ -76,6 +76,16 @@ class EncryptedKeptStoreTest : KeptStoreContract() {
         }
 
     @Test
+    fun `a damaged file is not in the list and does not hide the others`() =
+        runTest {
+            store().write(SAMPLE_PROFILE, keptText("one"))
+            files().single().writeText("damaged")
+            store().write(SAMPLE_PROFILE, keptText("two", id = "b"))
+
+            assertEquals(listOf("b"), store().headers(SAMPLE_PROFILE, KEPT_TEXT).map { it.id })
+        }
+
+    @Test
     fun `deletes an entry of another version and of a lost key`() =
         runTest {
             store().write(SAMPLE_PROFILE, keptText("one"))
@@ -115,6 +125,7 @@ class EncryptedKeptStoreTest : KeptStoreContract() {
             store(KeptLimits(), full).write(SAMPLE_PROFILE, keptText("new"))
 
             assertEquals(KEPT_AT.minusSeconds(60), store.read(SAMPLE_PROFILE, KEPT_TEXT, "a")?.readAt)
+            assertTrue("the user must find the reason", phone.logger.lines.isNotEmpty())
         }
 
     @Test
