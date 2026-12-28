@@ -6,8 +6,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 public sealed interface LogqlFilter {
     public val label: String
 
-    /** False if the filter cannot be a part of a query. */
-    public val isValid: Boolean get() = true
+    /** False if the filter cannot be a part of a query. A label has no quotes in LogQL, so it can only be a name. */
+    public val isValid: Boolean get() = LABEL.matches(label)
 
     /** Compares the text of the label. */
     public data class Text(
@@ -26,12 +26,13 @@ public sealed interface LogqlFilter {
         val value: String,
     ) : LogqlFilter {
         /** LogQL has no quotes for an amount, so any other text would become a part of the query. */
-        override val isValid: Boolean get() = AMOUNT.matches(value)
+        override val isValid: Boolean get() = super.isValid && AMOUNT.matches(value)
 
         override fun toString(): String = label + sign + value
     }
 
     private companion object {
+        val LABEL = Regex("[a-zA-Z_][a-zA-Z0-9_]*")
         val AMOUNT = Regex("[0-9][0-9a-zA-Z.]*")
     }
 }

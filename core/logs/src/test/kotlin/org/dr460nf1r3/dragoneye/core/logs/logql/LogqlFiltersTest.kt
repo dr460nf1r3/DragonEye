@@ -125,6 +125,18 @@ class LogqlFiltersTest {
         }
     }
 
+    /** A label can come from a link too, and LogQL has no quotes for it. */
+    @Test
+    fun `a label that is not a name gives no query`() {
+        listOf("""a="b", x""", "", "a b", "1a", "a.b", "a|b", "ä", "a\n").forEach { label ->
+            val text = LogqlFilter.Text(LabelMatcher(name = label, value = "v"))
+            val amount = LogqlFilter.Amount(label = label, sign = ">", value = "1")
+
+            listOf(text, amount).forEach { assertNull(label, withFilters("""{job="j"} | json""", listOf(it))) }
+            assertNull(label, withFilters("""{job="j"}""", listOf(text)))
+        }
+    }
+
     @Test
     fun `compares a number, a duration and a size only behind a parser`() {
         val filters = listOf("5", "1m30s", "5.5KiB").map { LogqlFilter.Amount(label = "size", sign = ">=", value = it) }

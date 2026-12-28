@@ -191,6 +191,7 @@ The built-in variables are:
 - `<`, `<=`, `>` and `>=` compare a number, a duration or a size, and LogQL has no quotes for them. The app accepts only
   digits, letters and points after a first digit there. Any other value, or a query without a parser, gives the notice
   that the filter is missing.
+- LogQL has no quotes for a label. A filter whose label is not a name, which only a link can set, gives the same notice.
 - Grafana writes the filters of LogQL between backticks. The app writes them between double quotes with escapes, because
   a backtick in a value would end the text.
 - If one part of a query has a parser and another one has none, Grafana writes the filter in front of the query. The app

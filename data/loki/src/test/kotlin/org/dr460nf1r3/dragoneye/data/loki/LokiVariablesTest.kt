@@ -103,6 +103,17 @@ class LokiVariablesTest {
             assertEquals(listOf("labels" to both, "label/level/values" to SELECTOR), requests())
         }
 
+    @Test
+    fun `a label that is not a name is in no request`() =
+        runTest {
+            val broken = NODE.copy(label = """a="b", x""")
+
+            assertNull(variables.filtered("""{job="j"}""", listOf(broken)))
+            variables.labels(SAMPLE_PROFILE, scopeOf(NODE, broken))
+
+            assertEquals(listOf("labels" to SELECTOR), requests())
+        }
+
     /** Loki refuses such a selector, and the user would see no labels at all. */
     @Test
     fun `offers all labels when no filter needs a value`() =

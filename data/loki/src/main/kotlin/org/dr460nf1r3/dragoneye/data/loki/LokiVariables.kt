@@ -112,7 +112,8 @@ public class LokiVariables
 
 // Loki refuses a selector that also accepts a stream without its labels. It has no meaning for the names then.
 private fun selectorOf(filters: List<LabelFilter>): String? {
-    val matchers = filters.mapNotNull { (logqlOf(it) as? LogqlFilter.Text)?.matcher }
+    val valid = filters.asSequence().map(::logqlOf).filter { it.isValid }
+    val matchers = valid.mapNotNull { (it as? LogqlFilter.Text)?.matcher }.toList()
     return BuilderQuery(matchers).takeIf { it.isRunnable }?.toString()
 }
 
