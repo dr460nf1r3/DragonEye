@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
@@ -19,6 +20,7 @@ internal class DrawnShapes private constructor(
     val lines = mutableListOf<Line>()
     val rects = mutableListOf<Rect>()
     val circles = mutableListOf<Circle>()
+    val blocks = mutableListOf<Block>()
 
     override fun drawLine(
         p1: Offset,
@@ -38,6 +40,23 @@ internal class DrawnShapes private constructor(
         rects += Rect(left = left, top = top, right = right, bottom = bottom)
     }
 
+    override fun drawRoundRect(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        radiusX: Float,
+        radiusY: Float,
+        paint: Paint,
+    ) {
+        blocks +=
+            Block(
+                rect = Rect(left = left, top = top, right = right, bottom = bottom),
+                color = paint.color,
+                lineWidth = paint.strokeWidth.takeIf { paint.style == PaintingStyle.Stroke },
+            )
+    }
+
     override fun drawCircle(
         center: Offset,
         radius: Float,
@@ -55,6 +74,13 @@ internal class DrawnShapes private constructor(
     data class Circle(
         val center: Offset,
         val radius: Float,
+    )
+
+    /** The [lineWidth] is null for a block that is filled. */
+    data class Block(
+        val rect: Rect,
+        val color: Color,
+        val lineWidth: Float?,
     )
 
     companion object {

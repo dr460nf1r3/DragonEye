@@ -13,11 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
+import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
+import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
+import org.dr460nf1r3.dragoneye.core.chart.data.blockWindow
+import org.dr460nf1r3.dragoneye.core.chart.data.options
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursorOnBlocks
@@ -25,7 +31,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.draw.timeLabelsOf
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 
 private const val LEGEND_ITEMS = 8
 private const val MAX_NAME_SHARE = 0.35f
@@ -33,19 +39,20 @@ private const val MIN_ROW_LINES = 1.7f
 private val NAME_GAP = 8.dp
 private val AXIS_GAP = 4.dp
 
-/** One row for each series, below each other. Many rows scroll above the time axis. */
+/** One row for each series, below each other, or the first of the [pages]. Many rows scroll above the time axis. */
 @Composable
 internal fun StateTimelinePanel(
     model: TimelineModel,
-    content: PanelContent.StateTimeline,
+    style: TimelineStyle,
+    legend: StableList<LegendItem>,
     region: Region,
     modifier: Modifier = Modifier,
+    pages: Int = 1,
 ) {
     ChartWithLegend(isEmpty = model.rows.isEmpty(), modifier = modifier) {
-        TimelinePlot(model = model, content = content, region = region, modifier = Modifier.fillMaxWidth().weight(1f))
-        if (content.legend.isVisible) {
-            CompactLegend(remember(model) { legendItems(model.rows) }, LEGEND_ITEMS)
-        }
+        TimelinePlot(model = model, style = style, region = region, modifier = Modifier.fillMaxWidth().weight(1f))
+        if (pages > 1) LegendText(stringResource(R.string.chart_first_page, pages))
+        if (legend.isNotEmpty()) CompactLegend(legend, LEGEND_ITEMS)
     }
 }
 
@@ -53,7 +60,7 @@ internal fun StateTimelinePanel(
 @Composable
 internal fun TimelinePlot(
     model: TimelineModel,
-    content: PanelContent.StateTimeline,
+    style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
     maxRowHeight: Dp = Dp.Infinity,
@@ -65,7 +72,7 @@ internal fun TimelinePlot(
         val width = constraints.maxWidth.toFloat()
         val names =
             remember(model, text, width) {
-                StableList(model.rows.map { text.measure(it.field.name, width * MAX_NAME_SHARE) })
+                StableList(model.rows.map { text.measure(it.name, width * MAX_NAME_SHARE) })
             }
         val density = LocalDensity.current
         val lineHeight = with(density) { text.lineHeight.toDp() }
@@ -74,13 +81,14 @@ internal fun TimelinePlot(
             ((maxHeight - axisHeight) / model.rows.size)
                 .coerceAtMost(maxRowHeight)
                 .coerceAtLeast(lineHeight * MIN_ROW_LINES)
-        val left = names.maxOf { it.size.width } + with(density) { NAME_GAP.toPx() }
+        val nameWidth = names.maxOf { it.size.width }
+        val left = if (nameWidth == 0) 0f else nameWidth + with(density) { NAME_GAP.toPx() }
         val frame = PlotFrame(rowArea(index = 0, left = left, width = width, height = 1f), model.window)
         Column(input(frame)) {
             TimelineRows(
                 model = model,
                 names = names,
-                content = content,
+                style = style,
                 left = left,
                 text = text,
                 cursor = cursor,
@@ -105,7 +113,7 @@ internal fun TimelinePlot(
 private fun TimelineRows(
     model: TimelineModel,
     names: StableList<TextLayoutResult>,
-    content: PanelContent.StateTimeline,
+    style: TimelineStyle,
     left: Float,
     text: PlotText,
     cursor: () -> Long?,
@@ -119,8 +127,8 @@ private fun TimelineRows(
             drawText(name, colors.quietText, Offset(x = 0f, y = area.center.y - name.size.height / 2))
             drawTimelineRow(
                 row = row,
-                frame = PlotFrame(area, model.window),
-                content = content,
+                frame = PlotFrame(area, model.blockWindow),
+                style = style,
                 text = text,
                 colors = colors,
             )
@@ -147,6 +155,18 @@ private fun TimelineAxis(
         }
     }
 }
+
+// The dashboard can hide the axis with the names. They stay below the chart in full screen.
+private val TimelineRow.name: String
+    get() =
+        if (field.options.graph
+                ?.axis
+                ?.placement == Placement.HIDDEN
+        ) {
+            ""
+        } else {
+            field.name
+        }
 
 private fun rowArea(
     index: Int,

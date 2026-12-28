@@ -62,7 +62,7 @@ internal fun PanelContent.Plot.drawing(): PlotDrawing =
         }
 
         is StatusHistoryContent -> {
-            TileDrawing(this)
+            StatusHistoryDrawing(this)
         }
 
         is PieChartContent -> {

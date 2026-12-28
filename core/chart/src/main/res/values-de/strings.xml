@@ -65,4 +65,9 @@
     <string name="chart_move_left">Nach links bewegen</string>
     <string name="chart_move_right">Nach rechts bewegen</string>
     <string name="chart_no_place">Kein Wert ausgewählt</string>
+    <plurals name="chart_too_many_samples">
+        <item quantity="one">Zu viele Messwerte für die Anzeige. Die Abfrage hat %1$d Messwert pro Zeitreihe geliefert und sollte weniger liefern.</item>
+        <item quantity="other">Zu viele Messwerte für die Anzeige. Die Abfrage hat %1$d Messwerte pro Zeitreihe geliefert und sollte weniger liefern.</item>
+    </plurals>
+    <string name="chart_first_page">Seite 1 von %1$d</string>
 </resources>

@@ -169,7 +169,7 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        contents.forEach { (type, content) -> assertEquals(type, content.cast<PanelContent.Tile>().typeName) }
+        contents.forEach { (type, content) -> if (content is PanelContent.Tile) assertEquals(type, content.typeName) }
     }
 
     @Test

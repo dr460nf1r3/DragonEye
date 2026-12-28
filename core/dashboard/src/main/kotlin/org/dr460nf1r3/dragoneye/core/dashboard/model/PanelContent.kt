@@ -119,6 +119,8 @@ public sealed interface PanelContent {
         /** The part of a row that its states fill, from 0 to 1. */
         val rowHeight: Double = 0.9,
         val valueAlignment: ValueAlignment = ValueAlignment.LEFT,
+        /** Null for a panel without pages. */
+        val rowsPerPage: Int? = null,
     ) : Chart {
         public enum class ValueVisibility { AUTO, ALWAYS, NEVER }
 

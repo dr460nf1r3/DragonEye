@@ -41,7 +41,7 @@ lines of Kotlin in the main source, medium up to about 900, and large is more th
 | Heatmap (`heatmap`)                 | tile                         | 2     | large  | full    |
 | Histogram (`histogram`)             | tile                         | 2     | medium | full    |
 | State timeline (`state-timeline`)   | drawn, without pages         | 2     | small  | full    |
-| Status history (`status-history`)   | tile, timeline code exists   | 2     | small  | full    |
+| Status history (`status-history`)   | own drawing                  | 2     | small  | full    |
 | Pie chart (`piechart`)              | tile, reductions exist       | 3     | medium | full    |
 | Bar chart (`barchart`)              | tile, bars and stacks exist  | 3     | large  | full    |
 | Trend (`trend`)                     | tile, time series exists     | 4     | medium | full    |
@@ -192,6 +192,25 @@ transformations. Before, it had only a notice.
   message of Grafana that the query returns too many points.
 - The state timeline also gets the line width, the fill opacity and the axis label. `perPage` works for both. A
   dashboard shows the first page and its number of pages. Full screen has no pages and scrolls the rows.
+
+### Decisions of stage 2
+
+- The width in a `DashboardView` is a number of samples: one for each pixel, or one for each column of a panel with
+  `leastColumnWidth`. The query then asks for at most this number, also if the dashboard permits more.
+- The time axis of a status history has half a step more on each side, so the first and the last block are complete.
+  The step is the shortest distance between two samples of one series. A single sample gets a tenth of the time.
+- With more samples than one per 2 dp, the message replaces the chart. In full screen, the message keeps the gestures,
+  so the user can zoom in until the blocks fit. Above 1,000 samples in a row, the app does not calculate the blocks.
+- The dashboard draws the first page, but the colours, the legend and the TalkBack text come from all rows.
+- Panels with more than 5,000 values are calculated in the background, and the last chart stays until the next is ready.
+
+### Differences from Grafana in stage 2
+
+- A block without a line is never paler than a contrast of 3:1, also if the fill opacity is lower.
+- The legend shows the ranges of the thresholds only for numbers without value mappings. Otherwise it shows the states
+  that occur.
+- Grafana 13.4 has no label for an axis of these two types, although this document asks for one above. The app hides the
+  names if the axis has the placement _Hidden_, and ignores the width of the axis.
 
 ## 6. Stage 3: Categories
 

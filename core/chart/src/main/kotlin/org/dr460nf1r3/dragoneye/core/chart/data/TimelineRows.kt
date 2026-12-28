@@ -1,21 +1,22 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
+import org.dr460nf1r3.dragoneye.core.chart.format.THRESHOLD_COLORS
 import org.dr460nf1r3.dragoneye.core.chart.format.activeStep
 import org.dr460nf1r3.dragoneye.core.chart.format.displayOf
 import org.dr460nf1r3.dragoneye.core.chart.format.isNotANumber
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.StateSpan
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
+import org.dr460nf1r3.dragoneye.core.chart.math.sampleSpans
 import org.dr460nf1r3.dragoneye.core.chart.math.stateSpans
 import org.dr460nf1r3.dragoneye.core.chart.math.withMissingSamples
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 
-private const val THRESHOLD_COLORS = "thresholds"
-
 /**
- * One row for each field. Numbers become the ranges of their thresholds if equal values are merged.
+ * One row for each field. With a [step] each sample is a block of its own. Numbers become the ranges of their
+ * thresholds if equal values are merged.
  * Ported from public/app/core/components/TimelineChart/utils.ts of Grafana 13.4.0 (AGPL-3.0-only).
  */
 internal fun timelineRows(
@@ -23,6 +24,7 @@ internal fun timelineRows(
     window: LongRange,
     isMergingEqualValues: Boolean,
     region: Region,
+    step: Long? = null,
 ): List<TimelineRow> {
     val slots = mutableMapOf<String, Int>()
     return fields.filter { !it.isHidden && it.field.column !is Column.Times && it.frame.times() != null }.map { field ->
@@ -32,12 +34,11 @@ internal fun timelineRows(
                 .timedCells()
                 .withMissingSamples(window.last)
                 .map { (time, cell) -> TimedValue(time, states(cell ?: CellValue.Missing)) }
+        val isMerged = step == null
+        val spans = if (isMerged) stateSpans(samples, window.last, isMergingEqualValues) else sampleSpans(samples, step)
         TimelineRow(
             field = field,
-            spans =
-                stateSpans(samples, window.last, isMergingEqualValues).map { span ->
-                    span.withOwnColor { text -> slots.getOrPut(text) { slots.size } }
-                },
+            spans = spans.map { span -> span.withOwnColor { text -> slots.getOrPut(text) { slots.size } } },
         )
     }
 }

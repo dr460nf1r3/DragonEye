@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleTimes
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
@@ -53,6 +54,8 @@ internal val OUTAGE =
             ),
         ),
     )
+
+internal val OUTAGE_HISTORY = OUTAGE.copy(panel = samplePanel(StatusHistoryContent(SAMPLE_LEGEND), title = "Checks"))
 
 /** A zoomable chart on the screen, with the time that the caller would keep. */
 internal class ShownChart(

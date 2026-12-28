@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +44,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
@@ -195,7 +195,7 @@ private fun Modifier.reportWidth(
     DisposableEffect(panel.key) {
         onDispose { currentOnAction(DashboardAction.ShowPanel(panel.key, width = null)) }
     }
-    return onSizeChanged { onAction(DashboardAction.ShowPanel(panel.key, it.width)) }
+    return onSpaceChanged(panel.content) { onAction(DashboardAction.ShowPanel(panel.key, it)) }
 }
 
 @Composable

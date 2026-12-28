@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
@@ -191,6 +192,7 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "# Title"),
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
         PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
+        StatusHistoryContent(LEGEND, columnWidth = 0.5, rowsPerPage = 20),
         HeatmapContent,
         NewsContent,
         GeomapContent,

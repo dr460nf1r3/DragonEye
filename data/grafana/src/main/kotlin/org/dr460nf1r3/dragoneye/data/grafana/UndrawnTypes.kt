@@ -16,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
@@ -32,10 +31,6 @@ private fun chartOf(type: String): PanelContent? =
 
         "histogram" -> {
             HistogramContent
-        }
-
-        "status-history" -> {
-            StatusHistoryContent
         }
 
         "piechart" -> {

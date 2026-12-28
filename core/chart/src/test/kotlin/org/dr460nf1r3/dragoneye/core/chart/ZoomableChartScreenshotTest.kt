@@ -52,6 +52,12 @@ class ZoomableChartScreenshotTest {
 
     @Test
     @Config(qualifiers = "w400dp-h700dp-notnight")
+    fun statusHistoryLight() {
+        captureCursor("status_history_light", scene = "status_history")
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h700dp-notnight")
     fun keyboardFocus() {
         captureCursor("focused", hasFocus = true)
     }
@@ -61,7 +67,7 @@ class ZoomableChartScreenshotTest {
         scene: String = "time_series_gaps",
         hasFocus: Boolean = false,
     ) {
-        val content = SCENES.getValue(scene)
+        val content = (SCENES + TIMELINE_SCENES).getValue(scene)
         val chart = ShownChart(compose, content.copy(panel = content.panel.copy(title = "Chart"))).node
         chart.performTouchInput { click() }
         if (hasFocus) chart.performSemanticsAction(SemanticsActions.RequestFocus)

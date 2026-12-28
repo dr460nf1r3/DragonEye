@@ -7,6 +7,7 @@
 - [Profiles and login](profiles.md)
 - [Dashboards](dashboards.md)
 - [Data of a panel](panel-data.md)
+- [State timeline and status history](status-history.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

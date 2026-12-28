@@ -104,6 +104,7 @@ internal class WiredApp private constructor(
     suspend fun statesByTitle(
         profile: Profile,
         uid: String,
+        width: Int = 1_000,
     ): Map<String, PanelState> {
         val resolved = openWithToken(profile, uid)
         val panels = resolved.rows.flatMap { it.panels }
@@ -113,7 +114,7 @@ internal class WiredApp private constructor(
                 resolved = resolved,
                 window = resolved.dashboard.window,
                 refresh = null,
-                widths = panels.associate { it.key to 1_000 },
+                widths = panels.associate { it.key to width },
             )
         val states = viewer.panels(view).last()
         return panels.associate { it.title to states.getValue(it.key) }

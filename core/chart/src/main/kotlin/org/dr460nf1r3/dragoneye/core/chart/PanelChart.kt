@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
+import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
@@ -24,10 +25,10 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.StatPanel
-import org.dr460nf1r3.dragoneye.core.chart.panel.StateTimelinePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TablePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TextPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.TimelineOfDashboard
 import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
@@ -168,7 +169,14 @@ private fun TimelineBody(
     modifier: Modifier = Modifier,
 ) {
     val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
-    StateTimelinePanel(model = model, content = content, region = region, modifier = modifier)
+    TimelineOfDashboard(
+        model = model,
+        style = content.style,
+        legend = content.legend,
+        rowsPerPage = content.rowsPerPage,
+        region = region,
+        modifier = modifier,
+    )
 }
 
 @Composable

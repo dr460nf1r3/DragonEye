@@ -67,4 +67,9 @@
     <string name="chart_move_left">Move left</string>
     <string name="chart_move_right">Move right</string>
     <string name="chart_no_place">No value selected</string>
+    <plurals name="chart_too_many_samples">
+        <item quantity="one">Too many samples to show. The query returned %1$d sample for a series and should return fewer.</item>
+        <item quantity="other">Too many samples to show. The query returned %1$d samples for a series and should return fewer.</item>
+    </plurals>
+    <string name="chart_first_page">Page 1 of %1$d</string>
 </resources>

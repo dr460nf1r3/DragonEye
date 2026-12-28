@@ -15,7 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import kotlin.math.abs
 
-private const val PALETTE = "palette-classic"
+internal const val PALETTE = "palette-classic"
 private const val DEFAULT_MAX = 100.0
 private const val PERCENT = 100.0
 private const val SINGLE_VALUE_MARGIN = 0.1
@@ -66,7 +66,8 @@ internal fun PanelField.ownColor(): ChartColor {
 
 private fun FieldOptions.completedFor(content: PanelContent): FieldOptions =
     when (content) {
-        is PanelContent.TimeSeries, is PanelContent.StateTimeline -> copy(color = color ?: FieldColor(PALETTE, null))
+        is PanelContent.TimeSeries -> copy(color = color ?: FieldColor(PALETTE, null))
+        is PanelContent.StateTimeline -> withBlocks(lineWidth = 0)
         is PanelContent.Gauge -> withFullPercentage()
         is PanelContent.Stat, is PanelContent.BarGauge, is PanelContent.Table -> this
         is PanelContent.Plot -> content.drawing().completed(this)

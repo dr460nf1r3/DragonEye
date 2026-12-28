@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
+import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
@@ -58,7 +59,7 @@ import java.time.ZoneId
 private const val LEGEND_SHARE = 0.4f
 
 // A few rows would otherwise fill the whole screen.
-private val MAX_ROW_HEIGHT = 72.dp
+internal val MAX_ROW_HEIGHT = 72.dp
 
 /** Whether the panel has a time axis, so [ZoomableChart] can zoom it. */
 public val PanelContent.isZoomable: Boolean
@@ -136,7 +137,7 @@ private fun ColumnScope.ZoomablePlot(
             ChartWithCursor(remember(model) { model.cursorRows() to model.cursorStops() }, view) { cursor, input ->
                 TimelinePlot(
                     model = model,
-                    content = content,
+                    style = content.style,
                     region = region,
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     maxRowHeight = MAX_ROW_HEIGHT,

@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
@@ -19,6 +20,7 @@ private const val DARK_SURFACE = 0.5f
 private const val MARK_CONTRAST = 3f
 private const val TEXT_CONTRAST = 4.5f
 private const val STEPS_TO_TEXT = 20
+private const val OPAQUE = 100
 
 /** The colours of all marks. The dashboard only decides their meaning, and the theme has the colours. */
 internal class ChartColors(
@@ -65,9 +67,24 @@ internal class ChartColors(
 
     /** The text that has the most contrast on a mark. */
     fun textOn(mark: Color): Color =
-        listOf(scheme.surface, scheme.onSurface, scheme.scrim).maxBy { contrastRatio(first = it, second = mark) }
+        listOf(scheme.surface, scheme.onSurface, scheme.scrim)
+            .maxBy { contrastRatio(first = it, second = mark) }
+            .takeIf { contrastRatio(first = it, second = mark) >= TEXT_CONTRAST }
+            ?: strongestOn(mark)
 
-    // The colours of the theme do not have enough contrast with the middle of a ramp.
+    /** The [mark] with the [opacity] in percent. Without a line it is not paler than a mark can be. */
+    fun fillOf(
+        mark: Color,
+        opacity: Int,
+        hasLine: Boolean,
+    ): Color =
+        (opacity.coerceIn(0..OPAQUE)..OPAQUE)
+            .asSequence()
+            .map { mark.copy(alpha = it.toFloat() / OPAQUE).compositeOver(scheme.surface) }
+            .firstOrNull { hasLine || contrastRatio(first = it, second = scheme.surfaceContainerHigh) >= MARK_CONTRAST }
+            ?: mark
+
+    // The colours of the theme do not have enough contrast with the middle of a ramp or with a pale mark.
     private fun strongestOn(background: Color): Color =
         listOf(Color.Black, Color.White).maxBy { contrastRatio(first = it, second = background) }
 

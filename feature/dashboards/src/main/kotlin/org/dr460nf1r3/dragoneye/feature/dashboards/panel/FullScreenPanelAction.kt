@@ -27,8 +27,8 @@ internal sealed interface FullScreenPanelAction {
         val address: String,
     ) : FullScreenPanelAction
 
-    /** The queries need the width of the chart in [pixels]. */
+    /** The queries need the number of samples that fit next to each other. */
     data class Measure(
-        val pixels: Int,
+        val samples: Int,
     ) : FullScreenPanelAction
 }
