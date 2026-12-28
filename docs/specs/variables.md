@@ -421,9 +421,13 @@ Tests:
   the user chooses the value in the sheet, the query runs. The kept choices and a widget keep the origin of a value.
 - A link is checked after its variables are resolved, so a value cannot change the address into `javascript:` or
   `intent:`.
-- The regular expression of a variable comes from the server and can be slow by mistake or on purpose. It runs on the
-  calculation thread and gets a time limit, which the app does not have today. At the limit, the variable fails.
-  `DashboardRegex.compile` is the only place that makes a regular expression of the dashboard.
+- The regular expression of a variable, a condition, an override or a value mapping comes from the server and can be
+  slow by mistake or on purpose. The app has its own engine for them with the rules of JavaScript, because the one of
+  Java reads some patterns differently and nothing can stop it. An expression has 100,000
+  characters and 200 levels at most, and 10,000,000 steps and 16 MB for all texts of one calculation. There is no limit
+  of time. At the limit, or if the app cannot read the expression, the
+  variable fails and names it. `DashboardRegex.parse` is the only place that reads a regular expression of the
+  dashboard.
 - `__user.email` goes only into a query or link that names it. The app shows the full address before it opens a link
   outside Grafana.
 

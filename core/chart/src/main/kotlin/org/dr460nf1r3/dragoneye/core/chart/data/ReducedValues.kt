@@ -3,12 +3,12 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.cells
+import org.dr460nf1r3.dragoneye.core.chart.format.searching
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.reduce
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
 private const val DEFAULT_LIMIT = 25
 
@@ -35,7 +35,7 @@ private fun PanelField.isChosenBy(pattern: String?): Boolean =
     if (pattern.isNullOrEmpty()) {
         field.column is Column.Numbers
     } else {
-        DashboardRegex.parse(pattern)?.run { regex.containsMatchIn(name) } == true
+        searching(pattern) { finds(name) } == true
     }
 
 private fun PanelField.reduced(calculation: Calculation): ReducedValue {

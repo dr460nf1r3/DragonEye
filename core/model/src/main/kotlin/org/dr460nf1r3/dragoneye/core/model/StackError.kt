@@ -46,6 +46,12 @@ public sealed interface StackError {
         val variables: Set<String>,
     ) : NoResult
 
+    /** The regular expression [expression] takes too long, or the app cannot read it. */
+    public data class RegexRefused(
+        val expression: String,
+        val isSlow: Boolean,
+    ) : NoResult
+
     /** This device cannot write a file, for example because it has no free storage. */
     public data object StorageFailed : StackError
 

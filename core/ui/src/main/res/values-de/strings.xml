@@ -32,6 +32,9 @@
     <string name="ui_storage_hint">Die App kann nicht in den Speicher dieses Geräts schreiben. Gib Speicherplatz frei und versuche es erneut.</string>
     <string name="ui_linked_value">Wert eines Links nicht verwendet</string>
     <string name="ui_linked_value_hint">Die Abfrage verwendet diese Variable ohne Schutz, und ihr Wert kam aus einem Link: %1$s. Wähle den Wert selbst, wenn er richtig ist.</string>
+    <string name="ui_regex">Ein regulärer Ausdruck ist nicht verwendbar</string>
+    <string name="ui_regex_hint">Die App kann den regulären Ausdruck %1$s nicht lesen.</string>
+    <string name="ui_slow_regex_hint">Die App hat den regulären Ausdruck %1$s abgebrochen, weil er zu lange dauert.</string>
     <string name="ui_malformed">Unerwartete Antwort</string>
     <string name="ui_malformed_hint">Der Server hat etwas gesendet, das die App nicht lesen kann: %1$s</string>
     <string name="ui_critical">Kritisch</string>

@@ -10,7 +10,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
 /** The options of the field after all overrides that match it. */
 internal fun FieldRules.optionsFor(
@@ -33,7 +32,7 @@ private fun Matcher.matches(
         }
 
         is Matcher.ByRegexp -> {
-            DashboardRegex.parse(pattern)?.run { regex.containsMatchIn(sourceName(field, frame, allFrames)) } == true
+            searching(pattern) { finds(sourceName(field, frame, allFrames)) } == true
         }
 
         is Matcher.ByType -> {

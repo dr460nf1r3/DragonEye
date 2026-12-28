@@ -4,7 +4,11 @@ private const val BACKSLASH = """\"""
 private const val QUOTE = "\""
 private val PATTERN_SIGN = Regex("""[$^*{}\[\]'+?.()|]""")
 
-/** The value of a variable for a PromQL expression. */
+/**
+ * The value of a variable for a PromQL expression. [StringForm] escapes more signs than Grafana.
+ * Ported from `packages/grafana-prometheus/src/escaping.ts` of the Prometheus plugin 13.2.5 for
+ * Grafana 13.4.0 (AGPL-3.0-only).
+ */
 internal fun promqlText(
     value: ReferencedValue,
     form: StringForm,

@@ -10,7 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 internal class OptionFilter private constructor(
     private val expression: DashboardRegex,
 ) {
-    fun accepts(text: String): Boolean = expression.regex.containsMatchIn(text)
+    fun accepts(text: String): Boolean = expression.finds(text)
 
     /** Reads the text of each option if [isText] is true, and otherwise its value. */
     fun optionsIn(
@@ -23,9 +23,9 @@ internal class OptionFilter private constructor(
         text: String,
     ): List<VariableOption> {
         val matches = matchesIn(text)
-        val value = matches.firstNotNullOfOrNull { named("value", it) }
-        val label = matches.firstNotNullOfOrNull { named("text", it) }
-        val parts = matches.mapNotNull { match -> match.groups.drop(1).firstOrNull() }.map { optionOf(it.value) }
+        val value = matches.firstNotNullOfOrNull { it.filled("value") }
+        val label = matches.firstNotNullOfOrNull { it.filled("text") }
+        val parts = matches.mapNotNull { match -> match.groups.drop(1).firstOrNull() }.map(::optionOf)
         return when {
             matches.isEmpty() -> emptyList()
             label != null -> listOf(option.copy(text = label, value = value ?: label))
@@ -36,20 +36,14 @@ internal class OptionFilter private constructor(
     }
 
     // An empty match is the last one in Grafana, because its search would find the same place again.
-    private fun matchesIn(text: String): List<MatchResult> {
-        val all = expression.regex.findAll(text)
+    private fun matchesIn(text: String): List<RegexMatch> {
+        val all = expression.findAll(text)
         val matches = if (expression.isGlobal) all.toList() else all.take(1).toList()
         val firstEmpty = matches.indexOfFirst { it.value.isEmpty() }
         return if (firstEmpty < 0) matches else matches.take(firstEmpty + 1)
     }
 
-    private fun named(
-        name: String,
-        match: MatchResult,
-    ): String? {
-        val group = if ("(?<$name>" in expression.regex.pattern) match.groups[name] else null
-        return group?.run { value.ifEmpty { null } }
-    }
+    private fun RegexMatch.filled(group: String): String? = named[group]?.ifEmpty { null }
 
     companion object {
         /** Null if [text] is not a regular expression. */

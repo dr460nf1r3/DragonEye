@@ -61,6 +61,7 @@ private val StackError.NoResult.noResultTitle: Int
         when (this) {
             is StackError.QueryFailed -> R.string.ui_query
             is StackError.LinkedValueRefused -> R.string.ui_linked_value
+            is StackError.RegexRefused -> R.string.ui_regex
         }
 
 @Composable
@@ -98,6 +99,15 @@ private fun StackError.Forbidden.explanation(): String = reason ?: stringResourc
 @ReadOnlyComposable
 private fun StackError.NoResult.explanation(): String =
     when (this) {
-        is StackError.QueryFailed -> message
-        is StackError.LinkedValueRefused -> stringResource(R.string.ui_linked_value_hint, variables.joinToString())
+        is StackError.QueryFailed -> {
+            message
+        }
+
+        is StackError.LinkedValueRefused -> {
+            stringResource(R.string.ui_linked_value_hint, variables.joinToString())
+        }
+
+        is StackError.RegexRefused -> {
+            stringResource(if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint, expression)
+        }
     }

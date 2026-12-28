@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
 import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
@@ -186,7 +187,6 @@ internal class VariableOffers
                 }
             }
 
-        // The expression comes from the server and can need years, so it only gets a limited time.
         private suspend fun filtered(
             regex: String?,
             values: Interpolation,
@@ -194,14 +194,16 @@ internal class VariableOffers
         ): Outcome<Offer> {
             val text = regex?.let(values::regex).orEmpty()
             val filter = OptionFilter.parse(text)
-            return when {
-                text.isEmpty() -> Outcome.Success(offer(null))
-                filter == null -> Outcome.Failure(StackError.Malformed("$text is not a regular expression"))
-                else -> threads.limited { offer(filter) }?.let { Outcome.Success(it) } ?: Outcome.Failure(tooSlow(text))
+            return try {
+                when {
+                    text.isEmpty() -> Outcome.Success(offer(null))
+                    filter == null -> Outcome.Failure(StackError.RegexRefused(text, isSlow = false))
+                    else -> Outcome.Success(threads.stoppable { offer(filter) })
+                }
+            } catch (_: SlowRegexException) {
+                Outcome.Failure(StackError.RegexRefused(text, isSlow = true))
             }
         }
-
-        private fun tooSlow(text: String) = StackError.Malformed("$text takes too much time")
     }
 
 internal fun optionOf(text: String) = VariableOption(text = text, value = text)

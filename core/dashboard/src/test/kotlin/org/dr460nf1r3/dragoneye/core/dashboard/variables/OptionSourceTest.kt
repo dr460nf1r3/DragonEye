@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
@@ -18,9 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.Executors
 
 private val BAD_QUERY = StackError.Server(status = 400, message = "parse error")
 
@@ -237,22 +234,40 @@ class OptionSourceTest {
             assertEquals(listOf(chosen("no"), chosen("7m")), second.variables.map { it.value })
         }
 
-    /** A dashboard is input from the server. Java needs years for this expression, and nothing can stop it. */
+    /** A dashboard is input from the server. A browser needs years for this expression. */
     @Test
     fun `an expression that needs too much time only stops its own variable`() =
         runTest {
             val slow = job.copy(sourceUid = "prom", regex = "/^(a|aa)+\\1$/")
             val fine = queryVariable("fine", query = "x", source = "prom")
 
-            val found =
-                Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { thread ->
-                    val bench = EngineBench(this, limitedDispatcher = thread)
-                    bench.source.answer = { Outcome.Success(listOf("a".repeat(40) + "!")) }
-                    bench.resolve(dashboard(variables = listOf(slow, fine)))
-                }
+            val found = benchAnswering("a".repeat(40) + "!").resolve(dashboard(variables = listOf(slow, fine)))
 
-            assertTrue(found.variable("job").problem is VariableProblem.Failed)
+            val refused = StackError.RegexRefused("/^(a|aa)+\\1$/", isSlow = true)
+            assertEquals(VariableProblem.Failed(refused), found.variable("job").problem)
             assertEquals(1, found.variable("fine").options.size)
+        }
+
+    /** Java refuses the first three of these expressions. */
+    @Test
+    fun `reads an expression as JavaScript does`() =
+        runTest {
+            val expected =
+                mapOf(
+                    """/.*{host="(.*)"}.*/""" to "web",
+                    "/[^[]+/" to """up{host="web"}""",
+                    """/host="(?<_h>[^"]+)/""" to "web",
+                )
+
+            val bench = benchAnswering("""up{host="web"}""")
+            val inProm = job.copy(sourceUid = "prom")
+            val variables = expected.keys.mapIndexed { index, regex -> inProm.copy(name = "v$index", regex = regex) }
+            val found = bench.resolve(dashboard(variables = variables)).variables
+
+            assertEquals(expected.values.toList(), found.map { it.options.single().value })
+            val broken = bench.resolve(dashboard(variables = listOf(inProm.copy(regex = "/(/"))))
+            val refused = StackError.RegexRefused("/(/", isSlow = false)
+            assertEquals(VariableProblem.Failed(refused), broken.variable("job").problem)
         }
 
     private fun ResolvedDashboard.variable(name: String): ResolvedVariable =

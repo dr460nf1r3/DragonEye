@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Condition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Condition.OnVariable.Comparison
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Conditions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.isMetWith
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
@@ -70,8 +71,10 @@ internal class ConditionCheck(
         pattern: String,
         texts: List<String>,
     ): Boolean? =
-        DashboardRegex.compile(pattern)?.let { expression ->
-            threads.limited { texts.any(expression.regex::containsMatchIn) }
+        try {
+            DashboardRegex.parse(slashedPattern(pattern))?.let { threads.stoppable { texts.any(it::finds) } }
+        } catch (_: SlowRegexException) {
+            null
         }
 
     /** What the variables around a row or a panel have. */

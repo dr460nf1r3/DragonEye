@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.core.chart.format
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special.Match
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardRegex
 
 // A text such as `12 ms` counts as the number at its start.
 private val LEADING_NUMBER = Regex("""^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?""")
@@ -46,10 +45,10 @@ private fun ValueMapping.Range.contains(value: Double): Boolean =
 
 // The text of the mapping can use the groups of the pattern, for example `$1`. It only replaces the part that fits.
 private fun ValueMapping.Pattern.replaced(value: String): ValueMapping.Display? {
-    val match = DashboardRegex.parse(pattern)?.run { regex.find(value) } ?: return null
+    val match = searching(pattern) { findAll(value).firstOrNull() } ?: return null
     val text =
         display.text?.replace(GROUP) { reference ->
-            match.groupValues.getOrElse(reference.groupValues.last().toInt()) { "" }
+            match.groups.getOrNull(reference.groupValues.last().toInt()).orEmpty()
         }
     return display.copy(text = text?.let { value.replaceRange(match.range, it) })
 }
