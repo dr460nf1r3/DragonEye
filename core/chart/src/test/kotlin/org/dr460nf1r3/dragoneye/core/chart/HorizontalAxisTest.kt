@@ -98,7 +98,7 @@ class HorizontalAxisTest {
 
     private fun show(shown: HorizontalAxisChart) {
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) { Surface { shown.Content(Modifier.padding(12.dp)) } }
+            DragonEyeTheme(isMotionRemoved = true) { Surface { HorizontalAxisPanel(shown, Modifier.padding(12.dp)) } }
         }
     }
 

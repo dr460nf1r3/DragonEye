@@ -18,12 +18,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
-/** Says that the app has no drawing for a type of panel, and why. The [action] is below the text. */
+/** Says that the app has no drawing for a type of panel, and why. The [content] is below, for example a button. */
 @Composable
 public fun PanelTile(
     tile: Tile,
     modifier: Modifier = Modifier,
-    action: @Composable () -> Unit = {},
+    content: @Composable () -> Unit = {},
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -41,7 +41,7 @@ public fun PanelTile(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringResource(tile.reason),
+                text = stringResource(tile.explanation),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -49,12 +49,12 @@ public fun PanelTile(
                 modifier = Modifier.weight(1f, fill = false),
             )
         }
-        action()
+        content()
     }
 }
 
 @get:StringRes
-private val Tile.reason: Int
+private val Tile.explanation: Int
     get() =
         when ((this as? Unsupported)?.reason) {
             Reason.EXTERNAL_PLUGIN -> R.string.chart_unsupported_plugin

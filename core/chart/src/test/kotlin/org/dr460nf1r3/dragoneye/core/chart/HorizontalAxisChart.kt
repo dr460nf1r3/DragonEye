@@ -67,9 +67,12 @@ internal fun categoryChart(names: List<String>): HorizontalAxisChart {
 }
 
 @Composable
-internal fun HorizontalAxisChart.Content(modifier: Modifier = Modifier) {
-    val axis = rememberViewAxis(full = window, reach = reach, text = textOf)
-    val model = remember(axis.window) { timeSeriesModel(fieldsOf(frameAt(places)), axis.window) }
+internal fun HorizontalAxisPanel(
+    chart: HorizontalAxisChart,
+    modifier: Modifier = Modifier,
+) {
+    val axis = rememberViewAxis(full = chart.window, reach = chart.reach, text = chart.textOf)
+    val model = remember(axis.window) { timeSeriesModel(fieldsOf(frameAt(chart.places)), axis.window) }
     val view =
         ChartView(
             viewport = SAMPLE_RANGE,
@@ -82,7 +85,7 @@ internal fun HorizontalAxisChart.Content(modifier: Modifier = Modifier) {
         ChartWithCursor(model.cursorRows(hasLast = false) to model.cursorStops(), view) { cursor, input ->
             TimeSeriesPlot(
                 model = model,
-                labels = labels,
+                labels = chart.labels,
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 cursor = cursor,
                 input = input,

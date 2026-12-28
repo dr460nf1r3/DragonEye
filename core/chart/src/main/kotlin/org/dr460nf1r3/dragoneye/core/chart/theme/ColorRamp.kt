@@ -58,13 +58,13 @@ internal class ColorRamp(
 }
 
 // The way with the smaller angle, so that no other hue is between two similar ones.
-private fun RampStyle.TwoHues.hueAt(share: Double): Double {
+internal fun RampStyle.TwoHues.hueAt(share: Double): Double {
     val start = oklchHueOf(low)
     val angle = (oklchHueOf(high) - start + FULL_CIRCLE + HALF_CIRCLE) % FULL_CIRCLE - HALF_CIRCLE
     return start + angle * share
 }
 
-private fun between(
+internal fun between(
     start: Double,
     end: Double,
     share: Double,
