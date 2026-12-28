@@ -43,4 +43,3 @@
 # Development
 
 - [Development environment and test stack](development.md)
-- [Releases and signing](releases.md)
