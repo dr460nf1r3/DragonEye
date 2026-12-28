@@ -180,7 +180,9 @@ The script installs the CA of the test stack on the device and writes the profil
 afterwards if the profile is missing.
 
 As of December 2026 nobody has run the recording, because it needs an emulator with KVM.
-The module compiles, but the steps of its test may need a correction.
+The module compiles, and `ScriptedSetupTest` finds the elements of its steps until the
+login on the real screens. The recording itself may still need a correction. It sets the
+language of the app, and not of the device, to English.
 
 ### Relay package
 
@@ -280,6 +282,12 @@ with-stack scripts/e2e.sh . e2e-evidence
 ```
 
 Both flavors are installed at the same time.
+
+The script finds the elements of the onboarding, the profile form and the login by their
+test tags, which are in `SetupTags.kt`. If you rename a tag or change the order of the
+pages, `ScriptedSetupTest` fails until `sign_in` in `scripts/e2e.sh` and
+`BaselineProfileGenerator.kt` have the same change. All other steps find English texts,
+so the script sets the language of the emulator to `en-US`.
 
 The script fails if `/dev/kvm` is missing. After a failure, the directory
 `e2e-evidence` has a screenshot, the videos, the output of logcat and the log of

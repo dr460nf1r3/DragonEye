@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalAutofillManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
 
 private val USER_NAME =
     KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next)
@@ -52,7 +54,11 @@ internal fun PasswordForm(
             label = { Text(stringResource(R.string.settings_user_name)) },
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = USER_NAME,
-            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(SetupTags.LOGIN_USER_NAME)
+                    .semantics { contentType = ContentType.Username },
         )
     }
 }
@@ -101,12 +107,19 @@ private fun SecretForm(
             label = label,
             isEnabled = isEnabled,
             onDone = { if (isReady) submit() },
-            modifier = Modifier.semantics { secretType?.let { contentType = it } },
+            modifier =
+                Modifier
+                    .testTag(SetupTags.LOGIN_PASSWORD)
+                    .semantics { secretType?.let { contentType = it } },
         )
         Button(
             onClick = submit,
             enabled = isReady,
-            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
+                    .testTag(SetupTags.LOGIN_SUBMIT),
         ) {
             Text(stringResource(R.string.settings_sign_in), style = MaterialTheme.typography.labelLargeEmphasized)
         }

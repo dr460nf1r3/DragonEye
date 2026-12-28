@@ -35,6 +35,15 @@ tasks.check {
     dependsOn("lintFullDebug", "lintFossDebug")
 }
 
+tasks.withType<Test>().configureEach {
+    // ScriptedSetupTest reads the steps of these files.
+    val root = layout.settingsDirectory
+    inputs
+        .files(root.file("scripts/e2e.sh"), root.dir("testing/baselineprofile/src/main/kotlin"))
+        .withPropertyName("setupScripts")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     constraints {
         // An older core-ktx contains classes that core has since 1.20, so both must have the same version.

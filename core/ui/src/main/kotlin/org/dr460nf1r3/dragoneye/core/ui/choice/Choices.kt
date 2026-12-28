@@ -9,6 +9,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 
 /** Rows with one mark of which exactly one is chosen, apart from a value that is not in the list. */
 @Composable
@@ -25,6 +26,7 @@ public fun <T> Choices(
             SegmentedListItem(
                 selected = choice.value == options.chosen,
                 onClick = { onChoose(choice.value) },
+                modifier = choice.tag?.let(Modifier::testTag) ?: Modifier,
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = options.choices.size),
                 colors = rowColors(),
                 leadingContent = { RadioButton(selected = choice.value == options.chosen, onClick = null) },
