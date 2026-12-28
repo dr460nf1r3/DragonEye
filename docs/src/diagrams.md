@@ -21,7 +21,8 @@ diagram have no order that TalkBack could follow.
 If a keyboard is connected, press the Tab key until the diagram is focused. The arrow
 keys move it, plus and minus zoom, and Escape shows all of it.
 
-Texts that would be smaller than 8 sp on the screen are not drawn. Zoom in to see them.
+Texts that would be smaller than 8 sp on the screen are not drawn. In a canvas, a bar is
+in the place of such a text. Zoom in to see the texts.
 
 ## Node graph
 
@@ -58,3 +59,34 @@ Some things are different from Grafana:
 
 If an edge refers to a node that is not in the data, or if a field is missing, the panel
 shows a message in place of the graph.
+
+## Canvas
+
+A canvas has fixed sizes for a desktop. The app gives the panel the size that it has in
+Grafana in a window of 1600 pixels, and scales the whole picture to the screen. Nothing
+moves to another place. Empty space around the elements is cut off.
+
+![A canvas of a plant in a wide window, with a tank, a pump, servers and the connections between them](images/diagrams/canvas-wide.png)
+
+On a phone, most canvas panels are too small to read their texts at first. The list has
+all texts and values, and a tap on an entry shows the element in the picture.
+
+![The list of a canvas with the level of each element](images/diagrams/canvas-list.png)
+
+These elements are drawn: metric value, text, rectangle, ellipse, triangle, cloud,
+parallelogram, server, icon and button. Connections have their colour, width, style,
+corners and direction. A colour, a text or a width that comes from a field uses its last
+value.
+
+Some things are different from Grafana:
+
+- A button has a lock and does nothing. Its action could send a request to any server.
+- Images come only from the Grafana server itself. An image of another host is a frame
+  with the name of the host, and the app does not ask that host. An image can have at
+  most 4096 x 4096 pixels and 5 MB. An SVG file that is a background is also a frame.
+- Drones and wind turbines are a frame with their value.
+- The colours come from the theme of the app, so that texts can be read in a light and
+  a dark theme.
+- Nothing blinks or moves.
+- Data links, actions, tooltips and the options _Pan and zoom_, _Zoom to content_ and
+  _Inline editing_ are ignored.

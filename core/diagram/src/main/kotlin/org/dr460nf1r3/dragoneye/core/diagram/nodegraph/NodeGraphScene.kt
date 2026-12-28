@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 import android.content.res.Resources
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.icon.SvgIcon
@@ -15,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneScales
 import org.dr460nf1r3.dragoneye.core.diagram.plane.curveOf
+import org.dr460nf1r3.dragoneye.core.diagram.plane.unionOf
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -61,7 +61,7 @@ internal class NodeGraphScene(
     override val listed = nodeItems + edgeItems
     override val scales = PlaneScales(largestFit = 1f, largest = 4f)
     override val bounds =
-        (nodes.map { it.space } + edges.map { it.space }).reduce { all, space -> all.around(space) }.inflate(MARGIN)
+        unionOf(nodes.map { it.space } + edges.map { it.space }).inflate(MARGIN)
 
     override fun DrawScope.draw(
         place: PlanePlace,
@@ -122,11 +122,3 @@ private fun DrawnNode.loop(): List<Offset> {
         middle + Offset(x = cos(angle).toFloat(), y = sin(angle).toFloat()) * radius
     }
 }
-
-internal fun Rect.around(other: Rect) =
-    Rect(
-        left = minOf(a = left, b = other.left),
-        top = minOf(a = top, b = other.top),
-        right = maxOf(a = right, b = other.right),
-        bottom = maxOf(a = bottom, b = other.bottom),
-    )

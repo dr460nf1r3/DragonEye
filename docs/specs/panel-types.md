@@ -338,6 +338,21 @@ elements as text. TalkBack reads this list, because a plane has no natural order
   frame with the host name.
 - A button shows its label and a lock, and it does nothing, because its action can send any request to any server.
   Drones and wind turbines are a frame with the value.
+- Decision: the picture is cut to the elements and their connections. An empty margin of the panel is not visible, and an
+  element outside of the panel is.
+- Decision: a text that is too small to read is a bar in its place. Without it, a canvas that only has texts would be an
+  empty area.
+- Decision: a text on another element gets a colour with enough contrast to it. On an image, it has an area of its own.
+- Decision: an image comes only from `public/` of the Grafana of the profile, as an image of pixels. `core:auth` has a
+  limit of bytes for one request, so a larger file ends the download. An SVG file as a background is a frame with its
+  name, because the app only reads the icons. An image has 10 seconds to load.
+- Decision: the panel shows no notice for an image that is missing. The frame and the list have its host or its file.
+- Different from Grafana: the colour of a field uses its range over all series and not only its own values. The dashes of
+  a connection and the lamps of a server do not move. The arrow of a connection ends at its element, and Grafana starts
+  it before the element.
+- Ignored: `panZoom`, `zoomToContent`, `showAdvancedTypes`, `inlineEditing`, `tooltip`, data links, actions, and
+  the template mode of a text. Elements in a frame that is inside of another frame are not drawn, because Grafana no
+  longer makes them.
 
 ## 10. Stage 7: Profiles and traces
 

@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -53,6 +54,18 @@ class PublicFilesTest {
             assertEquals(Outcome.Success("icon"), files.text(profile, "img/icons/a.svg"))
         }
 
+    @Test
+    fun `an image has a limit for its size`() =
+        runTest {
+            val bytes = byteArrayOf(-119, 80, 78, 71, 0, -1)
+            http.answer = { Outcome.Success(ApiResponse(200, bytes.toString(Charsets.ISO_8859_1))) }
+
+            val image = files.image(profile, "img/bg/p0.png") as Outcome.Success
+
+            assertArrayEquals(bytes, image.value)
+            assertEquals(5_000_000L, http.requests.single().byteLimit)
+        }
+
     /** The address is in the options of a panel, so each editor of a dashboard can write one. */
     @Test
     fun `an address outside of the public folder causes no request`() =
@@ -70,6 +83,7 @@ class PublicFilesTest {
                 )
 
             addresses.forEach { assertEquals(it, Outcome.Failure(StackError.NotFound), files.text(profile, it)) }
+            addresses.forEach { assertEquals(it, Outcome.Failure(StackError.NotFound), files.image(profile, it)) }
 
             assertEquals(emptyList<ApiRequest>(), http.requests)
         }

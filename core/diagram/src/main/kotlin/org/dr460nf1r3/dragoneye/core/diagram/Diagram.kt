@@ -2,8 +2,10 @@ package org.dr460nf1r3.dragoneye.core.diagram
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkName
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.diagram.canvas.canvasDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.nodegraph.nodeGraphDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.plane.DiagramScene
 
@@ -26,5 +28,6 @@ internal sealed interface Diagram {
 internal suspend fun diagramOf(request: DiagramRequest): Diagram? =
     when (val content = request.input.panel.content) {
         is NodeGraphContent -> nodeGraphDiagram(request, content)
+        is CanvasContent -> canvasDiagram(request, content)
         is PanelContent -> null
     }

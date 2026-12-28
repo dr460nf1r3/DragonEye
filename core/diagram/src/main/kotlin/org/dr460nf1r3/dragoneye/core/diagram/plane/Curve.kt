@@ -13,22 +13,32 @@ internal fun curveOf(points: List<Offset>): List<Offset> {
     return buildList {
         add(points.first())
         corners.forEach { (before, corner, after) ->
-            val start = lerp(start = before, stop = corner, fraction = 0.5f)
-            val end = lerp(start = corner, stop = after, fraction = 0.5f)
-            repeat(STEPS + 1) { step ->
-                val share = step / STEPS.toFloat()
-                add(
-                    lerp(
-                        start = lerp(start, corner, share),
-                        stop = lerp(start = corner, stop = end, fraction = share),
-                        fraction = share,
-                    ),
-                )
-            }
+            addAll(
+                bendOf(
+                    start = lerp(start = before, stop = corner, fraction = 0.5f),
+                    corner = corner,
+                    end = lerp(start = corner, stop = after, fraction = 0.5f),
+                ),
+            )
         }
         add(points.last())
     }
 }
+
+/** A quadratic curve from the [start] to the [end] that the [corner] pulls. */
+internal fun bendOf(
+    start: Offset,
+    corner: Offset,
+    end: Offset,
+): List<Offset> =
+    List(STEPS + 1) { step ->
+        val share = step / STEPS.toFloat()
+        lerp(
+            start = lerp(start = start, stop = corner, fraction = share),
+            stop = lerp(start = corner, stop = end, fraction = share),
+            fraction = share,
+        )
+    }
 
 /** The line without the first [start] and the last [end] units. Empty if nothing stays. */
 internal fun List<Offset>.cut(

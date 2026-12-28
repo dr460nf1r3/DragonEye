@@ -6,7 +6,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
+import org.dr460nf1r3.dragoneye.core.diagram.CYLINDER
 import org.dr460nf1r3.dragoneye.core.diagram.DiagramPictures
+import org.dr460nf1r3.dragoneye.core.diagram.SMALL_PHONE
 import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.fieldOf
@@ -21,10 +23,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-private const val SMALL_PHONE = "w400dp-h300dp-notnight-xhdpi"
-private const val CYLINDER =
-    """<svg viewBox="0 0 24 24"><path d="M4,5C4,1 20,1 20,5V19C20,23 4,23 4,19ZM6,9C10,11 14,11 18,9V11C14,13 10,13 6,11Z"/></svg>"""
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

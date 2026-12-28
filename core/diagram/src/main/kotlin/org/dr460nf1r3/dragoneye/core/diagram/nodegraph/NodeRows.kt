@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColor
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownField
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 
 /** Ported from public/app/plugins/panel/nodeGraph/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
 internal fun GraphFields.nodeAt(

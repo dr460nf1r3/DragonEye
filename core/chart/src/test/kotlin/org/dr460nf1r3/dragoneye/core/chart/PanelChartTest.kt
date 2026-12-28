@@ -33,7 +33,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
@@ -252,7 +251,6 @@ class PanelChartTest {
                 NewsContent,
                 LogsContent,
                 LogsTableContent,
-                CanvasContent,
                 FlameGraphContent,
                 TracesContent,
                 GeomapContent,

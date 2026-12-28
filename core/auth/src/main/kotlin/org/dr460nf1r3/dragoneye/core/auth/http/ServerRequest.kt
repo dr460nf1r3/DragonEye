@@ -36,7 +36,10 @@ internal fun ApiRequest.addressAt(
 internal fun ApiRequest.signedFor(
     address: HttpUrl,
     sign: (Request.Builder) -> Request.Builder,
-): Request = sign(Request.Builder().url(address).method(method.name, content())).build()
+): Request =
+    sign(Request.Builder().url(address).method(method.name, content()))
+        .tag(ByteLimit::class, byteLimit?.let(::ByteLimit))
+        .build()
 
 internal fun List<Pair<String, String>>.toForm(): FormBody =
     fold(FormBody.Builder()) { form, (name, value) -> form.add(name, value) }.build()

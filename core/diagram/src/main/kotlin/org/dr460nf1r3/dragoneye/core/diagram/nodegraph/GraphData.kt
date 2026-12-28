@@ -4,6 +4,8 @@ import org.dr460nf1r3.dragoneye.core.chart.mark.ShownField
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownFrame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.nodegraph.GraphProblem.MissingField
 import org.dr460nf1r3.dragoneye.core.diagram.nodegraph.GraphProblem.MissingNodes
 

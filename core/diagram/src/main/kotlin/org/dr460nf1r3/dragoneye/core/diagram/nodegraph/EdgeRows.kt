@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 
 private val DASH_SEPARATOR = Regex("[\\s,]+")
 

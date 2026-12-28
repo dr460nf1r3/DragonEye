@@ -17,6 +17,9 @@
     <string name="diagram_missing_field">Im Frame „%1$s“ fehlt das Feld „%2$s“.</string>
     <string name="diagram_mixed_places">Jeder Knoten braucht eine Zahl in fixedX und fixedY.</string>
     <string name="diagram_missing_node">%1$s (%2$s)</string>
+    <string name="diagram_no_field">Feld nicht gefunden</string>
+    <string name="diagram_image">Bild</string>
+    <string name="diagram_button">Die App führt die Aktion einer Schaltfläche nicht aus.</string>
     <plurals name="diagram_nodes">
         <item quantity="one">%d Knoten</item>
         <item quantity="other">%d Knoten</item>

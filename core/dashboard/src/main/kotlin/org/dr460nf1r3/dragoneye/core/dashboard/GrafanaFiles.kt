@@ -10,4 +10,10 @@ public interface GrafanaFiles {
         profile: Profile,
         path: String,
     ): Outcome<String>
+
+    /** The bytes of an image, which has a limited size. The [path] is as for [text]. */
+    public suspend fun image(
+        profile: Profile,
+        path: String,
+    ): Outcome<ByteArray>
 }

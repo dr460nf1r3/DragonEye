@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import org.dr460nf1r3.dragoneye.core.diagram.plane.boundsOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.cut
 
 private const val STEP = 4f
@@ -27,12 +28,7 @@ internal class DrawnEdge(
     /** Between the rings of the nodes. Empty if they overlap. */
     val line: List<Offset> = shortened(way)
     val space: Rect =
-        Rect(
-            left = way.minOf { it.x },
-            top = way.minOf { it.y },
-            right = way.maxOf { it.x },
-            bottom = way.maxOf { it.y },
-        ).inflate(arrow)
+        boundsOf(way).inflate(arrow)
 
     fun touches(node: String): Boolean = node == source.node.id || node == target.node.id
 

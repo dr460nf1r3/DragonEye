@@ -24,6 +24,10 @@ import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.robolectric.RuntimeEnvironment
 import java.time.ZoneOffset
 
+internal const val SMALL_PHONE = "w400dp-h300dp-notnight-xhdpi"
+internal const val CYLINDER =
+    """<svg viewBox="0 0 24 24"><path d="M4,5C4,1 20,1 20,5V19C20,23 4,23 4,19ZM6,9C10,11 14,11 18,9V11C14,13 10,13 6,11Z"/></svg>"""
+
 /** A panel with its data and files, as the dashboard and the whole screen show it. */
 internal class DiagramPictures(
     private val compose: ComposeContentTestRule,

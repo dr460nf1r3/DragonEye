@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -13,6 +12,8 @@ import org.dr460nf1r3.dragoneye.core.chart.mark.MarkColor
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePen
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlanePlace
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneText
+import org.dr460nf1r3.dragoneye.core.diagram.plane.drawArrow
+import org.dr460nf1r3.dragoneye.core.diagram.plane.pathOf
 import org.dr460nf1r3.dragoneye.core.diagram.plane.pointAt
 
 private const val NAME = 12f
@@ -146,10 +147,8 @@ internal fun DrawScope.drawEdge(
     val scale = place.view.scale
     val more = listOf(isSelected, edge.isHighlighted).count { it }
     val color = edge.color(pen, isSelected)
-    val path =
-        Path().apply { points.forEachIndexed { index, point -> if (index == 0) moveTo(point) else lineTo(point) } }
     drawPath(
-        path = path,
+        path = pathOf(points),
         color = color,
         alpha = alpha,
         style =
@@ -163,10 +162,12 @@ internal fun DrawScope.drawEdge(
                     },
             ),
     )
+    val last = points.last()
+    val along = (last - points[points.size - 2]).run { if (getDistance() == 0f) this else this / getDistance() }
     drawArrow(
-        from = points[points.size - 2],
-        end = points.last(),
-        length = drawn.arrow * scale,
+        tail = last,
+        tip = last + along * (drawn.arrow * scale),
+        spread = ARROW_HALF,
         color = color,
         alpha = alpha,
     )
@@ -196,28 +197,3 @@ private fun Graph.Edge.color(
     }
 
 private val HIGHLIGHT = MarkColor.named("red")
-
-private fun DrawScope.drawArrow(
-    from: Offset,
-    end: Offset,
-    length: Float,
-    color: Color,
-    alpha: Float,
-) {
-    val way = end - from
-    if (way.getDistance() == 0f) return
-    val along = way / way.getDistance()
-    val side = Offset(x = -along.y, y = along.x) * length * ARROW_HALF
-    val arrow =
-        Path().apply {
-            moveTo(end + along * length)
-            lineTo(end + side)
-            lineTo(end - side)
-            close()
-        }
-    drawPath(arrow, color, alpha = alpha)
-}
-
-private fun Path.moveTo(point: Offset) = moveTo(x = point.x, y = point.y)
-
-private fun Path.lineTo(point: Offset) = lineTo(x = point.x, y = point.y)

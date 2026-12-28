@@ -11,12 +11,20 @@ import org.robolectric.RuntimeEnvironment
 import java.time.ZoneOffset
 import java.util.Locale
 
-/** Has the [files] by their path. */
+/** Has the [files] and the [images] by their path. */
 internal class SampleFiles(
     private val files: Map<String, String> = emptyMap(),
+    private val images: Map<String, ByteArray> = emptyMap(),
+    private val onRequest: (String) -> Unit = {},
 ) : PanelFiles {
-    override suspend fun text(path: String): Outcome<String> =
-        files[path]?.let { Outcome.Success(it) } ?: Outcome.Failure(StackError.NotFound)
+    override suspend fun text(path: String): Outcome<String> = files.answer(path)
+
+    override suspend fun image(path: String): Outcome<ByteArray> = images.answer(path)
+
+    private fun <T : Any> Map<String, T>.answer(path: String): Outcome<T> {
+        onRequest(path)
+        return get(path)?.let { Outcome.Success(it) } ?: Outcome.Failure(StackError.NotFound)
+    }
 }
 
 internal fun diagram(

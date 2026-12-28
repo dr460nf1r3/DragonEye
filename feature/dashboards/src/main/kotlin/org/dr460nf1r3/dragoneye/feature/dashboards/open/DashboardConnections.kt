@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
 import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
@@ -54,9 +55,13 @@ internal class DashboardConnections
 
         /** The files of the Grafana that the [dashboard] comes from. */
         fun filesOf(dashboard: OpenDashboard): PanelFiles =
-            PanelFiles { path ->
-                val ready = dashboard.loaded
-                if (ready == null) Outcome.Failure(StackError.NotFound) else files.text(ready.profile, path)
+            object : PanelFiles {
+                override suspend fun text(path: String) = ofProfile { files.text(it, path) }
+
+                override suspend fun image(path: String) = ofProfile { files.image(it, path) }
+
+                private suspend fun <T> ofProfile(read: suspend (Profile) -> Outcome<T>): Outcome<T> =
+                    dashboard.loaded?.let { read(it.profile) } ?: Outcome.Failure(StackError.NotFound)
             }
 
         fun close(uid: String) = open.close(uid)

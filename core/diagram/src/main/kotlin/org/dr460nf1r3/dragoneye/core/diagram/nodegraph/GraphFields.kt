@@ -4,9 +4,10 @@ import org.dr460nf1r3.dragoneye.core.chart.mark.ShownField
 import org.dr460nf1r3.dragoneye.core.chart.mark.ShownFrame
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.numberAt
+import org.dr460nf1r3.dragoneye.core.diagram.dimension.plainAt
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneFact
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -44,11 +45,6 @@ internal class GraphFields(
 /** The name without the prefix that says what the field is for, unless the dashboard has a name for it. */
 internal val ShownField.shortName: String
     get() = options.displayName ?: field.name.substringAfter("__")
-
-internal fun ShownField?.plainAt(row: Int): String = this?.run { field.column.cellAt(row).plainText() }.orEmpty()
-
-internal fun ShownField?.numberAt(row: Int): Double? =
-    (this?.cellAt(row) as? CellValue.Number)?.run { value.takeIf { it.isFinite() } }
 
 /** Null for a number that cannot be a length. */
 internal fun ShownField?.lengthAt(row: Int): Float? = numberAt(row)?.run { toFloat().takeIf { it > 0 } }

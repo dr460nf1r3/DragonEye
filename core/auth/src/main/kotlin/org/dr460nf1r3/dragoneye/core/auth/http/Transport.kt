@@ -44,7 +44,16 @@ public class Transport(
             try {
                 val connected = if (profile.areUserCertificatesTrusted) userClient else systemClient
                 connected.newCall(request).executeAsync().use { response ->
-                    Outcome.Success(Answer(request.url, response.code, response.body.string()))
+                    val limit = request.tag(ByteLimit::class)?.takeIf { response.isSuccessful }
+                    val body =
+                        if (limit ==
+                            null
+                        ) {
+                            Outcome.Success(response.body.string())
+                        } else {
+                            response.body.textWithin(limit)
+                        }
+                    body.then { Outcome.Success(Answer(request.url, response.code, it)) }
                 }
             } catch (exception: IOException) {
                 Outcome.Failure(errorOf(exception, request.url.host))

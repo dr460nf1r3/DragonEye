@@ -17,6 +17,11 @@
     <string name="diagram_missing_field">The frame “%1$s” has no field “%2$s”.</string>
     <string name="diagram_mixed_places">Each node needs a number in fixedX and fixedY.</string>
     <string name="diagram_missing_node">%1$s (%2$s)</string>
+    <string name="diagram_canvas" translatable="false">Canvas</string>
+    <string name="diagram_canvas_texts" translatable="false">Canvas: %1$s</string>
+    <string name="diagram_no_field">Field not found</string>
+    <string name="diagram_image">Image</string>
+    <string name="diagram_button">The app does not run the action of a button.</string>
     <plurals name="diagram_nodes">
         <item quantity="one">%d node</item>
         <item quantity="other">%d nodes</item>

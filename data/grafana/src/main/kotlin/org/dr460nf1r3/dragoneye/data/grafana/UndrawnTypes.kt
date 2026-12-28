@@ -4,7 +4,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
@@ -97,10 +96,6 @@ private fun diagramOf(type: String): PanelContent? =
     when (type) {
         "geomap" -> {
             GeomapContent
-        }
-
-        "canvas" -> {
-            CanvasContent
         }
 
         "flamegraph" -> {

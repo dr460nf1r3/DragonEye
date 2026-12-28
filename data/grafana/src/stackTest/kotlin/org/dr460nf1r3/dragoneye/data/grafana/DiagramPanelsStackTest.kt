@@ -1,9 +1,12 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.plainText
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasFigure
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -41,6 +44,26 @@ class DiagramPanelsStackTest {
                     .last()
                     .orEmpty()
             assertTrue("<svg" in files.text(TestStack.profile, "img/icons/unicons/$icon.svg").value())
+        }
+
+    @Test
+    fun `a canvas has its elements, the field of a value and an image of Grafana`() =
+        runBlocking {
+            val panel = panel("Tank")
+            val (tank, level) = (panel.content as CanvasContent).elements
+            val metric = level.figure as CanvasFigure.Metric
+
+            assertEquals(CanvasFigure.Form.RECTANGLE, (tank.figure as CanvasFigure.Shape).form)
+            val field =
+                panel
+                    .data()
+                    .frames
+                    .single()
+                    .fields
+                    .single { it.name == metric.label.text.field }
+            assertEquals(listOf("72"), field.texts())
+            val image = files.image(TestStack.profile, "img/cubes.png").value()
+            assertEquals("PNG", image.decodeToString(startIndex = 1, endIndex = 4))
         }
 
     private suspend fun panel(title: String): Panel =

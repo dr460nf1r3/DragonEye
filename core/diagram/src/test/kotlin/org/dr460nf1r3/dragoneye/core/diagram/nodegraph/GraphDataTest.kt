@@ -189,6 +189,26 @@ class GraphDataTest {
     }
 
     @Test
+    fun `arcs never go further than the full circle`() {
+        val more = listOf(fieldOf("arc__a", 0.75, 1.5), fieldOf("arc__b", 0.75, 0.5), fieldOf("arc__c", 0.5, 0.0))
+        val nodes =
+            graphOf(Frame(refId = "A", name = "nodes", fields = listOf(fieldOf("id", listOf("0", "1"))) + more)).nodes
+
+        assertEquals(listOf(listOf(0.75f, 0.25f), listOf(1f)), nodes.map { node -> node.arcs.map { it.share } })
+    }
+
+    @Test
+    fun `a line with an odd number of lengths repeats them, and one with a mistake is full`() {
+        val dashes = fieldOf("strokedasharray", listOf("4", "1 2 3", "4 x", "0 0"))
+        val edges = edgesFrame("0" to "1", "0" to "1", "0" to "1", "0" to "1")
+
+        assertEquals(
+            listOf(listOf(4f, 4f), listOf(1f, 2f, 3f, 1f, 2f, 3f), emptyList(), emptyList()),
+            graphOf(edges.copy(fields = edges.fields + dashes)).edges.map { it.dashes },
+        )
+    }
+
+    @Test
     fun `the facts have the values and the details`() {
         val facts = graphOf(nodesFrame(1, fieldOf("detail__zone", listOf("eu-1")))).nodes.single().facts
 

@@ -64,6 +64,7 @@ internal object PanelContentParser {
             "text" -> textOf(options)
             "state-timeline" -> stateTimelineOf(options)
             "nodeGraph" -> nodeGraphOf(options)
+            "canvas" -> canvasOf(options)
             else -> null
         }
     }
