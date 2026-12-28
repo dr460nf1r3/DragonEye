@@ -55,6 +55,9 @@ Panels that were saved by Grafana 10 work as well.
 The size and the colour of a point can come from a field. If all values of the size field
 are equal, the points have the fixed size of the panel.
 
+If a value mapping of the colour field has a colour, the thresholds of this field have no
+effect. A point whose value has no mapping is grey.
+
 The chart shows at most 20,000 points. If the result has more, the app leaves out points at
 regular distances, and a notice above the chart says how many it shows. The number and the
 ranges that a screen reader reads are the ones of all points. To see each point, use a
@@ -62,6 +65,9 @@ shorter time range or a filter in the query.
 
 A point without a number on one of the axes is not drawn. The same applies to zero and
 negative numbers on a logarithmic axis.
+
+Series with the same unit share one vertical axis. To give a series an axis of its own, set
+another unit for its field.
 
 If an axis has no label in Grafana, the app uses the name of its field. This title is not
 there if the panel is too small for the whole text.
