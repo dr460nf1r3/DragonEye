@@ -67,6 +67,8 @@ internal class Candlestick(
         return if (visible > usual * MOST_CANDLES * 2) lengthFor(visible.toDouble()) else usual
     }
 
+    private fun lengthFor(count: Double): Int = ceil(count / MOST_CANDLES).toInt().coerceAtLeast(1)
+
     /** The [number] with the unit of the field for a [value]. */
     fun textOf(
         value: Value,
@@ -78,8 +80,6 @@ internal class Candlestick(
 
     private fun ChartSeries.isOf(value: Value): Boolean = fields.values[value]?.field === field.field
 }
-
-private fun lengthFor(count: Double): Int = ceil(count / MOST_CANDLES).toInt().coerceAtLeast(1)
 
 /**
  * Ported from CandlestickPanel in public/app/plugins/panel/candlestick/CandlestickPanel.tsx of Grafana 13.4.0
