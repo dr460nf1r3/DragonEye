@@ -129,6 +129,19 @@ class EventScreenshotTest {
     fun largeDetails() = desk("Events_details_dark_large_font", details(OWN))
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE, fontScale = 2f)
+    fun germanLargeAlert() =
+        desk("Events_details_alert_german_large_font", details(FIRING.copy(end = NOW, isStartKnown = false)))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE, fontScale = 2f)
+    fun germanLargeDeletion() = desk("Events_deletion_german_large_font", details(OWN).copy(asked = OWN))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE, fontScale = 2f)
+    fun germanLargeForm() = desk("Events_form_german_large_font", FORM.copy(draft = DRAFT.copy(end = NOW)))
+
+    @Test
     fun failedDeletion() = desk("Events_details_failed", details(OWN).copy(error = StackError.Unreachable))
 
     @Test
