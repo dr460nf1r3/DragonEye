@@ -143,7 +143,12 @@ public class HttpFeedReader(
     )
 }
 
-private val HttpUrl.site: String get() = if (port == HTTPS_PORT) host else "$host:$port"
+// An address of IP version 6 has brackets, because its last part looks like a port.
+private val HttpUrl.site: String
+    get() {
+        val name = if (':' in host) "[$host]" else host
+        return if (port == HTTPS_PORT) name else "$name:$port"
+    }
 
 private fun answerOf(response: Response): FeedAnswer {
     val location = response.header("Location")

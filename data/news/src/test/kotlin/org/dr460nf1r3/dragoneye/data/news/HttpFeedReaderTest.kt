@@ -112,11 +112,17 @@ class HttpFeedReaderTest {
         }
 
     @Test
-    fun `the usual port is no part of the host`() =
+    fun `the question for the permission has the host, and the port if it is not the usual one`() =
         runTest {
-            val feed = HttpFeedReader(client, clock).read("https://feed.example.org/news.xml", emptySet())
-
-            assertEquals("feed.example.org", feed.host)
+            mapOf(
+                "https://feed.example.org/news.xml" to "feed.example.org",
+                "https://Feed.example.org:8443/news.xml" to "feed.example.org:8443",
+                "https://192.168.1.5/" to "192.168.1.5",
+                "https://[fd00::1]:8443/" to "[fd00::1]:8443",
+                "https://[fd00::1:8443]/" to "[fd00::1:8443]",
+            ).forEach { (address, host) ->
+                assertEquals(host, HttpFeedReader(client, clock).read(address, emptySet()).host)
+            }
         }
 
     @Test

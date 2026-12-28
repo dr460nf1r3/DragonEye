@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -31,6 +32,21 @@ class NewsRowsTest {
         compose.onNodeWithText("Load feed").performClick()
 
         assertEquals(listOf(ListingAction.PermitFeed("feed.example.org")), actions)
+    }
+
+    @Test
+    fun `the question for an address of the local network says so`() {
+        val shown = mutableStateOf("192.168.1.5:8443")
+        compose.setContent { ShownList(NewsItems(shown.value, problem = Problem.LOCKED), NewsContent(""), {}) }
+
+        compose.onNodeWithText("Load the feed from 192.168.1.5:8443?").assertIsDisplayed()
+        compose
+            .onNodeWithText("This address is in your local network. The server", substring = true)
+            .assertIsDisplayed()
+
+        shown.value = "feed.example.org:8443"
+        compose.onNodeWithText("Load the feed from feed.example.org:8443?").assertIsDisplayed()
+        compose.onNodeWithText("local network", substring = true).assertDoesNotExist()
     }
 
     @Test

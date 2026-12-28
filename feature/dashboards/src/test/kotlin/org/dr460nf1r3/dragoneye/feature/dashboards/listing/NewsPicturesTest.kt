@@ -33,6 +33,7 @@ private val ENTRIES =
     )
 private val FULL = ListSample("News", CONTENT, NewsItems(HOST, ENTRIES + ENTRIES + ENTRIES))
 private val LOCKED = ListSample("Blog", CONTENT, NewsItems(HOST, problem = Problem.LOCKED))
+private val LOCAL = ListSample("Blog", CONTENT, NewsItems("192.168.178.20:8443", problem = Problem.LOCKED))
 private val EMPTY = ListSample("Releases", CONTENT, NewsItems(HOST))
 private val BROKEN = ListSample("Security", CONTENT, NewsItems(HOST, problem = Problem.NO_FEED))
 
@@ -53,7 +54,7 @@ class NewsPicturesTest : ListPictures() {
 
     @Test
     @Config(qualifiers = GERMAN)
-    fun german() = inFullScreen("News_german", LOCKED)
+    fun german() = inFullScreen("News_german", LOCAL)
 
     @Test
     fun empty() = inFullScreen("News_empty", EMPTY)

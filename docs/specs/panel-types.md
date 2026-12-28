@@ -335,6 +335,10 @@ in the saved data_.
 
 - `Profile.feedHosts` keeps the consent, so it ends with the profile. A host has its port if this is not 443. The consent
   is not a part of the stack, so a new host does not load the dashboard again.
+- A feed on a private address is permitted after the consent for its host, for example a blog in the home network,
+  because the app is for stacks that the user operates. The consent is for a name and not for the address behind it. The
+  question thus shows the exact host and port. If the host is an address of the private or the loopback range, a
+  sentence says that it is in the local network. The app does not look up a name for this sentence.
 - `HttpFeedReader` in `data:news` has its own `OkHttpClient` and no edge to `core:auth`. It removes the cookies, the
   authenticator and the cache of the client that it gets, and a test gives it a client that has them.
 - The app follows at most 5 redirects itself, because it has to check the host of each one. One request takes at most

@@ -2,6 +2,7 @@
 <resources>
     <string name="dashboards_news_locked">Load the feed from %1$s?</string>
     <string name="dashboards_news_locked_hint">The server then sees the address of your phone, but not your login.</string>
+    <string name="dashboards_news_locked_local">This address is in your local network.</string>
     <string name="dashboards_news_load">Load feed</string>
     <string name="dashboards_news_open">Open the entry</string>
     <string name="dashboards_news_empty">No entries in the feed</string>

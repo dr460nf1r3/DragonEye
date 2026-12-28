@@ -2,6 +2,7 @@
 <resources>
     <string name="dashboards_news_locked">Feed von %1$s laden?</string>
     <string name="dashboards_news_locked_hint">Der Server sieht dann die IP-Adresse deines Telefons, aber nicht deine Anmeldedaten.</string>
+    <string name="dashboards_news_locked_local">Diese Adresse liegt in deinem lokalen Netzwerk.</string>
     <string name="dashboards_news_load">Feed laden</string>
     <string name="dashboards_news_open">Eintrag öffnen</string>
     <string name="dashboards_news_empty">Keine Einträge im Feed</string>

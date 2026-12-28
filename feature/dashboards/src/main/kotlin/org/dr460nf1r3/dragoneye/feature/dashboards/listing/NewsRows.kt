@@ -9,6 +9,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.auth.network.isLocalAddress
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems.Problem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
@@ -31,11 +32,12 @@ internal fun NewsRows(
     val lines = remember(items) { ListingLines(items.entries.map(::NewsLine)) }
     val problem = items.problem
     if (problem == Problem.LOCKED) {
+        val place = stringResource(R.string.dashboards_news_locked_local).takeIf { isLocalAddress(items.host) }
         PanelMessage(
             severity = Severity.INFO,
             title = stringResource(R.string.dashboards_news_locked, items.host),
             modifier = modifier,
-            explanation = stringResource(R.string.dashboards_news_locked_hint),
+            explanation = listOfNotNull(place, stringResource(R.string.dashboards_news_locked_hint)).joinToString(" "),
             isLarge = isLarge,
         ) {
             Button(

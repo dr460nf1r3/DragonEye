@@ -19,6 +19,10 @@ directly, so the server sees the IP address of your phone. The app does this onl
 Tap _Load feed_ to permit the server that the panel names. The permission is valid for this server in all dashboards of
 the profile. To take it back, open the profile in the settings and tap the bin next to the server.
 
+The panel shows the name of the server exactly as the address of the feed has it, with the port if this is not 443. A
+server in your home network works in the same way. If the address of the feed has an IP address of a local network
+instead of a name, the panel says so.
+
 If the server redirects the app to another server, the panel asks again and names the other server.
 
 The app never sends your login, a cookie or a user certificate to the server of a feed.
