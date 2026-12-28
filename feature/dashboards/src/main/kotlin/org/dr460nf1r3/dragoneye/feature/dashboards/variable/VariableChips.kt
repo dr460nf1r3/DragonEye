@@ -11,11 +11,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ChipLabel
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.choiceProblem
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
@@ -25,11 +28,13 @@ internal fun VariableChips(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val disabledReason = state.choiceProblem()
     ScrollingChipRow(modifier, contentPadding) {
         items(state.variables, key = { it.variable.name }) { variable ->
+            val isSupported = variable.variable !is Variable.Unsupported
             AssistChip(
                 onClick = { onOpen(variable.variable.name) },
-                enabled = variable.variable !is Variable.Unsupported && state.snapshot == null,
+                enabled = isSupported && disabledReason == null,
                 label = { ChipLabel(variable.text()) },
                 trailingIcon = { Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null) },
                 shape = CircleShape,
@@ -41,7 +46,10 @@ internal fun VariableChips(
                         trailingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
                 border = null,
-                modifier = Modifier.widthIn(max = MaxChipWidth),
+                modifier =
+                    Modifier.widthIn(max = MaxChipWidth).semantics {
+                        if (isSupported && disabledReason != null) stateDescription = disabledReason
+                    },
             )
         }
     }

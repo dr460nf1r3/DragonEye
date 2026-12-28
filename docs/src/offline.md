@@ -14,7 +14,7 @@ without a connection.
 
 If you open a starred dashboard, the app also queries the panels that are further down or in
 a closed row, so that they have data later. It does this again after 15 minutes at the
-earliest.
+earliest. If the query of a panel fails, the panel keeps its earlier result.
 
 The app does not keep dashboards without a star, results of the query console, the alert
 history, targets, rules or the stack health. Log lines are never kept, because they can
@@ -35,7 +35,8 @@ reachable_, and the exact time.
 - A silence whose end has passed shows _if nobody changed it_, because somebody could
   have extended it in the meantime.
 - A dashboard has the time range and the variables of the saved data. You cannot change
-  them until the server answers again. Zoom, legend and full screen work.
+  them until the server answers again, and TalkBack reads this reason on each of these
+  buttons. Zoom, legend and full screen work.
 - A panel without data shows _Not in the saved data_. If a panel is more than 5 minutes
   older than the newest one, it shows its own age.
 
@@ -50,7 +51,7 @@ If the network of the phone changes, the screen reads the data again after one s
 can also pull it down or tap _Try again_.
 
 If Grafana refuses the request (_Not permitted_) or no longer has the data (_Not found_),
-the app does not show the kept data.
+the app deletes the kept data that belongs to it.
 
 ## Changes need a connection
 
@@ -95,6 +96,7 @@ The app also deletes data in these cases:
   profile.
 - The session ended by itself and another user signs in. Until then the data stays on the
   phone, but the app only shows it after the same user has signed in again.
+- Grafana answers that you may not read the data or that it does not exist.
 - You remove the star of a dashboard. If you remove it in Grafana, this happens the next time
   the app loads the list.
 - The data is older than 30 days, or all data together needs more than 64 MiB. In the second

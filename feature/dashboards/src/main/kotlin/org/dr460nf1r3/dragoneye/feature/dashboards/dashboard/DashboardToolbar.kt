@@ -44,18 +44,19 @@ internal fun DashboardToolbar(
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val disabledReason = state.choiceProblem()
     HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
         TimeButton(
             window = state.window,
             zone = state.zone,
             onClick = onOpenTime,
-            isEnabled = state.snapshot == null,
+            disabledReason = disabledReason,
             modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterVertically),
         )
         Spacer(Modifier.width(MaterialTheme.spacing.itemGap))
         RefreshButton(
             interval = state.refresh,
-            isIntervalEnabled = state.snapshot == null,
+            intervalProblem = disabledReason,
             onRefresh = { onAction(DashboardAction.Refresh) },
             onChoose = { onAction(DashboardAction.RefreshEvery(it)) },
             modifier = Modifier.align(Alignment.CenterVertically),
@@ -66,7 +67,7 @@ internal fun DashboardToolbar(
 @Composable
 private fun RefreshButton(
     interval: Duration?,
-    isIntervalEnabled: Boolean,
+    intervalProblem: String?,
     onRefresh: () -> Unit,
     onChoose: (Duration?) -> Unit,
     modifier: Modifier = Modifier,
@@ -93,7 +94,7 @@ private fun RefreshButton(
                 IntervalButton(
                     interval = interval,
                     isOpen = isOpen,
-                    isEnabled = isIntervalEnabled,
+                    disabledReason = intervalProblem,
                     onOpenChange = { isOpen = it },
                 )
             },
@@ -119,19 +120,21 @@ private fun RefreshButton(
 private fun IntervalButton(
     interval: Duration?,
     isOpen: Boolean,
-    isEnabled: Boolean,
+    disabledReason: String?,
     onOpenChange: (Boolean) -> Unit,
 ) {
     val name = stringResource(R.string.dashboards_refresh_interval)
     val value = interval.text()
+    val description =
+        disabledReason?.let { stringResource(R.string.dashboards_value_and_reason, value, it) } ?: value
     SplitButtonDefaults.TrailingButton(
         checked = isOpen,
         onCheckedChange = onOpenChange,
-        enabled = isEnabled,
+        enabled = disabledReason == null,
         modifier =
             Modifier.semantics {
                 contentDescription = name
-                stateDescription = value
+                stateDescription = description
             },
     ) {
         Text(value)

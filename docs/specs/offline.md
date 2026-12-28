@@ -472,3 +472,4 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 46. The age on the screen starts its minute again when the user comes back and when the time or the time zone changes, because the wait of a minute stands still while the phone sleeps.
 47. `ProfileDataContract` is one test for all stores with data of a profile. `OfflineStore.note` saves the last run and the stars for the owner who had them at the start, and `KeptWriter` writes what waits only for the owner of the answer.
 48. `FileNotificationStore` accepts a change without a session, because the user can change the rules of a profile that is signed out. `ShownNotifications` refuses the alerts of a user who is gone.
+49. A control of the dashboard that is off while saved data is shown gives the reason as its state description, because TalkBack users do not see the message above the panels. `TimeButton` takes the reason in place of a Boolean, so no caller can turn it off without one.

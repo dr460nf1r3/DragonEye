@@ -41,6 +41,8 @@
     <string name="dashboards_panel_too_large">Too large to save</string>
     <string name="dashboards_panel_logs">Log lines are not saved</string>
     <string name="dashboards_saved_choices">You can change the time and the variables when the server answers again.</string>
+    <string name="dashboards_saved_choice_disabled">Not available until the server answers again</string>
+    <string name="dashboards_value_and_reason">%1$s. %2$s</string>
 
     <string name="dashboards_apply">Apply</string>
     <string name="dashboards_refresh">Refresh</string>

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -225,9 +227,16 @@ class DashboardScreenTest {
         viewer.serveOnlyKept(saved.copy(resolved = saved.resolved.copy(variables = listOf(job))))
         open()
 
-        compose.onNodeWithText("job: node").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Time range: Last 3 hours").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Refresh interval").assertIsNotEnabled()
+        val reason = "Not available until the server answers again"
+        compose.onNodeWithText("job: node").assertIsNotEnabled().assert(hasStateDescription(reason))
+        compose
+            .onNodeWithContentDescription("Time range: Last 3 hours")
+            .assertIsNotEnabled()
+            .assert(hasStateDescription(reason))
+        compose
+            .onNodeWithContentDescription("Refresh interval")
+            .assertIsNotEnabled()
+            .assert(hasStateDescription("Off. $reason"))
         compose.onNodeWithContentDescription("Refresh").assertIsEnabled()
         compose.onNodeWithText("You can change the time", substring = true).assertExists()
     }
