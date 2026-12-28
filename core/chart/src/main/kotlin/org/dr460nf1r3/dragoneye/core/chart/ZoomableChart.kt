@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
@@ -81,7 +82,11 @@ public fun ZoomableChart(
     zone: ZoneId = deviceZone(),
 ) {
     val region = rememberRegion(zone)
-    val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
+    val refused = remember(data) { RefusedExpressions(data.refusedRegexes) }
+    val fields =
+        remember(panel, data, region) {
+            StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
+        }
     val window = viewport.toWindow()
     val description =
         remember(panel, data, region, window) {
@@ -94,7 +99,7 @@ public fun ZoomableChart(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
     ) {
-        PanelNotices(data)
+        PanelNotices(data, refused)
         ZoomablePlot(
             content = panel.content,
             fields = fields,

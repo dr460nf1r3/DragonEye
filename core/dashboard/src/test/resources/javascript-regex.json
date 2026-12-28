@@ -597,6 +597,30 @@
     "text": "/-#_",
     "found": [{ "at": 0, "groups": ["/-#_"] }]
   },
+  {
+    "name": "ranges that overlap",
+    "pattern": "/[a-cb-x]/",
+    "text": "w",
+    "found": [{ "at": 0, "groups": ["w"] }]
+  },
+  {
+    "name": "ranges that overlap",
+    "pattern": "/[a-cb-x]/",
+    "text": "z",
+    "found": []
+  },
+  {
+    "name": "parenthesis in a set",
+    "pattern": "/(a)[(]\\2/",
+    "text": "a(\u0002",
+    "found": [{ "at": 0, "groups": ["a(\u0002", "a"] }]
+  },
+  {
+    "name": "parenthesis in a set",
+    "pattern": "/(a)[(]\\2/",
+    "text": "a(",
+    "found": []
+  },
   { "name": "refused", "pattern": "/(/", "text": "a", "found": null },
   { "name": "refused", "pattern": "/)/", "text": "a", "found": null },
   { "name": "refused", "pattern": "/[/", "text": "a", "found": null },

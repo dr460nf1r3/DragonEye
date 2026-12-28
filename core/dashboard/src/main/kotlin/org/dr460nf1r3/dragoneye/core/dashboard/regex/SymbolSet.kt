@@ -22,17 +22,17 @@ internal class SymbolSet(
     /** Null if the set has several signs. */
     val single: Char? = ranges.singleOrNull()?.run { first.takeIf { it == last } }
 
-    operator fun contains(symbol: Char): Boolean = ranges.any { symbol in it }
+    // Without an overlap and in order, so a set with many signs is as fast as one with a few.
+    private val merged: List<CharRange> = ranges.merged()
+
+    operator fun contains(symbol: Char): Boolean =
+        merged.binarySearch { range -> if (symbol in range) 0 else range.first.compareTo(symbol) } >= 0
 
     fun inverted(): SymbolSet {
-        val gaps = mutableListOf<CharRange>()
-        var next = Char.MIN_VALUE.code
-        ranges.sortedBy { it.first }.forEach { range ->
-            if (range.first.code > next) gaps += next.toChar()..<range.first
-            next = next.coerceAtLeast(range.last.code + 1)
-        }
-        if (next <= Char.MAX_VALUE.code) gaps += next.toChar()..Char.MAX_VALUE
-        return SymbolSet(gaps)
+        val starts = listOf(Char.MIN_VALUE.code) + merged.map { it.last.code + 1 }
+        val ends = merged.map { it.first.code } + (Char.MAX_VALUE.code + 1)
+        val gaps = starts.zip(ends).filter { (start, end) -> start < end }
+        return SymbolSet(gaps.map { (start, end) -> start.toChar()..(end - 1).toChar() })
     }
 
     /** With [isIgnoringCase], a sign is in the set if one with the same capital letter is. */
@@ -45,4 +45,17 @@ internal class SymbolSet(
         } else {
             SymbolTest { symbol -> contains(symbol) != isInverted }
         }
+}
+
+private fun List<CharRange>.merged(): List<CharRange> {
+    val merged = mutableListOf<CharRange>()
+    sortedBy { it.first }.forEach { range ->
+        val last = merged.lastOrNull()
+        if (last == null || range.first > last.last) {
+            merged += range
+        } else if (range.last > last.last) {
+            merged[merged.lastIndex] = last.first..range.last
+        }
+    }
+    return merged
 }

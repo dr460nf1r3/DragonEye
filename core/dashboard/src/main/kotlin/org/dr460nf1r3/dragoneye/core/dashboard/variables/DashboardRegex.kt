@@ -12,14 +12,30 @@ import org.dr460nf1r3.dragoneye.core.dashboard.regex.programOf
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.startSlotOf
 
 private const val SLASH = "/"
-private val SLASHED = Regex("""/(.*?)/(g?i?m?y?s?)""")
+private val SLASHED = Regex("""/([^\n\r\u2028\u2029]*?)/(g?i?m?y?s?)""")
+
+// Each sign of a pattern needs some objects. A variable with thousands of values can be a part of a pattern.
+private const val MAX_LENGTH = 100_000
 
 // The same empty place would come again.
 private val IntRange.next: Int get() = last + if (isEmpty()) 2 else 1
 
 /**
- * A regular expression of a dashboard, which finds the same as in JavaScript. All its searches have one limit, so an
- * object is for one calculation and one thread.
+ * A regular expression of a dashboard, which finds the same as in JavaScript. [parse] reads it, [finds] and [findAll]
+ * search, and [replacedBy] replaces. Every part of the app that has an expression of a dashboard uses these functions.
+ * All searches of an object have one limit, so an object is for one calculation and one thread.
+ *
+ * The grammar is that of ECMAScript 2025 without the flags `u` and `v`, with annex B:
+ * - `a|b`, `.`, `^`, `$`, `\b`, `\B`
+ * - `*`, `+`, `?`, `{2}`, `{2,}` and `{2,3}`, each also lazy with `?`
+ * - `(a)`, `(?:a)`, `(?<name>a)`, `\1` and `\k<name>`
+ * - `(?=a)`, `(?!a)`, `(?<=a)` and `(?<!a)`
+ * - `[a-z]`, `[^a-z]`, `\d`, `\D`, `\w`, `\W`, `\s` and `\S`
+ * - `\f`, `\n`, `\r`, `\t`, `\v`, `\cA`, `\x41`, `\u0041` and `\101`. Another sign after a backslash is a text.
+ * - the flags `g`, `i`, `m`, `y` and `s` in this order, as in Grafana
+ *
+ * It does not have two groups with one name and `(?i:a)`, which are new in ECMAScript 2025. A pattern has at most
+ * 100,000 signs and 200 levels of groups.
  */
 public class DashboardRegex private constructor(
     private val program: PatternProgram,
@@ -40,6 +56,11 @@ public class DashboardRegex private constructor(
         }
     }
 
+    /** The text of a result also needs memory, for example for each place that a replacement repeats the whole text. */
+    internal fun count(length: Int) {
+        limit.count(length)
+    }
+
     private fun searchIn(text: String): PatternSearch {
         limit.allow(text)
         return PatternSearch(program, text, limit)
@@ -51,6 +72,7 @@ public class DashboardRegex private constructor(
         from: Int,
     ): RegexMatch? {
         val slots = if (from <= text.length) search.next(from) else null
+        limit.count(program.slots)
         return slots?.let { found ->
             val groups =
                 (0..program.groups.count).map { group ->
@@ -74,7 +96,8 @@ public class DashboardRegex private constructor(
         public fun parse(text: String): DashboardRegex? {
             val slashed = SLASHED.matchEntire(text)?.run { destructured.toList() }
             val (pattern, flags) = slashed ?: listOf("^$text$", "")
-            return if (slashed == null && text.startsWith(SLASH)) null else compile(text, pattern, flags)
+            val isReadable = text.length <= MAX_LENGTH && (slashed != null || !text.startsWith(SLASH))
+            return if (isReadable) compile(text, pattern, flags) else null
         }
 
         private fun compile(

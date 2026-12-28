@@ -426,16 +426,23 @@ only in the engine of Java, because Android copies the text and searches it in n
 - The engine has the grammar of ECMAScript 2025 without the flags `u` and `v`, with annex B. Grafana permits only the
   flags `g`, `i`, `m`, `y` and `s`, in this order. `\d`, `\w` and `\b` know only ASCII.
 - A replacement has `$1`, `$&`, `` $` ``, `$'`, `$$` and `$<name>`, in _Rename fields by regex_ and in a value mapping.
-- The test `JavaScriptRegexTest` compares the engine with results of Node.js in `javascript-regex.json`.
+- `DashboardRegex` is the only entry point, with `parse`, `finds`, `findAll` and `replacedBy`. Its KDoc has the grammar.
+- The test `JavaScriptRegexTest` compares the engine with results of Node.js: the cases of `javascript-regex.json` and
+  12,000 random patterns with a fixed seed. The script `core/dashboard/src/test/node/javascript-regex.js` writes both.
 - The app refuses what is not valid in JavaScript, and also two groups with the same name, the form `(?i:a)`, and more
   than 200 levels of groups. The first two are new in ECMAScript 2025, and not every browser has them.
 - An expression has one limit for all texts of one calculation: 10,000,000 steps, and 50 more for each sign of the texts.
-  A usual pattern therefore never reaches it with a large result. There is no limit for the length of a text, because the
-  steps already limit the work. The search also stops when the coroutine of the panel or the variable is cancelled.
+  A usual pattern therefore never reaches it with a large result. The text of a replacement counts too. There is no
+  limit for the length of a text, because the steps already limit the work. The search also stops when the coroutine of
+  the panel or the variable is cancelled.
+- A search keeps at most 4,000,000 numbers (16 MB) for the way back. A pattern has at most 100,000 signs. A repetition is
+  a counter and not a copy of its content, so `a{1000000000}` needs no memory.
 - A refused expression always has a message with the expression and the cause. A transformation is an error of its panel.
   An override or a mapping has no effect, the option _Fields_ chooses
   no field, and the panel has a notice. A variable keeps its value, and its button has a
-  mark. The app checks the overrides and the mappings outside of the main thread, before it draws the panel.
+  mark. The app checks the overrides and the mappings outside of the main thread, before it draws the panel. The
+  drawing makes some texts itself, for example the parts of a pill. If an expression is slow only for them, the notice
+  appears with the drawing. A widget has no notices, so it shows an error and not the value.
 - One difference to Grafana is on purpose. With the flag `g`, Grafana continues the search for the next field at the place
   where the last one ended, so an override can miss a field. The app starts each search at the start of the name.
 

@@ -9,14 +9,14 @@ internal class SetReader(
     fun next(): PatternNode {
         cursor.next()
         val isInverted = cursor.skip("^")
-        val ranges = mutableListOf<CharRange>()
+        val ranges = mutableSetOf<CharRange>()
         while (cursor.peek() != ']') {
             val first = escapes.member()
             val isRange = cursor.peek() == '-' && cursor.peek(1) != ']'
             ranges += if (isRange) cursor.skipTo(first).upTo(escapes.member()) else first.ranges
         }
         cursor.next()
-        return PatternNode.Symbol(SymbolSet(ranges).toTest(flags.isIgnoringCase, isInverted))
+        return PatternNode.Symbol(SymbolSet(ranges.toList()).toTest(flags.isIgnoringCase, isInverted))
     }
 
     // A class such as \d has no first and no last sign, so the hyphen next to it is a text.

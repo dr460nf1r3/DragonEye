@@ -32,6 +32,7 @@ internal fun panelFields(
     panel: Panel,
     data: PanelData,
     region: Region,
+    refused: RefusedExpressions = RefusedExpressions(data.refusedRegexes),
 ): List<PanelField> {
     val numbers = data.frames.flatMap { frame -> frame.fields.flatMap { it.column.finiteNumbers() } }
     val rules = panel.fields.without(data.refusedRegexes)
@@ -55,6 +56,7 @@ internal fun panelFields(
                             ),
                         region = region,
                         hasMilliseconds = field.column.hasMilliseconds(),
+                        refused = refused,
                     ),
             )
         }

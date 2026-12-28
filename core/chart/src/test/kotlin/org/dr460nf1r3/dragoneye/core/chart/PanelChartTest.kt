@@ -34,8 +34,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CanvasContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
@@ -55,6 +57,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
@@ -179,6 +182,33 @@ class PanelChartTest {
             .onNodeWithText("/(/ has no effect, because the app cannot read it", substring = true)
             .assertIsDisplayed()
         compose.onNodeWithText("/(x+x+)+y/ has no effect, because it takes", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an expression that is slow only for a part of a value has a notice`() {
+        val slow = "/^(x+x+)+y/"
+        val pills =
+            FieldOptions(
+                mappings = listOf(ValueMapping.Pattern(slow, ValueMapping.Display("found", null))),
+                cell = CellStyle(look = CellStyle.Look.Pill),
+            )
+        val table = samplePanel(PanelContent.Table(hasHeader = true, sort = emptyList()), pills)
+        show(table, sampleData(tableOf(refId = "A", text = "web, ${"x".repeat(100)}")))
+
+        compose.onNodeWithText("$slow has no effect, because it takes", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an expression that is slow only for the shown name has a notice`() {
+        val slow = "/^(x+x+)+y/"
+        val named =
+            samplePanel(
+                sampleStat().run { copy(reduce = reduce.copy(fields = slow)) },
+                FieldOptions(displayName = "x".repeat(100)),
+            )
+        show(named, sampleData(sampleSeries("web", listOf(1.0))))
+
+        compose.onNodeWithText("$slow has no effect, because it takes", substring = true).assertIsDisplayed()
     }
 
     @Test

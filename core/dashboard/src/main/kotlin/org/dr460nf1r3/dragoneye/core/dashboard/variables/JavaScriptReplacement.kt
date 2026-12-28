@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
-private val REFERENCE = Regex("""\$(?:([$&`'])|(\d\d?)|<([^>]*)>)""")
+// A name has a limit, so a text with many open names does not need a search to its end for each of them.
+private val REFERENCE = Regex("""\$(?:([$&`'])|(\d\d?)|<([^>]{0,1000})>)""")
 
 /** Replaces the first place or all places as `String.replace` of JavaScript does, with `$1`, `$&` or `$<name>`. */
 public fun String.replacedBy(
@@ -11,7 +12,8 @@ public fun String.replacedBy(
     val result = StringBuilder()
     var end = 0
     places.forEach { place ->
-        result.append(this, end, place.range.first).append(replacement.filledFrom(place, this))
+        search.count(replacement.length)
+        result.append(this, end, place.range.first).append(replacement.filledFrom(place, this, search::count))
         end = place.range.last + 1
     }
     return result.append(this, end, length).toString()
@@ -20,18 +22,21 @@ public fun String.replacedBy(
 private fun String.filledFrom(
     place: RegexMatch,
     text: String,
+    count: (Int) -> Unit,
 ): String =
     replace(REFERENCE) { reference ->
         val (sign, number, name) = reference.destructured
-        when {
-            sign == "$" -> "$"
-            sign == "&" -> place.value
-            sign == "`" -> text.take(place.range.first)
-            sign == "'" -> text.substring(place.range.last + 1)
-            number.isNotEmpty() -> place.numbered(number) ?: reference.value
-            place.named.isEmpty() -> reference.value
-            else -> place.named[name].orEmpty()
-        }
+        val part =
+            when {
+                sign == "$" -> "$"
+                sign == "&" -> place.value
+                sign == "`" -> text.take(place.range.first)
+                sign == "'" -> text.substring(place.range.last + 1)
+                number.isNotEmpty() -> place.numbered(number) ?: reference.value
+                place.named.isEmpty() -> reference.value
+                else -> place.named[name].orEmpty()
+            }
+        part.also { count(it.length) }
     }
 
 // Two digits are the number of one group if there are so many, and otherwise a group and a digit.

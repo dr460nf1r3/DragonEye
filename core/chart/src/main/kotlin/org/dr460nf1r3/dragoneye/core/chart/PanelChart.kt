@@ -3,13 +3,18 @@ package org.dr460nf1r3.dragoneye.core.chart
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
@@ -59,11 +64,13 @@ public fun PanelChart(
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
+    val refused = remember(data) { RefusedExpressions(data.refusedRegexes) }
     Column(modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT))) {
-        PanelNotices(data)
+        PanelNotices(data, refused)
         PanelBody(
             panel = panel,
             data = data,
+            refused = refused,
             range = range,
             zone = zone,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
@@ -74,6 +81,7 @@ public fun PanelChart(
 @Composable
 internal fun PanelNotices(
     data: PanelData,
+    refused: RefusedExpressions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
@@ -83,13 +91,20 @@ internal fun PanelNotices(
                 Severity.INFO,
             )
         }
-        data.refusedRegexes.forEach { regex ->
-            val text = if (regex.isSlow) R.string.chart_slow_regex else R.string.chart_unread_regex
-            PanelNotice(stringResource(text, regex.expression), Severity.WARNING)
-        }
+        key(refused) { RegexNotices(refused) }
         data.errors.forEach { (refId, message) ->
             PanelNotice(stringResource(R.string.chart_query_failed, refId, message), Severity.CRITICAL)
         }
+    }
+}
+
+// The panel below finds some of them in the same composition, which does not start this part again.
+@Composable
+private fun RegexNotices(refused: RefusedExpressions) {
+    val shown by produceState(refused.all, refused) { snapshotFlow { refused.all }.collect { value = it } }
+    shown.forEach { regex ->
+        val text = if (regex.isSlow) R.string.chart_slow_regex else R.string.chart_unread_regex
+        PanelNotice(stringResource(text, regex.expression), Severity.WARNING)
     }
 }
 
@@ -97,12 +112,16 @@ internal fun PanelNotices(
 private fun PanelBody(
     panel: Panel,
     data: PanelData,
+    refused: RefusedExpressions,
     range: TimeRange?,
     zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
-    val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
+    val fields =
+        remember(panel, data, region) {
+            StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
+        }
     val window = range?.toWindow()
     val text =
         descriptionText(

@@ -27,7 +27,7 @@ internal class PatternSearch(
         val firstWay = state.openWays
         var next = instruction
         while (next != NO_WAY && program.instructions[next] != Instruction.Done) {
-            limit.count(1, openWays = state.openWays)
+            limit.count(1, kept = state.openWays + state.madeChanges)
             next = follow(program.instructions[next], next + 1)
             if (next == NO_WAY && state.openWays > firstWay) next = state.goBack()
         }
@@ -42,7 +42,7 @@ internal class PatternSearch(
             is Instruction.Reading -> if (reader.reads(instruction, following)) following else NO_WAY
             is Instruction.Turning -> turn(instruction, following)
             is Instruction.Keep -> following.also { state.change(instruction.slot, value = state.position) }
-            is Instruction.Clear -> following.also { state.clear(instruction.slots) }
+            is Instruction.Clear -> following.also { clear(instruction.slots) }
             Instruction.Done -> following
         }
 
@@ -57,6 +57,12 @@ internal class PatternSearch(
             is Instruction.RoundEnd -> endRound(instruction)
             is Instruction.Look -> if (isAhead(following) != instruction.isNegative) instruction.exit else NO_WAY
         }
+
+    // Empty groups in a repetition can clear thousands of slots in each round.
+    private fun clear(slots: IntRange) {
+        limit.count(slots.count())
+        state.clear(slots)
+    }
 
     private fun startRound(
         instruction: Instruction.Round,

@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.regex
 
-// An escaped sign and a set can have a parenthesis that starts no group.
-private val START = Regex("""\\[\s\S]|\[(?:\\[\s\S]|[^\]\\])*+|(\((?!\?))|(\(\?<(?![=!]))""")
-
 // What ECMAScript permits in an identifier.
 private val NAME = Regex("""[\p{L}\p{Nl}\x24_][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x24\u200c\u200d]*""")
+
+private const val NAME_SIGN = "?<"
+
+// After them, a parenthesis is a look-behind.
+private val LOOK_SIGNS = setOf('=', '!')
 
 /** The groups of a pattern. A sign after a backslash can have another meaning, which depends on the number of them. */
 internal data class PatternGroups(
@@ -14,17 +16,41 @@ internal data class PatternGroups(
 )
 
 internal fun groupsOf(pattern: String): PatternGroups {
-    val starts = START.findAll(pattern).filter { it.groups[1] != null || it.groups[2] != null }.toList()
+    val starts = startsOfGroups(pattern)
     val names = LinkedHashMap<String, Int>()
     starts.forEachIndexed { index, start ->
-        val name = start.groups[2]?.let { pattern.nameFrom(start.range.last + 1) }
+        val name = if (pattern[start] == '?') pattern.nameFrom(start + NAME_SIGN.length) else null
         if (name != null && names.put(name, index + 1) != null) throw PatternProblem()
     }
     return PatternGroups(starts.size, names)
 }
 
+// The places after the parentheses. An escaped sign and a set can have a parenthesis that starts no group.
+private fun startsOfGroups(pattern: String): List<Int> {
+    val starts = mutableListOf<Int>()
+    var isInSet = false
+    var position = 0
+    while (position < pattern.length) {
+        when (pattern[position++]) {
+            '\\' -> position++
+            '[' -> isInSet = true
+            ']' -> isInSet = false
+            '(' -> if (!isInSet && pattern.isGroupAt(position)) starts += position
+        }
+    }
+    return starts
+}
+
+private fun String.isGroupAt(position: Int): Boolean =
+    if (startsWith(NAME_SIGN, position)) {
+        getOrNull(position + NAME_SIGN.length) !in LOOK_SIGNS
+    } else {
+        position < length && this[position] != '?'
+    }
+
 /** The name from [start] to the next `>`. */
 internal fun String.nameFrom(start: Int): String {
-    val name = drop(start).substringBefore('>', missingDelimiterValue = "")
+    val end = indexOf('>', start)
+    val name = if (end < 0) "" else substring(start..<end)
     return if (NAME.matches(name)) name else throw PatternProblem()
 }

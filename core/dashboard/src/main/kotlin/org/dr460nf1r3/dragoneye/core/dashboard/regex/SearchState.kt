@@ -11,7 +11,7 @@ internal const val EMPTY: Int = -1
 internal class SearchState(
     slots: Int,
 ) {
-    val slots: IntArray = IntArray(slots)
+    val slots: IntArray = IntArray(slots) { EMPTY }
 
     private val ways = IntStack()
     private val changes = IntStack()
@@ -22,9 +22,8 @@ internal class SearchState(
     val madeChanges: Int get() = changes.size
 
     fun startAt(position: Int) {
-        slots.fill(EMPTY)
         ways.cutTo(0)
-        changes.cutTo(0)
+        undoTo(0)
         this.position = position
     }
 
