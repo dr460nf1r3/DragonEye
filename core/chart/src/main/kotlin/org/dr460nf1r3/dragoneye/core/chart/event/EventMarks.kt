@@ -76,18 +76,40 @@ private fun AlertState.toMark() =
     )
 
 // A firing alert wins over a pending one, and then the worst severity wins.
+private val WORST = compareBy<AlertMark> { !it.isFiring }.thenBy { WORST_FIRST.indexOf(it.severity) }
+
 private fun List<AlertMark>.withoutOverlap(): List<AlertMark> {
-    val next = ArrayDeque(filter { it.start < it.end }.sortedBy { it.start })
-    val active = PriorityQueue(compareBy<AlertMark> { !it.isFiring }.thenBy { WORST_FIRST.indexOf(it.severity) })
+    val (points, bars) = partition { it.start == it.end }
+    val next = ArrayDeque(bars.sortedBy { it.start })
+    val active = PriorityQueue(WORST)
     val parts =
-        flatMap { listOf(it.start, it.end) }.toSortedSet().zipWithNext { start, end ->
+        bars.flatMap { listOf(it.start, it.end) }.toSortedSet().zipWithNext { start, end ->
             while (next.firstOrNull()?.start == start) active += next.removeFirst()
             while (active.peek()?.let { it.end <= start } == true) active.remove()
             active.peek()?.copy(start = start, end = end)
         }
-    val bars = parts.filterNotNull()
-    val short = filter { point -> point.start == point.end && bars.none { point.start in it.times } }
-    return joined((bars + short.distinctBy { it.start }).sortedBy { it.start })
+    return joined(parts.filterNotNull().cutBy(points))
+}
+
+/** Puts a point in front of a bar that is not as bad, because the bar would hide it. Another point disappears. */
+private fun List<AlertMark>.cutBy(points: List<AlertMark>): List<AlertMark> {
+    val next = ArrayDeque(points.sortedWith(compareBy<AlertMark> { it.start }.then(WORST)).distinctBy { it.start })
+    return buildList {
+        this@cutBy.forEach { bar ->
+            var rest = bar
+            while (next.isNotEmpty() && next.first().start < bar.start) add(next.removeFirst())
+            while (next.isNotEmpty() && next.first().start <= bar.end) {
+                val point = next.removeFirst()
+                if (WORST.compare(point, bar) < 0) {
+                    if (rest.start < point.start) add(rest.copy(end = point.start))
+                    add(point)
+                    rest = rest.copy(start = point.start)
+                }
+            }
+            if (rest.start < rest.end) add(rest)
+        }
+        addAll(next)
+    }
 }
 
 private fun joined(parts: List<AlertMark>): List<AlertMark> =
@@ -103,7 +125,5 @@ private fun joined(parts: List<AlertMark>): List<AlertMark> =
     }
 
 private val AnnotationMark.last: Long get() = end ?: start
-
-private val AlertMark.times: LongRange get() = start..end
 
 private fun AlertMark.isAs(other: AlertMark) = isFiring == other.isFiring && severity == other.severity

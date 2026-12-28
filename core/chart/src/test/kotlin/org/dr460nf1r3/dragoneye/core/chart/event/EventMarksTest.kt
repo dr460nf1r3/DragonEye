@@ -96,6 +96,38 @@ class EventMarksTest {
     }
 
     @Test
+    fun `a short alert that is worse than the bar at its time is in front of it`() {
+        val waiting = alert(start = 0, end = 60, isFiring = false, severity = "critical")
+        assertEquals(
+            listOf(
+                mark(start = 0, end = 20, severity = Severity.CRITICAL, isFiring = false),
+                mark(start = 20, end = 20, severity = Severity.INFO),
+                mark(start = 20, end = 60, severity = Severity.CRITICAL, isFiring = false),
+            ),
+            marksOf(waiting, alert(start = 20, end = 20, severity = "info")).alerts,
+        )
+
+        val long = alert(start = 0, end = 60, severity = "warning")
+        val better = arrayOf(alert(10, 10, severity = "info"), alert(10, 10, isFiring = false))
+        assertEquals(
+            listOf(
+                mark(start = 0, end = 30, severity = Severity.WARNING),
+                mark(start = 30, end = 30, severity = Severity.CRITICAL),
+                mark(start = 30, end = 60, severity = Severity.WARNING),
+            ),
+            marksOf(long, *better, alert(30, 30, severity = "warning"), alert(30, 30)).alerts,
+        )
+    }
+
+    @Test
+    fun `the worst of several short alerts at the same time stays`() {
+        assertEquals(
+            listOf(mark(start = 10, end = 10, severity = Severity.CRITICAL)),
+            marksOf(alert(10, 10, isFiring = false), alert(10, 10, severity = "info"), alert(10, 10)).alerts,
+        )
+    }
+
+    @Test
     fun `an alert without an end is active until the end of the chart`() {
         assertEquals(
             listOf(mark(start = 150, end = 180, severity = Severity.NEUTRAL)),
