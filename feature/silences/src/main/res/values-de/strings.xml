@@ -19,6 +19,7 @@
     <string name="silences_until">Bis %1$s</string>
     <string name="silences_from_until">Von %1$s bis %2$s</string>
     <string name="silences_ended">Beendet %1$s</string>
+    <string name="silences_ended_assumed">Beendet %1$s, falls niemand sie geändert hat</string>
     <string name="silences_by">Von %1$s</string>
     <string name="silences_extend">Verlängern</string>
     <string name="silences_repeat">Erneut stummschalten</string>
@@ -30,6 +31,11 @@
     <string name="silences_extended">Stummgeschaltet bis %1$s</string>
     <string name="silences_was_ended">Stummschaltung beendet</string>
     <string name="silences_undo">Rückgängig</string>
+    <string name="silences_retry">Erneut versuchen</string>
+    <string name="silences_not_extended">Nicht verlängert</string>
+    <string name="silences_not_ended">Nicht beendet</string>
+    <string name="silences_not_undone">Nicht rückgängig gemacht. %1$s. %2$s</string>
+    <string name="silences_not_saved">Nicht gespeichert</string>
 
     <string name="silences_silence">Stummschalten</string>
 

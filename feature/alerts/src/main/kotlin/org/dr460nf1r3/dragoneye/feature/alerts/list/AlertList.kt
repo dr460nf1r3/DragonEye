@@ -22,22 +22,25 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.isStale
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.ChangeHaptic
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
+import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
@@ -56,9 +59,12 @@ internal fun AlertList(
 ) {
     val loaded = state.loaded
     val list = rememberLazyListState()
+    val isStale = loaded.time.isStale
     ChangeHaptic(loaded, list)
     val hasAlerts = loaded.alerts.isNotEmpty()
+    val hasHeader = loaded.problem != null || hasAlerts
     val itemGap = MaterialTheme.spacing.itemGap
+    StayAtTop(list, hasHeader)
     RefreshList(
         isRefreshing = loaded.isRefreshing,
         onRefresh = actions.onRefresh,
@@ -66,22 +72,25 @@ internal fun AlertList(
         modifier = modifier,
         state = list,
     ) {
-        if (loaded.problem != null || hasAlerts) {
+        if (hasHeader) {
             item(key = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(itemGap)) {
-                    StaleMessage(
+                    AlertNotice(
                         loaded = loaded,
-                        time = time,
                         onRefresh = actions.onRefresh,
                         onSignIn = actions.links.common.onSignIn,
                     )
-                    if (hasAlerts) Filters(state, actions.onChoose)
+                    if (hasAlerts) Filters(state, isStale, actions.onChoose)
                 }
             }
         }
         if (state.groups.isEmpty()) {
             item(key = "empty") {
-                NoAlerts(isFiltered = hasAlerts, onClear = { actions.onChoose(state.choice.withoutFilters()) })
+                if (hasAlerts) {
+                    NoMatch(onClear = { actions.onChoose(state.choice.withoutFilters()) })
+                } else {
+                    NoAlerts(emptySince = time.moment(loaded.time.readAt).takeIf { isStale })
+                }
             }
         }
         state.groups.forEach { group ->
@@ -100,9 +109,10 @@ internal fun AlertList(
 @Composable
 private fun Filters(
     state: AlertListState.Content,
+    isStale: Boolean,
     onChoose: (ListChoice) -> Unit,
 ) {
-    SeveritySummary(state = state, onToggle = { onChoose(state.choice.withSeverity(it)) })
+    SeveritySummary(state = state, isStale = isStale, onToggle = { onChoose(state.choice.withSeverity(it)) })
     StateFilter(state.choice, onChoose)
     MatcherChips(state.choice, onChoose)
 }
@@ -138,6 +148,7 @@ private fun LazyListScope.group(
                     index = index,
                     count = group.alerts.size,
                     isRunning = running.isRunning(alert),
+                    isStale = state.loaded.time.isStale,
                 ),
             time = time,
             onOpen = { actions.onOpen(alert.fingerprint) },
@@ -188,25 +199,25 @@ private fun StateFilter(
 }
 
 @Composable
-private fun NoAlerts(
-    isFiltered: Boolean,
-    onClear: () -> Unit,
-) {
-    val modifier = Modifier.height(EMPTY_HEIGHT)
-    if (isFiltered) {
-        EmptyState(
-            title = stringResource(R.string.alerts_no_match),
-            explanation = stringResource(R.string.alerts_no_match_hint),
-            modifier = modifier,
-        ) {
-            Button(onClick = onClear) { Text(stringResource(R.string.alerts_clear_filters)) }
-        }
-    } else {
-        EmptyState(
-            title = stringResource(R.string.alerts_none),
-            explanation = stringResource(R.string.alerts_none_hint),
-            severity = Severity.OK,
-            modifier = modifier,
-        )
+private fun NoMatch(onClear: () -> Unit) {
+    EmptyState(
+        title = stringResource(R.string.alerts_no_match),
+        explanation = stringResource(R.string.alerts_no_match_hint),
+        modifier = Modifier.height(EMPTY_HEIGHT),
+    ) {
+        Button(onClick = onClear) { Text(stringResource(R.string.alerts_clear_filters)) }
     }
+}
+
+// Green would say that all is well now, which an old list does not know. It has the time [emptySince].
+@Composable
+private fun NoAlerts(emptySince: String?) {
+    val isCurrent = emptySince == null
+    EmptyState(
+        title =
+            emptySince?.let { stringResource(R.string.alerts_none_at, it) } ?: stringResource(R.string.alerts_none),
+        explanation = stringResource(if (isCurrent) R.string.alerts_none_hint else R.string.alerts_none_at_hint),
+        severity = if (isCurrent) Severity.OK else Severity.NEUTRAL,
+        modifier = Modifier.height(EMPTY_HEIGHT),
+    )
 }

@@ -19,12 +19,15 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.AlertDetailViewModel
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.EarlierOccurrences
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertReader
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -44,6 +47,8 @@ internal class AlertBench(
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
+    val store = FakeKeptStore()
+    val network = FakeDeviceNetwork()
     val history = FakeAlertHistory { Outcome.Success(HistoryPage(occurrences = emptyList(), next = null)) }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val changes = SilenceChanges()
@@ -72,10 +77,10 @@ internal class AlertBench(
         AlertFeed(
             profiles = profiles,
             sessions = sessions,
-            source = source,
-            silences = silences,
+            reader = AlertReader(source, silences, store),
             changes = changes,
             clock = clock,
+            network = network,
         )
 
     private fun control(silences: SilenceControl) =

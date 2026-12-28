@@ -8,10 +8,11 @@
     <string name="alerts_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>
     <string name="alerts_no_alertmanager">Kein Alertmanager</string>
     <string name="alerts_no_alertmanager_hint">Dieses Profil hat keine Datenquelle für den Alertmanager. Wähle eine in den Einstellungen des Profils.</string>
-    <string name="alerts_stale">%1$s Die Alerts sind von %2$s.</string>
 
     <string name="alerts_none">Keine Alerts</string>
     <string name="alerts_none_hint">Im Alertmanager feuert kein Alert.</string>
+    <string name="alerts_none_at">Keine Alerts, Stand %1$s</string>
+    <string name="alerts_none_at_hint">Was jetzt feuert, weiß die App nicht.</string>
     <string name="alerts_no_match">Kein Treffer</string>
     <string name="alerts_no_match_hint">Die Filter blenden alle Alerts aus.</string>
     <string name="alerts_clear_filters">Filter löschen</string>
@@ -62,8 +63,11 @@
     <string name="alerts_ended">Stummschaltung beendet</string>
     <string name="alerts_undo">Rückgängig</string>
     <string name="alerts_undone">Rückgängig gemacht</string>
-    <string name="alerts_undo_failed">Nicht rückgängig gemacht. %1$s: %2$s</string>
-    <string name="alerts_failed">Nichts geändert. %1$s: %2$s</string>
+    <string name="alerts_undo_failed">Nicht rückgängig gemacht</string>
+    <string name="alerts_not_acknowledged">Nicht quittiert</string>
+    <string name="alerts_not_silenced">Nicht stummgeschaltet</string>
+    <string name="alerts_not_extended">Nicht verlängert</string>
+    <string name="alerts_not_ended">Nicht beendet</string>
     <string name="alerts_retry">Erneut versuchen</string>
     <string name="alerts_sign_in">Anmelden</string>
     <string name="alerts_no_common_label">Diese Alerts haben kein gemeinsames Label, deshalb kann eine Stummschaltung nicht nur sie treffen. Schalte sie einzeln stumm.</string>
@@ -89,7 +93,9 @@
     <string name="alerts_choose_hint">Er öffnet sich hier, neben der Liste.</string>
     <string name="alerts_detail">Alert</string>
     <string name="alerts_since">Seit %1$s, %2$s</string>
+    <string name="alerts_started">Begonnen: %1$s</string>
     <string name="alerts_gone">Dieser Alert feuert nicht</string>
+    <string name="alerts_gone_at">Dieser Alert feuerte nicht, Stand %1$s</string>
     <string name="alerts_gone_hint">Er ist behoben, oder seine Labels haben sich geändert.</string>
     <string name="alerts_silences">Stummschaltungen</string>
     <string name="alerts_extend">Um 1 Stunde verlängern</string>

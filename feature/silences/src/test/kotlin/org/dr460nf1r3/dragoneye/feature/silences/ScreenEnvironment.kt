@@ -8,11 +8,14 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.form.SilenceFormLoader
 import org.dr460nf1r3.dragoneye.feature.silences.form.SilenceFormViewModel
+import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceFeed
 import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceListViewModel
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -29,6 +32,8 @@ internal class ScreenEnvironment(
     private val server: SilenceControl = silences,
 ) {
     val source = FakeAlertSource()
+    val store = FakeKeptStore()
+    val network = FakeDeviceNetwork()
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
@@ -39,8 +44,15 @@ internal class ScreenEnvironment(
     fun list() =
         SilenceListViewModel(
             profiles = profiles,
-            sessions = sessions,
-            silences = server,
+            feed =
+                SilenceFeed(
+                    profiles = profiles,
+                    sessions = sessions,
+                    control = server,
+                    store = store,
+                    network = network,
+                    clock = clock,
+                ),
             actions = actions,
             drafts = drafts,
         )

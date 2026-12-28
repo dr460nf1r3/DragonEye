@@ -172,7 +172,8 @@ class AlertListScreenTest {
         bench.source.error = StackError.Unreachable
         compose.onNodeWithText(WEB).performTouchInput { swipeRight() }
         compose.settle()
-        compose.onNodeWithText("Nothing changed. Server not reachable", substring = true).assertIsDisplayed()
+        val refusal = "Not acknowledged. Server not reachable. Nothing was changed."
+        compose.onNodeWithText(refusal, substring = true).assertIsDisplayed()
 
         bench.source.error = null
         compose.onNodeWithText("Try again").performClick()

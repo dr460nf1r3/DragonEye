@@ -4,6 +4,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.Silence
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import java.time.Instant
 
 /** The name is also the fingerprint. */
@@ -21,3 +25,16 @@ public fun groupOf(name: String): AlertGroup {
         )
     return AlertGroup(labels = mapOf("alertname" to name), receiver = "default", alerts = listOf(alert))
 }
+
+/** A silence of 1970, which ends after an hour. */
+public fun sampleSilence(state: SilenceState): Silence =
+    Silence(
+        id = SilenceId("sample"),
+        matchers = listOf(LabelMatcher(name = "alertname", value = "InstanceDown")),
+        start = Instant.EPOCH,
+        end = Instant.EPOCH.plusSeconds(3_600),
+        creator = "dragon",
+        comment = "Maintenance",
+        annotations = emptyMap(),
+        state = state,
+    )

@@ -4,28 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
@@ -36,8 +28,7 @@ internal class SilenceListViewModel
     @Inject
     constructor(
         private val profiles: ProfileStore,
-        private val sessions: Sessions,
-        private val silences: SilenceControl,
+        feed: SilenceFeed,
         private val actions: SilenceActions,
         private val drafts: SilenceDrafts,
     ) : ViewModel() {
@@ -46,11 +37,10 @@ internal class SilenceListViewModel
         private val question = MutableStateFlow<ExtensionQuestion?>(null)
         private var action: Job? = null
 
-        // A screen that comes back shows this until the server gives a new list.
-        private var last: Pair<Profile, SilenceListState.Content>? = null
+        private val contents = feed.states(requests = attempts.combine(actions.changes, ::Pair))
 
         val state: StateFlow<SilenceListState> =
-            combine(loads(), notice, question) { load, notice, question ->
+            combine(contents, notice, question) { load, notice, question ->
                 if (load is SilenceListState.Content) load.copy(notice = notice, question = question) else load
             }.stateIn(
                 viewModelScope,
@@ -79,22 +69,34 @@ internal class SilenceListViewModel
             act { profile ->
                 notice.value =
                     when (val answer = actions.expire(profile, silence)) {
-                        is Outcome.Failure -> SilenceNotice.Failed(answer.error)
+                        is Outcome.Failure -> SilenceNotice.Failed(answer.error, RefusedChange.End(silence))
                         is Outcome.Success -> SilenceNotice.Ended(answer.value)
                     }
             }
 
         fun undo() {
-            val change = notice.value?.change ?: return
-            act {
-                notice.value =
-                    (actions.undo(change) as? Outcome.Failure)?.let { failure -> SilenceNotice.Failed(failure.error) }
+            notice.value?.change?.let(::undo)
+        }
+
+        /** Sends the refused change again. */
+        fun retry() {
+            when (val refused = (notice.value as? SilenceNotice.Failed)?.refused) {
+                is RefusedChange.Extend -> extend(refused.silence, refused.period)
+                is RefusedChange.End -> expire(refused.silence)
+                is RefusedChange.Undo -> undo(refused.change)
+                null -> Unit
             }
         }
 
         fun consumeNotice() {
             notice.value = null
         }
+
+        private fun undo(change: SilenceChange) =
+            act {
+                val failure = actions.undo(change) as? Outcome.Failure
+                notice.value = failure?.run { SilenceNotice.Failed(error, RefusedChange.Undo(change)) }
+            }
 
         private fun extend(
             silence: Silence,
@@ -104,7 +106,7 @@ internal class SilenceListViewModel
             val draft = drafts.extend(silence, period.duration)
             when (val answer = actions.submit(profile, draft, isConfirmed)) {
                 is Outcome.Failure -> {
-                    notice.value = SilenceNotice.Failed(answer.error)
+                    notice.value = SilenceNotice.Failed(answer.error, RefusedChange.Extend(silence, period))
                 }
 
                 is Outcome.Success -> {
@@ -128,47 +130,4 @@ internal class SilenceListViewModel
             notice.value = null
             action = viewModelScope.launch { profiles.active.first()?.let { profile -> block(profile) } }
         }
-
-        private fun loads(): Flow<SilenceListState> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
-                when {
-                    profile == null -> {
-                        flowOf(SilenceListState.NoProfile)
-                    }
-
-                    profile.alertmanagerUid == null -> {
-                        flowOf(SilenceListState.NoAlertmanager)
-                    }
-
-                    else -> {
-                        combine(
-                            flow = sessions.state(profile.id),
-                            flow2 = attempts,
-                            flow3 = actions.changes,
-                            transform = ::Triple,
-                        ).flatMapLatest { load(profile) }
-                    }
-                }
-            }
-
-        private fun load(profile: Profile): Flow<SilenceListState> =
-            flow {
-                val before = last?.takeIf { it.first == profile }?.second
-                emit(before?.copy(isRefreshing = true) ?: SilenceListState.Loading)
-                when (val answer = silences.silences(profile)) {
-                    is Outcome.Failure -> {
-                        val isUseful = answer.error != StackError.SignedOut
-                        emit(
-                            before?.takeIf { isUseful }?.copy(problem = answer.error)
-                                ?: SilenceListState.Failed(answer.error),
-                        )
-                    }
-
-                    is Outcome.Success -> {
-                        val content = SilenceListState.Content(answer.value.inSections())
-                        last = profile to content
-                        emit(content)
-                    }
-                }
-            }
     }

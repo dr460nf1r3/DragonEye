@@ -15,5 +15,6 @@ internal data class SilenceListActions(
     val onConfirm: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onUndo: () -> Unit = {},
+    val onRetry: () -> Unit = {},
     val onConsumeNotice: () -> Unit = {},
 )

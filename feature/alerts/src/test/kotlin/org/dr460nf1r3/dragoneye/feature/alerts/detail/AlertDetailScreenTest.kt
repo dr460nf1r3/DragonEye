@@ -90,12 +90,11 @@ class AlertDetailScreenTest {
         show()
         bench.silences.error = StackError.Forbidden(reason = "Viewer")
 
-        val refusal = compose.onNodeWithText("Nothing changed. Not permitted", substring = true)
-        listOf("Extend by 1 hour", "End now").forEach { action ->
+        mapOf("Extend by 1 hour" to "Not extended", "End now" to "Not ended").forEach { (action, title) ->
             compose.onNodeWithText(action).performClick()
             compose.settle()
 
-            refusal.assertIsDisplayed()
+            compose.onNodeWithText("$title. Not permitted. Nothing was changed.", substring = true).assertIsDisplayed()
             compose.onNodeWithContentDescription("Dismiss").performClick()
             compose.settle()
         }

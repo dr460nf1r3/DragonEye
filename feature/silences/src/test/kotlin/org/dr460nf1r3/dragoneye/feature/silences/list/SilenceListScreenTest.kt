@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
@@ -31,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private const val REFUSED = "Not permitted. Your account does not have the role for this."
+private const val REFUSED = "Not permitted. Nothing was changed. Your account does not have the role for this."
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h860dp")
@@ -90,9 +91,23 @@ class SilenceListScreenTest {
 
         text("End now").performClick()
 
-        text(REFUSED).assertIsDisplayed()
+        text("Not ended. $REFUSED").assertIsDisplayed()
+        text("Try again").assertDoesNotExist()
         text("End now").assertIsDisplayed()
         assertEquals(listOf(HapticFeedbackType.Reject), haptics.felt)
+    }
+
+    @Test
+    fun `without a network nothing ends, and one tap tries it again`() {
+        screens.silences.silences += silence("one")
+        show()
+        screens.silences.error = StackError.NoNetwork(NetworkState.NONE)
+        text("End now").performClick()
+        compose.onNodeWithText("Not ended.", substring = true).assertIsDisplayed()
+
+        screens.silences.error = null
+        text("Try again").performClick()
+        text("Expired").assertIsDisplayed()
     }
 
     @Test
@@ -166,7 +181,7 @@ class SilenceListScreenTest {
         text(action).performClick()
         text("4 hours").performClick()
 
-        text(REFUSED).assertIsDisplayed()
+        text("Not extended. $REFUSED").assertIsDisplayed()
         assertEquals(emptyList<Any>(), screens.silences.saved)
     }
 

@@ -197,8 +197,8 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        core:query, core:surface, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:kept, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
-feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
-feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
+feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
+feature:silences   ──▶ core:alerts, core:auth, core:kept, core:ui, core:model
 feature:history    ──▶ core:alerts, core:ui, core:model
 feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
 feature:logs
@@ -216,7 +216,7 @@ core:device        ──▶ core:auth, core:kept, core:notify, core:query, core
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
 data:loki          ──▶ core:auth, core:logs, core:model
-data:alertmanager  ──▶ core:alerts, core:auth, core:model
+data:alertmanager  ──▶ core:alerts, core:auth, core:kept, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:kept, core:model
@@ -224,7 +224,7 @@ core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model
 core:health        ──▶ core:alerts, core:model
 core:notify        ──▶ core:alerts, core:model
 core:kept          ──▶ core:model
-core:alerts        ──▶ core:model
+core:alerts        ──▶ core:kept, core:model
 core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
 core:auth          ──▶ core:model

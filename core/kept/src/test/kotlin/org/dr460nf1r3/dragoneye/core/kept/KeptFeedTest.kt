@@ -85,6 +85,17 @@ class KeptFeedTest {
         }
 
     @Test
+    fun `the problem stays until the next attempt ends`() =
+        runTest {
+            answer = { Outcome.Failure(StackError.Unreachable) }
+            readings()
+            answer = { Outcome.Success("new") }
+
+            val expected = listOf(FeedReading(OLD, StackError.Unreachable, isLoading = true), FeedReading(NEW))
+            assertEquals(expected, readings())
+        }
+
+    @Test
     fun `another profile, or another address of it, never gets the value`() =
         runTest {
             readings()

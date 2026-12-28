@@ -45,7 +45,7 @@ public fun DataAge(
     maxLines: Int = 2,
 ) {
     val now = currentMinute()
-    val isStale = time.isOutdated || !time.readAt.isFreshAt(now)
+    val isStale = time.isStale
     val text = if (isStale) savedText(time.readAt, now) else updatedText(time.readAt, now)
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
@@ -69,6 +69,10 @@ public fun DataAge(
         )
     }
 }
+
+/** True if the data is too old to say what is true now, or if the newest attempt failed. */
+public val DataTime.isStale: Boolean
+    @Composable get() = isOutdated || !readAt.isFreshAt(currentMinute())
 
 @Composable
 @ReadOnlyComposable

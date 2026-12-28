@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.silences.list
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,11 +12,12 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import java.time.ZoneId
@@ -31,16 +33,24 @@ internal fun SilenceSections(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.spacing
+    val list = rememberLazyListState()
+    StayAtTop(list, firstKey = if (state.problem == null) state.sections.firstOrNull()?.state else "problem")
     RefreshList(
         isRefreshing = state.isRefreshing,
         onRefresh = actions.onRefresh,
         insets = insets,
         modifier = modifier,
+        state = list,
         buttonHeight = AddButtonHeight,
     ) {
         state.problem?.let { problem ->
             item(key = "problem") {
-                ErrorCard(error = problem, onRetry = actions.onRefresh, onSignIn = actions.common.onSignIn)
+                KeptNotice(
+                    error = problem,
+                    readAt = state.time.readAt,
+                    onRetry = actions.onRefresh,
+                    onSignIn = actions.common.onSignIn,
+                )
             }
         }
         if (state.sections.isEmpty()) {
@@ -60,6 +70,7 @@ internal fun SilenceSections(
             itemsIndexed(section.silences, key = { _, silence -> silence.id.value }) { index, silence ->
                 SilenceCard(
                     silence = silence,
+                    isEndAssumed = silence.id in state.assumedEnds,
                     zone = zone,
                     onOpen = { actions.onOpen(silence) },
                     onExtend = { actions.onExtend(silence, it) },

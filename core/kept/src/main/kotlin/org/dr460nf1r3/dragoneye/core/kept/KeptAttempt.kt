@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import java.time.Clock
 
@@ -19,16 +20,16 @@ public class KeptAttempt<T>(
     private val kept: suspend (Profile) -> Dated<T>? = { null },
     private val read: suspend (Profile) -> Outcome<T>,
 ) {
-    private var memory: Pair<Profile, Dated<T>>? = null
+    private var memory: Memory<T>? = null
 
     /** Asks the server one time. */
     public fun readings(profile: Profile): Flow<FeedReading<T>> =
         flow {
-            val before = memory?.takeIf { (owner, _) -> owner == profile }?.second
-            emit(FeedReading(before, isLoading = true))
+            val before = memory?.takeIf { it.owner == profile }
+            emit(FeedReading(before?.value, before?.problem, isLoading = true))
             coroutineScope {
                 val answer = async { read(profile) }
-                val last = before ?: kept(profile)?.also { memory = profile to it }
+                val last = before?.value ?: kept(profile)?.also { memory = Memory(profile, it) }
                 if (before == null && last != null && !answer.isCompleted) emit(FeedReading(last, isLoading = true))
                 emit(readingAfter(profile, answer.await(), last))
             }
@@ -42,14 +43,21 @@ public class KeptAttempt<T>(
         when (answer) {
             is Outcome.Success -> {
                 val value = Dated(answer.value, clock.instant())
-                memory = profile to value
+                memory = Memory(profile, value)
                 FeedReading(value)
             }
 
             is Outcome.Failure -> {
-                val isHidden = answer.error.isRefusal
-                if (isHidden) memory = null
-                FeedReading(last.takeUnless { isHidden }, problem = answer.error)
+                val shown = last.takeUnless { answer.error.isRefusal }
+                memory = shown?.let { Memory(profile, it, answer.error) }
+                FeedReading(shown, answer.error)
             }
         }
+
+    private data class Memory<T>(
+        val owner: Profile,
+        val value: Dated<T>,
+        /** It stays during the next attempt, or its message would flicker while a screen reads again and again. */
+        val problem: StackError? = null,
+    )
 }

@@ -1,0 +1,12 @@
+[
+  {
+    "fingerprint": "a1b2",
+    "labels": { "alertname": "InstanceDown", "severity": "critical" },
+    "annotations": { "summary": "web-1 is down" },
+    "state": "SILENCED",
+    "receivers": ["on-call"],
+    "startedAt": "2026-12-28T11:00:00Z",
+    "silencedBy": ["s1"],
+    "generatorUrl": "https://prometheus.example.org/graph"
+  }
+]

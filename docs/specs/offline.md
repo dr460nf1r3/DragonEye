@@ -425,3 +425,10 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 14. A tap on a dashboard that is not saved explains how a star keeps it. "Open anyway" is there, because the connection can be back already.
 15. A top bar shows the short age ("3 hours ago" with the clock icon), and the message below it has the full text with the time. A screen reader gets the full text from both.
 16. A refused star has its own message next to the state of the list, so the user sees that the list itself is current.
+17. Entries older than 30 days are deleted at the first access after the start of the app. The header of an entry says if the size limit can delete it.
+18. While a new attempt runs, the problem of the last one stays on the screen, so the message does not flicker.
+19. `AnnouncedSilenceControl` gives each list of silences that it reads to its `SilenceObserver`s. The alert screens and the silences thus keep the same entry, and no screen writes it.
+20. The alerts and the silences of the alert list are one reading with one age. If only the silences fail, the alerts are current and the message says why the names of the silences are missing.
+21. A kept silence has its state from its start, its end and the clock of the phone, calculated each minute. If it ended after the last answer, its card says "if nobody changed it". A current list has the states of the server, because the clock of the phone can be wrong.
+22. The message of a refused change of a silence has the button "Try again", which sends the same change. After a lost answer there is no such button. A refused undo does not say that nothing was changed, because an undo can have two writes.
+23. All ages come from one clock, `DeviceClock.source`. A test sets it with `WithClock`.

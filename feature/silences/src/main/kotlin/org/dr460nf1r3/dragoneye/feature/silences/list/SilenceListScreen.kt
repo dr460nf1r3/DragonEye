@@ -20,12 +20,14 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.silences.R
+import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -54,6 +56,7 @@ internal fun SilenceListRoute(
                 onConfirm = viewModel::confirm,
                 onCancel = viewModel::cancel,
                 onUndo = viewModel::undo,
+                onRetry = viewModel::retry,
                 onConsumeNotice = viewModel::consumeNotice,
             ),
         modifier = modifier,
@@ -75,6 +78,7 @@ internal fun SilenceListScreen(
         zone = zone,
         host = snackbars,
         onUndo = actions.onUndo,
+        onRetry = actions.onRetry,
         onConsume = actions.onConsumeNotice,
     )
     val question = content?.question?.submission
@@ -93,6 +97,7 @@ internal fun SilenceListScreen(
                 title = stringResource(R.string.silences_title),
                 scrollBehavior = scroll,
                 onBack = actions.onBack,
+                time = content?.time,
             )
         },
         snackbarHost = { SnackbarHost(snackbars) },
@@ -154,6 +159,7 @@ private fun SilenceListBody(
 @Composable
 private fun SilenceListScreenPreview() {
     DragonEyeTheme(isMotionRemoved = false) {
-        SilenceListScreen(SilenceListState.Content(emptyList()), ZoneOffset.UTC, SilenceListActions())
+        val state = SilenceListState.Content(emptyList(), DataTime(Instant.EPOCH))
+        SilenceListScreen(state, ZoneOffset.UTC, SilenceListActions())
     }
 }

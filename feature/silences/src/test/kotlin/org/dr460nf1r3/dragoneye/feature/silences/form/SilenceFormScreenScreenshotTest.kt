@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.silences.DISK
@@ -90,6 +91,11 @@ class SilenceFormScreenScreenshotTest {
     @Test
     @Config(qualifiers = WHOLE_FORM)
     fun refused() = screen("Form_refused", COUNTED.copy(error = StackError.Forbidden(null)))
+
+    @Test
+    @Config(qualifiers = GERMAN + WHOLE_FORM_NIGHT)
+    fun withoutNetworkInGerman() =
+        screen("Form_no_network_german", COUNTED.copy(error = StackError.NoNetwork(NetworkState.NONE)))
 
     @Test
     @Config(qualifiers = WHOLE_FORM_NIGHT)

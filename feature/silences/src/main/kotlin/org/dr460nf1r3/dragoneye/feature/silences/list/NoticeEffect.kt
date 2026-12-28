@@ -12,7 +12,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.isWriteRepeatable
 import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.state.refusedText
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import java.time.ZoneId
@@ -24,11 +27,12 @@ internal fun NoticeEffect(
     zone: ZoneId,
     host: SnackbarHostState,
     onUndo: () -> Unit,
+    onRetry: () -> Unit,
     onConsume: () -> Unit,
 ) {
     val text = notice?.text(zone)
-    val undo = stringResource(R.string.silences_undo).takeIf { notice?.change != null }
-    val currentOnUndo by rememberUpdatedState(onUndo)
+    val button = notice?.button()
+    val currentOnAct by rememberUpdatedState(if (notice is SilenceNotice.Failed) onRetry else onUndo)
     val currentOnConsume by rememberUpdatedState(onConsume)
     val haptics = LocalHapticFeedback.current
     SideEffect(notice) {
@@ -39,8 +43,8 @@ internal fun NoticeEffect(
     }
     LaunchedEffect(notice, host) {
         if (text != null) {
-            val result = host.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) currentOnUndo() else currentOnConsume()
+            val result = host.showSnackbar(text, actionLabel = button, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) currentOnAct() else currentOnConsume()
         }
     }
 }
@@ -58,7 +62,29 @@ private fun SilenceNotice.text(zone: ZoneId): String =
         }
 
         is SilenceNotice.Failed -> {
-            val message = error.message()
-            stringResource(R.string.silences_failed, message.title, message.explanation)
+            when (refused) {
+                is RefusedChange.Extend -> error.refusedText(stringResource(R.string.silences_not_extended))
+                is RefusedChange.End -> error.refusedText(stringResource(R.string.silences_not_ended))
+                is RefusedChange.Undo -> error.undoText()
+            }
         }
+    }
+
+// An undo can have two writes, so it is not sure that nothing was changed.
+@Composable
+@ReadOnlyComposable
+private fun StackError.undoText(): String =
+    if (this == StackError.AnswerLost) {
+        refusedText(title = "")
+    } else {
+        stringResource(R.string.silences_not_undone, message().title, message().explanation)
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun SilenceNotice.button(): String? =
+    if (this is SilenceNotice.Failed) {
+        stringResource(R.string.silences_retry).takeIf { error.isWriteRepeatable }
+    } else {
+        stringResource(R.string.silences_undo)
     }

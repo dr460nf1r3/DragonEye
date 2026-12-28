@@ -15,6 +15,7 @@ kotlin.compilerOptions.optIn.addAll(
 dependencies {
     api(project(":core:alerts"))
     api(project(":core:auth"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(project(":core:ui"))
     api(libs.androidx.adaptive.layout)

@@ -1,28 +1,26 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.feed
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
-import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
-import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.kept.FeedReading
+import org.dr460nf1r3.dragoneye.core.kept.KeptAttempt
+import org.dr460nf1r3.dragoneye.core.kept.KeptFeed
+import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
@@ -36,17 +34,24 @@ internal class AlertFeed
     constructor(
         private val profiles: ProfileStore,
         private val sessions: Sessions,
-        private val source: AlertSource,
-        private val silences: SilenceControl,
+        reader: AlertReader,
         private val changes: SilenceChanges,
         private val clock: Clock,
+        network: DeviceNetwork,
     ) {
-        private val requests = MutableStateFlow(0)
-        private var answered = 0
-
         /** Null until the first alerts are there. */
         var loaded: State.Loaded? = null
             private set
+
+        private val feed =
+            KeptFeed(
+                network = network,
+                attempt = KeptAttempt(clock, kept = reader::kept) { reader.read(it) { silencesOf(it) } },
+            )
+        private val requests = MutableStateFlow(0)
+
+        // The profile and the request that the server answered last.
+        private var answered: Pair<Profile, Int>? = null
 
         /** Each value is a request of the user, not a refresh by the clock. */
         val refreshes: Flow<Int> = requests
@@ -64,62 +69,33 @@ internal class AlertFeed
                 } else {
                     val session = sessions.state(profile.id).map { it is SessionState.SignedIn }.distinctUntilChanged()
                     combine(flow = session, flow2 = requests, flow3 = changes.count, transform = ::Triple)
-                        .flatMapLatest { load(profile) }
+                        .flatMapLatest { feed.readings(profile, INTERVAL) }
+                        .map { reading -> stateOf(profile, reading).also { loaded = it as? State.Loaded } }
                 }
             }
 
-        private fun load(profile: Profile): Flow<State> =
-            flow {
-                val before = loaded?.takeIf { it.profile == profile }
-                emit(before?.copy(isRefreshing = requests.value != answered) ?: State.Loading)
-                while (true) {
-                    val state = read(profile)
-                    loaded = state as? State.Loaded
-                    answered = requests.value
-                    emit(state)
-                    delay(INTERVAL)
-                }
-            }
+        private fun silencesOf(profile: Profile): Map<SilenceId, Silence> =
+            loaded?.takeIf { it.profile == profile }?.silences.orEmpty()
 
-        private suspend fun read(profile: Profile): State =
-            coroutineScope {
-                val alerts = async { source.alerts(profile) }
-                val silences = async { silences.silences(profile) }
-                val before = loaded?.takeIf { it.profile == profile }
-                when (val answer = alerts.await()) {
-                    is Outcome.Failure -> {
-                        before.failed(answer.error).also { silences.cancel() }
-                    }
-
-                    is Outcome.Success -> {
-                        loaded(
-                            profile = profile,
-                            alerts = answer.value,
-                            silences = silences.await(),
-                            before = before,
-                        )
-                    }
-                }
-            }
-
-        private fun State.Loaded?.failed(error: StackError): State =
-            if (this == null || error == StackError.SignedOut) {
-                State.Failed(error)
-            } else {
-                copy(problem = error, now = clock.instant(), isRefreshing = false)
-            }
-
-        private fun loaded(
+        private fun stateOf(
             profile: Profile,
-            alerts: List<Alert>,
-            silences: Outcome<List<Silence>>,
-            before: State.Loaded?,
-        ): State.Loaded {
-            val now = clock.instant()
-            val state = State.Loaded(profile = profile, alerts = alerts, updatedAt = now, now = now)
-            return when (silences) {
-                is Outcome.Success -> state.copy(silences = silences.value.associateBy(Silence::id))
-                is Outcome.Failure -> state.copy(silences = before?.silences.orEmpty(), problem = silences.error)
+            reading: FeedReading<SilencedAlerts>,
+        ): State {
+            val last = reading.last
+            val request = profile to requests.value
+            if (!reading.isLoading) answered = request
+            return if (last != null) {
+                State.Loaded(
+                    profile = profile,
+                    alerts = last.value.alerts,
+                    time = DataTime(last.readAt, isOutdated = reading.problem != null),
+                    now = clock.instant(),
+                    silences = last.value.silences,
+                    isRefreshing = answered != request,
+                    problem = reading.problem ?: last.value.problem,
+                )
+            } else {
+                reading.problem?.let(State::Failed) ?: State.Loading
             }
         }
 
@@ -137,11 +113,12 @@ internal class AlertFeed
             data class Loaded(
                 val profile: Profile,
                 val alerts: List<Alert>,
-                /** The time of the [alerts]. It is before [now] if the last refresh failed. */
-                val updatedAt: Instant,
+                /** The time of the [alerts]. */
+                val time: DataTime,
                 val now: Instant,
                 val silences: Map<SilenceId, Silence> = emptyMap(),
                 val isRefreshing: Boolean = false,
+                /** Why the last refresh failed, or why the [silences] are older than the [alerts]. */
                 val problem: StackError? = null,
             ) : State
         }

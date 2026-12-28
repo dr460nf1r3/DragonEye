@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
 @Composable
 internal fun SeveritySummary(
     state: AlertListState.Content,
+    isStale: Boolean,
     onToggle: (AlertSeverity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -40,7 +41,7 @@ internal fun SeveritySummary(
     val shown = AlertSeverity.entries.filter { it in counts || it in chosen }
     if (shown.isEmpty()) {
         NoticeCard(
-            severity = Severity.OK,
+            severity = if (isStale) Severity.NEUTRAL else Severity.OK,
             title = stringResource(R.string.alerts_none_active),
             explanation = stringResource(R.string.alerts_none_active_hint),
             modifier = modifier,

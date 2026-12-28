@@ -41,32 +41,49 @@ public fun KeptNotice(
 
 /**
  * A change that the server did not get, or whose result nobody knows. The [title] names the change, for example "Star
- * not changed".
+ * not changed". Without [onRetry], the button of the change is next to the notice.
  */
 @Composable
 public fun RefusedWriteNotice(
     title: String,
     error: StackError,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isUnknown = error == StackError.AnswerLost
     val message = error.message()
-    NoticeCard(
-        severity = error.severity,
+    ErrorCard(
+        error = error,
+        onRetry = onRetry,
+        onSignIn = onSignIn,
+        modifier = modifier,
         title = if (isUnknown) message.title else title,
         explanation = if (isUnknown) message.explanation else refusal(message),
-        modifier = modifier,
-    ) {
-        ErrorAction(error = error, onRetry = onRetry, onSignIn = onSignIn)
-    }
+    )
 }
 
 @Composable
 @ReadOnlyComposable
 private fun refusal(message: StackErrorMessage): String =
     stringResource(R.string.ui_nothing_changed, message.title, message.explanation)
+
+/**
+ * The words of [RefusedWriteNotice] in one sentence for a snackbar. The [title] names the change, for example "Not
+ * acknowledged".
+ */
+@Composable
+@ReadOnlyComposable
+public fun StackError.refusedText(title: String): String {
+    val message = message()
+    val isUnknown = this == StackError.AnswerLost
+    val (first, second) = if (isUnknown) message.title to message.explanation else title to refusal(message)
+    return stringResource(R.string.ui_two_sentences, first, second)
+}
+
+/** False if another attempt cannot help the user, or if it could make the change a second time. */
+public val StackError.isWriteRepeatable: Boolean
+    get() = this != StackError.AnswerLost && this != StackError.SignedOut && this !is StackError.Forbidden
 
 @PreviewLightDark
 @Composable

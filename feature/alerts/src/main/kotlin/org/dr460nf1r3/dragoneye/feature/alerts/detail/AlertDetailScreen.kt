@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -29,22 +30,26 @@ import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
+import org.dr460nf1r3.dragoneye.core.ui.state.isStale
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
+import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.ChangeHaptic
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionFeedback
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
+import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import java.time.Instant
 import java.time.ZoneId
@@ -89,7 +94,11 @@ internal fun AlertDetailScreen(
     val isNextToList = LocalListDetailSceneScope.current != null
     Scaffold(
         topBar = {
-            SmallTopBar(onBack = onBack.takeUnless { isNextToList }, scrollBehavior = scroll) {
+            SmallTopBar(
+                onBack = onBack.takeUnless { isNextToList },
+                scrollBehavior = scroll,
+                time = content?.run { loaded.time },
+            ) {
                 Text(
                     text = content?.alert?.name ?: stringResource(R.string.alerts_detail),
                     maxLines = 1,
@@ -167,25 +176,19 @@ private fun Detail(
     ChangeHaptic(state.alert)
     val spacing = MaterialTheme.spacing
     val section = Modifier.padding(top = spacing.sectionGap)
-    RefreshList(isRefreshing = state.loaded.isRefreshing, onRefresh = onRefresh, insets = insets) {
-        if (state.loaded.problem != null) {
-            item(key = "problem") {
-                StaleMessage(
-                    loaded = state.loaded,
-                    time = time,
-                    onRefresh = onRefresh,
-                    onSignIn = links.common.onSignIn,
-                    modifier = Modifier.padding(bottom = spacing.cardGap),
-                )
-            }
-        }
+    val isStale = state.loaded.time.isStale
+    val list = rememberLazyListState()
+    StayAtTop(list, state.loaded.problem != null)
+    RefreshList(
+        isRefreshing = state.loaded.isRefreshing,
+        onRefresh = onRefresh,
+        insets = insets,
+        state = list,
+    ) {
+        problem(state.loaded, onRefresh = onRefresh, onSignIn = links.common.onSignIn)
         if (state.alert == null) {
             item(key = "gone") {
-                NoticeCard(
-                    severity = Severity.OK,
-                    title = stringResource(R.string.alerts_gone),
-                    explanation = stringResource(R.string.alerts_gone_hint),
-                )
+                Gone(notFiringSince = time.moment(state.loaded.time.readAt).takeIf { isStale })
             }
         } else {
             item(key = "hero") {
@@ -194,6 +197,7 @@ private fun Detail(
                     silence = state.silences.longest(),
                     isRunning = running.isRunning(state.alert),
                     time = time,
+                    isStale = isStale,
                     onEvent = onEvent,
                 )
             }
@@ -221,6 +225,34 @@ private fun Detail(
             )
         }
     }
+}
+
+private fun LazyListScope.problem(
+    loaded: AlertFeed.State.Loaded,
+    onRefresh: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    if (loaded.problem != null) {
+        item(key = "problem") {
+            AlertNotice(
+                loaded = loaded,
+                onRefresh = onRefresh,
+                onSignIn = onSignIn,
+                modifier = Modifier.padding(bottom = MaterialTheme.spacing.cardGap),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Gone(notFiringSince: String?) {
+    NoticeCard(
+        severity = if (notFiringSince == null) Severity.OK else Severity.NEUTRAL,
+        title =
+            notFiringSince?.let { stringResource(R.string.alerts_gone_at, it) }
+                ?: stringResource(R.string.alerts_gone),
+        explanation = stringResource(R.string.alerts_gone_hint),
+    )
 }
 
 private fun LazyListScope.silences(

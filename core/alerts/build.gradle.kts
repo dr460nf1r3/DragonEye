@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(libs.kotlinx.serialization.core)
 

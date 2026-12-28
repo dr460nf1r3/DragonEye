@@ -22,6 +22,7 @@ internal sealed interface SilenceNotice {
 
     data class Failed(
         val error: StackError,
+        val refused: RefusedChange,
     ) : SilenceNotice {
         override val change: SilenceChange? = null
     }

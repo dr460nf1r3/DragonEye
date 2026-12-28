@@ -47,6 +47,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.SilenceEnd
 import org.dr460nf1r3.dragoneye.feature.alerts.action.title
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
+import org.dr460nf1r3.dragoneye.feature.alerts.component.startText
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val HERO_MARK = 56.dp
@@ -58,6 +59,7 @@ internal fun AlertHero(
     silence: Silence?,
     isRunning: Boolean,
     time: ShownTime,
+    isStale: Boolean,
     onEvent: (ActionEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -70,7 +72,16 @@ internal fun AlertHero(
         modifier = modifier.fillMaxWidth(),
     ) {
         CardColumn {
-            Header(alert = alert, quiet = quiet, time = time)
+            Header(
+                alert = alert,
+                quiet = quiet,
+                start =
+                    if (isStale) {
+                        alert.startText(time, isStale = true)
+                    } else {
+                        stringResource(R.string.alerts_since, time.moment(alert.startedAt), time.age(alert.startedAt))
+                    },
+            )
             Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)
             Actions(alert = alert, isRunning = isRunning, onEvent = onEvent)
         }
@@ -81,7 +92,7 @@ internal fun AlertHero(
 private fun Header(
     alert: Alert,
     quiet: String?,
-    time: ShownTime,
+    start: String,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
@@ -93,15 +104,7 @@ private fun Header(
                 text = quiet ?: stringResource(R.string.alerts_active),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
-            Text(
-                text =
-                    stringResource(
-                        R.string.alerts_since,
-                        time.moment(alert.startedAt),
-                        time.age(alert.startedAt),
-                    ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Text(start, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

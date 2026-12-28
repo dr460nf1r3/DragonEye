@@ -1,0 +1,12 @@
+[
+  {
+    "id": "s1",
+    "matchers": [{ "name": "instance", "value": "web-.*", "operation": "=~" }],
+    "start": "2026-12-28T11:00:00Z",
+    "end": "2026-12-28T13:00:00Z",
+    "creator": "dragon",
+    "comment": "ACK! Known",
+    "annotations": { "ticket": "T-1" },
+    "state": "ACTIVE"
+  }
+]

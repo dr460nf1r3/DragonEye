@@ -186,11 +186,12 @@ class SilenceFormScreenTest {
     fun `a refused save shows the reason`() {
         screens.silences.silences += silence("one")
         show(SilenceFormKey(silence = "one"))
-        screens.silences.error = StackError.Forbidden("Viewer")
+        screens.silences.error = StackError.Forbidden(reason = null)
 
         find("Save changes").performClick()
 
-        find("Not permitted").assertIsDisplayed()
+        find("Not saved").assertIsDisplayed()
+        find("Not permitted. Nothing was changed. Your account does not have the role for this.").assertIsDisplayed()
     }
 
     @Test
