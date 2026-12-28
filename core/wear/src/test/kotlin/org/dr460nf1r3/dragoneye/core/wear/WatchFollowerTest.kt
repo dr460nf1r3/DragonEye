@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -33,6 +34,21 @@ class WatchFollowerTest {
             bench.lock.setEnabled(false)
             assertEquals(1, bench.details(HOME)?.run { alerts.size })
             assertEquals("Work", bench.item(WORK)?.name)
+        }
+
+    /** The names come with the next answer of the server, and the lock is not the reason for that. */
+    @Test
+    fun `the item says at once that the app lock is off, also without the server`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.lock.setEnabled(true)
+            assertEquals(true, bench.item()?.isAppLocked)
+            bench.server.error = StackError.Server(status = 502, message = "down")
+
+            bench.lock.setEnabled(false)
+
+            assertNull(bench.details())
+            assertEquals(false, bench.item()?.isAppLocked)
         }
 
     /** The user must not wait for a server that does not answer. */

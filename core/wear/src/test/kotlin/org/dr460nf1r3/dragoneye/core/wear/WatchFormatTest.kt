@@ -13,7 +13,7 @@ private const val ITEM =
     """{"version":1,"content":{"profile":"home","name":"Home","isActive":true,"reading":{"last":{"value":""" +
         """{"counts":{"CRITICAL":1},"details":{"alerts":[{"fingerprint":"00000000000000a1","name":"DiskFull",""" +
         """"severity":"CRITICAL","summary":"The disk of db-1 is full","startedAt":"2026-12-27T12:00:00Z",""" +
-        """"isSilenced":false,"labels":{"instance":"db-1"}}],"total":1}},"readAt":"2026-12-27T14:00:00Z"}}}}"""
+        """"isSilenced":false,"labels":{"instance":"db-1"}}],"total":1}},"readAt":"2026-12-27T14:00:00Z"}},"isAppLocked":false}}"""
 
 /** The two apps have an update of their own, so each of them meets the bytes of another version. */
 class WatchFormatTest {
@@ -79,6 +79,14 @@ class WatchFormatTest {
         assertEquals(PhoneData.UpdateWatch, dataOf(ITEM, """{"version":2,"content":3}"""))
         assertEquals(PhoneData.UpdatePhone, dataOf("""{"version":0}"""))
         assertEquals(PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS)), dataOf("""{"version":0}""", ITEM))
+    }
+
+    /** The user updates the two apps one after the other. */
+    @Test
+    fun `an item of a phone that does not know the reason for hidden names is not broken`() {
+        val item = ITEM.replace(oldValue = ""","isAppLocked":false""", newValue = "")
+
+        assertEquals(SAMPLE_WATCH_ALERTS.copy(isAppLocked = null), WatchAlerts.decode(item.encodeToByteArray()))
     }
 
     @Test

@@ -14,7 +14,7 @@ internal const val MAX_ALERTS = 50
 public data class WatchContent(
     /** How many alerts of each severity are active, the worst one first. A severity without an alert is missing. */
     val counts: Map<AlertSeverity, Int>,
-    /** Null while the app lock of the phone is on. */
+    /** Null while the app lock of the phone is on, and after that until the phone reads the alerts again. */
     val details: Details?,
 ) {
     @Serializable

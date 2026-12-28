@@ -119,6 +119,14 @@ class AlertsScreenScreenshotTest {
     fun `app lock in German`() = capture("AlertsScreen_locked_german", stateOf(WatchContent(COUNTS, details = null)))
 
     @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL)
+    fun `names that the phone did not send in German`() {
+        val state = stateOf(WatchContent(COUNTS, details = null))
+        val old = state.copy(alerts = state.alerts.copy(isAppLocked = null))
+        capture("AlertsScreen_names_missing_german", old, isAtEnd = true)
+    }
+
+    @Test
     @Config(qualifiers = WATCH_SMALL)
     fun `signed out`() {
         val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT))
@@ -167,7 +175,8 @@ class AlertsScreenScreenshotTest {
         content: WatchContent,
         age: Duration = Duration.ZERO,
     ): AlertsState.Shown {
-        val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(LAST.copy(value = content)))
+        val isLocked = content.details == null
+        val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(LAST.copy(value = content)), isAppLocked = isLocked)
         return AlertsState.Shown(alerts, listOf(alerts), now = LAST.readAt + age)
     }
 

@@ -52,12 +52,13 @@ private fun WatchListScope.missing(
 ) {
     val shown = state as? AlertsState.Shown
     val trouble = shown?.takeIf { it.content == null }?.trouble
-    val isHidden = shown?.content?.run { details == null } == true
+    val nameless = shown?.takeIf { it.content?.details == null }
     if (trouble != null) {
         hint(texts, trouble)
-    } else if (isHidden) {
-        title(texts.textOf(R.string.watch_hidden), Severity.NEUTRAL)
-        text(texts.textOf(R.string.watch_hidden_hint))
+    } else if (nameless != null) {
+        val isLocked = nameless.alerts.isAppLocked == true
+        title(texts.textOf(if (isLocked) R.string.watch_hidden else R.string.watch_names_missing), Severity.NEUTRAL)
+        text(texts.textOf(nameless.whyNoNames))
     } else {
         title(texts.textOf(R.string.watch_gone), Severity.NEUTRAL)
         text(texts.textOf(R.string.watch_gone_hint))

@@ -95,7 +95,7 @@ open class WatchAppUser {
         return copy(reading = reading.copy(last = last.copy(readAt = last.readAt.plusSeconds(1))))
     }
 
-    // Null for the app lock.
+    // Null for no names.
     protected fun WatchAlerts.with(alerts: List<WatchAlert>?): WatchAlerts {
         val last = reading.last!!
         val details = alerts?.let { WatchContent.Details(it, total = it.size) }

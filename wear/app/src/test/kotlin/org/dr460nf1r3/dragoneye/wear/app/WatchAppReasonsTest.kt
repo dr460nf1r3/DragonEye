@@ -48,6 +48,22 @@ class WatchAppReasonsTest : WatchAppUser() {
     }
 
     @Test
+    fun `missing names are only the work of the app lock while it is on`() {
+        val hidden = SAMPLE_WATCH_ALERTS.with(alerts = null)
+        tap("DiskFull")
+        listOf(false, null).forEach { isAppLocked ->
+            show(hidden.copy(isAppLocked = isAppLocked))
+            shows("The phone has not sent the names.")
+            compose.onNodeWithText("Names are hidden").assertDoesNotExist()
+        }
+        goBack()
+        shows("The phone has not sent the names.")
+
+        show(hidden.copy(isAppLocked = true))
+        shows("The app lock of the phone is on.")
+    }
+
+    @Test
     fun `a phone without a profile does not say that somebody deleted one`() {
         show(PhoneData.Missing)
         tap("Refresh")

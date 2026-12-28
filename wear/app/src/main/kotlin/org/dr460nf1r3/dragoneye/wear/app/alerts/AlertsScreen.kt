@@ -120,7 +120,7 @@ private fun WatchListScope.read(
     }
     age(texts, state)
     if (details == null) {
-        hidden(texts, content, reactions.onPhone)
+        hidden(texts = texts, state = state, content = content, onPhone = reactions.onPhone)
     } else {
         rows(texts = texts, state = state, details = details, reactions = reactions)
     }
@@ -128,11 +128,12 @@ private fun WatchListScope.read(
 
 private fun WatchListScope.hidden(
     texts: WatchTexts,
+    state: AlertsState.Shown,
     content: WatchContent,
     onPhone: () -> Unit,
 ) {
     content.counts.forEach { (severity, count) -> count(texts.textOf(severity.title), count, severity.look) }
-    text(texts.textOf(R.string.watch_hidden_hint), TextLook.QUIET)
+    text(texts.textOf(state.whyNoNames), TextLook.QUIET)
     openOnPhone(texts, onPhone)
 }
 

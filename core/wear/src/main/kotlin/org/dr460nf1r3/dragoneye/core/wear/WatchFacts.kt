@@ -23,6 +23,7 @@ internal fun WatchFacts.describe(
         name = profile.name.takeUnless { isAppLocked }?.cutTo(PROFILE_NAME_LENGTH),
         isActive = profile.id == active,
         reading = if (isAppLocked) reading.withoutDetails() else reading,
+        isAppLocked = isAppLocked,
     )
 
 private fun Reading<WatchContent>.withoutDetails() =

@@ -118,7 +118,7 @@ class WatchAppTest : WatchAppUser() {
     @Test
     fun `the app lock of the phone hides an open alert`() {
         tap(DISK)
-        show(SAMPLE_WATCH_ALERTS.with(alerts = null))
+        show(SAMPLE_WATCH_ALERTS.with(alerts = null).copy(isAppLocked = true))
 
         shows("Names are hidden")
         compose.onNodeWithText(DISK).assertDoesNotExist()

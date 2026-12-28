@@ -12,6 +12,8 @@
     <string name="watch_part">Zeigt %1$d von %2$d</string>
     <string name="watch_hidden">Namen sind verborgen</string>
     <string name="watch_hidden_hint">Die App-Sperre des Smartphones ist an.</string>
+    <string name="watch_names_missing">Namen fehlen</string>
+    <string name="watch_names_missing_hint">Das Smartphone hat die Namen nicht gesendet.</string>
     <string name="watch_refresh">Aktualisieren</string>
     <string name="watch_refreshing">Wird aktualisiert</string>
     <string name="watch_profiles">Profil</string>

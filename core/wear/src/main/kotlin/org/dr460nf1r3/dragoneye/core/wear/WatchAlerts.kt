@@ -16,6 +16,8 @@ public data class WatchAlerts(
     val isActive: Boolean,
     /** A failure keeps the last content. Without any content, the problem says why. */
     val reading: Reading<WatchContent>,
+    /** Why there is no name of an alert. Null if the app of the phone is too old to say it. */
+    val isAppLocked: Boolean? = null,
 ) {
     /** Null if the phone has never got an answer. */
     public val content: WatchContent?

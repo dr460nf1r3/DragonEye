@@ -13,6 +13,8 @@
     <string name="watch_part">Shows %1$d of %2$d</string>
     <string name="watch_hidden">Names are hidden</string>
     <string name="watch_hidden_hint">The app lock of the phone is on.</string>
+    <string name="watch_names_missing">Names are missing</string>
+    <string name="watch_names_missing_hint">The phone has not sent the names.</string>
     <string name="watch_refresh">Refresh</string>
     <string name="watch_refreshing">Refreshing</string>
     <string name="watch_profiles">Profile</string>

@@ -191,6 +191,10 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
   than 100 KB, also with Chinese text, which needs three bytes for each character.
 - Active alerts come before silenced ones, and in both parts the highest severity is first. An inhibited or muted alert
   is not sent. The item has the total, so the watch can show "50 of 73".
+- The item says in `isAppLocked` whether the app lock is the reason for missing names. After the lock is turned off, the names
+  come with the next answer of the server, and until then the watch says that the phone has not sent them. The field has a
+  default, so the version of the format stays the same: an old watch ignores it, and the item of an old phone reads as
+  unknown, for which the watch has the same text. A new version number would stop an old watch for no reason.
 - With the app lock on, the item also has no name of the profile. A change of the lock writes all items again at once and
   does not wait for the next refresh.
 - The Data Layer is the only store. `WatchPublisher` has no copy of what it wrote. The Data Layer gives no event for

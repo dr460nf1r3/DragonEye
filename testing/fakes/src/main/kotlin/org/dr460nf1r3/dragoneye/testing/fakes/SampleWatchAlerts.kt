@@ -37,4 +37,5 @@ val SAMPLE_WATCH_ALERTS =
                     readAt = Instant.parse("2026-12-27T14:00:00Z"),
                 ),
             ),
+        isAppLocked = false,
     )

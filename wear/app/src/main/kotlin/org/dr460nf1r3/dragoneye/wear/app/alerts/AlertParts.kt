@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.wear.app.alerts
 
+import androidx.annotation.StringRes
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.wear.app.R
@@ -15,6 +16,11 @@ internal fun AlertsState.Shown.nameOf(
     texts: WatchTexts,
     alerts: WatchAlerts,
 ): String = alerts.name ?: texts.textOf(R.string.watch_profile_number, sortedProfiles.indexOf(alerts) + 1)
+
+/** Why the watch has no names. An older app on the phone does not say it. */
+@get:StringRes
+internal val AlertsState.Shown.whyNoNames: Int
+    get() = if (alerts.isAppLocked == true) R.string.watch_hidden_hint else R.string.watch_names_missing_hint
 
 /** How old the data is, and why the watch has nothing newer. */
 internal fun WatchListScope.age(
