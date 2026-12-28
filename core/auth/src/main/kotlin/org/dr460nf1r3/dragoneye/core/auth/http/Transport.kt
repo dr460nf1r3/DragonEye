@@ -23,6 +23,8 @@ import javax.net.ssl.SSLPeerUnverifiedException
  * Connects to a server with HTTPS only, and with the certificates that the profile trusts.
  * It checks the permission for the local network only after a failure, because a VPN can reach a private address
  * without it.
+ * OkHttp tries each address of a host, throws the first failure and suppresses the failures of the other addresses.
+ * The kind of an error thus comes from all of them.
  */
 public class Transport(
     private val client: OkHttpClient,
@@ -68,7 +70,7 @@ public class Transport(
             .build()
     }
 
-    private fun errorOf(
+    private suspend fun errorOf(
         exception: IOException,
         host: String,
     ): StackError =
@@ -79,6 +81,15 @@ public class Transport(
         }
 
     private fun IOException.isAboutCertificate(): Boolean =
-        generateSequence<Throwable>(this) { it.cause }
-            .any { it is CertificateException || it is SSLPeerUnverifiedException }
+        withCausesAndOtherAttempts().any { it is CertificateException || it is SSLPeerUnverifiedException }
+
+    private fun Throwable.withCausesAndOtherAttempts(): Set<Throwable> {
+        val seen = mutableSetOf<Throwable>()
+        val open = ArrayDeque(listOf(this))
+        while (open.isNotEmpty()) {
+            val next = open.removeFirst()
+            if (seen.add(next)) open += listOfNotNull(next.cause) + next.suppressed
+        }
+        return seen
+    }
 }

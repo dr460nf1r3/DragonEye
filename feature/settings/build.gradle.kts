@@ -41,13 +41,13 @@ dependencies {
 
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
+    testImplementation(libs.androidx.activity.compose)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi.compose)
-    testImplementation(libs.roborazzi.core)
     testImplementation(libs.turbine)
 
+    testRuntimeOnly(libs.roborazzi.compose)
     testRuntimeOnly(libs.roborazzi.espresso)
 }

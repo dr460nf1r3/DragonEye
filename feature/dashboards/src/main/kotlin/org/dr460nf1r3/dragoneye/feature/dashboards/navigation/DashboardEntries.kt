@@ -3,26 +3,22 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.navigation
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
+import org.dr460nf1r3.dragoneye.core.ui.navigation.rememberSharedElements
+import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
+import org.dr460nf1r3.dragoneye.core.ui.navigation.unlessNextToEachOther
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
-import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.listItem
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.sharedWith
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListRoute
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelRoute
@@ -91,18 +87,3 @@ private fun ChooseDashboard() {
         )
     }
 }
-
-@Composable
-private fun rememberSharedElements(transition: SharedTransitionScope): SharedElements? {
-    val visibility = LocalNavAnimatedContentScope.current
-    val isMotionRemoved = rememberIsMotionRemoved()
-    return remember(transition, visibility, isMotionRemoved) {
-        if (isMotionRemoved) null else SharedElements(transition, visibility)
-    }
-}
-
-// An item of the list cannot become the dashboard while the list stays visible next to it.
-@Composable
-@ReadOnlyComposable
-private fun SharedElements?.unlessNextToEachOther(): SharedElements? =
-    takeIf { LocalListDetailSceneScope.current == null }

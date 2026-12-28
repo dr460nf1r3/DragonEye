@@ -44,11 +44,27 @@ If several push messages arrive for one profile, the app handles them in their o
 Once a day the app also registers the phone with the relay again, because the address
 at which a push service reaches the phone can change.
 
+## Silences
+
+The app reads the silences of a profile after it read the alerts, and also after you
+create, change or end a silence in the app. It then knows when the next silence ends, and
+reads the silences again shortly before, at the time of the
+[setting](notification-settings.md#silences). This also works for a profile with a relay
+when no push message arrives, and after a restart of the phone.
+
+The app learns of a silence from another tool, such as karma, only when it reads the alerts
+the next time. With a relay this is at the next push message, so a silence that starts and
+ends without one gives no notification.
+
+If the phone has no network at this time, the app waits until there is one. If the silence is
+over by then, there is no notification.
+
 ## Updates that come late
 
 Android decides when an app can work in the background, so the period is not exact. If
 the phone lies unused with the screen off, Android collects the work of all apps and
-does it at longer intervals. A poll can then come much later than its period. Android
+does it at longer intervals. A poll can then come much later than its period, and the
+notification of a silence that ends soon can come late or not at all. Android
 also gives less time to an app that you rarely open.
 
 If the updates come late or not at all, check the following:

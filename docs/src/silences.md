@@ -45,7 +45,11 @@ cannot be started again in Alertmanager, so the undo of _End now_ makes a copy w
 the same matchers, comment and end.
 
 _Extend_ and _Silence again_ ask before they save if the silence matches more than 10
-alerts, in the same way as the [form](#save). The undo does not ask.
+alerts (or the number in the [profile](profiles.md#rules-for-silences)), in the same way as the [form](#save). The undo does not ask.
+
+15 minutes before a silence that you created ends, a notification offers to extend it or to
+end it without opening the app. See
+[Silence that ends soon](notifications.md#silence-that-ends-soon).
 
 If the server is not reachable, the action fails with a message. The app does not
 repeat it later.
@@ -92,7 +96,8 @@ not check it.
 ### Save
 
 If something is missing or wrong, the form shows the problem at the field and saves
-nothing. If the silence matches more than 10 alerts, the app shows the number and
+nothing. If the silence matches more alerts than the
+[profile](profiles.md#rules-for-silences) permits, which is 10 by default, the app shows the number and
 asks before it saves. The app reads the alerts again for this, so the number can
 differ from the one in the form. If the alerts cannot be read, nothing is saved.
 
@@ -109,9 +114,10 @@ another one. The old silence is then in the list as expired.
 
 ## Problems
 
-| Message                | Reason                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| _Not permitted_        | Your Grafana account has no role that can change silences.                                                           |
-| _Not found_            | The profile has no Alertmanager data source, or it was deleted in Grafana. Choose one in the [profile](profiles.md). |
-| _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                                   |
-| _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                             |
+| Message                | Reason                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| _Not permitted_        | Your Grafana account has no role that can change silences.                                                    |
+| _Not found_            | The Alertmanager data source of the profile was deleted in Grafana. Choose one in the [profile](profiles.md). |
+| _No Alertmanager_      | The profile has no Alertmanager data source. Tap _Open settings_ and choose one in the profile.               |
+| _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                            |
+| _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                      |

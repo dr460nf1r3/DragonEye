@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.silences.list
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,13 +12,18 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,14 +31,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private const val REFUSED = "Not permitted. Your account does not have the role for this."
+
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h860dp")
 class SilenceListScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val screens = ScreenEnvironment()
+    private var screens = ScreenEnvironment()
     private val opened = mutableListOf<String>()
+    private val haptics = FeltHaptics()
     private var signIns = 0
 
     @Test
@@ -51,6 +60,7 @@ class SilenceListScreenTest {
 
         text("End now").performClick()
         text("Expired").assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.felt)
         text("Undo").performClick()
 
         text("Active").assertIsDisplayed()
@@ -80,9 +90,16 @@ class SilenceListScreenTest {
 
         text("End now").performClick()
 
-        text("Not permitted. Your account does not have the role for this.").assertIsDisplayed()
+        text(REFUSED).assertIsDisplayed()
         text("End now").assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Reject), haptics.felt)
     }
+
+    @Test
+    fun `a viewer sees why nothing is extended`() = assertRefused(silence("one"), action = "Extend")
+
+    @Test
+    fun `a viewer sees why nothing starts again`() = assertRefused(EXPIRED, action = "Silence again")
 
     @Test
     fun `an expired silence can start again but not end`() {
@@ -127,14 +144,40 @@ class SilenceListScreenTest {
         assertEquals(1, signIns)
     }
 
+    @Test
+    fun `a profile without an Alertmanager leads to the settings`() {
+        screens = ScreenEnvironment(profiles = FakeProfileStore(PROFILE.copy(alertmanagerUid = null)))
+        show()
+
+        text("No Alertmanager").assertIsDisplayed()
+        text("Open settings").performClick()
+
+        assertEquals(listOf("settings"), opened)
+    }
+
+    private fun assertRefused(
+        silence: Silence,
+        action: String,
+    ) {
+        screens.silences.silences += silence
+        show()
+        screens.silences.error = StackError.Forbidden(null)
+
+        text(action).performClick()
+        text("4 hours").performClick()
+
+        text(REFUSED).assertIsDisplayed()
+        assertEquals(emptyList<Any>(), screens.silences.saved)
+    }
+
     private fun show() {
         val viewModel = screens.list()
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            Themed(haptics = haptics) {
                 SilenceListRoute(
                     onOpen = { opened += it.value },
                     onCreate = { opened += "new" },
-                    onSignIn = { signIns++ },
+                    common = CommonLinks(onSignIn = { signIns++ }, onOpenSettings = { opened += "settings" }),
                     onBack = {},
                     viewModel = viewModel,
                 )

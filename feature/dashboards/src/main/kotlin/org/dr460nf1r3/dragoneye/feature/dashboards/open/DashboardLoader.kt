@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Live
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -99,20 +100,24 @@ internal class DashboardLoader
                             emit(last)
                         } else {
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                            emit(resolve(request))
+                            emit(resolve(request, last?.takeIf { it.opening == dashboard.opening }))
                         }
                     }
 
-            private suspend fun Request.answer() =
+            private suspend fun Request.answer(last: LoadedDashboard.Ready?) =
                 viewer.resolve(
                     profile = profile,
                     dashboard = dashboard,
                     selection = selection,
                     window = window,
+                    earlier = last?.run { EarlierResolution(resolved, selection, window) },
                 )
 
-            private suspend fun resolve(request: Request): LoadedDashboard =
-                when (val outcome = request.answer()) {
+            private suspend fun resolve(
+                request: Request,
+                last: LoadedDashboard.Ready?,
+            ): LoadedDashboard =
+                when (val outcome = request.answer(last)) {
                     is Outcome.Failure -> {
                         dashboard.isOutdated = true
                         failed(outcome.error)

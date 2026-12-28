@@ -139,6 +139,7 @@ class LockedActivityTest {
         listOf(
             NO_ALERTMANAGER to Link.Group(profile, mapOf("job" to "node")),
             hasText("Service account token") to Link.Problem(profile),
+            hasText("Silences") to Link.Silences(profile),
             ALERTS to Link.Surface(SurfaceDestination.Alerts(profile)),
             SIGNED_OUT to Link.Surface(SurfaceDestination.Dashboard(profile, "nodes")),
             hasText("New silence") to Link.Surface(SurfaceDestination.NewSilence),

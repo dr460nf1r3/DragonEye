@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
-import com.github.takahirom.roborazzi.captureRoboImage
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +54,7 @@ class LauncherIconTest {
     @Config(qualifiers = "w512dp-h512dp-mdpi")
     fun `the icon of the F-Droid repository`() {
         val icon = resources.getDrawable(R.mipmap.ic_launcher, null) as AdaptiveIconDrawable
-        captureRoboImage("src/test/screenshots/LauncherIcon.png") {
+        picture("LauncherIcon") {
             Canvas(Modifier.fillMaxSize()) { drawVisiblePartOf(icon) }
         }
     }

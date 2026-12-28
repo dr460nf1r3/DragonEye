@@ -29,6 +29,7 @@ internal class Offer(
     private fun keep(wanted: VariableValue?): List<VariableOption> =
         if (wanted is VariableValue.Chosen) wanted.options.mapNotNull(::find).distinct() else emptyList()
 
-    private fun find(wanted: VariableOption): VariableOption? =
+    /** By the value, and then by the text. */
+    fun find(wanted: VariableOption): VariableOption? =
         options.find { it.value == wanted.withAutomaticInterval().value } ?: options.find { it.text == wanted.text }
 }

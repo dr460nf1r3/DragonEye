@@ -40,6 +40,7 @@ class ProcessStartTest {
         val graph = Class.forName("org.dr460nf1r3.dragoneye.surface.SurfaceEntryPoint")
         graph.getMethod("surfaceStore").invoke(EntryPointAccessors.fromApplication(application, graph)) as SurfaceStore
     }
+    private val graph get() = EntryPointAccessors.fromApplication<NotificationWork>(application)
     private val work get() = WorkManager.getInstance(application)
 
     // Two initialisations of WorkManager throw an exception, so the providers start after its first use.
@@ -47,13 +48,15 @@ class ProcessStartTest {
     fun `the push, the surfaces and the update check share one work manager`() {
         waitForWork("registration")
         Robolectric.setupContentProvider(InitializationProvider::class.java)
-        RealScreens(compose).addProfile()
+        val app = RealScreens(compose).apply { addProfile() }
 
         tile.onTileAdded()
+        runBlocking { graph.queue().refreshSilences(app.profile()) }
 
         waitForWork("surface-refresh")
+        waitForWork("silences-${app.profile().value}")
         assertEquals("nobody has agreed to the check", emptyList<WorkInfo>(), workOf("update-check"))
-        RealScreens(compose).openUpdates().performClick()
+        app.openUpdates().performClick()
         waitForWork("update-check")
     }
 
@@ -61,7 +64,6 @@ class ProcessStartTest {
     fun `the refresh of a push gives its answer to the surfaces`() {
         RealScreens(compose).addProfile()
         shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        val graph = EntryPointAccessors.fromApplication<NotificationWork>(application)
 
         val answer =
             runBlocking {

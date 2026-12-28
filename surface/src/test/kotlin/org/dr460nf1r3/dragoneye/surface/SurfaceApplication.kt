@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
 import org.dr460nf1r3.dragoneye.surface.widget.PanelStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelReader
@@ -47,6 +48,7 @@ internal class SurfaceApplication :
         val server = FakeAlertSource()
         val profiles = FakeProfileStore(HOME, OFFICE)
         val lock = FakeAppLockSettings()
+        private val appearance = FakeAppearanceSettings()
         val catalog = FakeDashboardCatalog()
         val panels = FakePanelReader()
         val dashboards = KnownDashboards()
@@ -106,5 +108,7 @@ internal class SurfaceApplication :
             )
 
         override fun gate() = gate
+
+        override fun appearance() = appearance
     }
 }

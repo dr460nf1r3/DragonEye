@@ -20,6 +20,9 @@ internal fun FrameJson.hasFields(): Boolean = schema.fields.isNotEmpty()
 internal fun FrameJson.isPrometheusSeries(): Boolean =
     schema.meta?.run { group("custom").text("resultType") } != null && schema.fields.any { it.type == "number" }
 
+/** The buckets of a native histogram already have their own counts. */
+internal fun FrameJson.isNativeHistogram(): Boolean = schema.meta?.text("type") == "heatmap-cells"
+
 /**
  * A column that is shorter than the longest one gets missing values.
  * Ported from `packages/grafana-data/src/dataframe/DataFrameJSON.ts` of Grafana 13.4.0 (Apache-2.0).

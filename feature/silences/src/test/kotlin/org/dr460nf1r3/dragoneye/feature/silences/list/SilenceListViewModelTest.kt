@@ -13,13 +13,13 @@ import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -195,12 +195,12 @@ class SilenceListViewModelTest {
         runTest {
             silences.silences += first
             silences.error = StackError.SignedOut
-            screens.sessions.setState(SAMPLE_PROFILE.id, SessionState.SignedOut)
+            screens.sessions.setState(PROFILE.id, SessionState.SignedOut)
             val viewModel = open()
             assertEquals(SilenceListState.Failed(StackError.SignedOut), viewModel.state.value)
 
             silences.error = null
-            screens.sessions.setState(SAMPLE_PROFILE.id, SIGNED_IN)
+            screens.sessions.setState(PROFILE.id, SIGNED_IN)
             runCurrent()
 
             assertEquals(listOf(first), viewModel.shown())
@@ -213,7 +213,7 @@ class SilenceListViewModelTest {
             val viewModel = open()
             silences.error = StackError.Unreachable
 
-            val other = SAMPLE_PROFILE.copy(id = ProfileId("work"))
+            val other = PROFILE.copy(id = ProfileId("work"))
             screens.profiles.save(other)
             screens.profiles.activate(other.id)
             runCurrent()
@@ -227,6 +227,20 @@ class SilenceListViewModelTest {
             val viewModel = open(ScreenEnvironment(profiles = FakeProfileStore()))
 
             assertEquals(SilenceListState.NoProfile, viewModel.state.value)
+        }
+
+    @Test
+    fun `a profile without an Alertmanager says so, and nothing is asked`() =
+        runTest {
+            screens.profiles.save(PROFILE.copy(alertmanagerUid = null))
+            screens.silences.error = StackError.Unreachable
+            val viewModel = open()
+            assertEquals(SilenceListState.NoAlertmanager, viewModel.state.value)
+
+            screens.silences.error = null
+            screens.profiles.save(PROFILE)
+            runCurrent()
+            assertEquals(SilenceListState.Content(emptyList()), viewModel.state.value)
         }
 
     private fun TestScope.open(environment: ScreenEnvironment = screens): SilenceListViewModel {

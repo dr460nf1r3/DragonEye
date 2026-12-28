@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -27,6 +28,7 @@ class FakeDashboardViewer(
 
     /** The queries of each panel. They get the window of the view. */
     var queries = emptyList<PanelExpression>()
+    val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
     val views = mutableListOf<DashboardView>()
 
@@ -40,7 +42,9 @@ class FakeDashboardViewer(
         dashboard: Dashboard,
         selection: VariableSelection,
         window: TimeWindow,
+        earlier: EarlierResolution?,
     ): Outcome<ResolvedDashboard> {
+        earlierResolutions += earlier
         windows += window
         return resolution(dashboard, selection)
     }

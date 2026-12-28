@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -61,12 +62,22 @@ class LinkViewModelTest {
         }
 
     @Test
+    fun `the notification of a silence opens the silences of its profile above the open screens`() =
+        runTest {
+            links.open(Link.Silences(office.id))
+
+            assertEquals(LinkedScreens(listOf(SilenceListKey), isAbove = true), links.screens.first())
+            assertEquals(office, profiles.active.first())
+        }
+
+    @Test
     fun `a deleted profile opens nothing`() =
         runTest {
             val deleted = ProfileId("deleted")
             links.open(Link.Surface(SurfaceDestination.Alerts(deleted)))
             links.open(Link.Group(deleted, emptyMap()))
             links.open(Link.Problem(deleted))
+            links.open(Link.Silences(deleted))
 
             assertEquals(null, screenOf(links))
             assertEquals(SAMPLE_PROFILE, profiles.active.first())

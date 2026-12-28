@@ -19,12 +19,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.history.HistoryEnvironment
+import org.dr460nf1r3.dragoneye.feature.history.PROFILE
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryPeriod
 import org.dr460nf1r3.dragoneye.feature.history.filter.daysFrom
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
@@ -211,6 +214,17 @@ class HistoryScreenTest {
         compose.waitForIdle()
     }
 
+    @Test
+    fun `a profile without a relay leads to the settings`() {
+        runBlocking { environment.profiles.save(PROFILE.copy(relayUrl = null)) }
+        show()
+
+        compose.onNodeWithText("No relay").assertIsDisplayed()
+        compose.onNodeWithText("Open settings").performClick()
+
+        assertEquals(listOf("settings"), opened)
+    }
+
     private fun lastMatchers() =
         environment.history.queries
             .last()
@@ -227,7 +241,7 @@ class HistoryScreenTest {
                 HistoryRoute(
                     key = key,
                     onBack = {},
-                    onSignIn = {},
+                    common = CommonLinks(onOpenSettings = { opened += "settings" }),
                     onOpenAlert = { fingerprint: Fingerprint -> opened += "alert ${fingerprint.value}" },
                     onOpenHistory = { fingerprint: Fingerprint -> opened += "history ${fingerprint.value}" },
                     viewModel = viewModel,

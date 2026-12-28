@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Clock
+import java.time.Instant
 
 /** Runs an action of a notification with the same rules as the screens of the app. It does not repeat a write. */
 public class NotificationActions(
@@ -27,6 +28,7 @@ public class NotificationActions(
 ) {
     private val control = RemoteControl(source, silences)
     private val drafts = SilenceDrafts(clock)
+    private val changes = SilenceChanges(silences = silences, control = control, drafts = drafts, clock = clock)
 
     /** Reads the [alerts] again, because the notification can be old. */
     public suspend fun run(
@@ -53,6 +55,20 @@ public class NotificationActions(
             is Outcome.Failure -> ActionResult.Failed(end.error)
         }
 
+    /** Reads the [silence] again, because another person can have changed or ended it. */
+    public suspend fun change(
+        profile: Profile,
+        silence: SilenceId,
+        action: SilenceAction,
+    ): ActionResult = changes.change(profile, silence, action)
+
+    /** Takes a [change] back, so that the silence has the [end] of before. */
+    public suspend fun restore(
+        profile: Profile,
+        silence: SilenceId,
+        end: Instant,
+    ): ActionResult = changes.restore(profile, silence, end)
+
     private suspend fun write(
         profile: Profile,
         action: NotificationAction,
@@ -61,7 +77,9 @@ public class NotificationActions(
         if (alerts.isEmpty()) return ActionResult.NothingToDo
         return when (val user = creator(profile.id)) {
             is Outcome.Success -> {
-                draftOf(action, alerts, user.value)?.let { submit(profile, it) }
+                draftOf(profile = profile, action = action, alerts = alerts, user = user.value)?.let {
+                    submit(profile, it)
+                }
                     ?: ActionResult.OpenApp
             }
 
@@ -72,13 +90,14 @@ public class NotificationActions(
     }
 
     private fun draftOf(
+        profile: Profile,
         action: NotificationAction,
         alerts: List<Alert>,
         user: String,
     ): SilenceDraft? =
         when (action) {
             NotificationAction.ACKNOWLEDGE -> {
-                drafts.acknowledge(alerts, user)
+                drafts.acknowledge(alerts, user, profile.silenceRules)
             }
 
             NotificationAction.SILENCE_ONE_HOUR -> {

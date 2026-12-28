@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,15 +49,18 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val isMotionRemoved = rememberIsMotionRemoved()
-            DragonEyeTheme(isMotionRemoved = isMotionRemoved) {
-                DragonEyeApp(
-                    isMotionRemoved = isMotionRemoved,
-                    login = login,
-                    appLock = appLock,
-                    links = links,
-                    shell = shell,
-                    unlock = unlock,
-                )
+            val colors by shell.colors.collectAsStateWithLifecycle()
+            colors?.let { chosen ->
+                DragonEyeTheme(isMotionRemoved = isMotionRemoved, colors = chosen) {
+                    DragonEyeApp(
+                        isMotionRemoved = isMotionRemoved,
+                        login = login,
+                        appLock = appLock,
+                        links = links,
+                        shell = shell,
+                        unlock = unlock,
+                    )
+                }
             }
         }
     }

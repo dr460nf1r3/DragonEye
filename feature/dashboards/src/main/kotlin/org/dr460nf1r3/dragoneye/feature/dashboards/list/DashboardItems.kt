@@ -21,12 +21,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.sharedWith
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 
 private const val TITLE_LINES = 2

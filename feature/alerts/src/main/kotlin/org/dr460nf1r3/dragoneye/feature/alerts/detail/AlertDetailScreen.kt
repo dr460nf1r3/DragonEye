@@ -37,6 +37,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
+import org.dr460nf1r3.dragoneye.feature.alerts.ChangeHaptic
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionFeedback
@@ -163,6 +164,7 @@ private fun Detail(
     onOpenLink: (String) -> Unit,
     insets: PaddingValues,
 ) {
+    ChangeHaptic(state.alert)
     val spacing = MaterialTheme.spacing
     val section = Modifier.padding(top = spacing.sectionGap)
     RefreshList(isRefreshing = state.loaded.isRefreshing, onRefresh = onRefresh, insets = insets) {

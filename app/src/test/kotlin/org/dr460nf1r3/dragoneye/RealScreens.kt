@@ -39,9 +39,9 @@ internal class RealScreens(
     /** Leaves the question of the update check with a no. */
     fun openForm() {
         waitFor(hasText("Get started"), "the first run does not welcome the user")
-        compose.onNodeWithText("Get started").performClick()
+        compose.onNodeWithText("Get started").performScrollTo().performClick()
         waitFor(hasText("Look for updates?"), "the onboarding does not ask about updates")
-        compose.onNodeWithText("Not now").performClick()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
         waitFor(FORM, "the onboarding does not end with the form")
     }
 

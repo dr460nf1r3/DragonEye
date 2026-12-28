@@ -28,7 +28,16 @@ class GrafanaDashboardCatalogStackTest {
             val all = viewer.search(profile, "").value().associateBy { it.uid }
             val found = viewer.search(profile, "OVERVIEW").value()
 
-            assertEquals(setOf("dragoneye-node", "dragoneye-panels", "dragoneye-v2", "dragoneye-expressions"), all.keys)
+            assertEquals(
+                setOf(
+                    "dragoneye-node",
+                    "dragoneye-panels",
+                    "dragoneye-v2",
+                    "dragoneye-expressions",
+                    "dragoneye-browser",
+                ),
+                all.keys,
+            )
             assertEquals(listOf("dragoneye-node"), found.map { it.uid })
             assertEquals("DragonEye", found.single().folder)
         }
@@ -140,6 +149,7 @@ class GrafanaDashboardCatalogStackTest {
                     scrapeInterval = "5s",
                 ),
                 DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
+                DataSource(uid = "loki", name = "Loki", type = "loki", isDefault = false),
             )
         const val OLD = "dragoneye-old"
         const val STARRED = "dragoneye-panels"

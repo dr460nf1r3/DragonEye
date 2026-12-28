@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.shell
 
 import androidx.compose.material3.Surface
-import org.dr460nf1r3.dragoneye.captureThemed
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,7 +24,7 @@ class NavigationFrameScreenshotTest {
     private fun capture(
         name: String,
         isWide: Boolean,
-    ) = captureThemed(name) {
+    ) = picture(name) {
         NavigationFrame(
             destinations = Destinations.DEFAULT,
             place = Place(DashboardListKey, isOnTop = true),

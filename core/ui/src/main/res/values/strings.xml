@@ -11,6 +11,7 @@
     <string name="ui_local_network_hint">The server is in your local network. Android only connects the app to it with your permission.</string>
     <string name="ui_local_network_allow">Allow access</string>
     <string name="ui_local_network_refused">Access was refused. If Android does not ask again, allow the local network in the settings of the app and then try again.</string>
+    <string name="ui_open_settings">Open settings</string>
     <string name="ui_app_settings">Open app settings</string>
     <string name="ui_certificate">Certificate not trusted</string>
     <string name="ui_certificate_hint">Android does not trust the certificate of the server. If it comes from your own certificate authority, install the authority on the phone and trust user certificates in the profile.</string>

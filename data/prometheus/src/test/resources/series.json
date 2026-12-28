@@ -1,0 +1,17 @@
+{
+  "status": "success",
+  "data": [
+    {
+      "__name__": "node_uname_info",
+      "domainname": "(none)",
+      "instance": "127.0.0.1:9100",
+      "job": "node",
+      "machine": "x86_64",
+      "nodename": "vm",
+      "release": "6.18.44-fc-v5796",
+      "sysname": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC @0"
+    },
+    { "__name__": "up", "instance": "127.0.0.1:9100", "job": "node" }
+  ]
+}

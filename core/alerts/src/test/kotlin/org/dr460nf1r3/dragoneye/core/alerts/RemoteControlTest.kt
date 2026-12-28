@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.alerts
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
@@ -48,6 +49,17 @@ class RemoteControlTest {
 
             assertTrue(submit(isConfirmed = true).isSaved())
             assertEquals("the app lock is off", 0, unlock.requests)
+        }
+
+    @Test
+    fun `the profile decides how many alerts need no confirmation`() =
+        runTest {
+            source.alerts += nodes(2)
+            val careful = SAMPLE_PROFILE.copy(silenceRules = SilenceRules(confirmationLimit = 1))
+
+            val answer = control.submit(careful, draft, isConfirmed = false)
+
+            assertEquals(Outcome.Success(Submission.NeedsConfirmation(alerts = 2)), answer)
         }
 
     @Test

@@ -8,9 +8,10 @@ import androidx.compose.ui.Modifier
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.update.CheckFailure
 import org.dr460nf1r3.dragoneye.core.update.changelogLines
-import org.dr460nf1r3.dragoneye.feature.settings.PHONE
-import org.dr460nf1r3.dragoneye.feature.settings.PHONE_AT_NIGHT
-import org.dr460nf1r3.dragoneye.feature.settings.captureScreen
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,23 +28,31 @@ class UpdateScreenshotTest {
     fun noticeInLight() = section("Updates_notice_light", on.copy(notice = NOTICE))
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = PHONE_DARK)
     fun noticeInDark() = section("Updates_notice_dark", on.copy(notice = NOTICE))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun noticeInGerman() = section("Updates_notice_german", on.copy(notice = NOTICE))
 
     @Test
     fun failedCheck() =
         section("Updates_failed_light", on.copy(progress = UpdateProgress(failure = CheckFailure.LIMIT_REACHED)))
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = PHONE_DARK)
     fun off() = section("Updates_off_dark", UpdatesState(installed = "1.2.0"))
 
     @Test
     fun sheetInLight() = sheet("Changes_light", CHANGES)
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = PHONE_DARK)
     fun sheetInDark() = sheet("Changes_installed_dark", OWN_CHANGES)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun sheetInGerman() = sheet("Changes_german", CHANGES)
 
     /** The text of a stranger, which must stay text. */
     @Test
@@ -61,7 +70,15 @@ class UpdateScreenshotTest {
     fun questionCard() = framed("Start_question_light") { QuestionCard(onChoose = {}) }
 
     @Test
-    @Config(qualifiers = PHONE_AT_NIGHT)
+    @Config(qualifiers = GERMAN + PHONE)
+    fun questionCardInGerman() = framed("Start_question_german") { QuestionCard(onChoose = {}) }
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun updatedCardInGerman() = framed("Start_updated_german") { UpdatedCard(changes = OWN_CHANGES, onClose = {}) }
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
     fun updatedCard() = framed("Start_updated_dark") { UpdatedCard(changes = OWN_CHANGES, onClose = {}) }
 
     private fun section(
@@ -72,7 +89,7 @@ class UpdateScreenshotTest {
     private fun sheet(
         name: String,
         changes: Changes,
-    ) = captureScreen(name) {
+    ) = picture(name) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             val modifier = Modifier.padding(top = MaterialTheme.spacing.sheetMargin)
             ChangesContent(changes, onOpenPage = {}, modifier = modifier)
@@ -82,7 +99,7 @@ class UpdateScreenshotTest {
     private fun framed(
         name: String,
         content: @Composable () -> Unit,
-    ) = captureScreen(name) {
+    ) = picture(name) {
         Surface { Surface(Modifier.padding(MaterialTheme.spacing.screenMargin), content = content) }
     }
 }

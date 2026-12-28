@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsRoute
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
@@ -137,6 +138,7 @@ class UpdateFlowTest {
                 appLock = FakeAppLockSettings(),
                 screenLock = { true },
                 unlock = FakeDeviceUnlock(),
+                appearance = FakeAppearanceSettings(),
             )
         val updates = bench.viewModel()
         compose.setContent {
