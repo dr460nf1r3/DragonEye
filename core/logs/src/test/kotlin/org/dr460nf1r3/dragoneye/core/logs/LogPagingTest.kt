@@ -75,6 +75,17 @@ class LogPagingTest {
         }
 
     @Test
+    fun `the gap is behind the lines of the time that has too many`() =
+        runTest {
+            val lines = listOf(line("new", at = 9)) + List(5) { line("$it", at = 5) } + line("old", at = 1)
+
+            val paging = sourceOf(lines, maximum = 3).allPages(SAMPLE_PROFILE, query(limit = 3))
+
+            assertEquals(listOf("new", "0", "1", "2", "old"), paging.lines.map { it.text })
+            assertEquals(setOf(4), paging.gaps)
+        }
+
+    @Test
     fun `a range without lines has one page`() {
         val paging = LogPaging(query(limit = 3)).with(LogPage(emptyList(), limit = 3))
 

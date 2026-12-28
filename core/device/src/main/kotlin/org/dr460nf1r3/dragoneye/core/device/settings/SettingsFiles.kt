@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import java.io.File
@@ -56,6 +57,14 @@ internal class SettingsFiles(
             format = serializer<SurfaceState>(),
             initial = SurfaceState(),
             unreadable = SurfaceState(),
+        )
+
+    fun logs(): DataStore<LogSettings> =
+        open(
+            name = "logs.json",
+            format = serializer<LogSettings>(),
+            initial = LogSettings(),
+            unreadable = LogSettings(),
         )
 
     private fun <T> open(

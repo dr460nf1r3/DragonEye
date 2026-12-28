@@ -19,10 +19,14 @@ public class LogPaging private constructor(
 
     /**
      * Lines can be missing, because one time has as many lines as the server gives in one page, or more. The next page
-     * would have the same lines again, so the list continues with the lines before this time.
+     * would have the same lines again, so the list continues with the lines before this time. Each number is the number
+     * of [lines] above such a place.
      */
+    public val gaps: Set<Int>
+        get() = state.gaps
+
     public val hasGap: Boolean
-        get() = state.hasGap
+        get() = gaps.isNotEmpty()
 
     /** The range has older lines, but the list has no place for them. */
     public val isFull: Boolean
@@ -57,7 +61,7 @@ public class LogPaging private constructor(
                 lines = all.take(MAX_LINES),
                 end = end,
                 hasOlder = all.size > MAX_LINES || !isAtStart,
-                hasGap = hasGap || isStuck,
+                gaps = if (isStuck) gaps + all.size else gaps,
                 permitted = if (page.limit < nextLimit) page.limit else state.permitted,
             )
         return LogPaging(query, following)
@@ -68,7 +72,7 @@ public class LogPaging private constructor(
         /** The end of the next range. */
         val end: Instant,
         val hasOlder: Boolean = true,
-        val hasGap: Boolean = false,
+        val gaps: Set<Int> = emptySet(),
         /** The largest limit that the server permits, as far as an answer told it. */
         val permitted: Int = Int.MAX_VALUE,
     )
