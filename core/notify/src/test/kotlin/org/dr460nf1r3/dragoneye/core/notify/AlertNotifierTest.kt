@@ -6,14 +6,17 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -27,9 +30,15 @@ class AlertNotifierTest {
     private val source = FakeAlertSource()
     private val store = FakeNotificationStore()
     private val display = FakeNotificationDisplay()
-    private val board = NotificationBoard(store, display)
+    private val shown =
+        ShownNotifications(
+            store = store,
+            display = display,
+            profiles = FakeProfileStore(SAMPLE_PROFILE),
+            isSignedIn = { true },
+        )
     private var zone: ZoneId = ZoneOffset.UTC
-    private val notifier = AlertNotifier(source = source, board = board, clock = CLOCK) { zone }
+    private val notifier = AlertNotifier(source = source, shown = shown, clock = CLOCK) { zone }
     private val disk = alert("Disk")
 
     @Test
@@ -47,8 +56,11 @@ class AlertNotifierTest {
     fun `two refreshes at the same time show an alert once`() =
         runTest {
             source.groups += group(disk)
-            val slow = source.afterRead { yield() }
-            val notifier = AlertNotifier(source = slow, board = board, clock = CLOCK) { zone }
+            val slow =
+                object : AlertSource by source {
+                    override suspend fun groups(profile: Profile) = source.groups(profile).also { yield() }
+                }
+            val notifier = AlertNotifier(source = slow, shown = shown, clock = CLOCK) { zone }
 
             List(5) { launch { notifier.refresh(SAMPLE_PROFILE) } }.forEach { it.join() }
 

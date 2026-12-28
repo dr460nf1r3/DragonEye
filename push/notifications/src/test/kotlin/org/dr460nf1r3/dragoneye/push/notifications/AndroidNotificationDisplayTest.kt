@@ -72,22 +72,6 @@ class AndroidNotificationDisplayTest {
         }
 
     @Test
-    fun `a sign-out removes the notifications of its profile only`() =
-        runTest {
-            display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"))))
-            display.showSilences(SAMPLE_PROFILE, silencePlanOf())
-            display.showUnreadable(SAMPLE_PROFILE, StackError.SignedOut, Delivery.SILENT)
-            display.show(OFFICE, planOf(notificationOf(firing("Disk"))))
-            assertEquals(4, phone.shown.size)
-
-            display.remove(SAMPLE_PROFILE.id, isErrorKept = true)
-            assertEquals(2, phone.shown.size)
-            display.remove(SAMPLE_PROFILE.id, isErrorKept = false)
-
-            assertEquals("Office", phone.single.extras.getString(Notification.EXTRA_SUB_TEXT))
-        }
-
-    @Test
     fun `the worst alert decides the channel, and a silent delivery keeps it`() =
         runTest {
             suspend fun show(
@@ -194,6 +178,24 @@ class AndroidNotificationDisplayTest {
             assertEquals(1, phone.shown.size)
             display.show(SAMPLE_PROFILE, planOf())
             assertTrue(phone.shown.isEmpty())
+        }
+
+    @Test
+    fun `takes everything of one profile away, also a Live Update and the result of an action`() =
+        runTest {
+            phone.source.alerts += firing("Disk")
+            phone.display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"))))
+            phone.touch("Acknowledge")
+            phone.display.showSilences(SAMPLE_PROFILE, silencePlanOf())
+            phone.display.showUnreadable(SAMPLE_PROFILE, StackError.SignedOut, Delivery.SOUND)
+            phone.display.show(OFFICE, planOf(notificationOf(firing("Web"))))
+            assertEquals(4, phone.shown.size)
+
+            phone.display.removeAlerts(SAMPLE_PROFILE.id)
+            assertEquals(setOf("home/unreadable", "office/node"), phone.shown.keys)
+
+            phone.display.removeAll(SAMPLE_PROFILE.id)
+            assertEquals(setOf("office/node"), phone.shown.keys)
         }
 
     @Test

@@ -9,12 +9,15 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 
+/** The [profiles] are the stored ones, because a store that deletes the state with its profile needs this one. */
 internal class FileNotificationStore(
     private val file: DataStore<StoredNotifications>,
+    private val profiles: ProfileStore,
     private val logger: Logger,
 ) : NotificationStore,
     ProfileData {
@@ -30,12 +33,17 @@ internal class FileNotificationStore(
         profile: ProfileId,
         change: (ProfileNotifications) -> ProfileNotifications,
     ): Outcome<Unit> =
-        file.save(logger, "notifications of a profile") { stored ->
+        file.saveOf(
+            profile = profile,
+            profiles = profiles,
+            logger = logger,
+            content = "notifications of a profile",
+        ) { stored ->
             val state = change(stored.profiles[profile] ?: ProfileNotifications())
             stored.copy(profiles = stored.profiles + (profile to state))
         }
 
-    /** The other ends leave the choices of the user. `NotificationBoard` takes the alerts out of the state. */
+    /** The other ends leave the choices of the user. `ShownNotifications` takes the alerts out of the state. */
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,

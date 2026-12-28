@@ -62,13 +62,15 @@ internal class AndroidNotificationDisplay
             posted.post(NotificationTag.forError(profile.id), errors.cardOf(profile, error, delivery))
         }
 
-        override suspend fun remove(
-            profile: ProfileId,
-            isErrorKept: Boolean,
-        ) {
-            val error = NotificationTag.forError(profile)
+        override fun removeAll(profile: ProfileId) {
             posted.all.keys
-                .filter { it.profile == profile && !(isErrorKept && it == error) }
+                .filter { it.profile == profile }
+                .forEach(posted::cancel)
+        }
+
+        override fun removeAlerts(profile: ProfileId) {
+            posted.all.keys
+                .filter { it.profile == profile && it != NotificationTag.forError(profile) }
                 .forEach(posted::cancel)
         }
     }

@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
-import org.dr460nf1r3.dragoneye.core.notify.NotificationBoard
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
@@ -76,7 +76,9 @@ internal class Phone :
             channels = channels,
             posted = posted,
         )
-    val board = NotificationBoard(store, display)
+    var isSignedIn = true
+    val notifications =
+        ShownNotifications(store = store, display = display, profiles = profiles, isSignedIn = { isSignedIn })
 
     init {
         application.phone = this
@@ -106,7 +108,7 @@ internal class Phone :
                     silences = SilenceResultCards(application, changes, clock),
                 ),
             posted = posted,
-            board = board,
+            notifications = notifications,
         )
 
     private fun opening(target: String): PendingIntent {

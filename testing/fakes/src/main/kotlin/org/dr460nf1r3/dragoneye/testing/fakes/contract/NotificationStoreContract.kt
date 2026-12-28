@@ -12,8 +12,9 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-abstract class NotificationStoreContract : StorageContract() {
-    protected abstract val store: NotificationStore
+abstract class NotificationStoreContract :
+    ProfileStatesContract<ProfileNotifications>(ProfileNotifications(), ProfileNotifications(pollingMinutes = 60)) {
+    abstract override val store: NotificationStore
 
     @Test
     fun `a new store has the defaults, and each profile has its own state`() =

@@ -450,4 +450,5 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 36. `OfflineStore` and `NotificationStore` have the same contract `ProfileStates` of `core:model` for the value of a profile.
 37. A saved result shows on a dashboard with a connection only if the variables have the same values. Without this rule, the values of one host stood under the name of another until the server answered.
 38. The refresh and the fill do not query a panel that can show log lines, because the phone could not keep the answer.
-39. `ActionRunner` shows the result of a notification action through a `Page` of `NotificationBoard`, as the refresh does. An answer that comes after the sign-out therefore does not bring the notification back.
+39. `ActionRunner` shows the result of a notification action through `ShownNotifications`, as the refresh does. An answer that comes after the sign-out therefore does not bring the notification back.
+40. A `ProfileStates` store refuses a change for a profile that does not exist. The rule of the notification state is thus also the rule of the choices for the refresh.

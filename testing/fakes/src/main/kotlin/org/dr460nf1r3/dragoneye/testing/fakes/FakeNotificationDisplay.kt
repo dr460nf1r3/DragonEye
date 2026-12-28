@@ -47,11 +47,13 @@ class FakeNotificationDisplay(
         unreadable = error to delivery
     }
 
-    override suspend fun remove(
-        profile: ProfileId,
-        isErrorKept: Boolean,
-    ) {
-        removed += profile
-        if (!isErrorKept) unreadable = null
+    override fun removeAll(profile: ProfileId) {
+        removeAlerts(profile)
+        unreadable = null
+    }
+
+    override fun removeAlerts(profile: ProfileId) {
+        plans.clear()
+        silencePlans.clear()
     }
 }

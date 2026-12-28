@@ -71,11 +71,11 @@ internal class DeviceFiles(
             disk = disk,
         )
 
-    val offline = FileOfflineStore(settings.offline(), logger)
+    val offline = FileOfflineStore(settings.offline(), savedProfiles, logger)
 
     /** Writes for as long as the process lives, because the answer of a closed screen counts too. */
     val keptWriter = KeptWriter(kept, scope) { offline.enabled.first() }
-    val notifications = FileNotificationStore(settings.notifications(), logger)
+    val notifications = FileNotificationStore(settings.notifications(), savedProfiles, logger)
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces())
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)

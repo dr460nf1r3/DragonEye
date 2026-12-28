@@ -11,8 +11,9 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-abstract class OfflineStoreContract : StorageContract() {
-    protected abstract val store: OfflineStore
+abstract class OfflineStoreContract :
+    ProfileStatesContract<ProfileOffline>(ProfileOffline(), ProfileOffline(RefreshInterval.DAY)) {
+    abstract override val store: OfflineStore
 
     @Test
     fun `keeps data and refreshes nothing until the user decides`() =

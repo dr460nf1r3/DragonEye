@@ -268,7 +268,8 @@ class NotificationActionReceiverTest {
         phone.actionSource =
             object : AlertSource by phone.source {
                 override suspend fun alerts(profile: Profile): Outcome<List<Alert>> {
-                    phone.board.forget(profile.id, ProfileEnd.SIGNED_OUT)
+                    phone.isSignedIn = false
+                    phone.notifications.forget(profile.id, ProfileEnd.SIGNED_OUT)
                     return phone.source.alerts(profile)
                 }
             }

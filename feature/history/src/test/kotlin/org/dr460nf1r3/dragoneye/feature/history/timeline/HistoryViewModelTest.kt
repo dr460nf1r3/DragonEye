@@ -208,6 +208,26 @@ class HistoryViewModelTest {
             assertTrue(!viewModel.content().isRefreshing)
         }
 
+    /** A list without entries would say that there was no such alert. */
+    @Test
+    fun `a filter that the relay refuses is an error, and the user can remove it`() =
+        runTest {
+            val refusal = StackError.Server(400, "A matcher of the query is not valid or too long")
+            val answer = environment.history.answer
+            environment.history.answer = { query ->
+                if (query.matchers.isEmpty()) answer(query) else Outcome.Failure(refusal)
+            }
+            val viewModel = shown()
+
+            viewModel.add(CRITICAL)
+            runCurrent()
+            assertEquals(Timeline.Failed(refusal), viewModel.open().timeline)
+
+            viewModel.remove(CRITICAL)
+            runCurrent()
+            assertEquals(listOf(1L, 2L), viewModel.ids())
+        }
+
     @Test
     fun `a first page that fails can be tried again`() =
         runTest {

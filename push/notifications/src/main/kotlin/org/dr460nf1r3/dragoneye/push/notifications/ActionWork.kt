@@ -20,9 +20,15 @@ internal class ActionWork
         private val actions: NotificationActions,
         private val queue: RefreshQueue,
     ) {
-        suspend fun run(touch: ActionTouch): ActionResult {
-            val profile = profiles.profiles.first().find { it.id == touch.tag.profile }
-            val result = if (profile == null) ActionResult.NothingToDo else act(profile, touch)
+        /** Null if the user deleted it. */
+        suspend fun profileOf(touch: ActionTouch): Profile? =
+            profiles.profiles.first().find { it.id == touch.tag.profile }
+
+        suspend fun run(
+            profile: Profile,
+            touch: ActionTouch,
+        ): ActionResult {
+            val result = act(profile, touch)
             when (result) {
                 is ActionResult.Done,
                 is ActionResult.Extended,

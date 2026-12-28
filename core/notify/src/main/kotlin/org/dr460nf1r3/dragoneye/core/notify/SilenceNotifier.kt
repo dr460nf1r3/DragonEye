@@ -18,21 +18,20 @@ import java.time.ZonedDateTime
  */
 public class SilenceNotifier(
     private val silences: SilenceControl,
-    private val board: NotificationBoard,
+    private val shown: ShownNotifications,
     private val queue: RefreshQueue,
     /** The name of the user in Grafana, which the app writes into each silence. */
     private val creator: suspend (ProfileId) -> Outcome<String>,
     /** In the zone where the phone is now. */
     private val now: () -> ZonedDateTime,
 ) {
-    private val store = board.store
-    private val display = board.display
+    private val store = shown.store
+    private val display = shown.display
     private val turn = Mutex()
 
     /** A failure changes nothing, so the wake-up of an earlier refresh stays. */
     public suspend fun refresh(profile: Profile): Outcome<Unit> =
         turn.withLock {
-            val page = board.open(profile.id)
             val rule = store.rules.first().silences
             when {
                 !display.canShow() -> {
@@ -40,21 +39,18 @@ public class SilenceNotifier(
                 }
 
                 !rule.isOn -> {
-                    apply(page = page, profile = profile, silences = emptyList(), user = "")
+                    apply(profile, silences = emptyList(), user = "")
                 }
 
                 else -> {
                     silences.silences(profile).then { all ->
-                        creator(profile.id).then { user ->
-                            apply(page = page, profile = profile, silences = all, user = user)
-                        }
+                        creator(profile.id).then { user -> apply(profile, all, user) }
                     }
                 }
             }
         }
 
     private suspend fun apply(
-        page: NotificationBoard.Page,
         profile: Profile,
         silences: List<Silence>,
         user: String,
@@ -74,7 +70,7 @@ public class SilenceNotifier(
                 delivery = rules.silenceDeliveryAt(moment),
             )
         val content = plan.show.map { it.copy(isOwn = it.silence.creator == user) }
-        page.change {
+        shown.change(profile) {
             display.showSilences(profile, plan.copy(show = content))
             store.updateState(profile.id) { it.copy(silences = plan.shown) }
         }

@@ -22,7 +22,6 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
-import org.dr460nf1r3.dragoneye.core.notify.NotificationBoard
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.PushEvents
@@ -30,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushInbox
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
@@ -46,7 +46,7 @@ internal interface PushModule {
 
     @Binds
     @IntoSet
-    fun notificationData(board: NotificationBoard): ProfileData
+    fun notificationData(shown: ShownNotifications): ProfileData
 
     companion object {
         @Provides
@@ -54,23 +54,32 @@ internal interface PushModule {
         @AppScope
         fun scope(): CoroutineScope = scopeOfProcess()
 
+        /** Not from the [Sessions] of the app, because their sign-out changes the notifications. */
         @Provides
         @Singleton
-        fun board(
+        fun shownNotifications(
             store: NotificationStore,
             display: NotificationDisplay,
-        ): NotificationBoard = NotificationBoard(store, display)
+            profiles: ProfileStore,
+            authentication: Authentication,
+        ): ShownNotifications =
+            ShownNotifications(
+                store = store,
+                display = display,
+                profiles = profiles,
+                isSignedIn = { authentication.sessions.loginName(it) != null },
+            )
 
         @Provides
         @Singleton
         fun notifier(
             source: AlertSource,
-            board: NotificationBoard,
+            shown: ShownNotifications,
             clock: Clock,
         ): AlertNotifier =
             AlertNotifier(
                 source = source,
-                board = board,
+                shown = shown,
                 clock = clock,
                 zone = ZoneId::systemDefault,
             )
@@ -79,14 +88,14 @@ internal interface PushModule {
         @Singleton
         fun silenceNotifier(
             silences: SilenceControl,
-            board: NotificationBoard,
+            shown: ShownNotifications,
             queue: RefreshQueue,
             clock: Clock,
             sessions: Sessions,
         ): SilenceNotifier =
             SilenceNotifier(
                 silences = silences,
-                board = board,
+                shown = shown,
                 queue = queue,
                 creator = sessions::userName,
                 now = { clock.instant().atZone(ZoneId.systemDefault()) },

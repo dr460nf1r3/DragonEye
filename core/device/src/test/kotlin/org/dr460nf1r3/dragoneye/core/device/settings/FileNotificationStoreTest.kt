@@ -57,7 +57,11 @@ class FileNotificationStoreTest : NotificationStoreContract() {
     fun openStore() {
         val logger = FakeLogger()
         file =
-            FileNotificationStore(SettingsFiles(folder.root, CoroutineScope(process), logger).notifications(), logger)
+            FileNotificationStore(
+                file = SettingsFiles(folder.root, CoroutineScope(process), logger).notifications(),
+                profiles = profiles,
+                logger = logger,
+            )
     }
 
     /**

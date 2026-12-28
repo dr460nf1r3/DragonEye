@@ -31,9 +31,9 @@ public interface NotificationDisplay {
         delivery: Delivery,
     )
 
-    /** Removes the notifications of the profile. Only the one of [showUnreadable] has no text of an alert. */
-    public suspend fun remove(
-        profile: ProfileId,
-        isErrorKept: Boolean,
-    )
+    /** Removes each notification of the [profile], also the result of an action and a Live Update. */
+    public fun removeAll(profile: ProfileId)
+
+    /** Does the same, but keeps the notification of [showUnreadable], which names no alert. */
+    public fun removeAlerts(profile: ProfileId)
 }

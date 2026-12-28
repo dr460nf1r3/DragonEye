@@ -75,6 +75,12 @@ for file in "${workflows[@]}" "${actions[@]}"; do
 		| all(.with["persist-credentials"] == false)' "$json"
 	rule "$file must give a value to a shell script through env, because an expression becomes a part of the script" \
 		'[.. | objects | .run? | strings] | all(contains("{{") | not)' "$json"
+	rule "$file must not have continue-on-error, because GitHub then reports success for a failure" \
+		'[.. | objects | has("continue-on-error")] | any | not' "$json"
+	# A step with always() still fails its job, but a check that waits for a failure never runs in a good job.
+	rule "$file may only upload files in a step that runs after a failure, because its job passes without the step" \
+		'[.. | objects | select(.if? | strings | test("\\b(failure|cancelled) *\\("; "i"))]
+		| all(.uses // "" | startswith("actions/upload-artifact@"))' "$json"
 	rule "only the signing step and the F-Droid step of the job release may read secrets, and $file does it too" \
 		'del(.jobs.release.steps[]? | select(.run // "" | test("scripts/(sign-release|build-fdroid-repo)\\.sh")))
 		| tostring | test("\\bsecrets\\b"; "i") | not' "$json"

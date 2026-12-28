@@ -42,7 +42,8 @@ class FileOfflineStoreTest : OfflineStoreContract() {
     @Before
     fun open() {
         val logger = FakeLogger()
-        file = FileOfflineStore(SettingsFiles(folder.root, CoroutineScope(process), logger).offline(), logger)
+        val stored = SettingsFiles(folder.root, CoroutineScope(process), logger).offline()
+        file = FileOfflineStore(stored, profiles, logger)
     }
 
     /** The store writes this file first and removes an empty directory in its place. */

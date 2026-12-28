@@ -117,6 +117,22 @@ refuses "check-pipeline: refuses a trace in a workflow" "must not trace" \
 refuses "check-pipeline: refuses a trace in a script" "must not trace" \
 	broken scripts/sign-release.sh 's/^set -euo pipefail/set -euxo pipefail/'
 
+hidden="must not have continue-on-error"
+refuses "check-pipeline: refuses a job whose failure counts as a success" "$hidden" \
+	broken "$ci" 's/^    name: Gradle check/&\n    continue-on-error: true/'
+refuses "check-pipeline: refuses a step whose failure counts as a success" "$hidden" \
+	broken "$ci" 's/^      - name: Integration tests/&\n        continue-on-error: true/'
+refuses "check-pipeline: refuses such a step in the book" "$hidden" \
+	broken "$docs" '0,/^      - name: .*/ s//&\n        continue-on-error: true/'
+refuses "check-pipeline: refuses such a step in a composite action" "$hidden" \
+	broken .github/actions/setup-nix/action.yml '0,/^    - / s//    - continue-on-error: true\n      /'
+for condition in 'failure()' 'always() \&\& cancelled()'; do
+	refuses "check-pipeline: refuses a check that only runs with $condition" "may only upload" \
+		broken "$ci" "s/^      - name: Smoke test/&\n        if: $condition/"
+done
+refuses "check-pipeline: refuses a result that is only read after a failure" "may only upload" \
+	broken "$ci" 's/^      - name: Check the result of each job/&\n        if: failure()/'
+
 refuses "check-pipeline: refuses to stop a release" "stop a release" \
 	broken "$ci" 's/^  cancel-in-progress: .*/  cancel-in-progress: true/'
 refuses "check-pipeline: refuses a release without a tag" "for a tag only" \
@@ -131,7 +147,7 @@ refuses "check-pipeline: refuses the settings of the flake in the release" "may 
 	in_release 's/nix develop .#release/nix develop --accept-flake-config .#release/'
 refuses "check-pipeline: refuses the shell with all tools in the release" "may only have the steps" \
 	in_release 's/nix develop .#release/nix develop .#ci/'
-refuses "check-pipeline: refuses to continue after a failed step of the release" "may only have the steps" \
+refuses "check-pipeline: refuses to continue after a failed step of the release" "must not have continue-on-error" \
 	in_release 's/^      - name: Attest.*/&\n        continue-on-error: true/'
 refuses "check-pipeline: refuses another binary cache in the release" "without a binary cache" \
 	in_release 's/^          set_as_trusted_user: .*/&\n          extra_nix_config: extra-substituters = https:\/\/example.org/'

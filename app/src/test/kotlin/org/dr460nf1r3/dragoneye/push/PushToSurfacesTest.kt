@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
-import org.dr460nf1r3.dragoneye.core.notify.NotificationBoard
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceRefresh
@@ -48,7 +48,13 @@ class PushToSurfacesTest {
     private val push =
         PushModule.notifier(
             source = source,
-            board = NotificationBoard(FakeNotificationStore(), FakeNotificationDisplay()),
+            shown =
+                ShownNotifications(
+                    store = FakeNotificationStore(),
+                    display = FakeNotificationDisplay(),
+                    profiles = FakeProfileStore(WITH_RELAY),
+                    isSignedIn = { true },
+                ),
             clock = clock,
         )
     private val refresh =

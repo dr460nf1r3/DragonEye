@@ -6,10 +6,10 @@ import dagger.hilt.internal.GeneratedComponent
 import dagger.hilt.internal.GeneratedComponentManager
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
-import org.dr460nf1r3.dragoneye.core.notify.NotificationBoard
 import org.dr460nf1r3.dragoneye.core.notify.PushRegistrar
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceRegistry
@@ -41,13 +41,14 @@ class WorkApplication :
         val display = FakeNotificationDisplay()
         val transport = FakePushTransport(PushWay.UNIFIED_PUSH)
         val clock: Clock = Clock.fixed(Instant.parse("2026-12-27T06:00:00Z"), ZoneOffset.UTC)
-        private val board = NotificationBoard(store, display)
+        private val shownNotifications =
+            ShownNotifications(store = store, display = display, profiles = profiles, isSignedIn = { true })
         private val notifier =
-            AlertNotifier(source = alerts, board = board, clock = clock) { ZoneOffset.UTC }
+            AlertNotifier(source = alerts, shown = shownNotifications, clock = clock) { ZoneOffset.UTC }
         private val silenceNotifier by lazy {
             SilenceNotifier(
                 silences = silences,
-                board = board,
+                shown = shownNotifications,
                 queue = queue(),
                 creator = { Outcome.Success("Dragon") },
             ) { clock.instant().atZone(ZoneOffset.UTC) }

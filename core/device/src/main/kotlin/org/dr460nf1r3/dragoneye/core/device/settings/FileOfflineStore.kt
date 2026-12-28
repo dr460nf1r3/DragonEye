@@ -11,9 +11,11 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 
 internal class FileOfflineStore(
     private val file: DataStore<StoredOffline>,
+    private val profiles: ProfileStore,
     private val logger: Logger,
 ) : OfflineStore,
     ProfileData {
@@ -29,7 +31,12 @@ internal class FileOfflineStore(
         profile: ProfileId,
         change: (ProfileOffline) -> ProfileOffline,
     ): Outcome<Unit> =
-        file.save(logger, "settings of the refresh in the background") { stored ->
+        file.saveOf(
+            profile = profile,
+            profiles = profiles,
+            logger = logger,
+            content = "settings of the refresh in the background",
+        ) { stored ->
             val state = change(stored.profiles[profile] ?: ProfileOffline())
             stored.copy(profiles = stored.profiles + (profile to state))
         }

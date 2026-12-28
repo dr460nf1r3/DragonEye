@@ -2,9 +2,10 @@ package org.dr460nf1r3.dragoneye.push.notifications
 
 import android.app.Notification
 import kotlinx.coroutines.withTimeoutOrNull
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.ActionResult
-import org.dr460nf1r3.dragoneye.core.notify.NotificationBoard
+import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
@@ -24,20 +25,28 @@ internal class ActionRunner
         private val permission: ActionPermission,
         private val cards: ActionCards,
         private val posted: PostedNotifications,
-        private val board: NotificationBoard,
+        private val notifications: ShownNotifications,
     ) {
         /** The second touch of a double touch arrives when the notification has the result and no such action. */
         suspend fun run(touch: ActionTouch) {
-            val page = board.open(touch.tag.profile)
             val shown = posted.all[touch.tag]?.takeIf { intents.isOffered(touch, it) } ?: return
-            if (permission.isRefused()) {
-                page.change { posted.post(touch.tag, cards.locked(shown, touch)) }
-            } else {
-                page.change { posted.post(touch.tag, cards.running(shown, touch)) }
-                val result = withTimeoutOrNull(LIMIT) { work.run(touch) }.takeUnless { it == LOST }
-                page.change { show(touch, shown, result) }
-                if (result == null) work.refresh(touch)
+            val profile = work.profileOf(touch)
+            when {
+                profile == null -> posted.cancel(touch.tag)
+                permission.isRefused() -> posted.post(touch.tag, cards.locked(shown, touch))
+                else -> act(profile, touch, shown)
             }
+        }
+
+        private suspend fun act(
+            profile: Profile,
+            touch: ActionTouch,
+            shown: Notification,
+        ) {
+            notifications.change(profile) { posted.post(touch.tag, cards.running(shown, touch)) }
+            val result = withTimeoutOrNull(LIMIT) { work.run(profile, touch) }.takeUnless { it == LOST }
+            notifications.change(profile) { show(touch, shown, result) }
+            if (result == null) work.refresh(touch)
         }
 
         private suspend fun show(
