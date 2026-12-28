@@ -323,6 +323,11 @@ repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `core/chart/src/main/res/drawable/chart_time.xml`
+- `core/look/src/main/res/drawable/look_critical.xml`
+- `core/look/src/main/res/drawable/look_info.xml`
+- `core/look/src/main/res/drawable/look_neutral.xml`
+- `core/look/src/main/res/drawable/look_ok.xml`
+- `core/look/src/main/res/drawable/look_warning.xml`
 - `core/queryview/src/main/res/drawable/queryview_run.xml`
 - `core/queryview/src/main/res/drawable/queryview_save.xml`
 - `core/queryview/src/main/res/drawable/queryview_stop.xml`
@@ -330,21 +335,16 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_alert.xml`
 - `core/ui/src/main/res/drawable/ui_arrow_back.xml`
 - `core/ui/src/main/res/drawable/ui_browser.xml`
-- `core/ui/src/main/res/drawable/ui_check.xml`
 - `core/ui/src/main/res/drawable/ui_clear.xml`
-- `core/ui/src/main/res/drawable/ui_close.xml`
 - `core/ui/src/main/res/drawable/ui_collapse.xml`
 - `core/ui/src/main/res/drawable/ui_dashboard.xml`
 - `core/ui/src/main/res/drawable/ui_delete.xml`
 - `core/ui/src/main/res/drawable/ui_done.xml`
 - `core/ui/src/main/res/drawable/ui_drop_down.xml`
-- `core/ui/src/main/res/drawable/ui_exclamation.xml`
 - `core/ui/src/main/res/drawable/ui_expand.xml`
 - `core/ui/src/main/res/drawable/ui_history.xml`
-- `core/ui/src/main/res/drawable/ui_info.xml`
 - `core/ui/src/main/res/drawable/ui_lock.xml`
 - `core/ui/src/main/res/drawable/ui_log.xml`
-- `core/ui/src/main/res/drawable/ui_minus.xml`
 - `core/ui/src/main/res/drawable/ui_more.xml`
 - `core/ui/src/main/res/drawable/ui_query.xml`
 - `core/ui/src/main/res/drawable/ui_search.xml`
@@ -380,10 +380,10 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 These drawables were drawn for this project and are not from an icon set.
 
-| File                                                   | Content                              |
-| ------------------------------------------------------ | ------------------------------------ |
-| `app/src/main/res/drawable/ic_launcher_background.xml` | Background of the launcher icon      |
-| `app/src/main/res/drawable/ic_launcher_foreground.xml` | Eye of the launcher icon             |
-| `app/src/main/res/drawable/ic_launcher_monochrome.xml` | Eye of the themed launcher icon      |
-| `app/src/main/res/drawable/splash_eye.xml`             | Animated eye at the start of the app |
-| `core/ui/src/main/res/drawable/ui_eye.xml`             | Eye in the status bar                |
+| File                                                         | Content                              |
+| ------------------------------------------------------------ | ------------------------------------ |
+| `core/look/src/main/res/drawable/ic_launcher_background.xml` | Background of the launcher icon      |
+| `core/look/src/main/res/drawable/ic_launcher_foreground.xml` | Eye of the launcher icon             |
+| `core/look/src/main/res/drawable/ic_launcher_monochrome.xml` | Eye of the themed launcher icon      |
+| `app/src/main/res/drawable/splash_eye.xml`                   | Animated eye at the start of the app |
+| `core/ui/src/main/res/drawable/ui_eye.xml`                   | Eye in the status bar                |

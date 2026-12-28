@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -34,6 +33,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleSections
+import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleState
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -94,8 +94,7 @@ private fun Sections(
     }
     val rules: @Composable (Modifier) -> Unit = { modifier ->
         RuleSections(
-            rules = state.rules,
-            isAppLockEnabled = state.isAppLockEnabled,
+            state = state.rules,
             onChange = actions.onChangeRules,
             modifier = modifier,
         )
@@ -141,8 +140,7 @@ private fun NotificationsScreenPreview() {
                             distributors = Distributors(installed = emptyList(), current = null),
                             ways = emptySet(),
                         ),
-                    rules = NotificationRules(),
-                    isAppLockEnabled = false,
+                    rules = RuleState(hasWatch = true),
                 ),
             permission = NotificationPermission.GRANTED,
             zone = ZoneOffset.UTC,

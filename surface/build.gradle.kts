@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":core:alerts"))
     implementation(project(":core:chart"))
     implementation(project(":core:ui"))
+    implementation(project(":core:look"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.collection)

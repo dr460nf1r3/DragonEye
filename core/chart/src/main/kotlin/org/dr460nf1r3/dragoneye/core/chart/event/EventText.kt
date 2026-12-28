@@ -6,10 +6,10 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.format.hueOf
 import org.dr460nf1r3.dragoneye.core.chart.format.withoutInvisibleParts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.look.alertLook
 import org.dr460nf1r3.dragoneye.core.model.limited
 import org.dr460nf1r3.dragoneye.core.model.serverText
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
-import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
 
 internal const val EVENT_TEXT_LIMIT: Int = 4_000
 private const val TAG_NAMES =

@@ -11,6 +11,7 @@ import androidx.glance.text.Text
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.surface.R
 import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
+import org.dr460nf1r3.dragoneye.core.look.R as Look
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** A widget without a value says why. A part of the [reason] is not readable, so its mark takes the place of it. */
@@ -64,6 +65,6 @@ internal val SurfaceContent.Reason.mark: Int
             SurfaceContent.Reason.SIGNED_OUT -> R.drawable.surface_signed_out
             SurfaceContent.Reason.UNREACHABLE -> R.drawable.surface_unreachable
             SurfaceContent.Reason.GONE -> R.drawable.surface_gone
-            SurfaceContent.Reason.FAILED -> Icons.drawable.ui_exclamation
+            SurfaceContent.Reason.FAILED -> Look.drawable.look_warning
             SurfaceContent.Reason.LOG_LINES -> R.drawable.surface_refused
         }

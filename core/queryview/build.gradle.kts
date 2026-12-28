@@ -20,6 +20,7 @@ dependencies {
     api(libs.kotlinx.serialization.core)
 
     implementation(project(":core:chart"))
+    implementation(project(":core:look"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.runtime.annotation)

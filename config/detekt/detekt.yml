@@ -42,7 +42,9 @@ dragoneye:
       - "**/core/device/**/AndroidLogger.kt" # The project logger itself writes to the Android log.
       - "**/relay/CommandOutput.kt" # The answer of a command goes to the terminal of the operator and not to the log.
   HardcodedColor:
-    excludes: ["**/core/ui/**"] # The theme module defines the colours.
+    excludes:
+      - "**/core/ui/**" # The theme module defines the colours.
+      - "**/core/look/**" # This module defines the colours of the severities.
   HardcodedSpacing:
     excludes:
       - "**/test/**" # The space around the picture of a component is not a part of the app.
@@ -119,7 +121,7 @@ style:
     excludes: ["**/*.kts", "**/test/**", "**/testing/fakes/contract/**"] # The number is the sample of a test or a build setting.
     ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
   UnusedPrivateFunction:
-    ignoreAnnotated: ["PreviewLightDark"] # The IDE calls a preview.
+    ignoreAnnotated: ["Preview", "PreviewLightDark"] # The IDE calls a preview.
 
 standard-library:
   MultilineRawStringIndentation:

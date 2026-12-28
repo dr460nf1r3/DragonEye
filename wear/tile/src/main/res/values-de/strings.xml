@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_title">Alerts</string>
+    <string name="tile_description">Die aktiven Alerts nach Schweregrad</string>
+    <string name="tile_read_at">Stand %1$s</string>
+    <string name="tile_count">%1$s: %2$s</string>
+    <string name="complication_title">Aktive Alerts</string>
+    <string name="complication_old">%1$s, veraltet</string>
+    <plurals name="complication_active">
+        <item quantity="one">%d aktiver Alert</item>
+        <item quantity="other">%d aktive Alerts</item>
+    </plurals>
+    <string name="state_missing">Nichts vom Smartphone</string>
+    <string name="state_missing_hint">Verbinde das Smartphone, öffne dort DragonEye und füge ein Profil hinzu.</string>
+    <string name="state_update_watch">Uhr aktualisieren</string>
+    <string name="state_update_phone">Smartphone aktualisieren</string>
+    <string name="state_update_hint">DragonEye braucht auf Uhr und Smartphone dieselbe Version.</string>
+    <string name="state_unreadable">Fehler der Uhr</string>
+    <string name="state_unreadable_hint">Die Uhr konnte ihre Daten nicht lesen und versucht es erneut.</string>
+    <string name="state_not_read">Alerts nicht abgerufen</string>
+    <string name="state_not_read_hint">Das Smartphone hat sie noch nicht abgerufen.</string>
+    <string name="state_signed_out">Abgemeldet</string>
+    <string name="state_signed_out_hint">Melde dich auf dem Smartphone an.</string>
+    <string name="state_unreachable">Server nicht erreichbar</string>
+    <string name="state_unreachable_hint">Prüfe das Netzwerk und das VPN des Smartphones.</string>
+    <string name="state_failed">Serverfehler</string>
+    <string name="state_failed_hint">Das Smartphone zeigt mehr an.</string>
+    <string name="state_other_profile">Anderes Profil</string>
+    <string name="state_other_profile_hint">Die Uhr zeigt jetzt ein anderes Profil.</string>
+    <string name="state_over">Alert ist vorbei</string>
+    <string name="state_over_hint">Das Smartphone hat ihn nicht mehr.</string>
+    <string name="state_suppressed">Alert ist unterdrückt</string>
+    <string name="state_suppressed_hint">Ein anderer Alert oder ein Zeitintervall unterdrückt ihn.</string>
+    <string name="state_locked">Namen sind verborgen</string>
+    <string name="state_locked_hint">Die App-Sperre des Smartphones ist an.</string>
+    <string name="state_nameless">Namen fehlen</string>
+    <string name="state_nameless_hint">Das Smartphone hat die Namen nicht gesendet.</string>
+    <string name="state_old">Veraltet</string>
+    <string name="state_old_hint">Auf dem Smartphone kann es neuere Alerts geben.</string>
+    <string name="state_part">Nicht alle Alerts</string>
+    <string name="state_part_hint">Die Uhr hat nur einen Teil davon. Auf dem Smartphone sind alle.</string>
+    <string name="state_no_alerts">Keine aktiven Alerts</string>
+</resources>

@@ -12,5 +12,7 @@ data class UpdatesState(
     val checkedAt: Instant? = null,
     val notice: UpdateNotice? = null,
     val card: StartCard? = null,
+    /** The APK for the watch with the installed version, or null if no watch has the app. */
+    val ownWatchFile: String? = null,
     val progress: UpdateProgress = UpdateProgress(),
 )

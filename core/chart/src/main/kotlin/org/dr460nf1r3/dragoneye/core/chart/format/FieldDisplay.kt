@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.format
 
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 internal const val THRESHOLD_COLORS = "thresholds"
 private const val CONTINUOUS_COLORS = "continuous-"

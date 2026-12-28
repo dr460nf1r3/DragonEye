@@ -146,5 +146,20 @@ class UpdateViewModelTest {
             assertNull(model.current().card)
         }
 
+    @Test
+    fun `a user with the watch app sees which file the watch needs`() =
+        runTest {
+            bench.turnOn()
+            val model = bench.viewModel()
+            model.check()
+            assertNull(model.current().notice?.watchFile)
+            assertNull(model.current().ownWatchFile)
+
+            bench.surfaces.update { it.copy(hasWatch = true) }
+
+            assertEquals("dragoneye-1.4.1-wear.apk", model.current().notice?.watchFile)
+            assertEquals("dragoneye-1.2.0-wear.apk", model.current().ownWatchFile)
+        }
+
     private suspend fun UpdateViewModel.current() = state.filterNotNull().first()
 }

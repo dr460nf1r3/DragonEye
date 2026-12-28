@@ -4,7 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_START
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Duration

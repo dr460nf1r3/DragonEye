@@ -21,7 +21,7 @@ has_no_secret() {
 	! grep --recursive --quiet --fixed-strings -e "$DRAGONEYE_FDROID_KEYSTORE_PASSWORD" -e "$HOME" -e "$TMPDIR" "$work/output" "$work/repo" &&
 		[ -z "$(find "$work/repo" -name '*.p12' -o -name '*.yml' -o -name status)" ]
 }
-checksums_are_right() (cd "$work/signed-$1" && sha256sum --check --strict SHA256SUMS && [ "$(wc -l <SHA256SUMS)" = 4 ])
+checksums_are_right() (cd "$work/signed-$1" && sha256sum --check --strict SHA256SUMS && [ "$(wc -l <SHA256SUMS)" = 5 ])
 shows() { [ "$(jq --raw-output "$1" "$work/repo/index-v2.json")" = "$2" ]; }
 full='.packages["org.dr460nf1r3.dragoneye"]'
 foss='.packages["org.dr460nf1r3.dragoneye.foss"]'
@@ -31,6 +31,8 @@ unpacked 1.0.0
 passes "build-fdroid-repo: prints and keeps no secret and no path of the machine" has_no_secret
 passes "build-fdroid-repo: deletes the keystore" is_clean
 passes "build-fdroid-repo: has one version of each flavor" has_versions 1.0.0
+passes "build-fdroid-repo: leaves the watch app out, because a phone would get it as an update" \
+	test "$(find "$work/repo" -name '*.apk' -printf '%f\n' | LC_ALL=C sort | xargs)" = "dragoneye-1.0.0-foss.apk dragoneye-1.0.0-full.apk"
 passes "build-fdroid-repo: adds the checksum of the archive" checksums_are_right 1.0.0
 passes "build-fdroid-repo: gives the checksum of the archive to the job that publishes" \
 	grep --quiet --line-regexp --fixed-strings \

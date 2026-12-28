@@ -15,6 +15,18 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   same picture, a joiner or a variation selector where an emoji or a script needs it, or if they only differ behind the
   cut and have the same length.
 
+## Wear OS
+
+- **Medium** `core:wear` `WatchPublisher.kt`: the app remembers only in memory that an update did not reach the watch. If the process ends
+  first, the watch shows the old alerts until the next refresh. After 30 minutes it marks them as old.
+- **Low** `core:wear` `OwnHosts.kt` and `TextDecoder.kt`: the search for the host of the profile in a text for the watch does not find a host in
+  Base64, in a hash, with spaces between its letters, or an IPv4 address as one number. A host of one word such as
+  `grafana` is only found with a port, `//` or `@`.
+- **Low** `core:wear` `WatchActions.kt`: if the phone stops a write after 8 seconds and the server still runs it later, a refresh between
+  the two can remove the mark _No answer_ too early.
+- **Low** `core:wear` `WatchContent.kt`: with more than 300 suppressed alerts, the watch says _Not all alerts_ for the others.
+- **Low** `wear:app` `WatchList.kt`: if there is less than 30 dp of space, the button at the edge has no label until the user scrolls.
+
 ## Annotations
 
 - **Medium** `data:prometheus` `ProxyAlertStates.kt`: if more than 500 alerts were active in the time range, one that is
@@ -30,6 +42,8 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 These items have no proof, because they need a device or a service that the test stack does not have:
 
 - The app has not run on a real phone. The end-to-end test runs it in an emulator.
+- The watch app has not run on a watch or in a watch emulator, and no item went through a real Data Layer. What Google
+  Play services do with the items after the phone app is removed is not documented. See [the watch test](../src/watch-test.md).
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.

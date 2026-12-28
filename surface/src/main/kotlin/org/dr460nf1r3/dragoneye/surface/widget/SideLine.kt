@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
 
 /** One line next to the number of alerts. The [severity] is null if the line is about more than one. */

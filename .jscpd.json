@@ -12,7 +12,7 @@
     "**/*.lock",
     "dev/stack/grafana/dashboards/**",
     "**/res/drawable/**",
-    "app/src/main/res/xml/data_extraction_rules.xml"
+    "core/look/src/main/res/xml/data_extraction_rules.xml"
   ],
   "ignorePattern": [
     "(?m)^import [\\w.*]+",

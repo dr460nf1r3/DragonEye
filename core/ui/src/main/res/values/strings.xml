@@ -34,11 +34,6 @@
     <string name="ui_too_large_hint">The answer of the server has more than 16 MB, and the app does not read it. Choose a shorter period or add a filter.</string>
     <string name="ui_malformed">Unexpected answer</string>
     <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
-    <string name="ui_critical">Critical</string>
-    <string name="ui_warning">Warning</string>
-    <string name="ui_info">Info</string>
-    <string name="ui_other">Other</string>
-    <string name="ui_unnamed_alert">Alert without a name</string>
     <plurals name="ui_many_alerts">
         <item quantity="one">Silence %1$d alert?</item>
         <item quantity="other">Silence %1$d alerts?</item>

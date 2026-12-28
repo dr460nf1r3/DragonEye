@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.serverLine
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
@@ -21,7 +22,6 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 
 @Composable

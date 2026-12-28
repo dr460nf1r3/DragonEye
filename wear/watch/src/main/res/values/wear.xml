@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google Play services reads this list from the APK, and the phone finds the watch by it. -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>dragoneye_watch</item>
+    </string-array>
+</resources>

@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.createBitmap
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.colorOf
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.status.outline

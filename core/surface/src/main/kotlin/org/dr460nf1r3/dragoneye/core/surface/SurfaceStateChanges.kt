@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 
 /** A widget with another choice forgets its value, because that belongs to the old one. */
 public fun SurfaceState.choose(
@@ -15,6 +17,15 @@ public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widge
 public fun SurfaceState.forget(profile: ProfileId): SurfaceState =
     copy(alerts = alerts - profile, stats = stats.filterKeys { widgets[it]?.profile != profile })
 
+/** Whether somebody can see the alerts of the [profile]. The tile always shows the [active] one. */
+internal fun SurfaceState.needsAlertsOf(
+    profile: ProfileId,
+    active: ProfileId?,
+): Boolean {
+    val isInTile = hasTile && profile == active
+    return hasWatch || isInTile || widgets.values.any { it is WidgetChoice.Alerts && it.profile == profile }
+}
+
 /** The surfaces of the [profile] say that it has no login, and have no value of the user before. */
 internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
     val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
@@ -23,13 +34,6 @@ internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
         stats = stats.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
     )
 }
-
-/** The profiles whose alerts somebody can see. The tile always shows the [active] one. */
-internal fun SurfaceState.alertProfiles(active: ProfileId?): Set<ProfileId> =
-    buildSet {
-        widgets.values.filterIsInstance<WidgetChoice.Alerts>().forEach { add(it.profile) }
-        if (hasTile && active != null) add(active)
-    }
 
 internal fun SurfaceState.statWidgets(): Map<WidgetChoice.Stat, List<Int>> =
     widgets.entries

@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.auth.loginNames
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
+import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import java.time.Clock
@@ -44,6 +45,7 @@ internal object DeviceModule {
         @ApplicationContext context: Context,
         logger: Logger,
         authentication: Provider<Authentication>,
+        contents: Set<@JvmSuppressWildcards KeptContent>,
         notifications: Provider<ShownNotifications>,
     ): DeviceFiles =
         DeviceFiles(
@@ -51,6 +53,6 @@ internal object DeviceModule {
             masterKey = KeystoreMasterKey,
             logger = logger,
             userOf = { authentication.get().sessions.loginNames(it) },
-            forgetAlerts = { notifications.get().forget(it) },
+            contents = contents + KeptContent { profile, _ -> notifications.get().forget(profile) },
         )
 }

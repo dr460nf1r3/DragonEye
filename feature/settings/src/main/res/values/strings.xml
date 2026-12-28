@@ -42,6 +42,7 @@
     <string name="settings_updates_installed">DragonEye %1$s</string>
     <string name="settings_updates_available">DragonEye %1$s is available</string>
     <string name="settings_updates_file">The file for this phone is %1$s. An F-Droid client offers the update by itself.</string>
+    <string name="settings_updates_watch">The watch needs %1$s. Install it with a computer, because this phone cannot do it.</string>
     <string name="settings_updates_page">Open release page</string>
     <string name="settings_updates_news">What is new</string>
     <string name="settings_updates_news_in">What is new in %1$s</string>

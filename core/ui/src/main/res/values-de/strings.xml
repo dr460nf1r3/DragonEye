@@ -34,11 +34,6 @@
     <string name="ui_too_large_hint">Die Antwort des Servers hat mehr als 16 MB, deshalb liest die App sie nicht. Wähle einen kürzeren Zeitraum oder füge einen Filter hinzu.</string>
     <string name="ui_malformed">Unerwartete Antwort</string>
     <string name="ui_malformed_hint">Der Server hat etwas gesendet, das die App nicht lesen kann: %1$s</string>
-    <string name="ui_critical">Kritisch</string>
-    <string name="ui_warning">Warnung</string>
-    <string name="ui_info">Info</string>
-    <string name="ui_other">Andere</string>
-    <string name="ui_unnamed_alert">Alert ohne Namen</string>
     <plurals name="ui_many_alerts">
         <item quantity="one">%1$d Alert stummschalten?</item>
         <item quantity="other">%1$d Alerts stummschalten?</item>

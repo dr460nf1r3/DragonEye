@@ -15,13 +15,13 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.logs.line.KeyedLine
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
 import org.dr460nf1r3.dragoneye.core.logview.LogLineRow
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.queryview.OldResultNotice
 import org.dr460nf1r3.dragoneye.core.queryview.RunError
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.logs.R

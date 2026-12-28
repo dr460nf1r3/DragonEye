@@ -26,6 +26,7 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.core)
 
+    implementation(project(":core:look"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)

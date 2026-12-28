@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.event.markColor
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
-import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
+import org.dr460nf1r3.dragoneye.core.look.alertLook
 
 private const val AREA_ALPHA = 0.12f
 private val ROW = 14.dp

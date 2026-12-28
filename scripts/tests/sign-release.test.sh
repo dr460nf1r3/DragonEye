@@ -18,7 +18,7 @@ done
 cp "$work/right.sha256" "$work/fingerprint"
 
 installable_release "$work/unsigned" 1.2.3
-apks=$work/unsigned/app/build/outputs/apk
+apks=$work/unsigned/app/build/outputs/apk watch=$work/unsigned/wear/app/build/outputs/apk/release/app-release-unsigned.apk
 APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/unsigned")
 export APK_CHECKSUMS
 sign_version() {
@@ -27,17 +27,20 @@ sign_version() {
 }
 sign() { sign_version 1.2.3; }
 is_clean() { [ -z "$(ls -A "$TMPDIR")" ]; }
-has_checksums() (cd "$work/signed" && sha256sum --check --strict SHA256SUMS && [ "$(wc -l <SHA256SUMS)" = 3 ])
+has_checksums() (cd "$work/signed" && sha256sum --check --strict SHA256SUMS && [ "$(wc -l <SHA256SUMS)" = 4 ])
 
 use_key right
-passes "sign-release: signs both flavors" sign
+passes "sign-release: signs both flavors and the watch app" sign
 if grep --quiet --fixed-strings "$password" "$work/output"; then failed "sign-release: does not print the password" "found"; fi
 echo "ok    sign-release: does not print the password"
 passes "sign-release: the full APK has a valid signature" \
 	"${build_tools[0]}/apksigner" verify "$work/signed/dragoneye-1.2.3-full.apk"
+certificate_of() { "${build_tools[0]}/apksigner" verify --print-certs "$work/signed/dragoneye-1.2.3-$1.apk"; }
+passes "sign-release: the watch app has the certificate of the phone app, or the Data Layer connects nothing" \
+	diff <(certificate_of full) <(certificate_of wear)
 passes "sign-release: gives the checksums to the last step of the job" \
 	diff <(printf 'files<<END\n%s\nEND\n' "$(<"$work/signed/SHA256SUMS")") "$work/step-output"
-passes "sign-release: writes the checksums of both APKs and the relay" has_checksums
+passes "sign-release: writes the checksums of the APKs and the relay" has_checksums
 passes "sign-release: has the relay with the version" grep --quiet --line-regexp relay "$work/signed/dragoneye-relay-1.2.3.tar.gz"
 passes "sign-release: deletes the keystore" is_clean
 
@@ -58,6 +61,23 @@ APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/unsigned")
 refuses "sign-release: refuses the APK of the other flavor" \
 	"the application ID of foss is org.dr460nf1r3.dragoneye, not org.dr460nf1r3.dragoneye.foss" sign
 passes "sign-release: leaves no APK of the other flavor to publish" test ! -e "$work/signed"
+
+# replaced <file> <arguments of installable_apk>... signs a release in which one APK is another one.
+replaced() {
+	installable_release "$work/unsigned" 1.2.3
+	installable_apk "$@"
+	APK_CHECKSUMS=$("$scripts/apk-checksums.sh" "$work/unsigned") sign
+}
+refuses "sign-release: refuses a watch app that the phone app does not know" \
+	"the application ID of wear is org.dr460nf1r3.dragoneye.foss, not org.dr460nf1r3.dragoneye" \
+	replaced "$watch" 1.2.3 .foss '<uses-feature android:name="android.hardware.type.watch" />'
+refuses "sign-release: refuses a watch app of another version" "the version of app-release-unsigned.apk is 1.2.2" \
+	replaced "$watch" 1.2.2 "" '<uses-feature android:name="android.hardware.type.watch" />'
+refuses "sign-release: refuses the phone app in the place of the watch app" "app-release-unsigned.apk is not for a watch" \
+	replaced "$watch" 1.2.3 ""
+refuses "sign-release: refuses the watch app in the place of the phone app" "app-full-release-unsigned.apk is for a watch" \
+	replaced "$apks/full/release/app-full-release-unsigned.apk" 1.2.3 "" '<uses-feature android:name="android.hardware.type.watch" />'
+passes "sign-release: leaves no wrong APK to publish" test ! -e "$work/signed"
 
 DRAGONEYE_KEYSTORE='' refuses "sign-release: names a missing secret" "DRAGONEYE_KEYSTORE is empty" sign
 rm "$apks/foss/release/app-foss-release-unsigned.apk"

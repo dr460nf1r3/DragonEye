@@ -25,14 +25,14 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 3. Modules
 
-| Module       | Type    | Content                                                                           |
-| ------------ | ------- | --------------------------------------------------------------------------------- |
-| `core:wear`  | JVM     | The messages between phone and watch, their versions and their encoding.          |
-| `core:look`  | Android | Colours, type and spacing roles without a Material library, split from `core:ui`. |
-| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.      |
-| `wear:watch` | Android | The watch side of the Data Layer.                                                 |
-| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                    |
-| `wear:tile`  | Android | The tile and the complication.                                                    |
+| Module       | Type    | Content                                                                                                  |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides. |
+| `core:look`  | Android | Launcher icon, backup rules, and the colour, icon and word of a severity, without a Material library.    |
+| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                             |
+| `wear:watch` | Android | The watch side of the Data Layer.                                                                        |
+| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                           |
+| `wear:tile`  | Android | The tile and the complication.                                                                           |
 
 - `wear:phone` and `wear:watch` are the only modules of the feature with a Google library. One shared module
   would put both services into both APKs.
@@ -40,7 +40,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - `build-logic` gets the plugin `dragoneye.wear.application`, and the Compose plugin gets a Wear variant.
 - The watch application has the application ID of the phone app and is signed with the same key, which the Data Layer needs.
 - The first work package is a proof build: a Wear application that builds with the SDK of nix, and a tile image
-  from a JVM test. When the tile image is not possible, the tile has layout tests only, and this file says so.
+  from a JVM test. Section 12 has its results.
 
 ## 4. Data from the phone
 
@@ -53,7 +53,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - `SurfaceState` gets the field `hasWatch`, so that a watch alone keeps the refresh of the surfaces active.
 - The phone marks the item as urgent. Without the mark, the Data Layer can hold an item for 30 minutes.
 - The watch can ask for a refresh with a request. The phone answers with a new data item or with a reason:
-  no network, login needed, app locked.
+  no network, login needed, server error. If Google Play services do not take the item, the answer says so (`NotWritten`), because
+  the server is not at fault.
 - The watch shows the age of the data. Data older than 30 minutes has a stale mark, as on the widgets.
 - A change of the message format has a version number. A watch with an older version shows "Update the watch app".
 - The Data Layer can send the data through servers of Google, encrypted from end to end. The documentation page says this.
@@ -62,10 +63,11 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - The start screen is the alert list of the active profile, with the highest severity first. A profile
   chip changes the profile when more than one exists.
-- The detail of an alert shows name, severity, start, summary and the most important labels.
-- The detail has the actions "Acknowledge", "Silence 1 h" and "Open on phone". With the app lock on, the list has
+- The detail of an alert shows name, severity, start, summary and at most four labels that say where the alert is.
+- The detail has the actions "Acknowledge", "Silence 1h" and "Open on phone". With the app lock on, the list has
   no names, and the watch shows the counts and "Open on phone" only.
-- After an action, the watch shows "Undo" for 10 seconds, as the phone does. The phone sends the request after this time.
+- The phone writes an action at once. After the answer "Silenced", the watch shows "Undo" for 10 seconds. The undo ends the
+  silence of the action.
 - A silence that covers more than 10 alerts is refused with "Confirm on the phone", because the watch cannot show them.
 - "Open on phone" uses a URI link of the phone app, because Wear OS removes the extras of an intent.
 - A failure shows the reason.
@@ -75,14 +77,16 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 ## 6. Tile and complication
 
 - The tile shows the count of firing alerts by severity and the name of the most severe alert. A tap opens the watch application.
-- The complication shows the count of the critical and warning alerts (short text and ranged value types).
-- Both read the data item. They make no request.
+- The complication shows the count of the active alerts (short text type). A ranged value needs an upper limit, which a
+  count of alerts does not have.
+- Both read the data item. Only without any item, for example after the installation, they send a `Refresh` to the phone.
 
 ## 7. Actions and the locks
 
 - The phone executes an action with the code of the notification actions (`NotificationActions`), which gets the
   check of `ConfirmationGuard` for this follow-up.
-- App lock on: the watch has no alert list and thus no action.
+- App lock on: the watch has no alert list and thus no action. An action that the user still starts with an old item gets
+  the text "Do this on the phone", because the setting refuses it and not the state of the lock.
 - App lock off, phone locked: the action is accepted when the watch has a screen lock and is unlocked. The watch states
   this in each request. The setting "Actions from the watch" turns this off.
 - The phone accepts a message only from a node of the Data Layer, which Play services restricts to the same
@@ -101,20 +105,378 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - Unit tests: encoding and versions of `core:wear`, the 50 alert limit, the stale rule, each refusal reason, the app lock rule.
 - Robolectric tests of both sides against a fake Data Layer in `testing:fakes`, with a contract test.
 - Screen images of the watch screens on a round device, small and large, and of the tile.
-- The nix development shell gets a Wear OS system image (`android-wear-signed`) in its own SDK composition, for
-  `nix run .#emulator -- wear`. A pairing test of two emulators is not possible, because the phone image has no Play Store.
+- `nix run .#emulator -- wear` starts a watch with a Wear OS system image (`android-wear-signed`) in its own SDK
+  composition. A pairing test of two emulators is not possible, because the phone image has no Play Store.
 - The sync, the actions and the tile need a test on a real watch before the follow-up is done.
 - User documentation: a page "Watch" with images.
 
 ## 10. Release
 
-- The release has a second APK `dragoneye-wear-<version>.apk` with a checksum. The user installs it with adb or a
-  sideload tool, because GitHub releases cannot install to a watch. The documentation page gives the steps.
-- The pipeline builds and signs it in the release job with the same key. The release scripts and their tests handle two APKs.
+- The release has a third APK `dragoneye-<version>-wear.apk`, named like the APKs of the flavors. The user installs it
+  with adb, because neither the phone app nor an F-Droid client can install to a watch. The page "Watch" gives the steps.
+- The job `Release build` builds it two times and compares the files. The job `Sign` signs it with the key of the
+  phone app, in the same step, and the checksums and the attestation cover it. There is no new secret and no new
+  environment.
+- The Data Layer needs the same application ID and signature as the flavor `full`. The watch app reads the ID and
+  the version from the build script of the phone app. The Gradle check `checkWatchMatchesPhone` compares the merged
+  release manifests, an architecture test refuses a signing configuration in a build script, and
+  `scripts/sign-release.sh` checks the ID, the version and the certificate of the signed files.
+- The two apps have the same ID and the same `versionCode`, so Android on a phone can take the watch app for an
+  update of the phone app. The release scripts thus refuse a phone APK with the watch feature and a watch APK without
+  it, and the page warns the user.
+- The F-Droid repository does not have the watch app. One package cannot have two APKs with one `versionCode`, and a client
+  would offer the file to phones.
+- After a new version, and one time after an update, the phone app shows the name of the file for the watch. Only
+  users with a watch that has the app see this. The changelog has no such text, because it would be the same in each
+  release.
+- No automatic test starts the release build of the watch app after R8. The page "Test on a real watch" has the steps.
 
 ## 11. Open
 
 - Whether the Data Layer syncs between two sideloaded apps. No source says so. The owner has a watch with Wear OS 6,
   and the proof build is tested on it before the other work packages start.
+- Whether the watch emulator starts. The machine of the proof build has no KVM, so only the download of the image and
+  the creation of the device were tested.
 
 The owner accepts the transport through servers of Google for `full`.
+
+## 12. Proof build
+
+Decisions of the proof build:
+
+- `dragoneye.application.base` has what both applications share: SDK levels, R8, version code and Hilt.
+  `dragoneye.android.application` adds the flavor check and the baseline profile, and `dragoneye.wear.application` adds
+  the Wear variant of the Compose plugin.
+- The watch application has no application ID and no version of its own. Its plugin reads both from
+  `app/build.gradle.kts`, which `scripts/release.sh` already writes, so the two APKs cannot differ.
+- The launcher icon is the first content of `core:look`, because both applications show it and `DrawableTest` refuses a
+  copy.
+- The backup rules are in `core:look` too. Both applications exclude the same files, and one file keeps them equal.
+- `wear/phone/lint.xml` has the only exception of Android Lint. Google Play services starts `WatchRequestService` and
+  has no permission for it, so `ExportedService` cannot be satisfied. The base class of the service refuses each other
+  caller. `PhoneEventService` of the watch has the same rule and needs no exception, because Android Lint knows its actions
+  and not the one of a request.
+- `ModuleGraphTest` also finds a module that has no source yet. The graph in section 4.3 of the base specification permits
+  an empty right side for it.
+- The watch finds the phone by the capability `dragoneye_phone` and not by its connection, because a connected phone can
+  be without the app. A keep file protects the capability from the resource shrinker.
+- `kotlinx-coroutines-play-services` connects the tasks of Google with coroutines, so no module needs its own code for it.
+- The emulator has the API level of the phone (37.2, Wear OS 7.1), so both images change with one version. The real
+  watch covers Wear OS 6. `avdmanager` describes each display as a square, and `scripts/emulator.sh` corrects this.
+- One command starts both emulators. It thus downloads both system images, about 1.3 GB more for a person who only
+  wants the phone.
+
+A tile image from a JVM test is possible. `TileRenderer` of `tiles-renderer` draws the layout into a view under
+Robolectric with native graphics, and Roborazzi compares this view. The preview tooling (`TileServiceViewAdapter`) is not
+necessary. The renderer is the one of the library, so an image does not show what the system of a watch adds, for example
+the font of the watch maker.
+
+The `DeviceParameters` of such a test must have the font scale. Without it the scale is 0, and the renderer draws a large
+number of `Typography.NUMERAL_LARGE` with an infinite size, so the number is missing from the image without an error.
+
+The scroll bar of a watch list fades with time, so an image of the first frame changes between two runs. `watchPicture`
+moves the clock of the test by 5 seconds before it takes the image, and the scroll bar is thus never in it.
+
+## 13. Shared parts
+
+Work packages 1 and 2 made the parts that the phone and the watch share. These are their decisions.
+
+### Data
+
+- An item has a version number next to its content. One number is enough, because each side compares it with its own: a
+  higher one means that this side needs an update, and a lower one that the other side needs it. The watch thus shows
+  "Update the watch app" or "Update the phone app". A field with a default does not change the number, because the reader
+  ignores what it does not know. Each other change does, also a new constant of an enum, because an older app cannot read it.
+- The version is 2. The suppressed alerts could have been a field with a default, but an old watch would ignore it and go on to say
+  "Alert is over" about an inhibited alert. A watch that says "Update the watch" is right. The answers "Clocks differ" and
+  "Phone could not send" also need version 2. `WatchFormatTest` has the names of all constants next to the number.
+- The phone sends the labels `instance`, `host`, `service`, `job`, `namespace`, `pod`, `device` and `mountpoint`, at most
+  four of them. A value with `://` is not sent, because it can be the address of a server. In a name and in a summary, `…`
+  replaces such an address.
+- The hosts of Grafana, the relay and the identity provider of the profile do not leave the phone. `OwnHosts` does not look for the
+  spelling of the settings. It decodes each word until nothing changes (percent, also more than one time, the escapes of JSON and
+  of a shell, HTML entities, quoted-printable), makes wide letters normal, removes invisible characters, and compares each name in
+  its ASCII form and each IPv6 address with all of its groups. A pattern for each spelling would always miss the next one.
+- The whole word goes and not only the host, because nobody can say where an encoded address ends. A word that has more than
+  eight layers of encoding goes too, because nobody knows what it says. A subdomain of the host goes as well.
+- The search does not know a host in Base64, in a hash or with spaces between its letters, or an IPv4 address as one number.
+- A host of one word, for example `grafana`, is often the name of a program too. In a name and a summary it is thus only removed
+  with its port or after `//`. A profile whose name is such a host has only a number on the watch.
+- A name has at most 100 characters, a summary 200 and a value of a label 60. With these limits, 50 alerts are smaller
+  than 100 KB, also with Chinese text, which needs three bytes for each character.
+- Active alerts come before silenced ones, and in both parts the highest severity is first. The item has the total,
+  so the watch can show "50 of 73".
+- An inhibited or muted alert is not in the list, because nobody can act on it. The item has the fingerprints of at most 300 of them
+  and their number, so the watch does not say that such an alert is over. If there are more than 300, the watch says "Not
+  all alerts" for one that it does not find. With the app lock on, the item only has the number.
+- The item says in `isAppLocked` whether the app lock is the reason for missing names. After the lock is turned off, the names
+  come with the next answer of the server, and until then the watch says that the phone has not sent them. The field has a
+  default, and the watch has the same text for unknown and for no lock, so this field alone needs no new version.
+- With the app lock on, the item also has no name of the profile. A change of the lock writes all items again at once and
+  does not wait for the next refresh.
+- The Data Layer is the only store. `WatchPublisher` has no copy of what it wrote. The Data Layer gives no event for
+  equal bytes, so the time of the data is a part of the item, and an item with the same alerts is written again only
+  after 10 minutes. This saves the battery of the watch.
+- `Reading`, `Dated`, `ReadProblem` and the limit of 30 minutes are in `core:model`, because the widgets and the watch
+  have the same rule. A tile needs the time at which the data becomes old, so `WatchAlerts.currentUntil` gives it.
+
+### Actions
+
+- The phone writes the silence at once and answers as soon as it knows the end, as the notification actions do. The refresh of
+  the alerts comes after the answer. The first version of this rule waited for the time of the undo and then wrote. That lost
+  the action without a notice if the process of the phone ended in this time, and a failure showed 12 seconds late.
+- An undo ends the silence that the action made, with `NotificationActions.undo`. There is nothing else to restore, because an
+  action only changes an active alert, which includes `UNPROCESSED` as in the alert list, and always makes a new silence. Alertmanager keeps the expired silence in its list.
+- The phone accepts an undo until 15 seconds after the write, which are the 10 seconds on the watch and 5 seconds for the way
+  of the answer and the undo. After that the answer is `TooLate`, and the silence stays.
+- An action has the time of the watch at which it was sent. The phone accepts it for one minute before and after its own time,
+  and refuses it without a time. The watch then says "Clocks differ". A copy of the same bytes thus cannot make a silence again
+  later. An undo needs no time, because it only ends the silence of a known action.
+- The phone keeps the ID of each accepted action for as long as its time is valid, and refuses a known ID. The IDs are in the state
+  file of the surfaces, so they are also known after a new start of the process. If the file cannot be written, the answer
+  is the refusal `NOT_SAVED` and nothing goes to the server, because the phone would not know a copy of the message.
+- The phone keeps the silence of an action in memory, and the undo only names the action. The watch thus cannot end any other
+  silence. If the process of the phone ends in this time, the undo gets the answer `TooLate`.
+- The phone changes one thing at a time. An undo that arrives while its action still writes waits for it.
+- A write without an answer, `StackError.AnswerLost` or no end within 8 seconds, gives the watch the answer `Unknown`. This
+  counts for an action and for an undo. The phone does not repeat the write and refreshes the alerts, and the watch offers
+  neither the same action nor an undo until it has data from after the end. A message that arrives a second time writes nothing.
+- If the alert needs no action, the answer says why: it is over, silenced already, or suppressed.
+- The watch must have a screen lock and be unlocked for each action, also if the phone is unlocked. The phone thus does not
+  need its own lock state for the decision.
+- The phone checks the lock of the watch, the app lock, the setting and the profile before an action, and again before its undo.
+  `Undo` thus has the state of the lock too.
+- The limit of `ConfirmationGuard` is the one of the profile, which is 10 by default. Above it, the answer is "Confirm on
+  the phone", and nothing is written.
+- With the app lock on, a request for a refresh is still permitted, because the counts are.
+- After an action, the phone refreshes with the rule of the notification actions. This rule is `refreshAfterAction` in
+  `core:notify`.
+- "Open on phone" has the URI `org.dr460nf1r3.dragoneye.watch://alerts/<profile>/<fingerprint>`. The phone accepts only a
+  profile that it knows and a fingerprint of 16 hexadecimal digits.
+
+### Look
+
+- `SeverityPalette` of `core:look` has the colours of the severities. Each application gives it the roles of its own Material
+  library, so the colours cannot differ and no APK gets both libraries. An architecture test checks the second part.
+- The shapes of the severities stay in `core:ui`, because they are the ones of `MaterialShapes`, which only the library of
+  the phone has. The watch shows the icon and the word of a severity.
+- Type and spacing roles are not shared. The margins of a round display are a share of its width, and Compose for Wear OS
+  has its own type scale for it.
+- The brand colours are not shared either. The watch uses the colours of the watch face, as the phone uses the ones of the
+  wallpaper by default.
+
+## 14. The phone side
+
+Work package 3 made `wear:phone`, the setting and the link into the app. These are its decisions.
+
+### Link to the watch
+
+- `WatchItems` is the only way to the items. It has one lock and one time limit for all its callers, so a task of Google Play
+  services that never ends cannot stop a sign-out. A limit for each caller would leave a gap when a new caller comes.
+- A write that fails is a debt. An answer of the server that did not get to the watch, also after a time limit, marks its profile
+  as unwritten. `WatchFollower` reads and writes this profile again after 1 second, and then with longer pauses up to 15 minutes.
+  Without this, the watch could say "No active alerts" until the next refresh. A phone without a watch has no such debt. This one
+  is only in memory. If the process ends in this time, the next refresh corrects the item, and until then its data is at most 30
+  minutes current.
+- If content must go and its item can be neither emptied nor deleted, the item is a debt too, and the next change settles it
+  first. This debt is also in the state file of the surfaces, with the ID of the profile and the reason and no name or address.
+  After a new Grafana URL and the end of the process, nothing else knows that the item has the alerts of the old server. A mark of the
+  server in the item was the other choice, but each mark that the phone can compare also lets somebody test a guess of the address.
+- `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
+  the items of both.
+- The phone answers a request only if its sender has the capability `dragoneye_watch`, connected or not. Another node, or a
+  phone that cannot ask Google Play services for its watches, gives an answer without content. The watch shows this as no
+  answer. `wear:watch` thus must declare the capability, or nothing works.
+- The answer goes to the watch as soon as the end is known, and the refresh of the alerts comes after it. Google Play services
+  do not keep the process alive for this part. If Android ends the process, the next refresh corrects the item.
+- A defect during a request ends the request with an answer without content, and not the process of the app.
+- `WatchInitializer` follows the settings from the start of the process, as `SurfaceInitializer` does. `app` thus has no code
+  that only `full` needs.
+- `WatchPresence` sets `SurfaceState.hasWatch` and gives a new watch all profiles at once. If Google Play services do not
+  answer, the last known state stays, and the app lock still removes the names.
+- The manifest has no filter for `CAPABILITY_CHANGED`. It would start the process each time that a watch connects. A process
+  that runs sees a new watch by its listener. A process that does not run starts with each request of the watch, and then
+  writes the items of all profiles.
+
+### End of the content
+
+The content of an item must not outlive its user, because the Data Layer has it also while the watch is away.
+
+| Event                      | Item after it                                  | How                                               |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------- |
+| Sign-out                   | No content, problem `SIGNED_OUT`               | `KeptData`, before and after the login ends       |
+| The session ends by itself | No content, problem `SIGNED_OUT`               | The next answer of Alertmanager, `WatchPublisher` |
+| Another Grafana URL        | No content and no problem, then the new alerts | `CascadingProfileStore`, before and after         |
+| The profile is deleted     | No content, and then no item                   | `CascadingProfileStore`, then `WatchFollower`     |
+| The app lock is turned on  | Only the counts                                | `WatchFollower`                                   |
+
+- The item stays without content instead of a deletion. The watch and the tile can thus show "login needed" and do not take it
+  for a missing phone, which is the state without any item. A deletion is only for a profile that does not exist.
+- The contract is `KeptContent` in `core:model`. The two places that already delete the snapshots and the values of the widgets
+  call it, so there is no second mechanism. `WatchItems` implements it, and `foss` has no implementation.
+  `CascadingProfileStore` keeps a profile whose data it cannot delete. The watch never causes this, because a deletion that
+  Google Play services did not do is a debt, and the profile must not wait for them.
+- An answer that arrives late does not bring the content back. `WatchPublisher` asks for the login and compares the Grafana URL
+  at the time of the write, as the widgets do. For this, `SurfaceLogins` is now `ProfileLogins` in `core:model`.
+- A session that ends by itself is seen at the next read of the alerts. With a watch, this is at most one period of the
+  background refresh.
+- A sign-out waits at most 2 seconds for Google Play services. If they do not answer in this time, the next read of the alerts
+  removes the content. The next start of the process does it too and needs no answer of the server, because `WatchFollower`
+  compares each item with the logins.
+- "No item" and "not readable" are different answers of `WatchOutlet`. If the phone cannot read its items, a sign-out deletes
+  the whole item instead of its content. A start of the process then deletes the items of the profiles without a login, and with
+  the app lock on all of them, and reads the alerts again.
+- A failure of the network keeps the last content with its age. If the phone cannot read the last content, it writes nothing for
+  the failure.
+
+### Link into the app
+
+- The address of `PhoneTarget` is one more `Link` of `app`, so it waits for the app lock as each other link does.
+- Its screens open above the open ones, as the ones of a notification. Each app and each web page can open the address, and it
+  must not discard a form that the user fills in.
+- An alert opens above the alert list, so the way back leads to the list.
+- The filter for the address is in the manifest of `full` only. `Link` is in both flavors, because `core:wear` has no code of
+  Google and one navigation is less work than two.
+- The redirect of a login and the address of the watch arrive with the same action. `loginRedirect` ignores the address of the
+  watch, because an unknown redirect ends a login that waits for its browser.
+
+### Setting
+
+- "Actions from the watch" is a section of its own next to the lock screen and applies to all profiles. It is on by default.
+- The section is visible only while `hasWatch` is true. `foss` never sets this, so it needs no check of the flavor.
+- With the app lock on, the switch is off and disabled. The choice of the user stays, as for the lock screen.
+
+## 15. Watch side
+
+### What the watch knows
+
+The watch says "No active alerts" or "Alert is over" only if it knows. `WatchState` in `core:wear` is a sealed type with a case for each
+kind of knowledge, and `WatchState.words` in `wear:tile` is the only mapping of it to texts. The mapping has no `else`, so a new
+case does not compile without a text. The list, the screen of an alert, the dimmed display, the tile and the complication use it.
+
+| State                        | List, tile, complication, dimmed display            | Open alert that is not in the data           |
+| ---------------------------- | --------------------------------------------------- | -------------------------------------------- |
+| `Missing`                    | Nothing from the phone                              | The same                                     |
+| `UpdateWatch`, `UpdatePhone` | Update the watch, update the phone                  | The same                                     |
+| `Unreadable`                 | Watch error                                         | The same                                     |
+| `NotRead`                    | Alerts not fetched, or the problem of the phone     | The same                                     |
+| `Old`                        | The old counts. An old zero has no number: Old data | Old data                                     |
+| `Incomplete`                 | The counts, and in the list "Not all alerts"        | Not all alerts, or suppressed                |
+| `Active`                     | The counts                                          | Over, suppressed, or names missing or hidden |
+| `Empty`                      | No active alerts                                    | Over, suppressed, or names missing or hidden |
+| Another profile is shown     | The state of that profile                           | Another profile                              |
+
+- `Empty` also counts for a profile with only silenced or suppressed alerts. "No active alerts" is true for it on each surface, and
+  the list has the silenced alerts below this title. "No alerts" would be wrong.
+- The mapping is in `wear:tile`, because `wear:app` depends on this module already. Its strings are there too.
+- `WATCH_CASES` of `testing:fakes` has the data and the text of each case. `TileCasesTest` and `AppCasesTest` run all surfaces with
+  it, and `WatchStateTest` fails if a case of `WatchState` is not in the table. There are two tests and not one, because the
+  surfaces are internal to two modules.
+- A failed read of the Data Layer is not an empty one. The watch keeps the last data, marks it as old with the text "Watch error",
+  and reads again after 1 second, and then with longer pauses up to 1 minute. The last data is only in memory.
+- The watch never guesses the active profile. If its item is missing or broken, the state is `NotRead`, and the user can choose
+  another profile.
+- An open alert belongs to its profile. It stays on the screen if the phone changes the active profile, and its actions go to its
+  own profile.
+
+### Link to the phone
+
+- The watch waits 20 seconds for an answer. The phone needs at most 16 seconds, and Google Play services wait for a minute. After this time, and after each
+  other failure, the reply is `NoAnswer`, because the phone can still do what the watch asked for. The watch never sends an
+  action again by itself.
+- `PhoneEventService` runs for each change of an item, also while the app is closed. It calls each `PhoneDataObserver` of
+  `wear:watch`. `wear:app` connects this set with `wear:tile`, so the tile does not depend on a Google library.
+- The watch has no file and no database of its own for the alerts. They are only in the Data Layer.
+- If the user removes a profile on the phone, the phone deletes the item, and the Data Layer deletes it on the watch.
+- If the user removes the app of the phone, nobody is left to delete the items. The watch does this itself when no phone
+  declares the capability `dragoneye_phone` any more. A phone out of reach still counts as a phone with the app. No
+  documentation says what Google Play services do with the items in this case, so this needs the test on a real watch.
+- The manifest filter for a changed capability has no path, because the documentation does not say which path such an event
+  has. The code compares the name instead.
+
+### App
+
+- Each screen is a `TransformingLazyColumn`, also a short one, because no text of some lines fits on a small round display with
+  the largest font. The crown scrolls it. The main action of a screen is its edge button: refresh, acknowledge, undo or
+  close. A label that is too long for the edge button becomes smaller instead of breaking inside a word.
+- The library makes the label of an edge button pale if the list leaves it less than 44 dp, and it stays so without a scroll. If at
+  least 30 dp are free, `WatchList` thus gives the button 44 dp, and the difference comes from the gap above it. `WatchListTest`
+  measures the contrast for many heights of a list.
+- The predictive back of the platform closes a screen (`rememberSwipeDismissableSceneStrategy`). The open screens are only
+  in the memory of the process, so no file on the watch names an alert.
+- The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
+- `PhoneData.Missing` does not say whether the phone is away, has no app or has no profile. The watch has one text for all
+  three. The request that follows knows more. While it runs the screen says "Phone is working", and after a failure it has
+  the reason, for example "No phone" or "Update the phone". TalkBack says each of them, also after a refresh of a list. There the
+  edge button has the reason too, because the text at the top can be out of sight. The edge button sends the request again. The answer that the
+  phone has no profile is no failure and keeps the text for all three.
+- Without any item, the app and the tile send a `Refresh` without a profile when they open. The phone then reads the alerts
+  of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
+  nullable instead of a second type of request, so the format has one refresh and the phone one path for it. The tile waits at most 2 seconds for them, because the system waits for
+  the tile.
+- An answer without content is `NoAnswer` and not a refusal. The phone gives it to a node that it does not know, but also after a defect
+  during a request, and the change can be saved then.
+- An item without content shows its reason, for example "Signed out". An open alert disappears with it.
+- The app asks for new data when the user opens it, if the data is older than a minute or the last attempt failed. A
+  failed request keeps the old alerts on the screen, with their age and the reason.
+- The chosen profile is not saved. After a new start the watch shows the active profile of the phone. With the app lock,
+  the profiles have numbers.
+- With the app lock, an open alert closes its content at once when the new item arrives, and only the counts stay.
+- Each action has a screen of its own, which shows the answer. The user can leave it, and the request goes on. An answer
+  that comes later does not open the screen again.
+- TalkBack says each state of this screen without a touch: that the phone works, and then the result. The titles are polite
+  live regions.
+- The undo offer starts with the answer `Silenced`. A ring at the edge of the display shows how much of the time is left,
+  because a number in the button does not fit in German with the largest font. The ring takes the place of the clock and
+  ends at both sides of the button. TalkBack reads the seconds at the ring.
+- `ScreenScaffold` shows the clock again 2 seconds after the last scroll, also above the text of a scrolled list. Each list
+  thus removes the clock as soon as its first part is more than 18 dp away from its place. This is the height of the
+  line of the clock, and the library has no role for it. `watchPicture` and
+  `WatchListTest` fail if a text is in the space of the clock.
+- After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the watch has
+  data from after the end of the request. The only offer is to open the alert on the phone. Newer data alone is no proof, because
+  the phone reads the alerts and writes an item before it sends the silence.
+- The watch then sends one `Refresh` with the ID of the action, which changes nothing on the server. The phone waits for an action
+  that still runs, and does not start one with this ID any more. It reads the alerts and answers with the time of this data. If
+  this answer is lost too, data ends the doubt when it is 83 seconds newer than the request (`ENDS_WITHIN`): one minute for the
+  two clocks and the way, 15 seconds for a late undo and 8 seconds for the write.
+- A silenced alert has no action, because the phone would answer `NothingToDo`.
+- The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
+- A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could
+  have done it.
+
+### Ambient mode
+
+- Wear OS 6 keeps each app on the dimmed display if its target is SDK 36 or later. Everybody near the user can read it, so
+  the app does not leave its normal screen there.
+- The dimmed display has the counts by severity and the time of the data, as with the app lock. It has no name of an alert or
+  of a profile and no button. The text is grey, and no area is lit, because the display could burn in.
+- It changes only when Wear OS wakes the app for it, which is about one time in a minute. New data waits for that.
+- The open screen comes back when the user looks at the watch again. If the data is older than a minute then, the app asks for
+  new data, as at a start.
+- The ring of the undo is not on the dimmed display. The time of the undo goes on, and the undo works again after it if some
+  time is left. If the watch slept, its own time can be too long. The phone then answers `TooLate`, so the limit stays the one
+  of the phone.
+- The result of an action has its haptic also on the dimmed display, one time.
+- `rememberAmbientModeManager` of Compose for Wear OS does the work. It needs the library `wear-sdk` of the system. Without the
+  library the app starts without an ambient screen. Robolectric does not have it either, so only a watch can prove the
+  connection to the system.
+
+### Tile and complication
+
+- Both show the active profile of the phone. The tile has its name as the title if the phone has more than one profile and
+  the app lock is off.
+- The system changes to the old content by itself, because the tile and the complication have two entries on their
+  timeline. The current one ends at `WatchAlerts.currentUntil`.
+- An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
+  alert it has no green mark. An old complication has a question mark after the number, for example "12?", and the
+  neutral icon.
+- After a failed read of the watch, the tile waits at most 2 seconds for the next one.
+- Without data the tile gives the reason in one line, and the complication has a dash. A tap opens the app, which says
+  more.
+- A count over 999 is "999+", because a short text has at most seven characters.
+- `wear:watch` has no empty default for the set of `PhoneDataObserver`. The watch app does not build if nothing updates
+  the tile.
+- The watch asks for an update of both when an item of the phone changes. The phone writes the same content at most every
+  10 minutes, so the watch does not limit this again. The complication has no update period.
+- The preview of the tile is a copy of the reference image `AlertsTile_large`, scaled to 400 × 400 px.

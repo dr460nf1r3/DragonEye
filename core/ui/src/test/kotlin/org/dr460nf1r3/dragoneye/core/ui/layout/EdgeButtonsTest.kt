@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.look.R
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -154,7 +154,7 @@ private fun IconAtEnd(
 ) {
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
         IconButton(onClick = onClick, modifier = Modifier.iconAtEnd(isAtTop)) {
-            Icon(painterResource(R.drawable.ui_close), contentDescription = name)
+            Icon(painterResource(R.drawable.look_critical), contentDescription = name)
         }
     }
 }

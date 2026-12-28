@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.deletion
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
+import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -42,15 +43,15 @@ import java.io.File
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
  * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots
- * and the queries belong to the user that [userOf] gives for a profile, or null without a session. [forgetAlerts]
- * removes the notifications of a profile together with their state.
+ * and the queries belong to the user that [userOf] gives for a profile, or null without a session. The [contents]
+ * are outside of the files, as the notifications and the items of the watch, and go with the data of a Grafana.
  */
 internal class DeviceFiles(
     context: Context,
     masterKey: MasterKey,
     logger: Logger,
     userOf: (ProfileId) -> Flow<String?>,
-    forgetAlerts: suspend (ProfileId) -> Unit,
+    contents: Set<KeptContent>,
     disk: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + disk)
@@ -89,8 +90,10 @@ internal class DeviceFiles(
                     deletion(logger, "snapshots", snapshots::deleteAll),
                     deletion(logger, "values of the widgets", shown::delete),
                     queryLogs::delete,
-                    deletion(logger, "alerts", forgetAlerts),
-                ),
+                ) +
+                    contents.map {
+                        deletion(logger, "alerts outside of the files") { id -> it.forget(id, problem = null) }
+                    },
             ofProfile = listOf(deletion(logger, "settings of the notifications", states::delete)),
         )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())

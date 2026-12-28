@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.chart.event.rememberPlainText
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
+import org.dr460nf1r3.dragoneye.core.look.alertTitle
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.serverLine
 import org.dr460nf1r3.dragoneye.core.model.serverText
@@ -39,7 +40,6 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
-import org.dr460nf1r3.dragoneye.core.ui.status.alertTitle
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.dashboards.R

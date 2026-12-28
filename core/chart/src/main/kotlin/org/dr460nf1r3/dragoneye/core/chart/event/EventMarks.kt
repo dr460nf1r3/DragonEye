@@ -9,9 +9,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.AlertState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.Annotation
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.look.alertLook
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
-import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
 import java.util.PriorityQueue
 
 private val WORST_FIRST = listOf(Severity.CRITICAL, Severity.WARNING, Severity.INFO, Severity.NEUTRAL, Severity.OK)

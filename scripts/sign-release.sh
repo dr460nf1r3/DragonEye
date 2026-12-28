@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Signs the APKs of both flavors and adds the relay archive:
+# Signs the APKs of both flavors and of the watch app, and adds the relay archive:
 # sign-release.sh <version> <directory with the files of apk-checksums.sh> <new directory>
 # DRAGONEYE_KEYSTORE is a PKCS12 keystore in base64, whose key has the alias dragoneye and the password of the
 # keystore. DRAGONEYE_KEYSTORE_PASSWORD is this password. APK_CHECKSUMS is the output of apk-checksums.sh in the build job.
@@ -23,19 +23,22 @@ base64 --decode <<<"$DRAGONEYE_KEYSTORE" >"$work/release.p12" || fail "DRAGONEYE
 unset DRAGONEYE_KEYSTORE
 
 mkdir "$work/signed"
-for flavor in full foss; do
-	source=$unsigned/$(unsigned_apk "$flavor")
+for apk in "${apks[@]}"; do
+	source=$unsigned/$(unsigned_apk "$apk")
 	name=${source##*/}
-	target=$work/signed/dragoneye-$version-$flavor.apk
+	target=$work/signed/dragoneye-$version-$apk.apk
 	[ -f "$source" ] || fail "$source does not exist"
 	zipalign -c -P 16 4 "$source" >/dev/null || fail "$name is not aligned"
-	check_application_id "$source" "$flavor"
+	check_application_id "$source" "$apk"
+	check_device "$source" "$apk"
+	built=$(badging "$source" versionName)
+	[ "$built" = "$version" ] || fail "the version of $name is $built, not $version"
 	apksigner sign --ks "$work/release.p12" --ks-type PKCS12 --ks-key-alias dragoneye \
 		--ks-pass env:DRAGONEYE_KEYSTORE_PASSWORD --v1-signing-enabled false --v4-signing-enabled false \
 		--out "$target" "$source" ||
 		fail "apksigner did not sign $name"
 	check_signature "$target" "$(apk_certificate)"
-	echo "Signed $flavor"
+	echo "Signed $apk"
 done
 # The archive has no signature of its own. Its checksum is in SHA256SUMS, and the attestation covers both.
 cp "$unsigned/$(relay_archive)" "$work/signed/dragoneye-relay-$version.tar.gz"

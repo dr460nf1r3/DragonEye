@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.chart.event.AlertMark
 import org.dr460nf1r3.dragoneye.core.chart.event.AnnotationMark
 import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

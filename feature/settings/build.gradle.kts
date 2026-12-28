@@ -17,6 +17,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:model"))
+    api(project(":core:surface"))
     api(project(":core:ui"))
     api(project(":core:update"))
     api(libs.androidx.compose.foundation)
@@ -25,6 +26,7 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
     api(libs.kotlinx.coroutines.core)
 
+    implementation(project(":core:look"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animation.core)

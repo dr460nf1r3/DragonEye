@@ -6,13 +6,13 @@ page describes how you get the app and its updates once there is one.
 
 ## Choose a flavor
 
-Each release has two APKs. They have the same features, except for the way a push message
-reaches the phone:
+Each release has two APKs for the phone. They have the same features, except for the way a push
+message reaches the phone and the connection to a watch:
 
-| Flavor | Push services                         | Application ID                  |
-| ------ | ------------------------------------- | ------------------------------- |
-| `full` | Firebase Cloud Messaging, UnifiedPush | `org.dr460nf1r3.dragoneye`      |
-| `foss` | UnifiedPush, no library of Google     | `org.dr460nf1r3.dragoneye.foss` |
+| Flavor | Push services                         | Watch | Application ID                  |
+| ------ | ------------------------------------- | ----- | ------------------------------- |
+| `full` | Firebase Cloud Messaging, UnifiedPush | Yes   | `org.dr460nf1r3.dragoneye`      |
+| `foss` | UnifiedPush, no library of Google     | No    | `org.dr460nf1r3.dragoneye.foss` |
 
 If the phone has no Google Play services, use `foss`. Without a relay, there is no difference
 for you, because the app then asks Alertmanager by itself. See
@@ -20,6 +20,9 @@ for you, because the app then asks Alertmanager by itself. See
 
 Android sees the flavors as two apps, so both can be on one phone. They do not share the profiles.
 To change the flavor, install the other one and add your profiles there again.
+
+The third APK, `dragoneye-<version>-wear.apk`, is for a watch with Wear OS. Do not install it on the
+phone. See [Watch](watch.md#install-and-update).
 
 ## Choose a source
 
@@ -44,7 +47,7 @@ one of your flavor:
 - `-full\.apk$` for `full`
 - `-foss\.apk$` for `foss`
 
-Without a filter, Obtainium asks which of the two files it should install.
+Without a filter, Obtainium asks which of the files it should install. The one with `-wear` is not for the phone.
 
 ### APK file
 
@@ -73,7 +76,8 @@ _Check now_ asks GitHub at once. If the check fails, the reason is below it. Git
 requests per hour for one address, and all devices behind it count, so in a large network the check
 can fail for a reason that is not on your phone.
 
-If there is a new version, the section shows it with the name of the file for your flavor.
+If there is a new version, the section shows it with the name of the file for your flavor. If your
+watch has the [watch app](watch.md#install-and-update), it also shows the name of the file for the watch.
 
 ![A new version in the settings, with the name of its file and the buttons Open release page and What is new](images/install/notice.png)
 
@@ -108,6 +112,7 @@ following in the directory with the files:
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify dragoneye-<version>-full.apk --repo dr460nf1r3/dragoneye
+gh attestation verify dragoneye-<version>-wear.apk --repo dr460nf1r3/dragoneye
 gh attestation verify dragoneye-relay-<version>.tar.gz --repo dr460nf1r3/dragoneye
 ```
 

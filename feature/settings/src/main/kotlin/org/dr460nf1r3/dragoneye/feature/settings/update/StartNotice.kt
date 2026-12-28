@@ -12,12 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.update.StartCard
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
@@ -31,7 +31,8 @@ fun startNotice(viewModel: UpdateViewModel = hiltViewModel()): Notice? {
         }
 
         StartCard.UPDATED -> {
-            Notice { UpdatedCard(changes = viewModel.ownChanges, onClose = viewModel::keepSeen) }
+            val watchFile = state?.ownWatchFile
+            Notice { UpdatedCard(viewModel.ownChanges, onClose = viewModel::keepSeen, watchFile = watchFile) }
         }
 
         null -> {
@@ -64,12 +65,13 @@ internal fun UpdatedCard(
     changes: Changes,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    watchFile: String? = null,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     NoticeCard(
         severity = Severity.OK,
         title = stringResource(R.string.settings_updated, changes.version),
-        explanation = stringResource(R.string.settings_updated_hint),
+        explanation = stringResource(R.string.settings_updated_hint).withWatch(watchFile),
         modifier = modifier,
     ) {
         ChipRow(Modifier.fillMaxWidth()) {

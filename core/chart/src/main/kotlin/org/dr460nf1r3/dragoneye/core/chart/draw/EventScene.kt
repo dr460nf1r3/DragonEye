@@ -15,7 +15,7 @@ import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.event.WORST
 import org.dr460nf1r3.dragoneye.core.chart.event.regionBox
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.outline
 import kotlin.math.roundToInt
 

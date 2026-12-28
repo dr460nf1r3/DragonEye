@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** Why a mark has its colour. The theme decides how each reason looks. */
 internal sealed interface ChartColor {

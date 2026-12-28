@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.event
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 internal data class AlertMark(
     val start: Long,

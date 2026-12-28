@@ -16,6 +16,7 @@ new_page() {
 	cp "$scripts/publish-release.sh" "$work/scripts/"
 	echo "repo_url: $address" >"$work/fdroid/config.yml"
 	printf 'Use `-full\\.apk$` or `-foss\\.apk$`.\n' >"$page"
+	echo 'Install `dragoneye-<version>-wear.apk`.' >"$work/docs/src/watch.md"
 	rm -f "$certificate"
 }
 
@@ -54,5 +55,9 @@ refuses "a page without a filter" "-full\\.apk$" "$check" "$work"
 new_page
 sed -i 's/dragoneye-$tag-foss/dragoneye-foss-$tag/' "$work/scripts/publish-release.sh"
 refuses "a filter that finds no file of a release" "finds 0 files" "$check" "$work"
+
+new_page
+echo "Install dragoneye.apk on the watch." >"$work/docs/src/watch.md"
+refuses "a watch page without the file of the release" "dragoneye-<version>-wear.apk" "$check" "$work"
 
 passes "the page of this repository" "$check" "$root"

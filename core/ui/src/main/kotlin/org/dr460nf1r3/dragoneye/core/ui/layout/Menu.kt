@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.runtime.Immutable
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** What a [MenuButton] opens. */
 @Immutable

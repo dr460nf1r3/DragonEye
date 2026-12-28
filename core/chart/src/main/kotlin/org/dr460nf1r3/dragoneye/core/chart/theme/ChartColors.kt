@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
 import org.dr460nf1r3.dragoneye.core.ui.status.colorOf
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf

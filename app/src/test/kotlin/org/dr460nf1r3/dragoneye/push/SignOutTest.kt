@@ -23,14 +23,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
-import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
-import org.dr460nf1r3.dragoneye.core.surface.Reading
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
@@ -59,6 +59,7 @@ class SignOutTest {
                 snapshots.deleteAll(profile)
             }
         }
+    private val forgotten get() = kept.forgotten
 
     @Test
     fun `a sign-out deletes the snapshots of its profile only`() =
@@ -119,6 +120,18 @@ class SignOutTest {
 
             val log = queries.log(HOME.id).first()
             assertEquals(0 to 1, log.past.size to log.saved.size)
+        }
+
+    /** The watch keeps the names of the alerts, and it also has them while it is not connected. */
+    @Test
+    fun `a sign-out removes the content on the watch, before the login ends and after it`() =
+        runTest {
+            var before = 0
+            signOut(backgroundScope) { before = forgotten.size }
+
+            val end = HOME.id to ReadProblem.SIGNED_OUT
+            assertEquals(1, before)
+            assertEquals(listOf(end, end), forgotten)
         }
 
     @Test

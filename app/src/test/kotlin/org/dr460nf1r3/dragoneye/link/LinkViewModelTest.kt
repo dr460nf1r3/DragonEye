@@ -4,12 +4,15 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
@@ -24,6 +27,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+private val DISK = Fingerprint("00000000000000a1")
 
 class LinkViewModelTest {
     @get:Rule
@@ -75,6 +80,21 @@ class LinkViewModelTest {
             assertEquals(office, profiles.active.first())
         }
 
+    /** Each app and each web page can open the address of the watch, so a form must stay below. */
+    @Test
+    fun `the watch opens the alerts or one of them above the open screens`() =
+        runTest {
+            links.open(Link.Watch(PhoneTarget(office.id, alert = null)))
+            links.open(Link.Watch(PhoneTarget(office.id, DISK)))
+
+            assertEquals(LinkedScreens(office.id, listOf(AlertListKey()), isAbove = true), links.screens.first())
+            assertEquals(
+                LinkedScreens(office.id, listOf(AlertListKey(), AlertKey(DISK.value)), isAbove = true),
+                links.screens.first(),
+            )
+            assertEquals(office, profiles.active.first())
+        }
+
     @Test
     fun `a deleted profile opens nothing`() =
         runTest {
@@ -83,6 +103,7 @@ class LinkViewModelTest {
             links.open(Link.Group(deleted, emptyMap()))
             links.open(Link.Problem(deleted))
             links.open(Link.Silences(deleted))
+            links.open(Link.Watch(PhoneTarget(deleted, DISK)))
 
             assertEquals(null, screenOf(links))
             assertEquals(SAMPLE_PROFILE, profiles.active.first())
