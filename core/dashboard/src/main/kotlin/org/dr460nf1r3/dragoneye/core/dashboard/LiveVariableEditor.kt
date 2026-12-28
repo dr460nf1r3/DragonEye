@@ -141,7 +141,7 @@ internal class LiveVariableEditor
                         FilterPlace(
                             variable = variable,
                             source = source,
-                            filters = (variable.base + value?.filters.orEmpty()).filter(LabelFilter::isComplete),
+                            filters = (variable.base + value?.filters.orEmpty()).filter(LabelFilter::isEffective),
                             scope =
                                 SourceVariables.Scope(
                                     source = uid,

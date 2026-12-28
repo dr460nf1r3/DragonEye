@@ -165,6 +165,8 @@ The built-in variables are:
   without a filter that a link sets with one of them.
 - The filters apply to each query whose data source is the data source of the variable, after its own variables
   are resolved. A filter without a label or a value does not count.
+- "One of" with the value `$__all` and `=~` with `.*` mean "All". Such a filter stays in the variable and in a link, but
+  no query has it, and `${filters["env"]}` gives an empty text for it.
 - The app parses the query and adds each filter to each selector as a matcher. A matcher with the same label and the
   same value is replaced. "One of" becomes `=~` with the values joined by `|`.
 - The names of metrics with special characters, for example `{"metric.name"}`, keep their form.

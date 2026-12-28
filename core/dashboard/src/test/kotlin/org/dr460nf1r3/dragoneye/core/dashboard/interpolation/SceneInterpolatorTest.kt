@@ -111,6 +111,31 @@ class SceneInterpolatorTest {
         assertEquals("=|", interpolation.plain("\${filters[\"env\"].operator}"))
     }
 
+    /** The cases are from "getValue per-key resolution" in `AdHocFiltersVariable.test.tsx`. */
+    @Test
+    fun `a filter that limits nothing gives no value`() {
+        val all = LabelFilter("env", Operator.ONE_OF, listOf("\$__all"))
+        val expected =
+            mapOf(
+                $$"""${filters["env"]:text}""" to "All",
+                $$"""${filters["env"]:regex}""" to "",
+                $$"""${filters["env"]:raw}""" to "",
+                $$"""${filters["env"]}""" to "",
+                $$"""env=~"${filters["env"]}"""" to """env=~""""",
+                $$"""x=1&${filters["env"]:queryparam}""" to "x=1&",
+            )
+
+        listOf(all, LabelFilter("env", Operator.MATCHES, listOf(".*"))).forEach { filter ->
+            val interpolation = using(filters(filter))
+            assertEquals(expected, expected.mapValues { (text, _) -> interpolation.expression(text) })
+            assertEquals(filter.operator.sign, interpolation.plain("\${filters[\"env\"].operator}"))
+            val both = using(filters(filter, env("prod")))
+            assertEquals("prod =", both.plain($$"""${filters["env"]} ${filters["env"].operator}"""))
+        }
+        assertEquals("All", using(filters(env("All"))).plain($$"""${filters["env"]:regex}"""))
+        assertEquals("", using(filters(env("prod"))).plain($$"""${filters["env"].foo}${filters["zone"].operator}"""))
+    }
+
     @Test
     fun `gives all filters as the data source writes them`() {
         val interpolation = using(filters(env("prod"), region("us")))

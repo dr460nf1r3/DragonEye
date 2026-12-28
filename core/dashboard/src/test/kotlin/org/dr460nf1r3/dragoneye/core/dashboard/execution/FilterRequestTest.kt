@@ -57,6 +57,32 @@ class FilterRequestTest {
             assertEquals(listOf("up{job=|a|b}"), sent(benchWith(target("up{\$filters}"))).map { it.expression })
         }
 
+    /** The first two are the forms that Grafana has for "All". */
+    @Test
+    fun `a filter that limits nothing is in no query`() =
+        runTest {
+            val texts = listOf("env|=__gfp__|\$__all", "env|=~|.*", "job|=~|a.*")
+            val row = rowOf(panel("1").copy(targets = listOf(target("up"), target("up{\$filters}").copy(refId = "B"))))
+            val bench = EngineBench(this)
+            val resolved =
+                bench
+                    .resolve(
+                        dashboard(row, variables = listOf(filters)),
+                        selecting("filters" to chosen(*texts.toTypedArray())),
+                    )
+
+            bench.viewer.panels(viewOf(resolved, "1")).last()
+
+            assertEquals(
+                listOf("up[env=test,job=~a.*]", "up{job=~a.*}"),
+                bench.panels.requests
+                    .single()
+                    .targets
+                    .map { it.expression },
+            )
+            assertEquals(3, (resolved.variables.single().value as VariableValue.Filtered).filters.size)
+        }
+
     @Test
     fun `a panel names the query that the app cannot filter`() =
         runTest {

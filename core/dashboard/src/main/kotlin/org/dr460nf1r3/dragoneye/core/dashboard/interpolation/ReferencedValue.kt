@@ -90,36 +90,53 @@ internal fun ResolvedVariable.reference(
     }
 }
 
-// The values or the operator of the filter on one label. A label without a filter gives an empty text.
+// A label without a filter gives an empty text. A filter that limits nothing only counts if the label has no other one.
 private fun VariableValue.Filtered.reference(
     whole: ReferencedValue,
     path: FieldPath,
 ): ReferencedValue {
-    val filter = filters.find { it.label == path.parts.firstOrNull() }
-    val operator = filter?.operator
-    val isMany = operator?.hasManyValues == true
-    val values =
-        when (path.parts.getOrNull(1)) {
-            null -> {
-                if (isMany) filter.values else listOf(filter?.run { values.firstOrNull() }.orEmpty())
-            }
-
-            OPERATOR -> {
-                listOf(operator?.sign.orEmpty())
-            }
-
-            else -> {
-                listOf("")
-            }
+    val found = filters.filter { it.label == path.parts.firstOrNull() }
+    val limiting = found.filterNot(LabelFilter::isMatchAll)
+    val filter = (limiting + found).firstOrNull()
+    val accessor = path.parts.getOrNull(1)
+    return when {
+        accessor == OPERATOR -> {
+            whole.withFilterValues(listOf(filter?.run { operator.sign }.orEmpty()), isList = false)
         }
-    val isList = isMany && path.parts.size == 1
-    return ReferencedValue(
-        name = whole.name,
-        options = values.map { VariableOption(text = it, value = it) },
-        isList = isList,
-        isPattern = isList,
-    )
+
+        accessor != null || filter == null -> {
+            whole.withFilterValues(listOf(""), isList = false)
+        }
+
+        limiting.isEmpty() -> {
+            ReferencedValue(
+                name = whole.name,
+                options = emptyList(),
+                isAll = true,
+                fixedText = "",
+                inAddress = emptyList(),
+            )
+        }
+
+        filter.operator.hasManyValues -> {
+            whole.withFilterValues(filter.values, isList = true)
+        }
+
+        else -> {
+            whole.withFilterValues(filter.values.take(1).ifEmpty { listOf("") }, isList = false)
+        }
+    }
 }
+
+private fun ReferencedValue.withFilterValues(
+    values: List<String>,
+    isList: Boolean,
+) = ReferencedValue(
+    name = name,
+    options = values.map { VariableOption(text = it, value = it) },
+    isList = isList,
+    isPattern = isList,
+)
 
 // A value that is not an option has no fields, and Grafana then gives the value itself.
 private fun ResolvedVariable.fieldOf(

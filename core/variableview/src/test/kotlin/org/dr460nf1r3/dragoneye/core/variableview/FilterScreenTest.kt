@@ -75,6 +75,13 @@ class FilterScreenTest {
     }
 
     @Test
+    fun `a filter that limits nothing shows All`() {
+        open(filterVariable(ZONES.copy(values = listOf("\$__all"))))
+
+        compose.onNodeWithText("zone = All").assertIsDisplayed()
+    }
+
+    @Test
     fun `another label needs new values`() {
         open(filterVariable(JOB))
         compose.tap("job = node")

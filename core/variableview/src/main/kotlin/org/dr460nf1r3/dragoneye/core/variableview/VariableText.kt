@@ -45,7 +45,12 @@ internal fun ResolvedVariable.groupText(): String =
     )
 
 /** The filter in the form that a query has. */
-internal fun LabelFilter.text(): String = "$label ${operator.sign.removeSuffix("|")} ${values.short()}"
+@Composable
+@ReadOnlyComposable
+internal fun LabelFilter.text(): String {
+    val shown = if (isMatchAll) stringResource(R.string.variableview_all) else values.short()
+    return "$label ${operator.sign.removeSuffix("|")} $shown"
+}
 
 /** The first values and the number of the others. */
 internal fun List<String>.short(): String {

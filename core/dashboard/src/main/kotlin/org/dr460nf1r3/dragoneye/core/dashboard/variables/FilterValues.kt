@@ -34,13 +34,13 @@ internal class FilterValues
                     VariableValue.All, null -> VariableValue.Filtered(emptyList())
                 }
             val source = sourceOf(values.source(variable.sourceUid), dashboard)
-            val complete = filtered.filters.filter(LabelFilter::isComplete)
+            val effective = filtered.filters.filter(LabelFilter::isEffective)
             val hasGroups = variable.hasGroups && source?.hasGroups == true
             return ResolvedVariable(
                 variable = variable.copy(hasGroups = hasGroups),
                 options = emptyList(),
                 value = filtered,
-                expression = source?.textOf(complete).orEmpty(),
+                expression = source?.textOf(effective).orEmpty(),
             )
         }
 
@@ -78,7 +78,7 @@ internal class FilterValues
                 .asSequence()
                 .filterNot { it.variable.name in usedNames }
                 .flatMap { it.variable.base + it.value.filters }
-                .filter(LabelFilter::isComplete)
+                .filter(LabelFilter::isEffective)
                 .toList()
 
         /** [isComplete] is false if the app cannot put the filters into the query. */

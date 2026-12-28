@@ -72,6 +72,19 @@ class VariableEditorTest {
         }
 
     @Test
+    fun `a filter that limits nothing does not limit the values of another label`() {
+        val all = LabelFilter("team", Operator.ONE_OF, listOf("\$__all"))
+
+        editing(filters.copy(saved = VariableValue.Filtered(listOf(inZone, all)))) { view ->
+            source.answer = { Outcome.Success(emptyList()) }
+
+            editor.values(view, VariableKey("filters"), "zone")
+
+            assertEquals(listOf(env), source.scopes.single().filters)
+        }
+    }
+
+    @Test
     fun `a dashboard can name the labels itself`() =
         editing(filters.copy(labels = listOf("team", "zone"))) { view ->
             assertEquals(Outcome.Success(listOf("team")), editor.labels(view, VariableKey("filters")))
